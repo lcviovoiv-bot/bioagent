@@ -18,6 +18,7 @@ import { createServer, type Server } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
 import {
   buildAssistantTrace,
@@ -53,6 +54,7 @@ let otherToken = "";
 let conversationId = "";
 
 before(async () => {
+  new DatabaseSync(dbFile).close();
   execFileSync(
     process.execPath,
     [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate", "--accept-data-loss"],
@@ -104,6 +106,106 @@ async function getConversation(id: string, token = ownerToken): Promise<Response
     params: Promise.resolve({ id }),
   });
 }
+
+async function seedRuntimeDeletionFixture(input: {
+  jobStatus: string;
+  runStatus: string;
+  settled?: boolean;
+  wrongBinding?: boolean;
+  foreignRun?: boolean;
+  frozenFen?: number;
+  danglingRun?: boolean;
+  activeLease?: boolean;
+}) {
+  const project = await prisma.project.create({ data: { userId: OWNER, name: "delete fixture" } });
+  const conv = await prisma.conversation.create({
+    data: { userId: OWNER, projectId: project.id, title: "delete fixture" },
+  });
+  await prisma.message.create({ data: { conversationId: conv.id, role: "user", content: "fixture" } });
+  const plan = await prisma.analysisPlan.create({
+    data: { userId: OWNER, projectId: project.id, conversationId: conv.id, pipelineId: "fixture", status: "confirmed" },
+  });
+  const run = await prisma.agentRun.create({
+    data: {
+      userId: input.foreignRun ? OTHER : OWNER, projectId: project.id, conversationId: conv.id, planId: plan.id,
+      status: input.runStatus, engineVersion: "fixture", idempotencyKey: conv.id, inputHash: "fixture",
+      endedAt: input.runStatus === "execution_unknown" ? null : new Date(),
+      billingSettledAt: input.settled === false ? null : new Date(),
+    },
+  });
+  const job = await prisma.job.create({
+    data: {
+      userId: OWNER, projectId: project.id, planId: plan.id, pipelineId: "fixture",
+      adapter: "agent-runtime", externalId: `agent-runtime:${input.wrongBinding ? "foreign" : run.id}`,
+      status: input.jobStatus, cpus: 1, memMb: 512, timeSec: 30,
+      workerLeaseToken: input.activeLease ? "fixture-lease" : null,
+      workerLeaseUntil: input.activeLease ? new Date(Date.now() + 60_000) : null,
+      bill: { create: { userId: OWNER, estimateFen: 0, frozenFen: input.frozenFen ?? 0, billingAuthority: "usage",
+                        status: input.settled === false ? "running" : "settled" } },
+      executionLedger: { create: { phase: "fixture", status: "recorded" } },
+    },
+    include: { bill: true, executionLedger: true },
+  });
+  await prisma.agentRun.update({ where: { id: run.id }, data: { billingJobId: job.id } });
+  if (input.danglingRun) {
+    await prisma.agentRun.create({ data: {
+      userId: OWNER, projectId: project.id, conversationId: conv.id, planId: plan.id,
+      status: "failed", engineVersion: "fixture", idempotencyKey: conv.id + "-dangling", inputHash: "fixture",
+      endedAt: new Date(),
+    } });
+  }
+  return { conv, plan, run, job };
+}
+
+async function deleteConversation(id: string, token = ownerToken): Promise<Response> {
+  const req = request("/api/conversations/" + encodeURIComponent(id), token);
+  return conversationsRoute.DELETE(new Request(req, { method: "DELETE" }), { params: Promise.resolve({ id }) });
+}
+
+describe("sidebar conversation deletion with agent runtime accounting", () => {
+  it("removes the four settled terminal cases and retains accounting without a sidebar orphan", async () => {
+    const { listWorkbenchTasks } = await import("../src/lib/workbench/tasks");
+    for (const [jobStatus, runStatus] of [
+      ["queued", "failed"], ["queued", "failed"], ["running", "failed"], ["running", "completed"],
+    ]) {
+      const { conv, plan, run, job } = await seedRuntimeDeletionFixture({ jobStatus, runStatus });
+      assert.ok((await listWorkbenchTasks(OWNER)).some((item) => item.id === conv.id && !item.done));
+      const response = await deleteConversation(conv.id);
+      assert.equal(response.status, 200, await response.clone().text());
+      assert.equal(await prisma.conversation.findUnique({ where: { id: conv.id } }), null);
+      assert.equal(await prisma.message.count({ where: { conversationId: conv.id } }), 0);
+      assert.equal((await prisma.analysisPlan.findUniqueOrThrow({ where: { id: plan.id } })).conversationId, conv.id);
+      assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: run.id } })).billingJobId, job.id);
+      const retained = await prisma.job.findUniqueOrThrow({ where: { id: job.id }, include: { bill: true, executionLedger: true } });
+      assert.equal(retained.status, runStatus);
+      assert.equal(retained.endedAt?.getTime(), run.endedAt?.getTime());
+      assert.deepEqual(retained.bill, job.bill);
+      assert.deepEqual(retained.executionLedger, job.executionLedger);
+      assert.ok(!(await listWorkbenchTasks(OWNER)).some((item) => item.id === conv.id || item.planId === plan.id));
+    }
+  });
+
+  it("keeps unknown, unsettled, mismatched, and actively leased tasks intact", async () => {
+    for (const input of [
+      { jobStatus: "running", runStatus: "execution_unknown", settled: false },
+      { jobStatus: "running", runStatus: "failed", settled: false },
+      { jobStatus: "queued", runStatus: "completed", wrongBinding: true },
+      { jobStatus: "queued", runStatus: "completed", foreignRun: true },
+      { jobStatus: "queued", runStatus: "completed", frozenFen: 42 },
+      { jobStatus: "queued", runStatus: "completed", danglingRun: true },
+      { jobStatus: "running", runStatus: "completed", activeLease: true },
+    ]) {
+      const { conv, job } = await seedRuntimeDeletionFixture(input);
+      assert.equal((await deleteConversation(conv.id, otherToken)).status, 404);
+      const response = await deleteConversation(conv.id);
+      assert.equal(response.status, 409);
+      if (input.runStatus === "failed") assert.match((await response.json()).error, /待结算/);
+      assert.equal(await prisma.conversation.count({ where: { id: conv.id } }), 1);
+      assert.equal((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).status, input.jobStatus);
+      assert.deepEqual(await prisma.taskBill.findUnique({ where: { jobId: job.id } }), job.bill);
+    }
+  });
+});
 
 describe("traceEvents contract", () => {
   it("builds plan/citation rows from real cards and ends with the real answer", () => {

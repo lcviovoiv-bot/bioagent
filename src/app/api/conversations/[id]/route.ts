@@ -3,6 +3,7 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
 import { loadConversationView } from "@/lib/agent/chat-message-view";
+import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
 
 /**
  * Per-task management for the workbench sidebar 「分析项目」 rail.
@@ -11,8 +12,9 @@ import { loadConversationView } from "@/lib/agent/chat-message-view";
  *   `listWorkbenchTasks` as the row label).
  * - `DELETE` removes a task: the thread (messages cascade via schema) plus
  *   every plan it produced and those plans' jobs — otherwise the deleted
- *   thread's plans would resurface in the rail as orphan rows. Legacy rows
- *   that never had a thread are addressed as `plan:<id>`.
+ *   thread's plans would resurface in the rail as orphan rows. A settled
+ *   agent runtime retains its plan and billing records for reconciliation.
+ *   Legacy rows that never had a thread are addressed as `plan:<id>`.
  *
  * Jobs that are still queued, running, staging out, or awaiting review are
  * refused: deleting a live task would orphan HPC work. Cancel it first, then
@@ -84,6 +86,86 @@ function planIdFromTaskId(taskId: string): string | null {
   return taskId.startsWith("plan:") ? taskId.slice("plan:".length) : null;
 }
 
+function hasActiveLease(token: string | null, until: Date | null, now: number): boolean {
+  return until ? until.getTime() >= now : Boolean(token);
+}
+
+async function deleteSettledRuntimeConversation(id: string, userId: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const plans = await tx.analysisPlan.findMany({
+      where: { conversationId: id, userId },
+      select: { id: true, projectId: true },
+    });
+    if (plans.length === 0) return false;
+    const projectsByPlan = new Map(plans.map((plan) => [plan.id, plan.projectId]));
+    const jobs = await tx.job.findMany({
+      where: { planId: { in: [...projectsByPlan.keys()] } },
+      include: { bill: true },
+    });
+    if (!jobs.some((job) => job.adapter === "agent-runtime")) return false;
+
+    const runtimeRuns = await tx.agentRun.findMany({
+      where: { OR: [{ conversationId: id }, { planId: { in: [...projectsByPlan.keys()] } }] },
+    });
+    const runtimeJobs = new Map(jobs.filter((job) => job.adapter === "agent-runtime").map((job) => [job.id, job]));
+    const runsByJob = new Map(runtimeRuns.map((run) => [run.billingJobId, run]));
+    const now = Date.now();
+    for (const run of runtimeRuns) {
+      const job = run.billingJobId ? runtimeJobs.get(run.billingJobId) : undefined;
+      if (run.userId !== userId || run.conversationId !== id || !run.planId ||
+          projectsByPlan.get(run.planId) !== run.projectId || !job ||
+          job.userId !== userId || job.planId !== run.planId || job.projectId !== run.projectId ||
+          job.externalId !== `agent-runtime:${run.id}` || (job.bill && job.bill.userId !== userId)) {
+        throw new Error("任务的执行或账单归属无法确认，暂不能删除");
+      }
+      if (!RUN_TERMINAL.has(run.status) || !run.endedAt ||
+          hasActiveLease(run.workerLeaseToken, run.workerLeaseUntil, now)) {
+        throw new Error("任务仍在运行或执行结果待确认，请先取消或等待任务结束后再删除");
+      }
+      if (!run.billingSettledAt || !job.bill || job.bill.frozenFen !== 0 ||
+          !["settled", "forfeit"].includes(job.bill.status)) {
+        throw new Error("任务账单仍待结算，请稍后再删除");
+      }
+    }
+
+    for (const job of jobs) {
+      if (job.userId !== userId || !job.planId || projectsByPlan.get(job.planId) !== job.projectId ||
+          (job.bill && job.bill.userId !== userId)) {
+        throw new Error("任务的执行或账单归属无法确认，暂不能删除");
+      }
+      if (hasActiveLease(job.workerLeaseToken, job.workerLeaseUntil, now) ||
+          hasActiveLease(job.agentLeaseToken, job.agentLeaseUntil, now)) {
+        throw new Error("任务仍在运行，请先取消再删除");
+      }
+      if (job.adapter !== "agent-runtime") {
+        if (ACTIVE_JOB_STATUSES.includes(job.status)) throw new Error("任务仍在运行，请先取消再删除");
+        if (job.bill?.status === "running") throw new Error("任务账单仍待结算，请稍后再删除");
+        continue;
+      }
+
+      const run = runsByJob.get(job.id);
+      if (!run) throw new Error("任务的执行或账单归属无法确认，暂不能删除");
+      await tx.job.update({
+        where: { id: job.id },
+        data: {
+          status: run.status,
+          startedAt: run.startedAt,
+          endedAt: run.endedAt,
+          workflowStage: run.status === "completed" ? "completed" : "check",
+          error: run.errorCode ?? "",
+        },
+      });
+    }
+
+    // These historical plan references intentionally keep conversationId set.
+    // The sidebar lists only existing conversations and plans with a null
+    // conversationId, so retaining the references will not resurrect the task.
+    const deleted = await tx.conversation.deleteMany({ where: { id, userId } });
+    if (deleted.count !== 1) throw new Error("会话已变化，请刷新后再试");
+    return true;
+  });
+}
+
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
@@ -147,6 +229,9 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     select: { id: true },
   });
   try {
+    if (await deleteSettledRuntimeConversation(id, userId)) {
+      return NextResponse.json({ ok: true, deletedPlans: 0 });
+    }
     await deletePlansWithJobs(userId, plans.map((p) => p.id));
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "删除失败" }, { status: 409 });
