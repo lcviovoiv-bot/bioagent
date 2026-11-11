@@ -97,35 +97,27 @@ function thinkingByRound(events: A1Event[]): DialogueThinking[] {
 export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA1TurnResult> {
   if (strictA1Transport() === "kernel") {
     const config = kernelA1Config();
-    if (!config) {
-      // Kernel is the default, but its URL/token (and the CHAT_* fallbacks)
-      // are missing. An injected executor or a configured strict-loop worker
-      // is the only fallback. Never continue into the plan/SKU dialogue.
-      const loopReady = Boolean(input.executor || input.worker || strictA1WorkerConfig(input.conversationId));
-      if (!loopReady) throw new Error("a1_kernel_configuration_unavailable");
-    } else {
-      const kernel = await runKernelA1Turn({
-        query: input.query,
-        conversationId: input.conversationId,
-        history: input.history,
-        signal: input.signal,
-        onEvent: input.onEvent,
-        config,
-        turnId: input.kernelTurnId,
-        inputFiles: input.kernelInputFiles,
-      });
-      // The upstream kernel does not expose provider token usage yet. Do not
-      // invent a number; the caller's billing path must see zero.
-      // Owner decision: a kernel turn records totalTokens=0 (no metering).
-      input.onUsage?.(0);
-      return {
-        reply: kernel.reply,
-        thinking: thinkingByRound(kernel.events),
-        events: compactA1Events(kernel.events),
-        totalTokens: 0,
-        rounds: kernel.rounds,
-      };
-    }
+    if (!config) throw new Error("a1_kernel_configuration_unavailable");
+    const kernel = await runKernelA1Turn({
+      query: input.query,
+      conversationId: input.conversationId,
+      history: input.history,
+      signal: input.signal,
+      onEvent: input.onEvent,
+      config,
+      turnId: input.kernelTurnId,
+      inputFiles: input.kernelInputFiles,
+    });
+    // The upstream kernel does not expose provider token usage yet. Do not
+    // invent a number; the caller's billing path must see zero.
+    input.onUsage?.(0);
+    return {
+      reply: kernel.reply,
+      thinking: thinkingByRound(kernel.events),
+      events: compactA1Events(kernel.events),
+      totalTokens: 0,
+      rounds: kernel.rounds,
+    };
   }
 
   const worker = input.worker;
@@ -174,64 +166,20 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
   };
 }
 
-/**
- * Strict Biomni A1 protocol. Unset means `biomni-a1`.
- * `0`, `false`, and `off` opt out, as does any other explicit value.
- */
+/** Feature flag for the strict A1 chat protocol. Default remains the native
+ *  tool-calling dialogue until the bridge has passed the release gates. */
 export function strictA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const value = env.BIOGENIUS_AGENT_PROTOCOL?.trim().toLowerCase();
-  if (!value) return true;
-  return value === "biomni-a1";
+  return env.BIOGENIUS_AGENT_PROTOCOL === "biomni-a1";
 }
 
-/**
- * Which strict transport the engine should use.
- *
- * The upstream kernel is the default (`kernelA1Enabled`). When that flag is
- * on but `BIOGENIUS_A1_KERNEL_URL`/`_TOKEN` (or the `BIOGENIUS_A1_CHAT_*`
- * fallbacks accepted by `kernelA1Config`) are missing, this does not return
- * `"off"` — `"off"` is the plan/SKU dialogue. It returns `"loop"` only when
- * the TypeScript worker env is set, and `"kernel"` otherwise so the turn
- * fails with `a1_kernel_configuration_unavailable`.
- *
- * `"off"` remains only when the kernel is explicitly off and
- * `BIOGENIUS_AGENT_PROTOCOL` is explicitly not `biomni-a1`. PR #599 removes
- * the plan dialogue; after that merge this `"off"` arm is unused.
- */
+/** Which strict transport the engine should use. Kernel wins when explicitly
+ *  enabled; otherwise the existing TypeScript loop is the default-off path. */
 export type StrictA1Transport = "off" | "loop" | "kernel";
 
 export function strictA1Transport(env: NodeJS.ProcessEnv = process.env): StrictA1Transport {
-  if (kernelA1Enabled(env)) {
-    if (kernelA1Config(env)) return "kernel";
-    if (strictA1WorkerConfig("a1", env)) return "loop";
-    return "kernel";
-  }
+  if (kernelA1Enabled(env)) return "kernel";
   if (strictA1Enabled(env)) return "loop";
   return "off";
-}
-
-/** Operator-facing warning when the default kernel has no endpoint. */
-export function a1KernelConfigurationWarning(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  if (!kernelA1Enabled(env) || kernelA1Config(env)) return undefined;
-  if (strictA1WorkerConfig("a1", env)) {
-    return "A1 kernel URL/token is not configured. This process uses the TypeScript strict loop because BIOGENIUS_A1_CHAT_URL and BIOGENIUS_A1_CHAT_TOKEN are set. It does not use the plan dialogue.";
-  }
-  return "A1 kernel URL/token is not configured and the TypeScript strict-loop worker is not configured. Turns fail with a1_kernel_configuration_unavailable instead of the plan dialogue. Set BIOGENIUS_A1_KERNEL_URL and BIOGENIUS_A1_KERNEL_TOKEN (token at least 32 characters), or BIOGENIUS_A1_CHAT_URL and BIOGENIUS_A1_CHAT_TOKEN.";
-}
-
-/** User-visible copy for a missing kernel endpoint or a missing loop worker. */
-export function a1MissingPathMessage(code: string, language: "zh" | "en"): string | undefined {
-  if (code === "a1_kernel_configuration_unavailable") {
-    return language === "zh"
-      ? "A1 内核未配置：缺少 BIOGENIUS_A1_KERNEL_URL 与令牌，严格循环的 worker（BIOGENIUS_A1_CHAT_URL 与令牌）也未配置。请在 biogenius.env 中补上后重试；已提交的信息会保留。本回合不会改走计划对话。"
-      : "The A1 kernel is not configured: BIOGENIUS_A1_KERNEL_URL and its token are missing, and the strict-loop worker (BIOGENIUS_A1_CHAT_URL and token) is not configured either. Set them in biogenius.env and retry; your submitted information is preserved. This turn does not use the plan dialogue.";
-  }
-  if (code === "a1_worker_configuration_unavailable") {
-    return language === "zh"
-      ? "严格 A1 循环的 worker 未配置（BIOGENIUS_A1_CHAT_URL 与 BIOGENIUS_A1_CHAT_TOKEN）。请补上后重试；已提交的信息会保留。"
-      : "The strict A1 loop worker is not configured (BIOGENIUS_A1_CHAT_URL and BIOGENIUS_A1_CHAT_TOKEN). Set them and retry; your submitted information is preserved.";
-  }
-  return undefined;
 }
 
 export function strictA1WorkerConfig(

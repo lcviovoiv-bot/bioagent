@@ -91,19 +91,29 @@ it("retrying the same card after failure retains its draft and submission identi
   assert.deepEqual(view.submissions[1], view.submissions[0]);
 });
 
-it("incoming processing state displays authoritative answers and disables every control", async (t) => {
+it("incoming processing state displays the validated server snapshot and disables answer editing", async (t) => {
   const view = await mount(t);
   const definition = card("card-processing");
   await view.render(definition, { cardId: definition.id, status: "pending" });
   await view.click("Counts");
-  await view.render(definition, { cardId: definition.id, status: "processing", submissionId: "server-attempt",
-    answers: [{ questionId: "source", optionIds: ["fastq"] }] });
+  const retrySubmission = { cardId: definition.id, submissionId: "server-attempt",
+    answers: [{ questionId: "source", optionIds: ["fastq"] }] };
+  await view.render(definition, { cardId: definition.id, status: "processing", submissionId: retrySubmission.submissionId,
+    retrySubmission });
   assert.equal(view.button("Counts").getAttribute("aria-pressed"), "false");
   assert.equal(view.button("FASTQ").getAttribute("aria-pressed"), "true");
-  assert.ok([...view.container.querySelectorAll("button")].every((button) => button.disabled));
+  const retryButton = view.button("重试处理");
+  assert.equal(retryButton.disabled, false);
+  assert.ok([...view.container.querySelectorAll("button")].every((button) => button === retryButton || button.disabled));
   assert.equal(view.container.querySelector('[data-clarification-status]')?.getAttribute("data-clarification-status"), "processing");
   await view.click("Counts");
   assert.equal(view.submissions.length, 0);
+  await view.click("重试处理");
+  assert.deepEqual(view.submissions, [retrySubmission]);
+
+  await view.render(definition, { cardId: definition.id, status: "processing", submissionId: retrySubmission.submissionId });
+  assert.ok([...view.container.querySelectorAll("button")].every((button) => button.disabled));
+  assert.equal(view.button("FASTQ").getAttribute("aria-pressed"), "false");
 });
 
 it("mismatched card metadata cannot expose another card's answers or allow submission", async (t) => {
@@ -119,12 +129,15 @@ it("mismatched card metadata cannot expose another card's answers or allow submi
   assert.equal(view.submissions.length, 0);
 });
 
-it("remounting a processing card preserves its disabled state and server answers", async (t) => {
+it("remounting a processing card preserves read-only answers and the validated retry", async (t) => {
   const view = await mount(t);
   const definition = card("card-reload");
-  await view.render(definition, { cardId: definition.id, status: "processing", submissionId: "already-claimed",
-    answers: [{ questionId: "source", optionIds: ["counts"] }] });
+  const submissionId = "already-claimed";
+  await view.render(definition, { cardId: definition.id, status: "processing", submissionId,
+    retrySubmission: { cardId: definition.id, submissionId, answers: [{ questionId: "source", optionIds: ["counts"] }] } });
   assert.equal(view.button("Counts").getAttribute("aria-pressed"), "true");
-  assert.ok([...view.container.querySelectorAll("button")].every((button) => button.disabled));
+  const retryButton = view.button("重试处理");
+  assert.equal(retryButton.disabled, false);
+  assert.ok([...view.container.querySelectorAll("button")].every((button) => button === retryButton || button.disabled));
   assert.equal(view.submissions.length, 0);
 });

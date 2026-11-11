@@ -7,12 +7,12 @@ import {
   TRACE_VERSION,
   type TraceEvent,
 } from "@/lib/agent/chat-trace";
-import { a1MissingPathMessage, runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
+import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
+import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import {
   describeKernelInputs,
   describeSkippedKernelInputs,
   formatSkippedKernelInputNotice,
-  kernelA1Config,
   kernelInputMaxBytes,
   KERNEL_DELIVERY_REQUIREMENT,
   shouldAppendDeliveryRequirement,
@@ -564,12 +564,6 @@ export async function runZhisheng(input: {
   } else if (modelDriven) {
     modelHandled = true;
     try {
-      const a1Transport = strictA1Transport();
-      // Missing kernel URL/token must not reach the plan/SKU branch, and must
-      // not be reported as a generic model outage.
-      if (a1Transport === "kernel" && !kernelA1Config()) {
-        throw new Error("a1_kernel_configuration_unavailable");
-      }
       const inventory = await loadProjectFilesForChat(project.id);
       // Persist before dispatch, and use the same resolved config for every round.
       // WP7-a: a configured tier overrides only the model name; every other
@@ -595,6 +589,7 @@ export async function runZhisheng(input: {
         clarification?: ClarificationCard;
       };
       let scientific: ScientificTurn;
+      const a1Transport = strictA1Transport();
       if (a1Transport !== "off") {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
         // inputs, record the work dir before the turn, and collect what the turn
@@ -762,27 +757,19 @@ export async function runZhisheng(input: {
       }
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
-      const code = error instanceof AgentModelHttpError
-        ? error.code
-        : error instanceof Error
-          ? error.name + (error.message ? ":" + error.message.slice(0, 120) : "")
-          : typeof error;
+      const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
+      const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       console.error("a1_turn_failed", {
-        code,
-        protocol: process.env.BIOGENIUS_AGENT_PROTOCOL,
+        code: error instanceof AgentModelHttpError ? error.code : traceCode,
         transport: strictA1Transport(),
         events: a1Events.length,
       });
-      const configurationMessage = error instanceof Error
-        ? a1MissingPathMessage(error.message, decision.language === "zh" ? "zh" : "en")
-        : undefined;
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      // A missing kernel/worker is a configuration error, not that fallback.
       reply = configurationMessage ?? (decision.language === "zh"
         ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
         : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
-      decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: configurationMessage ? "a1 path not configured" : "scientific model unavailable" };
+      decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
       // Keep any A1 events observed before the failure, then the real error row.
       if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));
       // Real failure, user-safe copy only (never raw provider/db detail).
@@ -790,7 +777,7 @@ export async function runZhisheng(input: {
         type: "error",
         round: traceRound(),
         message: reply,
-        code: configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable",
+        code: traceCode,
       });
       cards.push({ kind: "notice", tone: "warn", text: reply });
     }

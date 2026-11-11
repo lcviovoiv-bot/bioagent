@@ -51,28 +51,9 @@ describe("strict A1 turn", () => {
   });
 
   it("requires worker configuration when no test executor is supplied", async () => {
-    const keys = ["BIOGENIUS_A1_KERNEL", "BIOGENIUS_AGENT_PROTOCOL", "BIOGENIUS_A1_KERNEL_URL", "BIOGENIUS_A1_KERNEL_TOKEN", "BIOGENIUS_A1_CHAT_URL", "BIOGENIUS_A1_CHAT_TOKEN"] as const;
-    const previous = new Map(keys.map((key) => [key, process.env[key]]));
-    const restore = () => {
-      for (const key of keys) {
-        const value = previous.get(key);
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
-    };
-    try {
-      for (const key of keys) delete process.env[key];
-      await assert.rejects(() => runStrictA1Turn({
-        query: "q", conversationId: "conv_1", history: [], context: {},
-      }), /a1_kernel_configuration_unavailable/);
-      process.env.BIOGENIUS_A1_KERNEL = "off";
-      process.env.BIOGENIUS_AGENT_PROTOCOL = "biomni-a1";
-      await assert.rejects(() => runStrictA1Turn({
-        query: "q", conversationId: "conv_1", history: [], context: {},
-      }), /a1_worker_configuration_unavailable/);
-    } finally {
-      restore();
-    }
+    await assert.rejects(() => runStrictA1Turn({
+      query: "q", conversationId: "conv_1", history: [], context: {},
+    }), /a1_worker_configuration_unavailable/);
   });
 
   it("builds a worker config only when both URL and token exist", () => {

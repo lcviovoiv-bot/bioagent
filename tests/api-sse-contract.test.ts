@@ -461,10 +461,7 @@ describe("POST /api/chat/stream — strict A1 live turn through the fake worker"
       body: JSON.stringify({ status: "completed", text: "42\n" }),
     }));
     const conversationId = await newConversation();
-    const saved = { kernel: process.env.BIOGENIUS_A1_KERNEL, agentProtocol: process.env.BIOGENIUS_AGENT_PROTOCOL, chatLlm: process.env.BIOGENIUS_CHAT_LLM, url: process.env.BIOGENIUS_A1_CHAT_URL, token: process.env.BIOGENIUS_A1_CHAT_TOKEN, model: process.env.LLM_MODEL, source: process.env.LLM_SOURCE, base: process.env.LLM_BASE_URL, key: process.env.LLM_API_KEY };
-    // This fixture speaks the loop worker protocol. The kernel now defaults on
-    // and would treat a long CHAT token as its own endpoint.
-    process.env.BIOGENIUS_A1_KERNEL = "off";
+    const saved = { agentProtocol: process.env.BIOGENIUS_AGENT_PROTOCOL, chatLlm: process.env.BIOGENIUS_CHAT_LLM, url: process.env.BIOGENIUS_A1_CHAT_URL, token: process.env.BIOGENIUS_A1_CHAT_TOKEN, model: process.env.LLM_MODEL, source: process.env.LLM_SOURCE, base: process.env.LLM_BASE_URL, key: process.env.LLM_API_KEY };
     process.env.BIOGENIUS_AGENT_PROTOCOL = "biomni-a1";
     process.env.BIOGENIUS_A1_CHAT_URL = worker.baseUrl;
     process.env.BIOGENIUS_A1_CHAT_TOKEN = WORKER_TOKEN;
@@ -498,7 +495,6 @@ describe("POST /api/chat/stream — strict A1 live turn through the fake worker"
       assert.ok(close, "the turn closes its worker session");
       assert.equal(frames.at(-1)?.data.conversationId, conversationId);
     } finally {
-      if (saved.kernel === undefined) delete process.env.BIOGENIUS_A1_KERNEL; else process.env.BIOGENIUS_A1_KERNEL = saved.kernel;
       if (saved.agentProtocol === undefined) delete process.env.BIOGENIUS_AGENT_PROTOCOL; else process.env.BIOGENIUS_AGENT_PROTOCOL = saved.agentProtocol;
       if (saved.chatLlm === undefined) delete process.env.BIOGENIUS_CHAT_LLM; else process.env.BIOGENIUS_CHAT_LLM = saved.chatLlm;
       if (saved.url === undefined) delete process.env.BIOGENIUS_A1_CHAT_URL; else process.env.BIOGENIUS_A1_CHAT_URL = saved.url;

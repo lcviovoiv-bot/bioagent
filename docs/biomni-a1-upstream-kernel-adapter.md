@@ -33,11 +33,9 @@ upstream A1 turn:
   correction prompt.
 
 Both sides are flag-gated. The Python worker module is not imported by
-a1_chat_server.py. As of 2026-11-10 the TypeScript selector defaults on:
-`BIOGENIUS_A1_KERNEL` unset selects the upstream kernel, and
-`BIOGENIUS_AGENT_PROTOCOL` unset means `biomni-a1`. Opt out with `0`,
-`false`, or `off`. A missing kernel URL/token does not fall through to the
-plan dialogue.
+a1_chat_server.py; the TypeScript selector is default-off. With both
+BIOGENIUS_A1_KERNEL and BIOGENIUS_AGENT_PROTOCOL unset, the existing native
+dialogue is unchanged.
 
 ## Files
 
@@ -137,16 +135,14 @@ PROVEN by tests:
   bearer header as a1-worker-executor.ts and consumes {status, text}.
 * No plan/approval: no plan/approval modules are imported, no such graph nodes
   or events exist, and no plan/approval files appear under the work dir.
-* The kernel flag defaults on (2026-11-10). `0`/`false`/`off` opt out.
+* The flag is off by default.
 * The local SSE route streams the existing A1StreamEvent shape (thinking,
   execute, observation, solution, parse_error), persists a turn record with
   history, and maps DELETE/timeout to turn_cancelled/turn_timeout.
 * History is seeded before the current query and is not replayed as events.
-* The TypeScript kernel path is the default (`kernelA1Enabled` is true unless
-  BIOGENIUS_A1_KERNEL is `0`/`false`/`off`). It maps SSE a1/reply/done/error
-  to A1Event + StrictA1TurnResult and ignores the loop worker when the kernel
-  URL/token resolves. A missing URL/token uses the TypeScript loop only when
-  that worker is configured, and otherwise errors.
+* The TypeScript kernel path is selected only when BIOGENIUS_A1_KERNEL is set;
+  it maps SSE a1/reply/done/error to A1Event + StrictA1TurnResult, ignores the
+  loop worker, and is default-off.
 * AbortSignal -> DELETE, client deadline -> a1_kernel_timeout, server
   turn_timeout -> retryable error, turn_cancelled -> aborted error.
 
@@ -313,20 +309,10 @@ worktree because src/lib/data/profile and other modules are not materialized.
 
 strictA1Transport(env) in a1-turn.ts returns:
 
-* "kernel" by default, and when BIOGENIUS_A1_KERNEL is upstream/1/true/
-  biomni-a1-upstream or any value other than 0/false/off, once
-  kernelA1Config resolves a URL and a token of at least 32 characters.
+* "kernel" when BIOGENIUS_A1_KERNEL is upstream/1/true/biomni-a1-upstream.
   Kernel wins even when BIOGENIUS_AGENT_PROTOCOL=biomni-a1.
-* "kernel" as well when the flag is on but the URL/token is missing and the
-  TypeScript worker is also missing. The turn then throws
-  a1_kernel_configuration_unavailable. This is not the plan dialogue.
-* "loop" when the kernel flag is on but the kernel URL/token is missing and
-  BIOGENIUS_A1_CHAT_URL/TOKEN are set (including a token shorter than 32
-  characters, which kernelA1Config rejects). Also when the kernel is
-  explicitly off and BIOGENIUS_AGENT_PROTOCOL is unset or biomni-a1.
-* "off" only when the kernel is explicitly off and BIOGENIUS_AGENT_PROTOCOL
-  is explicitly not biomni-a1 (0/false/off, or any other value). That is the
-  previous native dialogue. PR #599 removes that dialogue.
+* "loop" when only BIOGENIUS_AGENT_PROTOCOL=biomni-a1 is set.
+* "off" otherwise (the existing native dialogue is unchanged).
 
 The kernel branch of runStrictA1Turn:
 
@@ -362,11 +348,8 @@ Enable:
     BIOGENIUS_A1_KERNEL_TOKEN=<at least 32 characters>
     BIOGENIUS_A1_KERNEL_TIMEOUT_MS=900000
 
-Default is the upstream kernel, and unset BIOGENIUS_AGENT_PROTOCOL means
-biomni-a1. Set BIOGENIUS_A1_KERNEL=off to roll back to the TypeScript loop.
-Also set BIOGENIUS_AGENT_PROTOCOL=off to roll back to the native dialogue
-(until PR #599, which removes that dialogue). Kernel turns record
-totalTokens=0; that figure is not metered.
+Default is off. Unset BIOGENIUS_A1_KERNEL to roll back to the TypeScript loop
+(BIOGENIUS_AGENT_PROTOCOL=biomni-a1) or native dialogue.
 
 ## Remaining swap steps
 
@@ -377,8 +360,8 @@ totalTokens=0; that figure is not metered.
 3. Run the engine-level parity test in a staging Next.js process: event order,
    observation text, 10 kB truncation, parse-error correction, cancellation,
    timeout, history seeding, and no-plan/no-approval assertions.
-4. The TypeScript loop remains the rollback path: set BIOGENIUS_A1_KERNEL=off.
-   The flag itself now defaults on.
+4. Keep the TypeScript loop as the rollback path until that staging pass is
+   green; do not enable the flag by default.
 
 ## Why this is not a full replacement yet
 
@@ -399,11 +382,9 @@ token, scripted model, `subprocess` executor). The real TypeScript transport
 SSH local-forward and proved `a1`/`reply`/`done`, history round-trip, DELETE
 cancellation, AbortSignal cancellation, server timeout, auth/404 edges and
 `workerCalls=0`; 16 host Python tests and 12 local TS tests passed on the
-restarted unit. That day production stayed default-off: no flag in
+restarted unit. Production stayed default-off: no flag in
 `/opt/biogenius/biogenius.env`, no production unit restart, no nginx/TLS
-exposure, and the unit is not enabled at boot. The app default has since
-changed: an unset `BIOGENIUS_A1_KERNEL` selects the kernel. Roll back with
-`BIOGENIUS_A1_KERNEL=off`.
+exposure, and the unit is not enabled at boot.
 
 * Deployment, exact env, systemd and rollback:
   [docs/biomni-rebuild/a1-kernel-proto-deployment-20261105.md](biomni-rebuild/a1-kernel-proto-deployment-20261105.md)

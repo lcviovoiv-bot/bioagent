@@ -79,10 +79,9 @@ stream error and the user retries the turn (no silent partial answer).
 ```bash
 systemctl disable --now a1-kernel-healthcheck.timer
 systemctl disable --now a1-kernel.service
-# the Next.js side rolls back independently: set BIOGENIUS_A1_KERNEL=off
-# (0 or false also opt out; leaving it unset selects the kernel) in
+# the Next.js side rolls back independently: unset BIOGENIUS_A1_KERNEL in
 # /opt/biogenius/biogenius.env and restart biogenius.service. The kernel unit may
-# stay installed and stopped; it is not called when the flag is off.
+# stay installed and stopped; it is not reachable when the flag is unset.
 ```
 
 ### Log rotation
