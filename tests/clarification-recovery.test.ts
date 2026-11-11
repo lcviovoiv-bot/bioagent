@@ -518,23 +518,27 @@ describe("recoverClarificationIfComplete", () => {
   });
 });
 
-describe("historical clarification read and submission boundaries", () => {
-  it("GET exposes a recovered card while JSON and SSE reject submissions", async () => {
+describe("JSON / SSE / GET consistency for a recovered card", () => {
+  it("JSON recovers, then GET and SSE observe the submitted state", async () => {
     const prisma = new PrismaClient();
     const state = await import("../src/lib/agent/clarification-state");
     const cardId = "cl_rec_http_1";
     await createCardMessage({ prisma, conversationId, cardId });
-    const claim = await simulateStuckTurn({ prisma, conversationId, cardId, withAssistantResult: true });
-    const recovery = await import("../src/lib/agent/clarification-recovery");
-    await recovery.recoverClarificationIfComplete({
-      userId: OWNER, conversationId, cardId,
-      submissionId: claim.submissionId, canonicalHash: claim.canonicalHash,
-    });
+    await simulateStuckTurn({ prisma, conversationId, cardId, withAssistantResult: true });
+
     const res = await call("/api/chat", {
       body: { query: "提交澄清回答", conversationId, clarification: submission(cardId) },
     });
-    assert.equal(res.status, 409);
-    assert.equal((await res.json()).code, "clarification_disabled_in_biomni_mode");
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as {
+      replayed: boolean;
+      reply: string;
+      clarificationState: { status: string; submissionId: string; answers: unknown[] };
+    };
+    assert.equal(body.replayed, true);
+    assert.equal(body.clarificationState.status, "submitted");
+    assert.equal(body.clarificationState.submissionId, "attempt-1");
+    assert.deepEqual(body.clarificationState.answers, submission(cardId).answers);
 
     const history = await call(`/api/chat?conversationId=${conversationId}`, { method: "GET" });
     const payload = (await history.json()) as {
@@ -544,19 +548,22 @@ describe("historical clarification read and submission boundaries", () => {
     assert.ok(withState, "GET must surface the recovered card state");
     assert.equal(withState?.clarificationState?.status, "submitted");
 
-
+    // Card already submitted: SSE now replays the stored result (not a 409).
     const sse = await call("/api/chat/stream", {
       body: { query: "提交澄清回答", conversationId, clarification: submission(cardId) },
     });
-    assert.equal(sse.status, 409);
-    assert.equal((await sse.json()).code, "clarification_disabled_in_biomni_mode");
+    assert.equal(sse.status, 200);
+    const text = await sse.text();
+    assert.match(text, /event: reply/);
+    assert.match(text, /"replayed":true/);
+    assert.match(text, /"status":"submitted"/);
 
     const records = await state.listClarificationRecords({ conversationId, userId: OWNER });
     assert.equal(records.find((entry) => entry.card.id === cardId)?.record.status, "submitted");
     await prisma.$disconnect();
   });
 
-  it("SSE rejects a stuck card submission without changing its state", async () => {
+  it("SSE recovers a stuck card on its own (preflight processing → replay)", async () => {
     const prisma = new PrismaClient();
     const state = await import("../src/lib/agent/clarification-state");
     const cardId = "cl_rec_sse_1";
@@ -566,11 +573,15 @@ describe("historical clarification read and submission boundaries", () => {
     const res = await call("/api/chat/stream", {
       body: { query: "提交澄清回答", conversationId: otherConversationId, clarification: submission(cardId) },
     });
-    assert.equal(res.status, 409);
-    assert.equal((await res.json()).code, "clarification_disabled_in_biomni_mode");
+    assert.equal(res.status, 200);
+    const text = await res.text();
+    assert.match(text, /event: reply/);
+    assert.match(text, /event: cards/);
+    assert.match(text, /"replayed":true/);
+    assert.match(text, /"status":"submitted"/);
 
     const records = await state.listClarificationRecords({ conversationId: otherConversationId, userId: OWNER });
-    assert.equal(records.find((entry) => entry.card.id === cardId)?.record.status, "processing");
+    assert.equal(records.find((entry) => entry.card.id === cardId)?.record.status, "submitted");
     await prisma.$disconnect();
   });
 });

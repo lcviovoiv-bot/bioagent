@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { closeRuntimeBilling } from "./billing";
+import { settleRuntimeUsage } from "./settle-usage";
 
 type TerminalStatus = "completed" | "failed" | "cancelled";
 const SAFE_REASONS = new Set([
@@ -8,11 +10,50 @@ const SAFE_REASONS = new Set([
   "runtime_control_close_adapter_required", "runtime_control_funding_outcome_unknown",
 ]);
 
+/** Actual usage is measured upstream and persisted on the run; an absent meter
+ * is zero, never an invented estimate. */
+function actualFenOf(consumedJson: string | null): number {
+  try {
+    const parsed = JSON.parse(consumedJson || "{}") as { actualFen?: unknown };
+    const value = parsed && typeof parsed === "object" ? parsed.actualFen : undefined;
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function organizationIdOf(workflowMetaJson: string | null): string | undefined {
+  try {
+    const parsed = JSON.parse(workflowMetaJson || "{}") as { organizationId?: unknown };
+    return typeof parsed?.organizationId === "string" && parsed.organizationId ? parsed.organizationId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Biomni gate: no wallet freeze, so settle the local bill and organization
+ * window instead of the frozen wallet close. Retried calls are idempotent. */
+async function settleBiomniTerminal(runId: string, status: TerminalStatus): Promise<void> {
+  const run = await prisma.agentRun.findUnique({ where: { id: runId } });
+  if (!run || run.status !== status) return;
+  const jobId = run.billingJobId ?? `ar_${runId}`;
+  const job = await prisma.job.findUnique({ where: { id: jobId } });
+  if (!job) return;
+  await settleRuntimeUsage({
+    runId, jobId,
+    actualFen: actualFenOf(run.consumedJson),
+    organizationId: organizationIdOf(job.workflowMetaJson),
+  });
+}
+
 /** Only after the caller has committed execution's terminal state. This does not
  * report financial success: the durable terminal row remains the retry outbox. */
 export async function attemptTerminalBillingClose(runId: string, status: TerminalStatus): Promise<void> {
   try {
-    // Close against the persisted funding authority, including pre-upgrade freezes.
+    if (a1GateMode() === "biomni") {
+      await settleBiomniTerminal(runId, status);
+      return;
+    }
     await closeRuntimeBilling(runId, status);
   } catch (error) {
     const reason = error instanceof Error && SAFE_REASONS.has(error.message)

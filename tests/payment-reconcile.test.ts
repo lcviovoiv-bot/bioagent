@@ -128,4 +128,5 @@ it("refuses unbound control orders and reports historical credits as unchecked",
   const order = report.orders.find(row => row.orderId === historical.id);
   assert.equal(order?.alignment, "unchecked");
   assert.equal(order?.go, "unknown");
+  assert.deepEqual(hits, []);
 });

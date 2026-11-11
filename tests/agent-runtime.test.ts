@@ -128,27 +128,23 @@ it("real worker still calls model close after billing or pending-observation fai
       const {db,projectId,planId,token}=await seed();
       const response=await createRun(new Request('http://localhost/api/agent-runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({projectId,planId,idempotencyKey:`terminal-model-close-${observerFails}`})}));
       assert.equal(response.status,201);
-      const { run } = await response.json() as { run: { id: string; status: string } };
-      assert.equal(run.status, "queued");
-      await db.$executeRawUnsafe("CREATE TRIGGER fail_usage_settlement BEFORE UPDATE ON TaskBill WHEN NEW.status='settled' BEGIN SELECT RAISE(ABORT,'test_usage_settlement_failure'); END");
+      const {run,planRevision}=await response.json();
+      const approved=await approvePlan(new Request('http://localhost/approve',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({inputHash:run.inputHash,budget:planRevision.budget})}),ctx(run.id));
+      assert.equal(approved.status,200);
       if(observerFails)await db.$executeRawUnsafe("CREATE TRIGGER fail_pending_observation BEFORE INSERT ON AgentRunEvent WHEN NEW.type='billing_close_pending' BEGIN SELECT RAISE(ABORT,'test_observer_failure'); END");
       try {
         assert.equal(await runAgentWorker({once:true}),true);
         const row=await db.agentRun.findUniqueOrThrow({where:{id:run.id}});
         assert.equal(row.status,'failed');assert.equal(row.errorCode,'a1_adapter_unconfigured');assert.equal(row.billingSettledAt,null);
         const bill=await db.taskBill.findUniqueOrThrow({where:{jobId:row.billingJobId!}});
-        assert.equal(bill.status,'running');assert.equal(bill.billingAuthority,'usage');assert.equal(bill.frozenFen,0);
+        assert.equal(bill.status,'running');assert.ok(bill.frozenFen>0);
         assert.equal((await db.userWallet.findUniqueOrThrow({where:{userId:row.userId}})).frozenFen,bill.frozenFen);
         assert.equal(await db.walletLedger.count({where:{billId:bill.id,kind:{in:['settle','forfeit']}}}),0);
         assert.equal(posts.filter(p=>p===`/v1/approved-runs/${run.id}/revisions/1/close`).length,1);
         const event=await db.agentRunEvent.findFirstOrThrow({where:{runId:run.id,type:'model_ledger_closed'}});
         assert.equal(JSON.parse(event.payloadJson).closed,true);
         assert.equal(await db.agentRunEvent.count({where:{runId:run.id,type:'billing_close_pending'}}),observerFails?0:1);
-      } finally {
-        await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS fail_usage_settlement');
-        await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS fail_pending_observation');
-        await db.$disconnect();
-      }
+      }finally{if(observerFails)await db.$executeRawUnsafe('DROP TRIGGER fail_pending_observation');await db.$disconnect();}
     }
   }finally{
     for(const k of names){if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k];}
@@ -158,30 +154,21 @@ it("real worker still calls model close after billing or pending-observation fai
 
 describe("persistent Agent runtime API and worker", () => {
   it("rejects an older awaiting revision without approving or funding it", async () => {
-    const { db, userId, projectId, planId, token } = await seed();
+    const { db, projectId, planId, token } = await seed();
     const other = await seed();
-    const { hashPlanInputs } = await import("../src/lib/agent/runtime/store");
-    const plan = await db.analysisPlan.findUniqueOrThrow({ where: { id: planId } });
-    const inputHash = await hashPlanInputs(plan);
-    const budget = { cpuSeconds: 60, memoryMb: 1024, maxToolCalls: 1, maxCostFen: 1000 };
-    const budgetJson = JSON.stringify(budget);
-    const run = await db.agentRun.create({ data: {
-      userId, projectId, planId, inputHash, budgetJson,
-      status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
-      idempotencyKey: "runtime-old-revision-0001",
-    } });
-    const snapshot = {
-      runId: run.id, status: "awaiting_approval", inputHash, budgetJson,
-      planJson: JSON.stringify({
-        planId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson),
-        cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
-      }),
-    };
-    const old = await db.agentPlanRevision.create({ data: { ...snapshot, revision: 1 } });
-    await db.agentPlanRevision.create({ data: { ...snapshot, revision: 2 } });
+    const created = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-old-revision-0001" }),
+    }));
+    assert.equal(created.status, 201);
+    const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const old = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, revision: 1 } });
+    // No revision-creation endpoint exists yet: seed a newer snapshot to test
+    // the guard against an older snapshot that remains awaiting approval.
+    const latest = await db.agentPlanRevision.create({ data: { runId: run.id, revision: 2, status: "awaiting_approval", planJson: old.planJson, inputHash: old.inputHash, budgetJson: old.budgetJson } });
     const request = (auth: string) => new Request("http://localhost/approve", {
       method: "POST", headers: { "x-auth-token": auth, "content-type": "application/json" },
-      body: JSON.stringify({ inputHash, budget }),
+      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
     });
     assert.equal((await approvePlan(request(other.token), ctx(run.id))).status, 404);
     const rejected = await approvePlan(request(token), ctx(run.id));
@@ -191,6 +178,15 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
     assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: { in: ["approval_evidence", "plan_approved"] } } }), 0);
     assert.equal(await db.job.count({ where: { id: `ar_${run.id}` } }), 0);
+    const approved = await approvePlan(request(token), ctx(run.id, "2"));
+    assert.equal(approved.status, 200, await approved.clone().text());
+    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).approvedPlanRevisionId, latest.id);
+    assert.equal((await db.agentPlanRevision.findUniqueOrThrow({ where: { id: latest.id } })).status, "approved");
+    assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: "plan_approved" } }), 1);
+    // Release this queued run so later worker tests cannot claim it.
+    const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
+    assert.equal(cancelled.status, 200);
+    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "cancelled");
     await other.db.$disconnect();
     await db.$disconnect();
   });
@@ -203,9 +199,10 @@ describe("persistent Agent runtime API and worker", () => {
     try {
       await db.analysisPlan.update({ where: { id: planId }, data: { paramsJson: JSON.stringify({ execution: "a1", inputFileIds: [] }) } });
       const created = await createRun(new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "a1-policy-route-test" }) }));
-      assert.equal(created.status, 503, await created.clone().text());
-      const run = await db.agentRun.findFirstOrThrow({ where: { userId, idempotencyKey: "a1-policy-route-test" } });
-      const approve = () => approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: JSON.parse(run.budgetJson), modelPrice: 0 }) }), ctx(run.id));
+      assert.equal(created.status, 201, await created.clone().text());
+      const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+      const approve = () => approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget, modelPrice: 0 }) }), ctx(run.id));
+      assert.equal((await approve()).status, 503);
       assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
       assert.equal(await db.agentModelApproval.count({ where: { runId: run.id } }), 0);
       const value = { enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator", inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1", contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 };
@@ -259,13 +256,13 @@ describe("persistent Agent runtime API and worker", () => {
       await db.$disconnect();
     }
   });
-  it("queues a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
-    const { db, projectId, planId, token } = await seed();
+  it("creates a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
+    const { db, userId, projectId, planId, token } = await seed();
     const req = () => new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-idempotency-0001" }) });
     const first = await createRun(req());
     assert.equal(first.status, 201);
     const firstBody = await first.json() as { run: { id: string; inputHash: string; status: string }; planRevision: { revision: number; budget: { cpuSeconds: number } } };
-    assert.equal(firstBody.run.status, "queued");
+    assert.equal(firstBody.run.status, "waiting_for_approval");
     assert.equal(firstBody.planRevision.revision, 1);
     assert.equal(firstBody.planRevision.budget.cpuSeconds, 60);
 
@@ -279,6 +276,11 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal(listed.status, 200);
     assert.equal((await listed.json() as { runs: unknown[] }).runs.length, 1);
 
+    const approve = await approvePlan(new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: firstBody.run.inputHash, budget: firstBody.planRevision.budget }),
+    }), ctx(firstBody.run.id));
+    assert.equal(approve.status, 200, await approve.text());
     const replayApproval = await approvePlan(new Request("http://localhost/approve", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ inputHash: firstBody.run.inputHash, budget: firstBody.planRevision.budget }),
@@ -307,16 +309,13 @@ describe("persistent Agent runtime API and worker", () => {
     await db.$disconnect();
   });
 
-  it("cancels a pre-upgrade unapproved run immediately and never claims it", async () => {
-    const { db, userId, projectId, planId, token } = await seed();
-    const run = await db.agentRun.create({ data: {
-      userId, projectId, planId,
-      status: "waiting_for_approval",
-      engineVersion: "biogenius-biomni-runtime-v1",
-      idempotencyKey: "runtime-cancel-00001",
-      inputHash: "a".repeat(64),
-      budgetJson: "{}",
-    } });
+  it("cancels an unapproved run immediately and never claims it", async () => {
+    const { db, projectId, planId, token } = await seed();
+    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-cancel-00001" }),
+    }));
+    const { run } = await response.json() as { run: { id: string } };
     const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
     assert.equal(cancelled.status, 200);
     assert.equal((await cancelled.json() as { run: { status: string } }).run.status, "cancelled");
@@ -327,22 +326,23 @@ describe("persistent Agent runtime API and worker", () => {
     await db.$disconnect();
   });
 
-  it("keeps a running lease and open usage bill until the execution owner stops", async () => {
-    const { db, projectId, planId, token } = await seed();
+  it("keeps a running lease and frozen bill until the execution owner stops", async () => {
+    const { db, userId, projectId, planId, token } = await seed();
     const response = await createRun(new Request("http://localhost/api/agent-runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-running-cancel-0001" }),
     }));
-    assert.equal(response.status, 201, await response.clone().text());
-    const { run } = await response.json() as { run: { id: string; status: string } };
-    assert.equal(run.status, "queued");
+    const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const approved = await approvePlan(new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+    }), ctx(run.id));
+    assert.equal(approved.status, 200, await approved.text());
 
     const lease = "runtime-cancel-test-lease";
     await db.agentRun.update({ where: { id: run.id }, data: { status: "running", workerLeaseToken: lease, workerLeaseUntil: new Date(Date.now() + 60_000) } });
     const job = await db.job.findFirstOrThrow({ where: { externalId: `agent-runtime:${run.id}` }, include: { bill: true } });
     assert.equal(job.bill?.status, "running");
-    assert.equal(job.bill?.billingAuthority, "usage");
-    assert.equal(job.bill?.frozenFen, 0);
 
     const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
     assert.equal(cancelled.status, 200);
@@ -389,23 +389,28 @@ describe("persistent Agent runtime API and worker", () => {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-worker-00001" }),
     }));
-    assert.equal(response.status, 201, await response.clone().text());
-    const { run } = await response.json() as { run: { id: string; status: string } };
-    assert.equal(run.status, "queued");
+    const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const approved = await approvePlan(new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+    }), ctx(run.id));
+    assert.equal(approved.status, 200);
     assert.equal(await runAgentWorker({ once: true }), true);
     const row = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
     assert.equal(row.status, "failed");
     assert.equal(row.errorCode, "a1_adapter_unconfigured");
     const events = await db.agentRunEvent.findMany({ where: { runId: run.id }, orderBy: { seq: "asc" } });
+    // Execution remains failed; a later financial observation must neither
+    // replace that terminal outcome nor claim successful settlement.
     const terminalEvents = events.filter(event => ["failed", "completed", "cancelled"].includes(event.type));
     assert.equal(terminalEvents.length, 1);
     assert.equal(terminalEvents[0].type, "failed");
-    assert.equal(events.some(event => event.type === "billing_close_pending"), false);
-    assert.ok(row.billingSettledAt);
-    const bill = await db.taskBill.findUniqueOrThrow({ where: { jobId: row.billingJobId! } });
-    assert.equal(bill.status, "settled");
-    assert.equal(bill.billingAuthority, "usage");
-    assert.equal(bill.actualFen, 0);
+    const pendingEvents = events.filter(event => event.type === "billing_close_pending");
+    assert.equal(pendingEvents.length, 1);
+    assert.ok(pendingEvents[0].seq > terminalEvents[0].seq);
+    assert.equal(row.billingSettledAt, null);
+    const bill = await db.taskBill.findUniqueOrThrow({where:{jobId:row.billingJobId!}});
+    assert.equal(bill.status, "running");
     assert.equal(await db.walletLedger.count({where:{billId:bill.id,kind:{in:["settle","forfeit"]}}}), 0);
     assert.equal(events.some((event) => event.type === "completed"), false);
     if (prevUrl !== undefined) process.env.BIOGENIUS_A1_WORKER_URL = prevUrl;

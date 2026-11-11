@@ -116,25 +116,21 @@ async function freezeRuntimeUsage(input: FreezeInput): Promise<PlanFreezeResult 
   return prisma.$transaction(async (tx) => {
     const runtime = await assertJobRuntimeFundingOpen(closeGrantSql(tx), input.jobId);
     if (!runtime) return null;
-    const job = await tx.job.findUniqueOrThrow({
-      where: { id: input.jobId },
-      select: { workflowMetaJson: true },
-    });
-    const metadata = parseWorkflowMeta(job.workflowMetaJson);
-    if (metadata.billingAuthority !== "usage") return null;
-    if (metadata.controlBilled || metadata.controlBillId) {
-      throw new ControlFreezeError("usage_bill_conflict", 409);
-    }
     const run = await tx.agentRun.findUnique({
       where: { billingJobId: input.jobId },
       select: { id: true, userId: true, cancelRequestedAt: true },
     });
     if (!run || run.userId !== input.userId) throw new ControlFreezeError("runtime_funding_binding_invalid", 409);
     if (run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
+    const job = await tx.job.findUniqueOrThrow({ where: { id: input.jobId }, select: { workflowMetaJson: true } });
+    const metadata = parseWorkflowMeta(job.workflowMetaJson);
+    if (metadata.billingAuthority !== "usage" || metadata.controlBilled || metadata.controlBillId) {
+      throw new ControlFreezeError("usage_bill_conflict", 409);
+    }
     const existing = await tx.taskBill.findUnique({ where: { jobId: input.jobId } });
     if (existing) {
       if (existing.userId !== input.userId || existing.billingAuthority !== "usage" ||
-          existing.status !== "running" || existing.frozenFen !== 0) {
+          existing.status !== "running" || existing.frozenFen !== 0 || existing.controlBillId !== "") {
         throw new ControlFreezeError("usage_bill_conflict", 409);
       }
       return { authority: "usage" as const, frozenFen: 0 };

@@ -75,15 +75,17 @@ mkdir -p "${APP_ROOT}" "${BACKUP_DIR}"
 chown -R "${APP_USER}:${APP_USER}" "${APP_ROOT}"
 
 # ---------- 4. systemd 单元 ----------
-log "安装 systemd 单元（Next）"
+log "安装 systemd 单元（Next + Plan/Execute 网关）"
 install_unit() {
   local src="$1" dest="$2"
   sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
     "${src}" > "${dest}"
 }
 install_unit "${KIT_DIR}/biogenius.service" /etc/systemd/system/biogenius.service
+install_unit "${KIT_DIR}/biogenius-gateway.service" /etc/systemd/system/biogenius-gateway.service
 systemctl daemon-reload
-systemctl enable biogenius
+# 网关只监听 127.0.0.1（unit 写死 BIOGENIUS_GATEWAY_HOST）。代码或 token 未就绪时先 enable，不 start。
+systemctl enable biogenius biogenius-gateway
 
 # ---------- 5. Nginx 站点 ----------
 # DOMAIN 环境变量：有备案完成的域名就填它，没有则保持 "_"（先用 IP 访问）
@@ -119,6 +121,17 @@ source "${KIT_DIR}/preflight-env.sh"
 preflight_production_env "${CONF_DIR}/biogenius.env" production \
   || die "生产环境预检未通过。修正 ${CONF_DIR}/biogenius.env 后重跑 install.sh"
 
+token_line="$(grep -E '^[[:space:]]*(export[[:space:]]+)?BIOGENIUS_GATEWAY_TOKEN[[:space:]]*=' "${CONF_DIR}/biogenius.env" | tail -n 1 || true)"
+token_val="${token_line#*=}"
+token_val="${token_val%\"}"
+token_val="${token_val#\"}"
+token_val="${token_val%\'}"
+token_val="${token_val#\'}"
+if [ -z "$(printf '%s' "${token_val}" | tr -d '[:space:]')" ]; then
+  warn "BIOGENIUS_GATEWAY_TOKEN 仍为空。写入 ${CONF_DIR}/biogenius.env 后再 deploy，否则网关拒绝启动。"
+  warn "生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\""
+fi
+
 # ---------- 8. 每日备份 cron ----------
 CRON_LINE="0 3 * * * ${APP_ROOT}/backup-db.sh >> ${APP_ROOT}/backups/cron.log 2>&1"
 touch "${APP_ROOT}/backups/cron.log"
@@ -140,7 +153,7 @@ else
 
     sudo -u ${APP_USER} -H git clone -b ${BRANCH} ${REPO} ${APP_DIR}
     sudo nano ${CONF_DIR}/biogenius.env
-    # 填好短信、支付和模型配置后再发布
+    # 至少写入 BIOGENIUS_GATEWAY_TOKEN（网关与 Next 共用这一份）
     # 短信凭据未就绪时保持 SMS_SANDBOX=0 SMS_PROVIDER=tencent SMS_REQUIRED=0
     sudo ${APP_ROOT}/preflight-env.sh ${CONF_DIR}/biogenius.env production
     sudo ${APP_ROOT}/deploy.sh
@@ -149,5 +162,5 @@ TIP
 fi
 
 log "初始化完成。"
-log "服务: systemctl status biogenius"
+log "服务: systemctl status biogenius biogenius-gateway"
 log "上线命令: sudo ${APP_ROOT}/deploy.sh"

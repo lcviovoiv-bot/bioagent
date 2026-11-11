@@ -1,0 +1,37 @@
+[Unit]
+Description=BioGenius Plan/Execute gateway
+Documentation=https://github.com/lcviovoiv-bot/BioGenius
+After=network.target
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__APP_ROOT__/biogenius.env
+
+# scripts/biogenius-gateway.sh → uvicorn. Loopback only: this Environment=
+# line wins over EnvironmentFile, so the listen address stays 127.0.0.1.
+# The shared token is not TLS-protected. Port stays the script default
+# (43128) unless BIOGENIUS_GATEWAY_PORT is set in the env file.
+Environment=BIOGENIUS_GATEWAY_HOST=127.0.0.1
+ExecStart=__APP_DIR__/scripts/biogenius-gateway.sh
+
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# 安全加固（与 biogenius.service 相同；网关只写 /opt/biogenius）
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=__APP_ROOT__
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=biogenius-gateway
+
+[Install]
+WantedBy=multi-user.target

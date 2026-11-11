@@ -87,8 +87,6 @@ const nextConfig: NextConfig = {
     return [
       // /about 已下线，内容并入文档中心的产品介绍：旧 URL 保留 308，外链与收录不断。
       { source: "/about", destination: "/docs/introduction", permanent: true },
-      { source: "/capabilities", destination: "/new", permanent: true },
-      { source: "/capabilities/:id", destination: "/new", permanent: true },
       { source: "/workbench", destination: "/new", permanent: true },
       { source: "/workbench/new", destination: "/new", permanent: true },
       { source: "/workbench/files", destination: "/files", permanent: true },

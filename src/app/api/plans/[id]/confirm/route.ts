@@ -5,13 +5,10 @@ import { requirePlanUser } from "@/lib/control/session-user";
 import { safeJobId } from "@/lib/control/handlers";
 import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
+import { isConversationPlan } from "@/lib/agent/runtime/a1-proposal";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会进入执行。";
 
-/**
- * SKU / HPC confirm is gone. An official A1 plan still starts through the
- * runtime handlers, which under the only remaining gate do not pre-freeze.
- */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const blocked = maintenanceBlocked("plans.confirm");
   if (blocked) return blocked;
@@ -40,6 +37,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   let params: Record<string, unknown>;
   try { params = JSON.parse(existing.paramsJson || "{}"); } catch { return NextResponse.json({ error: "plan_params_invalid" }, { status: 409 }); }
   if (params.execution !== "a1") {
+    const legacyJob = await prisma.job.findFirst({
+      where: { planId: existing.id, userId, projectId: existing.projectId },
+      orderBy: { createdAt: "desc" },
+    });
+    if (legacyJob) {
+      return NextResponse.json({ job: legacyJob, computeTarget: legacyJob.adapter, legacyReadOnly: true });
+    }
+    if (existing.status === "confirming") {
+      return NextResponse.json({ error: "legacy_confirmation_pending" }, { status: 409 });
+    }
+    if (params.execution !== "reviewed-upstream-tool" && await isConversationPlan(existing, params)) {
+      return NextResponse.json({ error: "旧对话计划须重新锁定为官方 A1 计划后批准。", code: "a1_plan_requires_relock" }, { status: 409 });
+    }
     return NextResponse.json(
       { error: "sku_track_removed", message: "SKU 计划确认已下线。请在对话里直接描述分析。" },
       { status: 410 },

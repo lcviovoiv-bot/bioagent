@@ -151,7 +151,7 @@ class WorkerImagePinsTests(unittest.TestCase):
         self.assertIn('python -m venv "$oracle_env"', text)
         self.assertIn('"$oracle_env/bin/python" -m pip install', text)
         self.assertIn("requirements-oracle-min.txt", text)
-        self.assertIn('PYTHONPATH="$PWD/upstream/biomni', text)
+        self.assertIn('export PYTHONPATH="$PWD/upstream/biomni"\n', text)
         self.assertIn("for suite in services/biomni-worker/test_oracle_*.py; do", text)
         self.assertIn('"$oracle_env/bin/python" -B "${suite}"', text)
 

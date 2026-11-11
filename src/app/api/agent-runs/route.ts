@@ -41,33 +41,38 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
   const userId = await requireLinkedUser(req);
   if (userId instanceof Response) return userId;
-  let body: { projectId?: unknown; planId?: unknown; conversationId?: unknown; idempotencyKey?: unknown; expectedInputHash?: unknown; reviewedMaxCostFen?: unknown; acknowledgedWarnings?: unknown };
+  let body: { projectId?: unknown; planId?: unknown; conversationId?: unknown; idempotencyKey?: unknown; expectedInputHash?: unknown; reviewedMaxCostFen?: unknown };
   try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
   if (typeof body.projectId !== "string" || typeof body.planId !== "string" || typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8 || body.idempotencyKey.length > 160) {
     return NextResponse.json({ error: "projectId, planId and idempotencyKey are required" }, { status: 400 });
   }
-  const checkReview = (inputHash: string, budget?: RunBudget) => {
-    if (body.expectedInputHash !== undefined && body.expectedInputHash !== inputHash) {
-      return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
-    }
-    if (budget && body.reviewedMaxCostFen !== undefined &&
-        (typeof body.reviewedMaxCostFen !== "number" || !Number.isSafeInteger(body.reviewedMaxCostFen) ||
-         budget.maxCostFen > body.reviewedMaxCostFen)) {
+  const { expectedInputHash, reviewedMaxCostFen } = body;
+  const requiresReview = expectedInputHash !== undefined || reviewedMaxCostFen !== undefined;
+  if (requiresReview && (typeof expectedInputHash !== "string" || !/^[a-f0-9]{64}$/.test(expectedInputHash)
+    || typeof reviewedMaxCostFen !== "number" || !Number.isSafeInteger(reviewedMaxCostFen) || reviewedMaxCostFen < 0)) {
+    return NextResponse.json({ error: "invalid_review_binding" }, { status: 400 });
+  }
+  const checkReview = (inputHash: string, budget: RunBudget) => {
+    if (!requiresReview) return;
+    if (inputHash !== expectedInputHash) return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
+    if (typeof reviewedMaxCostFen !== "number" || !Number.isSafeInteger(budget.maxCostFen) || budget.maxCostFen > reviewedMaxCostFen) {
       return NextResponse.json({ error: "a1_budget_requires_new_review" }, { status: 409 });
     }
   };
   const prior = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
   if (prior) {
     if (prior.projectId !== body.projectId || prior.planId !== body.planId || (typeof body.conversationId === "string" && prior.conversationId !== body.conversationId)) return NextResponse.json({ error: "idempotency_key_conflict" }, { status: 409 });
-    const priorBudget = JSON.parse(prior.budgetJson) as RunBudget;
-    const reviewError = checkReview(prior.inputHash, priorBudget);
-    if (reviewError) return reviewError;
+    if (requiresReview) {
+      const reviewError = checkReview(prior.inputHash, JSON.parse(prior.budgetJson) as RunBudget);
+      if (reviewError) return reviewError;
+    }
     // Biomni retries an unapproved run instead of replaying a dead one: a
     // transient approval/funding failure must not leave the caller polling a
     // run that no plan card will ever approve. The idempotency key still
     // guarantees this cannot create or fund a second run.
-    if (a1GateMode() === "biomni" && prior.status === "waiting_for_approval") {
-      const retried = await approveRunAndQueue({ request: req, runId: prior.id, inputHash: prior.inputHash, budget: priorBudget, acknowledgedWarnings: body.acknowledgedWarnings });
+    if (!requiresReview && a1GateMode() === "biomni" && prior.status === "waiting_for_approval") {
+      const priorBudget = JSON.parse(prior.budgetJson) as RunBudget;
+      const retried = await approveRunAndQueue({ request: req, runId: prior.id, inputHash: prior.inputHash, budget: priorBudget });
       if (!retried.ok) return NextResponse.json(retried.data, { status: retried.status });
       return NextResponse.json({ run: retried.run, idempotentReplay: true });
     }
@@ -126,17 +131,19 @@ export async function POST(req: Request) {
       await insertNewFundingOrigin(closeGrantSql(tx),{runId:created.id,jobId:`ar_${created.id}`,userId:created.userId,projectId:created.projectId,epochId:funding.epochId},funding.options);
       await tx.agentPlanRevision.create({ data: {
         id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
-        planJson: JSON.stringify({ planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, estimateFen: plan.estimateFen, sampleCount: plan.sampleCount, submissionBundle, scientificReview }),
+        planJson: JSON.stringify({
+          planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb,
+          timeSec: plan.timeSec, estimateFen: plan.estimateFen, sampleCount: plan.sampleCount, submissionBundle, scientificReview,
+          ...(requiresReview ? { requiresExplicitApproval: true } : {}),
+        }),
         inputHash, budgetJson: JSON.stringify(budget),
       } });
       return created;
     });
     await appendRunEvent(run.id, "plan_review", { revision: 1, status: "awaiting_approval", inputHash, budget });
-    // Gate split. Frozen returns the revision for a human/task-card approval,
-    // exactly as before. Biomni continues in the same request and returns the
-    // already-funded, dispatchable run.
-    if (a1GateMode() === "biomni") {
-      const approved = await approveRunAndQueue({ request: req, runId: run.id, inputHash, budget, acknowledgedWarnings: body.acknowledgedWarnings });
+    // A task-card review always goes through the explicit approval route.
+    if (!requiresReview && a1GateMode() === "biomni") {
+      const approved = await approveRunAndQueue({ request: req, runId: run.id, inputHash, budget });
       if (!approved.ok) return NextResponse.json(approved.data, { status: approved.status });
       return NextResponse.json({ run: approved.run, planRevision: { revision: 1, status: "approved", inputHash, budget, scientificReview } }, { status: 201 });
     }
@@ -147,6 +154,10 @@ export async function POST(req: Request) {
       const raced = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
       if (raced) {
         if (raced.projectId !== body.projectId || raced.planId !== body.planId || (typeof body.conversationId === "string" && raced.conversationId !== body.conversationId)) return NextResponse.json({ error: "idempotency_key_conflict" }, { status: 409 });
+        if (requiresReview) {
+          const reviewError = checkReview(raced.inputHash, JSON.parse(raced.budgetJson) as RunBudget);
+          if (reviewError) return reviewError;
+        }
         return NextResponse.json({ run: raced, idempotentReplay: true });
       }
     }

@@ -35,6 +35,9 @@ jobs:
       - name: Public brand copy
         run: node scripts/check-public-brand.mjs
 
+      - name: SKU capability matrix matches the renderer
+        run: node scripts/check-sku-matrix.mjs
+
       - name: Go billing snapshot matches the catalogue
         run: npm run check:catalog-drift
 
@@ -44,6 +47,7 @@ jobs:
       - name: Catalogue, matrix and runner-contract tests
         run: |
           npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+            tests/sku-matrix.test.ts \
             tests/catalog.test.ts \
             tests/batch-j-fail-closed.test.ts \
             tests/analysis-core.test.ts
@@ -70,15 +74,8 @@ jobs:
 
       - name: Authorized loopback data plane
         run: |
-          if ! command -v bwrap >/dev/null; then
-            # Several runners share this host, including the apt package cache.
-            for attempt in 1 2 3; do
-              if sudo apt-get -o APT::Update::Error-Mode=any update -y; then break; fi
-              if [ "$attempt" -eq 3 ]; then exit 1; fi
-              sleep 10
-            done
-            sudo apt-get -o DPkg::Lock::Timeout=120 install -y bubblewrap
-          fi
+          sudo apt-get update -y
+          sudo apt-get install -y bubblewrap
           python -B -S services/biomni-worker/test_authorized_data_plane.py
 
       - name: Tianhe R chat bridge (fake submitter)

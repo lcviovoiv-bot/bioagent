@@ -18,6 +18,7 @@ export const WORKFLOWS = [
   ".github/workflows/ci.yml",
   ".github/workflows/agent-guards.yml",
   ".github/workflows/public-brand.yml",
+  ".github/workflows/sku-matrix.yml",
 ];
 
 export const REVIEWED_TESTS = [

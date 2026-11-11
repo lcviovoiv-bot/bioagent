@@ -19,6 +19,7 @@
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "biogenius": "tsx cli/biogenius.ts",
     "ai-ops": "tsx cli/ai-ops.ts",
+    "biogenius:gateway": "bash scripts/biogenius-gateway.sh",
     "biogenius:worker": "tsx scripts/biogenius-worker.ts",
     "bioskills:index": "tsx scripts/build-bioskills-index.ts",
     "a1:receipt": "tsx scripts/a1-registration-receipt.ts",
@@ -76,6 +77,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "jsdom": "^27.0.0",
+    "playwright-core": "1.64.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5"

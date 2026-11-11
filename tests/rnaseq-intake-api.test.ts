@@ -29,31 +29,50 @@ after(async () => {
   if (root) await rm(root, { recursive: true, force: true });
 });
 
-async function chatResponse(body: object) {
+async function chat(body: object) {
   const { POST } = await import("../src/app/api/chat/route");
-  return POST(new Request("http://localhost/api/chat", {
+  const response = await POST(new Request("http://localhost/api/chat", {
     method: "POST", headers: { "Content-Type": "application/json", "x-user-id": owner, "x-auth-token": token }, body: JSON.stringify(body),
   }));
-}
-
-async function chat(body: object) {
-  const response = await chatResponse(body);
   assert.equal(response.status, 200, await response.clone().text());
   return response.json();
 }
 
-it("rejects submissions to retired intake cards without creating a plan or freezing funds", async () => {
+it("returns all four questions and accepts saved preferences without a draft/error when files are absent", async () => {
   const first = await chat({ query: "I have RNA-seq data and want differential gene expression analysis and a volcano plot." });
   const card = first.cards.find((c: { kind: string }) => c.kind === "clarification") as ClarificationCard;
   assert.deepEqual(card.questions.map(q => q.id), ["data_source", "comparison", "thresholds", "deliverables"]);
   const answers = card.questions.map(q => ({ questionId: q.id, optionIds: [q.options[0].id] }));
-  const response = await chatResponse({ conversationId: first.conversationId, clarification: { cardId: card.id, submissionId: "rna-intake", answers } });
-  assert.equal(response.status, 409);
-  assert.equal((await response.json()).code, "clarification_disabled_in_biomni_mode");
+  const accepted = await chat({ conversationId: first.conversationId, clarification: { cardId: card.id, submissionId: "rna-intake", answers } });
+  assert.equal(accepted.clarificationState.status, "submitted");
+  assert.equal(accepted.decision.action, "inspect");
+  assert.doesNotMatch(accepted.reply, /还差一项|起草.*失败|ProposalNotReady/);
+  const continued = await chat({ conversationId: first.conversationId, query: "continue" });
+  assert.equal(continued.decision.action, "inspect");
+  assert.doesNotMatch(continued.reply, /还差一项|起草.*失败|ProposalNotReady/);
   const { prisma } = await import("../src/lib/db");
   assert.equal(await prisma.analysisPlan.count(), 0);
   assert.equal(await prisma.job.count(), 0);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: owner } })).frozenFen, 0);
+});
+
+it("carries strict thresholds and report preferences across the public accession successor card", async () => {
+  const first = await chat({ query: "I have RNA-seq data and want differential gene expression analysis and a volcano plot." });
+  const card = first.cards.find((c: { kind: string }) => c.kind === "clarification") as ClarificationCard;
+  const answers = [
+    { questionId: "data_source", optionIds: ["public"] },
+    { questionId: "comparison", optionIds: ["paired"] },
+    { questionId: "thresholds", optionIds: ["strict"] },
+    { questionId: "deliverables", optionIds: ["report"] },
+  ];
+  const next = await chat({ conversationId: first.conversationId, clarification: { cardId: card.id, submissionId: "choose-public", answers } });
+  const accession = next.cards.find((c: { kind: string }) => c.kind === "clarification") as ClarificationCard;
+  assert.deepEqual(accession.questions.map(q => q.id), ["accession"]);
+  await chat({ conversationId: first.conversationId, clarification: { cardId: accession.id, submissionId: "accession", answers: [{ questionId: "accession", optionIds: [], text: "GSE1234" }] } });
+  const { answeredSlotsForTopic } = await import("../src/lib/agent/clarification-state");
+  const saved = await answeredSlotsForTopic({ conversationId: first.conversationId, userId: owner, topic: "public_data:none" });
+  assert.equal(saved.answers.find(a => a.questionId === "thresholds")?.optionIds[0], "strict");
+  assert.equal(saved.answers.find(a => a.questionId === "deliverables")?.optionIds[0], "report");
 });
 
 it("ignores SVG/log outputs while acknowledging the actual FASTQ sample count", async () => {
@@ -68,7 +87,18 @@ it("ignores SVG/log outputs while acknowledging the actual FASTQ sample count", 
   assert.doesNotMatch(result.reply, /\.svg|featurecounts\.log|Which differential table/);
 });
 
-it("preserves historical successor answers when a new submission is rejected", async () => {
+it("accepts the legacy free-text table answer with no table without hitting the draft guard", async () => {
+  const first = await chat({ query: "画个火山图" });
+  const card = first.cards.find((c: { kind: string }) => c.kind === "clarification") as ClarificationCard;
+  const accepted = await chat({ conversationId: first.conversationId, clarification: {
+    cardId: card.id, submissionId: "legacy-first", answers: [{ questionId: "de_table", optionIds: [], text: "第一个" }],
+  } });
+  assert.equal(accepted.decision.action, "inspect");
+  assert.doesNotMatch(accepted.reply, /还差一项|起草.*失败|ProposalNotReady/);
+  assert.equal(await (await import("../src/lib/db")).prisma.analysisPlan.count(), 0);
+});
+
+it("includes inherited strict/report choices in the proposal while a successor card is processing", async () => {
   const { prisma } = await import("../src/lib/db");
   await prisma.projectFile.create({ data: { projectId, name: "counts.tsv", kind: "counts", relPath: "test/counts.tsv", size: 1n, sha256: "test" } });
   const conversation = await prisma.conversation.create({ data: { userId: owner, projectId } });
@@ -81,11 +111,18 @@ it("preserves historical successor answers when a new submission is rejected", a
     { questionId: "thresholds", optionIds: ["strict"] },
     { questionId: "deliverables", optionIds: ["report"] },
   ];
-  const message = await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: "Follow-up", payload: JSON.stringify({ cards: [card], clarification: { cardId: card.id, status: "pending", topic: "rnaseq_generic:counts.tsv", contextAnswers: inherited } }) } });
-  const result = await chatResponse({ conversationId: conversation.id, clarification: { cardId: card.id, submissionId: "successor", answers: [{ questionId: "comparison", optionIds: [], text: "treated vs control" }] } });
-  assert.equal(result.status, 409);
-  assert.equal((await result.json()).code, "clarification_disabled_in_biomni_mode");
-  const historical = await prisma.message.findUniqueOrThrow({ where: { id: message.id } });
-  assert.equal(historical.payload, message.payload);
-  assert.equal(await prisma.analysisPlan.count({ where: { conversationId: conversation.id } }), 0);
+  await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: "Follow-up", payload: JSON.stringify({ cards: [card], clarification: { cardId: card.id, status: "pending", topic: "rnaseq_generic:counts.tsv", contextAnswers: inherited } }) } });
+  const result = await chat({ conversationId: conversation.id, clarification: { cardId: card.id, submissionId: "successor", answers: [{ questionId: "comparison", optionIds: [], text: "treated vs control" }] } });
+  const planCard = result.cards.find((c: { kind: string }) => c.kind === "plan");
+  assert.ok(planCard, JSON.stringify(result));
+  const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: planCard.plan.id } });
+  const params = JSON.parse(plan.paramsJson);
+  const context = params.a1ResearchContext;
+  assert.equal(context.answers.find((a: { questionId: string }) => a.questionId === "thresholds").optionIds[0], "strict");
+  assert.equal(context.answers.find((a: { questionId: string }) => a.questionId === "deliverables").optionIds[0], "report");
+  assert.deepEqual(context.answers.find((a: { questionId: string }) => a.questionId === "thresholds").significance, { fdrLessThan: 0.01, absoluteLog2FCGreaterThan: 2 });
+  assert.match(params.goal, /fdrLessThan.*0\.01/);
+  assert.match(params.goal, /absoluteLog2FCGreaterThan.*2/);
+  assert.match(params.goal, /GO\/pathway enrichment/);
+  assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: owner } })).frozenFen, 0);
 });

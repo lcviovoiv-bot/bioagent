@@ -313,7 +313,7 @@ describe("proxy ledger closed loop", () => {
     const after = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(after.availableFen, 20000);
     assert.equal(after.frozenFen, 0);
-    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: jobId } });
+    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId } });
     assert.equal(bill.status, "forfeit");
     assert.equal(goFrozen, 0);
     assert.equal(goBills.get(jobId)?.status, "forfeit");

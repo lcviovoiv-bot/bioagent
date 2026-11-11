@@ -244,19 +244,18 @@ describe("Biomni runtime usage settlement", () => {
     assert.equal(after.ledger.length, 0, "biomni settlement must not append WalletLedger rows");
   });
 
-  it("routes terminal billing through usage settlement when the job was funded as usage", async () => {
+  it("routes terminal billing through usage settlement when the biomni gate is on", async () => {
     const f = await seed({ reservedFen: 120, consumedActualFen: 42 });
     const before = await walletSnapshot(f.userId);
-    await prisma.job.update({
-      where: { id: f.jobId },
-      data: { workflowMetaJson: JSON.stringify({
-        agentRuntimeRunId: f.runId,
-        organizationId: f.organizationId,
-        billingAuthority: USAGE_BILLING_AUTHORITY,
-      }) },
-    });
-    await attemptTerminalBillingClose(f.runId, "completed");
-    await attemptTerminalBillingClose(f.runId, "completed");
+    const previous = process.env.BIOGENIUS_A1_GATE;
+    try {
+      process.env.BIOGENIUS_A1_GATE = "biomni";
+      await attemptTerminalBillingClose(f.runId, "completed");
+      await attemptTerminalBillingClose(f.runId, "completed");
+    } finally {
+      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
+      else process.env.BIOGENIUS_A1_GATE = previous;
+    }
     const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: f.jobId } });
     assert.equal(bill.status, "settled");
     assert.equal(bill.actualFen, 42);

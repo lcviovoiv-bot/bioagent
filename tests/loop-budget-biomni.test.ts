@@ -21,9 +21,9 @@ describe("biomni tool-call budget selection", () => {
     assert.equal(DEFAULT_PLAN_MAX_TOOL_CALLS, 100);
     assert.equal(EXECUTOR_MAX_TOOL_CALLS, 100);
     assert.equal(planMaxToolCalls({}), 100);
-    assert.equal(runMaxToolCalls({}), 500);
-    assert.equal(toolCallBudgetCeiling({}), 500);
-    assert.equal(runMaxToolCalls({ BIOGENIUS_A1_GATE: "anything" }), 500);
+    assert.equal(runMaxToolCalls({}), 100);
+    assert.equal(toolCallBudgetCeiling({}), 100);
+    assert.equal(runMaxToolCalls({ BIOGENIUS_A1_GATE: "anything" }), 100);
     assert.equal(planMaxToolCalls({ BIOGENIUS_PLAN_MAX_TOOL_CALLS: "12" }), 12);
     // A deployment cannot raise the frozen plan cap past the approval ceiling.
     assert.equal(planMaxToolCalls({ BIOGENIUS_PLAN_MAX_TOOL_CALLS: "500" }), 100);
@@ -64,12 +64,12 @@ describe("biomni tool-call ceiling in the execution policy snapshot", () => {
   const planJson = JSON.stringify({ cpus: 2, memMb: 512, timeSec: 30, sampleCount: 1, params: { execution: "a1", outputFiles: [] } });
   const budgetJson = (maxToolCalls: number) => JSON.stringify({ cpuSeconds: 60, memoryMb: 512, maxToolCalls, maxCostFen: 0 });
 
-  it("uses the 500 ceiling even when BIOGENIUS_A1_GATE is unset", async () => {
+  it("keeps the frozen 100 ceiling", async () => {
     delete process.env.BIOGENIUS_A1_GATE;
     const { validateCandidateDockerPolicy } = await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
     assert.doesNotThrow(() => validateCandidateDockerPolicy(policy, planJson, budgetJson(100)));
-    assert.doesNotThrow(() => validateCandidateDockerPolicy(policy, planJson, budgetJson(500)));
-    assert.throws(() => validateCandidateDockerPolicy(policy, planJson, budgetJson(501)), /approved_budget_invalid/);
+    assert.throws(() => validateCandidateDockerPolicy(policy, planJson, budgetJson(101)), /approved_budget_invalid/);
+    assert.throws(() => validateCandidateDockerPolicy(policy, planJson, budgetJson(500)), /approved_budget_invalid/);
   });
 
   it("accepts the executor ceiling only while the biomni gate is open", async () => {

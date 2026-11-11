@@ -3,11 +3,12 @@
 This is a local prototype, not a production service. It is a separate process
 from the existing a1_chat_server.py and is never imported by it.
 
-Routes (bearer token required except /healthz):
+Routes (bearer token required except /healthz and /health):
     POST   /v1/chat/a1/kernel/turn          body {conversationId, query, history?, turnId?, timeoutSeconds?}
     GET    /v1/chat/a1/kernel/turn/{id}     persisted turn record
     DELETE /v1/chat/a1/kernel/turn/{id}     cooperative cancel
     GET    /healthz
+    GET    /health
 
 The POST response is SSE in the exact event names the existing browser client
 already parses (src/lib/agent/stream-client.ts):
@@ -668,7 +669,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
 
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
-            if path == "/healthz":
+            if path in {"/healthz", "/health"}:
                 self._send(200, {"status": "ok", "kernel": "upstream", "mode": config.mode})
                 return
             if path == "/v1/chat/a1/kernel/files":

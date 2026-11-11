@@ -398,7 +398,7 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
   }
 });
 
-for (const scenario of ["no-grant", "historical", "event-failure"] as const) test(scenario === "historical" ? "a historical grant keeps a fenced staging failure execution unknown" : scenario === "event-failure" ? "a failed fence terminal event rolls back and preserves unsettled usage" : "a reserved model receipt without no-effect proof leaves staging-failure usage unsettled", async () => {
+for (const scenario of ["no-grant", "historical", "event-failure"] as const) test(scenario === "historical" ? "a historical grant keeps a fenced staging failure execution unknown" : scenario === "event-failure" ? "a failed fence terminal event rolls back and preserves unknown funds" : "a reserved model receipt without no-effect proof keeps staging failure funds frozen", async () => {
   const existingGrant = scenario === "historical";
   const eventFailure = scenario === "event-failure";
   received.length = 0;
@@ -470,9 +470,8 @@ for (const scenario of ["no-grant", "historical", "event-failure"] as const) tes
     assert.deepEqual(await prisma.walletLedger.findMany({ where: { billId: bill.id }, orderBy: { id: "asc" } }), beforeLedger, "no ledger mutations");
     assert.equal(bill.status, "running");
     assert.equal(bill.actualFen, 0, "zero is an unsettled placeholder, not a refund proof");
-    assert.equal(bill.billingAuthority, "usage");
-    assert.equal(bill.frozenFen, 0);
-    assert.equal(wallet.frozenFen, 0);
+    assert.equal(wallet.frozenFen, bill.frozenFen);
+    assert.ok(wallet.frozenFen > 0);
     assert.equal(await prisma.walletLedger.count({ where: { billId: bill.id, kind: "settle" } }), 0);
     const reserved = await prisma.agentModelRegistrationReceipt.findFirstOrThrow({ where: { runId: ended.id } });
     assert.equal(reserved.status, eventFailure ? "reserved" : "revoked");

@@ -1,9 +1,11 @@
 import {
   installCanonicalRuntimeSchema,
+  installSyntheticCloseEvidence,
   insertRuntimeFundingEpoch,
   insertRuntimeFundingOrigin,
   insertRuntimePlanRevision,
   runtimeFixtureVerifier,
+  type SyntheticTerminalStatus,
 } from "./fixtures/runtime-schema-setup";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -100,6 +102,16 @@ async function approve(db: PrismaClient, f: { userId: string; projectId: string;
   return db.agentRun.update({ where: { id: created.id }, data: { status: "approving" } });
 }
 
+/**
+ * The trusted financial-close producer is not part of this fixture, so every
+ * close scenario supplies its own synthetic evidence first. Same contract the
+ * reconciler needs from a real producer: one evidence row keyed to the run's
+ * terminal status.
+ */
+async function expectClose(db: PrismaClient, runId: string, terminalStatus: SyntheticTerminalStatus) {
+  await installSyntheticCloseEvidence(db, runId, terminalStatus);
+}
+
 describe("agent-runtime billing bridge", () => {
   it("recovers a funded approval interrupted before queueing without executing it", async () => {
     const f = await seed();
@@ -107,7 +119,8 @@ describe("agent-runtime billing bridge", () => {
       const run = await approve(f.db, f, `bill-interrupted-${testSeq}`, runtimeCostCeiling(f.plan));
       await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
-      // Usage admission has no wallet freeze or synthetic close evidence.
+      // The reconciler only terminates an interrupted approval as `failed`.
+      await expectClose(f.db, run.id, "failed");
       await reconcileRuntimeBilling();
       const recovered = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
       assert.equal(recovered.status, "failed");
@@ -151,11 +164,11 @@ describe("agent-runtime billing bridge", () => {
       const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
       assert.equal(await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }), jobId);
       const job = await f.db.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
-      assert.equal(job.bill!.billingAuthority, "usage");
+      assert.equal(job.bill!.frozenFen, estimate);
       assert.equal(job.bill!.tokenFen, 0);
       const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-      assert.equal(wallet.frozenFen, 0);
-      assert.equal(wallet.availableFen, 50000);
+      assert.equal(wallet.frozenFen, estimate);
+      assert.equal(wallet.availableFen, 50000 - estimate);
     } finally { await f.db.$disconnect(); }
   });
 
@@ -169,6 +182,7 @@ describe("agent-runtime billing bridge", () => {
         const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
         const start = new Date(Date.now() - 1000), end = new Date();
         await f.db.agentRun.update({ where: { id: run.id }, data: { status, startedAt: start, endedAt: end } });
+        await expectClose(f.db, run.id, status);
         await closeRuntimeBilling(run.id, status);
         const first = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
         await closeRuntimeBilling(run.id, status);
@@ -182,7 +196,7 @@ describe("agent-runtime billing bridge", () => {
     });
   }
 
-  it("funds an approved run: real job, usage billing, billingJobId bound", async () => {
+  it("funds an approved run: real job, frozen credits, billingJobId bound", async () => {
     const f = await seed();
     const run = await approve(f.db, f, `bill-fund-${testSeq}`, runtimeCostCeiling(f.plan));
     const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
@@ -196,7 +210,7 @@ describe("agent-runtime billing bridge", () => {
     assert.equal(bound.billingJobId, jobId);
 
     const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-    assert.equal(wallet.frozenFen, 0);
+    assert.ok(wallet.frozenFen > 0);
     assert.equal(wallet.frozenFen, job.bill!.frozenFen);
     await f.db.$disconnect();
   });
@@ -211,37 +225,41 @@ describe("agent-runtime billing bridge", () => {
     await f.db.$disconnect();
   });
 
-  it("settles a failed usage run without debiting the wallet", async () => {
+  it("refunds a failed run in full and marks it settled once", async () => {
     const f = await seed();
     const run = await approve(f.db, f, `bill-fail-${testSeq}`, runtimeCostCeiling(f.plan));
     await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
-    assert.ok((await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } })).frozenFen === 0);
+    assert.ok((await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } })).frozenFen > 0);
 
     await f.db.agentRun.update({ where: { id: run.id }, data: { status: "failed" } });
+    await expectClose(f.db, run.id, "failed");
     await closeRuntimeBilling(run.id, "failed");
 
     const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
     assert.equal(wallet.frozenFen, 0);
-    assert.equal(wallet.availableFen, 50000);
+    assert.equal(wallet.availableFen, 50000); // fully refunded
     const runAfter = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
     assert.ok(runAfter.billingSettledAt);
     await f.db.$disconnect();
   });
 
-  it("settles usage on completion and is idempotent across repeated closes", async () => {
+  it("charges on completion and is idempotent across repeated closes", async () => {
     const f = await seed();
     const run = await approve(f.db, f, `bill-done-${testSeq}`, runtimeCostCeiling(f.plan));
     await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
 
     await f.db.agentRun.update({ where: { id: run.id }, data: { status: "completed", startedAt: new Date(Date.now() - 2 * 3600_000), endedAt: new Date() } });
     const walletBefore = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-    assert.ok(walletBefore.frozenFen === 0);
+    assert.ok(walletBefore.frozenFen > 0);
 
+    await expectClose(f.db, run.id, "completed");
     await closeRuntimeBilling(run.id, "completed");
     await closeRuntimeBilling(run.id, "completed"); // second close must be a no-op
 
     const walletAfter = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-    assert.equal(walletAfter.frozenFen, 0);
+    assert.equal(walletAfter.frozenFen, 0); // the full freeze was consumed by completed work
+    // The completed-work close evidence charges the whole freeze, so availableFen
+    // is unchanged: that money had already moved out of available at freeze time.
     assert.equal(walletAfter.availableFen, walletBefore.availableFen);
     const bills = await f.db.taskBill.findMany({ where: { jobId: `ar_${run.id}` } });
     assert.equal(bills.length, 1); // one bill row, no second wallet

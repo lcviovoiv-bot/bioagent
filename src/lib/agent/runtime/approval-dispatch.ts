@@ -23,8 +23,15 @@ export async function approveRunAndQueue(input: {
   runId: string;
   inputHash: string;
   budget: RunBudget;
-  acknowledgedWarnings?: unknown;
 }): Promise<{ ok: true; run: AgentRun } | { ok: false; status: number; data: unknown }> {
+  const initialRevision = await prisma.agentPlanRevision.findUnique({
+    where: { runId_revision: { runId: input.runId, revision: 1 } },
+    select: { planJson: true },
+  });
+  const snapshot = initialRevision ? JSON.parse(initialRevision.planJson) : null;
+  if (snapshot?.requiresExplicitApproval === true) {
+    return { ok: false, status: 409, data: { error: "a1_review_requires_explicit_approval" } };
+  }
   const { POST: approveRun } = await import("@/app/api/agent-runs/[id]/plans/[revision]/approve/route");
   // The approval route sends its own body; drop the framing copied from the
   // caller's request so a stale content-length can never disagree with it. The
@@ -35,7 +42,7 @@ export async function approveRunAndQueue(input: {
   const approvalRequest = new Request(input.request.url, {
     method: "POST",
     headers,
-    body: JSON.stringify({ inputHash: input.inputHash, budget: input.budget, acknowledgedWarnings: input.acknowledgedWarnings ?? [] }),
+    body: JSON.stringify({ inputHash: input.inputHash, budget: input.budget, acknowledgedWarnings: [] }),
   });
   const approved = await approveRun(approvalRequest, { params: Promise.resolve({ id: input.runId, revision: "1" }) });
   if (!approved.ok) return { ok: false, status: approved.status, data: await approved.json().catch(() => ({})) };

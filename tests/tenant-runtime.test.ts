@@ -64,10 +64,16 @@ describe("tenant runtime spec", () => {
     assert.equal(buildTenantRuntimeSpec({ ...INPUT, organizationId: "a".repeat(64) }, BIOMNI).organizationId.length, 64);
   });
 
-  it("does not deny the container path when BIOGENIUS_A1_GATE is unset or frozen", () => {
-    assert.doesNotThrow(() => buildTenantRuntimeSpec(INPUT, FROZEN));
-    assert.doesNotThrow(() => renderContainerArgs(baseSpec(), FROZEN));
-    assert.doesNotThrow(() => assertTenantRuntimeGate({ BIOGENIUS_A1_GATE: "frozen" }));
+  it("keeps the frozen gate on the existing path", () => {
+    assert.throws(
+      () => buildTenantRuntimeSpec(INPUT, FROZEN),
+      (error: unknown) => error instanceof TenantRuntimeError && error.code === "tenant_runtime_gate_mode_denied",
+    );
+    assert.throws(
+      () => renderContainerArgs(baseSpec(), FROZEN),
+      (error: unknown) => error instanceof TenantRuntimeError && error.code === "tenant_runtime_gate_mode_denied",
+    );
+    assert.throws(() => assertTenantRuntimeGate({ BIOGENIUS_A1_GATE: "frozen" }), /tenant_runtime_gate_mode_denied/);
     assert.doesNotThrow(() => assertTenantRuntimeGate(BIOMNI));
   });
 });
