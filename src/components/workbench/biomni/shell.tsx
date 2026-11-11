@@ -22,7 +22,6 @@ import {
   LayoutGrid,
   List,
   PanelLeft,
-  Plus,
   RefreshCw,
   Route,
   Search,
@@ -38,8 +37,9 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { useI18n, T } from "@/lib/i18n";
-import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { useI18n } from "@/lib/i18n";
+import type { UploadedFile } from "@/lib/uploads/client";
+import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
 
@@ -613,6 +613,14 @@ export function Composer({
   tip,
   onFilesChanged,
   onFilesUploaded,
+  uploading = false,
+  onUploadingChange,
+  onNavigate,
+  onAttachSkill,
+  attachments = [],
+  onRemoveAttachment,
+  selectedSkill,
+  onRemoveSkill,
   drawMolecule = false,
   autoModeAvailable = true,
 }: {
@@ -634,50 +642,24 @@ export function Composer({
    * 内核只加载用户真正附加给这条消息的文件。
    */
   onFilesUploaded?: (files: UploadedFile[]) => void;
+  uploading?: boolean;
+  onUploadingChange?: (pending: boolean) => void;
+  onNavigate?: (href: string) => void;
+  onAttachSkill?: (skill: { id: string; name: string }) => void;
+  attachments?: Array<{ id?: string; name: string }>;
+  onRemoveAttachment?: (index: number) => void;
+  selectedSkill?: { id: string; name: string } | null;
+  onRemoveSkill?: () => void;
   /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
   drawMolecule?: boolean;
   /** WP7-e: hide the Auto Mode switch when the capability is off. */
   autoModeAvailable?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
-  const { t } = useI18n();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  /** 内容与云盘已有文件相同：说明「没有新增条目」，否则看起来像没上传。 */
-  const [uploadNotice, setUploadNotice] = useState("");
+  const { t, locale } = useI18n();
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
-
-  const handleFiles = useCallback(
-    async (list: FileList | File[]) => {
-      const candidates = Array.from(list).filter((f) => f.size > 0 && !f.name.startsWith("."));
-      if (!candidates.length) {
-        setUploadError("未选中可上传文件");
-        return;
-      }
-      setUploading(true);
-      setUploadError("");
-      setUploadNotice("");
-      try {
-        const result = await uploadFiles(candidates);
-        if (result.uploaded.length) {
-          setUploadError("");
-          setUploadNotice(describeDuplicates(result.uploaded));
-          onFilesUploaded?.(result.uploaded);
-          await onFilesChanged?.();
-        }
-        if (result.failed.length) {
-          setUploadError(result.failed.slice(0, 3).map((f) => `${f.name}：${f.error}`).join("；"));
-        }
-      } finally {
-        setUploading(false);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      }
-    },
-    [onFilesChanged, onFilesUploaded],
-  );
 
   useEffect(() => {
     const el = ref.current;
@@ -688,16 +670,6 @@ export function Composer({
 
   return (
     <div className="px-4 sm:px-8">
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        className="hidden"
-        disabled={uploading}
-        onChange={(e) => {
-          if (e.target.files?.length) void handleFiles(e.target.files);
-        }}
-      />
       <div className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground">
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <span className="transition-opacity duration-300">{tip}</span>
@@ -758,6 +730,16 @@ export function Composer({
                     </div>
                   </div>
                 ) : null}
+                {(attachments.length > 0 || selectedSkill) && <div className="flex flex-wrap gap-1.5 px-4 pt-2" aria-label={locale === "en" ? "Attached to this message" : "本轮附件与技能"}>
+                  {attachments.map((file, index) => <span key={`${file.id ?? file.name}-${index}`} className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-2 py-1 text-xs">
+                    <FileText className="h-3 w-3 shrink-0" /><span className="truncate">{file.name}</span>
+                    <button type="button" disabled={sending} aria-label={locale === "en" ? `Remove ${file.name}` : `移除 ${file.name}`} onClick={() => onRemoveAttachment?.(index)}><X className="h-3 w-3" /></button>
+                  </span>)}
+                  {selectedSkill && <span className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-2 py-1 text-xs">
+                    <Sparkles className="h-3 w-3 shrink-0" /><span className="truncate">{selectedSkill.name}</span>
+                    <button type="button" disabled={sending} aria-label={locale === "en" ? "Remove skill" : "移除技能"} onClick={onRemoveSkill}><X className="h-3 w-3" /></button>
+                  </span>}
+                </div>}
                 <div className="relative w-full">
                   {!value && (
                     <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
@@ -772,7 +754,7 @@ export function Composer({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                         e.preventDefault();
-                        onSend(e.currentTarget.value);
+                        if (!uploading) onSend(e.currentTarget.value);
                       }
                     }}
                     className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
@@ -782,16 +764,17 @@ export function Composer({
                 {/* 单行工具栏：左「+ / 自动 / ?」，右「模型 / 发送」 */}
                 <div className="flex items-center justify-between gap-1.5 px-2 py-1 sm:gap-2">
                   <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      aria-label={t("composer.addToMessage")}
-                      title="添加文件到消息"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
-                      className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
+                    <ComposerAddMenu
+                      side="up"
+                      size="xs"
+                      disabled={sending}
+                      onAttachFileRecords={onFilesUploaded}
+                      onFilesChanged={onFilesChanged}
+                      onUploadingChange={onUploadingChange}
+                      onAttachSkill={onAttachSkill}
+                      onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
+                    />
+                    {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                     {drawMolecule ? (
                       <button
                         type="button"
@@ -806,19 +789,6 @@ export function Composer({
                         <FlaskConical className="h-4 w-4" />
                       </button>
                     ) : null}
-                    {uploading && (
-                      <span className="text-xs text-muted-foreground"><T>{"上传中…"}</T></span>
-                    )}
-                    {uploadError && (
-                      <span className="truncate text-xs text-rose-600" title={uploadError}>
-                        {uploadError}
-                      </span>
-                    )}
-                    {uploadNotice && (
-                      <span className="truncate text-xs text-muted-foreground" title={uploadNotice} role="status">
-                        {uploadNotice}
-                      </span>
-                    )}
                     {autoModeAvailable ? (
                       <>
                     <button
@@ -868,7 +838,7 @@ export function Composer({
                     <button
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
-                      disabled={sending ? false : disabled}
+                      disabled={sending ? false : disabled || uploading}
                       onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
                       className={cn(
                         "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UploadedFile } from "@/lib/uploads/client";
+import { COMPOSER_ATTACH_FILES, COMPOSER_UPLOAD_STATE, type ComposerAttachmentEvent, type ComposerUploadStateEvent } from "@/lib/uploads/composer-events";
 import { authHeaders } from "@/lib/client-auth";
 import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/agent/stream-client";
 import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
@@ -127,11 +128,19 @@ function ChatSession({
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
   const sendInFlight = useRef(false);
+  const pendingUploads = useRef(new Set<string>());
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const setUploadPending = useCallback((key: string, pending: boolean) => {
+    if (pending) pendingUploads.current.add(key);
+    else pendingUploads.current.delete(key);
+    setUploadBusy(pendingUploads.current.size > 0);
+  }, []);
   /**
    * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
    * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
    */
   const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string }>>([]);
+  const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const [sending, setSending] = useState(false);
   /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
@@ -461,15 +470,32 @@ function ChatSession({
 
   /** Q1: remembers uploads made in the composer so the next send carries their IDs. */
   const handleFilesUploaded = useCallback((files: UploadedFile[]) => {
-    setPendingAttachments((prev) => [
+    setPendingAttachments((prev) => [...new Map([
       ...prev,
-      ...files.map((file) => ({ id: file.id, name: file.name })),
-    ]);
+      ...files.filter((file) => typeof file.id === "string" && file.id.length > 0).map((file) => ({ id: file.id, name: file.storedName || file.name })),
+    ].map((file) => [file.id || file.name, file])).values()]);
   }, []);
+
+  useEffect(() => {
+    const attach = (event: Event) => {
+      const detail = (event as ComposerAttachmentEvent).detail;
+      if (detail?.conversationId === conversationId && Array.isArray(detail.files)) handleFilesUploaded(detail.files);
+    };
+    window.addEventListener(COMPOSER_ATTACH_FILES, attach);
+    const uploadState = (event: Event) => {
+      const detail = (event as ComposerUploadStateEvent).detail;
+      if (detail?.conversationId === conversationId) setUploadPending(detail.uploadId, detail.pending);
+    };
+    window.addEventListener(COMPOSER_UPLOAD_STATE, uploadState);
+    return () => {
+      window.removeEventListener(COMPOSER_ATTACH_FILES, attach);
+      window.removeEventListener(COMPOSER_UPLOAD_STATE, uploadState);
+    };
+  }, [conversationId, handleFilesUploaded, setUploadPending]);
 
   const send = useCallback((text: string) => {
     const query = text.trim();
-    if (!query || sending || sendInFlight.current) return;
+    if (!query || sending || sendInFlight.current || pendingUploads.current.size > 0) return;
     sendInFlight.current = true;
     const target = conversationId;
     // Q1: the uploads made for this composer turn ride along with the message.
@@ -479,6 +505,7 @@ function ChatSession({
     const attachmentNames = pendingAttachments.map((attachment) => attachment.name);
     setInput("");
     setPendingAttachments([]);
+    setSelectedSkill(null);
     setSending(true);
     setElapsed(0);
     setLiveThinking([]);
@@ -530,6 +557,7 @@ function ChatSession({
         autoStart: autoMode,
         modelTier,
         ...(attachmentIds.length ? { attachmentIds } : {}),
+        ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
       },
       {
         onThinking: (step: ThinkingStep) => {
@@ -550,7 +578,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, sending, t]);
+  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, selectedSkill, sending, t]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
@@ -707,6 +735,14 @@ function ChatSession({
               tipIndex={tipIndex}
               onFilesChanged={notifyFilesChanged}
               onFilesUploaded={handleFilesUploaded}
+              uploading={uploadBusy}
+              onUploadingChange={(pending) => setUploadPending("composer", pending)}
+              onNavigate={(href) => router.push(href)}
+              onAttachSkill={setSelectedSkill}
+              attachments={pendingAttachments}
+              onRemoveAttachment={(index) => setPendingAttachments((files) => files.filter((_, i) => i !== index))}
+              selectedSkill={selectedSkill}
+              onRemoveSkill={() => setSelectedSkill(null)}
               drawMolecule={drawMolecule}
               autoModeAvailable={autoModeAvailable}
             />

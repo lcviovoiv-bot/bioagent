@@ -14,7 +14,7 @@ test("task composer sends the current input once and recovers after failure, sto
   }
   install("window", dom.window);
   install("document", dom.window.document);
-  for (const name of ["Node", "Element", "HTMLElement", "navigator", "localStorage"] as const) {
+  for (const name of ["Node", "Element", "HTMLElement", "navigator", "localStorage", "CustomEvent"] as const) {
     install(name, dom.window[name]);
   }
   install("getComputedStyle", dom.window.getComputedStyle.bind(dom.window));
@@ -23,7 +23,7 @@ test("task composer sends the current input once and recovers after failure, sto
   install("requestAnimationFrame", dom.window.requestAnimationFrame.bind(dom.window));
   install("cancelAnimationFrame", dom.window.cancelAnimationFrame.bind(dom.window));
   const streams: Array<{
-    body: { query: string; conversationId: string };
+    body: { query: string; conversationId: string; attachmentIds?: string[]; skills?: string[] };
     resolve: (response: Response) => void;
     signal?: AbortSignal | null;
   }> = [];
@@ -61,6 +61,24 @@ test("task composer sends the current input once and recovers after failure, sto
   );
   try {
     await act(async () => render("one"));
+    // A sidebar upload must be scoped to its original conversation and reach the
+    // real stream request, including deduplicated uploads that reuse the same ID.
+    const { attachUploadedFilesToConversation, setConversationUploadPending } = await import("../src/lib/uploads/composer-events");
+    await act(async () => {
+      attachUploadedFilesToConversation("foreign", [{ id: "wrong", name: "foreign.csv", method: "direct" }]);
+      attachUploadedFilesToConversation("one", [{ id: "file-a", name: "input.csv", method: "direct" }]);
+      attachUploadedFilesToConversation("one", [{ id: "file-a", name: "input.csv", method: "direct", duplicate: true }]);
+    });
+    assert.equal(document.querySelectorAll('button[aria-label="移除 input.csv"]').length, 1);
+    assert.ok(!document.body.textContent?.includes("foreign.csv"));
+    await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="composer-add-trigger"]')!.click());
+    assert.ok(document.querySelector('[data-testid="composer-add-menu"]'));
+    assert.match(document.querySelector('[data-testid="composer-add-menu"]')!.textContent!, /上传文件夹/);
+    await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await act(async () => setConversationUploadPending("one", "pending-test", true));
+    await act(async () => { textarea().value = "wait for upload"; enter(textarea()); });
+    assert.equal(streams.length, 0, "cannot start a model turn before its files finish uploading");
+    await act(async () => setConversationUploadPending("one", "pending-test", false));
     await act(async () => {
       const field = textarea();
       field.value = "  总结结果  ";
@@ -71,9 +89,11 @@ test("task composer sends the current input once and recovers after failure, sto
     });
     assert.deepEqual(streams.map(({ body }) => [body.conversationId, body.query]), [["one", "总结结果"]]);
 
+    assert.deepEqual(streams[0].body.attachmentIds, ["file-a"]);
     await act(async () => { streams[0].resolve(new Response(null, { status: 500 })); });
     await act(async () => { textarea().value = "retry"; enter(textarea()); });
     assert.equal(streams[1].body.query, "retry");
+    assert.equal(streams[1].body.attachmentIds, undefined);
     await act(async () => { document.querySelector<HTMLButtonElement>('button[aria-label="Stop"]')!.click(); });
     assert.equal(streams[1].signal?.aborted, true);
     await act(async () => { textarea().value = "after stop"; enter(textarea()); });

@@ -1,12 +1,13 @@
 import React, { act } from "react";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { JSDOM } from "jsdom";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 
-test("quick task sends the live textarea text after input composition ends", async (t) => {
-  const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost/new", pretendToBeVisual: true });
+async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
+  const url = surface === "Atlas" ? "http://localhost/workbench/apps/target-atlas" : "http://localhost/new";
+  const dom = new JSDOM("<div id='root'></div>", { url, pretendToBeVisual: true });
   const oldGlobals = new Map<string, PropertyDescriptor | undefined>();
   function setGlobal(name: string, value: unknown) {
     oldGlobals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
@@ -15,7 +16,9 @@ test("quick task sends the live textarea text after input composition ends", asy
 
   setGlobal("window", dom.window);
   setGlobal("document", dom.window.document);
-  for (const name of ["Node", "Element", "HTMLElement"] as const) setGlobal(name, dom.window[name]);
+  for (const name of ["Node", "Element", "HTMLElement", "CustomEvent", "MutationObserver"] as const) {
+    setGlobal(name, dom.window[name]);
+  }
   setGlobal("getComputedStyle", dom.window.getComputedStyle.bind(dom.window));
   setGlobal("navigator", dom.window.navigator);
   setGlobal("localStorage", dom.window.localStorage);
@@ -26,9 +29,17 @@ test("quick task sends the live textarea text after input composition ends", asy
   setGlobal("requestIdleCallback", (run: (deadline: { didTimeout: boolean; timeRemaining: () => number }) => void) =>
     setTimeout(() => run({ didTimeout: false, timeRemaining: () => 0 }), 0));
   setGlobal("cancelIdleCallback", clearTimeout);
-  const queries: string[] = [];
-  setGlobal("fetch", async (_: string, init?: RequestInit) => {
-    if (init?.body) queries.push(JSON.parse(String(init.body)).query);
+  const requests: { query: string; attachmentIds: string[] }[] = [];
+  const upload = Promise.withResolvers<Response>();
+  setGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url === "/api/projects") {
+      return Response.json({ files: [
+        { id: "file-first", name: "input.csv", kind: "data" },
+        { id: "file-selected", name: "input.csv", kind: "data" },
+      ] });
+    }
+    if (url === "/api/files") return upload.promise;
+    if (url === "/api/chat" && init?.body) requests.push(JSON.parse(String(init.body)));
     return Response.json({ conversationId: "created" });
   });
   t.after(() => {
@@ -39,30 +50,76 @@ test("quick task sends the live textarea text after input composition ends", asy
     dom.window.close();
   });
 
-  const [{ createRoot }, { NewTaskView }] = await Promise.all([
+  const [{ createRoot }, { NewTaskView }, { AppChatColumn }] = await Promise.all([
     import("react-dom/client"),
     import("../src/components/workbench/biomni/NewTaskView"),
+    import("../src/components/workbench/biomni/atlas/AppChatColumn"),
   ]);
-  const router = { push() {}, prefetch() {} } as NonNullable<React.ContextType<typeof AppRouterContext>>;
+  const navigations: string[] = [];
+  const router = {
+    push(href: string) { navigations.push(href); },
+    prefetch() {},
+  } as NonNullable<React.ContextType<typeof AppRouterContext>>;
   const root = createRoot(document.querySelector("#root")!);
   try {
     await act(async () => root.render(
       <AppRouterContext.Provider value={router}>
         <SearchParamsContext.Provider value={new URLSearchParams()}>
-          <NewTaskView showCapabilities={false} />
+          {surface === "Atlas"
+            ? <AppChatColumn welcome="Welcome" bullets={[]} hint="Hint" />
+            : <NewTaskView showCapabilities={false} />}
         </SearchParamsContext.Provider>
       </AppRouterContext.Provider>,
     ));
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[data-testid="composer-add-trigger"]')!.click();
+    });
+    await act(async () => {
+      const option = Array.from(document.querySelectorAll<HTMLButtonElement>("button"))
+        .find((button) => /从已上传文件选择|Select from uploaded files/.test(button.textContent ?? ""));
+      assert.ok(option);
+      option.click();
+    });
+    await act(async () => {
+      const rows = document.querySelectorAll<HTMLElement>('[data-testid="composer-picker-row"]');
+      assert.equal(rows.length, 2);
+      rows[1].click();
+    });
+    await act(async () => {
+      const add = Array.from(document.querySelectorAll<HTMLButtonElement>("button"))
+        .find((button) => /^(添加|Add) \(1\)$/.test(button.textContent?.trim() ?? ""));
+      assert.ok(add);
+      add.click();
+    });
+    const uploadInput = document.querySelector<HTMLInputElement>('[data-testid="composer-file-input"]')!;
+    Object.defineProperty(uploadInput, "files", { value: [new File(["test"], "delayed.csv")] });
+    await act(async () => uploadInput.dispatchEvent(new dom.window.Event("change", { bubbles: true })));
+    assert.match(document.body.textContent ?? "", /上传中…/);
     const field = document.querySelector("textarea")!;
     field.value = "  用表格总结结果  ";
     const enter = (isComposing: boolean) => field.dispatchEvent(new dom.window.KeyboardEvent("keydown", {
       key: "Enter", bubbles: true, cancelable: true, isComposing,
     }));
-    await act(async () => { enter(true); });
-    assert.deepEqual(queries, []);
     await act(async () => { enter(false); });
-    assert.deepEqual(queries, ["用表格总结结果"]);
+    assert.deepEqual(requests, [], "Enter must wait for pending upload IDs");
+    await act(async () => {
+      upload.resolve(Response.json({ file: { id: "file-delayed", name: "delayed.csv" } }));
+    });
+    field.value = "  用表格总结结果  ";
+    await act(async () => { enter(true); });
+    assert.deepEqual(requests, []);
+    await act(async () => { enter(false); });
+    assert.equal(requests.length, 1);
+    assert.match(requests[0].query, /用表格总结结果$/);
+    assert.deepEqual(requests[0].attachmentIds, ["file-selected", "file-delayed"]);
+    assert.deepEqual(navigations, ["/workbench/t/created"]);
   } finally {
     await act(async () => root.unmount());
   }
-});
+}
+
+test("quick task sends the live textarea text and selected file ID after composition ends", (t) =>
+  verifyComposer("quick task", t));
+
+test("Atlas sends the selected file ID and opens the new task", (t) =>
+  verifyComposer("Atlas", t));

@@ -29,6 +29,8 @@ const STATUS_FILTERS: Record<string, string[]> = {
   "billing-usage": ["running", "settled", "forfeit"],
 };
 const NO_SEARCH = new Set(["dashboard", "dashboard/legacy", "insights", "query-analytics"]);
+const LIVE_SECTIONS = new Set(["dashboard", "dashboard/legacy", "insights", "query-analytics", "queue"]);
+const LIVE_REFRESH_MS = 10_000;
 
 /** Integer fen → CNY display string; input stays integer fen, output is yuan. */
 export function amount(value: number) {
@@ -272,34 +274,75 @@ function AdminSectionConsole({ section }: { section: string }) {
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<Record<string, unknown> | null>(null);
   const detail = useRef<HTMLDivElement>(null);
-  const authGeneration = useRef(0);
+  const sessionExpired = useRef(false);
+  const stopLoading = useRef<(() => void) | null>(null);
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
   const onUnauthorized = useCallback((status: number) => {
-    authGeneration.current += 1;
+    if (sessionExpired.current) return;
+    sessionExpired.current = true;
+    stopLoading.current?.();
+    setLoading(false);
     setData(null); setSelected(null); setHasAccess(false); setAuthStatus(status);
     // 统一外壳监听该事件并 refresh 服务端布局 → 回到唯一登录屏。
     window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED_EVENT));
   }, []);
 
   useEffect(() => {
+    if (sessionExpired.current) return;
     const controller = new AbortController();
-    const generation = authGeneration.current;
+    const live = LIVE_SECTIONS.has(section);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Discard the previous privileged snapshot before a scoped request.
     setLoading(true); setError(""); setData(null); setSelected(null);
     const params = new URLSearchParams({ section, take: String(take), skip: String(skip), days: String(days) });
     if (query) params.set("q", query);
     if (status) params.set("status", status);
-    void fetch(`/api/ops/biomni/console?${params}`, { cache: "no-store", signal: controller.signal }).then(async (response) => {
-      if (controller.signal.aborted || generation !== authGeneration.current) return;
-      if (response.status === 401 || response.status === 403) { onUnauthorized(response.status); return; }
-      if (!response.ok) throw new Error("后台数据暂时不可用，请重试。未展示上一次的缓存数据。");
-      const body: unknown = await response.json();
-      if (!isConsoleData(body)) throw new Error("后台返回了无法识别的数据，未将其渲染为可用列表。");
-      if (!controller.signal.aborted && generation === authGeneration.current) { setAuthStatus(0); setHasAccess(true); setData(body); }
-    }).catch((cause: unknown) => {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "后台数据暂时不可用。");
-    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
+
+    let inFlight = false;
+    const load = async () => {
+      if (inFlight || controller.signal.aborted) return;
+      inFlight = true;
+      try {
+        const response = await fetch(`/api/ops/biomni/console?${params}`, { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (response.status === 401 || response.status === 403) {
+          onUnauthorized(response.status);
+          return;
+        }
+        if (!response.ok) throw new Error("后台数据暂时不可用，请重试。未展示上一次的缓存数据。");
+        const body: unknown = await response.json();
+        if (controller.signal.aborted) return;
+        if (!isConsoleData(body)) throw new Error("后台返回了无法识别的数据，未将其渲染为可用列表。");
+        setError(""); setAuthStatus(0); setHasAccess(true); setData(body);
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setData(null); setSelected(null);
+          setError(cause instanceof Error ? cause.message : "后台数据暂时不可用。");
+        }
+      } finally {
+        inFlight = false;
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    const refreshVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = live ? window.setInterval(refreshVisible, LIVE_REFRESH_MS) : undefined;
+    const stop = () => {
+      controller.abort();
+      if (timer !== undefined) window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshVisible);
+      window.removeEventListener("focus", refreshVisible);
+      if (stopLoading.current === stop) stopLoading.current = null;
+    };
+    stopLoading.current = stop;
+    if (live) {
+      document.addEventListener("visibilitychange", refreshVisible);
+      window.addEventListener("focus", refreshVisible);
+      refreshVisible();
+    } else {
+      void load();
+    }
+    return stop;
   }, [section, query, status, skip, take, days, revision, onUnauthorized]);
 
   const isDashboard = ["dashboard", "dashboard/legacy", "insights"].includes(section);
@@ -339,7 +382,7 @@ function AdminSectionConsole({ section }: { section: string }) {
       {data && <>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4 text-[10px] text-muted-foreground">
           <span className="flex items-center gap-1.5"><span className={cn("h-1.5 w-1.5 rounded-full", data.availability === "available" ? "bg-primary" : "bg-muted-foreground")} />{data.availability === "available" ? "管理数据已接入" : data.availability === "partial" ? "部分数据可用" : "数据服务待接入"}</span>
-          <span className="flex items-center gap-1.5"><Check size={11} />更新于 {display(data.generatedAt, "date")}</span>
+          <span className="flex items-center gap-1.5"><Check size={11} />更新于 {display(data.generatedAt, "date")}{LIVE_SECTIONS.has(section) ? " · 每 10 秒自动刷新" : ""}</span>
         </div>
         {section === "dashboard" ? <OpsTodoPanel /> : null}
         <WindowPanel window={data.window} />

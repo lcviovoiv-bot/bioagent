@@ -124,7 +124,7 @@ async function main() {
       if(entry.id==='notifications') {assert.equal(body.rows[0].title,'Synthetic notice');assert.equal(body.rows[0].status,'recorded');}
       if(entry.id==='llm-metrics') {assert.equal(body.rows[0].model,'synthetic-model');assert.equal(body.metrics.find((m:any)=>m.label==='已批准运行').value,1);assert(body.notice.includes('不代表模型已实际调用'));}
       if(entry.id==='organization-plans') { assert.equal(body.rows[0].dailyLimitFen,null); assert.equal(body.rows[0].organization,'Synthetic Lab'); }
-      if(['dashboard','dashboard/legacy','insights'].includes(entry.id)) { assert.equal(body.metrics.find((m:any)=>m.label==='任务').value,1); assert.equal(body.metrics.find((m:any)=>m.format==='money').value,500); assert.equal(body.series.reduce((sum:number,r:any)=>sum+r.value,0),1); }
+      if(['dashboard','dashboard/legacy','insights'].includes(entry.id)) { assert.equal(body.metrics.find((m:any)=>m.label==='累计任务').value,1); assert.equal(body.metrics.find((m:any)=>m.format==='money').value,500); assert.equal(body.series.reduce((sum:number,r:any)=>sum+r.value,0),1); }
       assert.equal(JSON.stringify(body).includes('PRIVATE_'),false,entry.id);
       results.push({id:entry.id,roles:{...roles,super:200},availability:body.availability,total:body.total,rowCount:body.rows.length,source:body.source,window:body.window,readAudit:true,noStore:true});
     }

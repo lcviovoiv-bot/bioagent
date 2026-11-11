@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { CircleHelp, Copy, Plus, Send, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
-import { T } from "@/lib/i18n";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CircleHelp, Copy, Paperclip, Send, Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import type { ListedFile } from "@/components/workbench/FileUploader";
+import { authHeaders } from "@/lib/client-auth";
+import { T, useI18n } from "@/lib/i18n";
 
 /**
  * Left-hand chat column of the app page, copied 1:1 from the capture: the app
@@ -22,8 +26,54 @@ export function AppChatColumn({
   bullets: string[];
   hint: string;
 }) {
+  const router = useRouter();
+  const { locale } = useI18n();
+  const submitting = useRef(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState("");
   const [autoMode, setAutoMode] = useState(false);
+  const [files, setFiles] = useState<Pick<ListedFile, "id" | "name">[]>([]);
+  const [skill, setSkill] = useState<{ id: string; name: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const uploadInFlight = useRef(false);
+
+  function onUploadingChange(active: boolean) {
+    uploadInFlight.current = active;
+    setUploading(active);
+  }
+  const [failed, setFailed] = useState(false);
+
+  async function submit() {
+    const query = (textarea.current?.value ?? value).trim();
+    if (!query || submitting.current || uploadInFlight.current) return;
+    submitting.current = true;
+    setSending(true);
+    setFailed(false);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          query,
+          attachmentIds: files.map((file) => file.id),
+          ...(skill ? { skills: [skill.id] } : {}),
+          autoStart: false,
+        }),
+      });
+      if (!response.ok) throw new Error("chat_request_failed");
+      const data = await response.json() as { conversationId?: unknown };
+      if (typeof data.conversationId !== "string" || !data.conversationId) {
+        throw new Error("chat_conversation_missing");
+      }
+      const search = skill ? `?skill=${encodeURIComponent(skill.id)}` : "";
+      router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${search}`);
+    } catch {
+      setFailed(true);
+      setSending(false);
+      submitting.current = false;
+    }
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
@@ -57,28 +107,81 @@ export function AppChatColumn({
             <span>{hint}</span>
           </div>
           <div className="rounded-2xl border border-border bg-card text-card-foreground shadow-lg">
+            {files.length || skill ? (
+              <div className="flex flex-wrap gap-1.5 px-4 pt-3">
+                {files.map((file) => (
+                  <span key={file.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+                    <Paperclip className="h-3 w-3 shrink-0" />
+                    <span className="truncate" title={file.name}>{file.name}</span>
+                    <button
+                      type="button"
+                      aria-label={locale === "en" ? `Remove ${file.name}` : `移除 ${file.name}`}
+                      disabled={sending}
+                      onClick={() => setFiles((current) => current.filter((entry) => entry.id !== file.id))}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                {skill ? (
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+                    <Sparkles className="h-3 w-3 shrink-0" />
+                    <span className="truncate" title={skill.name}>{skill.name}</span>
+                    <button
+                      type="button"
+                      aria-label={locale === "en" ? `Remove skill ${skill.name}` : `移除技能 ${skill.name}`}
+                      disabled={sending}
+                      onClick={() => setSkill(null)}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
             <div className="relative">
               {!value ? (
                 <div className="pointer-events-none absolute left-4 top-3 text-sm text-muted-foreground">
                   <T>{"问我任何问题..."}</T></div>
               ) : null}
               <textarea
+                ref={textarea}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void submit();
+                  }
+                }}
+                disabled={sending}
                 rows={1}
                 aria-label="问我任何问题..."
                 className="w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm leading-6 outline-none"
               />
             </div>
+            {failed ? (
+              <p role="alert" className="px-4 pb-1 text-xs text-destructive">
+                {locale === "en" ? "Could not send the message. Please try again." : "消息发送失败，请重试。"}
+              </p>
+            ) : null}
             <div className="flex items-center justify-between gap-2 px-2 pb-2">
               <div className="flex min-w-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="添加文件到消息"
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
+                <ComposerAddMenu
+                  onAttachFileRecords={(files) => {
+                    const records = files.flatMap(({ id, name }) => id ? [{ id, name }] : []);
+                    setFiles((current) => Array.from(new Map(
+                      [...current, ...records].map((file) => [file.id, file]),
+                    ).values()));
+                  }}
+                  onAttachSkill={setSkill}
+                  onUploadingChange={onUploadingChange}
+                  onNavigate={(href) => router.push(href)}
+                  side="up"
+                  size="xs"
+                  disabled={sending}
+                />
+                {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                 <button
                   type="button"
                   role="switch"
@@ -109,7 +212,8 @@ export function AppChatColumn({
                 <button
                   type="button"
                   aria-label="发送"
-                  disabled={!value.trim()}
+                  disabled={!value.trim() || sending || uploading}
+                  onClick={() => void submit()}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Send className="h-4 w-4 stroke-[3]" />

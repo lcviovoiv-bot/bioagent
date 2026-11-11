@@ -167,7 +167,7 @@ export async function loadBioAgentAdminConsole(db: Db, query: ConsoleQuery): Pro
       rows: statuses.slice(query.skip, query.skip + query.take), total: statuses.length, take: query.take, skip: query.skip,
       metrics: [
         { label: "用户", value: users, hint: "全量累计，不受 days 约束" },
-        { label: "任务", value: jobs, hint: "全量累计，不受 days 约束" },
+        { label: "累计任务", value: jobs, hint: "Job 记录总数，不含普通对话；完成后不减少，不受时间范围筛选影响" },
         { label: "组织", value: organizations, hint: "全量累计，不受 days 约束" },
         { label: "工具调用记录", value: tools, hint: "全量累计，不受 days 约束" },
         { label: "已实际扣款", value: settledFen, format: "money", hint: "含结算与熔断扣款，不含冻结；无此类账单时为 0" },
