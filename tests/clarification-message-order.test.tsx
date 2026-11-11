@@ -71,8 +71,14 @@ async function mount(t: import("node:test").TestContext) {
       // Intentionally never observe AbortSignal: correctness must survive late responses.
       return response.promise;
     }
-    if (url.pathname === "/api/chat") {
-      posts.push(JSON.parse(String(init?.body)));
+    if (url.pathname === "/api/chat/stream" && init?.method === "POST") {
+      posts.push(JSON.parse(String(init.body)));
+      return new Response('event: done\ndata: {}\n\n', {
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    }
+    if (url.pathname === "/api/chat" && init?.method === "POST") {
+      posts.push(JSON.parse(String(init.body)));
       return Response.json({});
     }
     if (url.pathname === "/api/projects") return Response.json({ files: [] });
@@ -90,6 +96,8 @@ async function mount(t: import("node:test").TestContext) {
     await act(async () => root.render(
       <AppRouterContext.Provider value={router}><ChatView conversationId={id} taskTitle="Order test" /></AppRouterContext.Provider>,
     ));
+    // The mount effect schedules its initial GET on the next window timer tick.
+    await act(async () => { await new Promise<void>((done) => dom.window.setTimeout(done, 0)); });
   };
   const resolve = async (index: number, body: unknown) => {
     assert.ok(requests[index], `GET ${index} exists`);

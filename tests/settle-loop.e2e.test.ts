@@ -142,6 +142,56 @@ async function sleep(ms: number) {
 }
 
 describe("proxy lock approve terminal settle", () => {
+  it("settles an already-frozen terminal job once through Go", async (t) => {
+    const previousServiceToken = process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+    process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "fixture-settle-service";
+    t.after(() => {
+      if (previousServiceToken === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+      else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = previousServiceToken;
+    });
+    const userId = "u-settle-pre-upgrade";
+    const { prisma, token } = await seedSession(userId, "13900002004");
+    const project = await prisma.project.create({ data: { userId, name: "Legacy settlement" } });
+    const jobId = "pre-upgrade-frozen-terminal";
+    const controlBillId = `go-${jobId}`;
+    const startedAt = new Date(Date.now() - 60_000);
+    const endedAt = new Date();
+    await prisma.job.create({ data: {
+      id: jobId, userId, projectId: project.id, pipelineId: "plot-agent-v1",
+      adapter: "mock", status: "failed", cpus: 2, memMb: 1024, timeSec: 60,
+      startedAt, endedAt, workflowStage: "check",
+      workflowMetaJson: JSON.stringify({ billingAuthority: "control", controlBilled: true, controlBillId }),
+      bill: { create: { userId, estimateFen: 130, frozenFen: 130, tokenFen: 15, billingAuthority: "control", controlBillId } },
+    } });
+
+    const { GET: getJob } = await import("../src/app/api/jobs/[id]/route");
+    const poll = () => getJob(new Request(`http://localhost/api/jobs/${jobId}`, { headers: cookie(token) }), {
+      params: Promise.resolve({ id: jobId }),
+    });
+    const before = hits.length;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = await poll();
+      assert.equal(response.status, 200, await response.clone().text());
+      assert.equal((await response.json()).job.status, "failed");
+    }
+    const requests = hits.slice(before);
+    assert.equal(requests.filter(({ url }) => url.endsWith("/freeze")).length, 0);
+    const settlements = requests.filter(({ url }) => url.endsWith("/settle"));
+    assert.equal(settlements.length, 1);
+    const { jobId: settledJobId, actualFen } = JSON.parse(settlements[0].body);
+    assert.equal(settledJobId, jobId);
+    assert.ok(actualFen > 0);
+
+    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId } });
+    assert.equal(bill.status, "settled");
+    assert.equal(bill.billingAuthority, "control");
+    assert.equal(bill.controlBillId, controlBillId);
+    assert.equal(bill.actualFen, actualFen);
+    const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
+    assert.equal(wallet.availableFen, 20000);
+    assert.equal(wallet.frozenFen, 0);
+  });
+
   it("legacy non-conversation draft with mock adapter: lock does not bill, approve freezes, terminal calls Go settle", async () => {
     process.env.HPC_ADAPTER = "mock";
     await runSettleLoop({

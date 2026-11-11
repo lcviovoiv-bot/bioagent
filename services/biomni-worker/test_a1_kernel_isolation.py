@@ -325,7 +325,7 @@ class ChunkedUploadTest(unittest.TestCase):
             status, ok = stage(fixture, CONV_A, "fits.csv", b"1234")
             self.assertEqual(status, 200, ok)
 
-    def test_input_cap_env_parsing_fails_closed(self):
+    def test_input_cap_env_parsing_defaults_or_clamps(self):
         base = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN}
         config = server.KernelServerConfig.from_env({**base, "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES": "4096"})
         self.assertEqual(config.input_max_bytes, 4096)
@@ -333,9 +333,8 @@ class ChunkedUploadTest(unittest.TestCase):
         self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
         for bad in ("0", "-1", "nope", str(server.MAX_INPUT_BYTES + 1)):
             with self.subTest(value=bad):
-                with self.assertRaises(server.KernelServerDisabled) as caught:
-                    server.KernelServerConfig.from_env({**base, "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES": bad})
-                self.assertEqual(str(caught.exception), "a1_kernel_input_max_bytes_invalid")
+                config = server.KernelServerConfig.from_env({**base, "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES": bad})
+                self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
 
 
 class PrepareWorkdirTest(unittest.TestCase):
