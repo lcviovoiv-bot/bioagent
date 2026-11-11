@@ -22,6 +22,7 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
 const globals = globalThis as unknown as Record<string, unknown>;
 globals.window = dom.window;
 globals.document = dom.window.document;
+globals.localStorage = dom.window.localStorage;
 globals.HTMLElement = dom.window.HTMLElement;
 globals.Element = dom.window.Element;
 globals.Node = dom.window.Node;
@@ -92,7 +93,7 @@ function installFetch() {
   }) as typeof fetch;
 }
 
-async function mountShell() {
+async function mountShell(useCapture = true) {
   const { createRoot, shell, nav } = await loadModules();
   const { BioAgentShell } = shell;
   const container = document.createElement("div");
@@ -102,7 +103,10 @@ async function mountShell() {
     root.render(
       <nav.AppRouterContext.Provider value={ROUTER as never}>
         <SearchParamsContext.Provider value={new URLSearchParams(dom.window.location.search)}>
-          <BioAgentShell activeRail="projects" capturedTasks={[TASK]} capturedProjectName="Quick Tasks">
+          <BioAgentShell
+            activeRail="projects"
+            {...(useCapture ? { capturedTasks: [TASK], capturedProjectName: "Quick Tasks" } : {})}
+          >
             <div>main</div>
           </BioAgentShell>
         </SearchParamsContext.Provider>
@@ -269,5 +273,51 @@ describe("W0 shell: 选择项目 + rail", () => {
     assert.equal(row.getAttribute("data-session-id"), "sess_1");
     assert.ok(container.querySelector('[data-testid="project-sidebar-awaiting-section"]'));
     await act(async () => root.unmount());
+  });
+});
+
+describe("W0 shell: deleting tasks awaiting input", () => {
+  it("deletes a legacy plan through its stable task ID and reloads the sidebar", async (t) => {
+    const fallback = globalThis.fetch;
+    const deletes: string[] = [];
+    const orphan = { ...TASK, id: "plan:fixture", conversationId: "", planId: "fixture", status: "draft" };
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      if (init?.method === "DELETE") {
+        deletes.push(url);
+        return Response.json({ ok: true });
+      }
+      if (url === "/api/conversations") return Response.json({ tasks: deletes.length ? [] : [orphan] });
+      return fallback(input, init);
+    };
+    const { container, root } = await mountShell(false);
+    t.after(async () => act(async () => root.unmount()));
+    const row = container.querySelector('[data-testid="project-sidebar-task"]');
+    assert.ok(row);
+    await click(row.querySelector('button[aria-label="任务菜单"]'));
+    await click(container.querySelector('[role="menuitem"][data-danger="true"]'));
+    assert.deepEqual(deletes, ["/api/conversations/plan%3Afixture"]);
+    assert.equal(container.querySelector('[data-testid="project-sidebar-task"]'), null);
+    assert.deepEqual(pushed, []);
+  });
+
+  it("keeps the task visible and shows the API refusal when deletion is rejected", async (t) => {
+    const fallback = globalThis.fetch;
+    const alerts: string[] = [];
+    const oldAlert = window.alert;
+    window.alert = (message) => alerts.push(String(message));
+    t.after(() => { window.alert = oldAlert; });
+    globalThis.fetch = async (input, init) => init?.method === "DELETE"
+      ? Response.json({ error: "请先取消再删除" }, { status: 409 })
+      : fallback(input, init);
+    const { container, root } = await mountShell(false);
+    t.after(async () => act(async () => root.unmount()));
+    const row = container.querySelector('[data-testid="project-sidebar-task"]');
+    assert.ok(row);
+    await click(row.querySelector('button[aria-label="任务菜单"]'));
+    await click(container.querySelector('[role="menuitem"][data-danger="true"]'));
+    assert.deepEqual(alerts, ["请先取消再删除"]);
+    assert.ok(container.querySelector('[data-testid="project-sidebar-task"]'));
+    assert.deepEqual(pushed, []);
   });
 });
