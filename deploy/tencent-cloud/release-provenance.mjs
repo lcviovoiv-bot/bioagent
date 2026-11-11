@@ -73,13 +73,23 @@ async function buildId(directory) {
 }
 
 export async function verifyRelease(root = process.cwd(), directory = join(root, ".next")) {
-  const manifest = JSON.parse(await readFile(join(directory, "release-provenance.json"), "utf8"));
   const source = await sourceIdentity(root);
+  const manifest = await verifyPayload(directory, source.gitSha).catch((error) => {
+    if (error.message === "release_payload_mismatch") throw new Error("release_source_mismatch");
+    throw error;
+  });
+  if (manifest.source?.digest !== source.digest) throw new Error("release_source_mismatch");
+  return manifest;
+}
+
+export async function verifyPayload(directory, gitSha) {
+  if (!directory || !/^[0-9a-f]{40}$/.test(gitSha ?? "")) throw new Error("release_payload_identity_required");
+  const manifest = JSON.parse(await readFile(join(directory, "release-provenance.json"), "utf8"));
   const payload = await payloadIdentity(directory);
-  if (manifest.version !== 2 || manifest.source?.gitSha !== source.gitSha ||
-      manifest.source?.digest !== source.digest ||
+  if (manifest.version !== 2 || manifest.source?.gitSha !== gitSha ||
+      !/^[0-9a-f]{64}$/.test(manifest.source?.digest ?? "") ||
       manifest.payload?.digest !== payload.digest || manifest.payload?.files !== payload.files ||
-      manifest.buildId !== await buildId(directory)) throw new Error("release_source_mismatch");
+      manifest.buildId !== await buildId(directory)) throw new Error("release_payload_mismatch");
   return manifest;
 }
 
@@ -116,11 +126,15 @@ export function cachedPrismaSchemaIdentity(schema) {
   return JSON.stringify([...blocks].sort(([a], [b]) => a.localeCompare(b)));
 }
 
+function verifyInstalledPrismaSchema(root) {
+  const schema = readFileSyncFs(join(root, "prisma/schema.prisma"), "utf8");
+  const cached = readFileSyncFs(join(root, "node_modules/.prisma/client/schema.prisma"), "utf8");
+  if (cachedPrismaSchemaIdentity(schema) !== cachedPrismaSchemaIdentity(cached)) throw new Error("release_cached_prisma_schema_mismatch");
+}
+
 function ensurePrismaClientGenerated(root) {
   if (process.env.BIOGENIUS_RELEASE_REUSE_PRISMA_CLIENT === "1") {
-    const schema = readFileSyncFs(join(root, "prisma/schema.prisma"), "utf8");
-    const cached = readFileSyncFs(join(root, "node_modules/.prisma/client/schema.prisma"), "utf8");
-    if (cachedPrismaSchemaIdentity(schema) !== cachedPrismaSchemaIdentity(cached)) throw new Error("release_cached_prisma_schema_mismatch");
+    verifyInstalledPrismaSchema(root);
     console.log("[release] using installed schema-matched Prisma client; generation skipped");
     return;
   }
@@ -272,7 +286,7 @@ export async function stageRelease(root, directory) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [command, argument] = process.argv.slice(2);
-    const usage = "usage: release-provenance.mjs build|verify|stage <dir>|verify-lineage [--deployed <sha>]";
+    const usage = "usage: release-provenance.mjs build|verify|stage <dir>|verify-payload <dir> <sha>|verify-prisma-client|verify-lineage [--deployed <sha>]";
     if (command === "verify-lineage") {
       const deployed = resolveDeployedSha(process.cwd());
       if (!deployed) throw new Error("release_deployed_sha_required:pass --deployed <sha> or BIOGENIUS_RELEASE_DEPLOYED_SHA");
@@ -288,6 +302,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (command === "verify") {
       const result = await verifyRelease(process.cwd(), argument);
       console.log(`[release] source=${result.source.gitSha} build=${result.buildId}`);
+    } else if (command === "verify-payload") {
+      const result = await verifyPayload(argument, process.argv[4]);
+      console.log(`[release] payload=${result.payload.digest} source=${result.source.gitSha} build=${result.buildId}`);
+    } else if (command === "verify-prisma-client") {
+      verifyInstalledPrismaSchema(process.cwd());
     } else {
       throw new Error(usage);
     }

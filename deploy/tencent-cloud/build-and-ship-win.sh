@@ -28,8 +28,8 @@ set -euo pipefail
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/biogenius-tencent.pem}"
 SSH_HOST="${SSH_HOST:-ubuntu@1.117.65.211}"
 APP_DIR="${APP_DIR:-/opt/biogenius/app}"
+APP_ROOT="${APP_ROOT:-$(dirname "${APP_DIR}")}"
 DOMAIN="${DOMAIN:-https://bioagent.cloud}"
-STAGE_REMOTE="~/next-ship"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 log()  { printf '\033[36m[ship]\033[0m %s\n' "$*"; }
@@ -69,7 +69,14 @@ LINKS="$(find .next -type l 2>/dev/null | head -20 || true)"
 
 # ---------- 3. 打包（强制解引用） ----------
 STAGE="$(mktemp -d)"
-trap 'rm -rf "${STAGE}"' EXIT
+STAGE_REMOTE=""
+cleanup() {
+  rm -rf -- "${STAGE}"
+  if [[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]]; then
+    "${SSH[@]}" "rm -rf -- '${STAGE_REMOTE}'" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
 log "打包 .next → 暂存区（排除 cache，--dereference）"
 node deploy/tencent-cloud/release-provenance.mjs stage "${STAGE}"
 
@@ -86,54 +93,20 @@ ALIAS="$(find "${STAGE}/node_modules" -maxdepth 2 -name 'client-*' -type d 2>/de
 ok "payload $(du -sh "${STAGE}" 2>/dev/null | cut -f1)"
 
 # ---------- 4. 传输 ----------
+RELEASE_SHA="$(git rev-parse HEAD)"
+STAGE_REMOTE="$("${SSH[@]}" 'mktemp -d /tmp/biogenius-next.XXXXXXXX')"
+[[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]] || die "无效的远端暂存路径"
 log "传输到 ${STAGE_REMOTE}（约 2–6 分钟）"
 node deploy/tencent-cloud/release-provenance.mjs verify "${STAGE}" || die "源码或暂存产物不匹配，已中止传输"
 tar czf - -C "${STAGE}" . | "${SSH[@]}" \
-  "rm -rf ${STAGE_REMOTE} && mkdir -p ${STAGE_REMOTE} && tar xzf - -C ${STAGE_REMOTE} && echo SHIP_OK" \
-  | grep -q SHIP_OK || die "传输失败"
+  "tar xzf - -C '${STAGE_REMOTE}'" || die "传输失败"
 ok "传输完成"
 
 # ---------- 5. 落位 + 重启 ----------
-log "安装回滚脚本并保留远端上一版 .next"
-for name in record-release.sh health-gate.sh rollback-release.sh; do
-  "${SSH[@]}" "sudo mkdir -p ${APP_DIR}/deploy/tencent-cloud && sudo tee ${APP_DIR}/deploy/tencent-cloud/${name} >/dev/null && sudo chmod 755 ${APP_DIR}/deploy/tencent-cloud/${name}" \
-    < "deploy/tencent-cloud/${name}" || die "无法上传 ${name}"
-done
-"${SSH[@]}" "sudo APP_DIR='${APP_DIR}' APP_ROOT=/opt/biogenius bash ${APP_DIR}/deploy/tencent-cloud/record-release.sh snapshot" \
-  || die "无法保留上一版产物"
-
-log "落位（sudo）并重启服务"
-if ! "${SSH[@]}" "sudo rsync -a --delete --exclude '/cache/' ${STAGE_REMOTE}/ ${APP_DIR}/.next/"; then
-  "${SSH[@]}" "sudo APP_DIR='${APP_DIR}' APP_ROOT=/opt/biogenius bash ${APP_DIR}/deploy/tencent-cloud/record-release.sh restore" || true
-  die "同步产物失败，已尝试恢复上一版 .next"
-fi
-"${SSH[@]}" "sudo chown -R biogenius:biogenius ${APP_DIR}/.next && \
-  sudo APP_DIR='${APP_DIR}' APP_ROOT=/opt/biogenius bash ${APP_DIR}/deploy/tencent-cloud/record-release.sh commit && \
-  sudo systemctl restart biogenius && \
-  { systemctl cat biogenius-gateway >/dev/null 2>&1 && sudo systemctl restart biogenius-gateway || true; } && \
-  sleep 8 && systemctl is-active biogenius" \
-  | grep -q '^active$' || die "服务未能启动"
-ok "服务 active"
-
-# ---------- 6. 阻断式冒烟（页面 + 真实 API + 日志） ----------
-log "冒烟校验"
-smoke() { # $1=描述 $2...=curl 参数
-  local desc="$1"; shift
-  local code
-  code="$("${SSH[@]}" "curl -s -o /dev/null -w '%{http_code}' --max-time 25 $*" || true)"
-  [ "${code}" = "200" ] || die "冒烟失败：${desc} → HTTP ${code}"
-  ok "${desc} (200)"
-}
-smoke "首页"     "${DOMAIN}/"
-smoke "登录页"   "${DOMAIN}/login"
-smoke "登录接口" "-X POST ${DOMAIN}/api/auth/login -H 'Content-Type: application/json' -d '{\"phone\":\"13800138000\",\"password\":\"demo1234\",\"mode\":\"password\"}'"
-
-ERRCNT="$("${SSH[@]}" "sudo journalctl -u biogenius --since '2 minutes ago' --no-pager 2>/dev/null | grep -c 'Cannot find module' || true")"
-[ "${ERRCNT}" = "0" ] || die "服务端日志有 ${ERRCNT} 条 'Cannot find module'（疑似软链/依赖问题）"
-ok "服务端日志无模块加载错误"
-
-# ---------- 7. 收尾 ----------
-"${SSH[@]}" "rm -rf ${STAGE_REMOTE}" >/dev/null 2>&1 || true
-ok "暂存目录已清理"
+log "在远端验证产物、切换、重启并验收"
+printf -v deploy_command '%q ' sudo "APP_DIR=${APP_DIR}" "APP_ROOT=${APP_ROOT}" "SHIP_DOMAIN=${DOMAIN}" \
+  bash "${APP_DIR}/deploy/tencent-cloud/activate-release.sh" ship "${STAGE_REMOTE}" "${RELEASE_SHA}"
+"${SSH[@]}" "${deploy_command}" \
+  || die "发版失败。请确认远端源码及发布脚本已同步到 ${RELEASE_SHA}。"
 
 log "✅ 发版完成并通过全部校验。"

@@ -5,7 +5,7 @@
 # 解决什么问题：
 #   云主机只有 2GB 内存时，`next build` 峰值 1.5–2.5GB 极易被 OOM Killer 杀掉。
 #   本脚本在有充足算力的机器上完成构建，再把「运行所需的一切」同步到云端，
-#   云主机从此只负责跑，不再构建。
+#   云主机从此只负责跑，不再构建。远端须先准备同 SHA 的源码及依赖。
 #
 # 前提（已核实本仓库满足）：
 #   项目没有任何平台相关原生依赖（无 sharp / better-sqlite3 等），
@@ -15,15 +15,14 @@
 #   bash build-and-ship.sh <user@host> [远程目录]
 #   # 例：bash build-and-ship.sh ubuntu@1.2.3.4 /opt/biogenius/app
 #
-# 之后在云主机上执行（不构建、不装依赖、不动 git）：
-#   sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh
+# 完成上传后由远端发布脚本预检、切换并验证服务。
 # ============================================================
 set -euo pipefail
 
 REMOTE="${1:-}"
 REMOTE_DIR="${2:-/opt/biogenius/app}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"   # 仓库根目录
-KEEP_RELEASES="${KEEP_RELEASES:-3}"
+DOMAIN="${DOMAIN:-https://bioagent.cloud}"
 
 log()  { printf '\033[36m[ship]\033[0m %s\n' "$*"; }
 warn() { printf '\033[33m[warn]\033[0m %s\n' "$*"; }
@@ -42,7 +41,7 @@ command -v node >/dev/null || die "构建机缺少 node"
 command -v rsync >/dev/null || die "构建机缺少 rsync（Ubuntu: apt install rsync；Windows 可用 WSL 或 Git Bash 自带）"
 command -v ssh >/dev/null || die "构建机缺少 ssh"
 
-# ---------- 2. 本地构建（成功前不改变远端源码） ----------
+# ---------- 2. 本地构建 ----------
 log "安装依赖 (npm ci)"
 npm ci
 log "prisma generate"
@@ -50,29 +49,7 @@ npx prisma generate
 log "next build + 本地源码/构建清单"
 node deploy/tencent-cloud/release-provenance.mjs build
 
-# ---------- 3. 同步源码（不含产物与数据） ----------
-node deploy/tencent-cloud/release-provenance.mjs verify
-log "同步源码到目标机"
-# Never --delete runtime data: blobs/uploads are owned by the app user and
-# must survive ship. Matching build-and-ship-win.sh staging mindset.
-rsync -az --delete \
-  --exclude '.git' \
-  --exclude 'node_modules' \
-  --exclude '.next' \
-  --exclude 'blobs' \
-  --exclude 'uploads' \
-  --exclude 'cache' \
-  --exclude 'tmp' \
-  --exclude 'data' \
-  --exclude 'vendor/biogenius/.venv' \
-  --exclude '**/.venv' \
-  --exclude 'prisma/*.db' \
-  --exclude 'prisma/*.db-journal' \
-  --exclude '*.log' \
-  --exclude '.env' \
-  ./ "${REMOTE}:${REMOTE_DIR}/"
-
-# ---------- 4. 同步产物 ----------
+# ---------- 3. 暂存产物 ----------
 # 跨机器搬运 Turbopack 产物前，必须先确认没有绝对路径软链。
 # 否则 tar/rsync 会把 .next/node_modules/@prisma/client-<hash> 这种
 # 「指向本机构建路径」的软链原样带过去，云端形成死链，
@@ -86,7 +63,14 @@ fi
 
 log "打包 .next（排除 cache，解引用软链）"
 STAGE="$(mktemp -d)"
-trap 'rm -rf "${STAGE}"' EXIT
+STAGE_REMOTE=""
+cleanup() {
+  rm -rf -- "${STAGE}"
+  if [[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]]; then
+    ssh "${REMOTE}" "rm -rf -- '${STAGE_REMOTE}'" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
 node deploy/tencent-cloud/release-provenance.mjs stage "${STAGE}"
 
 # 硬校验：解引用后别名目录必须是实体目录，不能是链接
@@ -96,52 +80,17 @@ if find "${STAGE}" -type l 2>/dev/null | grep -q .; then
 fi
 log "软链检查通过（别名目录: ${ALIAS_DIR:-无}）"
 
-log "保留远端上一版 .next"
+RELEASE_SHA="$(git rev-parse HEAD)"
 REMOTE_ROOT="$(dirname "${REMOTE_DIR}")"
-ssh "${REMOTE}" "sudo APP_DIR='${REMOTE_DIR}' APP_ROOT='${REMOTE_ROOT}' bash '${REMOTE_DIR}/deploy/tencent-cloud/record-release.sh' snapshot" \
-  || die "无法保留上一版产物（源码同步应已带上 record-release.sh）"
-
-log "同步产物到目标机"
+STAGE_REMOTE="$(ssh "${REMOTE}" 'mktemp -d /tmp/biogenius-next.XXXXXXXX')"
+[[ "${STAGE_REMOTE}" =~ ^/tmp/biogenius-next\.[a-zA-Z0-9]{8}$ ]] || die "无效的远端暂存路径"
 node deploy/tencent-cloud/release-provenance.mjs verify "${STAGE}"
-if ! rsync -a --delete \
-  "${STAGE}/" "${REMOTE}:${REMOTE_DIR}/.next/"; then
-  ssh "${REMOTE}" "sudo APP_DIR='${REMOTE_DIR}' APP_ROOT='${REMOTE_ROOT}' bash '${REMOTE_DIR}/deploy/tencent-cloud/record-release.sh' restore" || true
-  die "同步产物失败，已尝试恢复上一版 .next"
-fi
+rsync -a "${STAGE}/" "${REMOTE}:${STAGE_REMOTE}/" || die "暂存产物传输失败"
 
-# ---------- 5. 远端收尾 ----------
-log "远端修正权限并重启（不构建、不装依赖）"
-# deploy.sh applies prisma/sql/20261009_analysis_plan_species.sql via
-# ensure-sqlite-additive.sh before prisma db push. Do not add
-# --accept-data-loss. See README「离线发布与 AnalysisPlan.species」.
-ssh "${REMOTE}" "sudo chown -R biogenius:biogenius '${REMOTE_DIR}' && \
-  sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh"
-
-# ---------- 6. 阻断式冒烟校验 ----------
-# 只测页面 200 是不够的：server 端外部模块加载失败时，静态页面照常 200。
-# 必须打一次真实 API。校验失败直接 die，避免「以为发成功了」。
-log "冒烟校验（页面 + 真实 API）"
-
-check() { # $1=描述 $2=curl 参数...
-  local desc="$1"; shift
-  local code
-  code="$(ssh "${REMOTE}" "curl -s -o /dev/null -w '%{http_code}' --max-time 25 $*" || true)"
-  if [ "${code}" != "200" ]; then
-    die "冒烟失败：${desc} 返回 HTTP ${code}"
-  fi
-  log "  ✓ ${desc} (200)"
-}
-
-check "首页"        "https://bioagent.cloud/"
-check "登录页"      "https://bioagent.cloud/login"
-check "登录接口"    "-X POST https://bioagent.cloud/api/auth/login -H 'Content-Type: application/json' -d '{\"phone\":\"13800138000\",\"password\":\"demo1234\",\"mode\":\"password\"}'"
-
-# 再确认服务端日志没有模块加载错误
-ERRS="$(ssh "${REMOTE}" "sudo journalctl -u biogenius --since '2 minutes ago' --no-pager 2>/dev/null | grep -c 'Cannot find module'" || true)"
-if [ "${ERRS}" != "0" ]; then
-  die "服务端日志出现 ${ERRS} 条 'Cannot find module'，部署未生效（疑似软链问题）。"
-fi
-log "  ✓ 服务端日志无模块加载错误"
-
-log "✅ 完成。云端已在运行最新构建产物，且通过 API 冒烟校验。"
-warn "提醒：以后每次发版都走本脚本；云端不要再手动跑 npm run build（2C2G 会 OOM 僵死整机）。"
+# ---------- 4. 验证、落位与验收 ----------
+log "在远端验证产物、切换、重启并验收"
+printf -v deploy_command '%q ' sudo "APP_DIR=${REMOTE_DIR}" "APP_ROOT=${REMOTE_ROOT}" "SHIP_DOMAIN=${DOMAIN}" \
+  bash "${REMOTE_DIR}/deploy/tencent-cloud/activate-release.sh" ship "${STAGE_REMOTE}" "${RELEASE_SHA}"
+ssh "${REMOTE}" "${deploy_command}" \
+  || die "发版失败。请确认远端源码及发布脚本已同步到 ${RELEASE_SHA}。"
+log "发版完成并通过全部校验"

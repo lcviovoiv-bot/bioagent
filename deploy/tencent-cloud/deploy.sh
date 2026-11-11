@@ -78,74 +78,93 @@ elif [ -f "${DOUBLED_DB}" ] && [ -f "${CANON_DB}" ]; then
 fi
 
 # ---------- 0. 备份当前数据库（回滚保险） ----------
-if [ -f "${APP_DIR}/prisma/dev.db" ]; then
-  TS="$(date +%Y%m%d-%H%M%S)"
-  mkdir -p "${APP_ROOT}/backups"
-  gzip -c "${APP_DIR}/prisma/dev.db" > "${APP_ROOT}/backups/pre-deploy-${TS}.db.gz"
-  log "已备份数据库 -> backups/pre-deploy-${TS}.db.gz"
-fi
-
-# ---------- 1. 拉代码 ----------
-if [ "${SKIP_GIT:-0}" -eq 1 ]; then
-  warn "SKIP_GIT=1：跳过 git 操作（用于「异地构建 + 产物同步」模式）"
-  CURRENT="$(sudo -u "${APP_USER}" git -C "${APP_DIR}" rev-parse --short HEAD 2>/dev/null || echo 'n/a')"
-else
-  log "拉取代码 origin/${REF}"
-  sudo -u "${APP_USER}" git -C "${APP_DIR}" fetch --tags --prune origin
-  sudo -u "${APP_USER}" git -C "${APP_DIR}" checkout "${REF}"
-  sudo -u "${APP_USER}" git -C "${APP_DIR}" reset --hard "origin/${REF}"
-  CURRENT="$(sudo -u "${APP_USER}" git -C "${APP_DIR}" rev-parse --short HEAD)"
-  log "当前版本: ${CURRENT}"
-fi
-
-# ---------- 2. 依赖 ----------
-if [ "${SKIP_NPM:-0}" -eq 1 ]; then
-  warn "SKIP_NPM=1：跳过依赖安装（node_modules 已由构建机同步）"
-else
-  log "安装依赖 (npm ci，含构建期 devDependencies)"
-  sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" ci
-fi
-
-# ---------- 3. Prisma ----------
-log "prisma generate"
-sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma generate
-
-# AnalysisPlan.species is an additive column. Never retry with
-# --accept-data-loss: on SQLite that flag rebuilds tables and can drop rows.
-log "SQLite 可加列（AnalysisPlan.species；不重建表）"
-ENSURE_SH="${APP_DIR}/deploy/tencent-cloud/ensure-sqlite-additive.sh"
-[ -f "${ENSURE_SH}" ] || die "缺少 ${ENSURE_SH}"
-RESOLVED_DB="$(APP_DIR="${APP_DIR}" DATABASE_URL="${DATABASE_URL:-file:./dev.db}" bash "${ENSURE_SH}" --resolve)"
-migrate_sqlite() {
-  local path="$1"
-  [ -n "${path}" ] && [ -f "${path}" ] || return 0
-  log "ensure-sqlite-additive ${path}"
-  sudo -u "${APP_USER}" bash "${ENSURE_SH}" "${path}"
-}
-migrate_sqlite "${CANON_DB}"
-if [ "${RESOLVED_DB}" != "${CANON_DB}" ]; then
-  migrate_sqlite "${RESOLVED_DB}"
-fi
-if [ ! -f "${CANON_DB}" ] && [ ! -f "${RESOLVED_DB}" ]; then
-  warn "未找到 SQLite 文件，跳过可加列（新库由后面的 prisma db push 创建）"
-fi
-
-if [ "${BIOGENIUS_SKIP_DB_PUSH:-0}" = "1" ]; then
-  # Custom-migration mode. Several runtime tables (A1*/Runtime* owner/close
-  # bookkeeping) are created by reviewed SQL, not Prisma models, so
-  # `prisma db push` would want to DROP them. This mode applies the reviewed
-  # additive columns above, then the reviewed CREATE TABLE artifacts.
-  warn "BIOGENIUS_SKIP_DB_PUSH=1：跳过 prisma db push（自定义迁移模式：ensure-sqlite-additive + 评审 SQL 建表）"
-else
-  log "prisma db push（同步表结构；会丢数据的变更直接中止，不用 --accept-data-loss）"
-  if output="$(sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma db push --skip-generate 2>&1)"; then
-    echo "${output}" | tail -3
-  else
-    echo "${output}" | tail -40
-    die "prisma db push 未完成。没有使用 --accept-data-loss。备份在 ${APP_ROOT}/backups/。AnalysisPlan.species 只通过 ensure-sqlite-additive.sh 加列。看上方 diff，确认不会丢行后再处理。若库里存在评审 SQL 建的表（A1*/Runtime*），改用 BIOGENIUS_SKIP_DB_PUSH=1 的自定义迁移模式。"
+CURRENT="$(sudo -u "${APP_USER}" git -C "${APP_DIR}" rev-parse --short HEAD 2>/dev/null || echo 'n/a')"
+prepare_release() {
+  if [ -f "${APP_DIR}/prisma/dev.db" ]; then
+    TS="$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "${APP_ROOT}/backups"
+    gzip -c "${APP_DIR}/prisma/dev.db" > "${APP_ROOT}/backups/pre-deploy-${TS}.db.gz"
+    log "已备份数据库 -> backups/pre-deploy-${TS}.db.gz"
   fi
-fi
 
+  # ---------- 1. 拉代码 ----------
+  if [[ "${PREPARE_RELEASE_ONLY:-0}" == 1 || "${SKIP_GIT:-0}" == 1 ]]; then
+    warn "SKIP_GIT=1：跳过 git 操作（用于「异地构建 + 产物同步」模式）"
+    CURRENT="$(sudo -u "${APP_USER}" git -C "${APP_DIR}" rev-parse --short HEAD 2>/dev/null || echo 'n/a')"
+  else
+    log "拉取代码 origin/${REF}"
+    sudo -u "${APP_USER}" git -C "${APP_DIR}" fetch --tags --prune origin
+    sudo -u "${APP_USER}" git -C "${APP_DIR}" checkout "${REF}"
+    sudo -u "${APP_USER}" git -C "${APP_DIR}" reset --hard "origin/${REF}"
+    CURRENT="$(sudo -u "${APP_USER}" git -C "${APP_DIR}" rev-parse --short HEAD)"
+    log "当前版本: ${CURRENT}"
+  fi
+
+  # ---------- 2. 依赖 ----------
+  if [[ "${PREPARE_RELEASE_ONLY:-0}" == 1 || "${SKIP_NPM:-0}" == 1 ]]; then
+    warn "SKIP_NPM=1：跳过依赖安装（node_modules 已由构建机同步）"
+  else
+    log "安装依赖 (npm ci，含构建期 devDependencies)"
+    sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" ci
+  fi
+
+  # ---------- 3. Prisma ----------
+  if [[ "${PREPARE_RELEASE_ONLY:-0}" == 1 ]]; then
+    log "核对预先安装的 Prisma 客户端"
+    sudo -u "${APP_USER}" node "${APP_DIR}/deploy/tencent-cloud/release-provenance.mjs" verify-prisma-client \
+      || die "请先准备匹配候选源码的 Prisma 客户端"
+  else
+    log "prisma generate"
+    sudo -u "${APP_USER}" npm --prefix "${APP_DIR}" exec -- prisma generate
+  fi
+
+  # AnalysisPlan.species is an additive column. Never retry with
+  # --accept-data-loss: on SQLite that flag rebuilds tables and can drop rows.
+  log "SQLite 可加列（AnalysisPlan.species；不重建表）"
+  ENSURE_SH="${APP_DIR}/deploy/tencent-cloud/ensure-sqlite-additive.sh"
+  [ -f "${ENSURE_SH}" ] || die "缺少 ${ENSURE_SH}"
+  RESOLVED_DB="$(APP_DIR="${APP_DIR}" DATABASE_URL="${DATABASE_URL:-file:./dev.db}" bash "${ENSURE_SH}" --resolve)"
+  migrate_sqlite() {
+    local path="$1"
+    [ -n "${path}" ] && [ -f "${path}" ] || return 0
+    log "ensure-sqlite-additive ${path}"
+    sudo -u "${APP_USER}" bash "${ENSURE_SH}" "${path}"
+  }
+  migrate_sqlite "${CANON_DB}"
+  if [ "${RESOLVED_DB}" != "${CANON_DB}" ]; then
+    migrate_sqlite "${RESOLVED_DB}"
+  fi
+  if [ ! -f "${CANON_DB}" ] && [ ! -f "${RESOLVED_DB}" ]; then
+    warn "未找到 SQLite 文件，跳过可加列（新库由后面的 prisma db push 创建）"
+  fi
+
+  if [ "${BIOGENIUS_SKIP_DB_PUSH:-0}" = "1" ]; then
+    # Custom-migration mode. Several runtime tables (A1*/Runtime* owner/close
+    # bookkeeping) are created by reviewed SQL, not Prisma models, so
+    # `prisma db push` would want to DROP them. This mode applies the reviewed
+    # additive columns above, then the reviewed CREATE TABLE artifacts.
+    warn "BIOGENIUS_SKIP_DB_PUSH=1：跳过 prisma db push（自定义迁移模式：ensure-sqlite-additive + 评审 SQL 建表）"
+  else
+    log "prisma db push（同步表结构；会丢数据的变更直接中止，不用 --accept-data-loss）"
+    prisma=(npm --prefix "${APP_DIR}" exec -- prisma)
+    if [[ "${PREPARE_RELEASE_ONLY:-0}" == 1 ]]; then
+      prisma=(node "${APP_DIR}/node_modules/prisma/build/index.js")
+    fi
+    if output="$(sudo -u "${APP_USER}" "${prisma[@]}" db push --skip-generate 2>&1)"; then
+      echo "${output}" | tail -3
+    else
+      echo "${output}" | tail -40
+      die "prisma db push 未完成。没有使用 --accept-data-loss。备份在 ${APP_ROOT}/backups/。AnalysisPlan.species 只通过 ensure-sqlite-additive.sh 加列。看上方 diff，确认不会丢行后再处理。若库里存在评审 SQL 建的表（A1*/Runtime*），改用 BIOGENIUS_SKIP_DB_PUSH=1 的自定义迁移模式。"
+    fi
+  fi
+
+}
+if [[ "${START_RELEASE_ONLY:-0}" != 1 ]]; then
+  prepare_release
+fi
+if [[ "${PREPARE_RELEASE_ONLY:-0}" == 1 ]]; then
+  exit 0
+fi
 # ---------- 4. 构建 ----------
 if [ "${SKIP_BUILD}" -eq 1 ]; then
   warn "BUILD_MODE=skip，跳过构建（假定已有 .next 产物）"
@@ -169,12 +188,7 @@ if [ -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]; then
   chmod 0755 "${APP_DIR}/scripts/biogenius-gateway.sh"
 fi
 
-# Record git SHA + payload digest before restart. Keep this call if the
-# gateway unit block above is removed.
 RECORD_SH="${APP_DIR}/deploy/tencent-cloud/record-release.sh"
-if [ -f "${RECORD_SH}" ]; then
-  APP_DIR="${APP_DIR}" APP_ROOT="${APP_ROOT}" bash "${RECORD_SH}" commit || die "无法记录发布版本（git SHA / 产物摘要）"
-fi
 
 log "重启服务 ${GATEWAY_SERVICE}（127.0.0.1:${GATEWAY_PORT}）与 ${SERVICE}"
 systemctl restart "${GATEWAY_SERVICE}"
@@ -199,8 +213,11 @@ for i in $(seq 1 "${HEALTH_TRIES}"); do
     [ -f "${HEALTH_GATE}" ] || die "缺少 ${HEALTH_GATE}"
     bash "${HEALTH_GATE}" "http://127.0.0.1:${HEALTH_PORT}/health" "http://127.0.0.1:${HEALTH_PORT}/api/health" \
       || die "Next /health 未就绪，发布失败"
+    if [[ "${DEFER_RELEASE_RECORD:-0}" != 1 && -f "${RECORD_SH}" ]]; then
+      APP_DIR="${APP_DIR}" APP_ROOT="${APP_ROOT}" bash "${RECORD_SH}" commit || die "无法记录发布版本（git SHA / 产物摘要）"
+    fi
     log "✅ 上线成功  Next HTTP 200  网关 HTTP 200  (版本 ${CURRENT})"
-    systemctl --no-pager status "${SERVICE}" "${GATEWAY_SERVICE}" | head -20
+    systemctl --no-pager --lines=10 status "${SERVICE}" "${GATEWAY_SERVICE}" || true
     exit 0
   fi
   sleep 2

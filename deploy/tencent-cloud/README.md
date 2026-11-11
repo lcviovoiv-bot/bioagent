@@ -161,7 +161,6 @@ sudo bash -n /opt/biogenius/deploy.sh && echo ok
 ```bash
 sudo SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh             # 依赖未变
 sudo BUILD_MODE=skip /opt/biogenius/deploy.sh                       # package.json 变了
-sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh # 产物已由 build-and-ship-win.sh 同步
 ```
 
 不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 `deploy/tencent-cloud/build-and-ship-win.sh` 在构建机生成。
@@ -179,13 +178,9 @@ sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh # 产物已�
 
 ### 异地构建（build-and-ship）
 
-构建机执行 `deploy/tencent-cloud/build-and-ship.sh` 时，源码同步之后云端跑的是：
+两种异地构建脚本都要求远端提前准备同一 SHA 的 Git 工作树和已生成的 Prisma 客户端。上传的是 Next 产物。远端发布脚本负责验证、备份、迁移、切换、健康检查和失败恢复，流程见 [发布与回滚](ROLLBACK.md)。
 
-```bash
-sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh
-```
-
-这条命令会备份库、跑可加列脚本、再 `prisma db push`（不带 `--accept-data-loss`），然后才重启。不要改成手动 `db push --accept-data-loss`。`node_modules` 里没有 `tsx` 也没关系：可加列脚本只依赖系统的 `sqlite3`。
+备份后先运行可加列脚本，再按环境配置执行 Prisma 迁移。可加列脚本依赖系统的 `sqlite3`。
 
 ### 只补列、不发版
 

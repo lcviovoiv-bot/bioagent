@@ -1,78 +1,57 @@
 #!/usr/bin/env bash
-# Record the release that is on disk, or keep the previous .next so a ship can roll back.
-#
-#   APP_DIR=/opt/biogenius/app APP_ROOT=/opt/biogenius record-release.sh snapshot|commit|restore
-#
-# snapshot  Move APP_DIR/.next to APP_ROOT/releases/previous-next (drop its cache)
-#           and write releases/previous.json from that tree's release-provenance.json.
-#           Call this before replacing .next. A rename stays on the same filesystem.
-# commit    Write releases/current.json and APP_DIR/VERSION from the .next that is live.
-#           VERSION is the 40-hex source git SHA. release-provenance.mjs --deployed ssh reads it.
-# restore   Put previous-next back at APP_DIR/.next. Used when the new payload failed to land.
+# Write release identifiers for the payloads currently on disk.
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-/opt/biogenius/app}"
 APP_ROOT="${APP_ROOT:-/opt/biogenius}"
+APP_DIR="${APP_DIR:-${APP_ROOT}/app}"
 REL="${APP_ROOT}/releases"
-CMD="${1:-commit}"
+[[ "${1:-commit}" == "commit" ]] || { echo "usage: record-release.sh commit" >&2; exit 2; }
 mkdir -p "${REL}"
 
-write_identity() {
-  local prov="$1" dest="$2" version_file="${3:-}"
-  python3 - "${prov}" "${dest}" "${version_file}" <<'PY'
-import datetime, json, sys
-prov_path, dest, version_file = sys.argv[1:]
-now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-if not prov_path or not __import__("os").path.isfile(prov_path):
-    doc = {"gitSha": "", "payloadDigest": "", "buildId": "", "recordedAt": now, "source": "missing-provenance"}
-else:
-    prov = json.load(open(prov_path, encoding="utf-8"))
-    doc = {
-        "gitSha": ((prov.get("source") or {}).get("gitSha") or ""),
-        "payloadDigest": ((prov.get("payload") or {}).get("digest") or ""),
-        "buildId": prov.get("buildId") or "",
-        "recordedAt": now,
-        "source": "release-provenance.json",
-    }
-open(dest, "w", encoding="utf-8").write(json.dumps(doc, indent=2) + "\n")
-sha = doc["gitSha"]
-if version_file and len(sha) == 40 and all(c in "0123456789abcdef" for c in sha):
-    open(version_file, "w", encoding="utf-8").write(sha + "\n")
-print(f"[release] {dest} sha={sha or 'unknown'} digest={(doc['payloadDigest'] or '')[:12]}")
-PY
-}
+python3 - "${APP_DIR}" "${REL}" <<'PY'
+import datetime
+import json
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
 
-case "${CMD}" in
-  snapshot)
-    rm -rf "${REL}/previous-next"
-    if [[ -d "${APP_DIR}/.next" ]]; then
-      mv "${APP_DIR}/.next" "${REL}/previous-next"
-      rm -rf "${REL}/previous-next/cache"
-      write_identity "${REL}/previous-next/release-provenance.json" "${REL}/previous.json"
-      echo "[release] previous payload kept at ${REL}/previous-next"
-    else
-      echo "[release] no existing .next to snapshot"
-      printf '%s\n' '{"gitSha":"","payloadDigest":"","buildId":"","source":"no-previous-payload"}' > "${REL}/previous.json"
-    fi
-    ;;
-  commit)
-    write_identity "${APP_DIR}/.next/release-provenance.json" "${REL}/current.json" "${APP_DIR}/VERSION"
-    ;;
-  restore)
-    if [[ ! -d "${REL}/previous-next" ]]; then
-      echo "[release] no previous payload to restore" >&2
-      exit 1
-    fi
-    rm -rf "${APP_DIR}/.next"
-    mv "${REL}/previous-next" "${APP_DIR}/.next"
-    if [[ -f "${REL}/previous.json" ]]; then
-      cp "${REL}/previous.json" "${REL}/current.json"
-      write_identity "${APP_DIR}/.next/release-provenance.json" "${REL}/current.json" "${APP_DIR}/VERSION"
-    fi
-    echo "[release] restored ${APP_DIR}/.next"
-    ;;
-  *)
-    echo "usage: record-release.sh snapshot|commit|restore" >&2
-    exit 2
-    ;;
-esac
+app, releases = map(Path, sys.argv[1:])
+now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def identity(directory):
+    path = directory / "release-provenance.json"
+    if not path.is_file():
+        return dict(gitSha="", payloadDigest="", buildId="", recordedAt=now, source="missing-provenance")
+    prov = json.loads(path.read_text(encoding="utf-8"))
+    sha = prov.get("source", {}).get("gitSha", "")
+    digest = prov.get("payload", {}).get("digest", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", sha) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"invalid release identity: {path}")
+    return dict(gitSha=sha, payloadDigest=digest, buildId=prov.get("buildId", ""),
+                recordedAt=now, source=path.name)
+
+
+def atomic_write(path, text):
+    descriptor, temporary = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(text + "\n")
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+current = identity(app / ".next")
+previous = identity(releases / "previous-next")
+atomic_write(releases / "current.json", json.dumps(current, indent=2))
+atomic_write(releases / "previous.json", json.dumps(previous, indent=2))
+if current["gitSha"]:
+    atomic_write(app / "VERSION", current["gitSha"])
+else:
+    (app / "VERSION").unlink(missing_ok=True)
+print(f"[release] sha={current['gitSha'] or 'unknown'} digest={current['payloadDigest'][:12]}")
+PY
