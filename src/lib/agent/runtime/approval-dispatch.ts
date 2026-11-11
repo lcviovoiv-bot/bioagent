@@ -23,6 +23,7 @@ export async function approveRunAndQueue(input: {
   runId: string;
   inputHash: string;
   budget: RunBudget;
+  acknowledgedWarnings?: unknown;
 }): Promise<{ ok: true; run: AgentRun } | { ok: false; status: number; data: unknown }> {
   const { POST: approveRun } = await import("@/app/api/agent-runs/[id]/plans/[revision]/approve/route");
   // The approval route sends its own body; drop the framing copied from the
@@ -34,7 +35,7 @@ export async function approveRunAndQueue(input: {
   const approvalRequest = new Request(input.request.url, {
     method: "POST",
     headers,
-    body: JSON.stringify({ inputHash: input.inputHash, budget: input.budget, acknowledgedWarnings: [] }),
+    body: JSON.stringify({ inputHash: input.inputHash, budget: input.budget, acknowledgedWarnings: input.acknowledgedWarnings ?? [] }),
   });
   const approved = await approveRun(approvalRequest, { params: Promise.resolve({ id: input.runId, revision: "1" }) });
   if (!approved.ok) return { ok: false, status: approved.status, data: await approved.json().catch(() => ({})) };

@@ -41,20 +41,33 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
   const userId = await requireLinkedUser(req);
   if (userId instanceof Response) return userId;
-  let body: { projectId?: unknown; planId?: unknown; conversationId?: unknown; idempotencyKey?: unknown };
+  let body: { projectId?: unknown; planId?: unknown; conversationId?: unknown; idempotencyKey?: unknown; expectedInputHash?: unknown; reviewedMaxCostFen?: unknown; acknowledgedWarnings?: unknown };
   try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
   if (typeof body.projectId !== "string" || typeof body.planId !== "string" || typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8 || body.idempotencyKey.length > 160) {
     return NextResponse.json({ error: "projectId, planId and idempotencyKey are required" }, { status: 400 });
   }
+  const checkReview = (inputHash: string, budget?: RunBudget) => {
+    if (body.expectedInputHash !== undefined && body.expectedInputHash !== inputHash) {
+      return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
+    }
+    if (budget && body.reviewedMaxCostFen !== undefined &&
+        (typeof body.reviewedMaxCostFen !== "number" || !Number.isSafeInteger(body.reviewedMaxCostFen) ||
+         budget.maxCostFen > body.reviewedMaxCostFen)) {
+      return NextResponse.json({ error: "a1_budget_requires_new_review" }, { status: 409 });
+    }
+  };
   const prior = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: body.idempotencyKey } } });
   if (prior) {
     if (prior.projectId !== body.projectId || prior.planId !== body.planId || (typeof body.conversationId === "string" && prior.conversationId !== body.conversationId)) return NextResponse.json({ error: "idempotency_key_conflict" }, { status: 409 });
+    const priorBudget = JSON.parse(prior.budgetJson) as RunBudget;
+    const reviewError = checkReview(prior.inputHash, priorBudget);
+    if (reviewError) return reviewError;
     // Biomni retries an unapproved run instead of replaying a dead one: a
     // transient approval/funding failure must not leave the caller polling a
     // run that no plan card will ever approve. The idempotency key still
     // guarantees this cannot create or fund a second run.
     if (a1GateMode() === "biomni" && prior.status === "waiting_for_approval") {
-      const retried = await approveRunAndQueue({ request: req, runId: prior.id, inputHash: prior.inputHash, budget: JSON.parse(prior.budgetJson) as RunBudget });
+      const retried = await approveRunAndQueue({ request: req, runId: prior.id, inputHash: prior.inputHash, budget: priorBudget, acknowledgedWarnings: body.acknowledgedWarnings });
       if (!retried.ok) return NextResponse.json(retried.data, { status: retried.status });
       return NextResponse.json({ run: retried.run, idempotentReplay: true });
     }
@@ -90,6 +103,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "plan_invalid" }, { status: 409 });
   }
   const budget: RunBudget = { cpuSeconds: plan.cpus * plan.timeSec, memoryMb: plan.memMb, maxToolCalls: runMaxToolCalls(), maxCostFen: runtimeCostCeiling(plan) };
+  const reviewError = checkReview(inputHash, budget);
+  if (reviewError) return reviewError;
   const runId = randomUUID();
   let submissionBundle: ReturnType<typeof freezeRuntimeSubmission>;
   let scientificReview: ReturnType<typeof reviewRuntimePlan>;
@@ -121,7 +136,7 @@ export async function POST(req: Request) {
     // exactly as before. Biomni continues in the same request and returns the
     // already-funded, dispatchable run.
     if (a1GateMode() === "biomni") {
-      const approved = await approveRunAndQueue({ request: req, runId: run.id, inputHash, budget });
+      const approved = await approveRunAndQueue({ request: req, runId: run.id, inputHash, budget, acknowledgedWarnings: body.acknowledgedWarnings });
       if (!approved.ok) return NextResponse.json(approved.data, { status: approved.status });
       return NextResponse.json({ run: approved.run, planRevision: { revision: 1, status: "approved", inputHash, budget, scientificReview } }, { status: 201 });
     }

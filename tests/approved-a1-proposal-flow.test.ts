@@ -275,7 +275,7 @@ test("changing the goal between bridge hash and runtime creation is not silently
     assert.equal(result.status, 409, await result.clone().text());
   } finally { delegate.findFirst = original; }
   const runs = await prisma.agentRun.findMany({ where: { planId: plan.id } });
-  assert.equal(runs.length, 1); assert.equal(runs[0].status, "waiting_for_approval");
+  assert.equal(runs.length, 0);
   assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
 });
 
@@ -305,7 +305,7 @@ test("historical cards without a plan conversation FK cannot fall through to the
   for (let i=0;i<20;i++) await prisma.message.create({data:{conversationId:f.conversation.id,role:"assistant",content:"reference",payload:JSON.stringify({note:p.id})}});
   await prisma.message.create({data:{conversationId:f.conversation.id,role:"assistant",content:"plan",payload:JSON.stringify({cards:[{kind:"plan",plan:{id:p.id}}]})}});
   await prisma.analysisPlan.update({where:{id:p.id},data:{status:"locked"}});
-  assert.equal((await confirm(request(f.token), {params:Promise.resolve({id:p.id})})).status,409);
+  assert.equal((await confirm(request(f.token), {params:Promise.resolve({id:p.id})})).status,410);
   assert.equal(await prisma.job.count({where:{planId:p.id}}),0);
   const migrated = await lock(p.id,f.user.id);assert.equal(JSON.parse(migrated.paramsJson).execution,"a1");
 });
