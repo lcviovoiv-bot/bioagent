@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -96,7 +96,7 @@ describe("release stuck freezes", () => {
     await seedJob({ userId: "u-rel-cancelled", jobId: "job-rel-cancelled", status: "cancelled", frozenFen: 300, availableFen: 0 });
     await seedJob({ userId: "u-rel-forfeit", jobId: "job-rel-forfeit", status: "paused_forfeit", frozenFen: 120, availableFen: 10 });
     await seedJob({ userId: "u-rel-abandoned", jobId: "job-rel-abandoned", status: "abandoned", frozenFen: 90, availableFen: 10 });
-    await seedJob({ userId: "u-rel-running", jobId: "job-rel-running", status: "running", frozenFen: 700, availableFen: 0, workflowMetaJson: JSON.stringify({ orchestration: true }) });
+    await seedJob({ userId: "u-rel-running", jobId: "job-rel-running", status: "queued", frozenFen: 700, availableFen: 0, workflowMetaJson: JSON.stringify({ orchestration: true }) });
     await seedJob({ userId: "u-rel-control", jobId: "job-rel-control", status: "completed", frozenFen: 500, availableFen: 0, billingAuthority: "control" });
     await seedJob({ userId: "u-rel-runtime", jobId: "job-rel-runtime", status: "completed", frozenFen: 500, availableFen: 0, adapter: "agent-runtime" });
 
@@ -165,15 +165,15 @@ describe("release stuck freezes", () => {
     await prisma.$disconnect();
   });
 
-  it("include-orphaned releases a stuck SKU job and leaves an ordinary running job", async () => {
+  it("include-orphaned releases a never-started SKU job and leaves active SKU jobs", async () => {
     await seedJob({
       userId: "u-rel-ordinary",
       jobId: "job-rel-ordinary",
       status: "running",
       frozenFen: 400,
       availableFen: 0,
-      adapter: "tianhe-yh",
-      pipelineId: "bulk-rnaseq-v1",
+      adapter: "biogenius",
+      pipelineId: "biogenius-v1",
     });
     const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
     const plan = await planStuckFreezeRelease({ includeOrphaned: true });
@@ -191,7 +191,7 @@ describe("release stuck freezes", () => {
       assert.equal(failed.applied.length, 0);
       assert.equal(failed.failed.length, 1);
       const job = await prisma.job.findUniqueOrThrow({ where: { id: "job-rel-running" }, include: { bill: true } });
-      assert.equal(job.status, "running");
+      assert.equal(job.status, "queued");
       assert.equal(job.bill?.status, "running");
       const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: "u-rel-running" } });
       assert.equal(wallet.frozenFen, 700);
@@ -284,4 +284,111 @@ describe("release stuck freezes", () => {
     assert.equal(bill.status, "running");
     await check.$disconnect();
   });
+});
+
+it("rejects changed authority, usage and lease before moving the local wallet", async () => {
+  await seedJob({ userId: "u-stale1", jobId: "job-stale1", status: "completed", frozenFen: 100, availableFen: 50, computeFen: 10 });
+  await seedJob({ userId: "u-stale2", jobId: "job-stale2", status: "queued", frozenFen: 100, availableFen: 50 });
+  const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
+  const plan = await planStuckFreezeRelease({ includeOrphaned: true });
+  const terminal = plan.candidates.find((row) => row.jobId === "job-stale1")!;
+  const queued = plan.candidates.find((row) => row.jobId === "job-stale2")!;
+  assert.ok(terminal && queued);
+  const db = new PrismaClient();
+  try {
+    await db.job.update({ where: { id: terminal.jobId }, data: { workflowMetaJson: JSON.stringify({ controlBilled: true }) } });
+    const controlPlan = await planStuckFreezeRelease();
+    assert.ok(controlPlan.skipped.some((row) => row.jobId === terminal.jobId && row.reason === "control_authority"));
+    const control = await applyStuckFreezeRelease([terminal]);
+    assert.equal(control.applied.length, 0);
+    assert.match(control.failed[0]?.error ?? "", /bill_not_local/);
+
+    await db.job.update({ where: { id: terminal.jobId }, data: { workflowMetaJson: "{}" } });
+    await db.taskBill.update({ where: { id: terminal.billId }, data: { computeFen: 25 } });
+    await db.job.update({ where: { id: queued.jobId }, data: {
+      workerLeaseToken: "fixture-lease", workerLeaseUntil: new Date(Date.now() + 60_000),
+    } });
+    const stale = await applyStuckFreezeRelease([terminal, queued]);
+    assert.equal(stale.applied.length, 0);
+    assert.deepEqual(stale.failed.map((row) => row.error), ["freeze_candidate_changed", "freeze_candidate_changed"]);
+    assert.equal((await db.job.findUniqueOrThrow({ where: { id: queued.jobId } })).status, "queued");
+    for (const row of [terminal, queued]) {
+      const wallet = await db.userWallet.findUniqueOrThrow({ where: { userId: row.userId } });
+      assert.equal(wallet.availableFen, 50);
+      assert.equal(wallet.frozenFen, 100);
+      assert.equal(await db.walletLedger.count({ where: { billId: row.billId } }), 0);
+    }
+
+    const refreshed = (await planStuckFreezeRelease()).candidates.find((row) => row.jobId === terminal.jobId)!;
+    assert.ok(refreshed);
+    const results = await Promise.all([applyStuckFreezeRelease([refreshed]), applyStuckFreezeRelease([refreshed])]);
+    assert.ok(results.some((result) => result.applied.length === 1));
+    assert.equal(await db.walletLedger.count({ where: { billId: terminal.billId } }), 1);
+    assert.equal((await db.userWallet.findUniqueOrThrow({ where: { userId: terminal.userId } })).availableFen, 125);
+  } finally {
+    await db.$disconnect();
+  }
+});
+
+it("default CLI dry-run leaves an older SQLite file byte-for-byte unchanged", () => {
+  const oldDbPath = join(dbDir, "legacy-readonly.db");
+  copyFileSync(dbFile, oldDbPath);
+  const oldDb = new DatabaseSync(oldDbPath);
+  try {
+    oldDb.exec('ALTER TABLE "AnalysisPlan" DROP COLUMN "species"');
+  } finally {
+    oldDb.close();
+  }
+  const beforeBytes = readFileSync(oldDbPath);
+  const output = execFileSync(process.execPath, [
+    resolve("node_modules/tsx/dist/cli.mjs"), "scripts/release-stuck-freezes.ts", "--database",
+    `file:${oldDbPath.replaceAll("\\", "/")}`,
+  ], {
+    env: { ...process.env, NODE_ENV: "production", BIOGENIUS_TEST_MODE: "0" },
+    encoding: "utf8", timeout: 15_000,
+  });
+  assert.match(output, /dry-run: no wallet rows were written/);
+  assert.deepEqual(readFileSync(oldDbPath), beforeBytes);
+});
+
+it("closes the organization reservation with the wallet or rolls both back", async () => {
+  const userId = "u-quotax";
+  const jobId = "job-quotax";
+  const organizationId = "org-freeze-test";
+  const windowKey = "2026-01-01";
+  const timezone = "UTC";
+  await seedJob({ userId, jobId, status: "completed", frozenFen: 100, availableFen: 10, computeFen: 20,
+    workflowMetaJson: JSON.stringify({ organizationId }) });
+  const db = new PrismaClient();
+  try {
+    await db.organizationUsageWindow.create({ data: { organizationId, windowKey, timezone, reservedFen: 100, activeCount: 1 } });
+    await db.organizationUsageReservation.create({ data: { userId, jobId, organizationId, windowKey, timezone, reservedFen: 100, cpus: 2, memMb: 4096 } });
+    const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
+    const candidate = (await planStuckFreezeRelease()).candidates.find((row) => row.jobId === jobId);
+    assert.ok(candidate);
+
+    await db.$executeRawUnsafe(`CREATE TRIGGER fail_quota_close BEFORE UPDATE ON OrganizationUsageReservation
+      WHEN NEW.jobId = 'job-quotax' BEGIN SELECT RAISE(ABORT, 'fixture_quota_failure'); END`);
+    try {
+      const failed = await applyStuckFreezeRelease([candidate]);
+      assert.equal(failed.applied.length, 0);
+      assert.equal(failed.failed.length, 1);
+      assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId } })).status, "running");
+      assert.equal((await db.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 100);
+      assert.equal(await db.walletLedger.count({ where: { billId: candidate.billId } }), 0);
+    } finally {
+      await db.$executeRawUnsafe("DROP TRIGGER fail_quota_close");
+    }
+    const success = await applyStuckFreezeRelease([candidate]);
+    assert.equal(success.applied.length, 1);
+    const reservation = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
+    assert.equal(reservation.status, "closed");
+    assert.equal(reservation.consumedFen, 20);
+    const window = await db.organizationUsageWindow.findUniqueOrThrow({ where: { organizationId_windowKey: { organizationId, windowKey } } });
+    assert.equal(window.reservedFen, 0);
+    assert.equal(window.activeCount, 0);
+    assert.equal(window.consumedFen, 20);
+  } finally {
+    await db.$disconnect();
+  }
 });

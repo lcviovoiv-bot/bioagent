@@ -1,5 +1,6 @@
-import { prisma } from "@/lib/db";
-import { forfeitBill, forfeitBillInTx, settleBill } from "@/lib/billing/wallet";
+import { readStuckFreezeRows } from "./release-stuck-freezes-reader.mjs";
+import { ownsControlFreeze } from "@/lib/billing/freeze-ownership";
+import { parseWorkflowMeta } from "@/lib/workflow/stages";
 import { walletAuthority } from "@/lib/control/wallet-authority";
 
 /**
@@ -63,7 +64,7 @@ export type SkippedFreeze = {
   jobId: string;
   billId: string;
   frozenFen: number;
-  reason: "control_authority" | "usage_authority" | "agent_runtime" | "agent_runtime_live" | "chat_plan_unclosed" | "still_open" | "not_local";
+  reason: "control_authority" | "usage_authority" | "agent_runtime" | "agent_runtime_live" | "chat_plan_unclosed" | "still_open" | "not_local" | "leased" | "owner_mismatch";
 };
 
 export type StuckFreezePlan = {
@@ -71,16 +72,6 @@ export type StuckFreezePlan = {
   skipped: SkippedFreeze[];
   totals: { users: number; frozenFen: number; chargeFen: number; releaseFen: number; pendingRuntimeBills: number };
 };
-
-const OPEN_STATUSES = new Set([
-  "queued",
-  "planning",
-  "confirming",
-  "orchestrating",
-  "running",
-  "staging_out",
-  "needs_review",
-]);
 
 function recordedUsage(bill: { computeFen: number; tokenFen: number }): number {
   const compute = Number.isSafeInteger(bill.computeFen) && bill.computeFen > 0 ? bill.computeFen : 0;
@@ -100,7 +91,7 @@ function isAgentRuntime(job: { adapter: string; externalId: string; workflowMeta
 }
 
 function isSkuOrphan(job: { status: string; adapter: string; pipelineId: string; workflowMetaJson: string }): boolean {
-  if (!OPEN_STATUSES.has(job.status)) return false;
+  if (job.status !== "queued") return false;
   if (job.adapter === "biogenius" || job.pipelineId === "biogenius-v1") return true;
   try {
     const meta = JSON.parse(job.workflowMetaJson || "{}") as { orchestration?: unknown };
@@ -165,18 +156,25 @@ function classify(input: {
   computeFen: number;
   tokenFen: number;
   billingAuthority: string;
+  controlBillId: string;
+  jobUserId: string;
+  jobStarted: boolean;
+  jobLeased: boolean;
   includeOrphaned: boolean;
-  run?: { id: string; status: string; startedAt: Date | null; workerLeaseToken: string | null } | null;
+  run?: { id: string; status: string; started: boolean; leased: boolean } | null;
 }): { candidate?: StuckFreezeCandidate; skipped?: SkippedFreeze } {
   const base = { userId: input.userId, jobId: input.jobId, billId: input.billId, frozenFen: input.frozenFen };
-  if (input.billingAuthority === "control") return { skipped: { ...base, reason: "control_authority" } };
-  if (input.billingAuthority === "usage") return { skipped: { ...base, reason: "usage_authority" } };
-  if (input.billingAuthority !== "local" && input.billingAuthority !== "") {
-    return { skipped: { ...base, reason: "not_local" } };
+  if (input.userId !== input.jobUserId) return { skipped: { ...base, reason: "owner_mismatch" } };
+  if (ownsControlFreeze(input)) return { skipped: { ...base, reason: "control_authority" } };
+  if (input.billingAuthority === "usage" || parseWorkflowMeta(input.workflowMetaJson)?.billingAuthority === "usage") {
+    return { skipped: { ...base, reason: "usage_authority" } };
   }
-  if (isAgentRuntime(input)) {
+  if (input.billingAuthority !== "local") return { skipped: { ...base, reason: "not_local" } };
+  if (input.jobLeased) return { skipped: { ...base, reason: "leased" } };
+  if (input.run || isAgentRuntime(input)) {
     const run = input.run;
     if (!run) return { skipped: { ...base, reason: "agent_runtime" } };
+    if (run.leased) return { skipped: { ...base, reason: "agent_runtime_live" } };
     const terminalRun = run.status === "completed" || run.status === "failed" || run.status === "cancelled";
     if (terminalRun) {
       const usage = recordedUsage(input);
@@ -185,14 +183,14 @@ function classify(input: {
       const chargeFen = Math.min(actualFen, input.frozenFen);
       return { candidate: walletCandidate(input, { mode, actualFen, chargeFen, closer: "runtime", runId: run.id, runStatus: run.status, orphaned: false }) };
     }
-    const neverStarted = run.startedAt === null && !run.workerLeaseToken && ["queued", "approving", "waiting_for_approval"].includes(run.status);
+    const neverStarted = !run.started && run.status === "queued";
     if (!neverStarted) return { skipped: { ...base, reason: "agent_runtime_live" } };
     if (!input.includeOrphaned) return { skipped: { ...base, reason: "chat_plan_unclosed" } };
     return { candidate: walletCandidate(input, { mode: "forfeit", actualFen: 0, chargeFen: 0, closer: "never_started", runId: run.id, runStatus: run.status, orphaned: true }) };
   }
 
   const terminal = (TERMINAL_JOB_STATUSES as readonly string[]).includes(input.jobStatus);
-  const orphaned = !terminal && input.includeOrphaned && isSkuOrphan({
+  const orphaned = !terminal && input.includeOrphaned && !input.jobStarted && !input.externalId && isSkuOrphan({
     status: input.jobStatus,
     adapter: input.adapter,
     pipelineId: input.pipelineId,
@@ -209,42 +207,24 @@ function classify(input: {
   return { candidate: walletCandidate(input, { mode, actualFen, chargeFen, closer: "wallet", orphaned }) };
 }
 
+type PlannerRow = Omit<Parameters<typeof classify>[0], "includeOrphaned" | "run"> & {
+  runId: string | null;
+  runStatus: string | null;
+  runStarted: boolean;
+  runLeased: boolean;
+};
+
 export async function planStuckFreezeRelease(options: { includeOrphaned?: boolean } = {}): Promise<StuckFreezePlan> {
-  const includeOrphaned = options.includeOrphaned === true;
-  const bills = await prisma.taskBill.findMany({
-    where: { status: "running", frozenFen: { gt: 0 } },
-    include: {
-      job: true,
-      user: { select: { id: true, nickname: true } },
-    },
-    orderBy: { createdAt: "asc" },
-  });
-  const runs = bills.length
-    ? await prisma.agentRun.findMany({
-        where: { billingJobId: { in: bills.map((bill) => bill.jobId) } },
-        select: { id: true, billingJobId: true, status: true, startedAt: true, workerLeaseToken: true },
-      })
-    : [];
-  const runByJob = new Map(runs.filter((run) => run.billingJobId).map((run) => [run.billingJobId as string, run]));
+  const rows = readStuckFreezeRows() as PlannerRow[];
   const candidates: StuckFreezeCandidate[] = [];
   const skipped: SkippedFreeze[] = [];
-  for (const bill of bills) {
+  for (const row of rows) {
     const outcome = classify({
-      userId: bill.userId,
-      nickname: bill.user.nickname,
-      jobId: bill.jobId,
-      jobStatus: bill.job.status,
-      pipelineId: bill.job.pipelineId,
-      adapter: bill.job.adapter,
-      externalId: bill.job.externalId,
-      workflowMetaJson: bill.job.workflowMetaJson,
-      billId: bill.id,
-      frozenFen: bill.frozenFen,
-      computeFen: bill.computeFen,
-      tokenFen: bill.tokenFen,
-      billingAuthority: bill.billingAuthority,
-      includeOrphaned,
-      run: runByJob.get(bill.jobId) ?? null,
+      ...row,
+      includeOrphaned: options.includeOrphaned === true,
+      run: row.runId
+        ? { id: row.runId, status: row.runStatus ?? "", started: row.runStarted, leased: row.runLeased }
+        : null,
     });
     if (outcome.candidate) candidates.push(outcome.candidate);
     if (outcome.skipped) skipped.push(outcome.skipped);
@@ -278,38 +258,87 @@ export type ApplyResult = {
 
 export async function applyStuckFreezeRelease(candidates: StuckFreezeCandidate[]): Promise<ApplyResult> {
   assertReleaseLedgerWritable();
+  const { prisma } = await import("@/lib/db");
+  const { closeLocalJobBillInTx } = await import("@/lib/billing/plan-confirm-freeze");
+  const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
+  const { prepareNeverStartedCancellation } = await import("@/lib/agent/runtime/runtime-never-started-cancel");
   const applied: ApplyResult["applied"] = [];
   const failed: ApplyResult["failed"] = [];
   for (const row of candidates) {
     try {
-      if (row.closer === "runtime") {
-        if (!row.runId || (row.runStatus !== "completed" && row.runStatus !== "failed" && row.runStatus !== "cancelled")) {
-          throw new Error("runtime_close_status_missing");
+      const bill = await prisma.$transaction(async (tx) => {
+        // Take the same SQLite write lock as the ordinary close path, before
+        // reading authority, run state, lease and amount from one snapshot.
+        await tx.$executeRaw`UPDATE TaskBill SET id=id WHERE id=${row.billId}`;
+        const current = await tx.taskBill.findUniqueOrThrow({ where: { id: row.billId }, include: { job: true } });
+        const job = current.job;
+        if (current.jobId !== row.jobId || current.userId !== row.userId || job.userId !== current.userId
+          || current.billingAuthority !== "local" || ownsControlFreeze({ ...current, workflowMetaJson: job.workflowMetaJson })
+          || parseWorkflowMeta(job.workflowMetaJson)?.billingAuthority === "usage") {
+          throw new Error("release_stuck_freezes_bill_not_local");
         }
-        const { closeRuntimeBilling } = await import("@/lib/agent/runtime/billing");
-        await closeRuntimeBilling(row.runId, row.runStatus);
-      } else if (row.closer === "never_started") {
-        if (!row.runId) throw new Error("never_started_run_missing");
-        const { prepareNeverStartedCancellation } = await import("@/lib/agent/runtime/runtime-never-started-cancel");
-        const { closeGrantSql } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
-        const { closeRuntimeBilling } = await import("@/lib/agent/runtime/billing");
-        await prisma.$transaction((tx) => prepareNeverStartedCancellation(closeGrantSql(tx), row.runId!, row.userId, Date.now()));
-        await closeRuntimeBilling(row.runId, "cancelled");
-      } else if (row.orphaned) {
-        await prisma.$transaction(async (tx) => {
-          const updated = await tx.job.updateMany({
-            where: { id: row.jobId, status: row.jobStatus },
-            data: { status: "failed", endedAt: new Date(), error: `stuck_freeze_released:${row.jobStatus}` },
+        if (current.status === "settled" || current.status === "forfeit") return current;
+        if (current.status !== "running" || current.frozenFen <= 0) throw new Error("freeze_bill_not_running");
+
+        const run = await tx.agentRun.findUnique({ where: { billingJobId: job.id } });
+        const fresh = classify({
+          ...current,
+          nickname: "",
+          billId: current.id,
+          jobStatus: job.status,
+          jobUserId: job.userId,
+          pipelineId: job.pipelineId,
+          adapter: job.adapter,
+          externalId: job.externalId,
+          workflowMetaJson: job.workflowMetaJson,
+          jobStarted: job.startedAt !== null,
+          jobLeased: job.workerLeaseToken !== null || job.workerLeaseUntil !== null,
+          includeOrphaned: row.orphaned,
+          run: run ? {
+            id: run.id, status: run.status, started: run.startedAt !== null,
+            leased: run.workerLeaseToken !== null || run.workerLeaseUntil !== null,
+          } : null,
+        }).candidate;
+        if (!fresh || fresh.jobStatus !== row.jobStatus || fresh.closer !== row.closer
+          || fresh.orphaned !== row.orphaned || fresh.runId !== row.runId || fresh.runStatus !== row.runStatus
+          || fresh.frozenFen !== row.frozenFen || fresh.actualFen !== row.actualFen) {
+          throw new Error("freeze_candidate_changed");
+        }
+        const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: current.userId } });
+        if (wallet.frozenFen < current.frozenFen) throw new Error("freeze_wallet_balance_mismatch");
+
+        if (fresh.closer !== "wallet") {
+          if (!run || run.userId !== current.userId || run.projectId !== job.projectId || run.billingSettledAt) {
+            throw new Error("freeze_runtime_owner_mismatch");
+          }
+          const sql = closeGrantSql(tx);
+          if (fresh.closer === "never_started") {
+            await prepareNeverStartedCancellation(sql, run.id, current.userId, Date.now());
+          }
+          const terminalStatus = fresh.closer === "never_started" ? "cancelled" : run.status;
+          const intent = await prepareJobRuntimeClose(sql, job.id);
+          if (!intent || intent.billId !== current.id || intent.authority !== "local") throw new Error("runtime_close_binding_required");
+          const closed = await closeLocalJobBillInTx(tx, {
+            billId: current.id, jobId: job.id, actualFen: intent.actualFen, mode: intent.mode, note: intent.reason, runtime: true,
           });
-          if (updated.count !== 1) throw new Error("freeze_job_status_changed");
-          await forfeitBillInTx(tx, { billId: row.billId, actualFen: 0, note: "SKU 轨道已停用，解冻遗留冻结" });
+          const terminal = await tx.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+          await tx.job.update({ where: { id: job.id }, data: {
+            status: terminalStatus, startedAt: terminal.startedAt, endedAt: terminal.endedAt ?? new Date(),
+            workflowStage: terminalStatus === "completed" ? "completed" : "check", error: terminal.errorCode ?? "",
+          } });
+          await tx.agentRun.update({ where: { id: run.id }, data: { billingSettledAt: new Date() } });
+          return closed;
+        }
+        if (fresh.orphaned) {
+          await tx.job.update({ where: { id: job.id }, data: {
+            status: "failed", endedAt: new Date(), error: "stuck_freeze_released:queued",
+          } });
+        }
+        return closeLocalJobBillInTx(tx, {
+          billId: current.id, jobId: job.id, actualFen: fresh.actualFen, mode: fresh.mode,
+          note: fresh.mode === "settle" ? "终态任务补结算（按已记录用量）" : "终态任务解冻",
         });
-      } else {
-        const note = row.mode === "settle" ? "终态任务补结算（按已记录用量）" : "终态任务解冻";
-        const close = row.mode === "forfeit" ? forfeitBill : settleBill;
-        await close({ billId: row.billId, actualFen: row.actualFen, note });
-      }
-      const bill = await prisma.taskBill.findUniqueOrThrow({ where: { id: row.billId } });
+      });
       if (bill.status !== "settled" && bill.status !== "forfeit") throw new Error("freeze_bill_still_open");
       applied.push({
         jobId: row.jobId,

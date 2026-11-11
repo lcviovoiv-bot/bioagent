@@ -1,11 +1,13 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { freezeForJob, forfeitBill, settleBill, InsufficientBalanceError } from "@/lib/billing/wallet";
+import { ownsControlFreeze } from "@/lib/billing/freeze-ownership";
+import { freezeForJob, forfeitBill, forfeitBillInTx, settleBill, settleBillInTx, InsufficientBalanceError } from "@/lib/billing/wallet";
 import { ControlCallError, releaseControlBill } from "@/lib/control/billing";
 import { walletAuthority } from "@/lib/control/wallet-authority";
 import { callControl } from "@/lib/control/proxy";
 import { estimateFrozenFen } from "@/lib/money";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
-import { closeOrganizationUsage } from "@/lib/organizations/usage";
+import { closeOrganizationUsage, closeOrganizationUsageInTx } from "@/lib/organizations/usage";
 import { assertJobRuntimeFundingOpen, closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 
@@ -285,13 +287,26 @@ export async function freezeForPlanConfirm(input: FreezeInput, opts?: { request?
   };
 }
 
-function ownsControlFreeze(input: {
-  billingAuthority?: string | null;
-  workflowMetaJson?: string | null;
+/** Close a revalidated local bill and its organization reservation in the caller's transaction. */
+export async function closeLocalJobBillInTx(tx: Prisma.TransactionClient, input: {
+  billId: string;
+  jobId: string;
+  actualFen: number;
+  mode: "settle" | "forfeit";
+  note: string;
+  runtime?: boolean;
 }) {
-  if (input.billingAuthority === "control") return true;
-  const meta = parseWorkflowMeta(input.workflowMetaJson);
-  return meta.billingAuthority === "control" || meta.controlBilled === true;
+  const bill = await tx.taskBill.findUniqueOrThrow({ where: { id: input.billId }, include: { job: true } });
+  if (bill.jobId !== input.jobId || bill.userId !== bill.job.userId || bill.billingAuthority !== "local"
+    || ownsControlFreeze({ ...bill, workflowMetaJson: bill.job.workflowMetaJson })) {
+    throw new Error("release_stuck_freezes_bill_not_local");
+  }
+  const close = input.mode === "forfeit" ? forfeitBillInTx : settleBillInTx;
+  const result = await close(tx, input);
+  if (parseWorkflowMeta(bill.job.workflowMetaJson)?.organizationId) {
+    await closeOrganizationUsageInTx(tx, input.jobId, input.runtime ? input.actualFen : result.bill.actualFen);
+  }
+  return result.bill;
 }
 
 /**
@@ -327,7 +342,7 @@ export async function closeJobBill(input: {
     await closeAllowance(bill.actualFen);
     return;
   }
-  if (ownsControlFreeze({ billingAuthority: bill.billingAuthority, workflowMetaJson: input.workflowMetaJson })) {
+  if (ownsControlFreeze({ billingAuthority: bill.billingAuthority, controlBillId: bill.controlBillId, workflowMetaJson: input.workflowMetaJson })) {
     await releaseControlFreeze(input.request, input.jobId, input.actualFen, mode);
     await prisma.taskBill.update({
       where: { id: bill.id },

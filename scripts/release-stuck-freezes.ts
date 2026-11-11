@@ -10,6 +10,7 @@
  *   npx tsx scripts/release-stuck-freezes.ts --include-orphaned
  *   npx tsx scripts/release-stuck-freezes.ts --database file:/opt/biogenius/app/prisma/dev.db
  */
+import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 type Args = { apply: boolean; includeOrphaned: boolean; database?: string };
@@ -85,6 +86,7 @@ function printPlan(plan: {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.database) process.env.DATABASE_URL = args.database;
+  else if (!process.env.DATABASE_URL && existsSync(".env")) process.loadEnvFile(".env");
   const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
   const plan = await planStuckFreezeRelease({ includeOrphaned: args.includeOrphaned });
   printPlan(plan);

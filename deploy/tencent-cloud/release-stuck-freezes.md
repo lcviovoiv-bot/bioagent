@@ -6,12 +6,12 @@
 
 - `completed`：`settleBill`。实扣 `min(computeFen + tokenFen, frozenFen)`，其余退回可用。不补写流水线标价（编排路径没有记过）。
 - `failed` / `cancelled` / `paused_forfeit` / `abandoned`：`forfeitBill`，`actualFen=0`，整笔冻结退回。
-- `--include-orphaned`：SKU 轨已经下线、并且 worker 已停之后再用。它会把仍停在 `queued`/`running` 的 `biogenius` 作业整笔解冻，也会把从未启动的对话计划冻结走「未开始即取消」那条关闭（和 `POST /api/agent-runs/:id/cancel` 相同）。已经拿到 worker 租约、或状态是 `running` 的运行不动。
-- 已经终态的 agent-runtime 运行走 `closeRuntimeBilling`。dry-run 标出这类账单，实际扣退金额由关闭证据确定。缺少关闭证据时，账单保留冻结并报告失败。
+- `--include-orphaned`：SKU 轨已经下线、并且 worker 已停之后再用。它会把尚未启动、没有外部任务 ID 或租约的 `queued` SKU 作业整笔解冻，也会把从未启动的对话计划冻结走「未开始即取消」那条关闭（和 `POST /api/agent-runs/:id/cancel` 相同）。已经拿到 worker 租约、或状态是 `running` 的运行不动。
+- 已经终态的 agent-runtime 运行沿用运行时关闭证据和钱包关闭协议。dry-run 标出这类账单，实际扣退金额由关闭证据确定。缺少关闭证据时，账单保留冻结并报告失败。
 
-跳过 Go 账本账单（`billingAuthority=control`）、Biomni 用量账单（`billingAuthority=usage`）和仍由 worker 执行的运行。
+跳过 Go 账本账单（含账单字段或历史作业元数据标记）、Biomni 用量账单（`billingAuthority=usage`）和仍由 worker 执行的运行。
 
-默认是 dry-run，不写库。幂等：已结算或已罚没的账单不会再被选中，重跑 apply 是空操作。
+默认以 SQLite 只读模式打开现有文件，不触发 schema 更新。apply 在同一事务里复核账单归属、运行状态、租约和金额。幂等：已结算或已罚没的账单不会再被选中，重跑 apply 是空操作。
 
 不要对生产库直接跑 apply。先备份。
 
