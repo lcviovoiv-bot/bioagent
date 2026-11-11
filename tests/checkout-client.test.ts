@@ -101,10 +101,10 @@ describe("wechat codeUrl qr", () => {
 });
 
 describe("PayPanel checkout wiring", () => {
-  it("assigns payUrl, renders the codeUrl, and gates the sandbox button", () => {
+  it("revalidates the redirect owner and URL, renders the codeUrl, and gates sandbox confirmation", () => {
     const src = readFileSync(join(process.cwd(), "src/components/wallet/PayPanel.tsx"), "utf8");
     assert.match(src, /presentCheckout/);
-    assert.match(src, /window\.location\.assign\(payUrl\)/);
+    assert.match(src, /currentOwner\.current === expectedOwner && current\?\.status === "pending" && restoreCheckout\(current, checkout, expectedOwner\)\?\.payUrl === expectedUrl\) window\.location\.assign\(expectedUrl\)/);
     assert.match(src, /view\.showSandboxConfirm/);
     assert.match(src, /view\.action === "qr"/);
     assert.match(src, /toDataURL/);

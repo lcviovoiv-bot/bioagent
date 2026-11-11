@@ -13,9 +13,10 @@
  *
  * Environment (all optional, with safe defaults):
  *   BIOGENIUS_PLAYWRIGHT_DIR  directory containing a package.json that can
- *                             resolve playwright-core (default: the controller's
- *                             evidence-tools path, then ./node_modules)
- *   BIOGENIUS_CHROME          path to Chrome/Edge (default: system Chrome)
+ *                             resolve playwright-core (default: repository)
+ *   BIOGENIUS_CHROME          path to Chrome/Edge (default: Playwright Chromium)
+ *   BIOGENIUS_CHROME_LIBRARY_DIR  job-local Linux libraries for Chromium
+ *   PLAYWRIGHT_BROWSERS_PATH  path to the Playwright Chromium installation
  *   BIOGENIUS_EVIDENCE_OUT    output directory (default: <worktree>/.../WB6S)
  *
  * Exit code 0 only when the browser actually launched and produced evidence.
@@ -32,8 +33,7 @@ const ROOT = join(here, "..");
 function resolvePlaywright() {
   const candidates = [
     process.env.BIOGENIUS_PLAYWRIGHT_DIR,
-    "E:/workbuddy/biogenius/evidence-tools",
-    join(ROOT, "node_modules"),
+    ROOT,
   ].filter(Boolean);
   for (const dir of candidates) {
     try {
@@ -49,7 +49,7 @@ function resolvePlaywright() {
   return null;
 }
 
-const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const CHROME = process.env.BIOGENIUS_CHROME || undefined;
 const outDir = process.env.BIOGENIUS_EVIDENCE_OUT || join(ROOT, "docs/biomni-rebuild/evidence/v38-20261024/WB6S/browser-fixture");
 
 const pw = resolvePlaywright();
@@ -57,7 +57,7 @@ if (!pw) {
   console.error("[ci-browser-fixture] playwright-core not resolvable; set BIOGENIUS_PLAYWRIGHT_DIR");
   process.exit(1);
 }
-if (!existsSync(CHROME)) {
+if (CHROME && !existsSync(CHROME)) {
   console.error(`[ci-browser-fixture] chrome not found at ${CHROME}; set BIOGENIUS_CHROME`);
   process.exit(1);
 }
@@ -66,9 +66,21 @@ mkdirSync(outDir, { recursive: true });
 
 const consoleLines = [];
 const networkLines = [];
-const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true });
+const libraryDir = process.env.BIOGENIUS_CHROME_LIBRARY_DIR;
+const browserEnv = libraryDir && process.platform === "linux"
+  ? {
+      ...process.env,
+      LD_LIBRARY_PATH: [libraryDir, process.env.LD_LIBRARY_PATH].filter(Boolean).join(":"),
+    }
+  : undefined;
+const browser = await pw.chromium.launch({
+  executablePath: CHROME,
+  headless: true,
+  chromiumSandbox: true,
+  ...(browserEnv ? { env: browserEnv } : {}),
+});
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ offline: true, serviceWorkers: "block" });
   page.on("console", (m) => consoleLines.push(`${m.type()}: ${m.text()}`));
   page.on("request", (r) => networkLines.push(`${r.method()} ${r.url()}`));
 
@@ -93,7 +105,8 @@ try {
     screenshot,
     console: consoleLines,
     network: networkLines,
-    chrome: CHROME,
+    chrome: CHROME ?? "playwright-managed chromium headless shell",
+    browserVersion: browser.version(),
     playwrightDir: pw.dir,
     timestamp: new Date().toISOString(),
   };
