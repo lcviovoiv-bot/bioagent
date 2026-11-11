@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import {
   demoCredentialsAllowed,
   hashPassword,
@@ -13,6 +14,8 @@ import {
 import { DEV_PAY_NOTIFY_SECRET, notifySecret } from "../src/lib/payments/notify";
 
 const preflight = join(process.cwd(), "deploy/tencent-cloud/preflight-env.sh");
+const shell = process.env.RELEASE_TEST_BASH || "bash";
+const skipShell = process.platform === "win32" && !process.env.RELEASE_TEST_BASH;
 
 function productionEnv(extra: Record<string, string> = {}) {
   const values: Record<string, string> = {
@@ -30,13 +33,22 @@ function productionEnv(extra: Record<string, string> = {}) {
     .join("\n");
 }
 
-function runPreflight(body: string, cwd = process.cwd()) {
+function runPreflight(body: string, force = "production") {
   const dir = mkdtempSync(join(tmpdir(), "preflight-env-"));
-  const file = join(dir, "biogenius.env");
-  writeFileSync(file, body);
-  const result = spawnSync("bash", [preflight, file, "production"], { cwd, encoding: "utf8" });
-  rmSync(dir, { recursive: true, force: true });
-  return result;
+  try {
+    const file = join(dir, "biogenius.env");
+    writeFileSync(file, body);
+    const env: NodeJS.ProcessEnv = { ...process.env, PYTHONIOENCODING: "utf-8" };
+    if (env.RELEASE_TEST_PYTHON) {
+      const bin = join(dir, "bin");
+      mkdirSync(bin);
+      writeFileSync(join(bin, "python3"), '#!/bin/sh\nexec "$RELEASE_TEST_PYTHON" "$@"\n', { mode: 0o755 });
+      env.PATH = `${bin}${delimiter}${process.env.PATH}`;
+    }
+    return spawnSync(shell, [preflight, file, force], { env, encoding: "utf8" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test("production refuses demo phones and the default admin password", () => {
@@ -59,7 +71,7 @@ test("production refuses demo phones and the default admin password", () => {
   assert.equal(productionDefaultAdminPassword("admin123", hash, testEnv), false);
 });
 
-test("notifySecret rejects the development fallback in production even if test mode is set", () => {
+test("notifySecret requires a dedicated production key even if test mode is set", () => {
   const prev = {
     secret: process.env.PAYMENT_NOTIFY_SECRET,
     upload: process.env.OBJECT_STORE_UPLOAD_SECRET,
@@ -77,12 +89,22 @@ test("notifySecret rejects the development fallback in production even if test m
   process.env.NODE_ENV = "production";
   process.env.PAYMENT_NOTIFY_SECRET = DEV_PAY_NOTIFY_SECRET;
   try {
-    assert.throws(() => notifySecret(), /PAYMENT_NOTIFY_SECRET/);
+    for (const secret of [DEV_PAY_NOTIFY_SECRET, "  admin123 ", "demo1234", " "]) {
+      process.env.PAYMENT_NOTIFY_SECRET = secret;
+      assert.throws(() => notifySecret(), /PAYMENT_NOTIFY_SECRET/);
+    }
     process.env.PAYMENT_NOTIFY_SECRET = "real-notify-secret";
     assert.equal(notifySecret(), "real-notify-secret");
-    delete process.env.PAYMENT_NOTIFY_SECRET;
-    process.env.OBJECT_STORE_UPLOAD_SECRET = DEV_PAY_NOTIFY_SECRET;
+    process.env.OBJECT_STORE_UPLOAD_SECRET = " real-notify-secret ";
     assert.throws(() => notifySecret(), /PAYMENT_NOTIFY_SECRET/);
+    delete process.env.PAYMENT_NOTIFY_SECRET;
+    process.env.OBJECT_STORE_UPLOAD_SECRET = "separate-upload-fixture";
+    assert.throws(() => notifySecret(), /PAYMENT_NOTIFY_SECRET/);
+    process.env.NODE_ENV = "test";
+    process.env.APP_ENV = "production";
+    assert.throws(() => notifySecret(), /PAYMENT_NOTIFY_SECRET/);
+    delete process.env.APP_ENV;
+    assert.equal(notifySecret(), "separate-upload-fixture");
   } finally {
     const restore = (key: string, value: string | undefined) => {
       if (value === undefined) delete process.env[key];
@@ -98,54 +120,68 @@ test("notifySecret rejects the development fallback in production even if test m
   }
 });
 
-test("prisma seed exits before writing when production is set", () => {
+test("prisma seed exits before writing when production is set", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "blocked-prisma-seed-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "seed.db");
   const result = spawnSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"], {
     encoding: "utf8",
     env: {
       ...process.env,
       NODE_ENV: "production",
-      DATABASE_URL: "file:/tmp/biogenius-seed-must-not-open.db",
+      DATABASE_URL: `file:${file.replaceAll("\\", "/")}`,
     },
   });
   assert.notEqual(result.status, 0);
   assert.match(`${result.stdout}\n${result.stderr}`, /demo_seed_disabled_in_production/);
+  assert.equal(existsSync(file), false);
 });
 
-test("preflight passes a production env with a real notify secret and no demo database", () => {
+test("preflight passes a production env with a real notify secret and no demo database", { skip: skipShell }, () => {
   const result = runPreflight(productionEnv({}));
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 });
 
-test("preflight refuses the development pay secret, a missing secret, and seeded rows", () => {
-  const fallback = runPreflight(productionEnv({ PAYMENT_NOTIFY_SECRET: DEV_PAY_NOTIFY_SECRET }));
-  assert.notEqual(fallback.status, 0);
-  assert.match(`${fallback.stdout}\n${fallback.stderr}`, /PAYMENT_NOTIFY_SECRET/);
+test("preflight refuses fallback, default, shared and missing production keys", { skip: skipShell }, () => {
+  for (const secret of [DEV_PAY_NOTIFY_SECRET, "'  admin123 '", '" demo1234 "']) {
+    const result = runPreflight(productionEnv({ PAYMENT_NOTIFY_SECRET: secret }));
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /PAYMENT_NOTIFY_SECRET/);
+    assert.ok(!result.stderr.includes(secret));
+  }
+  const shared = runPreflight(productionEnv({ PAYMENT_NOTIFY_SECRET: "shared-fixture", OBJECT_STORE_UPLOAD_SECRET: "shared-fixture" }));
+  assert.notEqual(shared.status, 0);
+  assert.match(shared.stderr, /PAYMENT_NOTIFY_SECRET 必须独立于 OBJECT_STORE_UPLOAD_SECRET/);
+  assert.ok(!shared.stderr.includes("shared-fixture"));
 
-  const missing = runPreflight(productionEnv({ PAYMENT_NOTIFY_SECRET: "" }));
+  const missing = runPreflight(productionEnv({ BIOAGENT_ENV: "production", PAYMENT_NOTIFY_SECRET: "", OBJECT_STORE_UPLOAD_SECRET: "upload-only" }), "");
   assert.notEqual(missing.status, 0);
   assert.match(`${missing.stdout}\n${missing.stderr}`, /PAYMENT_NOTIFY_SECRET 未设置/);
+});
 
+test("preflight refuses seeded rows without modifying the database", { skip: skipShell }, (t) => {
   const dir = mkdtempSync(join(tmpdir(), "preflight-db-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const db = join(dir, "prisma", "dev.db");
-  spawnSync("mkdir", ["-p", join(dir, "prisma")]);
-  const hash = hashPassword("admin123");
-  const wrote = spawnSync(
-    "python3",
-    [
-      "-c",
-      "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('CREATE TABLE User (id TEXT, phone TEXT)'); c.execute('CREATE TABLE AdminUser (username TEXT, passwordHash TEXT)'); c.execute('INSERT INTO User VALUES (?,?)', ('user-demo','13800138000')); c.execute('INSERT INTO AdminUser VALUES (?,?)', ('admin', sys.argv[2])); c.commit()",
-      db,
-      hash,
-    ],
-    { encoding: "utf8" },
-  );
-  assert.equal(wrote.status, 0, wrote.stderr);
+  mkdirSync(join(dir, "prisma"));
+  const sqlite = new DatabaseSync(db);
+  try {
+    sqlite.exec("CREATE TABLE User (id TEXT, phone TEXT); CREATE TABLE AdminUser (username TEXT, passwordHash TEXT)");
+    sqlite.prepare("INSERT INTO User VALUES (?,?)").run("historical-user", "138-0013-8000");
+    sqlite.prepare("INSERT INTO AdminUser VALUES (?,?)").run("admin", hashPassword("admin123"));
+  } finally {
+    sqlite.close();
+  }
+  const before = readFileSync(db);
+  const pwd = spawnSync(shell, ["-c", "pwd -P"], { cwd: dir, encoding: "utf8" });
+  assert.equal(pwd.status, 0, pwd.stderr);
+  const dbPath = `${pwd.stdout.trim()}/prisma/dev.db`;
   const seeded = runPreflight(
-    productionEnv({ DATABASE_URL: `file:${db}` }),
+    productionEnv({ DATABASE_URL: `file:${dbPath}` }),
   );
   assert.notEqual(seeded.status, 0);
   const text = `${seeded.stdout}\n${seeded.stderr}`;
   assert.match(text, /演示用户/);
   assert.match(text, /管理员 admin/);
-  rmSync(dir, { recursive: true, force: true });
+  assert.deepEqual(readFileSync(db), before);
 });

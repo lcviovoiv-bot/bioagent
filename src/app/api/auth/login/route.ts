@@ -3,10 +3,10 @@ import { prisma } from "@/lib/db";
 import {
   attachSessionCookie,
   createUserSession,
-  DEMO_USER_ID,
   demoCredentialsAllowed,
   isValidPhone,
   normalizePhone,
+  productionDemoUser,
   productionReservedPhone,
   publicUser,
   reservedDemoPhone,
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if (controlProxyEnabled()) {
     if (!demoCredentialsAllowed()) {
       const peek = (await req.clone().json().catch(() => ({}))) as { phone?: string };
-      if (reservedDemoPhone(normalizePhone(peek.phone || ""))) {
+      if (typeof peek?.phone === "string" && reservedDemoPhone(peek.phone)) {
         return NextResponse.json({ error: "手机号或密码错误" }, { status: 401 });
       }
     }
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     ? await prisma.user.findFirst({ where: { email } })
     : await prisma.user.findFirst({ where: { phone } });
 
-  if (user && !demoCredentialsAllowed() && (user.id === DEMO_USER_ID || reservedDemoPhone(user.phone || ""))) {
+  if (user && productionDemoUser(user)) {
     return NextResponse.json({ error: email ? "邮箱或密码错误" : "手机号或密码错误" }, { status: 401 });
   }
 

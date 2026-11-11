@@ -1,0 +1,139 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const root = mkdtempSync(join(tmpdir(), "production-legacy-sessions-"));
+const database = join(root, "sessions.db");
+Object.assign(process.env, {
+  DATABASE_URL: `file:${database.replaceAll("\\", "/")}`,
+  NODE_ENV: "test",
+  APP_ENV: "development",
+  BIOGENIUS_ENV: "development",
+  BIOAGENT_ENV: "development",
+  BIOGENIUS_TEST_MODE: "1",
+  SESSION_SECRET: "",
+  AUTH_SECRET: "",
+  VERCEL: "0",
+  VERCEL_ENV: "",
+});
+
+let db: typeof import("../src/lib/db").prisma;
+let auth: typeof import("../src/lib/auth");
+
+before(async () => {
+  new DatabaseSync(database).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
+    env: process.env, stdio: "pipe", timeout: 60_000,
+  });
+  ({ prisma: db } = await import("../src/lib/db"));
+  auth = await import("../src/lib/auth");
+});
+
+after(async () => {
+  await db?.$disconnect();
+  await rm(root, { force: true, recursive: true, maxRetries: 20, retryDelay: 100 });
+});
+
+test("old opaque and signed demo sessions are rejected and revoked in production", async () => {
+  await db.user.createMany({ data: [
+    { id: auth.DEMO_USER_ID, phone: "13900010001", nickname: "fixture", orgName: "test" },
+    { id: "legacy-demo", phone: "138-0000-0000", nickname: "fixture", orgName: "test" },
+    { id: "ordinary-user", phone: "13900010002", nickname: "fixture", orgName: "test" },
+  ] });
+  const opaque = await auth.createUserSession(auth.DEMO_USER_ID);
+  process.env.SESSION_SECRET = "isolated-session-signing-fixture";
+  const signed = await auth.createUserSession("legacy-demo");
+  const ordinary = await auth.createUserSession("ordinary-user");
+  const request = (token: string) => new Request("http://isolated.test", { headers: { authorization: `Bearer ${token}` } });
+  assert.doesNotMatch(opaque, /^zs1\./);
+  assert.match(signed, /^zs1\./);
+  assert.equal(await auth.requireUserId(request(opaque)), auth.DEMO_USER_ID);
+  assert.equal(await auth.requireUserId(request(signed)), "legacy-demo");
+
+  process.env.APP_ENV = "production";
+  try {
+    assert.equal(await auth.requireUserId(request(opaque)), null);
+    assert.equal(await auth.requireUserId(request(signed)), null);
+    assert.equal(await auth.resolveUserId(new Request("http://isolated.test"), { fallbackDemo: true }), null);
+    assert.equal(await auth.requireUserId(request(ordinary)), "ordinary-user");
+    assert.equal(await db.session.count({ where: { revokedAt: { not: null } } }), 2);
+  } finally {
+    process.env.APP_ENV = "development";
+  }
+});
+
+test("production retires old admin sessions even if the default password was already rotated", async () => {
+  const legacy = await db.adminUser.create({ data: { username: "legacy-ops", passwordHash: auth.hashPassword(auth.DEMO_ADMIN_PASSWORD) } });
+  const ordinary = await db.adminUser.create({ data: { username: "ordinary-ops", passwordHash: auth.hashPassword("isolated-ordinary-password") } });
+  const browser = await auth.createAdminSession(legacy.id);
+  const cli = (await auth.createOpsCliSession(legacy.id)).token;
+  const goodBrowser = await auth.createAdminSession(ordinary.id);
+  const request = (token: string) => new Request("http://isolated.test", { headers: { [auth.OPS_CLI_TOKEN_HEADER]: token } });
+  const credential = { kind: "browser" as const, adminId: legacy.id, tokenHash: auth.hashSessionToken(browser) };
+  assert.equal((await auth.resolveAdminToken(browser))?.id, legacy.id);
+  assert.equal((await auth.resolveOpsCliAdmin(request(cli)))?.id, legacy.id);
+  await db.adminUser.update({ where: { id: legacy.id }, data: { passwordHash: auth.hashPassword("isolated-rotated-password") } });
+
+  process.env.BIOAGENT_ENV = "production";
+  try {
+    assert.equal(await db.$transaction((tx) => auth.reauthorizeSuperAdmin(tx, credential)), false);
+    assert.equal(await auth.resolveAdminToken(browser), null);
+    assert.equal(await auth.resolveOpsCliAdmin(request(cli)), null);
+    assert.equal(await auth.resolveAdminToken(goodBrowser), null);
+    assert.equal(await db.adminSession.count({ where: { adminUserId: legacy.id, revokedAt: { not: null } } }), 1);
+    assert.equal(await db.opsSession.count({ where: { adminUserId: legacy.id, revokedAt: { not: null } } }), 1);
+
+    const browserLogin = (await import("../src/app/api/ops/login/route")).POST;
+    const cliLogin = (await import("../src/app/api/ops/ai/login/route")).POST;
+    const login = () => new Request("http://isolated.test", { method: "POST", body: JSON.stringify({
+      username: ordinary.username, password: "isolated-ordinary-password",
+    }) });
+    const browserResponse = await browserLogin(login());
+    const cliResponse = await cliLogin(login());
+    assert.equal(browserResponse.status, 200);
+    assert.equal(cliResponse.status, 200);
+    const cookie = browserResponse.headers.get("set-cookie") ?? "";
+    assert.match(cookie, /; Secure/);
+    const newBrowser = cookie.match(/zs_ops=([^;]+)/)?.[1] ?? "";
+    const { token: newCli } = await cliResponse.json() as { token: string };
+    assert.equal((await auth.resolveAdminToken(newBrowser))?.id, ordinary.id);
+    assert.equal((await auth.resolveOpsCliAdmin(request(newCli)))?.id, ordinary.id);
+    const current = { kind: "browser" as const, adminId: ordinary.id, tokenHash: auth.hashOpsSessionToken(newBrowser) };
+    assert.equal(await db.$transaction((tx) => auth.reauthorizeSuperAdmin(tx, current)), true);
+    await auth.revokeOpsCliSessionToken(newCli);
+    assert.equal(await auth.resolveOpsCliAdmin(request(newCli)), null);
+
+    await db.adminUser.update({ where: { id: ordinary.id }, data: { passwordHash: auth.hashPassword(auth.DEMO_ADMIN_PASSWORD) } });
+    assert.equal(await db.$transaction((tx) => auth.reauthorizeSuperAdmin(tx, current)), false);
+    assert.equal(await auth.resolveAdminToken(newBrowser), null);
+  } finally {
+    process.env.BIOAGENT_ENV = "development";
+  }
+});
+
+test("production rejects a demo identity returned by the control account bridge", async () => {
+  const { localUserIdForRequest, requireLinkedUser } = await import("../src/lib/control/session-user");
+  const originalFetch = globalThis.fetch;
+  const previousProxy = process.env.BIOGENIUS_CONTROL_PROXY;
+  process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  process.env.APP_ENV = "production";
+  globalThis.fetch = async () => Response.json({ user: { phone: auth.DEMO_LOGIN_PHONE, displayName: "fixture" } });
+  try {
+    const request = new Request("http://isolated.test", { headers: { authorization: "Bearer fixture" } });
+    assert.equal(await localUserIdForRequest(request), null);
+    const result = await requireLinkedUser(request);
+    assert.ok(result instanceof Response);
+    assert.equal(result.status, 401);
+    assert.equal(await db.user.count({ where: { phone: auth.DEMO_LOGIN_PHONE } }), 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
+    else process.env.BIOGENIUS_CONTROL_PROXY = previousProxy;
+    process.env.APP_ENV = "development";
+  }
+});

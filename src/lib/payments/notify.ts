@@ -6,6 +6,7 @@ import { rechargeInTx } from "@/lib/billing/wallet";
 import { activateProSubscription, isProCycle } from "@/lib/billing/pro-subscription";
 import { sandboxPaymentsEnabled, PaymentError } from "@/lib/payments/orders";
 import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
+import { configuredNotifySecret } from "@/lib/payments/notify-secret";
 import {
   CHANNEL_LABEL,
   instrumentLabel,
@@ -21,34 +22,12 @@ import {
   wechatSerialKey,
 } from "@/lib/payments/wechat-verify";
 
-/** Forgeable development HMAC key. Never accepted when any runtime env says production. */
-export const DEV_PAY_NOTIFY_SECRET = "biogenius-dev-pay-notify";
-
-function productionPayRuntime(env: NodeJS.ProcessEnv = process.env): boolean {
-  return (
-    env.NODE_ENV === "production" ||
-    env.APP_ENV === "production" ||
-    env.BIOGENIUS_ENV === "production" ||
-    env.BIOAGENT_ENV === "production"
-  );
-}
+export { DEV_PAY_NOTIFY_SECRET } from "@/lib/payments/notify-secret";
 
 export function notifySecret() {
-  const secret = (process.env.PAYMENT_NOTIFY_SECRET || process.env.OBJECT_STORE_UPLOAD_SECRET || "").trim();
-  // Production wins over BIOGENIUS_TEST_MODE. A deployed process that still
-  // has the development fallback configured must fail closed, not verify HMACs.
-  if (productionPayRuntime()) {
-    if (!secret || secret === DEV_PAY_NOTIFY_SECRET) {
-      throw new PaymentError("PAYMENT_NOTIFY_SECRET is required outside test mode", 503);
-    }
-    return secret;
-  }
-  if (secret && secret !== DEV_PAY_NOTIFY_SECRET) return secret;
-  // Hard-coded defaults are forgeable; only tests may omit an explicit secret.
-  if (process.env.BIOGENIUS_TEST_MODE === "1" || process.env.NODE_ENV === "test") {
-    return DEV_PAY_NOTIFY_SECRET;
-  }
-  throw new PaymentError("PAYMENT_NOTIFY_SECRET is required outside test mode", 503);
+  const secret = configuredNotifySecret();
+  if (!secret) throw new PaymentError("PAYMENT_NOTIFY_SECRET must be configured and dedicated in production", 503);
+  return secret;
 }
 
 export function sandboxNotifySignature(input: {

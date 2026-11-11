@@ -14,8 +14,8 @@
 #   - BIOGENIUS_ALLOW_STUB_PRODUCTION=1
 #   - SMS_SANDBOX other than 0, or SMS_PROVIDER other than tencent
 #   - PAYMENT_SANDBOX=1
-#   - PAYMENT_NOTIFY_SECRET missing, or any value equal to a seeded demo/admin
-#     password or the development pay-notify fallback
+#   - PAYMENT_NOTIFY_SECRET missing or shared with object-store uploads, or any
+#     value equal to a seeded demo/admin password or the development fallback
 #   - a production SQLite file that still contains the demo user or an admin
 #     row whose password hash is the seeded default
 #   - DATABASE_URL that Prisma would resolve to prisma/prisma/dev.db
@@ -32,12 +32,13 @@ preflight_production_env() {
     return 1
   fi
 
-  local node_env="" database_url="" work_roots="" allow_stub=""
+  local node_env="" app_env="" biogenius_env="" bioagent_env=""
+  local database_url="" work_roots="" allow_stub=""
   local sms_sandbox="" sms_provider="" payment_sandbox="" gateway_host=""
-  local control_proxy="" payment_notify_secret=""
+  local control_proxy="" payment_notify_secret="" object_store_upload_secret=""
   local -a windows_keys=()
   local -a default_secret_keys=()
-  local line key val
+  local line key val trimmed
 
   while IFS= read -r line || [[ -n "${line}" ]]; do
     line="${line%$'\r'}"
@@ -57,21 +58,27 @@ preflight_production_env() {
     elif [[ "${val}" == \'*\' && "${val}" == *\' ]]; then
       val="${val:1:${#val}-2}"
     fi
+    trimmed="${val#"${val%%[![:space:]]*}"}"
+    trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
 
     case "${key}" in
       NODE_ENV) node_env="${val}" ;;
+      APP_ENV) app_env="${val}" ;;
+      BIOGENIUS_ENV) biogenius_env="${val}" ;;
+      BIOAGENT_ENV) bioagent_env="${val}" ;;
       DATABASE_URL) database_url="${val}" ;;
       BIOGENIUS_WORK_DIR_ROOTS) work_roots="${val}" ;;
       BIOGENIUS_ALLOW_STUB_PRODUCTION) allow_stub="${val}" ;;
       SMS_SANDBOX) sms_sandbox="${val}" ;;
       SMS_PROVIDER) sms_provider="${val}" ;;
       PAYMENT_SANDBOX) payment_sandbox="${val}" ;;
-      PAYMENT_NOTIFY_SECRET) payment_notify_secret="${val}" ;;
+      PAYMENT_NOTIFY_SECRET) payment_notify_secret="${trimmed}" ;;
+      OBJECT_STORE_UPLOAD_SECRET) object_store_upload_secret="${trimmed}" ;;
       BIOGENIUS_GATEWAY_HOST) gateway_host="${val}" ;;
       BIOGENIUS_CONTROL_PROXY) control_proxy="${val}" ;;
     esac
 
-    case "${val}" in
+    case "${trimmed}" in
       admin123|demo1234|biogenius-dev-pay-notify)
         default_secret_keys+=("${key}")
         ;;
@@ -82,12 +89,9 @@ preflight_production_env() {
     fi
   done < "${file}"
 
-  local effective="${force}"
-  if [[ -z "${effective}" ]]; then
-    effective="${node_env}"
-  fi
-  if [[ "${effective}" != "production" ]]; then
-    echo "[preflight] NODE_ENV=${effective:-unset}，不是 production，跳过门禁 (${file})"
+  if [[ "${force}" != "production" && "${node_env}" != "production" && "${app_env}" != "production" &&
+        "${biogenius_env}" != "production" && "${bioagent_env}" != "production" ]]; then
+    echo "[preflight] 非生产环境，跳过生产门禁 (${file})"
     return 0
   fi
 
@@ -166,6 +170,9 @@ preflight_production_env() {
   if [[ -z "${payment_notify_secret}" ]]; then
     echo "[preflight] PAYMENT_NOTIFY_SECRET 未设置。生产不能依赖代码里的开发回调密钥，回调验签会直接失败。" >&2
     fail=$((fail + 1))
+  elif [[ "${payment_notify_secret}" == "${object_store_upload_secret}" ]]; then
+    echo "[preflight] PAYMENT_NOTIFY_SECRET 必须独立于 OBJECT_STORE_UPLOAD_SECRET。" >&2
+    fail=$((fail + 1))
   fi
 
   local demo_db=""
@@ -187,14 +194,14 @@ preflight_production_env() {
       fail=$((fail + 1))
     elif ! python3 - "${demo_db}" <<'PY'
 import hashlib, sqlite3, sys
-db = sys.argv[1]
-con = sqlite3.connect(db)
+from pathlib import Path
+con = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
 def has_table(name: str) -> bool:
     return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
 fail = 0
 if has_table("User"):
     n = con.execute(
-        "SELECT COUNT(*) FROM User WHERE id=? OR phone IN (?,?)",
+        "SELECT COUNT(*) FROM User WHERE id=? OR replace(replace(replace(phone, '-', ''), ' ', ''), char(9), '') IN (?,?)",
         ("user-demo", "13800138000", "13800000000"),
     ).fetchone()[0]
     if n:
@@ -208,6 +215,8 @@ if has_table("AdminUser"):
         try:
             expected = bytes.fromhex(hashhex)
         except ValueError:
+            continue
+        if not expected:
             continue
         actual = hashlib.scrypt(b"admin123", salt=salt.encode(), n=16384, r=8, p=1, dklen=len(expected))
         if actual == expected:

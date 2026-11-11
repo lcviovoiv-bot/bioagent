@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { attachSessionCookie, createUserSession, publicUser } from "@/lib/auth";
+import { attachSessionCookie, createUserSession, productionDemoUser } from "@/lib/auth";
 import { newId } from "@/lib/ids";
 
 export const runtime = "nodejs";
@@ -50,6 +50,7 @@ export async function GET(request: NextRequest) {
   }
 
   let user = await prisma.user.findFirst({ where: { email } });
+  if (user && productionDemoUser(user)) return NextResponse.redirect(new URL("/login?google_error=denied", origin));
   if (!user) {
     user = await prisma.user.create({
       data: {
