@@ -1055,7 +1055,7 @@ def run_turn(
     executions: list[ExecutionRecord] = []
     current_round = [-1]
     answer = [""]
-    parse_errors = 0
+    consecutive_parse_errors = 0
     stop_turn = False
 
     def check_cancel() -> None:
@@ -1096,6 +1096,7 @@ def run_turn(
         mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
 
         def sandbox_run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: int = 600) -> str:
+            nonlocal consecutive_parse_errors
             check_cancel()
             runtime = _runtime_for(func)
             code = ""
@@ -1114,6 +1115,9 @@ def run_turn(
                 }
             )
             started = time.monotonic()
+            # Only actual delegation proves that the upstream execute handler
+            # accepted the response; a next_step hint alone is insufficient.
+            consecutive_parse_errors = 0
             try:
                 outcome = executor.execute(code, runtime, int(timeout or timeout_seconds))
             except KernelCancelledError:
@@ -1225,6 +1229,7 @@ def run_turn(
                             )
                             answer[0] = content.strip()
                         else:
+                            consecutive_parse_errors = 0
                             emit(
                                 {"type": "solution", "round": current_round[0], "text": solution, "raw": content}
                             )
@@ -1238,7 +1243,7 @@ def run_turn(
                         # think-only turn and for a malformed response that
                         # receives its correction prompt.
                         if not think:
-                            parse_errors += 1
+                            consecutive_parse_errors += 1
                             emit(
                                 {
                                     "type": "parse_error",
@@ -1247,11 +1252,11 @@ def run_turn(
                                     "raw": content,
                                 }
                             )
-                            # Upstream's own "two malformed responses" counter only
-                            # counts a marker that never appears in AIMessage, so a
-                            # model that alternates execute/empty can loop until the
-                            # hard round cap. Stop on a small cumulative budget.
-                            if parse_errors >= 3:
+                            # Bound consecutive malformed responses, not errors
+                            # accumulated across successful protocol actions.
+                            # Think-only responses do not reset this streak. The
+                            # existing round cap and deadline still bound the turn.
+                            if consecutive_parse_errors >= 3:
                                 answer[0] = (
                                     "模型连续 3 次未按 A1 协议返回 <execute> 或 <solution>，"
                                     "已停止以避免继续消耗额度。请重试，或切换到更稳定的模型。"
