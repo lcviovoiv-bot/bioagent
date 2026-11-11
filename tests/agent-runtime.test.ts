@@ -328,23 +328,22 @@ describe("persistent Agent runtime API and worker", () => {
     await db.$disconnect();
   });
 
-  it("keeps a running lease and frozen bill until the execution owner stops", async () => {
-    const { db, userId, projectId, planId, token } = await seed();
+  it("keeps a running lease and open usage bill until the execution owner stops", async () => {
+    const { db, projectId, planId, token } = await seed();
     const response = await createRun(new Request("http://localhost/api/agent-runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-running-cancel-0001" }),
     }));
-    const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
-    const approved = await approvePlan(new Request("http://localhost/approve", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
-    }), ctx(run.id));
-    assert.equal(approved.status, 200, await approved.text());
+    assert.equal(response.status, 201, await response.clone().text());
+    const { run } = await response.json() as { run: { id: string; status: string } };
+    assert.equal(run.status, "queued");
 
     const lease = "runtime-cancel-test-lease";
     await db.agentRun.update({ where: { id: run.id }, data: { status: "running", workerLeaseToken: lease, workerLeaseUntil: new Date(Date.now() + 60_000) } });
     const job = await db.job.findFirstOrThrow({ where: { externalId: `agent-runtime:${run.id}` }, include: { bill: true } });
     assert.equal(job.bill?.status, "running");
+    assert.equal(job.bill?.billingAuthority, "usage");
+    assert.equal(job.bill?.frozenFen, 0);
 
     const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
     assert.equal(cancelled.status, 200);
