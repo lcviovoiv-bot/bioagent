@@ -181,7 +181,7 @@ Next 同时是 UI 和全部业务 API。没有独立的 Node 业务服务。
 3. 租约没抢到时编排分支直接 return，不结算。这是对的：当时还不是终态。
 4. 网关 `JOBS` 在内存里。网关重启后逐步状态丢、PLAN 文件还在盘上，Next 侧 Job 可能停在 `running`。看门狗只在「核时+token ≥ 冻结额」时熔断，而冻结额含流程价，`biogenius-v1` 默认约 **867 fen**（流程价 800 + 缓冲核时 52 + token 15），熔断很慢。取消只结 `tokenFen`。
 
-短路径与 README 的差别：README 写「多退少补」。实现是多退，**少补已关闭**（溢出不扣 available）。Go 迁移要复制这个实现，不要按 README 的「少补」做。
+结算上限：收费是 `min(实际, 冻结)`，没用完的冻结退回，溢出不从 available 扣。README 按这个实现来写。Go 迁移要复制这个上限，不要做成从可用余额补扣。
 
 ### A.3 Python BioGenius 网关
 
