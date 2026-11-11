@@ -351,6 +351,12 @@ Enable:
 Default is off. Unset BIOGENIUS_A1_KERNEL to roll back to the TypeScript loop
 (BIOGENIUS_AGENT_PROTOCOL=biomni-a1) or native dialogue.
 
+An explicitly selected kernel or strict-loop worker with missing connection
+settings returns a configuration error before reading the project's file
+inventory or contacting the upstream service. The submitted message remains
+in the conversation. The upstream kernel does not report provider token usage
+to the app, so a kernel turn does not produce a chat usage charge there.
+
 ## Remaining swap steps
 
 1. Replace the prototype TurnStore with the production persistence/replay

@@ -13,6 +13,7 @@ import {
   describeKernelInputs,
   describeSkippedKernelInputs,
   formatSkippedKernelInputNotice,
+  kernelA1Config,
   kernelInputMaxBytes,
   KERNEL_DELIVERY_REQUIREMENT,
   shouldAppendDeliveryRequirement,
@@ -563,7 +564,15 @@ export async function runZhisheng(input: {
     }
   } else if (modelDriven) {
     modelHandled = true;
+    const a1Transport = strictA1Transport();
     try {
+      if (a1Transport === "kernel" && !kernelA1Config()) {
+        throw new Error("a1_kernel_configuration_unavailable");
+      }
+      const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
+      if (a1Transport === "loop" && !worker) {
+        throw new Error("a1_worker_configuration_unavailable");
+      }
       const inventory = await loadProjectFilesForChat(project.id);
       // Persist before dispatch, and use the same resolved config for every round.
       // WP7-a: a configured tier overrides only the model name; every other
@@ -589,7 +598,6 @@ export async function runZhisheng(input: {
         clarification?: ClarificationCard;
       };
       let scientific: ScientificTurn;
-      const a1Transport = strictA1Transport();
       if (a1Transport !== "off") {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
         // inputs, record the work dir before the turn, and collect what the turn
@@ -633,8 +641,6 @@ export async function runZhisheng(input: {
           kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
           kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
         }
-        const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
-        if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
         const strictTurn = await runStrictA1Turn({
           query: kernelQuery,
           conversationId: conv.id,
@@ -761,7 +767,7 @@ export async function runZhisheng(input: {
       const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       console.error("a1_turn_failed", {
         code: error instanceof AgentModelHttpError ? error.code : traceCode,
-        transport: strictA1Transport(),
+        transport: a1Transport,
         events: a1Events.length,
       });
       // A configured-provider failure must not become a fixed workflow answer
