@@ -327,6 +327,26 @@ class ProviderKernelRunner:
         )
 
 
+def _kernel_turn_failure(error: Exception) -> dict[str, Any]:
+    # The OpenAI SDK may normalize the nested error to its inner object.
+    # Only the provider's exact structured code is classified as balance.
+    provider_error = getattr(sys.modules.get("openai"), "APIStatusError", None)
+    if isinstance(provider_error, type) and isinstance(error, provider_error):
+        body = error.body
+        detail = body.get("error", body) if isinstance(body, Mapping) else None
+        if isinstance(detail, Mapping) and detail.get("code") == "insufficient_balance_error":
+            return {
+                "code": "a1_kernel_provider_insufficient_balance",
+                "message": "The research model service has insufficient balance.",
+                "retryable": False,
+            }
+    return {
+        "code": "a1_kernel_turn_failed",
+        "message": "The upstream kernel turn failed.",
+        "retryable": True,
+    }
+
+
 def provider_model_from_env(env: Mapping[str, str]) -> Any:
     """Build an OpenAI-compatible chat model from the worker env.
 
@@ -864,13 +884,16 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 record.set_status(status, error=error, rounds=record.rounds)
                 store.update(record)
                 self._safe_sse("error", error)
-            except Exception:
-                traceback.print_exc()
-                error = {
-                    "code": "a1_kernel_turn_failed",
-                    "message": "The upstream kernel turn failed.",
-                    "retryable": True,
-                }
+            except Exception as cause:
+                error = _kernel_turn_failure(cause)
+                # SDK exception text and source excerpts can include provider
+                # data. Record only the failure class and frame coordinates.
+                frames = [
+                    f"{Path(frame.f_code.co_filename).name}:{line}:{frame.f_code.co_name}"
+                    for frame, line in traceback.walk_tb(cause.__traceback__)
+                ]
+                print(f"kernel-a1 turn_failed code={error['code']} kind={type(cause).__name__}"
+                      f" frames={','.join(frames[-4:])}", file=sys.stderr)
                 record.set_status("failed", error=error, rounds=record.rounds)
                 store.update(record)
                 self._safe_sse("error", error)

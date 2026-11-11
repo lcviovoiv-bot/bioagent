@@ -10,6 +10,8 @@ import {
 import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import {
+  A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE,
+  KernelA1Error,
   describeKernelInputs,
   describeSkippedKernelInputs,
   formatSkippedKernelInputNotice,
@@ -758,7 +760,9 @@ export async function runZhisheng(input: {
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
       const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
-      const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
+      const balanceFailure = error instanceof KernelA1Error && error.code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE;
+      const traceCode = balanceFailure ? A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE
+        : configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       console.error("a1_turn_failed", {
         code: error instanceof AgentModelHttpError ? error.code : traceCode,
         transport: strictA1Transport(),
@@ -766,9 +770,13 @@ export async function runZhisheng(input: {
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      reply = configurationMessage ?? (decision.language === "zh"
-        ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
-        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
+      reply = balanceFailure
+        ? (decision.language === "zh"
+          ? "科研模型服务额度不足，请联系管理员处理。已提交的信息会保留。"
+          : "The research model service has insufficient balance. Contact your administrator. Your submitted information is preserved.")
+        : configurationMessage ?? (decision.language === "zh"
+          ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
+          : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
       decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
       // Keep any A1 events observed before the failure, then the real error row.
       if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));
