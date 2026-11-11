@@ -30,8 +30,10 @@ visible in the event.
 from __future__ import annotations
 
 import argparse
+import ast
 import builtins
 import contextlib
+import hashlib
 import importlib
 import io
 import json
@@ -156,21 +158,55 @@ class KernelTurnResult:
         }
 
 
-# Upstream biomni/config.py: BiomniConfig.temperature default.
-DEFAULT_TEMPERATURE = 0.7
+@dataclass(frozen=True)
+class UpstreamConfigDefaults:
+    llm: str
+    temperature: float
+    timeout_seconds: int
+    use_tool_retriever: bool
+    commercial_mode: bool
+    source: str | None
+    sha256: str
+
+    @classmethod
+    def load(cls, upstream_root: str | Path | None = None) -> "UpstreamConfigDefaults":
+        """Read the pinned declarations without importing config or reading its credentials."""
+        root = Path(upstream_root) if upstream_root else Path(__file__).resolve().parents[2] / "upstream" / "biomni"
+        path = root / "biomni" / "config.py"
+        try:
+            source_text = path.read_text(encoding="utf-8")
+            parsed = ast.parse(source_text)
+            config, = [node for node in parsed.body if isinstance(node, ast.ClassDef) and node.name == "BiomniConfig"]
+            values = {
+                node.target.id: ast.literal_eval(node.value)
+                for node in config.body
+                if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
+                and node.target.id in cls.__dataclass_fields__ and node.target.id != "sha256"
+            }
+            defaults = cls(**values, sha256=hashlib.sha256(source_text.encode("utf-8")).hexdigest())
+            if (
+                not isinstance(defaults.llm, str) or not defaults.llm
+                or type(defaults.temperature) not in (float, int) or not 0 <= defaults.temperature <= 2
+                or type(defaults.timeout_seconds) is not int or not 1 <= defaults.timeout_seconds <= 3600
+                or type(defaults.use_tool_retriever) is not bool or type(defaults.commercial_mode) is not bool
+                or defaults.source is not None and not isinstance(defaults.source, str)
+            ):
+                raise ValueError("unexpected upstream declarations")
+            return defaults
+        except (OSError, UnicodeError, SyntaxError, TypeError, ValueError):
+            raise KernelUnavailableError("a1_kernel_upstream_config_unavailable") from None
 
 
-def kernel_temperature(env: "Mapping[str, str] | None" = None) -> float:
-    """Model temperature, following upstream biomni/config.py (0.7).
-
-    The kernel env name wins; ``BIOMNI_TEMPERATURE`` is accepted as well so an
-    upstream ``.env`` keeps working. Out-of-range or non-numeric values fail
-    closed instead of silently falling back.
-    """
+def kernel_temperature(
+    env: Mapping[str, str] | None = None,
+    *,
+    upstream_defaults: UpstreamConfigDefaults | None = None,
+) -> float:
+    """Resolve explicit deployment overrides before the upstream default."""
     source = env if env is not None else os.environ
     raw = (source.get("BIOMNI_A1_KERNEL_TEMPERATURE") or source.get("BIOMNI_TEMPERATURE") or "").strip()
     if not raw:
-        return DEFAULT_TEMPERATURE
+        return (upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))).temperature
     try:
         value = float(raw)
     except ValueError as error:
@@ -225,17 +261,23 @@ class KernelAgentOptions:
     conversation_export_dir: str | None = None
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelAgentOptions":
+    def from_env(
+        cls,
+        env: Mapping[str, str] | None = None,
+        *,
+        upstream_defaults: UpstreamConfigDefaults | None = None,
+    ) -> "KernelAgentOptions":
         source = env if env is not None else os.environ
-        use_tool_retriever = True
-        commercial_mode = False
+        defaults = upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))
+        use_tool_retriever = defaults.use_tool_retriever
+        commercial_mode = defaults.commercial_mode
         self_critic = False
         test_time_scale_round = 0
         download_data_lake = False
-        raw_retriever = source.get("BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER")
+        raw_retriever = source.get("BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER", source.get("BIOMNI_USE_TOOL_RETRIEVER"))
         if raw_retriever is not None:
             use_tool_retriever = _parse_bool(raw_retriever, "a1_kernel_use_tool_retriever_invalid")
-        raw_commercial = source.get("BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE")
+        raw_commercial = source.get("BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE", source.get("BIOMNI_COMMERCIAL_MODE"))
         if raw_commercial is not None:
             commercial_mode = _parse_bool(raw_commercial, "a1_kernel_commercial_mode_invalid")
         raw_self_critic = source.get("BIOGENIUS_A1_KERNEL_SELF_CRITIC")
@@ -370,6 +412,9 @@ class PersistentPythonExecutor:
         self.cwd = str(cwd) if cwd else None
         self.namespace: dict[str, Any] = {}
 
+    def close(self) -> None:
+        self.namespace.clear()
+
     def _command(self, code: str, runtime: str):
         if runtime == "bash":
             return ["bash", "-lc", code]
@@ -472,6 +517,7 @@ class HttpChatSandboxExecutor:
         self.token = token
         self.session_id = session_id
         self.timeout_seconds = timeout_seconds
+        self._session_may_exist = False
 
     def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
         # The worker config is a cap: upstream passes its own timeout (600 by
@@ -489,6 +535,7 @@ class HttpChatSandboxExecutor:
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.token}"},
             method="POST",
         )
+        self._session_may_exist = True
         try:
             with urllib.request.urlopen(request, timeout=max(5, effective_timeout + 5)) as response:
                 raw = response.read().decode("utf-8", "replace")
@@ -507,7 +554,7 @@ class HttpChatSandboxExecutor:
                 "stdout": "",
                 "stderr": code_value,
                 "exitCode": None,
-                "timedOut": error.code == 408,
+                "timedOut": error.code == 408 or (error.code == 503 and code_value == "sandbox_timeout"),
                 "errorCode": code_value,
             }
         except (urllib.error.URLError, TimeoutError, OSError):
@@ -542,6 +589,25 @@ class HttpChatSandboxExecutor:
             "exitCode": 0,
             "timedOut": False,
         }
+
+    def close(self) -> bool:
+        """Ask the worker to discard a session even if the execution reply was lost."""
+        if not self._session_may_exist:
+            return True
+        request = urllib.request.Request(
+            self.base_url + "/v1/chat/a1/session/" + self.session_id,
+            headers={"Authorization": f"Bearer {self.token}"},
+            method="DELETE",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                result = json.loads(response.read(1024))
+        except (ValueError, OSError):
+            return False
+        if not isinstance(result, dict) or type(result.get("closed")) is not bool:
+            return False
+        self._session_may_exist = False
+        return True
 
 
 @contextlib.contextmanager
@@ -1255,7 +1321,7 @@ def _read_responses(args: argparse.Namespace) -> list[str]:
     return payload
 
 
-def _executor_from_args(args: argparse.Namespace) -> SandboxExecutor:
+def _executor_from_args(args: argparse.Namespace, *, timeout_seconds: int) -> SandboxExecutor:
     if args.executor == "http":
         if not args.http_url or not args.http_token:
             raise SystemExit("--http-url and --http-token are required for --executor http")
@@ -1263,7 +1329,7 @@ def _executor_from_args(args: argparse.Namespace) -> SandboxExecutor:
             args.http_url,
             args.http_token,
             args.session_id,
-            timeout_seconds=args.timeout_seconds,
+            timeout_seconds=timeout_seconds,
         )
     return SubprocessPythonExecutor()
 
@@ -1282,7 +1348,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--http-url")
     parser.add_argument("--http-token")
     parser.add_argument("--session-id", default="kernel-demo")
-    parser.add_argument("--timeout-seconds", type=int, default=600)
+    parser.add_argument("--timeout-seconds", type=int)
     parser.add_argument("--max-rounds", type=int, default=50)
     parser.add_argument("--use-tool-retriever", action="store_true", default=None, help="A1(use_tool_retriever=True)")
     parser.add_argument("--commercial-mode", action="store_true", default=None, help="A1(commercial_mode=True): licensed datasets + know-how filter")
@@ -1306,7 +1372,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
-        env_options = KernelAgentOptions.from_env()
+        upstream_root = args.upstream_root or os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT")
+        defaults = UpstreamConfigDefaults.load(upstream_root)
+        timeout_seconds = defaults.timeout_seconds if args.timeout_seconds is None else args.timeout_seconds
+        env_options = KernelAgentOptions.from_env(upstream_defaults=defaults)
         options = KernelAgentOptions(
             use_tool_retriever=True if args.use_tool_retriever else env_options.use_tool_retriever,
             commercial_mode=True if args.commercial_mode else env_options.commercial_mode,
@@ -1321,10 +1390,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = run_turn(
             args.query,
             _read_responses(args),
-            executor=_executor_from_args(args),
-            upstream_root=args.upstream_root,
+            executor=_executor_from_args(args, timeout_seconds=timeout_seconds),
+            upstream_root=upstream_root,
             enabled=True,
-            timeout_seconds=args.timeout_seconds,
+            timeout_seconds=timeout_seconds,
             max_rounds=args.max_rounds,
             options=options,
         )

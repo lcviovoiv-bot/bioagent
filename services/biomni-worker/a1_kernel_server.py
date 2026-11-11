@@ -120,6 +120,8 @@ class KernelServerConfig:
     max_turns: int = 64
     max_active: int = 4
     default_timeout_seconds: int = 600
+    upstream_defaults: kernel.UpstreamConfigDefaults | None = None
+    config_sources: dict[str, str] = field(default_factory=dict)
     upstream_root: str | None = None
     enabled: bool = True
     mode: str = "biomni-a1-kernel"
@@ -136,9 +138,13 @@ class KernelServerConfig:
         token = source.get("BIOMNI_A1_KERNEL_TOKEN") or source.get("BIOMNI_CHAT_A1_TOKEN") or ""
         if len(token) < 32:
             raise KernelServerDisabled("a1_kernel_token_missing")
-        default_timeout = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or source.get("BIOMNI_TIMEOUT_SECONDS") or "600"
+        upstream_root = source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or None
         try:
-            timeout_seconds = int(default_timeout)
+            defaults = kernel.UpstreamConfigDefaults.load(upstream_root)
+            timeout_override = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or source.get("BIOMNI_TIMEOUT_SECONDS")
+            timeout_seconds = int(timeout_override) if timeout_override else defaults.timeout_seconds
+        except kernel.KernelUnavailableError as error:
+            raise KernelServerDisabled(str(error)) from None
         except ValueError:
             raise KernelServerDisabled("a1_kernel_timeout_invalid") from None
         if not 1 <= timeout_seconds <= 3600:
@@ -146,7 +152,7 @@ class KernelServerConfig:
         raw_input_max = source.get(_INPUT_MAX_ENV)
         input_max_bytes = _input_max_bytes_from_env(raw_input_max)
         try:
-            agent_options = kernel.KernelAgentOptions.from_env(source)
+            agent_options = kernel.KernelAgentOptions.from_env(source, upstream_defaults=defaults)
         except ValueError as error:
             raise KernelServerDisabled(str(error)) from None
         return cls(
@@ -156,7 +162,19 @@ class KernelServerConfig:
             max_turns=int(source.get("BIOMNI_A1_KERNEL_MAX_TURNS", "64")),
             max_active=int(source.get("BIOMNI_A1_KERNEL_MAX_ACTIVE", "4")),
             default_timeout_seconds=timeout_seconds,
-            upstream_root=source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or None,
+            upstream_root=upstream_root,
+            upstream_defaults=defaults,
+            config_sources={
+                "upstreamConfig": "configured-source" if upstream_root else "vendored-source",
+                "upstreamConfigSha256": defaults.sha256,
+                "timeout": "deployment" if timeout_override else "upstream",
+                "useToolRetriever": "deployment" if any(key in source for key in (
+                    "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER", "BIOMNI_USE_TOOL_RETRIEVER",
+                )) else "upstream",
+                "commercialMode": "deployment" if any(key in source for key in (
+                    "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE", "BIOMNI_COMMERCIAL_MODE",
+                )) else "upstream",
+            },
             enabled=True,
             agent_options=agent_options,
             input_max_bytes=input_max_bytes,
@@ -311,37 +329,56 @@ class ProviderKernelRunner:
         input_files: list[str],
         work_dir: str,
     ) -> kernel.KernelTurnResult:
-        return kernel.run_turn(
-            query,
-            executor=self.executor_factory(),
-            llm=self.llm,
-            upstream_root=self.upstream_root,
-            work_dir=work_dir,
-            enabled=True,
-            timeout_seconds=timeout_seconds,
-            history=history,
-            on_event=on_event,
-            cancel_event=cancel_event,
-            options=self.options,
-            input_files=input_files,
-        )
+        executor = self.executor_factory()
+        try:
+            return kernel.run_turn(
+                query,
+                executor=executor,
+                llm=self.llm,
+                upstream_root=self.upstream_root,
+                work_dir=work_dir,
+                enabled=True,
+                timeout_seconds=timeout_seconds,
+                history=history,
+                on_event=on_event,
+                cancel_event=cancel_event,
+                options=self.options,
+                input_files=input_files,
+            )
+        finally:
+            if isinstance(executor, kernel.PersistentPythonExecutor):
+                executor.close()
+            elif isinstance(executor, kernel.HttpChatSandboxExecutor) and not executor.close():
+                print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
 
 
-def provider_model_from_env(env: Mapping[str, str]) -> Any:
-    """Build an OpenAI-compatible chat model from the worker env.
-
-    DeepSeek is the default tuple; BIOMNI_CUSTOM_* is accepted for a pinned
-    private endpoint. Missing credentials fail closed instead of falling back
-    to the scripted harness.
-    """
+def provider_model_from_env(
+    env: Mapping[str, str],
+    *,
+    upstream_defaults: kernel.UpstreamConfigDefaults,
+    config_sources: dict[str, str],
+) -> Any:
+    """Resolve the selected provider profile without implicit provider changes."""
     provider = (env.get("BIOMNI_A1_KERNEL_PROVIDER") or "").strip().lower()
     if provider not in {"deepseek", "openai-compatible"}:
         raise KernelServerDisabled("a1_kernel_provider_invalid")
     api_key = (env.get("DEEPSEEK_API_KEY") or env.get("LLM_API_KEY") or env.get("BIOMNI_CUSTOM_API_KEY") or "").strip()
     if len(api_key) < 16:
         raise KernelServerDisabled("a1_kernel_provider_key_missing")
-    base_url = (env.get("DEEPSEEK_BASE_URL") or env.get("BIOMNI_CUSTOM_BASE_URL") or "https://api.deepseek.com").strip()
-    model = (env.get("DEEPSEEK_MODEL") or env.get("BIOMNI_LLM") or "deepseek-chat").strip()
+    base_url = (env.get("DEEPSEEK_BASE_URL") or env.get("BIOMNI_CUSTOM_BASE_URL") or "").strip()
+    if not base_url:
+        if provider != "deepseek":
+            raise KernelServerDisabled("a1_kernel_provider_endpoint_missing")
+        base_url = "https://api.deepseek.com"
+    model_override = (env.get("DEEPSEEK_MODEL") or env.get("BIOMNI_LLM") or env.get("BIOMNI_LLM_MODEL") or "").strip()
+    model = model_override or ("deepseek-chat" if provider == "deepseek" else upstream_defaults.llm)
+    config_sources.update({
+        "provider": "deployment",
+        "model": "deployment" if model_override else "provider-profile" if provider == "deepseek" else "upstream",
+        "temperature": "deployment" if (
+            env.get("BIOMNI_A1_KERNEL_TEMPERATURE") or env.get("BIOMNI_TEMPERATURE") or ""
+        ).strip() else "upstream",
+    })
     try:
         from langchain_openai import ChatOpenAI
     except Exception as error:  # pragma: no cover - deployment dependency guard
@@ -350,7 +387,7 @@ def provider_model_from_env(env: Mapping[str, str]) -> Any:
         model=model,
         api_key=api_key,
         base_url=base_url,
-        temperature=kernel.kernel_temperature(env),
+        temperature=kernel.kernel_temperature(env, upstream_defaults=upstream_defaults),
         max_tokens=int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         timeout=float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
         max_retries=1,
@@ -958,6 +995,19 @@ def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
+def _provider_executor_factory(env: Mapping[str, str]) -> Callable[[], kernel.SandboxExecutor]:
+    kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+    if kind == "http":
+        return HttpExecutorFactory(env)
+    if kind == "persistent":
+        cwd = env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None
+        return lambda: kernel.PersistentPythonExecutor(cwd=cwd)
+    if kind == "subprocess":
+        executor = _executor_from_env(env)
+        return lambda: executor
+    raise KernelServerDisabled("a1_kernel_executor_invalid")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Local flag-gated A1 kernel SSE turn server (prototype).")
     parser.add_argument("--host", default=None)
@@ -975,16 +1025,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.port:
             config.port = args.port
         if (env.get("BIOMNI_A1_KERNEL_PROVIDER") or "").strip():
-            kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
-            if kind == "http":
-                executor_factory = HttpExecutorFactory(env)
-            elif kind in {"subprocess", "persistent"}:
-                shared = _executor_from_env(env)
-                executor_factory = lambda: shared
-            else:
-                raise KernelServerDisabled("a1_kernel_executor_invalid")
+            executor_factory = _provider_executor_factory(env)
+            defaults = config.upstream_defaults
+            assert defaults is not None
             runner: TurnRunner = ProviderKernelRunner(
-                provider_model_from_env(env),
+                provider_model_from_env(env, upstream_defaults=defaults, config_sources=config.config_sources),
                 executor_factory,
                 upstream_root=config.upstream_root,
                 options=config.agent_options,
@@ -1011,6 +1056,7 @@ def main(argv: list[str] | None = None) -> int:
                 "port": config.port,
                 "mode": mode,
                 "agentOptions": config.agent_options.to_dict(),
+                "configSources": config.config_sources,
                 # Operator-only MCP gate: enabled=false with errors means the
                 # document was rejected and turns run without MCP tools.
                 "mcp": mcp_config.load_plan().to_dict(),
