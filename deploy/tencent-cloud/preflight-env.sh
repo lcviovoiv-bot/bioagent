@@ -16,8 +16,7 @@
 #   - PAYMENT_SANDBOX=1
 #   - PAYMENT_NOTIFY_SECRET missing or shared with object-store uploads, or any
 #     value equal to a seeded demo/admin password or the development fallback
-#   - a production SQLite file that still contains the demo user or an admin
-#     row whose password hash is the seeded default
+#   - a production SQLite admin row whose password hash is the seeded default
 #   - DATABASE_URL that Prisma would resolve to prisma/prisma/dev.db
 #   - BIOGENIUS_GATEWAY_HOST other than 127.0.0.1
 #
@@ -84,9 +83,13 @@ preflight_production_env() {
       BIOGENIUS_A1_CHAT_TOKEN) chat_token="${val}" ;;
     esac
 
-    case "${trimmed}" in
-      admin123|demo1234|biogenius-dev-pay-notify)
-        default_secret_keys+=("${key}")
+    # Account credentials are not a release policy. Only service secrets
+    # must avoid the repository's known development/default values.
+    case "${key}" in
+      *SECRET*|*TOKEN*|*API_KEY*)
+        case "${trimmed}" in
+          admin123|demo1234|biogenius-dev-pay-notify) default_secret_keys+=("${key}") ;;
+        esac
         ;;
     esac
 
@@ -168,7 +171,7 @@ preflight_production_env() {
   if [[ "${#default_secret_keys[@]}" -gt 0 ]]; then
     local secret_key
     for secret_key in "${default_secret_keys[@]}"; do
-      echo "[preflight] ${secret_key} 使用了仓库种子里的默认口令，或开发用的支付回调密钥。生产必须换成单独生成的值。登录接口也会拒绝这些口令。" >&2
+      echo "[preflight] ${secret_key} 使用了仓库种子里的默认口令，或开发用的支付回调密钥。生产必须换成单独生成的值。支付回调密钥和管理员默认口令仍须分别校验。" >&2
       fail=$((fail + 1))
     done
   fi
@@ -181,38 +184,30 @@ preflight_production_env() {
     fail=$((fail + 1))
   fi
 
-  local demo_db=""
+  local credentials_db=""
   case "${database_url}" in
     file:./dev.db|file:dev.db)
       if [[ -f "${PWD}/prisma/dev.db" ]]; then
-        demo_db="${PWD}/prisma/dev.db"
+        credentials_db="${PWD}/prisma/dev.db"
       elif [[ -f "/opt/biogenius/app/prisma/dev.db" ]]; then
-        demo_db="/opt/biogenius/app/prisma/dev.db"
+        credentials_db="/opt/biogenius/app/prisma/dev.db"
       fi
       ;;
     file:/*)
-      demo_db="${database_url#file:}"
+      credentials_db="${database_url#file:}"
       ;;
   esac
-  if [[ -n "${demo_db}" && -f "${demo_db}" ]]; then
+  if [[ -n "${credentials_db}" && -f "${credentials_db}" ]]; then
     if ! command -v python3 >/dev/null 2>&1; then
-      echo "[preflight] 生产库 ${demo_db} 存在，但没有 python3，无法确认演示用户和默认管理员口令已清除。" >&2
+      echo "[preflight] 生产库 ${credentials_db} 存在，但没有 python3，无法确认默认管理员口令已更换。" >&2
       fail=$((fail + 1))
-    elif ! python3 - "${demo_db}" <<'PY'
+    elif ! python3 - "${credentials_db}" <<'PY'
 import hashlib, sqlite3, sys
 from pathlib import Path
 con = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
 def has_table(name: str) -> bool:
     return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
 fail = 0
-if has_table("User"):
-    n = con.execute(
-        "SELECT COUNT(*) FROM User WHERE id=? OR replace(replace(replace(phone, '-', ''), ' ', ''), char(9), '') IN (?,?)",
-        ("user-demo", "13800138000", "13800000000"),
-    ).fetchone()[0]
-    if n:
-        print(f"[preflight] 生产库含 {n} 个演示用户（user-demo 或保留手机号）。先停用或改掉该账号再发布。", file=sys.stderr)
-        fail += 1
 if has_table("AdminUser"):
     for username, stored in con.execute("SELECT username, passwordHash FROM AdminUser"):
         if not isinstance(stored, str) or ":" not in stored:

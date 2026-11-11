@@ -16,6 +16,7 @@ Object.assign(process.env, {
   BIOGENIUS_ENV: "development",
   BIOAGENT_ENV: "development",
   BIOGENIUS_TEST_MODE: "1",
+  BIOGENIUS_CONTROL_PROXY: "0",
   SESSION_SECRET: "",
   AUTH_SECRET: "",
   VERCEL: "0",
@@ -39,9 +40,9 @@ after(async () => {
   await rm(root, { force: true, recursive: true, maxRetries: 20, retryDelay: 100 });
 });
 
-test("old opaque and signed demo sessions are rejected and revoked in production", async () => {
+test("production demo credentials and existing sessions require authentication and support logout", async () => {
   await db.user.createMany({ data: [
-    { id: auth.DEMO_USER_ID, phone: "13900010001", nickname: "fixture", orgName: "test" },
+    { id: auth.DEMO_USER_ID, phone: auth.DEMO_LOGIN_PHONE, passwordHash: auth.hashPassword(auth.DEMO_LOGIN_PASSWORD), nickname: "fixture", orgName: "test" },
     { id: "legacy-demo", phone: "138-0000-0000", nickname: "fixture", orgName: "test" },
     { id: "ordinary-user", phone: "13900010002", nickname: "fixture", orgName: "test" },
   ] });
@@ -55,15 +56,49 @@ test("old opaque and signed demo sessions are rejected and revoked in production
   assert.equal(await auth.requireUserId(request(opaque)), auth.DEMO_USER_ID);
   assert.equal(await auth.requireUserId(request(signed)), "legacy-demo");
 
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
   process.env.APP_ENV = "production";
   try {
-    assert.equal(await auth.requireUserId(request(opaque)), null);
-    assert.equal(await auth.requireUserId(request(signed)), null);
-    assert.equal(await auth.resolveUserId(new Request("http://isolated.test"), { fallbackDemo: true }), null);
+    const login = (await import("../src/app/api/auth/login/route")).POST;
+    const logout = (await import("../src/app/api/auth/logout/route")).POST;
+    const { requireLinkedUser } = await import("../src/lib/control/session-user");
+    const loginRequest = (password: string) => new Request("http://isolated.test/api/auth/login", {
+      method: "POST", body: JSON.stringify({ phone: auth.DEMO_LOGIN_PHONE, password }),
+    });
+    const denied = await login(loginRequest("wrong-password"));
+    assert.equal(denied.status, 401);
+    assert.equal(denied.headers.has("set-cookie"), false);
+    const accepted = await login(loginRequest(auth.DEMO_LOGIN_PASSWORD));
+    assert.equal(accepted.status, 200);
+    assert.match(accepted.headers.get("set-cookie") ?? "", /; Secure/);
+    const { token: loginToken } = await accepted.json() as { token: string };
+    assert.equal(await auth.requireUserId(request(loginToken)), auth.DEMO_USER_ID);
+    const anonymous = new Request(`http://isolated.test/?userId=${auth.DEMO_USER_ID}`);
+    assert.equal(await auth.requireUserId(anonymous), null);
+    const anonymousResponse = await requireLinkedUser(anonymous);
+    assert.ok(anonymousResponse instanceof Response);
+    assert.equal(anonymousResponse.status, 401);
+
+    assert.equal(await auth.requireUserId(request(opaque)), auth.DEMO_USER_ID);
+    assert.equal(await auth.requireUserId(request(signed)), "legacy-demo");
     assert.equal(await auth.requireUserId(request(ordinary)), "ordinary-user");
+    assert.equal(await db.session.count({ where: { revokedAt: { not: null } } }), 0);
+    for (const token of [opaque, signed]) {
+      const response = await logout(new Request("http://isolated.test/api/auth/logout", {
+        method: "POST", headers: { authorization: `Bearer ${token}` },
+      }));
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/);
+      assert.equal(await auth.requireUserId(request(token)), null);
+    }
     assert.equal(await db.session.count({ where: { revokedAt: { not: null } } }), 2);
+    assert.equal(await auth.requireUserId(request(ordinary)), "ordinary-user");
   } finally {
     process.env.APP_ENV = "development";
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    delete process.env.SESSION_SECRET;
   }
 });
 
@@ -116,20 +151,34 @@ test("production retires old admin sessions even if the default password was alr
   }
 });
 
-test("production rejects a demo identity returned by the control account bridge", async () => {
+test("production links a demo identity only when authenticated by the control account bridge", async () => {
   const { localUserIdForRequest, requireLinkedUser } = await import("../src/lib/control/session-user");
+  const owner = await db.user.upsert({
+    where: { id: auth.DEMO_USER_ID },
+    update: {},
+    create: { id: auth.DEMO_USER_ID, phone: auth.DEMO_LOGIN_PHONE, nickname: "fixture", orgName: "test" },
+  });
   const originalFetch = globalThis.fetch;
   const previousProxy = process.env.BIOGENIUS_CONTROL_PROXY;
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
   process.env.APP_ENV = "production";
-  globalThis.fetch = async () => Response.json({ user: { phone: auth.DEMO_LOGIN_PHONE, displayName: "fixture" } });
+  globalThis.fetch = async (url, init) => {
+    assert.equal(new URL(String(url)).pathname, "/v1/me");
+    const cookie = new Headers(init?.headers).get("cookie");
+    return cookie?.split(";").some((value) => value.trim() === "zs_session=fixture")
+      ? Response.json({ user: { phone: auth.DEMO_LOGIN_PHONE, displayName: "fixture" } })
+      : Response.json({ error: "unauthenticated" }, { status: 401 });
+  };
   try {
     const request = new Request("http://isolated.test", { headers: { authorization: "Bearer fixture" } });
-    assert.equal(await localUserIdForRequest(request), null);
-    const result = await requireLinkedUser(request);
+    assert.equal(await localUserIdForRequest(request), owner.id);
+    assert.equal(await requireLinkedUser(request), owner.id);
+    const anonymous = new Request("http://isolated.test");
+    assert.equal(await localUserIdForRequest(anonymous), null);
+    const result = await requireLinkedUser(anonymous);
     assert.ok(result instanceof Response);
     assert.equal(result.status, 401);
-    assert.equal(await db.user.count({ where: { phone: auth.DEMO_LOGIN_PHONE } }), 0);
+    assert.equal(await db.user.count({ where: { phone: auth.DEMO_LOGIN_PHONE } }), 1);
   } finally {
     globalThis.fetch = originalFetch;
     if (previousProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;

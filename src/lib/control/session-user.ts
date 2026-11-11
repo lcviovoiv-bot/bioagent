@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { productionDemoUser, productionReservedPhone, requireUserId, unauthorized } from "@/lib/auth";
+import { requireUserId, unauthorized } from "@/lib/auth";
 import { controlProxyEnabled } from "@/lib/control/config";
 import { callControl, passthrough, transportFailure } from "@/lib/control/proxy";
 
@@ -50,9 +50,9 @@ export async function localUserIdForRequest(req: Request): Promise<string | null
     const up = await callControl(req, "/v1/me", { method: "GET" });
     if (up.kind !== "http" || up.status !== 200) return null;
     const phone = profileFromMe(up.json).phone;
-    if (!phone || productionReservedPhone(phone)) return null;
+    if (!phone) return null;
     const user = await prisma.user.findFirst({ where: { phone }, select: { id: true } });
-    return user && !productionDemoUser({ id: user.id, phone }) ? user.id : null;
+    return user?.id ?? null;
   } catch {
     return null;
   }
@@ -78,10 +78,9 @@ export async function requireLinkedUser(req: Request): Promise<string | NextResp
   if (up.status === 401) return unauthorized();
   if (up.status < 200 || up.status >= 300) return passthrough(up);
   const { phone, displayName } = profileFromMe(up.json);
-  if (!phone || productionReservedPhone(phone)) return unauthorized();
+  if (!phone) return unauthorized();
   try {
-    const id = await upsertPrismaUserByPhone(phone, displayName);
-    return productionDemoUser({ id, phone }) ? unauthorized() : id;
+    return await upsertPrismaUserByPhone(phone, displayName);
   } catch {
     return NextResponse.json({ error: "control_user_lookup_failed" }, { status: 503 });
   }

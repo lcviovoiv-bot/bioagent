@@ -79,6 +79,7 @@
   - `What is 2+2?` → solution 4，done。
   - `Use Python to compute 6*7` → execute `print(6*7)` → observation `42` → solution 42。
 - 服务已 `enable`，开机自启；health：`mode=biomni-a1-kernel-provider`。
+- 上面说的是原型 unit `a1-kernel-proto.service`。`deploy/a1-kernel/` 里的正式 unit 仍是草案，该目录 README 写明没有安装。
 
 ### P1-1 科学审查 → **已实现**
 

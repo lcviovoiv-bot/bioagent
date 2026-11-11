@@ -1,5 +1,7 @@
 # 智生云算（BioGenius）全系统深潜
 
+> 历史审计。正文记录 2026-09-17 的代码基线 `06ac5ee`，用于追溯当时的实现和结论。当前产品行为请查对应源码与部署记录。
+
 - **基线**：仓库 `main` @ `06ac5ee`（`fix(biogenius): plan before confirm for biogenius-v1 demo (#49)`）。
 - **方法**：对照 `README.md`、`docs/FLOW-REVIEW.md`、`docs/layer-role.md`、`docs/chain-decomposition.md`，再按真实函数追踪代码（含目录/UI、CLI/vendor、网关、编排旅程、鉴权与账本五条并行核对）。未实现的行为不写成已上线。
 - **范围**：产品运行时 = 仓库根 `src/`、`prisma/`、`pipelines/`、`cli/`、`integrations/biogenius/`、`vendor/biogenius/`。`upstream/` 是只读快照；产品 **不** 把 Biomni / BioMaster 当运行时 import（唯一例外：`src/lib/pipelines/bioskills.ts` 读 `upstream/biomaster/.opencode/bioskills/*/SKILL.md` 做检索索引）。

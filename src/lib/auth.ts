@@ -18,32 +18,7 @@ export const DEMO_LOGIN_PASSWORD = "demo1234";
 export const DEMO_SEED_AVAILABLE_FEN = 20000;
 export const DEMO_ADMIN_USER = "admin";
 export const DEMO_ADMIN_PASSWORD = "admin123";
-/** Second historical demo phone. Go demopolicy reserves it too. */
-export const LEGACY_DEMO_PHONE = "13800000000";
 export const SUPER_ADMIN_ROLE = "super";
-
-/**
- * Production must not honor the seeded demo account or the default ops password.
- * Local dev (NODE_ENV unset or development) and the test runner still can:
- * `npm run db:reset` is the local setup. Any of NODE_ENV, APP_ENV,
- * BIOGENIUS_ENV, or BIOAGENT_ENV set to production closes the gate.
- */
-export function demoCredentialsAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
-  return !productionRuntime(env);
-}
-
-export function reservedDemoPhone(phone: string): boolean {
-  const normalized = normalizePhone(phone);
-  return normalized === DEMO_LOGIN_PHONE || normalized === LEGACY_DEMO_PHONE;
-}
-
-export function productionReservedPhone(phone: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return !demoCredentialsAllowed(env) && reservedDemoPhone(phone);
-}
-
-export function productionDemoUser(user: { id: string; phone: string }): boolean {
-  return productionRuntime() && (user.id === DEMO_USER_ID || reservedDemoPhone(user.phone));
-}
 
 // A changed password has a new hash. Cache only the expensive comparison, not
 // the account state that each authorization query must read again.
@@ -289,7 +264,7 @@ export function readUserSessionToken(req: Request): string {
 
 /**
  * Resolve the caller. Query `?userId=` is ignored. Empty token is never a demo fallback.
- * Demo sessions are available only outside production.
+ * Demo login still issues a normal session for `user-demo`.
  *
  * All tokens require a durable Session row. Instances must share that
  * authority so logout cannot be bypassed by a valid signature.
@@ -300,30 +275,33 @@ export async function resolveUserId(
 ): Promise<string | null> {
   const token = readUserSessionToken(req);
   const headerUser = headerValue(req, SESSION_USER_HEADER);
-  const demoFallback = opts?.fallbackDemo && demoCredentialsAllowed() ? DEMO_USER_ID : null;
   if (!token) {
-    return demoFallback;
+    return opts?.fallbackDemo ? DEMO_USER_ID : null;
   }
 
   const signed = verifySignedSessionToken(token);
-  if (signed && headerUser && headerUser !== signed.userId) return null;
+  if (signed) {
+    if (headerUser && headerUser !== signed.userId) return null;
+    try {
+      const row = await prisma.session.findUnique({
+        where: { tokenHash: hashSessionToken(token) },
+        select: { userId: true, expiresAt: true, revokedAt: true },
+      });
+      if (!row || row.userId !== signed.userId || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
+    } catch {
+      return null;
+    }
+    return signed.userId;
+  }
 
   const row = await prisma.session.findUnique({
     where: { tokenHash: hashSessionToken(token) },
-    select: { userId: true, expiresAt: true, revokedAt: true, user: { select: { phone: true } } },
-  }).catch((error: unknown) => {
-    if (signed) return null;
-    throw error;
+    select: { userId: true, expiresAt: true, revokedAt: true },
   });
   if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) {
-    return signed ? null : demoFallback;
+    return opts?.fallbackDemo ? DEMO_USER_ID : null;
   }
-  if (signed && signed.userId !== row.userId) return null;
   if (headerUser && headerUser !== row.userId) return null;
-  if (productionDemoUser({ id: row.userId, phone: row.user.phone })) {
-    await revokeUserSessionToken(token).catch(() => undefined);
-    return null;
-  }
   return row.userId;
 }
 

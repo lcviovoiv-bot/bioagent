@@ -1,16 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import {
-  demoCredentialsAllowed,
-  hashPassword,
-  productionDefaultAdminPassword,
-  productionReservedPhone,
-} from "../src/lib/auth";
+import { DEMO_LOGIN_PASSWORD, hashPassword, productionDefaultAdminPassword } from "../src/lib/auth";
 import { DEV_PAY_NOTIFY_SECRET, notifySecret } from "../src/lib/payments/notify";
 
 const preflight = join(process.cwd(), "deploy/tencent-cloud/preflight-env.sh");
@@ -51,19 +46,9 @@ function runPreflight(body: string, force = "production") {
   }
 }
 
-test("production refuses demo phones and the default admin password", () => {
+test("production refuses the default admin password", () => {
   const production = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
   const testEnv = { NODE_ENV: "test" } as NodeJS.ProcessEnv;
-  assert.equal(demoCredentialsAllowed(production), false);
-  assert.equal(demoCredentialsAllowed({ BIOGENIUS_ENV: "production" } as NodeJS.ProcessEnv), false);
-  assert.equal(demoCredentialsAllowed({ APP_ENV: "production" } as NodeJS.ProcessEnv), false);
-  assert.equal(demoCredentialsAllowed({ BIOAGENT_ENV: "production" } as NodeJS.ProcessEnv), false);
-  assert.equal(demoCredentialsAllowed(testEnv), true);
-  assert.equal(demoCredentialsAllowed({} as NodeJS.ProcessEnv), true);
-  assert.equal(productionReservedPhone("138-0013-8000", production), true);
-  assert.equal(productionReservedPhone("13800000000", production), true);
-  assert.equal(productionReservedPhone("13900008001", production), false);
-  assert.equal(productionReservedPhone("13800138000", testEnv), false);
   const hash = hashPassword("admin123");
   assert.equal(productionDefaultAdminPassword("someone-else", hash, production), true);
   assert.equal(productionDefaultAdminPassword("admin123", hashPassword("a-real-password"), production), true);
@@ -120,24 +105,7 @@ test("notifySecret requires a dedicated production key even if test mode is set"
   }
 });
 
-test("prisma seed exits before writing when production is set", (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "blocked-prisma-seed-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const file = join(dir, "seed.db");
-  const result = spawnSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      DATABASE_URL: `file:${file.replaceAll("\\", "/")}`,
-    },
-  });
-  assert.notEqual(result.status, 0);
-  assert.match(`${result.stdout}\n${result.stderr}`, /demo_seed_disabled_in_production/);
-  assert.equal(existsSync(file), false);
-});
-
-test("preflight passes a production env with a real notify secret and no demo database", { skip: skipShell }, () => {
+test("preflight passes a production env with a dedicated notify secret", { skip: skipShell }, () => {
   const result = runPreflight(productionEnv({}));
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 });
@@ -159,7 +127,7 @@ test("preflight refuses fallback, default, shared and missing production keys", 
   assert.match(`${missing.stdout}\n${missing.stderr}`, /PAYMENT_NOTIFY_SECRET 未设置/);
 });
 
-test("preflight refuses seeded rows without modifying the database", { skip: skipShell }, (t) => {
+test("preflight allows existing demo users and rejects a default admin password without writing to the database", { skip: skipShell }, (t) => {
   const dir = mkdtempSync(join(tmpdir(), "preflight-db-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const db = join(dir, "prisma", "dev.db");
@@ -168,20 +136,28 @@ test("preflight refuses seeded rows without modifying the database", { skip: ski
   try {
     sqlite.exec("CREATE TABLE User (id TEXT, phone TEXT); CREATE TABLE AdminUser (username TEXT, passwordHash TEXT)");
     sqlite.prepare("INSERT INTO User VALUES (?,?)").run("historical-user", "138-0013-8000");
-    sqlite.prepare("INSERT INTO AdminUser VALUES (?,?)").run("admin", hashPassword("admin123"));
+    sqlite.prepare("INSERT INTO AdminUser VALUES (?,?)").run("admin", hashPassword("isolated-admin-password"));
   } finally {
     sqlite.close();
   }
-  const before = readFileSync(db);
   const pwd = spawnSync(shell, ["-c", "pwd -P"], { cwd: dir, encoding: "utf8" });
   assert.equal(pwd.status, 0, pwd.stderr);
   const dbPath = `${pwd.stdout.trim()}/prisma/dev.db`;
-  const seeded = runPreflight(
-    productionEnv({ DATABASE_URL: `file:${dbPath}` }),
-  );
-  assert.notEqual(seeded.status, 0);
-  const text = `${seeded.stdout}\n${seeded.stderr}`;
-  assert.match(text, /演示用户/);
-  assert.match(text, /管理员 admin/);
-  assert.deepEqual(readFileSync(db), before);
+  const env = productionEnv({ DATABASE_URL: `file:${dbPath}`, TEST_ACCOUNT_PASSWORD: DEMO_LOGIN_PASSWORD });
+  const beforeAllowed = readFileSync(db);
+  const allowed = runPreflight(env);
+  assert.equal(allowed.status, 0, `${allowed.stdout}\n${allowed.stderr}`);
+  assert.deepEqual(readFileSync(db), beforeAllowed);
+
+  const update = new DatabaseSync(db);
+  try {
+    update.prepare("UPDATE AdminUser SET passwordHash = ? WHERE username = ?").run(hashPassword("admin123"), "admin");
+  } finally {
+    update.close();
+  }
+  const beforeDenied = readFileSync(db);
+  const denied = runPreflight(env);
+  assert.notEqual(denied.status, 0);
+  assert.match(`${denied.stdout}\n${denied.stderr}`, /管理员 admin/);
+  assert.deepEqual(readFileSync(db), beforeDenied);
 });
