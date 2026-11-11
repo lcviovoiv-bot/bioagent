@@ -5,8 +5,8 @@ import { join } from "node:path";
 
 /**
  * WB2B — HeroUI removal gate. The library, its stylesheet entry, its shim
- * CSS and every workbench usage are gone; the Codex light reference tokens
- * stay; the WB2A native auth contract is untouched.
+ * CSS and workbench usages are gone; the current DeepSeek Harness palette
+ * and native authentication routes are still covered.
  */
 const root = process.cwd();
 function read(rel: string) {
@@ -35,8 +35,8 @@ describe("HeroUI removal (WB2B)", () => {
     const css = read("src/app/globals.css");
     assert.equal(css.includes("@heroui"), false, "no @heroui styles import");
     assert.equal(css.includes("typography--"), false, "the HeroUI class shim is gone with the library");
-    // Legibility placeholder pin survives (it is a BioGenius rule, not a HeroUI patch).
-    assert.match(css, /--field-placeholder: #94a3b8/);
+    assert.match(css, /:root\s*\{\s*--field-placeholder:\s*#adb2b8;/);
+    assert.match(css, /\.dark\s*\{\s*--field-placeholder:\s*#81858c;/);
   });
 
   it("every workbench component imports only the native stand-ins — zero @heroui anywhere in src", () => {
@@ -55,23 +55,35 @@ describe("HeroUI removal (WB2B)", () => {
     assert.match(native, /export function Input/);
   });
 
-  it("keeps the Codex light reference tokens: white canvas, cool off-white surfaces, gray-blue rail", () => {
+  it("keeps the native DeepSeek Harness surface and action tokens", () => {
     const css = read("src/app/globals.css");
-    assert.match(css, /--background:\s*#ffffff/);
-    assert.match(css, /--accent:\s*#edf0f0/);
-    assert.match(css, /--muted:\s*#edf0f0/);
-    assert.match(css, /--sidebar:\s*#f9fcfc/);
-    assert.equal(/\.typography--/.test(css), false);
+    const light = css.match(/:root\s*\{([^}]*color-scheme: light;[^}]*)\}/)?.[1] ?? "";
+    const dark = css.match(/\.dark\s*\{([^}]*color-scheme: dark;[^}]*)\}/)?.[1] ?? "";
+    assert.match(light, /--background:\s*#ffffff;/);
+    assert.match(light, /--accent:\s*#ebeef2;/);
+    assert.match(light, /--muted:\s*#f1f3f5;/);
+    assert.match(light, /--sidebar:\s*#f9fafb;/);
+    assert.match(light, /--primary:\s*#4176e6;/);
+    assert.match(dark, /--background:\s*#151517;/);
+    assert.match(dark, /--primary:\s*#7aaaff;/);
   });
 
-  it("keeps the WB2A native auth contract byte-compatible", () => {
-    const page = read("src/components/auth/login-panel.tsx");
-    assert.doesNotMatch(page, /from "@heroui\/react"/);
-    assert.match(page, /PRODUCT_NAME_ZH|SLOGAN_ZH/);
-    assert.match(page, /\/api\/auth\/login/);
-    assert.match(page, /saveSession/);
-    const forgot = read("src/app/forgot-password/page.tsx");
-    assert.doesNotMatch(forgot, /@heroui/);
-    assert.match(forgot, /\/api\/auth\/password-reset/);
+  it("keeps the native auth routes, shared branding and credential handling", () => {
+    const sms = read("src/components/auth/login-panel.tsx");
+    const password = read("src/app/login/password/page.tsx");
+    const recovery = read("src/app/forgot-password/page.tsx");
+    const shell = read("src/components/auth/auth-shell.tsx");
+    for (const src of [sms, password, recovery, shell]) assert.doesNotMatch(src, /@heroui/);
+    for (const src of [sms, password, recovery]) assert.match(src, /<AuthShell>/);
+    assert.match(shell, /<BrandLogo\b/);
+    assert.match(sms, /\/api\/auth\/sms/);
+    assert.match(sms, /mode: "sms", phone, smsCode:/);
+    assert.match(password, /mode: "password", phone:/);
+    for (const src of [sms, password]) {
+      assert.match(src, /\/api\/auth\/login/);
+      assert.match(src, /saveSession\(data\.user\.id, data\.token\)/);
+    }
+    assert.match(recovery, /\/api\/auth\/password-reset/);
+    assert.doesNotMatch(recovery, /saveSession\(/);
   });
 });

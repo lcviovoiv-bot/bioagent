@@ -23,7 +23,7 @@ describe("native workbench wave (post-HeroUI)", () => {
     assert.match(native, /muted: "text-muted-foreground"/);
     const css = read("src/app/globals.css");
     assert.match(css, /--background:\s*#ffffff/);
-    assert.match(css, /--accent:\s*#edf0f0/); // Accepted Codex neutral surface token.
+    assert.match(css, /--accent:\s*#ebeef2/); // DeepSeek Harness neutral surface.
   });
 
   it("keeps brand + SLOGAN Typography in the workbench header", () => {
@@ -38,9 +38,9 @@ describe("native workbench wave (post-HeroUI)", () => {
   it("composes the ZH slogan from the brand name + tagline", () => {
     assert.ok(SLOGAN_ZH.startsWith(PRODUCT_NAME_ZH), "slogan must lead with the brand name");
     assert.equal(SLOGAN_ZH, `${PRODUCT_NAME_ZH}：${TAGLINE_ZH}`);
-    const login = read("src/components/auth/login-panel.tsx");
-    assert.match(login, /TAGLINE_ZH/);
-    assert.doesNotMatch(login, /SLOGAN_ZH/);
+    const authShell = read("src/components/auth/auth-shell.tsx");
+    assert.match(authShell, /<BrandLogo\b/);
+    assert.doesNotMatch(authShell, /SLOGAN_ZH/);
   });
 
   it("keeps the 分析项目 sidebar group collapsible and open by default", () => {
@@ -50,7 +50,7 @@ describe("native workbench wave (post-HeroUI)", () => {
     assert.match(wb, /\{open \? <div>\{children\}<\/div> : null\}/);
     assert.match(wb, /<CollapsibleSidebarGroup label="分析项目" count=\{filteredTasks\.length\} defaultOpen>/);
     assert.match(wb, /<\/CollapsibleSidebarGroup>/);
-    assert.match(wb, /<SidebarGroupLabel>数据集<\/SidebarGroupLabel>/);
+    assert.match(wb, /<SidebarGroupLabel><T>\{"数据集"\}<\/T><\/SidebarGroupLabel>/);
   });
 
   it("keeps the left rail header icon-only (no clipped brand text)", () => {

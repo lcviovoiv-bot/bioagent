@@ -2,8 +2,7 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { messageRecordView, messageView } from "@/lib/api-keys/public-view";
-import { findMessages } from "@/lib/biomni/entity-store";
+import { messageView } from "@/lib/api-keys/public-view";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -35,7 +34,5 @@ export async function GET(
   if (!task) return apiError("task_not_found", 404);
   const message = await prisma.message.findFirst({ where: { id: messageId, conversationId: id } });
   if (!message) return apiError("message_not_found", 404);
-  const mirrored = await findMessages([message.id]);
-  const row = mirrored.get(message.id);
-  return apiJson(row ? messageRecordView(row, id) : messageView(message, id));
+  return apiJson(messageView(message, id));
 }

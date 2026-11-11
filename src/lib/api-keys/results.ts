@@ -83,61 +83,6 @@ export function resultFilesForMessage(message: {
   }));
 }
 
-export function mirroredResultView(row: {
-  publicResultId: string;
-  name: string;
-  mimeType: string | null;
-  sizeBytes: bigint | null;
-  messageId: string | null;
-  downloadPath: string;
-  createdAt: Date;
-}): PublicResultFile {
-  const size = row.sizeBytes === null ? null : Number(row.sizeBytes);
-  return {
-    type: "result_file",
-    result_id: row.publicResultId,
-    name: row.name,
-    size_bytes: size !== null && Number.isFinite(size) ? size : null,
-    mime_type: row.mimeType,
-    message_id: row.messageId,
-    created_at: row.createdAt.toISOString(),
-    download_url: row.downloadPath || null,
-    ai_disclosure: null,
-  };
-}
-
-/** Keep legacy result ids, fill size and mime from the new table, append files the payload did not list. */
-export function mergeResultFiles(legacy: PublicResultFile[], mirrored: PublicResultFile[]): PublicResultFile[] {
-  const order: string[] = [];
-  const byId = new Map<string, PublicResultFile>();
-  for (const row of legacy) {
-    const id = row.result_id || "";
-    if (!id || byId.has(id)) continue;
-    byId.set(id, row);
-    order.push(id);
-  }
-  for (const row of mirrored) {
-    const id = row.result_id || "";
-    if (!id) continue;
-    const previous = byId.get(id);
-    if (!previous) {
-      byId.set(id, row);
-      order.push(id);
-      continue;
-    }
-    byId.set(id, {
-      ...previous,
-      name: row.name || previous.name,
-      size_bytes: row.size_bytes ?? previous.size_bytes,
-      mime_type: row.mime_type || previous.mime_type,
-      message_id: row.message_id || previous.message_id,
-      download_url: row.download_url || previous.download_url,
-      created_at: row.created_at || previous.created_at,
-    });
-  }
-  return order.map((id) => byId.get(id)).filter((row): row is PublicResultFile => !!row);
-}
-
 export function resultsList(rows: PublicResultFile[], hasMore: boolean): PublicResultList {
   return {
     type: "list",

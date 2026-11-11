@@ -2,7 +2,6 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { syncTaskFromConversationSafe } from "@/lib/biomni/entity-store";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -40,6 +39,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   context.cancelled = true;
   await prisma.conversation.update({ where: { id }, data: { context: JSON.stringify(context) } });
-  await syncTaskFromConversationSafe(id, { status: "cancelled" });
   return apiJson({ type: "task_status", id, status: "cancelled" });
 }

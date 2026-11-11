@@ -4,8 +4,7 @@ import { runningTaskCapacity, RUNNING_TASK_STATUSES } from "@/lib/api-keys/concu
 import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { taskRecordView, taskView } from "@/lib/api-keys/public-view";
-import { findTasks, mirrorChatTurnSafe } from "@/lib/biomni/entity-store";
+import { taskView } from "@/lib/api-keys/public-view";
 import { validateCreateTaskInput } from "@/lib/api-keys/task-input";
 
 export const dynamic = "force-dynamic";
@@ -69,11 +68,7 @@ export async function GET(req: Request) {
   });
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  const mirrored = await findTasks(page.map((row) => row.id));
-  const data = page.map((row) => {
-    const task = mirrored.get(row.id);
-    return task ? taskRecordView(task) : taskView(row);
-  });
+  const data = page.map((row) => taskView(row));
   return apiJson({
     type: "list",
     data,
@@ -120,39 +115,22 @@ export async function POST(req: Request) {
 
   const project = await prisma.project.findFirst({
     where: { id: parsed.value.projectId, userId: identity.userId },
-    select: { id: true, userId: true, name: true, description: true, createdAt: true },
+    select: { id: true },
   });
   if (!project) return apiError("project_not_found", 404);
 
   const conversation = await prisma.conversation.create({
     data: { userId: identity.userId, projectId: project.id, title: parsed.value.title || null },
-    select: { id: true, userId: true, title: true, createdAt: true, projectId: true, context: true },
+    select: { id: true, title: true, createdAt: true, projectId: true, context: true },
   });
-  const seeded = parsed.value.initialMessages.length
-    ? await prisma.$transaction(parsed.value.initialMessages.map((content) => prisma.message.create({
-        data: { conversationId: conversation.id, role: "user", content },
-      })))
-    : [];
-  await mirrorChatTurnSafe({
-    project,
-    conversation,
-    taskStatus: "idle",
-    platform: "api",
-    model: parsed.value.model,
-    planMode: parsed.value.planMode,
-    autoMode: parsed.value.autoMode,
-    disableFallbacks: parsed.value.disableFallbacks,
-  });
-  for (const message of seeded) {
-    await mirrorChatTurnSafe({
-      project,
-      conversation,
-      message,
-      taskStatus: "idle",
-      platform: "api",
+  if (parsed.value.initialMessages.length) {
+    await prisma.message.createMany({
+      data: parsed.value.initialMessages.map((content) => ({
+        conversationId: conversation.id,
+        role: "user",
+        content,
+      })),
     });
   }
-  const mirrored = await findTasks([conversation.id]);
-  const task = mirrored.get(conversation.id);
-  return apiJson(task ? taskRecordView(task) : taskView(conversation), 201);
+  return apiJson(taskView(conversation), 201);
 }

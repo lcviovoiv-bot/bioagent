@@ -2,8 +2,7 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiMaintenanceBlocked, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { parseProjectsLimit, projectList, projectRecordView, projectView, validateCreateProjectInput } from "@/lib/api-keys/projects";
-import { findProjects, mirrorProjectSafe } from "@/lib/biomni/entity-store";
+import { parseProjectsLimit, projectList, projectView, validateCreateProjectInput } from "@/lib/api-keys/projects";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -44,11 +43,7 @@ export async function GET(req: Request) {
   });
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  const mirrored = await findProjects(page.map((row) => row.id));
-  return apiJson(projectList(page.map((row) => {
-    const project = mirrored.get(row.id);
-    return project ? projectRecordView(project) : projectView(row);
-  }), hasMore));
+  return apiJson(projectList(page.map(projectView), hasMore));
 }
 
 /** WP7-b: `POST /projects` (CreateProjectRequest). */
@@ -67,10 +62,7 @@ export async function POST(req: Request) {
 
   const created = await prisma.project.create({
     data: { userId: identity.userId, name: parsed.value.title, description: parsed.value.description },
-    select: { id: true, userId: true, name: true, description: true, createdAt: true },
+    select: { id: true, name: true, description: true, createdAt: true },
   });
-  await mirrorProjectSafe(created, true);
-  const mirrored = await findProjects([created.id]);
-  const project = mirrored.get(created.id);
-  return apiJson(project ? projectRecordView(project) : projectView(created), 201);
+  return apiJson(projectView(created), 201);
 }

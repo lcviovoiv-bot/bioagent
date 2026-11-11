@@ -1,7 +1,7 @@
 -- Additive Phylo entity tables (Project, Task, Message, tool call, File, ResultFile).
 -- Source of the column list: Phylo API V1 (docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json).
 -- CREATE TABLE / CREATE INDEX only. No DROP, ALTER, UPDATE, or DELETE.
--- Safe to re-run. Apply on a backup, then run scripts/biomni-schema-backfill.ts.
+-- Safe to re-run. Apply on a backup, then run scripts/biomni-schema-backfill.py on an offline copy.
 -- Production skips `prisma db push` (BIOGENIUS_SKIP_DB_PUSH=1); this file is the create path.
 
 CREATE TABLE IF NOT EXISTS "BiomniProject" (

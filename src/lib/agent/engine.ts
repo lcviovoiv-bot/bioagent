@@ -7,6 +7,7 @@ import {
   TRACE_VERSION,
   type TraceEvent,
 } from "@/lib/agent/chat-trace";
+import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import {
   describeKernelInputs,
@@ -27,7 +28,6 @@ import {
   type KernelArtifact,
 } from "@/lib/agent/biomni/kernel-artifacts";
 import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
-import { mirrorChatTurnSafe } from "@/lib/biomni/entity-store";
 import { AI_DISCLOSURE_AI_GENERATED } from "@/lib/agent/ai-disclosure";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
@@ -473,13 +473,6 @@ export async function runZhisheng(input: {
         : {}),
     },
   });
-  await mirrorChatTurnSafe({
-    project,
-    conversation: conv,
-    message: userMessage,
-    taskStatus: "running",
-    platform: "web",
-  });
 
   // The A1 sandbox mounts nothing from the cloud drive: only approved inputs
   // arrive, as read-only /inputs/<alias>. The agent therefore cannot enumerate
@@ -764,22 +757,18 @@ export async function runZhisheng(input: {
       }
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
-      const code = error instanceof AgentModelHttpError
-        ? error.code
-        : error instanceof Error
-          ? error.name + (error.message ? ":" + error.message.slice(0, 120) : "")
-          : typeof error;
+      const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
+      const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       console.error("a1_turn_failed", {
-        code,
-        protocol: process.env.BIOGENIUS_AGENT_PROTOCOL,
+        code: error instanceof AgentModelHttpError ? error.code : traceCode,
         transport: strictA1Transport(),
         events: a1Events.length,
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      reply = decision.language === "zh"
+      reply = configurationMessage ?? (decision.language === "zh"
         ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
-        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.";
+        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
       decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
       // Keep any A1 events observed before the failure, then the real error row.
       if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));
@@ -788,7 +777,7 @@ export async function runZhisheng(input: {
         type: "error",
         round: traceRound(),
         message: reply,
-        code: "scientific_model_unavailable",
+        code: traceCode,
       });
       cards.push({ kind: "notice", tone: "warn", text: reply });
     }
@@ -1379,13 +1368,6 @@ export async function runZhisheng(input: {
           : {}),
       }),
     },
-  });
-  await mirrorChatTurnSafe({
-    project,
-    conversation: conv,
-    message: assistantMessage,
-    taskStatus: "completed",
-    platform: "web",
   });
 
   // Chat without an active job bill is metered directly from this turn's LLM

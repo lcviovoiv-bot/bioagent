@@ -103,6 +103,12 @@ class RpcContractTests(unittest.TestCase):
             headers["Authorization"] = f"Bearer {token}"
         return urlopen(Request(self.url, data=body, headers=headers, method="POST"), timeout=5)
 
+    def test_health_does_not_require_a_token(self) -> None:
+        for path in ("/healthz", "/health"):
+            with closing(urlopen(f"http://127.0.0.1:{self.server.server_port}{path}", timeout=5)) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.loads(response.read()), {"status": "ok"})
+
     def test_authentication_idempotency_and_result_replay(self) -> None:
         with self.assertRaises(HTTPError) as denied:
             self.post(token="wrong")

@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
-import { forgetProjectSafe, mirrorProjectSafe } from "@/lib/biomni/entity-store";
 
 /** Jobs that still have live or billable work; deleting them would orphan HPC/ledger state. */
 const ACTIVE_JOB_STATUSES = [
@@ -32,7 +31,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (name.length > 120) return NextResponse.json({ error: "name too long" }, { status: 400 });
 
   const updated = await prisma.project.update({ where: { id }, data: { name } });
-  await mirrorProjectSafe(updated, true);
   return NextResponse.json({ project: { id: updated.id, name: updated.name } });
 }
 
@@ -75,7 +73,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     prisma.uploadSession.deleteMany({ where: { projectId: id } }),
     prisma.project.delete({ where: { id } }),
   ]);
-  await forgetProjectSafe(id);
 
   return NextResponse.json({ ok: true });
 }
