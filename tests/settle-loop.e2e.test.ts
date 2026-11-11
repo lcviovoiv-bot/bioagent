@@ -142,7 +142,7 @@ async function sleep(ms: number) {
 }
 
 describe("proxy lock approve terminal settle", () => {
-  it("legacy non-conversation draft with mock adapter: lock does not bill, approve freezes, terminal calls Go settle", async () => {
+  it("settles a pre-upgrade frozen mock job through Go", async () => {
     process.env.HPC_ADAPTER = "mock";
     await runSettleLoop({
       uid: "u-settle-mock",
@@ -152,7 +152,7 @@ describe("proxy lock approve terminal settle", () => {
     });
   });
 
-  it("legacy non-conversation draft with Tianhe stub: approve submits without a login node, then Go settle", async () => {
+  it("settles a pre-upgrade frozen Tianhe stub job through Go", async () => {
     process.env.HPC_ADAPTER = "tianhe-stub";
     try {
       await runSettleLoop({
@@ -223,7 +223,7 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
   const before = hits.length;
   const { prisma, token } = await seedSession(input.uid, input.phone);
   const headers = cookie(token);
-  const { createDraftPlan, ensureProject } = await import("../src/lib/hpc/jobs");
+  const { confirmAndSubmit, createDraftPlan, ensureProject } = await import("../src/lib/hpc/jobs");
   const { POST: lockPlan } = await import("../src/app/api/plans/[id]/lock/route");
   const { POST: confirmPlan } = await import("../src/app/api/plans/[id]/confirm/route");
   const { GET: listJobs } = await import("../src/app/api/jobs/route");
@@ -268,36 +268,32 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
     assert.equal(walletAfterLock.frozenFen, 0);
     assert.equal(hits.slice(before).some((hit) => hit.url.startsWith("/v1/")), false);
 
-    const approved = await confirmPlan(
-      new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ useDemoData: true }),
-      }),
-      { params: Promise.resolve({ id: plan.id }) },
-    );
-    const approvedText = await approved.text();
-    assert.equal(approved.status, 200, approvedText);
-    const approvedBody = JSON.parse(approvedText) as {
-      computeTarget: string;
-      job: { id: string; adapter: string; externalId: string; workflowMetaJson: string };
-    };
-    assert.equal(approvedBody.computeTarget, input.adapter);
-    assert.equal(approvedBody.job.adapter, input.adapter);
+    const request = new Request("http://localhost/api/plans/confirm", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ useDemoData: true }),
+    });
+    const retired = await confirmPlan(request.clone(), { params: Promise.resolve({ id: plan.id }) });
+    assert.equal(retired.status, 410);
+    assert.equal(hits.slice(before).some((hit) => hit.url === "/v1/wallet/freeze"), false);
+
+    // Reconstruct the persisted job and Go freeze created before the route was retired.
+    const job = await confirmAndSubmit(plan.id, input.uid, { useDemoData: true, billingRequest: request });
+    assert.equal(job.adapter, input.adapter);
     if (input.adapter === "tianhe-stub") {
-      assert.match(approvedBody.job.externalId, /^yh-stub-/);
-      assert.equal(approvedBody.job.externalId.startsWith("yh-"), true);
-      assert.equal(/^yh-\d+/.test(approvedBody.job.externalId), false);
+      assert.match(job.externalId, /^yh-stub-/);
+      assert.equal(job.externalId.startsWith("yh-"), true);
+      assert.equal(/^yh-\d+/.test(job.externalId), false);
     }
-    const meta = JSON.parse(approvedBody.job.workflowMetaJson || "{}") as {
+    const meta = JSON.parse(job.workflowMetaJson || "{}") as {
       billingAuthority?: string;
       controlBillId?: string;
     };
     assert.equal(meta.billingAuthority, "control");
-    assert.equal(meta.controlBillId, `go-${approvedBody.job.id}`);
+    assert.equal(meta.controlBillId, `go-${job.id}`);
     const freezes = hits.slice(before).filter((hit) => hit.url === "/v1/wallet/freeze");
     assert.equal(freezes.length, 1);
-    assert.equal(JSON.parse(freezes[0].body).jobId, approvedBody.job.id);
+    assert.equal(JSON.parse(freezes[0].body).jobId, job.id);
     const walletAfterFreeze = await prisma.userWallet.findUniqueOrThrow({ where: { userId: input.uid } });
     assert.equal(walletAfterFreeze.availableFen, 20000);
     assert.equal(walletAfterFreeze.frozenFen, 0);
@@ -307,10 +303,10 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
     const listed = await listJobs(new Request("http://localhost/api/jobs", { headers }));
     assert.equal(listed.status, 200);
     const listedBody = (await listed.json()) as { jobs: { id: string; status: string }[] };
-    assert.equal(listedBody.jobs.some((job) => job.id === approvedBody.job.id), true);
+    assert.equal(listedBody.jobs.some((job) => job.id === job.id), true);
 
-    const polled = await getJob(new Request(`http://localhost/api/jobs/${approvedBody.job.id}`, { headers }), {
-      params: Promise.resolve({ id: approvedBody.job.id }),
+    const polled = await getJob(new Request(`http://localhost/api/jobs/${job.id}`, { headers }), {
+      params: Promise.resolve({ id: job.id }),
     });
     const polledText = await polled.text();
     assert.equal(polled.status, 200, polledText);
@@ -321,14 +317,14 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
     const settles = hits.slice(before).filter((hit) => hit.url === "/v1/wallet/settle" || hit.url === "/v1/internal/wallet/settle");
     assert.ok(settles.length >= 1, "terminal job must call Go settle");
     const settleBody = JSON.parse(settles[0].body) as { jobId?: string; actualFen?: number };
-    assert.equal(settleBody.jobId, approvedBody.job.id);
+    assert.equal(settleBody.jobId, job.id);
     assert.equal(typeof settleBody.actualFen, "number");
     assert.ok((settleBody.actualFen ?? 0) > 0);
 
-    const bill = await prisma.taskBill.findFirstOrThrow({ where: { jobId: approvedBody.job.id } });
+    const bill = await prisma.taskBill.findFirstOrThrow({ where: { jobId: job.id } });
     assert.equal(bill.status, "settled");
     assert.equal(bill.billingAuthority, "control");
-    assert.equal(bill.controlBillId, `go-${approvedBody.job.id}`);
+    assert.equal(bill.controlBillId, `go-${job.id}`);
     const walletAfterSettle = await prisma.userWallet.findUniqueOrThrow({ where: { userId: input.uid } });
     assert.equal(walletAfterSettle.availableFen, 20000);
     assert.equal(walletAfterSettle.frozenFen, 0);
