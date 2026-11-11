@@ -12,6 +12,7 @@ APP_USER="${APP_USER:-biogenius}"
 ENV_FILE="${ENV_FILE:-${APP_ROOT}/biogenius.env}"
 SERVICE="${SERVICE:-biogenius}"
 GATEWAY_SERVICE="${GATEWAY_SERVICE:-biogenius-gateway}"
+RETIRE_GATEWAY="${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}"
 REF="${1:-${BRANCH:-main}}"
 HEALTH_PORT="${HEALTH_PORT:-3000}"
 GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
@@ -20,6 +21,11 @@ HEALTH_TRIES="${HEALTH_TRIES:-150}"
 log()  { echo -e "\033[36m[deploy]\033[0m $*"; }
 warn() { echo -e "\033[33m[warn]\033[0m $*"; }
 die()  { echo -e "\033[31m[error]\033[0m $*" >&2; exit 1; }
+
+[[ "${RETIRE_GATEWAY}" == 0 || "${RETIRE_GATEWAY}" == 1 ]] || die "旧网关退役开关必须是 0 或 1"
+if [[ "${RETIRE_GATEWAY}" == 1 && "${PREPARE_RELEASE_ONLY:-0}" != 1 && "${START_RELEASE_ONLY:-0}" != 1 ]]; then
+  die "仅 Web 发布必须通过 activate-release.sh 执行排空检查和回滚保护"
+fi
 
 if [ "${BUILD_MODE:-}" != "skip" ]; then
   die "本机不跑 next build。BUILD_MODE=remote（未设置时的旧默认）会在 2G 主机上 OOM。请改跑 deploy/tencent-cloud/build-and-ship-win.sh，再用 BUILD_MODE=skip 执行本脚本。"
@@ -63,7 +69,7 @@ done
 source "${PREFLIGHT_SH}"
 preflight_production_env "${ENV_FILE}" production || die "生产环境预检未通过：${ENV_FILE}"
 
-if [ -z "${BIOGENIUS_GATEWAY_TOKEN:-}" ]; then
+if [[ "${RETIRE_GATEWAY}" == 0 && -z "${BIOGENIUS_GATEWAY_TOKEN:-}" ]]; then
   die "BIOGENIUS_GATEWAY_TOKEN 为空。网关拒绝无 token 启动。生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\" ，写入 ${ENV_FILE} 后重试。"
 fi
 
@@ -178,7 +184,7 @@ fi
 # 拉完代码再装 unit，这样 /etc 里的副本跟仓库一致。
 # The managed release restarts the installed unit. Installing a system unit
 # here would escape the source/dependency rollback transaction.
-if [[ "${START_RELEASE_ONLY:-0}" != 1 ]]; then
+if [[ "${RETIRE_GATEWAY}" == 0 && "${START_RELEASE_ONLY:-0}" != 1 ]]; then
   GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biogenius-gateway.service"
   [ -f "${GATEWAY_UNIT_SRC}" ] || die "缺少网关 unit：${GATEWAY_UNIT_SRC}"
   sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
@@ -188,20 +194,21 @@ if [[ "${START_RELEASE_ONLY:-0}" != 1 ]]; then
 fi
 mkdir -p "${APP_DIR}/blobs"
 chown "${APP_USER}:${APP_USER}" "${APP_DIR}/blobs"
-if [ -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]; then
+if [[ "${RETIRE_GATEWAY}" == 0 && -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]]; then
   chmod 0755 "${APP_DIR}/scripts/biogenius-gateway.sh"
 fi
 
 RECORD_SH="${APP_DIR}/deploy/tencent-cloud/record-release.sh"
 
-log "重启服务 ${GATEWAY_SERVICE}（127.0.0.1:${GATEWAY_PORT}）与 ${SERVICE}"
-systemctl restart "${GATEWAY_SERVICE}"
-systemctl restart "${SERVICE}"
+services=("${SERVICE}")
+if [[ "${RETIRE_GATEWAY}" == 0 ]]; then services=("${GATEWAY_SERVICE}" "${SERVICE}"); fi
+log "重启服务 ${services[*]}"
+for unit in "${services[@]}"; do systemctl restart "${unit}"; done
 
 # ---------- 6. 健康检查 ----------
-log "等待 Next 与网关就绪（最多 $((HEALTH_TRIES * 2)) 秒；首次网关会装 Python 依赖）..."
+log "等待发布服务就绪（最多 $((HEALTH_TRIES * 2)) 秒）..."
 app_ok=0
-gw_ok=0
+gw_ok="${RETIRE_GATEWAY}"
 for i in $(seq 1 "${HEALTH_TRIES}"); do
   if [ "${app_ok}" -ne 1 ]; then
     code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${HEALTH_PORT}/login" || true)"
@@ -220,8 +227,8 @@ for i in $(seq 1 "${HEALTH_TRIES}"); do
     if [[ "${DEFER_RELEASE_RECORD:-0}" != 1 && -f "${RECORD_SH}" ]]; then
       APP_DIR="${APP_DIR}" APP_ROOT="${APP_ROOT}" bash "${RECORD_SH}" commit || die "无法记录发布版本（git SHA / 产物摘要）"
     fi
-    log "✅ 上线成功  Next HTTP 200  网关 HTTP 200  (版本 ${CURRENT})"
-    systemctl --no-pager --lines=10 status "${SERVICE}" "${GATEWAY_SERVICE}" || true
+    log "✅ 上线成功 ${services[*]} HTTP 200 (版本 ${CURRENT})"
+    systemctl --no-pager --lines=10 status "${services[@]}" || true
     exit 0
   fi
   sleep 2
