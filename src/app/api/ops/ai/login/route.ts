@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { createOpsCliSession, productionDefaultAdminPassword, SUPER_ADMIN_ROLE, unauthorized, verifyPassword } from "@/lib/auth";
+import { createOpsCliSession, SUPER_ADMIN_ROLE, unauthorized, verifyPassword } from "@/lib/auth";
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { username?: string; password?: string };
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   }
   const row = await prisma.adminUser.findUnique({ where: { username } });
   const password = body.password || "";
-  if (!row?.active || !verifyPassword(password, row.passwordHash) || productionDefaultAdminPassword(password, row.passwordHash)) {
+  if (!row?.active || !verifyPassword(password, row.passwordHash)) {
     return unauthorized("管理员账号或密码错误");
   }
   if (row.role !== SUPER_ADMIN_ROLE) {

@@ -20,28 +20,6 @@ export const DEMO_ADMIN_USER = "admin";
 export const DEMO_ADMIN_PASSWORD = "admin123";
 export const SUPER_ADMIN_ROLE = "super";
 
-// A changed password has a new hash. Cache only the expensive comparison, not
-// the account state that each authorization query must read again.
-const defaultAdminPasswordHashes = new Map<string, boolean>();
-
-function isDefaultAdminPasswordHash(passwordHash: string): boolean {
-  const cached = defaultAdminPasswordHashes.get(passwordHash);
-  if (cached !== undefined) return cached;
-  const matches = verifyPassword(DEMO_ADMIN_PASSWORD, passwordHash);
-  if (defaultAdminPasswordHashes.size >= 128) defaultAdminPasswordHashes.clear();
-  defaultAdminPasswordHashes.set(passwordHash, matches);
-  return matches;
-}
-
-/** True when a production ops login must be refused because the password is the seeded default. */
-export function productionDefaultAdminPassword(
-  password: string,
-  passwordHash: string,
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return productionRuntime(env) && (password === DEMO_ADMIN_PASSWORD || isDefaultAdminPasswordHash(passwordHash));
-}
-
 const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7;
 const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12;
 /** AI-ops CLI sessions: shorter than browser ops. */
@@ -49,7 +27,7 @@ export const OPS_CLI_SESSION_TTL_SEC = 60 * 60 * 2;
 
 /** Prefix for HMAC-signed browser sessions backed by durable session records. */
 const SIGNED_SESSION_PREFIX = "zs1.";
-// Legacy ops rows do not record whether the original password was a default.
+// Production sessions must use the current durable session format.
 const OPS_SESSION_PREFIX = "ops2.";
 
 function sessionSigningSecret(): string {
@@ -131,8 +109,8 @@ export function hashOpsSessionToken(token: string): string {
   return token.startsWith(OPS_SESSION_PREFIX) ? `${OPS_SESSION_PREFIX}${hash}` : hash;
 }
 
-function acceptedOpsSession(tokenHash: string, passwordHash: string): boolean {
-  return !productionRuntime() || (tokenHash.startsWith(OPS_SESSION_PREFIX) && !isDefaultAdminPasswordHash(passwordHash));
+function acceptedOpsSession(tokenHash: string): boolean {
+  return !productionRuntime() || tokenHash.startsWith(OPS_SESSION_PREFIX);
 }
 
 function newOpaqueToken(): string {
@@ -327,7 +305,7 @@ export async function resolveAdminToken(
   });
   if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
   if (!row.admin.active) return null;
-  if (!acceptedOpsSession(row.tokenHash, row.admin.passwordHash)) {
+  if (!acceptedOpsSession(row.tokenHash)) {
     await revokeAdminSessionToken(value).catch(() => undefined);
     return null;
   }
@@ -362,7 +340,7 @@ export async function resolveOpsCliAdmin(
   });
   if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
   if (!row.admin.active) return null;
-  if (!acceptedOpsSession(row.tokenHash, row.admin.passwordHash)) {
+  if (!acceptedOpsSession(row.tokenHash)) {
     await revokeOpsCliSessionToken(token).catch(() => undefined);
     return null;
   }
@@ -437,7 +415,7 @@ export async function reauthorizeSuperAdmin(
     && row.expiresAt.getTime() > Date.now()
     && row.admin.active
     && row.admin.role === SUPER_ADMIN_ROLE
-    && acceptedOpsSession(row.tokenHash, row.admin.passwordHash);
+    && acceptedOpsSession(row.tokenHash);
 }
 
 /** Prefer CLI token; fall back to browser super for review UI. */

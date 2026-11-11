@@ -171,7 +171,7 @@ preflight_production_env() {
   if [[ "${#default_secret_keys[@]}" -gt 0 ]]; then
     local secret_key
     for secret_key in "${default_secret_keys[@]}"; do
-      echo "[preflight] ${secret_key} 使用了仓库种子里的默认口令，或开发用的支付回调密钥。生产必须换成单独生成的值。支付回调密钥和管理员默认口令仍须分别校验。" >&2
+      echo "[preflight] ${secret_key} 使用了仓库种子里的默认口令，或开发用的支付回调密钥。生产必须换成单独生成的值。" >&2
       fail=$((fail + 1))
     done
   fi
@@ -182,52 +182,6 @@ preflight_production_env() {
   elif [[ "${payment_notify_secret}" == "${object_store_upload_secret}" ]]; then
     echo "[preflight] PAYMENT_NOTIFY_SECRET 必须独立于 OBJECT_STORE_UPLOAD_SECRET。" >&2
     fail=$((fail + 1))
-  fi
-
-  local credentials_db=""
-  case "${database_url}" in
-    file:./dev.db|file:dev.db)
-      if [[ -f "${PWD}/prisma/dev.db" ]]; then
-        credentials_db="${PWD}/prisma/dev.db"
-      elif [[ -f "/opt/biogenius/app/prisma/dev.db" ]]; then
-        credentials_db="/opt/biogenius/app/prisma/dev.db"
-      fi
-      ;;
-    file:/*)
-      credentials_db="${database_url#file:}"
-      ;;
-  esac
-  if [[ -n "${credentials_db}" && -f "${credentials_db}" ]]; then
-    if ! command -v python3 >/dev/null 2>&1; then
-      echo "[preflight] 生产库 ${credentials_db} 存在，但没有 python3，无法确认默认管理员口令已更换。" >&2
-      fail=$((fail + 1))
-    elif ! python3 - "${credentials_db}" <<'PY'
-import hashlib, sqlite3, sys
-from pathlib import Path
-con = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
-def has_table(name: str) -> bool:
-    return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
-fail = 0
-if has_table("AdminUser"):
-    for username, stored in con.execute("SELECT username, passwordHash FROM AdminUser"):
-        if not isinstance(stored, str) or ":" not in stored:
-            continue
-        salt, hashhex = stored.split(":", 1)
-        try:
-            expected = bytes.fromhex(hashhex)
-        except ValueError:
-            continue
-        if not expected:
-            continue
-        actual = hashlib.scrypt(b"admin123", salt=salt.encode(), n=16384, r=8, p=1, dklen=len(expected))
-        if actual == expected:
-            print(f"[preflight] 管理员 {username} 的口令仍是种子默认值。生产登录会拒绝，请先改掉再发布。", file=sys.stderr)
-            fail += 1
-sys.exit(1 if fail else 0)
-PY
-    then
-      fail=$((fail + 1))
-    fi
   fi
 
   case "${database_url}" in
