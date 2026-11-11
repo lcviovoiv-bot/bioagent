@@ -56,7 +56,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 | 域 | Biomni Lab / 开源 Biomni | BioAgent 现状 | 差距 |
 |---|---|---|---|
 | 外壳与导航 | 100px rail（项目/技能/流水线/帮助）、项目切换、Quick Tasks 按相对时间排序、云盘 User uploads/Published results、Ctrl+K | 尺寸以 `layout-spec.ts` 为准：rail 60px、sidebar 320px、任务页 66%/34%（min 250/200）。11-09 写的 rail 100px、侧栏 280/470px 已过时 | 巡游中侧栏宽度随状态变化，未逐状态核对；Cmd-K、布局、Transfer 浮层只做到静态 |
-| 任务会话 | 无计划审批，用户发消息后 A1 直接思考、执行、观察、给出答案；token 级流式；后续问题；科学审查 | `BIOGENIUS_A1_GATE=biomni` 启用自动启动和用量结算，默认 `frozen` 路径保留计划审批与预冻结。生产仍有旧审批路径 | 生产切换状态须按实际发布核对，待办插图、操作行、折叠交互仍有差异 |
+| 任务会话 | 无计划审批，用户发消息后 A1 直接思考、执行、观察、给出答案；token 级流式；后续问题；科学审查 | `BIOGENIUS_A1_GATE=biomni` 启用自动启动和用量结算，默认 `frozen` 路径保留计划审批与预冻结。生产观察记录包含旧审批路径 | 生产切换状态须按实际发布核对，待办插图、操作行、折叠交互仍有差异 |
 | A1 内核 | 上游 `A1`：tool retriever、know-how、`add_tool/add_mcp/add_data/add_software`、`self_critic`、`timeout_seconds`、`commercial_mode`、`go_stream`、保存会话为 PDF | `strictA1Transport()` 先选显式启用的内核，再按 `BIOGENIUS_AGENT_PROTOCOL=biomni-a1` 选择 TS loop，两者均未启用时为 `off`。`deploy/a1-kernel/` 是正式 unit 草案 | 生产内核报告 Biomni `0.0.8`。生产上游提交未记录，生效配置存在差异，源码和配置一致性仍待核对 |
 | 工具与数据湖 | `biomni.tool` 23 个模块、260 个顶层函数（药理、数据库、成像、分子生物学、基因组最多），数据湖 manifest，环境依赖（R、CLI 工具） | 229 个工具登记，20 个原生可调，209 个只能起草计划；18 个离线工具 bwrap 验收；天河 R 4.5.3 | 工具可执行率是最大的功能缺口 |
 | 技能市场 | 101 个技能（19 Beta、15 类）、详情页 overview/files、启用/停用、Create with Biomni Lab、pipeline-from-analysis | 101 个详情页 200，前 9 个顺序一致，启用状态存 localStorage | 19 个技能上游只有“No markdown preview”，正文无来源；详情标题字号仍有差；启用状态未入库 |
@@ -110,7 +110,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 
 这是用户每天用的路径，也是 Biomni 和 BioAgent 行为差异最大的地方。
 
-1. 复核现有 `BIOGENIUS_A1_GATE=biomni` 自动启动与用量结算，保留旧审批和历史冻结账单的兼容。生产仍有旧审批，切换需单独验证。
+1. 复核现有 `BIOGENIUS_A1_GATE=biomni` 自动启动与用量结算，保留旧审批和历史冻结账单的兼容。生产观察记录包含旧审批，切换需单独验证。
 2. 产品方向以显式启用的上游 `A1` 内核为主。TS `a1-loop.ts` 仍可由 `BIOGENIUS_AGENT_PROTOCOL=biomni-a1` 单独选中。`deploy/a1-kernel/` 记录正式 unit 草案的状态。
 3. SSE 契约固定：事件名、顺序、终止帧、错误码与 `a1-kernel-transport.ts` 注释一致，写契约测试覆盖 thinking / execute / observation / solution / parse_error / cancel / timeout / 断线重连。
 4. 任务页状态矩阵：default / streaming / empty / error / aborted / replayed / retry 逐个对照抓取页截图，包括待办插图、操作行、后续问题折叠/回填、科学审查对话框。
@@ -153,7 +153,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 
 按阶段 1 的范围决定实施，建议顺序：
 
-1. 公开 API v1 已有路由和 OpenAPI 契约测试。复核已覆盖操作、认证、限流、并发和支付错误的契约与部署行为。
+1. 公开 API v1 已有路由和 OpenAPI 契约测试。按测试复核操作、认证、限流、并发和支付错误，部署行为在目标环境单独验收。
 2. MCP 连接器：对应上游 `A1.add_mcp`，设置页里可添加 MCP 服务器，内核加载其工具。
 3. 自定义模型档（Custom Model Profiles）与模型选择器。
 4. Cron 定时任务、Auto Mode、子代理与子代理 trace。
@@ -181,7 +181,7 @@ GitHub 侧：最近 200 个 PR 中绝大多数已合并；仍开着的是 #492�
 | 6 | 上游工具依赖庞大：数据湖数十 GB、GPU 模型、R/CLI 工具、商业许可数据 | 工具 runnable 长期为 0 | 分 A/B/C 三批；固定 worker 镜像；数据湖按需下载到对象存储并缓存；许可数据用 `commercial_mode` 关闭 |
 | 7 | 国内网络访问 NCBI、UniProt、PubMed、Google 等不稳定 | B 批工具与文献检索失败 | worker 出网走海外节点（GCP 已有），国内只放 Web；必要时配镜像；失败时返回上游相同错误 |
 | 8 | 模型：上游默认 `claude-sonnet-4-5`，生产用 DeepSeek；DeepSeek 余额只有约 17 元，402 会让对话不可用 | 推理质量与 Biomni 不同；随时可能停服 | 余额告警与自动充值流程；配置第二个 provider 做故障切换；在验收里按“同提示词同工具”对比输出结构，而不是逐字比答案 |
-| 9 | 仓库同时保留旧审批预冻结与 Biomni 用量门 | 生产仍有旧审批路径 | 复核实际生产门配置，覆盖旧账单取消和结算 |
+| 9 | 仓库同时保留旧审批预冻结与 Biomni 用量门 | 生产观察记录包含旧审批路径 | 复核实际生产门配置，覆盖旧账单取消和结算 |
 | 10 | `BiomniWorkbench.tsx` 已拆成 42 行 barrel，任务页在 `task/`（#565）。不要再按 3,491 行规划拆分 | 改动进 `task/` 文件 | 拆分已经落地；后续像素回归另按冻结后的布局重拍 |
 | 11 | 抓取页侧栏宽度在不同状态下本身就不一样 | 固定宽度无法覆盖全部截图 | 按状态记录参照宽度，在组件里按状态取值，而不是追求单一数值 |
 | 12 | 像素对比受字体、系统渲染、抗锯齿影响 | diff 噪声大，误判 | 固定 Docker 内 Chrome 与字体；阈值用“像素差 + DOM 指标”双判；字体无法获取时记录差异原因 |

@@ -66,7 +66,7 @@
 
 ## 2. 用户已做的决定（2026-11-09）
 
-D1 记录新会话的产品方向。`main` 仍保留 `src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts`，生产也仍有旧审批路径。旧账单的取消和结算继续按既有路径验收。
+D1 记录新会话的产品方向。`main` 仍保留 `src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts`。已记录的生产观察包含旧审批路径，实际切换状态须按发布记录核对。旧账单的取消和结算继续按既有路径验收。
 
 | # | 决定 | 对执行的含义 |
 |---|---|---|
@@ -106,7 +106,7 @@ KMS 规则（`SECURITY.md`）：私钥不出 KMS；固定算法；未知 `kid` �
 ### 3.3 生产与服务器
 
 - 生产 Web：腾讯云 `/opt/biogenius/app`，部署用 `scripts/deploy-next-release.sh <version> <build-id> <sha256> <tgz>`（保留 2 个 release，磁盘不足 1 GiB 时拒绝）。见 `deploy/tencent-cloud/README.md`。
-- A1 内核：历史生产记录使用原型 unit，`deploy/a1-kernel/` 中的正式 unit 仍是部署草案。当前确认的运行版本为 Biomni `0.0.8`，上游提交未记录，生效配置存在差异。
+- A1 内核：历史生产记录使用原型 unit，报告运行版本为 Biomni `0.0.8`，上游提交未记录，生效配置存在差异。`deploy/a1-kernel/` 中的正式 unit 仍是部署草案。
 - `ssh bioserver`：先做只读检查。`/data/projects`、`/scratch`、RAID/LVM、systemd、Tailscale 属于生产敏感，未经用户确认不得写入或重启。
 - 不得在未获预算授权的情况下产生真实的模型调用费用或云资源费用（`SECURITY.md`）。
 
