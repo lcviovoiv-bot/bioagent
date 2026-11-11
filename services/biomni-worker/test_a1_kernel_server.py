@@ -32,6 +32,37 @@ UPSTREAM_A1_PRESENT = (UPSTREAM / "biomni" / "agent" / "a1.py").is_file()
 TOKEN = "k" * 32
 
 
+class ProviderPersistentLifecycleTest(unittest.TestCase):
+    def test_namespace_is_per_turn_and_released_without_changing_history(self):
+        factory = server._provider_executor_factory({"BIOGENIUS_A1_KERNEL_EXECUTOR": "persistent"})
+        runner = server.ProviderKernelRunner(None, factory)
+        history = [{"role": "user", "content": "Earlier question"}, {"role": "assistant", "content": "Earlier reply"}]
+        executors = []
+
+        def run(query, *, executor, history: list, **_kwargs):
+            self.assertEqual(history[0]["content"], "Earlier question")
+            self.assertEqual(history[1]["content"], "Earlier reply")
+            self.assertEqual(executor.namespace, {})
+            executors.append(executor)
+            self.assertTrue(executor.execute("fixture_value = 6")["ok"])
+            result = executor.execute("print(fixture_value * 7)")
+            self.assertEqual(result["stdout"].strip(), "42")
+            if query == "fail":
+                raise RuntimeError("synthetic turn failure")
+            return result
+
+        with tempfile.TemporaryDirectory() as work_dir:
+            kwargs = dict(history=history, on_event=lambda event: None, cancel_event=threading.Event(),
+                          timeout_seconds=1, conversation_id="fixture", input_files=[], work_dir=work_dir)
+            with mock.patch("a1_kernel_server.kernel.run_turn", side_effect=run):
+                runner("complete", **kwargs)
+                self.assertEqual(executors[0].namespace, {})
+                with self.assertRaisesRegex(RuntimeError, "synthetic turn failure"):
+                    runner("fail", **kwargs)
+                self.assertEqual(executors[1].namespace, {})
+        self.assertIsNot(executors[0], executors[1])
+
+
 class FakeWorker:
     def __init__(self, text: str = "42\n"):
         self.text = text

@@ -311,20 +311,27 @@ class ProviderKernelRunner:
         input_files: list[str],
         work_dir: str,
     ) -> kernel.KernelTurnResult:
-        return kernel.run_turn(
-            query,
-            executor=self.executor_factory(),
-            llm=self.llm,
-            upstream_root=self.upstream_root,
-            work_dir=work_dir,
-            enabled=True,
-            timeout_seconds=timeout_seconds,
-            history=history,
-            on_event=on_event,
-            cancel_event=cancel_event,
-            options=self.options,
-            input_files=input_files,
-        )
+        executor = self.executor_factory()
+        try:
+            return kernel.run_turn(
+                query,
+                executor=executor,
+                llm=self.llm,
+                upstream_root=self.upstream_root,
+                work_dir=work_dir,
+                enabled=True,
+                timeout_seconds=timeout_seconds,
+                history=history,
+                on_event=on_event,
+                cancel_event=cancel_event,
+                options=self.options,
+                input_files=input_files,
+            )
+        finally:
+            if isinstance(executor, kernel.PersistentPythonExecutor):
+                executor.close()
+            elif isinstance(executor, kernel.HttpChatSandboxExecutor) and not executor.close():
+                print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
 
 
 def provider_model_from_env(env: Mapping[str, str]) -> Any:
@@ -958,6 +965,19 @@ def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
+def _provider_executor_factory(env: Mapping[str, str]) -> Callable[[], kernel.SandboxExecutor]:
+    kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+    if kind == "http":
+        return HttpExecutorFactory(env)
+    if kind == "persistent":
+        cwd = env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None
+        return lambda: kernel.PersistentPythonExecutor(cwd=cwd)
+    if kind == "subprocess":
+        executor = _executor_from_env(env)
+        return lambda: executor
+    raise KernelServerDisabled("a1_kernel_executor_invalid")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Local flag-gated A1 kernel SSE turn server (prototype).")
     parser.add_argument("--host", default=None)
@@ -975,14 +995,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.port:
             config.port = args.port
         if (env.get("BIOMNI_A1_KERNEL_PROVIDER") or "").strip():
-            kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
-            if kind == "http":
-                executor_factory = HttpExecutorFactory(env)
-            elif kind in {"subprocess", "persistent"}:
-                shared = _executor_from_env(env)
-                executor_factory = lambda: shared
-            else:
-                raise KernelServerDisabled("a1_kernel_executor_invalid")
+            executor_factory = _provider_executor_factory(env)
             runner: TurnRunner = ProviderKernelRunner(
                 provider_model_from_env(env),
                 executor_factory,
