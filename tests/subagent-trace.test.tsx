@@ -2,6 +2,8 @@ import React from "react";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { LocaleProvider } from "../src/lib/i18n";
 import {
   TraceDisplayProvider,
   TraceTimeline,
@@ -77,7 +79,12 @@ test("SHOW_SUBAGENT_TRACE on renders the child's nested steps inside the row", (
 });
 
 test("the summary keeps the real child identity, status and round", () => {
-  const html = renderToStaticMarkup(<TraceTimeline events={EVENTS} showSubagentTrace />);
+  const router = {} as NonNullable<React.ContextType<typeof AppRouterContext>>;
+  const html = renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      <LocaleProvider initialLocale="en"><TraceTimeline events={EVENTS} showSubagentTrace /></LocaleProvider>
+    </AppRouterContext.Provider>,
+  );
   const card = subagentCard(html);
   assert.ok(card.includes("citation-check"));
   assert.ok(card.includes("reviewer"));

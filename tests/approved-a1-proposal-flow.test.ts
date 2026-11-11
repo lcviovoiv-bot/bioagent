@@ -274,9 +274,116 @@ test("changing the goal between bridge hash and runtime creation is not silently
     const result = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
     assert.equal(result.status, 409, await result.clone().text());
   } finally { delegate.findFirst = original; }
-  const runs = await prisma.agentRun.findMany({ where: { planId: plan.id } });
-  assert.equal(runs.length, 1); assert.equal(runs[0].status, "waiting_for_approval");
+  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
   assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
+});
+
+test("task-card review forwards warning acknowledgements to explicit approval under the Biomni gate", async () => {
+  const f = await owner(); const plan = await proposal(f); await lock(plan.id, f.user.id);
+  const previous = process.env.BIOGENIUS_A1_GATE;
+  try {
+    process.env.BIOGENIUS_A1_GATE = "biomni";
+    const res = await confirm(request(f.token, { acknowledgedWarnings: ["invented-warning"] }), { params: Promise.resolve({ id: plan.id }) });
+    assert.equal(res.status, 409, await res.clone().text());
+    assert.equal((await res.json()).error, "scientific_acknowledgements_invalid");
+    const run = await prisma.agentRun.findFirstOrThrow({ where: { planId: plan.id } });
+    assert.equal(run.status, "waiting_for_approval");
+    assert.equal(await prisma.agentRunEvent.count({ where: { runId: run.id, type: { in: ["approval_evidence", "plan_approved", "queued"] } } }), 0);
+    assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
+    assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
+  } finally {
+    if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
+    else process.env.BIOGENIUS_A1_GATE = previous;
+  }
+});
+
+test("legacy plan confirmation retires new submissions and replays existing owned jobs without writes", async () => {
+  const f = await owner();
+  const outsider = await owner();
+  const plan = await prisma.analysisPlan.create({
+    data: {
+      userId: f.user.id, projectId: f.project.id, pipelineId: "biogenius-v1", status: "locked",
+      paramsJson: "{}", cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 100,
+    },
+  });
+  const ctx = { params: Promise.resolve({ id: plan.id }) };
+  const walletBefore = await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } });
+  const retired = await confirm(request(f.token), ctx);
+  assert.equal(retired.status, 410, await retired.clone().text());
+  assert.equal((await retired.json()).error, "sku_track_removed");
+  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
+  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
+
+  const historic = await prisma.job.create({
+    data: {
+      userId: f.user.id, projectId: f.project.id, planId: plan.id, pipelineId: plan.pipelineId,
+      adapter: "biogenius", status: "running", externalId: "existing-gateway-job",
+      cpus: 1, memMb: 512, timeSec: 30,
+    },
+  });
+  // Cancelling or failing a legacy job could return the plan to draft.
+  await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "draft" } });
+  assert.equal((await confirm(request(outsider.token), ctx)).status, 404);
+  const replay = await confirm(request(f.token), ctx);
+  assert.equal(replay.status, 200, await replay.clone().text());
+  const payload = await replay.json() as { job: { id: string }; legacyReadOnly: boolean };
+  assert.equal(payload.job.id, historic.id);
+  assert.equal(payload.legacyReadOnly, true);
+  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 1);
+  assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
+  assert.deepEqual(await prisma.job.findUniqueOrThrow({ where: { id: historic.id } }), historic);
+  assert.deepEqual(await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } }), walletBefore);
+});
+
+test("locked reviewed plans remain on the versioned runtime approval path", async () => {
+  const f = await owner();
+  const plan = await prisma.analysisPlan.create({
+    data: {
+      userId: f.user.id, projectId: f.project.id, pipelineId: "biogenius-v1", status: "locked",
+      paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool" }),
+      cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 100,
+    },
+  });
+  const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "reviewed_plan_requires_runtime_approval");
+  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
+  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
+  assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
+});
+
+test("the draft endpoint refuses legacy SKU requests before creating any records", async () => {
+  const f = await owner();
+  const { POST: createDraft } = await import("../src/app/api/plans/route");
+  const submit = (body: unknown) => createDraft(new Request("http://isolated.test/api/plans", {
+    method: "POST",
+    headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }));
+  const count = async () => ({
+    projects: await prisma.project.count({ where: { userId: f.user.id } }),
+    conversations: await prisma.conversation.count({ where: { userId: f.user.id } }),
+    plans: await prisma.analysisPlan.count({ where: { userId: f.user.id } }),
+    jobs: await prisma.job.count({ where: { userId: f.user.id } }),
+    bills: await prisma.taskBill.count({ where: { userId: f.user.id } }),
+  });
+  const before = await count();
+  const retired = await submit({ pipelineId: "biogenius-v1", params: { goal: "synthetic fixture" } });
+  assert.equal(retired.status, 410);
+  assert.equal((await retired.json()).error, "sku_track_removed");
+  assert.deepEqual(await count(), before);
+
+  const created = await submit({
+    pipelineId: "biogenius-v1", conversationId: f.conversation.id,
+    params: { execution: "a1", goal: "synthetic fixture", inputFileIds: [] },
+  });
+  assert.equal(created.status, 200, await created.clone().text());
+  const { plan } = await created.json() as { plan: { status: string } };
+  assert.equal(plan.status, "draft");
+  const after = await count();
+  assert.equal(after.plans, before.plans + 1);
+  assert.equal(after.jobs, before.jobs);
+  assert.equal(after.bills, before.bills);
 });
 
 test("unconfigured A1 refuses before financial approval instead of falling back to the old scheduler", async () => {

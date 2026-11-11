@@ -127,7 +127,7 @@ async function seed(options: {
         id: jobId, userId, projectId, planId: plan.id, pipelineId: "biogenius-v1",
         adapter: runtime ? "agent-runtime" : "mock", externalId: runtime ? `agent-runtime:${runId}` : "",
         status: "queued", cpus: 1, memMb: 512, timeSec: 1,
-        workflowMetaJson: JSON.stringify(runtime ? { agentRuntimeRunId: runId } : {}),
+        workflowMetaJson: JSON.stringify(runtime ? { agentRuntimeRunId: runId, billingAuthority: "usage" } : {}),
       },
     });
   }
@@ -179,6 +179,18 @@ test("biomni + runtime binding returns usage without any Go freeze or wallet mov
     assert.equal(calls, 0);
   } finally {
     globalThis.fetch = oldFetch;
+  }
+});
+
+test("biomni cannot convert historical or control-owned runtime jobs to usage", async () => {
+  process.env.BIOGENIUS_A1_GATE = "biomni";
+  for (const metadata of [{}, { billingAuthority: "local" }, { billingAuthority: "control" }, { billingAuthority: "usage", controlBillId: "prior-control" }]) {
+    const f = await seed();
+    await db.job.update({ where: { id: f.jobId }, data: { workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.runId, ...metadata }) } });
+    const walletBefore = await walletOf(f.userId);
+    await assert.rejects(() => planFreeze.freezeForPlanConfirm(inputOf(f), { request: req() }), /usage_bill_conflict/);
+    assert.equal(await db.taskBill.count({ where: { jobId: f.jobId } }), 0);
+    assert.deepEqual(await walletOf(f.userId), walletBefore);
   }
 });
 
@@ -389,11 +401,13 @@ async function fundedUsageRun() {
   return { f, jobId };
 }
 
-test("worker terminal settlement then closeRuntimeBilling keeps one bill and one amount", async () => {
+test("worker terminal settlement then closeRuntimeBilling preserves the bill meter once", async () => {
   process.env.BIOGENIUS_A1_GATE = "biomni";
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
   try {
     const { f, jobId } = await fundedUsageRun();
+    await db.agentRun.update({ where: { id: f.runId }, data: { consumedJson: "{}" } });
+    await db.taskBill.update({ where: { jobId }, data: { tokenFen: 37, computeFen: 5 } });
     const { attemptTerminalBillingClose } = await import("../src/lib/agent/runtime/terminal-billing");
     await attemptTerminalBillingClose(f.runId, "completed");
     const first = await db.taskBill.findUniqueOrThrow({ where: { jobId } });
@@ -410,6 +424,8 @@ test("worker terminal settlement then closeRuntimeBilling keeps one bill and one
     assert.equal(after.status, "settled");
     assert.equal(after.actualFen, 42);
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: f.runId } })).billingSettledAt?.getTime(), settledAt.getTime());
+    const usage = await db.subscriptionUsage.findMany({ where: { userId: f.userId, kind: "run", refId: jobId } });
+    assert.deepEqual(usage.map(({ fenEquivalent }) => fenEquivalent), [42]);
     assert.equal(await db.walletLedger.count({ where: { userId: f.userId } }), 0);
     assert.equal((await walletOf(f.userId)).frozenFen, 0);
   } finally {
@@ -423,6 +439,8 @@ test("closeRuntimeBilling first still converges the worker's terminal settlement
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
   try {
     const { f, jobId } = await fundedUsageRun();
+    // A measured aggregate supersedes component counters for the same usage.
+    await db.taskBill.update({ where: { jobId }, data: { tokenFen: 40, computeFen: 9 } });
     await billing.closeRuntimeBilling(f.runId, "completed");
     const { attemptTerminalBillingClose } = await import("../src/lib/agent/runtime/terminal-billing");
     await attemptTerminalBillingClose(f.runId, "completed");

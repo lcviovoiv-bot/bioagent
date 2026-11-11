@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { controlProxyEnabled } from "@/lib/control/config";
-import { proxyJobsCreate, proxyJobsList } from "@/lib/control/handlers";
+import { proxyJobsList } from "@/lib/control/handlers";
 import { localUserIdForRequest } from "@/lib/control/session-user";
 
 export async function GET(req: Request) {
@@ -36,10 +36,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ jobs });
 }
 
-/** Go job create. Flag off keeps the previous surface: this collection is GET-only. */
-export async function POST(req: Request) {
-  if (!controlProxyEnabled()) {
-    return NextResponse.json({ error: "method not allowed" }, { status: 405, headers: { Allow: "GET" } });
-  }
-  return proxyJobsCreate(req);
+/** Historical jobs remain readable. New runs use their dedicated admission route. */
+export async function POST(_req: Request) {
+  return NextResponse.json({ error: "method not allowed" }, { status: 405, headers: { Allow: "GET" } });
 }

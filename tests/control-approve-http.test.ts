@@ -4,9 +4,16 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { PrismaClient } from "@prisma/client";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
-const dbUrl = "file:./approve-http.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-approve-http-"));
+const dbFile = join(dbDir, "approve-http.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
 process.env.BIOGENIUS_AGENT_PIPELINES = "";
@@ -15,29 +22,28 @@ process.env.PAYMENT_SANDBOX = "1";
 const hits: string[] = [];
 
 before(async () => {
-  const { rm } = await import("node:fs/promises");
-  await rm("prisma/approve-http.db", { force: true }).catch(() => undefined);
-  await rm("prisma/approve-http.db-journal", { force: true }).catch(() => undefined);
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  new DatabaseSync(dbFile).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
 });
 
 after(async () => {
-  const { unlink } = await import("node:fs/promises");
-  await unlink("prisma/approve-http.db").catch(() => undefined);
+  const { prisma } = await import("../src/lib/db");
+  await prisma.$disconnect();
+  await rm(dbDir, { recursive: true, force: true });
 });
 
 describe("flag-on HTTP approve", () => {
-  it("does not call Go ConfirmPlan and freezes once before the Next adapter", () => {
+  it("keeps both legacy admission calls out of HTTP approval", () => {
     const route = readFileSync(new URL("../src/app/api/plans/[id]/confirm/route.ts", import.meta.url), "utf8");
     assert.equal(route.split('from "@/lib/db"').length - 1, 1);
     assert.doesNotMatch(route, /proxyPlanConfirm/);
-    assert.match(route, /confirmAndSubmit/);
+    assert.doesNotMatch(route, /confirmAndSubmit/);
   });
 
-  it("links a Go phone without copying password or wallet, then submits mock", async () => {
+  it("links a Go phone without copying password or wallet and refuses legacy admission", async () => {
     const server = createServer(async (req, res) => {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
@@ -108,16 +114,13 @@ describe("flag-on HTTP approve", () => {
         }),
         { params: Promise.resolve({ id: draft.id }) },
       );
-      assert.equal(res.status, 200, await res.clone().text());
-      const body = (await res.json()) as { job: { adapter: string; externalId: string }; computeTarget: string };
-      assert.equal(body.computeTarget, "mock");
-      assert.equal(body.job.adapter, "mock");
-      assert.match(body.job.externalId, /^mock-/);
-      assert.equal(hits.filter((hit) => hit === "POST /v1/wallet/freeze").length, 1);
+      assert.equal(res.status, 410, await res.clone().text());
+      assert.equal((await res.json()).error, "sku_track_removed");
+      assert.equal(hits.some((hit) => hit === "POST /v1/wallet/freeze"), false);
       assert.equal(hits.some((hit) => hit.includes("/v1/plans/")), false);
       assert.equal(await prisma.userWallet.count({ where: { userId: linked.id } }), 0);
-      const bill = await prisma.taskBill.findFirstOrThrow({ where: { userId: linked.id } });
-      assert.equal(bill.billingAuthority, "control");
+      assert.equal(await prisma.job.count({ where: { userId: linked.id } }), 0);
+      assert.equal(await prisma.taskBill.count({ where: { userId: linked.id } }), 0);
 
       const { POST: createPay } = await import("../src/app/api/payments/route");
       const checkout = await createPay(
@@ -127,10 +130,8 @@ describe("flag-on HTTP approve", () => {
           body: JSON.stringify({ channel: "wechat", amountFen: 1000 }),
         }),
       );
-      assert.equal(checkout.status, 200, await checkout.clone().text());
-      const paid = (await checkout.json()) as { order: { userId: string; status: string } };
-      assert.equal(paid.order.userId, linked.id);
-      assert.equal(paid.order.status, "pending");
+      assert.equal(checkout.status, 503, await checkout.clone().text());
+      assert.equal(await prisma.paymentOrder.count({ where: { userId: linked.id } }), 0);
       assert.equal(await prisma.userWallet.count({ where: { userId: linked.id } }), 0);
       await prisma.$disconnect();
     } finally {

@@ -359,6 +359,7 @@ describe("flag-gated routes", () => {
       params: Promise.resolve({ id: "job1" }),
     });
     assert.equal(created.status, 405);
+    assert.equal(created.headers.get("allow"), "GET");
     assert.equal(synced.status, 404);
     assert.equal(hits.length, beforeCount);
     process.env.BIOGENIUS_CONTROL_PROXY = "1";
@@ -443,6 +444,7 @@ describe("flag-gated routes", () => {
     const listedBody = (await listed.json()) as { jobs: { id: string }[] };
     assert.equal(listedBody.jobs[0].id, "job1");
 
+    const beforeCreate = hits.length;
     const created = await jobsPost(
       new Request("http://localhost/api/jobs", {
         method: "POST",
@@ -450,12 +452,9 @@ describe("flag-gated routes", () => {
         body: JSON.stringify({ pipelineId: "demo-pipe" }),
       }),
     );
-    assert.equal(created.status, 201);
-    const createdBody = (await created.json()) as { job: { id: string }; resume: null };
-    assert.equal(createdBody.job.id, "job1");
-    assert.equal(createdBody.resume, null);
-    assert.equal(hits.at(-1)?.method, "POST");
-    assert.match(hits.at(-1)?.cookie || "", /zs_session=sess-token/);
+    assert.equal(created.status, 405);
+    assert.equal(created.headers.get("allow"), "GET");
+    assert.equal(hits.length, beforeCreate);
 
     const one = await jobGet(new Request("http://localhost/api/jobs/job1", { headers: { cookie: "zs_session=sess-token" } }), {
       params: Promise.resolve({ id: "job1" }),

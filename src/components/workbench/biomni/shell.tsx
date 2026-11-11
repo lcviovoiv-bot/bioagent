@@ -618,7 +618,7 @@ export function Composer({
 }: {
   value: string;
   onChange: (v: string) => void;
-  onSend: () => void;
+  onSend: (text: string) => void;
   onStop?: () => void;
   sending?: boolean;
   disabled?: boolean;
@@ -770,9 +770,9 @@ export function Composer({
                     rows={1}
                     onChange={(e) => onChange(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                         e.preventDefault();
-                        onSend();
+                        onSend(e.currentTarget.value);
                       }
                     }}
                     className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
@@ -869,7 +869,7 @@ export function Composer({
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
                       disabled={sending ? false : disabled}
-                      onClick={sending ? onStop : onSend}
+                      onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
                       className={cn(
                         "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",

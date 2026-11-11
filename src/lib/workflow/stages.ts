@@ -47,6 +47,8 @@ export type WorkflowMeta = {
   agentRuntimeRunId?: string;
   /** Agent-runtime compute metering policy (e.g. "wall_time_estimate"). */
   runtimeComputeMeter?: string;
+  /** This usage-funded run requires the closed model broker's final meter. */
+  runtimeModelMeter?: "broker";
   /** Last phase the pipeline reached; lets a new session resume mid-flight. */
   lastPhase?: WorkflowStage;
   /** ISO timestamp of the last durable state write. */

@@ -293,7 +293,7 @@ export const TEXT_EN: Record<string, string> = {
   "批量操作": "Batch actions",
   "找回密码": "Reset password",
   "报告错误": "Report a bug",
-  "按学科领域选择分析流程（确认后才扣积分）": "Choose an analysis workflow by discipline (credits are only charged after confirmation)",
+  "在对话里描述要做的分析": "Describe the analysis you want in chat",
   "授权编号": "Grant ID",
   "排查": "Troubleshoot",
   "接受后你会获得该团队的协作与共享权限，可随时由管理员调整或撤销。": "Once accepted you get collaboration and sharing access for this team; admins can change or revoke it at any time.",

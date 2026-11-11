@@ -48,34 +48,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/internal/jobs/{id}/forfeit", h.InternalForfeit)
 }
 
-func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Create(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	u := auth.UserFromContext(r.Context())
-	var req CreateInput
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.PipelineID == "" {
-		writeErr(w, http.StatusBadRequest, "invalid body")
-		return
-	}
-	job, err := h.Service.CreateAndStart(r.Context(), u.ID, req)
-	if err != nil {
-		if writeCap(w, err) {
-			return
-		}
-		if errors.Is(err, billing.ErrInsufficientBalance) {
-			// job row may still be returned in failed state
-			if job != nil {
-				w.WriteHeader(http.StatusPaymentRequired)
-				_ = json.NewEncoder(w).Encode(map[string]any{"error": "insufficient balance", "job": job})
-				return
-			}
-			writeErr(w, http.StatusPaymentRequired, "insufficient balance")
-			return
-		}
-		writeErr(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(job)
+	writeErr(w, http.StatusGone, errLegacyAdmissionRetired.Error())
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
@@ -164,13 +139,7 @@ func (h *Handler) Cancel(w http.ResponseWriter, r *http.Request) {
 }
 
 type confirmBody struct {
-	PipelineID       string `json:"pipelineId"`
-	PipelinePriceFen int64  `json:"pipelinePriceFen"`
-	CPUs             int    `json:"cpus"`
-	MemMb            int    `json:"memMb"`
-	TimeSec          int    `json:"timeSec"`
-	TokenEstimateFen *int64 `json:"tokenEstimateFen"`
-	SampleCount      int    `json:"sampleCount"`
+	PipelineID string `json:"pipelineId"`
 }
 
 func (h *Handler) ConfirmPlan(w http.ResponseWriter, r *http.Request) {
@@ -190,49 +159,20 @@ func (h *Handler) ConfirmPlan(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return
 	}
-	res, err := h.Service.ConfirmPlan(r.Context(), u.ID, id, ConfirmInput{
-		PipelineID:       req.PipelineID,
-		PipelinePriceFen: req.PipelinePriceFen,
-		CPUs:             req.CPUs,
-		MemMb:            req.MemMb,
-		TimeSec:          req.TimeSec,
-		TokenEstimateFen: req.TokenEstimateFen,
-		SampleCount:      req.SampleCount,
-	})
-	if err != nil {
-		mapConfirmErr(w, err)
+	if req.PipelineID == "" {
+		writeErr(w, http.StatusBadRequest, ErrInvalidConfirm.Error())
 		return
 	}
-	_ = json.NewEncoder(w).Encode(res)
-}
-
-func mapConfirmErr(w http.ResponseWriter, err error) {
-	if writeCap(w, err) {
-		return
-	}
-	var bal *billing.BalanceError
-	if errors.As(err, &bal) {
-		w.WriteHeader(http.StatusPaymentRequired)
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"error":        bal.Error(),
-			"needFen":      bal.NeedFen,
-			"availableFen": bal.AvailableFen,
-		})
-		return
-	}
+	res, err := h.Service.replayConfirmedPlan(r.Context(), u.ID, id, req.PipelineID)
 	switch {
-	case errors.Is(err, ErrInvalidConfirm):
-		writeErr(w, http.StatusBadRequest, err.Error())
-	case errors.Is(err, billing.ErrInvalidAmount):
-		writeErr(w, http.StatusBadRequest, "invalid amount")
-	case errors.Is(err, ErrPlanJobMissing):
-		writeErr(w, http.StatusBadRequest, err.Error())
+	case err == nil:
+		_ = json.NewEncoder(w).Encode(res)
+	case errors.Is(err, errLegacyAdmissionRetired):
+		writeErr(w, http.StatusGone, errLegacyAdmissionRetired.Error())
 	case errors.Is(err, ErrJobNotFound):
 		writeErr(w, http.StatusNotFound, "job not found")
-	case errors.Is(err, billing.ErrInsufficientBalance):
-		writeErr(w, http.StatusPaymentRequired, "insufficient balance")
 	default:
-		writeErr(w, http.StatusInternalServerError, err.Error())
+		writeErr(w, http.StatusInternalServerError, "unable to read plan confirmation")
 	}
 }
 

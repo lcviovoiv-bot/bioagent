@@ -304,7 +304,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   );
 
   const send = useCallback(async () => {
-    const typed = value.trim();
+    const typed = (areaRef.current?.value ?? value).trim();
     if (!typed || sending) return;
     const q = [
       selectedSkill ? `[技能] ${selectedSkill.id}` : "",
@@ -435,7 +435,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       void send();
                     }

@@ -65,8 +65,8 @@ export type TraceEvent =
   | { kind: "subagent"; round: number; subagent: SubagentTraceView }
   | { kind: "step"; round: number; label: string; text?: string };
 
-export function traceRoundLabel(round: number): string {
-  return "Round " + (round + 1);
+export function traceRoundLabel(round: number, locale: "en" | "zh" = "en"): string {
+  return locale === "en" ? `Round ${round + 1}` : `第 ${round + 1} 轮`;
 }
 
 /**
@@ -103,9 +103,10 @@ export function traceCodeLanguage(code: string): "PYTHON" | "R" | "BASH" {
 }
 
 function TraceRoundChip({ round }: { round: number }) {
+  const { locale } = useI18n();
   return (
     <span className="rounded border border-border/70 bg-muted/50 px-1 py-0.5 text-[10px] tabular-nums text-muted-foreground">
-      {traceRoundLabel(round)}
+      {traceRoundLabel(round, locale)}
     </span>
   );
 }
@@ -423,7 +424,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         round={event.round}
         step="tool"
         icon={<Wrench className="h-2.5 w-2.5" aria-hidden="true" />}
-        label="Tool"
+        label={locale === "en" ? "Tool" : "工具"}
         meta={
           <span className="shrink-0 rounded border border-border/70 bg-muted/50 px-1 py-0.5 font-mono text-[10px] text-foreground">
             {event.name}
@@ -464,7 +465,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         round={event.round}
         step="tool_result"
         icon={<Eye className="h-2.5 w-2.5" aria-hidden="true" />}
-        label="Result"
+        label={locale === "en" ? "Result" : "结果"}
         meta={event.name ? <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{event.name}</span> : null}
         summaryExtra={event.isError ? <span className="shrink-0 text-destructive">{locale === "en" ? "error" : "出错"}</span> : null}
       >
@@ -496,7 +497,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         round={event.round}
         step="observation"
         icon={<Eye className="h-2.5 w-2.5" aria-hidden="true" />}
-        label="Observation"
+        label={locale === "en" ? "Observation" : "观察"}
         preview={event.text.replace(/\s+/g, " ").trim().slice(0, 120)}
       >
         <pre className="m-0 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 bg-muted/40 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">

@@ -14,6 +14,9 @@
 #   - BIOGENIUS_ALLOW_STUB_PRODUCTION=1
 #   - SMS_SANDBOX other than 0, or SMS_PROVIDER other than tencent
 #   - PAYMENT_SANDBOX=1
+#   - PAYMENT_NOTIFY_SECRET missing or shared with object-store uploads, or any
+#     value equal to a seeded demo/admin password or the development fallback
+#   - a production SQLite admin row whose password hash is the seeded default
 #   - DATABASE_URL that Prisma would resolve to prisma/prisma/dev.db
 #   - BIOGENIUS_GATEWAY_HOST other than 127.0.0.1
 #
@@ -28,12 +31,14 @@ preflight_production_env() {
     return 1
   fi
 
-  local node_env="" database_url="" work_roots="" allow_stub=""
+  local node_env="" app_env="" biogenius_env="" bioagent_env=""
+  local database_url="" work_roots="" allow_stub=""
   local sms_sandbox="" sms_provider="" payment_sandbox="" gateway_host=""
-  local control_proxy=""
+  local control_proxy="" payment_notify_secret="" object_store_upload_secret=""
   local kernel_flag="" kernel_url="" kernel_token="" chat_url="" chat_token=""
   local -a windows_keys=()
-  local line key val
+  local -a default_secret_keys=()
+  local line key val trimmed
 
   while IFS= read -r line || [[ -n "${line}" ]]; do
     line="${line%$'\r'}"
@@ -53,15 +58,22 @@ preflight_production_env() {
     elif [[ "${val}" == \'*\' && "${val}" == *\' ]]; then
       val="${val:1:${#val}-2}"
     fi
+    trimmed="${val#"${val%%[![:space:]]*}"}"
+    trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
 
     case "${key}" in
       NODE_ENV) node_env="${val}" ;;
+      APP_ENV) app_env="${val}" ;;
+      BIOGENIUS_ENV) biogenius_env="${val}" ;;
+      BIOAGENT_ENV) bioagent_env="${val}" ;;
       DATABASE_URL) database_url="${val}" ;;
       BIOGENIUS_WORK_DIR_ROOTS) work_roots="${val}" ;;
       BIOGENIUS_ALLOW_STUB_PRODUCTION) allow_stub="${val}" ;;
       SMS_SANDBOX) sms_sandbox="${val}" ;;
       SMS_PROVIDER) sms_provider="${val}" ;;
       PAYMENT_SANDBOX) payment_sandbox="${val}" ;;
+      PAYMENT_NOTIFY_SECRET) payment_notify_secret="${trimmed}" ;;
+      OBJECT_STORE_UPLOAD_SECRET) object_store_upload_secret="${trimmed}" ;;
       BIOGENIUS_GATEWAY_HOST) gateway_host="${val}" ;;
       BIOGENIUS_CONTROL_PROXY) control_proxy="${val}" ;;
       BIOGENIUS_A1_KERNEL) kernel_flag="${val}" ;;
@@ -71,17 +83,24 @@ preflight_production_env() {
       BIOGENIUS_A1_CHAT_TOKEN) chat_token="${val}" ;;
     esac
 
+    # Account credentials are not a release policy. Only service secrets
+    # must avoid the repository's known development/default values.
+    case "${key}" in
+      *SECRET*|*TOKEN*|*API_KEY*)
+        case "${trimmed}" in
+          admin123|demo1234|biogenius-dev-pay-notify) default_secret_keys+=("${key}") ;;
+        esac
+        ;;
+    esac
+
     if [[ "${val}" == *\\* ]] || [[ "${val}" =~ (^|[^A-Za-z])[A-Za-z]:[/\\] ]]; then
       windows_keys+=("${key}")
     fi
   done < "${file}"
 
-  local effective="${force}"
-  if [[ -z "${effective}" ]]; then
-    effective="${node_env}"
-  fi
-  if [[ "${effective}" != "production" ]]; then
-    echo "[preflight] NODE_ENV=${effective:-unset}，不是 production，跳过门禁 (${file})"
+  if [[ "${force}" != "production" && "${node_env}" != "production" && "${app_env}" != "production" &&
+        "${biogenius_env}" != "production" && "${bioagent_env}" != "production" ]]; then
+    echo "[preflight] 非生产环境，跳过生产门禁 (${file})"
     return 0
   fi
 
@@ -147,6 +166,68 @@ preflight_production_env() {
   if [[ "${payment_sandbox}" == "1" ]]; then
     echo "[preflight] PAYMENT_SANDBOX=1 会给钱包记入虚假充值。生产必须是 0。systemd unit 固定 NODE_ENV=production，这台机器不能当支付演示。" >&2
     fail=$((fail + 1))
+  fi
+
+  if [[ "${#default_secret_keys[@]}" -gt 0 ]]; then
+    local secret_key
+    for secret_key in "${default_secret_keys[@]}"; do
+      echo "[preflight] ${secret_key} 使用了仓库种子里的默认口令，或开发用的支付回调密钥。生产必须换成单独生成的值。支付回调密钥和管理员默认口令仍须分别校验。" >&2
+      fail=$((fail + 1))
+    done
+  fi
+
+  if [[ -z "${payment_notify_secret}" ]]; then
+    echo "[preflight] PAYMENT_NOTIFY_SECRET 未设置。生产不能依赖代码里的开发回调密钥，回调验签会直接失败。" >&2
+    fail=$((fail + 1))
+  elif [[ "${payment_notify_secret}" == "${object_store_upload_secret}" ]]; then
+    echo "[preflight] PAYMENT_NOTIFY_SECRET 必须独立于 OBJECT_STORE_UPLOAD_SECRET。" >&2
+    fail=$((fail + 1))
+  fi
+
+  local credentials_db=""
+  case "${database_url}" in
+    file:./dev.db|file:dev.db)
+      if [[ -f "${PWD}/prisma/dev.db" ]]; then
+        credentials_db="${PWD}/prisma/dev.db"
+      elif [[ -f "/opt/biogenius/app/prisma/dev.db" ]]; then
+        credentials_db="/opt/biogenius/app/prisma/dev.db"
+      fi
+      ;;
+    file:/*)
+      credentials_db="${database_url#file:}"
+      ;;
+  esac
+  if [[ -n "${credentials_db}" && -f "${credentials_db}" ]]; then
+    if ! command -v python3 >/dev/null 2>&1; then
+      echo "[preflight] 生产库 ${credentials_db} 存在，但没有 python3，无法确认默认管理员口令已更换。" >&2
+      fail=$((fail + 1))
+    elif ! python3 - "${credentials_db}" <<'PY'
+import hashlib, sqlite3, sys
+from pathlib import Path
+con = sqlite3.connect(Path(sys.argv[1]).resolve().as_uri() + "?mode=ro", uri=True)
+def has_table(name: str) -> bool:
+    return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+fail = 0
+if has_table("AdminUser"):
+    for username, stored in con.execute("SELECT username, passwordHash FROM AdminUser"):
+        if not isinstance(stored, str) or ":" not in stored:
+            continue
+        salt, hashhex = stored.split(":", 1)
+        try:
+            expected = bytes.fromhex(hashhex)
+        except ValueError:
+            continue
+        if not expected:
+            continue
+        actual = hashlib.scrypt(b"admin123", salt=salt.encode(), n=16384, r=8, p=1, dklen=len(expected))
+        if actual == expected:
+            print(f"[preflight] 管理员 {username} 的口令仍是种子默认值。生产登录会拒绝，请先改掉再发布。", file=sys.stderr)
+            fail += 1
+sys.exit(1 if fail else 0)
+PY
+    then
+      fail=$((fail + 1))
+    fi
   fi
 
   case "${database_url}" in

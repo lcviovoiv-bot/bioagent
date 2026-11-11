@@ -8,14 +8,14 @@ import {
   meterSubscriptionUsagePoints,
 } from "../src/lib/billing/subscription-policy";
 
-test("proposed plan defaults use separate 50/500 subscription usage points", () => {
-  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints, 50);
-  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints, 500);
+test("plan defaults use separate 500/5000 subscription usage points", () => {
+  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsagePoints, 500);
+  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints, 5000);
   assert.equal(PRO_FREE_DAILY_USAGE_POINT_RATIO, 10);
   assert.equal(SUBSCRIPTION_USAGE_POINTS_PER_FEN, 5);
-  assert.equal(SUBSCRIPTION_POLICY_ENABLED, false);
-  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent, 10);
-  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent, 100);
+  assert.equal(SUBSCRIPTION_POLICY_ENABLED, true);
+  assert.equal(SUBSCRIPTION_POLICY.plans.free.dailyUsageBudgetFenEquivalent, 100);
+  assert.equal(SUBSCRIPTION_POLICY.plans.pro.dailyUsageBudgetFenEquivalent, 1000);
   assert.equal(SUBSCRIPTION_POLICY.plans.free.pendingQueueCapacity, 2);
   assert.equal(SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity, 20);
   assert.equal(SUBSCRIPTION_POLICY.plans.free.concurrentSessionLimit, 1);

@@ -32,6 +32,10 @@ export async function POST(req: Request) {
   // cannot leave partial draft state behind. Other execution modes retain their
   // established resource contracts.
   const isA1 = body.params?.execution === "a1";
+  const reviewed = body.params?.execution === "reviewed-upstream-tool";
+  if (!isA1 && !reviewed) {
+    return NextResponse.json({ error: "sku_track_removed" }, { status: 410 });
+  }
   const a1Resources: { memMb?: number; timeSec?: number } = {};
   if (isA1) {
     const memMb = body.memMb;
@@ -70,7 +74,6 @@ export async function POST(req: Request) {
     });
   }
   try {
-    const reviewed = body.params?.execution === "reviewed-upstream-tool";
     if (reviewed) {
       if (body.pipelineId !== "biogenius-v1" || body.params?.reviewedTool !== "find_restriction_sites") throw new Error("reviewed_tool_not_allowed");
       await readReviewedSequence({ userId, projectId: project.id, params: body.params! });

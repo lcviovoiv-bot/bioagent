@@ -20,8 +20,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; res
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
-  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "download"));
-  if (limited) return limited;
+  const quota = publicApiLimiter(identity.keyId, "download");
+  if (!quota.allowed) return apiRateLimited(quota);
 
   const task = await prisma.conversation.findFirst({ where: { id, userId: identity.userId }, select: { id: true } });
   if (!task) return apiError("task_not_found", 404);
