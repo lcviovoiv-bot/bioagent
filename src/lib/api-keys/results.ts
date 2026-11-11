@@ -11,7 +11,9 @@
  * URLs yet, and the view says so instead of pretending otherwise.
  */
 
+import type { PrismaClient } from "@prisma/client";
 import { messageArtifacts } from "@/lib/agent/chat-message-view";
+import { safeBlobSegments } from "@/lib/file-download";
 import type { PublicAiDisclosure } from "./public-view";
 
 export type PublicResultFile = {
@@ -81,6 +83,46 @@ export function resultFilesForMessage(message: {
     download_url: artifact.href,
     ai_disclosure: disclosureFor(message),
   }));
+}
+
+/** Populate metadata only for the canonical registered output bound to this task. */
+export async function enrichRegisteredResultFiles(
+  db: Pick<PrismaClient, "projectFile">,
+  task: { id: string; projectId: string | null; userId: string },
+  messages: { id: string; payload: string }[],
+  files: PublicResultFile[],
+): Promise<PublicResultFile[]> {
+  const { projectId, userId } = task;
+  if (!projectId || !files.length) return files;
+  const artifacts = new Map(messages.map(message => [message.id, messageArtifacts(message.payload)]));
+  const ids = files.map(file => {
+    const result = file.result_id && parseResultId(file.result_id);
+    if (!result || result.messageId !== file.message_id) return null;
+    const artifact = artifacts.get(result.messageId)?.[result.index] as { fileId?: unknown } | undefined;
+    return typeof artifact?.fileId === "string" && artifact.fileId ? artifact.fileId : null;
+  });
+  const fileIds = ids.filter((id): id is string => id !== null);
+  if (!fileIds.length) return files;
+  const registered = await db.projectFile.findMany({
+    where: { id: { in: fileIds }, projectId, project: { userId }, kind: { in: ["output", "plot"] } },
+    select: { id: true, name: true, relPath: true, size: true, mime: true },
+  });
+  const byId = new Map(registered.map(file => [file.id, file]));
+  return files.map((file, index) => {
+    const record = byId.get(ids[index] ?? "");
+    if (!record || record.name !== file.name) return file;
+    const expected = [userId, projectId, "out", task.id, record.name];
+    const segments = safeBlobSegments(record.relPath);
+    if (segments?.length !== expected.length || segments.some((segment, i) => segment !== expected[i])) return file;
+    if (record.relPath !== expected.join("/") && record.relPath !== expected.join("\\")) return file;
+    if (file.download_url !== `/api/files/${segments.map(encodeURIComponent).join("/")}`) return file;
+    const size = Number(record.size);
+    return {
+      ...file,
+      size_bytes: Number.isSafeInteger(size) && size >= 0 ? size : null,
+      mime_type: record.mime || null,
+    };
+  });
 }
 
 export function resultsList(rows: PublicResultFile[], hasMore: boolean): PublicResultList {

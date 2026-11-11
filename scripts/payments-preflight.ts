@@ -27,6 +27,8 @@ import {
 import { wrapPem } from "../src/lib/payments/pem";
 import { normalizePrivateKey } from "../src/lib/payments/providers/wechat";
 import { wechatNotifyKeys } from "../src/lib/payments/wechat-verify";
+import { configuredNotifySecret } from "../src/lib/payments/notify-secret";
+import { productionRuntime } from "../src/lib/runtime-env";
 
 const failures: string[] = [];
 const warnings: string[] = [];
@@ -241,7 +243,7 @@ async function main() {
     );
 
   const sandbox = process.env.PAYMENT_SANDBOX;
-  const production = process.env.NODE_ENV === "production";
+  const production = productionRuntime();
   if (sandbox === "1") {
     if (production) fail("PAYMENT_SANDBOX=1：生产环境会给钱包记入虚假充值，必须为 0");
     else warn("PAYMENT_SANDBOX=1：沙箱支付会给钱包记入虚假充值，服务器上不要开");
@@ -265,8 +267,10 @@ async function main() {
     note(`回调地址：${publicUrl.replace(/\/$/, "")}/api/payments/notify/{wechat|alipay}`);
   }
 
-  if (process.env.PAYMENT_NOTIFY_SECRET || process.env.OBJECT_STORE_UPLOAD_SECRET) {
+  if (configuredNotifySecret()) {
     ok("PAYMENT_NOTIFY_SECRET 已配置");
+  } else if (production) {
+    fail("PAYMENT_NOTIFY_SECRET 必须是独立的生产密钥");
   } else {
     warn("PAYMENT_NOTIFY_SECRET 未设置：真实通道不依赖它，但沙箱联调/本地验证会用到");
   }

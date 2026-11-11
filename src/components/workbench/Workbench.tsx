@@ -1197,7 +1197,6 @@ export function Workbench() {
                 <PlanPane
                   planId={latestPlanId}
                   planRefresh={planRefresh}
-                  onDrafted={openPlan}
                   onRequestRevise={() => setReviseNonce((n) => n + 1)}
                   onSubmitted={() => {
                     setRefreshJobs((n) => n + 1);

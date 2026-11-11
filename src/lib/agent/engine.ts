@@ -10,9 +10,12 @@ import {
 import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import {
+  A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE,
+  KernelA1Error,
   describeKernelInputs,
   describeSkippedKernelInputs,
   formatSkippedKernelInputNotice,
+  kernelA1Config,
   kernelInputMaxBytes,
   KERNEL_DELIVERY_REQUIREMENT,
   shouldAppendDeliveryRequirement,
@@ -563,7 +566,15 @@ export async function runZhisheng(input: {
     }
   } else if (modelDriven) {
     modelHandled = true;
+    const a1Transport = strictA1Transport();
     try {
+      if (a1Transport === "kernel" && !kernelA1Config()) {
+        throw new Error("a1_kernel_configuration_unavailable");
+      }
+      const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
+      if (a1Transport === "loop" && !worker) {
+        throw new Error("a1_worker_configuration_unavailable");
+      }
       const inventory = await loadProjectFilesForChat(project.id);
       // Persist before dispatch, and use the same resolved config for every round.
       // WP7-a: a configured tier overrides only the model name; every other
@@ -589,7 +600,6 @@ export async function runZhisheng(input: {
         clarification?: ClarificationCard;
       };
       let scientific: ScientificTurn;
-      const a1Transport = strictA1Transport();
       if (a1Transport !== "off") {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
         // inputs, record the work dir before the turn, and collect what the turn
@@ -633,8 +643,6 @@ export async function runZhisheng(input: {
           kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
           kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
         }
-        const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
-        if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
         const strictTurn = await runStrictA1Turn({
           query: kernelQuery,
           conversationId: conv.id,
@@ -758,17 +766,23 @@ export async function runZhisheng(input: {
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
       const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
-      const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
+      const balanceFailure = error instanceof KernelA1Error && error.code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE;
+      const traceCode = balanceFailure ? A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE
+        : configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       console.error("a1_turn_failed", {
         code: error instanceof AgentModelHttpError ? error.code : traceCode,
-        transport: strictA1Transport(),
+        transport: a1Transport,
         events: a1Events.length,
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      reply = configurationMessage ?? (decision.language === "zh"
-        ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
-        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
+      reply = balanceFailure
+        ? (decision.language === "zh"
+          ? "科研模型服务额度不足，请联系管理员处理。已提交的信息会保留。"
+          : "The research model service has insufficient balance. Contact your administrator. Your submitted information is preserved.")
+        : configurationMessage ?? (decision.language === "zh"
+          ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
+          : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
       decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
       // Keep any A1 events observed before the failure, then the real error row.
       if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));

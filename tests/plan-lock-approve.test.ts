@@ -138,7 +138,9 @@ describe("plan summary and approve routing", () => {
     assert.doesNotMatch(src, /confirmAndSubmit|getAdapter|freezeForJob|tianheAdapter|yhbatch/);
     const route = readFileSync(new URL("../src/app/api/plans/[id]/confirm/route.ts", import.meta.url), "utf8");
     assert.match(route, /status === "draft"/);
-    assert.match(route, /billingRequest/);
+    assert.match(route, /confirmA1ChatPlan/);
+    assert.match(route, /sku_track_removed/);
+    assert.doesNotMatch(route, /confirmAndSubmit/);
   });
 });
 

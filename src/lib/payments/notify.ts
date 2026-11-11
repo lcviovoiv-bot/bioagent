@@ -6,6 +6,7 @@ import { rechargeInTx } from "@/lib/billing/wallet";
 import { activateProSubscription, isProCycle } from "@/lib/billing/pro-subscription";
 import { sandboxPaymentsEnabled, PaymentError } from "@/lib/payments/orders";
 import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
+import { configuredNotifySecret } from "@/lib/payments/notify-secret";
 import {
   CHANNEL_LABEL,
   instrumentLabel,
@@ -21,14 +22,12 @@ import {
   wechatSerialKey,
 } from "@/lib/payments/wechat-verify";
 
+export { DEV_PAY_NOTIFY_SECRET } from "@/lib/payments/notify-secret";
+
 export function notifySecret() {
-  const secret = process.env.PAYMENT_NOTIFY_SECRET || process.env.OBJECT_STORE_UPLOAD_SECRET;
-  if (secret) return secret;
-  // Hard-coded defaults are forgeable; only tests may omit an explicit secret.
-  if (process.env.BIOGENIUS_TEST_MODE === "1" || process.env.NODE_ENV === "test") {
-    return "biogenius-dev-pay-notify";
-  }
-  throw new PaymentError("PAYMENT_NOTIFY_SECRET is required outside test mode", 503);
+  const secret = configuredNotifySecret();
+  if (!secret) throw new PaymentError("PAYMENT_NOTIFY_SECRET must be configured and dedicated in production", 503);
+  return secret;
 }
 
 export function sandboxNotifySignature(input: {

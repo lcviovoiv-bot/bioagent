@@ -24,6 +24,7 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -827,6 +828,46 @@ class KernelServerTurnTest(unittest.TestCase):
 
 
 class KernelServerBoundaryTest(unittest.TestCase):
+    def test_structured_provider_balance_error_is_the_only_sanitized_classification(self):
+        sensitive = "fixture-secret-provider-response"
+
+        class ProviderError(Exception):
+            def __init__(self, status, detail):
+                super().__init__(sensitive)
+                self.status_code = status
+                self.body = detail
+
+        provider = SimpleNamespace(APIStatusError=ProviderError)
+        normal = "a1_kernel_turn_failed"
+        balance = "a1_kernel_provider_insufficient_balance"
+        for cause, expected in (
+            (ProviderError(402, {"error": {"code": "insufficient_balance_error", "message": sensitive}}), balance),
+            (ProviderError(402, {"code": "insufficient_balance_error", "message": sensitive}), balance),
+            (ProviderError(402, {"code": "other_error", "message": sensitive}), normal),
+            (ProviderError(400, {"type": "invalid_request_error", "message": sensitive}), normal),
+            (RuntimeError("insufficient_balance_error " + sensitive), normal),
+        ):
+            with self.subTest(status=getattr(cause, "status_code", None), expected=expected):
+                def runner(*_args, **_kwargs):
+                    raise cause
+
+                logs = io.StringIO()
+                with (mock.patch.dict(sys.modules, {"openai": provider}), mock.patch.object(sys, "stderr", logs),
+                      ServerFixture(runner) as fixture):
+                    conn, response = fixture.open_turn({"query": "7 + 1", "turnId": "turn-balance"})
+                    try:
+                        data = response.read().decode("utf-8")
+                    finally:
+                        conn.close()
+                    _, record = fixture.request("GET", "/v1/chat/a1/kernel/turn/turn-balance")
+                self.assertIn("event: error", data)
+                self.assertEqual(record["error"]["code"], expected)
+                self.assertEqual(record["error"]["retryable"], expected == normal)
+                self.assertIn(expected, logs.getvalue())
+                self.assertIn(type(cause).__name__, logs.getvalue())
+                self.assertRegex(logs.getvalue(), r"test_a1_kernel_server.py:[0-9]+:runner")
+                self.assertNotIn(sensitive, data + json.dumps(record) + logs.getvalue())
+
     def test_auth_validation_unknown_turn_and_disabled_route(self):
         runner = lambda query, **kwargs: None  # noqa: E731 - never called by these cases
         with ServerFixture(runner) as fixture:

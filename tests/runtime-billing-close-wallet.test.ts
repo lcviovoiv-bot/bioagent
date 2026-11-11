@@ -247,6 +247,27 @@ test("concurrent terminal close failures converge on one pending observation",as
  assert.equal(await db.agentRunEvent.count({where:{runId:f.runId,type:'billing_close_pending'}}),1);await assertFrozen(f);
 });
 
+test("freeze recovery settles a terminal runtime only from its canonical close evidence", async () => {
+  const f = await seed();
+  const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
+  const candidate = (await planStuckFreezeRelease()).candidates.find((row) => row.billId === f.billId);
+  assert.ok(candidate);
+  assert.equal(candidate.closer, "runtime");
+  assert.equal(candidate.chargeFen, null);
+  const missing = await applyStuckFreezeRelease([candidate]);
+  assert.equal(missing.failed.length, 1);
+  await assertFrozen(f);
+
+  await syntheticEvidence(f, "settle", 40);
+  const closed = await applyStuckFreezeRelease([candidate]);
+  assert.deepEqual(closed.applied, [{ jobId: f.jobId, billId: f.billId, mode: "settle", chargeFen: 40, releaseFen: 60 }]);
+  assert.equal(closed.failed.length, 0);
+  assert.equal((await db.job.findUniqueOrThrow({ where: { id: f.jobId } })).status, "completed");
+  assert.ok((await db.agentRun.findUniqueOrThrow({ where: { id: f.runId } })).billingSettledAt);
+  await applyStuckFreezeRelease([candidate]);
+  assert.equal((await financialSnapshot(f)).ledgers, 1);
+});
+
 test("ordinary wallet closes without runtime schema",async()=>{
  const f=await seed({runtime:false});await db.$executeRawUnsafe('DROP TABLE RuntimeBillingCloseIntent');await db.$executeRawUnsafe('DROP TABLE RuntimeBillingCloseEvidence');await db.$executeRawUnsafe('DROP TABLE AgentExecutionGrant');
  await wallet.forfeitBill({billId:f.billId,actualFen:40});const s=await financialSnapshot(f);assert.equal(s.bill.status,'forfeit');assert.equal(s.wallet.frozenFen,0);assert.equal(s.wallet.availableFen,560);assert.equal(s.ledgers,1);

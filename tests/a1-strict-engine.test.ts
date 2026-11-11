@@ -282,3 +282,93 @@ describe("strict A1 SSE route contract", () => {
     assert.equal(typeof settled.conversationId, "string");
   });
 });
+
+describe("explicit A1 transport with missing connection settings", () => {
+  for (const transport of ["kernel", "loop"] as const) {
+    it(`preserves the message and reports ${transport} configuration before dispatch`, async () => {
+      const env = { ...process.env };
+      const wallet = await client.userWallet.findUniqueOrThrow({ where: { userId: USER } });
+      const requestCount = worker.requests.length;
+      setScript([]);
+      try {
+        delete process.env.BIOGENIUS_A1_CHAT_TOKEN;
+        process.env.BIOGENIUS_A1_KERNEL = transport === "kernel" ? "upstream" : "off";
+        const query = `What is 6 × 7? Check ${transport} configuration.`;
+        const result = await runZhisheng({ query, userId: USER });
+        assert.match(result.reply, transport === "kernel" ? /A1 kernel connection/ : /A1 worker connection/);
+        assert.equal(llmRequests.length, 0);
+        assert.equal(worker.requests.length, requestCount);
+        assert.ok(result.cards.every(card => card.kind === "notice"));
+
+        const messages = await client.message.findMany({ where: { conversationId: result.conversationId } });
+        assert.equal(messages.length, 2);
+        const user = messages.find(message => message.role === "user");
+        const assistant = messages.find(message => message.role === "assistant");
+        assert.equal(user?.content, query);
+        assert.ok(user && assistant);
+        assert.equal(JSON.parse(user.payload).dialogueModelSnapshot, undefined);
+        const { messageTraceEvents } = await import("../src/lib/agent/chat-message-view");
+        assert.ok(messageTraceEvents(assistant.payload).some(event =>
+          event.type === "error" && event.code === "a1_configuration_unavailable"));
+        assert.equal(await client.analysisPlan.count({ where: { conversationId: result.conversationId } }), 0);
+        assert.equal(await client.job.count({ where: { userId: USER } }), 0);
+        assert.equal(await client.agentRun.count({ where: { userId: USER } }), 0);
+        assert.deepEqual(await client.userWallet.findUnique({ where: { userId: USER } }), wallet);
+      } finally {
+        process.env = env;
+      }
+    });
+  }
+});
+
+describe("kernel provider balance errors", () => {
+  it("preserves the stable code and localizes only the known provider balance failure", async () => {
+    const previousFetch = globalThis.fetch;
+    const previousError = console.error;
+    const savedKernel = {
+      BIOGENIUS_A1_KERNEL: process.env.BIOGENIUS_A1_KERNEL,
+      BIOGENIUS_A1_KERNEL_URL: process.env.BIOGENIUS_A1_KERNEL_URL,
+      BIOGENIUS_A1_KERNEL_TOKEN: process.env.BIOGENIUS_A1_KERNEL_TOKEN,
+    };
+    Object.assign(process.env, {
+      BIOGENIUS_A1_KERNEL: "upstream",
+      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:9912",
+      BIOGENIUS_A1_KERNEL_TOKEN: TOKEN,
+    });
+    const sensitive = "fixture-secret-provider-response";
+    const logs: unknown[][] = [];
+    let code = "a1_kernel_provider_insufficient_balance";
+    let posted = 0;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      if (url.port !== "9912") return previousFetch(input, init);
+      if (url.pathname.endsWith("/files")) return Response.json({ files: [] });
+      assert.equal(url.pathname, "/v1/chat/a1/kernel/turn");
+      assert.equal(init?.method, "POST");
+      posted += 1;
+      return new Response(`event: error\ndata: ${JSON.stringify({ code, message: sensitive, retryable: true })}\n\n`,
+        { headers: { "content-type": "text/event-stream" } });
+    };
+    console.error = (...args) => { logs.push(args); };
+    try {
+      const exact = await runZhisheng({ query: "请帮我计算七加一。", userId: USER });
+      assert.match(exact.reply, /科研模型服务额度不足/);
+      assert.ok(exact.traceEvents?.some((event) => event.type === "error" && event.code === code));
+      assert.doesNotMatch(JSON.stringify(exact), new RegExp(sensitive));
+      code = "a1_kernel_turn_failed";
+      const ordinary = await runZhisheng({ query: "请帮我计算七加一。", userId: USER });
+      assert.match(ordinary.reply, /科研模型暂时不可用/);
+      assert.doesNotMatch(ordinary.reply, /额度不足/);
+      assert.doesNotMatch(JSON.stringify(ordinary) + JSON.stringify(logs), new RegExp(sensitive));
+      assert.equal(posted, 2);
+      assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+    } finally {
+      globalThis.fetch = previousFetch;
+      console.error = previousError;
+      for (const [key, value] of Object.entries(savedKernel)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+});

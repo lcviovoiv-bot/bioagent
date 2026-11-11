@@ -62,7 +62,10 @@ export async function fundApprovedRuntime(input: {
   // Pro subscribers' HPC jobs are claimed first by pull agents. Read once
   // before the transaction; a plan change mid-flight must not rewrite admission.
   const priority = (await getActiveProSubscription(input.userId)) ? PRO_PRIORITY : 0;
-  const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority, runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
+  const runtimeModelMeter = billingAuthority === "usage" && params.execution === "a1"
+    ? "broker" as const
+    : undefined;
+  const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority, runtimeModelMeter, runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
   let alreadyFunded = false;
   await prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?",input.runId);
@@ -84,6 +87,7 @@ export async function fundApprovedRuntime(input: {
     const existing = await tx.job.findUnique({ where: { id: jobId }, include: { bill: true } });
     if (existing) {
       const prior = parseWorkflowMeta(existing.workflowMetaJson) as ReturnType<typeof parseWorkflowMeta> & { runtimeFundingInputHash?: string };
+      if (prior.runtimeModelMeter === "broker") metadata.runtimeModelMeter = "broker";
       if (existing.userId !== input.userId || existing.projectId !== input.plan.projectId ||
         existing.planId !== input.plan.id || existing.pipelineId !== input.plan.pipelineId ||
         existing.adapter !== "agent-runtime" || existing.externalId !== `agent-runtime:${input.runId}` ||
@@ -163,20 +167,6 @@ export async function assertRuntimeFunded(runId: string) {
   });
 }
 
-/**
- * Actual usage is measured upstream and persisted on the run (`consumedJson`).
- * An absent or malformed meter is zero, never an invented estimate.
- */
-function usageActualFenOf(consumedJson: string | null): number {
-  try {
-    const parsed = JSON.parse(consumedJson || "{}") as { actualFen?: unknown } | null;
-    const value = parsed && typeof parsed === "object" ? parsed.actualFen : undefined;
-    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
-  } catch {
-    return 0;
-  }
-}
-
 /** Retries close the same financial authority; never creates a second wallet. */
 export async function closeRuntimeBilling(runId: string, status: "completed" | "failed" | "cancelled", request?: Request) {
   const run = await prisma.agentRun.findUnique({ where: { id: runId } });
@@ -195,13 +185,13 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
   if (meta.billingAuthority === "usage" || job.bill?.billingAuthority === "usage") {
     if (a1GateMode() !== "biomni") throw new Error("runtime_usage_billing_requires_biomni_gate");
     if (meta.billingAuthority !== "usage") throw new Error("runtime_usage_billing_mismatch");
-    if (job.bill && (job.bill.billingAuthority !== "usage" || job.bill.frozenFen !== 0)) throw new Error("runtime_usage_billing_mismatch");
-    const alreadyClosed = job.bill?.status === "settled" || job.bill?.status === "forfeit";
-    const { settleRuntimeUsage } = await import("./settle-usage");
-    await settleRuntimeUsage({
+    if (job.bill && (job.bill.billingAuthority !== "usage" || job.bill.frozenFen !== 0 || job.bill.controlBillId !== "")) {
+      throw new Error("runtime_usage_billing_mismatch");
+    }
+    const { settleMeasuredRuntimeUsage } = await import("./settle-usage");
+    await settleMeasuredRuntimeUsage({
       runId,
       jobId: job.id,
-      actualFen: alreadyClosed && job.bill ? job.bill.actualFen : usageActualFenOf(run.consumedJson),
       organizationId: meta.organizationId,
     });
     await prisma.job.update({ where: { id: job.id }, data: { status, startedAt: run.startedAt, endedAt: run.endedAt ?? new Date(), workflowStage: status === "completed" ? "completed" : "check", error: run.errorCode ?? "" } });
@@ -281,8 +271,7 @@ export async function reconcileRuntimeBilling(): Promise<number> {
       await prisma.agentRun.updateMany({ where: { id: run.id, billingSettledAt: null }, data: { updatedAt: new Date() } });
     }
   }
-  // Ledger usage is compared afterwards, and only recorded: the fen bill above
-  // stays the authority for money until an operator reconciles the difference.
+  // Compare settled bills with the model ledger. Differences are observational.
   try { await reconcileModelLedgerUsage(); } catch { /* observation only */ }
   return closed;
 }

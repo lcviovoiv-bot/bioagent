@@ -385,6 +385,39 @@ class IsolatedTurnReply:
     rounds: int
 
 
+_PROVIDER_BALANCE_CODE = "a1_kernel_provider_insufficient_balance"
+
+
+class _IsolatedProviderBalanceError(RuntimeError):
+    """An allowlisted failure received from the private provider child."""
+
+
+def _is_provider_balance_error(error: Exception) -> bool:
+    # The OpenAI SDK may normalize the nested error to its inner object.
+    # Only the provider's exact structured code is classified as balance.
+    provider_error = getattr(sys.modules.get("openai"), "APIStatusError", None)
+    if (isinstance(provider_error, type) and isinstance(error, provider_error)
+            and getattr(error, "status_code", None) == 402):
+        body = error.body
+        detail = body.get("error", body) if isinstance(body, Mapping) else None
+        return isinstance(detail, Mapping) and detail.get("code") == "insufficient_balance_error"
+    return False
+
+
+def _kernel_turn_failure(error: Exception) -> dict[str, Any]:
+    if isinstance(error, _IsolatedProviderBalanceError) or _is_provider_balance_error(error):
+        return {
+            "code": _PROVIDER_BALANCE_CODE,
+            "message": "The research model service has insufficient balance.",
+            "retryable": False,
+        }
+    return {
+        "code": "a1_kernel_turn_failed",
+        "message": "The upstream kernel turn failed.",
+        "retryable": True,
+    }
+
+
 # Match the HTTP admission cap with extra room for private metadata. Apply a
 # separate bounded cap to each emitted message, not to the total transcript.
 _MAX_TURN_REQUEST = 2_000_000
@@ -424,11 +457,12 @@ def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
             if isinstance(executor, kernel.PersistentPythonExecutor):
                 executor.close()
         _send_turn_frame(channel, "result", {"answer": result.answer, "rounds": result.rounds})
-    except Exception:
-        # Avoid exception details: credentials and model data belong in the
-        # owning process and the HTTP API already has a generic error envelope.
+    except Exception as error:
+        # The parent owns the public envelope; only this fixed classifier may
+        # cross the private channel as a failure value.
         try:
-            _send_turn_frame(channel, "failure", None)
+            code = _PROVIDER_BALANCE_CODE if _is_provider_balance_error(error) else None
+            _send_turn_frame(channel, "failure", code)
         except (OSError, ValueError):
             pass
     finally:
@@ -518,6 +552,8 @@ def _run_isolated_turn(
                 isinstance(value["answer"], str) and type(value["rounds"]) is int and 0 <= value["rounds"] <= 50
             ):
                 result = IsolatedTurnReply(value["answer"], value["rounds"])
+            elif kind == "failure" and type(value) is str and value == _PROVIDER_BALANCE_CODE:
+                raise _IsolatedProviderBalanceError(_PROVIDER_BALANCE_CODE)
             else:
                 raise RuntimeError("kernel_turn_child_failed")
     finally:
@@ -1159,13 +1195,16 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 record.set_status(status, error=error, rounds=record.rounds)
                 store.update(record)
                 self._safe_sse("error", error)
-            except Exception:
-                traceback.print_exc()
-                error = {
-                    "code": "a1_kernel_turn_failed",
-                    "message": "The upstream kernel turn failed.",
-                    "retryable": True,
-                }
+            except Exception as cause:
+                error = _kernel_turn_failure(cause)
+                # SDK exception text and source excerpts can include provider
+                # data. Record only the failure class and frame coordinates.
+                frames = [
+                    f"{Path(frame.f_code.co_filename).name}:{line}:{frame.f_code.co_name}"
+                    for frame, line in traceback.walk_tb(cause.__traceback__)
+                ]
+                print(f"kernel-a1 turn_failed code={error['code']} kind={type(cause).__name__}"
+                      f" frames={','.join(frames[-4:])}", file=sys.stderr)
                 record.set_status("failed", error=error, rounds=record.rounds)
                 store.update(record)
                 if streaming:

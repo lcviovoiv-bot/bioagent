@@ -216,7 +216,7 @@ describe("proxy lock approve terminal settle", () => {
     }
   });
 
-  it("HTTP-created catalog plan locks to A1 and refuses demo confirmation before billing or job creation", async () => {
+  it("an HTTP-created A1 draft locks and refuses demo confirmation before billing or job creation", async () => {
     process.env.HPC_ADAPTER = "mock";
     const before = hits.length;
     const uid = "u-settle-catalog-a1";
@@ -229,7 +229,7 @@ describe("proxy lock approve terminal settle", () => {
       const created = await createPlan(new Request("http://localhost/api/plans", {
         method: "POST",
         headers,
-        body: JSON.stringify({ pipelineId: "plot-agent-v1", sampleCount: 1 }),
+        body: JSON.stringify({ pipelineId: "biogenius-v1", sampleCount: 1, params: { execution: "a1", inputFileIds: [] } }),
       }));
       assert.equal(created.status, 200);
       const { plan } = (await created.json()) as { plan: { id: string; status: string; conversationId: string | null } };
@@ -273,7 +273,7 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
   const before = hits.length;
   const { prisma, token } = await seedSession(input.uid, input.phone);
   const headers = cookie(token);
-  const { createDraftPlan, ensureProject } = await import("../src/lib/hpc/jobs");
+  const { confirmAndSubmit, createDraftPlan, ensureProject } = await import("../src/lib/hpc/jobs");
   const { POST: lockPlan } = await import("../src/app/api/plans/[id]/lock/route");
   const { POST: confirmPlan } = await import("../src/app/api/plans/[id]/confirm/route");
   const { GET: listJobs } = await import("../src/app/api/jobs/route");
@@ -318,7 +318,7 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
     assert.equal(walletAfterLock.frozenFen, 0);
     assert.equal(hits.slice(before).some((hit) => hit.url.startsWith("/v1/")), false);
 
-    const approved = await confirmPlan(
+    const retired = await confirmPlan(
       new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
         method: "POST",
         headers,
@@ -326,12 +326,17 @@ async function runSettleLoop(input: { uid: string; phone: string; adapter: strin
       }),
       { params: Promise.resolve({ id: plan.id }) },
     );
-    const approvedText = await approved.text();
-    assert.equal(approved.status, 200, approvedText);
-    const approvedBody = JSON.parse(approvedText) as {
-      computeTarget: string;
-      job: { id: string; adapter: string; externalId: string; workflowMetaJson: string };
-    };
+    assert.equal(retired.status, 410);
+    assert.equal((await retired.json()).error, "sku_track_removed");
+    assert.equal(hits.slice(before).some((hit) => hit.url === "/v1/wallet/freeze"), false);
+    assert.equal(await prisma.job.count({ where: { userId: input.uid } }), 0);
+    // Recreate an old admission locally so the real historical read/settle
+    // paths can be exercised without exposing that admission over HTTP.
+    const job = await confirmAndSubmit(plan.id, input.uid, {
+      useDemoData: true,
+      billingRequest: new Request("http://localhost/isolated-legacy-admission", { headers }),
+    });
+    const approvedBody = { computeTarget: job.adapter, job };
     assert.equal(approvedBody.computeTarget, input.adapter);
     assert.equal(approvedBody.job.adapter, input.adapter);
     if (input.adapter === "tianhe-stub") {

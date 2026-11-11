@@ -123,93 +123,99 @@ export async function freezeForJob(input: {
 /** Settle: charge actualFen from frozen, refund remainder to available. Never zero the wallet. */
 export async function settleBill(input: { billId: string; actualFen: number; note?: string }) {
   assertPrismaWalletWritable("settleBill");
+  return prisma.$transaction((tx) => settleBillInTx(tx, input));
+}
+
+export async function settleBillInTx(tx: Prisma.TransactionClient, input: { billId: string; actualFen: number; note?: string }) {
+  assertPrismaWalletWritable("settleBill");
   const actualFen = Math.max(0, Math.round(input.actualFen));
-  return prisma.$transaction(async (tx) => {
-    const closeSql = closeGrantSql(tx);
-    const intent = await guardRuntimeWalletClose(closeSql,input.billId,actualFen,"settle");
-    const bill = await tx.taskBill.findUnique({ where: { id: input.billId } });
-    if (!bill) throw new Error("bill missing");
-    if (bill.status === "settled" || bill.status === "forfeit") {
-      if (intent && intent.state !== "completed") throw new Error("runtime_close_ledger_unconfirmed");
-      if (intent && (bill.status !== "settled" || bill.actualFen !== intent.actualFen)) throw new Error("runtime_close_ledger_mismatch");
-      if (intent) await completeRuntimeClose(closeSql,intent);
-      return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };
-    }
-
-    const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } });
-    const charge = Math.min(actualFen, bill.frozenFen);
-    const refund = bill.frozenFen - charge;
-
-    const nextAvailable = wallet.availableFen + refund;
-    const nextFrozen = Math.max(0, wallet.frozenFen - bill.frozenFen);
-
-    const next = await tx.userWallet.update({
-      where: { userId: bill.userId },
-      data: { availableFen: nextAvailable, frozenFen: nextFrozen },
-    });
-    const updated = await tx.taskBill.update({
-      where: { id: bill.id },
-      data: { actualFen: charge, status: "settled" },
-    });
-    await tx.walletLedger.create({
-      data: {
-        userId: bill.userId,
-        billId: bill.id,
-        kind: "settle",
-        amountFen: charge,
-        availableAfterFen: next.availableFen,
-        frozenAfterFen: next.frozenFen,
-        note: input.note || (actualFen > bill.frozenFen ? "精准结算（仅冻结核，溢出不扣可用）" : "精准结算（多退少补）"),
-      },
-    });
+  const closeSql = closeGrantSql(tx);
+  const intent = await guardRuntimeWalletClose(closeSql,input.billId,actualFen,"settle");
+  const bill = await tx.taskBill.findUnique({ where: { id: input.billId } });
+  if (!bill) throw new Error("bill missing");
+  if (bill.status === "settled" || bill.status === "forfeit") {
+    if (intent && intent.state !== "completed") throw new Error("runtime_close_ledger_unconfirmed");
+    if (intent && (bill.status !== "settled" || bill.actualFen !== intent.actualFen)) throw new Error("runtime_close_ledger_mismatch");
     if (intent) await completeRuntimeClose(closeSql,intent);
-    return { bill: updated, wallet: next };
+    return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };
+  }
+
+  const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } });
+  const charge = Math.min(actualFen, bill.frozenFen);
+  const refund = bill.frozenFen - charge;
+
+  const nextAvailable = wallet.availableFen + refund;
+  const nextFrozen = Math.max(0, wallet.frozenFen - bill.frozenFen);
+
+  const next = await tx.userWallet.update({
+    where: { userId: bill.userId },
+    data: { availableFen: nextAvailable, frozenFen: nextFrozen },
   });
+  const updated = await tx.taskBill.update({
+    where: { id: bill.id },
+    data: { actualFen: charge, status: "settled" },
+  });
+  await tx.walletLedger.create({
+    data: {
+      userId: bill.userId,
+      billId: bill.id,
+      kind: "settle",
+      amountFen: charge,
+      availableAfterFen: next.availableFen,
+      frozenAfterFen: next.frozenFen,
+      note: input.note || (actualFen > bill.frozenFen ? "精准结算（仅冻结核，溢出不扣可用）" : "精准结算（多退少补）"),
+    },
+  });
+  if (intent) await completeRuntimeClose(closeSql,intent);
+  return { bill: updated, wallet: next };
 }
 
 /** Forfeit: settle accrued so far, unfreeze remainder. NEVER set available to 0. */
 export async function forfeitBill(input: { billId: string; actualFen: number; note?: string }) {
   assertPrismaWalletWritable("forfeitBill");
-  const actualFen = Math.max(0, Math.round(input.actualFen));
-  return prisma.$transaction(async (tx) => {
-    const closeSql = closeGrantSql(tx);
-    const intent = await guardRuntimeWalletClose(closeSql,input.billId,actualFen,"forfeit");
-    const bill = await tx.taskBill.findUnique({ where: { id: input.billId } });
-    if (!bill) throw new Error("bill missing");
-    if (bill.status === "forfeit" || bill.status === "settled") {
-      if (intent && intent.state !== "completed") throw new Error("runtime_close_ledger_unconfirmed");
-      if (intent && (bill.status !== "forfeit" || bill.actualFen !== intent.actualFen)) throw new Error("runtime_close_ledger_mismatch");
-      if (intent) await completeRuntimeClose(closeSql,intent);
-      return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };
-    }
-    const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } });
-    const charge = Math.min(actualFen, bill.frozenFen);
-    const refundFrozen = bill.frozenFen - charge;
-    const nextAvailable = wallet.availableFen + refundFrozen;
-    const nextFrozen = Math.max(0, wallet.frozenFen - bill.frozenFen);
+  return prisma.$transaction((tx) => forfeitBillInTx(tx, input));
+}
 
-    const next = await tx.userWallet.update({
-      where: { userId: bill.userId },
-      data: { availableFen: nextAvailable, frozenFen: nextFrozen },
-    });
-    const updated = await tx.taskBill.update({
-      where: { id: bill.id },
-      data: { actualFen: charge, status: "forfeit" },
-    });
-    await tx.walletLedger.create({
-      data: {
-        userId: bill.userId,
-        billId: bill.id,
-        kind: "forfeit",
-        amountFen: charge,
-        availableAfterFen: next.availableFen,
-        frozenAfterFen: next.frozenFen,
-        note: input.note || "欠费熔断结算，未清零可用余额",
-      },
-    });
+export async function forfeitBillInTx(tx: Prisma.TransactionClient, input: { billId: string; actualFen: number; note?: string }) {
+  assertPrismaWalletWritable("forfeitBill");
+  const actualFen = Math.max(0, Math.round(input.actualFen));
+  const closeSql = closeGrantSql(tx);
+  const intent = await guardRuntimeWalletClose(closeSql,input.billId,actualFen,"forfeit");
+  const bill = await tx.taskBill.findUnique({ where: { id: input.billId } });
+  if (!bill) throw new Error("bill missing");
+  if (bill.status === "forfeit" || bill.status === "settled") {
+    if (intent && intent.state !== "completed") throw new Error("runtime_close_ledger_unconfirmed");
+    if (intent && (bill.status !== "forfeit" || bill.actualFen !== intent.actualFen)) throw new Error("runtime_close_ledger_mismatch");
     if (intent) await completeRuntimeClose(closeSql,intent);
-    return { bill: updated, wallet: next };
+    return { bill, wallet: await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } }) };
+  }
+  const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: bill.userId } });
+  const charge = Math.min(actualFen, bill.frozenFen);
+  const refundFrozen = bill.frozenFen - charge;
+  const nextAvailable = wallet.availableFen + refundFrozen;
+  const nextFrozen = Math.max(0, wallet.frozenFen - bill.frozenFen);
+
+  const next = await tx.userWallet.update({
+    where: { userId: bill.userId },
+    data: { availableFen: nextAvailable, frozenFen: nextFrozen },
   });
+  const updated = await tx.taskBill.update({
+    where: { id: bill.id },
+    data: { actualFen: charge, status: "forfeit" },
+  });
+  await tx.walletLedger.create({
+    data: {
+      userId: bill.userId,
+      billId: bill.id,
+      kind: "forfeit",
+      amountFen: charge,
+      availableAfterFen: next.availableFen,
+      frozenAfterFen: next.frozenFen,
+      note: input.note || "欠费熔断结算，未清零可用余额",
+    },
+  });
+  if (intent) await completeRuntimeClose(closeSql,intent);
+  return { bill: updated, wallet: next };
 }
 
 export async function addTokenFen(billId: string, tokenFen: number) {
