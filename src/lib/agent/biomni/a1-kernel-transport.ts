@@ -53,6 +53,9 @@ export type KernelA1TurnResult = {
   turnId: string;
 };
 
+export const A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE = "a1_kernel_provider_insufficient_balance";
+const PROVIDER_BALANCE_MESSAGE = "The research model service has insufficient balance.";
+
 export class KernelA1Error extends Error {
   readonly code: string;
   readonly retryable: boolean;
@@ -675,6 +678,9 @@ export async function runKernelA1Turn(input: KernelA1TurnInput): Promise<KernelA
       } catch {
         /* Keep the status-derived fallback. */
       }
+      if (code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE) {
+        throw new KernelA1Error(code, PROVIDER_BALANCE_MESSAGE, false);
+      }
       throw new KernelA1Error(code, message, retryable);
     }
 
@@ -713,6 +719,9 @@ export async function runKernelA1Turn(input: KernelA1TurnInput): Promise<KernelA
         const code = typeof payload.code === "string" && payload.code ? payload.code : "a1_kernel_turn_failed";
         const message = typeof payload.message === "string" ? payload.message : "The upstream kernel turn failed.";
         const retryable = payload.retryable === true;
+        if (code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE) {
+          throw new KernelA1Error(code, PROVIDER_BALANCE_MESSAGE, false);
+        }
         throw new KernelA1Error(code, message, retryable, code === "turn_cancelled");
       }
     }
