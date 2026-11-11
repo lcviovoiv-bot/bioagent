@@ -16,6 +16,7 @@ import io
 import json
 import os
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -69,18 +70,37 @@ def _waiting_turn(channel, raw_request):
 
 
 def _invalid_turn(channel, _request):
+    if os.name == "posix":
+        os.setsid()
     server._send_turn_frame(channel, "ready", None)
     channel.send_bytes(b"{")
 
 
 def _oversized_turn(channel, _request):
+    if os.name == "posix":
+        os.setsid()
     server._send_turn_frame(channel, "ready", None)
     channel.send_bytes(b"x" * (server._MAX_TURN_FRAME + 1))
 
 
 def _crashed_turn(channel, _request):
+    if os.name == "posix":
+        os.setsid()
     server._send_turn_frame(channel, "ready", None)
     os._exit(7)
+
+
+def _turn_with_descendant(channel, raw_request):
+    request = json.loads(raw_request)
+    os.setsid()
+    server._send_turn_frame(channel, "ready", None)
+    descendant = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    Path(request["pid"]).write_text(str(descendant.pid), encoding="utf-8")
+    if request["finish"]:
+        server._send_turn_frame(channel, "result", {"answer": "8", "rounds": 1})
+    else:
+        time.sleep(30)
+    channel.close()
 
 
 class IsolatedTurnProcessTest(unittest.TestCase):
@@ -121,6 +141,36 @@ class IsolatedTurnProcessTest(unittest.TestCase):
             with self.assertRaisesRegex(adapter.KernelCancelledError, "cancelled"):
                 future.result(timeout=4)
             self.assertNotIn(int(marker.read_text()), [child.pid for child in server.multiprocessing.active_children()])
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux process-group fixture")
+    def test_finishing_or_cancelling_stops_descendants(self):
+        for finish in (True, False):
+            with self.subTest(finish=finish), tempfile.TemporaryDirectory() as root, concurrent.futures.ThreadPoolExecutor() as pool:
+                marker = Path(root) / "pid"
+                cancelled = threading.Event()
+                future = pool.submit(server._run_isolated_turn, _turn_with_descendant,
+                                     {"pid": str(marker), "finish": finish}, lambda _: None, cancelled, 8)
+                deadline = time.monotonic() + 4
+                while not marker.exists() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                self.assertTrue(marker.exists())
+                if finish:
+                    self.assertEqual(future.result(timeout=4).answer, "8")
+                else:
+                    cancelled.set()
+                    with self.assertRaisesRegex(adapter.KernelCancelledError, "cancelled"):
+                        future.result(timeout=4)
+                stat = Path("/proc") / marker.read_text() / "stat"
+                deadline = time.monotonic() + 2
+                while time.monotonic() < deadline:
+                    try:
+                        if stat.read_text().rsplit(")", 1)[1].strip().startswith("Z"):
+                            break
+                    except FileNotFoundError:
+                        break
+                    time.sleep(0.02)
+                else:
+                    self.fail("child process group still has a running descendant")
 
     def test_deadline_and_bad_frames_fail_without_hanging(self):
         with tempfile.TemporaryDirectory() as root:
@@ -207,7 +257,7 @@ class IsolatedProviderIntegrationTest(unittest.TestCase):
                                 "choices": [{"index": 0, "finish_reason": "stop",
                                              "message": {"role": "assistant", "content": reply}}]})
                 elif self.path == "/v1/chat/a1/exec":
-                    self.reply({"ok": True, "exitCode": 0, "stdout": "8", "stderr": ""})
+                    self.reply({"status": "completed", "text": "8"})
                 else:
                     self.send_error(404)
 
@@ -234,11 +284,15 @@ class IsolatedProviderIntegrationTest(unittest.TestCase):
             )
             with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as root:
                 events = []
-                result = runner("Add seven and one.", history=[], on_event=events.append, cancel_event=threading.Event(),
+                result = runner("Add seven and one.", history=[{"role": "user", "content": "Earlier harmless question"}],
+                                on_event=events.append, cancel_event=threading.Event(),
                                 timeout_seconds=15, conversation_id="fixture", input_files=[], work_dir=root)
             self.assertEqual(result.answer, "8")
             self.assertIn("execute", [event["type"] for event in events])
-            self.assertIn("observation", [event["type"] for event in events])
+            observations = [event["text"] for event in events if event["type"] == "observation"]
+            self.assertEqual(observations, ["8"])
+            model_requests = [payload for path, payload in calls if path == "/v1/chat/completions"]
+            self.assertIn("Earlier harmless question", json.dumps(model_requests[0]["messages"]))
             executions = [payload for path, payload in calls if path == "/v1/chat/a1/exec"]
             self.assertEqual(len(executions), 1)
             self.assertEqual(executions[0]["code"], "print(7 + 1)")
