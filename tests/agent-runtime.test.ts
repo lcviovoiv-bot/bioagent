@@ -304,13 +304,16 @@ describe("persistent Agent runtime API and worker", () => {
     await db.$disconnect();
   });
 
-  it("cancels an unapproved run immediately and never claims it", async () => {
-    const { db, projectId, planId, token } = await seed();
-    const response = await createRun(new Request("http://localhost/api/agent-runs", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-cancel-00001" }),
-    }));
-    const { run } = await response.json() as { run: { id: string } };
+  it("cancels a pre-upgrade unapproved run immediately and never claims it", async () => {
+    const { db, userId, projectId, planId, token } = await seed();
+    const run = await db.agentRun.create({ data: {
+      userId, projectId, planId,
+      status: "waiting_for_approval",
+      engineVersion: "biogenius-biomni-runtime-v1",
+      idempotencyKey: "runtime-cancel-00001",
+      inputHash: "a".repeat(64),
+      budgetJson: "{}",
+    } });
     const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
     assert.equal(cancelled.status, 200);
     assert.equal((await cancelled.json() as { run: { status: string } }).run.status, "cancelled");
