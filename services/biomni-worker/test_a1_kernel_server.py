@@ -228,6 +228,7 @@ class KernelContractTest(unittest.TestCase):
                    "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": root}
             config = server.KernelServerConfig.from_env(env)
             self.assertEqual(config.default_timeout_seconds, 712)
+            self.assertEqual(adapter.kernel_temperature(env), 0.4)
             self.assertFalse(config.agent_options.use_tool_retriever)
             self.assertTrue(config.agent_options.commercial_mode)
             self.assertRegex(config.config_sources["upstreamConfigSha256"], r"^[a-f0-9]{64}$")
@@ -244,6 +245,32 @@ class KernelContractTest(unittest.TestCase):
             self.assertFalse(overridden.agent_options.commercial_mode)
             self.assertEqual(overridden.config_sources["timeout"], "deployment")
             self.assertNotIn(TOKEN, json.dumps(overridden.config_sources))
+
+    def test_malformed_upstream_source_has_stable_startup_error(self):
+        valid = (
+            "class BiomniConfig:\n"
+            "    llm: str = 'fixture-model'\n"
+            "    source: str | None = None\n"
+            "    temperature: float = 0.4\n"
+            "    timeout_seconds: int = 712\n"
+            "    use_tool_retriever: bool = False\n"
+            "    commercial_mode: bool = True\n"
+        )
+        variants = {
+            "missing": valid.replace("    llm: str = 'fixture-model'\n", ""),
+            "wrong-type": valid.replace("timeout_seconds: int = 712", "timeout_seconds: int = '712'"),
+            "nonliteral": valid.replace("temperature: float = 0.4", "temperature: float = float('0.4')"),
+        }
+        with tempfile.TemporaryDirectory() as root:
+            package = Path(root) / "biomni"
+            package.mkdir()
+            env = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+                   "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": root}
+            for scenario, source in variants.items():
+                with self.subTest(scenario=scenario):
+                    (package / "config.py").write_text(source, encoding="utf-8")
+                    with self.assertRaisesRegex(server.KernelServerDisabled, "^a1_kernel_upstream_config_unavailable$"):
+                        server.KernelServerConfig.from_env(env)
 
     def test_provider_profile_and_explicit_override_without_model_network(self):
         fake_provider = mock.Mock()

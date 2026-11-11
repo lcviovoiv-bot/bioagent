@@ -206,7 +206,7 @@ def kernel_temperature(
     source = env if env is not None else os.environ
     raw = (source.get("BIOMNI_A1_KERNEL_TEMPERATURE") or source.get("BIOMNI_TEMPERATURE") or "").strip()
     if not raw:
-        return (upstream_defaults or UpstreamConfigDefaults.load()).temperature
+        return (upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))).temperature
     try:
         value = float(raw)
     except ValueError as error:
@@ -1305,7 +1305,7 @@ def _executor_from_args(args: argparse.Namespace) -> SandboxExecutor:
             args.http_url,
             args.http_token,
             args.session_id,
-            timeout_seconds=args.timeout_seconds,
+            timeout_seconds=defaults.timeout_seconds if args.timeout_seconds is None else args.timeout_seconds,
         )
     return SubprocessPythonExecutor()
 
@@ -1324,7 +1324,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--http-url")
     parser.add_argument("--http-token")
     parser.add_argument("--session-id", default="kernel-demo")
-    parser.add_argument("--timeout-seconds", type=int, default=600)
+    parser.add_argument("--timeout-seconds", type=int)
     parser.add_argument("--max-rounds", type=int, default=50)
     parser.add_argument("--use-tool-retriever", action="store_true", default=None, help="A1(use_tool_retriever=True)")
     parser.add_argument("--commercial-mode", action="store_true", default=None, help="A1(commercial_mode=True): licensed datasets + know-how filter")
@@ -1367,7 +1367,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             executor=_executor_from_args(args),
             upstream_root=args.upstream_root,
             enabled=True,
-            timeout_seconds=args.timeout_seconds,
+            timeout_seconds=defaults.timeout_seconds if args.timeout_seconds is None else args.timeout_seconds,
             max_rounds=args.max_rounds,
             options=options,
         )
