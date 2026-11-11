@@ -46,8 +46,10 @@ async function scopedSummaryGET(
   if (userId instanceof NextResponse) return userId;
 
   try {
-    // Session resolution retains its existing contract outside the transaction.
-    // Organization/membership reads and the success audit share one snapshot.
+    // Reject known denials without competing for SQLite's write transaction.
+    // A successful precheck only admits the request to the transaction, which
+    // rechecks access and commits the success audit before exposing any data.
+    await resolveOrganizationAccess(organizationId, userId, prisma);
     return await prisma.$transaction(async (tx) => {
       const access = await resolveOrganizationAccess(organizationId, userId, tx);
       // 成功响应前先持久成功事件；审计不可用不能返回已审计的 200。

@@ -329,6 +329,53 @@ describe("organization scoped API acceptance (WB-AUDIT-06)", () => {
     await db.$disconnect();
   });
 
+  it("audits a revoked summary read even when a write transaction cannot start", async (t) => {
+    const { db, orgA, uids, ownerAToken } = await seed();
+    try {
+      await db.organizationMember.update({
+        where: { organizationId_userId: { organizationId: orgA.id, userId: uids.ownerA } },
+        data: { status: "revoked" },
+      });
+      const unavailableTransaction = t.mock.method(prisma, "$transaction", async () => {
+        throw new Error("fixture: SQLite write transaction pool exhausted");
+      });
+
+      const response = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id));
+      assert.equal(response.status, 403);
+      assert.deepEqual(await response.json(), { error: "forbidden" });
+      assert.equal(unavailableTransaction.mock.callCount(), 0);
+      const events = await db.organizationAuditEvent.findMany({ where: { organizationId: orgA.id } });
+      assert.deepEqual(events.map(({ outcome, actorId, resourceId }) => ({ outcome, actorId, resourceId })), [
+        { outcome: "denied", actorId: uids.ownerA, resourceId: orgA.id },
+      ]);
+    } finally {
+      await db.$disconnect();
+    }
+  });
+
+  it("rechecks summary access in the transaction if membership is revoked after the precheck", async (t) => {
+    const { db, orgA, uids, ownerAToken } = await seed();
+    try {
+      const startTransaction = prisma.$transaction.bind(prisma);
+      const transaction = t.mock.method(prisma, "$transaction", async (...args: Parameters<typeof startTransaction>) => {
+        await db.organizationMember.update({
+          where: { organizationId_userId: { organizationId: orgA.id, userId: uids.ownerA } },
+          data: { status: "revoked" },
+        });
+        return startTransaction(...args);
+      });
+
+      const response = await getSummary(userRequest(`/api/organizations/${orgA.id}/summary`, ownerAToken), params(orgA.id));
+      assert.equal(transaction.mock.callCount(), 1);
+      assert.equal(response.status, 403);
+      assert.deepEqual(await response.json(), { error: "forbidden" });
+      const events = await db.organizationAuditEvent.findMany({ where: { organizationId: orgA.id } });
+      assert.deepEqual(events.map(({ outcome }) => outcome), ["denied"]);
+    } finally {
+      await db.$disconnect();
+    }
+  });
+
   it("denial plus audit outage still returns 403 (no raw error, no escalation)", async () => {
     const { db, orgA, ownerBToken } = await seed();
     const create = prisma.organizationAuditEvent.create;
