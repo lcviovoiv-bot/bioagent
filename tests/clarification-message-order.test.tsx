@@ -16,7 +16,7 @@ before(async () => {
   dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/workbench" });
   const values: Record<string, unknown> = {
     window: dom.window, document: dom.window.document, navigator: dom.window.navigator,
-    HTMLElement: dom.window.HTMLElement, localStorage: dom.window.localStorage,
+    HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, localStorage: dom.window.localStorage,
     IS_REACT_ACT_ENVIRONMENT: true, fetch: globalThis.fetch,
   };
   for (const [key, value] of Object.entries(values)) {
