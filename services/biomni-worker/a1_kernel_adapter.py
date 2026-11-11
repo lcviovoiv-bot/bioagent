@@ -509,7 +509,7 @@ class HttpChatSandboxExecutor:
                 "stdout": "",
                 "stderr": code_value,
                 "exitCode": None,
-                "timedOut": error.code == 408,
+                "timedOut": error.code == 408 or (error.code == 503 and code_value == "sandbox_timeout"),
                 "errorCode": code_value,
             }
         except (urllib.error.URLError, TimeoutError, OSError):

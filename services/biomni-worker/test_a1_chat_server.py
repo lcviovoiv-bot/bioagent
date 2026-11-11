@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from a1_chat_server import _MAX_BODY, ChatConfig, ChatRuntime, close_sessions, make_handler
 from a1_chat_sessions import ChatSessionError, ChatSessions
-from a1_kernel_adapter import KernelCancelledError
+from a1_kernel_adapter import HttpChatSandboxExecutor, KernelCancelledError
 from a1_kernel_server import HttpExecutorFactory, ProviderKernelRunner
 
 TOKEN = "k" * 32
@@ -157,6 +157,17 @@ class ChatHttpTest(unittest.TestCase):
             runner("fixture", history=[], on_event=lambda event: None, cancel_event=threading.Event(),
                    timeout_seconds=1, conversation_id="fixture", input_files=[], work_dir=".")
         stderr.write.assert_any_call("a1_kernel_worker_session_close_unconfirmed")
+
+    def test_http_executor_recognizes_only_the_worker_timeout_503(self) -> None:
+        for code, timed_out in (("sandbox_timeout", True), ("chat_execution_failed", False)):
+            with self.subTest(code=code):
+                self.behavior = raising(ChatSessionError(code))
+                executor = HttpChatSandboxExecutor(f"http://{self.host}:{self.port}", TOKEN, code)
+                result = executor.execute("print(6 * 7)", timeout_seconds=1)
+                self.assertEqual(result["errorCode"], code)
+                self.assertIs(result["timedOut"], timed_out)
+                self.assertTrue(executor.close())
+                self.assertEqual(self.sessions.size, 0)
 
     def test_healthz_and_unknown_routes(self) -> None:
         status, headers, payload = self.request("GET", "/healthz", token=None)
