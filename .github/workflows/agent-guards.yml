@@ -79,7 +79,6 @@ jobs:
     - name: BioAgent admin console and inherited database isolation
       run: python -B scripts/check-admin-console-isolation.py
     - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
     - name: Biomni runtime, billing, recovery, administration and references
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
     - name: Legacy frozen run cancellation and settlement proof
@@ -134,25 +133,25 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/research-run-pane-downloads.test.tsx tests/agent-artifact-archive.test.ts tests/agent-run-report.test.ts
     - name: WB6B tianhe smoke semantics (fake SSH only)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/tianhe-yh-smoke.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/official-source-reuse.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/lifecycle-contract.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/repro-package.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/billing-conservation.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/rbac-contract.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/mount-preflight.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/isolated-session.test.ts tests/org-audit.test.ts
+    # Keep the pre-install smoke above and a separate pass with reviewed Python dependencies installed.
+    - name: Production, lifecycle and research boundary regressions
+      run: >-
+        npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1
+        tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
+        tests/official-source-reuse.test.ts tests/org-audit.test.ts tests/lifecycle-contract.test.ts tests/repro-package.test.ts
+        tests/billing-conservation.test.ts tests/rbac-contract.test.ts tests/mount-preflight.test.ts tests/isolated-session.test.ts
     - name: Biomni backend end-to-end acceptance contract (T38)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/backend-e2e-acceptance.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/backend-e2e-acceptance.test.ts
     - name: Biomni scientific evaluation ledger contract (T28)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/scientific-eval-ledger.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/scientific-eval-ledger.test.ts
     - name: Biomni migration rollback and gray release gate (T29)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/migration-gate.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/migration-gate.test.ts
     - name: Biomni readonly reference mount adapter (W14)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/readonly-mount.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/readonly-mount.test.ts
     - name: Biomni Nextflow submit hash gate (W10)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/submit-gate.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/submit-gate.test.ts
     - name: Biomni isolated session executor (W06)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
     - name: Plan V2 build frozen scope
