@@ -11,7 +11,7 @@ import { FUNDING_TABLE_DDLS, FUNDING_INDEX_DDLS, FUNDING_TRIGGER_DDLS, fundingEp
 
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 
-test("approval route accepts a DB round-tripped frozen bundle and rejects a corrupted frozen list", async () => {
+test("auto-approval preserves the frozen bundle and legacy approval rejects a corrupted list", async () => {
   const root = mkdtempSync(join(tmpdir(), "nextflow-approval-"));
   const url = `file:${join(root, "fixture.db").replaceAll("\\", "/")}`;
   process.env.DATABASE_URL = url;
@@ -80,23 +80,28 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
     assert.equal(roundTripped.containers[0].objectSha256, "a".repeat(64));
     assert.deepEqual(roundTripped.inputs, []);
     assert.deepEqual(roundTripped.mounts, []);
-    const approvedResponse = await approvePlan(new Request("http://localhost/approve", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ inputHash: approvedBody.run.inputHash, budget: approvedBody.planRevision.budget }),
-    }), { params: Promise.resolve({ id: approvedBody.run.id, revision: "1" }) });
-    assert.equal(approvedResponse.status, 200, await approvedResponse.clone().text());
+    assert.equal(storedApproved.status, "approved");
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: approvedBody.run.id } })).status, "queued");
 
+    // Restore an awaiting revision of the kind that predates auto-approval.
     const tamperedPlan = await db.analysisPlan.create({ data: planData() });
-    const tamperedCreated = await startRun(tamperedPlan.id, "nextflow-integrity-route-tampered");
-    assert.equal(tamperedCreated.status, 201, await tamperedCreated.clone().text());
-    const { run, planRevision } = await tamperedCreated.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
-    const stored = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, revision: 1 } });
-    const snapshot = JSON.parse(stored.planJson);
+    const { hashPlanInputs } = await import("../src/lib/agent/runtime/store");
+    const inputHash = await hashPlanInputs(tamperedPlan);
+    const budgetJson = storedApproved.budgetJson;
+    const run = await db.agentRun.create({ data: {
+      userId: user.id, projectId: project.id, planId: tamperedPlan.id,
+      status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
+      idempotencyKey: "nextflow-integrity-route-tampered", inputHash, budgetJson,
+    } });
+    const snapshot = JSON.parse(storedApproved.planJson);
+    snapshot.planId = tamperedPlan.id;
     assert.ok(snapshot.submissionBundle.submissionFiles.includes("main.nf"));
     snapshot.submissionBundle.submissionFiles = ["assets/unapproved.txt"];
-    await db.agentPlanRevision.update({ where: { id: stored.id }, data: { planJson: JSON.stringify(snapshot) } });
-    const response = await approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }) }), { params: Promise.resolve({ id: run.id, revision: "1" }) });
+    await db.agentPlanRevision.create({ data: {
+      runId: run.id, revision: 1, status: "awaiting_approval",
+      inputHash, budgetJson, planJson: JSON.stringify(snapshot),
+    } });
+    const response = await approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: JSON.parse(budgetJson) }) }), { params: Promise.resolve({ id: run.id, revision: "1" }) });
     assert.equal(response.status, 409, await response.clone().text());
     assert.match(await response.text(), /nextflow_approved_bundle_changed/);
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
