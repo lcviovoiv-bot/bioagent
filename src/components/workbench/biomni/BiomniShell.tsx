@@ -374,14 +374,26 @@ export function BioAgentShell({
   const deleteTask = useCallback(
     async (task: SidebarTask) => {
       setMenu(null);
-      await fetch(`/api/conversations/${encodeURIComponent(task.conversationId)}`, {
-        method: "DELETE",
-        headers: authHeaders(),
-      });
-      if (task.conversationId === activeConversationId) router.push("/new");
+      const taskId = task.conversationId || task.id;
+      const failure = locale === "en" ? "Could not delete the task. Please try again." : "删除任务失败，请重试。";
+      try {
+        const response = await fetch(`/api/conversations/${encodeURIComponent(taskId)}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        if (!response.ok) {
+          const data = (await response.json().catch(() => null)) as { error?: unknown } | null;
+          window.alert(typeof data?.error === "string" ? data.error : failure);
+          return;
+        }
+      } catch {
+        window.alert(failure);
+        return;
+      }
+      if (task.conversationId && task.conversationId === activeConversationId) router.push("/new");
       await load();
     },
-    [activeConversationId, load, router],
+    [activeConversationId, load, locale, router],
   );
 
   const moveTaskToProject = useCallback(
