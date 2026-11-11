@@ -209,6 +209,70 @@ class KernelContractTest(unittest.TestCase):
         self.assertFalse(config.agent_options.self_critic)
         self.assertEqual(config.agent_options.test_time_scale_round, 0)
 
+    def test_config_reads_upstream_defaults_without_running_source_or_disclosing_secrets(self):
+        with tempfile.TemporaryDirectory() as root:
+            package = Path(root) / "biomni"
+            package.mkdir()
+            (package / "config.py").write_text(
+                "raise AssertionError('do not import config')\n"
+                "class BiomniConfig:\n"
+                "    llm: str = 'fixture-model'\n"
+                "    source: str | None = None\n"
+                "    temperature: float = 0.4\n"
+                "    timeout_seconds: int = 712\n"
+                "    use_tool_retriever: bool = False\n"
+                "    commercial_mode: bool = True\n",
+                encoding="utf-8",
+            )
+            env = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+                   "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": root}
+            config = server.KernelServerConfig.from_env(env)
+            self.assertEqual(config.default_timeout_seconds, 712)
+            self.assertFalse(config.agent_options.use_tool_retriever)
+            self.assertTrue(config.agent_options.commercial_mode)
+            self.assertRegex(config.config_sources["upstreamConfigSha256"], r"^[a-f0-9]{64}$")
+            self.assertEqual({key: value for key, value in config.config_sources.items() if key != "upstreamConfigSha256"}, {
+                "upstreamConfig": "configured-source", "timeout": "upstream",
+                "useToolRetriever": "upstream", "commercialMode": "upstream",
+            })
+            overridden = server.KernelServerConfig.from_env({
+                **env, "BIOMNI_TIMEOUT_SECONDS": "800", "BIOMNI_USE_TOOL_RETRIEVER": "false",
+                "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "true", "BIOMNI_COMMERCIAL_MODE": "false",
+            })
+            self.assertEqual(overridden.default_timeout_seconds, 800)
+            self.assertTrue(overridden.agent_options.use_tool_retriever)
+            self.assertFalse(overridden.agent_options.commercial_mode)
+            self.assertEqual(overridden.config_sources["timeout"], "deployment")
+            self.assertNotIn(TOKEN, json.dumps(overridden.config_sources))
+
+    def test_provider_profile_and_explicit_override_without_model_network(self):
+        fake_provider = mock.Mock()
+        provider_module = mock.Mock(ChatOpenAI=fake_provider)
+        defaults = adapter.UpstreamConfigDefaults.load()
+        with mock.patch.dict(sys.modules, {"langchain_openai": provider_module}):
+            sources = {}
+            env = {"BIOMNI_A1_KERNEL_PROVIDER": "openai-compatible", "BIOMNI_CUSTOM_API_KEY": TOKEN,
+                   "BIOMNI_CUSTOM_BASE_URL": "https://models.example.invalid"}
+            server.provider_model_from_env(env, upstream_defaults=defaults, config_sources=sources)
+            self.assertEqual(fake_provider.call_args.kwargs["model"], defaults.llm)
+            self.assertEqual(fake_provider.call_args.kwargs["temperature"], defaults.temperature)
+            self.assertEqual(sources["model"], "upstream")
+            server.provider_model_from_env({
+                **env, "BIOMNI_LLM_MODEL": "deployment-model", "BIOMNI_TEMPERATURE": "0.5",
+            }, upstream_defaults=defaults, config_sources=sources)
+            self.assertEqual(fake_provider.call_args.kwargs["model"], "deployment-model")
+            self.assertEqual(fake_provider.call_args.kwargs["temperature"], 0.5)
+            self.assertEqual(sources["model"], "deployment")
+            server.provider_model_from_env({
+                "BIOMNI_A1_KERNEL_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": TOKEN,
+            }, upstream_defaults=defaults, config_sources=sources)
+            self.assertEqual(fake_provider.call_args.kwargs["model"], "deepseek-chat")
+            self.assertEqual(sources["model"], "provider-profile")
+            del env["BIOMNI_CUSTOM_BASE_URL"]
+            with self.assertRaisesRegex(server.KernelServerDisabled, "provider_endpoint_missing"):
+                server.provider_model_from_env(env, upstream_defaults=defaults, config_sources=sources)
+            self.assertEqual(fake_provider.call_count, 3)
+
     def test_input_max_env_matches_the_client_rule(self):
         # src/lib/agent/biomni/a1-kernel-transport.ts `kernelInputMaxBytes` is
         # the other reader: plain digits only, invalid ignored, above-cap
