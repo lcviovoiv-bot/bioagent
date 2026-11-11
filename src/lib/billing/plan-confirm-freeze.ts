@@ -116,6 +116,15 @@ async function freezeRuntimeUsage(input: FreezeInput): Promise<PlanFreezeResult 
   return prisma.$transaction(async (tx) => {
     const runtime = await assertJobRuntimeFundingOpen(closeGrantSql(tx), input.jobId);
     if (!runtime) return null;
+    const job = await tx.job.findUniqueOrThrow({
+      where: { id: input.jobId },
+      select: { workflowMetaJson: true },
+    });
+    const metadata = parseWorkflowMeta(job.workflowMetaJson);
+    if (metadata.billingAuthority !== "usage") return null;
+    if (metadata.controlBilled || metadata.controlBillId) {
+      throw new ControlFreezeError("usage_bill_conflict", 409);
+    }
     const run = await tx.agentRun.findUnique({
       where: { billingJobId: input.jobId },
       select: { id: true, userId: true, cancelRequestedAt: true },
