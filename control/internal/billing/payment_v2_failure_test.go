@@ -5,10 +5,12 @@ import (
 	"errors"
 	"sync"
 	"testing"
+
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
 )
 
 func TestPaymentV2CrossRecipientRaceAndAtomicFailure(t *testing.T) {
-	pool := testPool(t)
+	pool, installer := testfunding.PoolWithInstaller(t, "BIOGENIUS_GO_TEST_DATABASE_URL")
 	ctx := context.Background()
 	t.Setenv("BIOAGENT_PAYMENT_WRITER_EPOCH", "atomic-test")
 	var epoch string
@@ -94,14 +96,14 @@ func TestPaymentV2CrossRecipientRaceAndAtomicFailure(t *testing.T) {
 	// Fail ledger insertion after wallet UPDATE, exercising rollback of all three effects.
 	name := "fail_" + a
 	sql := `CREATE FUNCTION ` + name + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.user_id=TG_ARGV[0] THEN RAISE EXCEPTION 'injected ledger failure'; END IF; RETURN NEW; END $$`
-	if _, err := pool.Exec(ctx, sql); err != nil {
+	if _, err := installer.Exec(ctx, sql); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `DROP TRIGGER IF EXISTS `+name+` ON wallet_ledger`)
-		_, _ = pool.Exec(ctx, `DROP FUNCTION IF EXISTS `+name+`()`)
+		_, _ = installer.Exec(ctx, `DROP TRIGGER IF EXISTS `+name+` ON wallet_ledger`)
+		_, _ = installer.Exec(ctx, `DROP FUNCTION IF EXISTS `+name+`()`)
 	})
-	if _, err := pool.Exec(ctx, `CREATE TRIGGER `+name+` BEFORE INSERT ON wallet_ledger FOR EACH ROW EXECUTE FUNCTION `+name+`('`+a+`')`); err != nil {
+	if _, err := installer.Exec(ctx, `CREATE TRIGGER `+name+` BEFORE INSERT ON wallet_ledger FOR EACH ROW EXECUTE FUNCTION `+name+`('`+a+`')`); err != nil {
 		t.Fatal(err)
 	}
 	failed := in
@@ -117,7 +119,7 @@ func TestPaymentV2CrossRecipientRaceAndAtomicFailure(t *testing.T) {
 	if err != nil || receipt != nil {
 		t.Fatalf("failed receipt survived: %+v %v", receipt, err)
 	}
-	if _, err := pool.Exec(ctx, `DROP TRIGGER `+name+` ON wallet_ledger`); err != nil {
+	if _, err := installer.Exec(ctx, `DROP TRIGGER `+name+` ON wallet_ledger`); err != nil {
 		t.Fatal(err)
 	}
 	if _, replayed, err := CreditPaymentV2(ctx, pool, failed); err != nil || replayed {
