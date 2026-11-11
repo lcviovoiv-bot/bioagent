@@ -119,8 +119,7 @@ describe("agent-runtime billing bridge", () => {
       const run = await approve(f.db, f, `bill-interrupted-${testSeq}`, runtimeCostCeiling(f.plan));
       await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown" } });
-      // The reconciler only terminates an interrupted approval as `failed`.
-      await expectClose(f.db, run.id, "failed");
+      // Usage admission has no wallet freeze or synthetic close evidence.
       await reconcileRuntimeBilling();
       const recovered = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
       assert.equal(recovered.status, "failed");
