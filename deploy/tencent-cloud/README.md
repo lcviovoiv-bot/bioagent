@@ -1,7 +1,6 @@
 # 腾讯云部署（1.117.65.211 / bioagent.cloud）
 
-`deploy.sh` 在主机上发布。它不在本机跑 `next build`。`BUILD_MODE` 未设置时脚本以状态码 1 退出。`BUILD_MODE=remote` 同样退出。先在构建机运行 `deploy/tencent-cloud/build-and-ship-win.sh`，再以 `BUILD_MODE=skip` 在主机上发布。
-流程：生产预检 → 备份数据库 → 拉 `origin/main` → 依赖 → `prisma generate` → 可加列（`AnalysisPlan.species`）→ `db push`（不用 `--accept-data-loss`）→ 跳过本机构建 → 安装/重启 `biogenius-gateway` 与 `biogenius` → 两边健康检查。
+构建机生成 Next 产物，`build-and-ship*.sh` 上传并触发远端验证和切换。远端须事先准备同一 SHA 的源码、脚本和依赖。发布事务先做生产预检、数据库备份和迁移，再切换 `.next` 并验证服务。直接运行 `deploy.sh` 时需要 `BUILD_MODE=skip`。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -15,7 +14,7 @@
 | `biogenius-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
 | `preflight-env.sh` | 生产门禁：Windows 路径、stub、短信沙箱、支付沙箱、`DATABASE_URL` |
 | `backup-db.sh` | 数据库备份（cron 每天 03:00） |
-| `build-and-ship.sh` | 异地构建 + 产物同步（无 git 时的兜底路径） |
+| `build-and-ship.sh` | 异地构建、暂存上传和远端切换 |
 | `check-domain.sh` | 域名/证书检查 |
 | `biogenius.env.example` | **systemd EnvironmentFile 模板** |
 | `ssh-config.example` | `biogenius` 用户的 SSH 配置模板 |
@@ -165,7 +164,6 @@ sudo bash -n /opt/biogenius/deploy.sh && echo ok
 ```bash
 sudo SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh             # 依赖未变
 sudo BUILD_MODE=skip /opt/biogenius/deploy.sh                       # package.json 变了
-sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh # 产物已由 build-and-ship-win.sh 同步
 ```
 
 不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 `deploy/tencent-cloud/build-and-ship-win.sh` 在构建机生成。
@@ -183,13 +181,9 @@ sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh # 产物已�
 
 ### 异地构建（build-and-ship）
 
-构建机执行 `deploy/tencent-cloud/build-and-ship.sh` 时，源码同步之后云端跑的是：
+两种异地构建脚本都要求远端提前准备同一 SHA 的 Git 工作树和已生成的 Prisma 客户端。上传的是 Next 产物。远端发布脚本负责验证、备份、迁移、切换、健康检查和失败恢复，流程见 [发布与回滚](ROLLBACK.md)。
 
-```bash
-sudo SKIP_GIT=1 SKIP_NPM=1 BUILD_MODE=skip /opt/biogenius/deploy.sh
-```
-
-这条命令会备份库、跑可加列脚本、再 `prisma db push`（不带 `--accept-data-loss`），然后才重启。不要改成手动 `db push --accept-data-loss`。`node_modules` 里没有 `tsx` 也没关系：可加列脚本只依赖系统的 `sqlite3`。
+备份后先运行可加列脚本，再按环境配置执行 Prisma 迁移。可加列脚本依赖系统的 `sqlite3`。
 
 ### 只补列、不发版
 
@@ -251,3 +245,11 @@ node deploy/tencent-cloud/release-provenance.mjs verify
 当前已经能用的仍是根上的大肠杆菌 K-12（`star_index` + `genes.gtf`）。只有物种明确为 `ecoli` 且新 manifest 还不存在时，STAR 脚本才读这套旧路径。`scripts/rebuild-star-index.sh` 里的 `plentiCRISPR.fa` 是历史残留。仓库里的 FASTQ 演示读段来自这套大肠杆菌序列；`SRR390728` 是人类 36 bp，不能拿去对大肠杆菌索引。
 
 脚本同步、micromamba 环境变量和轮询见 `docs/phase1-tianhe-deploy.md`。能力矩阵见 `docs/sku-capability-matrix.md`。
+
+## 回滚
+
+上一版 `.next`、git SHA 和产物摘要的记录，以及一条命令回滚，见 [`ROLLBACK.md`](ROLLBACK.md)。
+
+```bash
+sudo bash /opt/biogenius/app/deploy/tencent-cloud/rollback-release.sh
+```

@@ -9,6 +9,7 @@ payments
 chat-turn-replay
 ops-wallet-authz
 ship-preflight
+release-rollback
 control-proxy
 runtime-billing-close-wallet
 control-ledger-loop
