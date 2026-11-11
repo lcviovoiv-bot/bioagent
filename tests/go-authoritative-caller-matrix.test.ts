@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer, type Server, type IncomingMessage, type ServerResponse } from "node:http";
@@ -23,6 +23,8 @@ import { execFileSync } from "node:child_process";
  * returns 200 with the existing status; freeze requires a seeded session
  * cookie (an arbitrary cookie is rejected — not "real auth" but an explicit
  * simulated gate); internal endpoints require the service token.
+ * Only ordinary jobs may call that legacy Go transport. Runtime fixtures
+ * install the canonical close schema and exercise the separate funding fence.
  */
 const workDir = mkdtempSync(join(tmpdir(), "wb3r-matrix-"));
 const dbFile = join(workDir, "matrix.db");
@@ -34,6 +36,10 @@ let appPrisma: import("@prisma/client").PrismaClient;
 let PrismaClientCtor: typeof import("@prisma/client").PrismaClient;
 let billing: typeof import("../src/lib/agent/runtime/billing");
 let planConfirmFreeze: typeof import("../src/lib/billing/plan-confirm-freeze");
+let runtimeFixture: typeof import("./fixtures/runtime-schema-setup");
+let resetFundingFixture: (() => void) | undefined;
+const previousGate = process.env.BIOGENIUS_A1_GATE;
+const previousFundingFixture = process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE;
 
 const SERVICE_TOKEN = "wb3r-service-token";
 const SESSION_COOKIE_VALUE = "wb3r-seeded-session-token";
@@ -57,8 +63,10 @@ class FakeGoWallet {
   settleCalls = 0;
   forfeitCalls = 0;
   dropNextFreezeResponse = false;
+  dropFreezeBeforeProcessing = false;
   failCloses = false;
   legacyDuplicateFreeze = false;
+  legacyDuplicateClose = false;
 
   reset() {
     this.bills.clear();
@@ -66,8 +74,10 @@ class FakeGoWallet {
     this.settleCalls = 0;
     this.forfeitCalls = 0;
     this.dropNextFreezeResponse = false;
+    this.dropFreezeBeforeProcessing = false;
     this.failCloses = false;
     this.legacyDuplicateFreeze = false;
+    this.legacyDuplicateClose = false;
   }
 
   handle(req: IncomingMessage, res: ServerResponse): void {
@@ -87,6 +97,10 @@ class FakeGoWallet {
       if (url === "/v1/wallet/freeze") {
         // Mirrors real Go: the freeze handler needs the user session.
         if (!hasSeededSession) return json(401, { error: "session required" });
+        if (this.dropFreezeBeforeProcessing) {
+          res.socket?.destroy();
+          return;
+        }
         this.freezeCalls += 1;
         const requestNote = freezeRequestNote(body);
         // The fixed Go handler replays an existing running bill and binds it to
@@ -124,6 +138,7 @@ class FakeGoWallet {
         // CURRENT real Go contract: closing an already-closed bill answers
         // 200 with the existing status (idempotent close), not 409.
         if (bill.status !== "frozen") {
+          if (this.legacyDuplicateClose) return json(409, { error: "already closed" });
           return json(200, { id: bill.id, status: bill.status, existing: true });
         }
         bill.status = settle ? "settled" : "forfeited";
@@ -142,6 +157,8 @@ before(async () => {
   // 1) Unique random DATABASE_URL before ANY DB-dependent import.
   process.env.DATABASE_URL = dbUrl;
   process.env.BIOGENIUS_CONTROL_PROXY = "0";
+  process.env.BIOGENIUS_A1_GATE = "frozen";
+  process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 
   // 2) Explicit installed CLI (never npx) to push the schema.
   const raw = await import("node:sqlite");
@@ -155,10 +172,15 @@ before(async () => {
 
   // 3) Sentinel: an inherited-data marker whose schema + content must survive
   //    the whole suite untouched (provable zero-modification of inherited data).
+  runtimeFixture = await import("./fixtures/runtime-schema-setup");
   const sentinel = new raw.DatabaseSync(dbFile);
-  sentinel.exec("CREATE TABLE wb3r_sentinel (id TEXT PRIMARY KEY, note TEXT)");
-  sentinel.exec(`INSERT INTO wb3r_sentinel VALUES ('sentinel', '${SENTINEL_NOTE}')`);
-  sentinel.close();
+  try {
+    sentinel.exec("CREATE TABLE wb3r_sentinel (id TEXT PRIMARY KEY, note TEXT)");
+    sentinel.exec(`INSERT INTO wb3r_sentinel VALUES ('sentinel', '${SENTINEL_NOTE}')`);
+    runtimeFixture.installCanonicalRuntimeSchema(sentinel);
+  } finally {
+    sentinel.close();
+  }
 
   // 4) NOW import the app modules.
   const prismaModule = await import("@prisma/client");
@@ -166,6 +188,11 @@ before(async () => {
   appPrisma = (await import("../src/lib/db")).prisma;
   billing = await import("../src/lib/agent/runtime/billing");
   planConfirmFreeze = await import("../src/lib/billing/plan-confirm-freeze");
+  const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
+  setFundingFixtureResolverForTests(async ({ userId }) => ({
+    epochId: `fixture-${userId}`, options: { testOnlyVerifier: runtimeFixture.runtimeFixtureVerifier },
+  }));
+  resetFundingFixture = () => setFundingFixtureResolverForTests(undefined);
 
   // 5) Local fake control service on loopback.
   server = createServer((req, res) => wallet.handle(req, res));
@@ -190,8 +217,16 @@ after(async () => {
   delete process.env.BIOGENIUS_CONTROL_PROXY;
   delete process.env.BIOGENIUS_CONTROL_URL;
   delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+  resetFundingFixture?.();
+  if (previousGate === undefined) delete process.env.BIOGENIUS_A1_GATE;
+  else process.env.BIOGENIUS_A1_GATE = previousGate;
+  if (previousFundingFixture === undefined) delete process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE;
+  else process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = previousFundingFixture;
   await appPrisma.$disconnect().catch(() => undefined);
+  server.closeAllConnections();
   await new Promise<void>((done) => server.close(() => done()));
+  const { rm } = await import("node:fs/promises");
+  await rm(workDir, { recursive: true, force: true });
 });
 
 function controlOn() {
@@ -199,428 +234,269 @@ function controlOn() {
   process.env.BIOGENIUS_CONTROL_URL = baseUrl;
   process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = SERVICE_TOKEN;
 }
-function controlOff() {
-  process.env.BIOGENIUS_CONTROL_PROXY = "0";
-}
+
+beforeEach(() => {
+  wallet.reset();
+  controlOn();
+});
 
 let testSeq = 0;
-type Plan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
 
-async function seed() {
-  testSeq += 1;
-  const db = new PrismaClientCtor();
-  const userId = `wb3r-user-${process.pid}-${testSeq}`;
-  await db.user.create({
-    data: { id: userId, nickname: "wb3r", orgName: "t", phone: `139${String(process.pid).padStart(7, "0").slice(-7)}${testSeq}`, wallet: { create: { availableFen: 50000, frozenFen: 0 } } },
-  });
-  const project = await db.project.create({ data: { userId, name: "wb3r" } });
-  const plan = await db.analysisPlan.create({
-    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 },
-  });
-  const run = await db.agentRun.create({
+async function seedAccount() {
+  const userId = `wb3r-user-${process.pid}-${++testSeq}`;
+  await appPrisma.user.create({
     data: {
-      userId, projectId: project.id, status: "approving",
-      engineVersion: "v-test", idempotencyKey: `ik-${testSeq}-${Date.now()}`,
-      inputHash: "a".repeat(64), budgetJson: JSON.stringify({ maxCostFen: 10_000_000 }),
+      id: userId, nickname: "wb3r", orgName: "t", phone: userId,
+      wallet: { create: { availableFen: 50_000, frozenFen: 0 } },
     },
   });
-  const planInput = { id: plan.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: "{}" } as Plan;
-  return { db, userId, run, plan: planInput };
+  const project = await appPrisma.project.create({ data: { userId, name: "wb3r" } });
+  return { userId, projectId: project.id };
 }
 
-/** Session request: carries the seeded session cookie the fake wallet requires. */
+async function seedOrdinaryJob() {
+  const account = await seedAccount();
+  const job = await appPrisma.job.create({ data: {
+    ...account, pipelineId: "plot-agent-v1", adapter: "mock",
+    status: "queued", cpus: 2, memMb: 1024, timeSec: 30,
+  } });
+  return { ...account, jobId: job.id };
+}
+
+async function seedRuntime() {
+  const account = await seedAccount();
+  const plan = await appPrisma.analysisPlan.create({ data: {
+    ...account, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}",
+    cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
+  } });
+  const run = await appPrisma.agentRun.create({ data: {
+    ...account, planId: plan.id, status: "waiting_for_approval",
+    engineVersion: "v-test", idempotencyKey: `ik-${testSeq}`, inputHash: "a".repeat(64),
+    budgetJson: JSON.stringify({ maxCostFen: 10_000_000 }),
+  } });
+  const epochId = await runtimeFixture.insertRuntimeFundingEpoch(appPrisma, account);
+  await runtimeFixture.insertRuntimeFundingOrigin(appPrisma, { ...account, runId: run.id, epochId });
+  await appPrisma.agentRun.update({ where: { id: run.id }, data: { status: "approving" } });
+  return { ...account, plan, runId: run.id, jobId: `ar_${run.id}` };
+}
+
+type JobFixture = { userId: string; jobId: string };
+type FreezeInput = Parameters<typeof planConfirmFreeze.freezeForPlanConfirm>[0];
+
 const req = () => new Request("http://localhost/wb3r", { headers: { cookie: `zs_session=${SESSION_COOKIE_VALUE}` } });
+const billOf = ({ jobId }: JobFixture) => appPrisma.taskBill.findUnique({ where: { jobId } });
+const walletOf = ({ userId }: JobFixture) => appPrisma.userWallet.findUniqueOrThrow({ where: { userId } });
 
-async function terminalize(db: import("@prisma/client").PrismaClient, runId: string, status: "completed" | "failed" | "cancelled") {
-  await db.agentRun.update({
-    where: { id: runId },
-    data: { status, startedAt: new Date(Date.now() - 60_000), endedAt: new Date(), workerLeaseToken: null },
-  });
+function freeze(fixture: JobFixture, overrides: Partial<FreezeInput> = {}, request = req()) {
+  return planConfirmFreeze.freezeForPlanConfirm({
+    userId: fixture.userId, jobId: fixture.jobId,
+    pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 15, ...overrides,
+  }, { request });
 }
 
-describe("WB3R Go-authoritative caller matrix (repaired isolation + current Go contract)", () => {
-  it("sends an explicit zero A1 model estimate to the control boundary", async () => {
-    wallet.reset(); controlOn();
-    const f = await seed();
-    try {
-      f.plan.paramsJson = JSON.stringify({ execution: "a1" });
-      await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
-      const jobId = await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
-      const { pipelinePriceFen } = await import('../src/lib/pipelines/catalog');
-      const expected = freezeRequestNote({ pipelinePriceFen: pipelinePriceFen(f.plan.pipelineId, f.plan.sampleCount, f.plan.timeSec), cpus: f.plan.cpus, timeSec: f.plan.timeSec, tokenEstimateFen: 0 });
-      assert.equal(wallet.bills.get(jobId)?.note, expected);
-      assert.equal(wallet.freezeCalls, 1);
-    } finally { controlOff(); await f.db.$disconnect(); }
-  });
-  it("control freeze: Go is the authority; the Prisma wallet is not moved (no double authority)", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
-      assert.equal(wallet.freezeCalls, 1);
-      assert.equal(wallet.bills.size, 1);
-      const bill = await f.db.taskBill.findFirstOrThrow({ where: { jobId: `ar_${f.run.id}` } });
-      assert.equal(bill.billingAuthority, "control");
-      const w = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-      assert.equal(w.availableFen, 50000);
-      assert.equal(w.frozenFen, 0);
-      const job = await f.db.job.findUniqueOrThrow({ where: { id: `ar_${f.run.id}` } });
-      assert.equal(JSON.parse(job.workflowMetaJson).controlBilled, true);
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
+async function close(fixture: JobFixture, request?: Request) {
+  const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: fixture.jobId } });
+  return planConfirmFreeze.closeJobBill({ billId: bill.id, jobId: fixture.jobId, actualFen: 40, request });
+}
+
+describe("WB3R ordinary jobs use the Go wallet transport and preserve mirror authority", () => {
+  it("forwards an explicit zero token estimate to the control boundary", async () => {
+    const f = await seedOrdinaryJob();
+    await freeze(f, { tokenEstimateFen: 0 });
+    const expected = freezeRequestNote({ pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 0 });
+    assert.equal(wallet.bills.get(f.jobId)?.note, expected);
+    assert.equal(wallet.freezeCalls, 1);
   });
 
-  it("session gate: freeze without the seeded session cookie is rejected before any state moves", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      const anonymous = new Request("http://localhost/wb3r", { headers: { cookie: "zs_session=arbitrary-guess" } });
-      await assert.rejects(
-        billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: anonymous }),
-        (error: unknown) => error instanceof Error && /控制面会话无效|session required/.test(error.message),
-      );
-      assert.equal(wallet.freezeCalls, 0, "the simulated session gate rejected the arbitrary cookie");
-      assert.equal(wallet.bills.size, 0);
-      const w = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-      assert.equal(w.availableFen, 50000);
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
+  it("freezes on Go and leaves the Prisma wallet untouched", async () => {
+    const f = await seedOrdinaryJob();
+    assert.equal((await freeze(f)).authority, "control");
+    assert.equal(wallet.freezeCalls, 1);
+    assert.equal(wallet.bills.size, 1);
+    assert.equal((await billOf(f))?.billingAuthority, "control");
+    const local = await walletOf(f);
+    assert.equal(local.availableFen, 50_000);
+    assert.equal(local.frozenFen, 0);
   });
 
-  it("historical pre-fix service duplicate-freeze error stays unknown without fabricating a mirror", async () => {
-    wallet.reset();
-    controlOn();
+  it("rejects an arbitrary session cookie without freezing", async () => {
+    const f = await seedOrdinaryJob();
+    const anonymous = new Request("http://localhost/wb3r", { headers: { cookie: "zs_session=arbitrary-guess" } });
+    await assert.rejects(freeze(f, {}, anonymous), /控制面会话无效/);
+    assert.equal(wallet.freezeCalls, 0);
+    assert.equal(wallet.bills.size, 0);
+    assert.equal(await billOf(f), null);
+    assert.equal((await walletOf(f)).availableFen, 50_000);
+  });
+
+  it("keeps a historical duplicate-freeze response unknown without fabricating a mirror", async () => {
+    const f = await seedOrdinaryJob();
     wallet.dropNextFreezeResponse = true;
     wallet.legacyDuplicateFreeze = true;
-    const f = await seed();
-    try {
-      await assert.rejects(
-        billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() }),
-        /控制面不可达/,
-      );
-      assert.equal(wallet.bills.size, 1, "the fake ledger DID freeze exactly one bill");
-      assert.equal(await f.db.taskBill.findFirst({ where: { jobId: `ar_${f.run.id}` } }), null);
-
-      // Retry with the same jobId against CURRENT Go: unique-constraint error,
-      // NOT an idempotent replay. The safe recovery is WB4R's deliverable.
-      // NOTE: the existing job row is preserved — recovery must never depend on
-      // deleting the financial job to make the retry look possible.
-      wallet.dropNextFreezeResponse = false;
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { status: "approving" } });
-      await assert.rejects(
-        billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() }),
-        (error: unknown) => error instanceof Error && /控制面冻结失败|duplicate/.test(error.message),
-      );
-      assert.equal(wallet.bills.size, 1, "no second bill was created");
-      assert.equal(wallet.bills.get(`ar_${f.run.id}`)?.status, "frozen");
-      assert.equal(await f.db.taskBill.findFirst({ where: { jobId: `ar_${f.run.id}` } }), null, "still no local mirror — nothing silently fabricated");
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
+    await assert.rejects(freeze(f), /控制面不可达/);
+    await assert.rejects(freeze(f), /historical duplicate freeze failure/);
+    assert.equal(wallet.bills.size, 1);
+    assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
+    assert.equal(await billOf(f), null);
   });
 
-  it("replays a response-lost freeze through the real runtime caller without deleting the existing job", async () => {
-    wallet.reset(); controlOn(); wallet.dropNextFreezeResponse = true;
-    const f = await seed();
-    try {
-      await assert.rejects(billing.fundApprovedRuntime({ runId:f.run.id, userId:f.userId, plan:f.plan, request:req() }), /控制面不可达/);
-      const jobId = `ar_${f.run.id}`;
-      assert.equal(await f.db.job.count({ where:{ id:jobId } }), 1);
-      assert.equal(await f.db.taskBill.count({ where:{ jobId } }), 0);
-      // Explicit caller reattempt with the same approved scope; never delete
-      // the financial job to make recovery appear possible.
-      await billing.fundApprovedRuntime({ runId:f.run.id, userId:f.userId, plan:f.plan, request:req() });
-      assert.equal(await f.db.job.count({ where:{ id:jobId } }), 1);
-      assert.equal(await f.db.taskBill.count({ where:{ jobId } }), 1);
-      assert.equal(wallet.bills.size, 1);
-      assert.equal(wallet.freezeCalls, 2);
-      const local = await f.db.userWallet.findUniqueOrThrow({where:{userId:f.userId}});
-      assert.equal(local.availableFen,50000); assert.equal(local.frozenFen,0);
-      await assert.rejects(billing.fundApprovedRuntime({runId:f.run.id,userId:f.userId,plan:{...f.plan,cpus:3},request:req()}),/runtime_funding_retry_scope_mismatch/);
-      assert.equal(wallet.freezeCalls,2,"different retry resources rejected before control call");
-      await assert.rejects(billing.fundApprovedRuntime({runId:f.run.id,userId:f.userId,plan:{...f.plan,sampleCount:2},request:req()}),/runtime_funding_retry_scope_mismatch/);
-      assert.equal(wallet.freezeCalls,2,"sample count change rejected even with an existing bill and generous ceiling");
-    } finally { controlOff(); await f.db.$disconnect(); }
-  });
-
-  it("response-lost freeze without a local mirror is funding_unknown — never silently released or settled", async () => {
-    wallet.reset();
-    controlOn();
+  it("replays a response-lost freeze on the same job and rejects altered estimates", async () => {
+    const f = await seedOrdinaryJob();
     wallet.dropNextFreezeResponse = true;
-    const f = await seed();
-    try {
-      await assert.rejects(billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() }), /控制面不可达/);
-      await terminalize(f.db, f.run.id, "cancelled");
-      await assert.rejects(billing.closeRuntimeBilling(f.run.id, "cancelled", req()), /runtime_control_funding_outcome_unknown/);
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { status: "funding_unknown", errorCode: "funding_outcome_unknown", startedAt: null } });
-      await billing.reconcileRuntimeBilling();
-      const run = await f.db.agentRun.findUniqueOrThrow({ where: { id: f.run.id } });
-      assert.equal(run.status, "funding_unknown", "reconcile keeps the ambiguous freeze isolated");
-      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0, "no silent release reached Go");
-      assert.equal(wallet.bills.get(`ar_${f.run.id}`)?.status, "frozen");
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
+    await assert.rejects(freeze(f), /控制面不可达/);
+    assert.equal(await billOf(f), null);
+    assert.equal(await appPrisma.job.count({ where: { id: f.jobId } }), 1);
+    await freeze(f);
+    assert.equal(wallet.freezeCalls, 2);
+    assert.equal(wallet.bills.size, 1);
+    assert.equal((await billOf(f))?.controlBillId, wallet.bills.get(f.jobId)?.id);
+    await assert.rejects(freeze(f, { cpus: 3 }), /freeze replay mismatch/);
+    await assert.rejects(freeze(f, { pipelinePriceFen: 2000 }), /freeze replay mismatch/);
+    assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0);
+    assert.equal((await walletOf(f)).frozenFen, 0);
   });
 
-  it("transport failure BEFORE processing: nothing frozen anywhere, wallet untouched", async () => {
-    wallet.reset();
+  it("does not record a freeze when transport fails before processing", async () => {
+    const f = await seedOrdinaryJob();
+    wallet.dropFreezeBeforeProcessing = true;
+    await assert.rejects(freeze(f), /控制面不可达/);
+    assert.equal(wallet.freezeCalls, 0);
+    assert.equal(wallet.bills.size, 0);
+    assert.equal(await billOf(f), null);
+    assert.equal((await walletOf(f)).availableFen, 50_000);
+  });
+
+  it("settles a job on Go exactly once via the user session", async () => {
+    const f = await seedOrdinaryJob();
+    await freeze(f);
+    await close(f, req());
+    await close(f, req());
+    assert.equal(wallet.settleCalls, 1);
+    assert.equal(wallet.bills.get(f.jobId)?.status, "settled");
+    assert.equal((await billOf(f))?.actualFen, 40);
+    assert.equal((await billOf(f))?.status, "settled");
+    assert.equal((await walletOf(f)).availableFen, 50_000);
+  });
+
+  it("mirrors a remotely closed job from both current 200 and historical 409 responses", async () => {
+    for (const historical of [false, true]) {
+      const f = await seedOrdinaryJob();
+      await freeze(f);
+      const remote = wallet.bills.get(f.jobId);
+      assert.ok(remote);
+      remote.status = "settled";
+      wallet.legacyDuplicateClose = historical;
+      await close(f);
+      assert.equal((await billOf(f))?.status, "settled");
+    }
+    assert.equal(wallet.settleCalls, 2);
+  });
+
+  it("leaves a bill open when the service token is missing, then closes it once on retry", async () => {
+    const f = await seedOrdinaryJob();
+    await freeze(f);
+    delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+    await assert.rejects(close(f), /control_service_unconfigured/);
+    assert.equal((await billOf(f))?.status, "running");
+    assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
     controlOn();
-    const realBase = process.env.BIOGENIUS_CONTROL_URL;
-    process.env.BIOGENIUS_CONTROL_URL = "http://127.0.0.1:1";
-    const f = await seed();
-    try {
-      await assert.rejects(billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() }), /控制面不可达/);
-      assert.equal(wallet.bills.size, 0);
-      assert.equal(await f.db.taskBill.findFirst({ where: { jobId: `ar_${f.run.id}` } }), null);
-      const w = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-      assert.equal(w.availableFen, 50000);
-    } finally {
-      process.env.BIOGENIUS_CONTROL_URL = realBase;
-      controlOff();
-      await f.db.$disconnect();
-    }
+    await close(f);
+    await close(f);
+    assert.equal(wallet.settleCalls, 1);
+    assert.equal((await billOf(f))?.status, "settled");
   });
 
-  it("completed run settles on Go exactly once (session path); Prisma wallet still untouched", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { status: "queued" } });
-      await terminalize(f.db, f.run.id, "completed");
-      await billing.closeRuntimeBilling(f.run.id, "completed", req());
-      assert.equal(wallet.settleCalls, 1);
-      assert.equal(wallet.bills.get(`ar_${f.run.id}`)?.status, "settled");
-      await billing.closeRuntimeBilling(f.run.id, "completed", req());
-      assert.equal(wallet.settleCalls, 1, "billingSettledAt guard prevents a second settle");
-      const bill = await f.db.taskBill.findFirstOrThrow({ where: { jobId: `ar_${f.run.id}` } });
-      assert.equal(bill.status, "settled");
-      const w = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-      assert.equal(w.availableFen, 50000);
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
+  it("leaves a bill open when Go is unavailable, then closes it once on retry", async () => {
+    const f = await seedOrdinaryJob();
+    await freeze(f);
+    wallet.failCloses = true;
+    await assert.rejects(close(f, req()), /ledger unavailable/);
+    assert.equal((await billOf(f))?.status, "running");
+    assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
+    wallet.failCloses = false;
+    await close(f, req());
+    assert.equal(wallet.settleCalls, 1);
+    assert.equal((await billOf(f))?.status, "settled");
   });
 
-  it("duplicate close answers 200 existing (current Go); the TS 409-compat path is kept as a labeled negative", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { status: "queued" } });
-      await terminalize(f.db, f.run.id, "cancelled");
-      const bill = await f.db.taskBill.findFirstOrThrow({ where: { jobId: `ar_${f.run.id}` } });
-      const job = await f.db.job.findUniqueOrThrow({ where: { id: `ar_${f.run.id}` } });
-
-      // Current Go: second settle returns 200 existing — the caller succeeds
-      // without any double state change.
-      await billing.closeRuntimeBilling(f.run.id, "cancelled");
-      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 1);
-
-      // Labeled compat negative: a service answering 409 for already-closed
-      // (historic behavior) must be tolerated as success by closeJobBill's
-      // control branch — this documents why the 409 branch exists there. The
-      // fetch stub replaces the transport, so the fake wallet is not consulted.
-      const originalFetch = globalThis.fetch;
-      globalThis.fetch = (async () => new Response(JSON.stringify({ error: "already closed" }), { status: 409, headers: { "content-type": "application/json" } })) as typeof fetch;
-      try {
-        await planConfirmFreeze.closeJobBill({ billId: bill.id, jobId: job.id, workflowMetaJson: job.workflowMetaJson, actualFen: 0, mode: "settle" });
-        const closed = await f.db.taskBill.findUniqueOrThrow({ where: { id: bill.id } });
-        assert.equal(closed.status, "settled", "the 409-compat path still closes the local bill");
-      } finally {
-        globalThis.fetch = originalFetch;
-      }
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
+  it("reuses an identical unique mirror without compensating away the first freeze", async () => {
+    const f = await seedOrdinaryJob();
+    const first = await freeze(f);
+    assert.deepEqual(await freeze(f), first);
+    assert.equal(await appPrisma.taskBill.count({ where: { jobId: f.jobId } }), 1);
+    assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0);
+    assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
   });
 
-  it("missing service token fails closed and stays pending; reconcile finishes exactly once after recovery", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { status: "queued" } });
-      await terminalize(f.db, f.run.id, "cancelled");
-      process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "";
-      await assert.rejects(billing.closeRuntimeBilling(f.run.id, "cancelled"), /control_service_unconfigured|控制面/);
-      let run = await f.db.agentRun.findUniqueOrThrow({ where: { id: f.run.id } });
-      assert.equal(run.billingSettledAt, null);
-      assert.equal(wallet.bills.get(`ar_${f.run.id}`)?.status, "frozen");
-      process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = SERVICE_TOKEN;
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { updatedAt: new Date(Date.now() - 3_000) } });
-      await billing.reconcileRuntimeBilling();
-      run = await f.db.agentRun.findUniqueOrThrow({ where: { id: f.run.id } });
-      assert.ok(run.billingSettledAt);
-      assert.equal(wallet.bills.get(`ar_${f.run.id}`)?.status, "settled");
-    } finally {
-      process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = SERVICE_TOKEN;
-      controlOff();
-      await f.db.$disconnect();
-    }
+  it("refuses a conflicting mirror owner without releasing that owner's freeze", async () => {
+    const f = await seedOrdinaryJob();
+    const other = await seedAccount();
+    await freeze(f);
+    await assert.rejects(freeze(f, { userId: other.userId }), /镜像归属不一致/);
+    assert.equal((await billOf(f))?.userId, f.userId);
+    assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0);
+    assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
   });
 
-  it("authority unavailable during settle: pending stays pending, then reconcile closes it once", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { status: "queued" } });
-      await terminalize(f.db, f.run.id, "completed");
-      wallet.failCloses = true;
-      await assert.rejects(billing.closeRuntimeBilling(f.run.id, "completed", req()), /控制面释放冻结失败|ledger unavailable/);
-      let run = await f.db.agentRun.findUniqueOrThrow({ where: { id: f.run.id } });
-      assert.equal(run.billingSettledAt, null);
-      wallet.failCloses = false;
-      await f.db.agentRun.update({ where: { id: f.run.id }, data: { updatedAt: new Date(Date.now() - 3_000) } });
-      await billing.reconcileRuntimeBilling();
-      run = await f.db.agentRun.findUniqueOrThrow({ where: { id: f.run.id } });
-      assert.ok(run.billingSettledAt);
-      assert.equal(wallet.settleCalls, 1);
-      assert.equal(wallet.bills.get(`ar_${f.run.id}`)?.status, "settled");
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
-  });
-
-  it("control off keeps the local Prisma authority branch intact", async () => {
-    wallet.reset();
-    controlOff();
-    const f = await seed(50000);
-    try {
-      await billing.fundApprovedRuntime({ runId: f.run.id, userId: f.userId, plan: f.plan, request: req() });
-      assert.equal(wallet.freezeCalls, 0);
-      const bill = await f.db.taskBill.findFirstOrThrow({ where: { jobId: `ar_${f.run.id}` } });
-      assert.equal(bill.billingAuthority, "local");
-      const w = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
-      assert.ok(w.frozenFen > 0);
-      assert.ok(w.availableFen < 50000);
-    } finally {
-      await f.db.$disconnect();
-    }
-  });
-
-  it("unique-constraint reuse: a second caller reuses the mirror and never releases the first caller's freeze", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      const jobId = `ar_${f.run.id}`;
-      // Mirror fundApprovedRuntime's transaction: the job row already exists,
-      // but the local bill mirror has not been written yet (response-lost).
-      await f.db.job.create({
-        data: {
-          id: jobId, userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id,
-          pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.run.id}`,
-          status: "queued", workflowStage: "confirm",
-          workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.run.id, billingAuthority: "control" }),
-          cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,
-        },
-      });
-
-      const input = { userId: f.userId, jobId, pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 15 };
-      const first = await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
-      assert.equal(first.authority, "control");
-
-      // Second identical call: Go replays the SAME remote bill; the local mirror
-      // INSERT hits UNIQUE(jobId). It must reuse, NOT compensate-release.
-      const second = await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
-      assert.equal(second.authority, "control");
-
-      // The first caller's freeze is still live — no settle/forfeit reached Go.
-      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0, "no compensating release on unique conflict");
-      assert.equal(wallet.bills.get(jobId)?.status, "frozen", "the remote freeze is still frozen");
-      const bills = await f.db.taskBill.findMany({ where: { jobId } });
-      assert.equal(bills.length, 1, "exactly one local mirror, no duplicate row");
-      assert.equal(bills[0].status, "running");
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
-  });
-
-  it("unique-constraint collision with a different owner is rejected and never released", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      const jobId = `ar_${f.run.id}`;
-      await f.db.job.create({
-        data: {
-          id: jobId, userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id,
-          pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.run.id}`,
-          status: "queued", workflowStage: "confirm",
-          workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.run.id, billingAuthority: "control" }),
-          cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,
-        },
-      });
-      const input = { userId: f.userId, jobId, pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 15 };
-      await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
-
-      // A DIFFERENT owner reuses the same jobId. The mirror INSERT conflicts;
-      // the ownership mismatch must fail closed and must NOT release the
-      // original owner's freeze.
-      await assert.rejects(
-        planConfirmFreeze.freezeForPlanConfirm({ ...input, userId: "someone-else" }, { request: req() }),
-        (error: unknown) => error instanceof Error && /唯一冲突|归属不一致|未释放/.test(error.message),
-      );
-      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0, "foreign-owner collision must not release");
-      assert.equal(wallet.bills.get(jobId)?.status, "frozen");
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
-  });
-
-  it("unique-constraint collision with a changed amount is rejected and never released", async () => {
-    wallet.reset();
-    controlOn();
-    const f = await seed();
-    try {
-      const jobId = `ar_${f.run.id}`;
-      await f.db.job.create({
-        data: {
-          id: jobId, userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id,
-          pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.run.id}`,
-          status: "queued", workflowStage: "confirm",
-          workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.run.id, billingAuthority: "control" }),
-          cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,
-        },
-      });
-      const input = { userId: f.userId, jobId, pipelinePriceFen: 1000, cpus: 2, timeSec: 30, tokenEstimateFen: 15 };
-      await planConfirmFreeze.freezeForPlanConfirm(input, { request: req() });
-
-      // Same owner, same jobId, but a DIFFERENT pipeline price. Go would reject
-      // this as a replay mismatch (409); even if the mirror INSERT conflicts
-      // locally first, the amount change must fail closed and never release.
-      await assert.rejects(
-        planConfirmFreeze.freezeForPlanConfirm({ ...input, pipelinePriceFen: 5000 }, { request: req() }),
-        (error: unknown) => error instanceof Error && /控制面|replay|mismatch|唯一冲突|冻结失败/.test(error.message),
-      );
-      assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0, "amount change must not release the original freeze");
-      assert.equal(wallet.bills.get(jobId)?.status, "frozen");
-    } finally {
-      controlOff();
-      await f.db.$disconnect();
-    }
+  it("refuses a conflicting mirror amount without releasing the original freeze", async () => {
+    const f = await seedOrdinaryJob();
+    await freeze(f);
+    await appPrisma.taskBill.update({ where: { jobId: f.jobId }, data: { frozenFen: FREEZE_FEN - 1 } });
+    await assert.rejects(freeze(f), /镜像归属不一致/);
+    assert.equal((await billOf(f))?.frozenFen, FREEZE_FEN - 1);
+    assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0);
+    assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
+    assert.equal(wallet.bills.get(f.jobId)?.frozenFen, FREEZE_FEN);
   });
 });
 
-// Keep the hash helper referenced for future file-level sentinel assertions.
-void createHash;
+describe("WB3R AgentRun funding and historical control ambiguity fail closed", () => {
+  it("refuses a new runtime control freeze before dispatch to the legacy Go endpoint", async () => {
+    const f = await seedRuntime();
+    await assert.rejects(billing.fundApprovedRuntime({
+      runId: f.runId, userId: f.userId, plan: f.plan, request: req(),
+    }), /runtime_control_funding_adapter_required/);
+    assert.equal(wallet.freezeCalls, 0);
+    assert.equal(wallet.bills.size, 0);
+    assert.equal(await billOf(f), null);
+    assert.equal((await walletOf(f)).frozenFen, 0);
+  });
+
+  it("retains an ambiguous historical runtime freeze without creating a mirror or releasing funds", async () => {
+    const f = await seedRuntime();
+    await appPrisma.job.create({ data: {
+      id: f.jobId, userId: f.userId, projectId: f.projectId, planId: f.plan.id,
+      pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.runId}`,
+      status: "queued", workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.runId, billingAuthority: "control" }),
+      cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,
+    } });
+    await appPrisma.agentRun.update({ where: { id: f.runId }, data: { billingJobId: f.jobId, status: "cancelled" } });
+    wallet.bills.set(f.jobId, { id: `cb_${f.jobId}`, jobId: f.jobId, frozenFen: FREEZE_FEN, status: "frozen", note: "historical" });
+    await assert.rejects(billing.closeRuntimeBilling(f.runId, "cancelled", req()), /runtime_control_funding_outcome_unknown/);
+    await appPrisma.agentRun.update({ where: { id: f.runId }, data: { status: "funding_unknown", errorCode: "funding_outcome_unknown" } });
+    await billing.reconcileRuntimeBilling();
+    const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: f.runId } });
+    assert.equal(run.status, "funding_unknown");
+    assert.equal(run.billingSettledAt, null);
+    assert.equal(await billOf(f), null);
+    assert.equal(wallet.settleCalls + wallet.forfeitCalls, 0);
+    assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
+  });
+
+  it("keeps local fixture funding bound to the original run and approval budget", async () => {
+    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    const f = await seedRuntime();
+    await billing.fundApprovedRuntime({ runId: f.runId, userId: f.userId, plan: f.plan });
+    assert.equal(wallet.freezeCalls, 0);
+    const bill = await billOf(f);
+    assert.equal(bill?.billingAuthority, "local");
+    assert.ok(bill && bill.frozenFen > 0);
+    const local = await walletOf(f);
+    assert.equal(local.frozenFen, bill.frozenFen);
+    assert.equal(local.availableFen, 50_000 - bill.frozenFen);
+    await assert.rejects(billing.fundApprovedRuntime({
+      runId: f.runId, userId: f.userId, plan: { ...f.plan, sampleCount: 2 },
+    }), /runtime_funding_retry_scope_mismatch/);
+    assert.equal((await billOf(f))?.id, bill.id);
+  });
+});
