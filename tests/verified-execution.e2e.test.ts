@@ -49,8 +49,23 @@ let userToken: string | undefined;
 let fixtureServer: ReturnType<typeof createServer> | undefined;
 let fixtureExecutions = 0;
 const fixtureToken = "synthetic-reviewed-protocol-token-0001";
+const fixturePython = process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
+const fixturePythonEnv = {
+  PATH: process.env.PATH,
+  SystemRoot: process.env.SystemRoot,
+  // setup-python's Linux interpreter is linked against its own libpython.
+  // Keep only that interpreter's library directory in the fixture allowlist.
+  LD_LIBRARY_PATH: process.platform === "linux" && process.env.pythonLocation
+    ? join(process.env.pythonLocation, "lib")
+    : undefined,
+};
 
 before(async () => {
+  // Diagnose an unavailable interpreter or dependency before the simulated
+  // remote HTTP boundary collapses child-process failures into a 502.
+  execFileSync(fixturePython, ["-I", "-B", "-c", "import Bio, numpy"], {
+    env: fixturePythonEnv, stdio: "pipe", timeout: 10_000, windowsHide: true,
+  });
   const sqlite = await import("node:sqlite");
   const rawDb = new sqlite.DatabaseSync(dbFile);
   rawDb.exec("PRAGMA user_version=0");
@@ -100,10 +115,10 @@ before(async () => {
         return reply(422, { error: "fixture_fixed_tool_required" });
       }
       fixtureExecutions++;
-      const execution = promisify(execFile)(process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON!,
+      const execution = promisify(execFile)(fixturePython,
         ["-I", "-B", resolve(repoRoot, "services/biomni-worker/reviewed_tool.py")], {
           timeout: 30_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true,
-          env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, PYTHONDONTWRITEBYTECODE: "1" },
+          env: fixturePythonEnv,
           encoding: "utf8",
         });
       execution.child.stdin?.end(JSON.stringify({ tool: params.reviewedTool, args: params.biomniArgs }));
