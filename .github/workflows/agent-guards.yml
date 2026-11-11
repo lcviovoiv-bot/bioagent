@@ -168,7 +168,14 @@ jobs:
     - name: WB6S owned-PostgreSQL launcher safety tests (stdlib only)
       run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
     - name: WB6S browser-evidence suitability fixture
-      run: node scripts/ci-browser-owned-fixture.mjs
+      env:
+        PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/browsers
+        BIOGENIUS_EVIDENCE_OUT: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/evidence
+        BIOGENIUS_CHROME: ""
+        BIOGENIUS_PLAYWRIGHT_DIR: ""
+      run: |
+        node node_modules/playwright-core/cli.js install --only-shell chromium
+        node scripts/ci-browser-owned-fixture.mjs
     - name: Official Biomni source projection tests
       run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v
     - name: Local replay and approved input regressions
