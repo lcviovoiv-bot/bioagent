@@ -46,7 +46,8 @@ def atomic_write(path, text):
 
 
 current = identity(app / ".next")
-previous = identity(releases / "previous-next")
+previous_bundle = releases / "previous-release" / ".next"
+previous = identity(previous_bundle if previous_bundle.is_dir() else releases / "previous-next")
 atomic_write(releases / "current.json", json.dumps(current, indent=2))
 atomic_write(releases / "previous.json", json.dumps(previous, indent=2))
 if current["gitSha"]:

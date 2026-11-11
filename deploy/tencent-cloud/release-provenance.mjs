@@ -37,9 +37,14 @@ async function payloadIdentity(directory) {
 
 async function sourceIdentity(root) {
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
-  if (git("status", "--porcelain=v1", "--untracked-files=all").length) throw new Error("release_source_dirty");
+  // The deployer writes this root-level marker after recording a release.
+  // A tracked VERSION (including modifications) remains part of the source.
+  const status = git("status", "--porcelain=v1", "--untracked-files=all").split(/\r?\n/);
+  if (status.some((line) => line && line !== "?? VERSION")) throw new Error("release_source_dirty");
   const gitSha = git("rev-parse", "HEAD").trim();
-  const names = [...new Set(git("ls-files", "--cached", "--others", "--exclude-standard", "-z").split("\0").filter(Boolean))].sort();
+  const tracked = git("ls-files", "--cached", "-z").split("\0").filter(Boolean);
+  const untracked = git("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter((name) => name && name !== "VERSION");
+  const names = [...new Set([...tracked, ...untracked])].sort();
   const digest = createHash("sha256");
   for (const name of names) {
     // Build output is never source, even if accidentally tracked.

@@ -176,12 +176,16 @@ fi
 
 # ---------- 5. 网关 unit + 重启 ----------
 # 拉完代码再装 unit，这样 /etc 里的副本跟仓库一致。
-GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biogenius-gateway.service"
-[ -f "${GATEWAY_UNIT_SRC}" ] || die "缺少网关 unit：${GATEWAY_UNIT_SRC}"
-sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
-  "${GATEWAY_UNIT_SRC}" > "/etc/systemd/system/${GATEWAY_SERVICE}.service"
-systemctl daemon-reload
-systemctl enable "${GATEWAY_SERVICE}"
+# The managed release restarts the installed unit. Installing a system unit
+# here would escape the source/dependency rollback transaction.
+if [[ "${START_RELEASE_ONLY:-0}" != 1 ]]; then
+  GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biogenius-gateway.service"
+  [ -f "${GATEWAY_UNIT_SRC}" ] || die "缺少网关 unit：${GATEWAY_UNIT_SRC}"
+  sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
+    "${GATEWAY_UNIT_SRC}" > "/etc/systemd/system/${GATEWAY_SERVICE}.service"
+  systemctl daemon-reload
+  systemctl enable "${GATEWAY_SERVICE}"
+fi
 mkdir -p "${APP_DIR}/blobs"
 chown "${APP_USER}:${APP_USER}" "${APP_DIR}/blobs"
 if [ -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]; then

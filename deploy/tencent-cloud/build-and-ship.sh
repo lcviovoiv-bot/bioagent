@@ -90,7 +90,7 @@ rsync -a "${STAGE}/" "${REMOTE}:${STAGE_REMOTE}/" || die "暂存产物传输失�
 # ---------- 4. 验证、落位与验收 ----------
 log "在远端验证产物、切换、重启并验收"
 printf -v deploy_command '%q ' sudo "APP_DIR=${REMOTE_DIR}" "APP_ROOT=${REMOTE_ROOT}" "SHIP_DOMAIN=${DOMAIN}" \
-  bash "${REMOTE_DIR}/deploy/tencent-cloud/activate-release.sh" ship "${STAGE_REMOTE}" "${RELEASE_SHA}"
+  bash "${REMOTE_ROOT}/release-candidates/${RELEASE_SHA}/deploy/tencent-cloud/activate-release.sh" ship "${STAGE_REMOTE}" "${RELEASE_SHA}"
 ssh "${REMOTE}" "${deploy_command}" \
-  || die "发版失败。请确认远端源码及发布脚本已同步到 ${RELEASE_SHA}。"
+  || die "发版失败。请确认已准备隔离候选源码及依赖 ${RELEASE_SHA}。"
 log "发版完成并通过全部校验"
