@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 const record = join(process.cwd(), "deploy/tencent-cloud/record-release.sh");
 const health = join(process.cwd(), "deploy/tencent-cloud/health-gate.sh");
@@ -59,7 +60,17 @@ test("staged releases restore source, dependencies, artifacts and identity on fa
     stub("chmod", "exit 0");
   }
   if (process.env.RELEASE_TEST_PYTHON) stub("python3", 'exec "$RELEASE_TEST_PYTHON" "$@"');
-  stub("systemctl", 'printf "%s\\n" "$*" >> "$APP_ROOT/systemctl.log"; if [ "$1" = stop ] && [ "$FAIL_STOP" = 1 ]; then exit 10; fi');
+  stub("systemctl", `case "$1:$2:$4" in
+    show:--property=LoadState:*) printf '%s' "\${FIXTURE_GATEWAY_LOAD:-loaded}"; exit 0 ;;
+    show:--property=UnitFileState:*) printf '%s' "\${FIXTURE_GATEWAY_ENABLED:-disabled}"; exit 0 ;;
+    show:--property=ActiveState:biogenius-gateway) cat "$APP_ROOT/fixture-gateway-state"; exit 0 ;;
+    show:--property=ActiveState:*) printf active; exit 0 ;;
+  esac
+  printf '%s\\n' "$*" >> "$APP_ROOT/systemctl.log"
+  if [ "$1" = stop ] && [ "$FAIL_STOP" = 1 ]; then exit 10; fi
+  if [ "$1:$2" = stop:biogenius-gateway ]; then printf inactive > "$APP_ROOT/fixture-gateway-state"; fi
+  if [ "$1:$2" = start:biogenius-gateway ]; then printf active > "$APP_ROOT/fixture-gateway-state"; fi
+  if [ "$1:$2" = stop:biogenius ] && [ "$LATE_GATEWAY_JOB" = 1 ]; then python3 "$APP_ROOT/late-drain.py"; fi`);
   stub("journalctl", 'exit 0');
   stub("curl", `case "$*" in
     *"/api/auth/me"*) printf '%s' "\${AUTH_STATUS:-401}" ;;
@@ -77,6 +88,7 @@ test("staged releases restore source, dependencies, artifacts and identity on fa
   [ "\${START_RELEASE_ONLY:-0}" = 1 ] || exit 3
   [ "$(cat "$APP_DIR/.next/BUILD_ID")" = build-b ] || exit 4
   [ "$(cat "$APP_DIR/VERSION")" = "$ORIGINAL_SHA" ] || exit 5
+  if [ "\${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" = 1 ]; then systemctl start "$SERVICE"; fi
   if [ "\${START_TAMPER_ID:-0}" = 1 ]; then printf invalid > "$APP_DIR/.next/release-provenance.json"; fi
   exit "\${START_EXIT:-0}"
   `);
@@ -126,9 +138,10 @@ if (readFileSync('node_modules/version', 'utf8') !== 'deps-b') process.exit(2);
   artifact(incoming, nextSha, "build-b", nextDigest);
   const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, APP_DIR: app, APP_ROOT: root,
     SHIP_DOMAIN: "https://example.invalid", HEALTH_TRIES: "1", CANDIDATE_SHA: nextSha, ORIGINAL_SHA: previousSha };
-  const run = (script: string, args: string[] = [], extra = {}) => spawnSync(shell, [script, ...args], {
-    env: { ...env, ...extra }, encoding: "utf8", timeout: 20_000,
-  });
+  const run = (script: string, args: string[] = [], extra: Record<string, string> = {}) => {
+    writeFileSync(join(root, "fixture-gateway-state"), extra.FIXTURE_GATEWAY_STATE ?? "active");
+    return spawnSync(shell, [script, ...args], { env: { ...env, ...extra }, encoding: "utf8", timeout: 20_000 });
+  };
   const assertOk = (result: ReturnType<typeof run>) => assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   const ship = (extra = {}) => run(activate, ["ship", incoming, nextSha], extra);
   assertOk(run(record, ["commit"]));
@@ -196,6 +209,69 @@ if (readFileSync('node_modules/version', 'utf8') !== 'deps-b') process.exit(2);
   assert.equal(readFileSync(join(app, "node_modules", "version"), "utf8"), "deps-a");
   assert.equal(readFileSync(version, "utf8").trim(), previousSha);
   assert.equal(readFileSync(join(live, "BUILD_ID"), "utf8").trim(), "build-a");
+
+  const database = join(app, "prisma", "dev.db");
+  unlinkSync(database);
+  const db = new DatabaseSync(database);
+  db.exec(`CREATE TABLE Job (id TEXT, userId TEXT, adapter TEXT, status TEXT);
+    CREATE TABLE TaskBill (id TEXT, jobId TEXT, userId TEXT, status TEXT);`);
+  db.close();
+  writeFileSync(join(root, "biogenius.env"), "BIOGENIUS_GATEWAY_PORT=43129\nDATABASE_URL=file:./dev.db\n");
+  writeFileSync(join(root, "late-drain.py"), `import os, sqlite3
+from pathlib import Path
+with sqlite3.connect(Path(os.environ['APP_DIR']) / 'prisma/dev.db') as db:
+    db.execute("INSERT INTO Job VALUES ('job-late', 'owner', 'biogenius', 'running')")
+`);
+  mkdirSync(join(candidate, "node_modules"));
+  writeFileSync(join(candidate, "node_modules", "version"), "deps-b");
+  const webOnly = { BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY: "1", FIXTURE_GATEWAY_STATE: "inactive" };
+  const serviceLog = () => readFileSync(join(root, "systemctl.log"), "utf8");
+  const beforeRefusal = serviceLog();
+  const liveMode = join(root, "releases", "service-mode");
+  const previousMode = join(previous, "service-mode");
+  assert.equal(readFileSync(previousMode, "utf8").trim(), "dual");
+  unlinkSync(liveMode);
+  assert.match(ship(webOnly).stderr, /当前发布缺少已验证的仅 Web 服务记录/);
+  assert.match(run(rollback, [], webOnly).stderr, /当前发布缺少已验证的仅 Web 服务记录/);
+  assert.equal(serviceLog(), beforeRefusal);
+  assert.equal(git(app, "rev-parse", "HEAD"), previousSha);
+  assert.equal(readFileSync(previousMode, "utf8").trim(), "dual");
+  writeFileSync(liveMode, "dual\n");
+  assert.match(ship(webOnly).stderr, /当前发布缺少已验证的仅 Web 服务记录/);
+  assert.equal(serviceLog(), beforeRefusal);
+  writeFileSync(liveMode, "web-only\n");
+  const busy = new DatabaseSync(database);
+  busy.exec("INSERT INTO Job VALUES ('job-a', 'owner', 'biogenius', 'running')");
+  busy.close();
+  assert.match(ship(webOnly).stderr, /排空检查失败/);
+  assert.equal(serviceLog(), beforeRefusal);
+  const drained = new DatabaseSync(database);
+  drained.exec("DELETE FROM Job");
+  drained.close();
+  assert.match(run(rollback, [], webOnly).stderr, /上一版缺少已验证的仅 Web 服务记录/);
+  assert.equal(serviceLog(), beforeRefusal);
+  assert.match(ship({ ...webOnly, LATE_GATEWAY_JOB: "1" }).stderr, /排空检查失败/);
+  assert.equal(git(app, "rev-parse", "HEAD"), previousSha);
+  const late = new DatabaseSync(database);
+  late.exec("DELETE FROM Job");
+  late.close();
+
+  const beforeActiveFailure = serviceLog();
+  assert.notEqual(ship({ ...webOnly, FIXTURE_GATEWAY_STATE: "active", UNHEALTHY_BUILD: "build-b" }).status, 0);
+  assert.equal(git(app, "rev-parse", "HEAD"), previousSha);
+  assert.equal(readFileSync(join(live, "BUILD_ID"), "utf8").trim(), "build-a");
+  assert.deepEqual(serviceLog().slice(beforeActiveFailure.length).split(/\r?\n/).filter(line => line.includes("gateway")),
+    ["stop biogenius-gateway", "start biogenius-gateway"]);
+
+  const beforeWebOnly = serviceLog();
+  assertOk(ship({ ...webOnly, UNHEALTHY_GATEWAY_BUILD: "build-b" }));
+  assert.equal(readFileSync(join(previous, "service-mode"), "utf8").trim(), "web-only");
+  assert.match(run(rollback).stderr, /当前发布已退役旧网关/);
+  assert.notEqual(run(rollback, [], { ...webOnly, UNHEALTHY_BUILD: "build-a" }).status, 0);
+  assert.equal(git(app, "rev-parse", "HEAD"), nextSha);
+  assertOk(run(rollback, [], { ...webOnly, UNHEALTHY_GATEWAY_BUILD: "build-a" }));
+  assert.equal(git(app, "rev-parse", "HEAD"), previousSha);
+  assert.doesNotMatch(serviceLog().slice(beforeWebOnly.length), /gateway/);
 });
 
 test("health-gate accepts /health and fails closed when nothing answers", { skip: unsupported }, async () => {
@@ -245,8 +321,43 @@ server.serve_forever()
   }
 });
 
+test("managed web-only deploy starts and checks Next without legacy gateway credentials", { skip: unsupported }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), "release-web-only-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = join(root, "app");
+  const deploy = join(app, "deploy", "tencent-cloud");
+  const bin = join(root, "bin");
+  mkdirSync(deploy, { recursive: true });
+  mkdirSync(bin);
+  const stub = (name: string, body: string) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  stub("id", "printf 0");
+  stub("sudo", "exit 1");
+  stub("chown", "exit 0");
+  stub("systemctl", 'printf "%s\\n" "$*" >> "$APP_ROOT/systemctl.log"');
+  stub("curl", 'printf "%s\\n" "$*" >> "$APP_ROOT/curl.log"; printf 200');
+  writeFileSync(join(deploy, "preflight-env.sh"), "preflight_production_env() { return 0; }\n");
+  writeFileSync(join(deploy, "health-gate.sh"), readFileSync(health));
+  writeFileSync(join(root, "biogenius.env"), "DATABASE_URL=file:./dev.db\nBIOGENIUS_GATEWAY_TOKEN=\n");
+  const script = join(process.cwd(), "deploy/tencent-cloud/deploy.sh");
+  const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, APP_DIR: app, APP_ROOT: root,
+    BUILD_MODE: "skip", SKIP_GIT: "1", SKIP_NPM: "1", START_RELEASE_ONLY: "1", DEFER_RELEASE_RECORD: "1", HEALTH_TRIES: "1" };
+  const legacy = spawnSync(shell, [script], { env, encoding: "utf8" });
+  assert.notEqual(legacy.status, 0);
+  assert.match(legacy.stderr, /BIOGENIUS_GATEWAY_TOKEN/);
+  const retired = spawnSync(shell, [script], { env: { ...env, BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY: "1" }, encoding: "utf8" });
+  assert.equal(retired.status, 0, retired.stderr);
+  const units = readFileSync(join(root, "systemctl.log"), "utf8");
+  const probes = readFileSync(join(root, "curl.log"), "utf8");
+  assert.match(units, /^restart biogenius$/m);
+  assert.doesNotMatch(units, /gateway|enable|daemon-reload/);
+  assert.match(probes, /127\.0\.0\.1:3000\/login/);
+  assert.match(probes, /127\.0\.0\.1:3000\/health/);
+  assert.doesNotMatch(probes, /43128/);
+});
+
 test("rollback script is the one documented command and stays syntax-clean", { skip: unsupported }, () => {
-  for (const file of [record, health, rollback, activate]) {
+  for (const file of [record, health, rollback, activate, "deploy/tencent-cloud/deploy.sh",
+    "deploy/tencent-cloud/build-and-ship.sh", "deploy/tencent-cloud/build-and-ship-win.sh"]) {
     const syntax = spawnSync(shell, ["-n", file], { encoding: "utf8" });
     assert.equal(syntax.status, 0, `${file}\n${syntax.stderr}`);
   }
@@ -255,5 +366,5 @@ test("rollback script is the one documented command and stays syntax-clean", { s
   const deploy = readFileSync("deploy/tencent-cloud/deploy.sh", "utf8");
   assert.match(deploy, /record-release\.sh/);
   assert.match(deploy, /health-gate\.sh/);
-  assert.match(deploy, /if \[\[ "\$\{START_RELEASE_ONLY:-0\}" != 1 \]\]; then\r?\n\s+GATEWAY_UNIT_SRC=/);
+  assert.match(deploy, /if \[\[ "\$\{RETIRE_GATEWAY\}" == 0 && "\$\{START_RELEASE_ONLY:-0\}" != 1 \]\]; then\r?\n\s+GATEWAY_UNIT_SRC=/);
 });

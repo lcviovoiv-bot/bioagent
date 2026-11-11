@@ -105,6 +105,7 @@ ok "传输完成"
 # ---------- 5. 落位 + 重启 ----------
 log "在远端验证产物、切换、重启并验收"
 printf -v deploy_command '%q ' sudo "APP_DIR=${APP_DIR}" "APP_ROOT=${APP_ROOT}" "SHIP_DOMAIN=${DOMAIN}" \
+  "BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY=${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" \
   bash "${APP_ROOT}/release-candidates/${RELEASE_SHA}/deploy/tencent-cloud/activate-release.sh" ship "${STAGE_REMOTE}" "${RELEASE_SHA}"
 "${SSH[@]}" "${deploy_command}" \
   || die "发版失败。请确认已准备隔离候选源码及依赖 ${RELEASE_SHA}。"
