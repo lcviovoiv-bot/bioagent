@@ -128,23 +128,27 @@ it("real worker still calls model close after billing or pending-observation fai
       const {db,projectId,planId,token}=await seed();
       const response=await createRun(new Request('http://localhost/api/agent-runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({projectId,planId,idempotencyKey:`terminal-model-close-${observerFails}`})}));
       assert.equal(response.status,201);
-      const {run,planRevision}=await response.json();
-      const approved=await approvePlan(new Request('http://localhost/approve',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({inputHash:run.inputHash,budget:planRevision.budget})}),ctx(run.id));
-      assert.equal(approved.status,200);
+      const { run } = await response.json() as { run: { id: string; status: string } };
+      assert.equal(run.status, "queued");
+      await db.$executeRawUnsafe("CREATE TRIGGER fail_usage_settlement BEFORE UPDATE ON TaskBill WHEN NEW.status='settled' BEGIN SELECT RAISE(ABORT,'test_usage_settlement_failure'); END");
       if(observerFails)await db.$executeRawUnsafe("CREATE TRIGGER fail_pending_observation BEFORE INSERT ON AgentRunEvent WHEN NEW.type='billing_close_pending' BEGIN SELECT RAISE(ABORT,'test_observer_failure'); END");
       try {
         assert.equal(await runAgentWorker({once:true}),true);
         const row=await db.agentRun.findUniqueOrThrow({where:{id:run.id}});
         assert.equal(row.status,'failed');assert.equal(row.errorCode,'a1_adapter_unconfigured');assert.equal(row.billingSettledAt,null);
         const bill=await db.taskBill.findUniqueOrThrow({where:{jobId:row.billingJobId!}});
-        assert.equal(bill.status,'running');assert.ok(bill.frozenFen>0);
+        assert.equal(bill.status,'running');assert.equal(bill.billingAuthority,'usage');assert.equal(bill.frozenFen,0);
         assert.equal((await db.userWallet.findUniqueOrThrow({where:{userId:row.userId}})).frozenFen,bill.frozenFen);
         assert.equal(await db.walletLedger.count({where:{billId:bill.id,kind:{in:['settle','forfeit']}}}),0);
         assert.equal(posts.filter(p=>p===`/v1/approved-runs/${run.id}/revisions/1/close`).length,1);
         const event=await db.agentRunEvent.findFirstOrThrow({where:{runId:run.id,type:'model_ledger_closed'}});
         assert.equal(JSON.parse(event.payloadJson).closed,true);
         assert.equal(await db.agentRunEvent.count({where:{runId:run.id,type:'billing_close_pending'}}),observerFails?0:1);
-      }finally{if(observerFails)await db.$executeRawUnsafe('DROP TRIGGER fail_pending_observation');await db.$disconnect();}
+      } finally {
+        await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS fail_usage_settlement');
+        await db.$executeRawUnsafe('DROP TRIGGER IF EXISTS fail_pending_observation');
+        await db.$disconnect();
+      }
     }
   }finally{
     for(const k of names){if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k];}
