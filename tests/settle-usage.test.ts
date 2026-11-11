@@ -14,6 +14,7 @@ process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
 
 let prisma: typeof import("../src/lib/db").prisma;
 let settleRuntimeUsage: typeof import("../src/lib/agent/runtime/settle-usage").settleRuntimeUsage;
+let settleMeasuredRuntimeUsage: typeof import("../src/lib/agent/runtime/settle-usage").settleMeasuredRuntimeUsage;
 let USAGE_BILLING_AUTHORITY: typeof import("../src/lib/agent/runtime/settle-usage").USAGE_BILLING_AUTHORITY;
 let SETTLEMENT_EVENT: typeof import("../src/lib/agent/runtime/settle-usage").SETTLEMENT_EVENT;
 let attemptTerminalBillingClose: typeof import("../src/lib/agent/runtime/terminal-billing").attemptTerminalBillingClose;
@@ -26,7 +27,7 @@ before(async () => {
     stdio: "pipe",
   });
   prisma = (await import("../src/lib/db")).prisma;
-  ({ settleRuntimeUsage, USAGE_BILLING_AUTHORITY, SETTLEMENT_EVENT } = await import("../src/lib/agent/runtime/settle-usage"));
+  ({ settleRuntimeUsage, settleMeasuredRuntimeUsage, USAGE_BILLING_AUTHORITY, SETTLEMENT_EVENT } = await import("../src/lib/agent/runtime/settle-usage"));
   ({ attemptTerminalBillingClose } = await import("../src/lib/agent/runtime/terminal-billing"));
 });
 
@@ -209,6 +210,47 @@ describe("Biomni runtime usage settlement", () => {
     const window = await windowOf(f.organizationId);
     assert.equal(window.reservedFen, 120);
     assert.equal(window.activeCount, 1);
+  });
+
+  for (const fixture of [
+    { name: "legacy frozen", billingAuthority: "local", frozenFen: 25, controlBillId: "" },
+    { name: "usage with frozen credits", billingAuthority: "usage", frozenFen: 25, controlBillId: "" },
+    { name: "usage with a control bill", billingAuthority: "usage", frozenFen: 0, controlBillId: "legacy-control-bill" },
+    { name: "legacy unfrozen", billingAuthority: "local", frozenFen: 0, controlBillId: "" },
+  ]) {
+    it(`rejects a settled bill on the measured path (${fixture.name})`, async () => {
+      const { name, ...funding } = fixture;
+      const f = await seed({ consumedActualFen: 42 });
+      const bill = await prisma.taskBill.create({ data: {
+        ...funding, userId: f.userId, jobId: f.jobId, actualFen: 42, estimateFen: 25, status: "settled",
+      } });
+      const walletBefore = await walletSnapshot(f.userId);
+
+      await assert.rejects(settleMeasuredRuntimeUsage({
+        runId: f.runId, jobId: f.jobId, organizationId: f.organizationId,
+      }), /settlement_bill_not_open/);
+
+      assert.deepEqual(await prisma.taskBill.findUniqueOrThrow({ where: { jobId: f.jobId } }), bill);
+      assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: f.runId } })).billingSettledAt, null);
+      assert.equal(await prisma.agentRunEvent.count({ where: { runId: f.runId, type: SETTLEMENT_EVENT } }), 0);
+      assert.equal((await prisma.organizationUsageReservation.findUniqueOrThrow({ where: { jobId: f.jobId } })).status, "reserved");
+      assert.deepEqual(await walletSnapshot(f.userId), walletBefore);
+    });
+  }
+
+  it("replays a measured usage settlement at its persisted amount when counters change", async () => {
+    const f = await seed({ consumedActualFen: 42 });
+    const input = { runId: f.runId, jobId: f.jobId, organizationId: f.organizationId };
+    const first = await settleMeasuredRuntimeUsage(input);
+    await prisma.agentRun.update({ where: { id: f.runId }, data: { consumedJson: JSON.stringify({ actualFen: 59 }) } });
+
+    const replay = await settleMeasuredRuntimeUsage(input);
+    assert.equal(first.alreadySettled, false);
+    assert.equal(replay.alreadySettled, true);
+    assert.equal(replay.actualFen, 42);
+    assert.equal(replay.taskBillId, first.taskBillId);
+    assert.equal((await windowOf(f.organizationId)).consumedFen, 42);
+    assert.equal(await prisma.agentRunEvent.count({ where: { runId: f.runId, type: SETTLEMENT_EVENT } }), 1);
   });
 
   it("does not touch the usage window when no organizationId is supplied, but converges on retry", async () => {

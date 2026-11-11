@@ -107,23 +107,25 @@ async function settleUsage(input: Omit<SettleRuntimeUsageInput, "actualFen"> & {
     if (run.billingJobId !== null && run.billingJobId !== input.jobId) throw new Error("settlement_binding_invalid");
 
     const existing = await tx.taskBill.findUnique({ where: { jobId: input.jobId } });
-    const actualFen = input.actualFen ?? (existing?.status === "settled" && existing.billingAuthority === USAGE_BILLING_AUTHORITY
+    if (existing) {
+      if (existing.userId !== run.userId) throw new Error("settlement_binding_invalid");
+      // A running bill may predate usage funding, but a replay must belong to usage.
+      if (existing.frozenFen !== 0 || existing.controlBillId !== "" || existing.billingAuthority === "control" ||
+        (existing.status === "settled" && existing.billingAuthority !== USAGE_BILLING_AUTHORITY)) {
+        throw new Error("settlement_bill_not_open");
+      }
+    }
+    const actualFen = input.actualFen ?? (existing?.status === "settled"
       ? existing.actualFen
       : measuredUsageFen(run.consumedJson, existing));
     assertActualFen(actualFen);
     let taskBillId: string;
     if (existing) {
-      if (existing.userId !== run.userId) throw new Error("settlement_binding_invalid");
       if (existing.status === "settled") {
         if (existing.actualFen !== actualFen) throw new Error("settlement_amount_conflict");
         return { taskBillId: existing.id, actualFen, alreadySettled: true as const };
       }
-      // A start-of-run bill may exist with no money behind it. Only that shape
-      // may be updated; a frozen (local/control) bill must keep its wallet path.
-      if (existing.status !== "running" || existing.frozenFen !== 0 ||
-        existing.billingAuthority === "control" || existing.controlBillId !== "") {
-        throw new Error("settlement_bill_not_open");
-      }
+      if (existing.status !== "running") throw new Error("settlement_bill_not_open");
       await tx.taskBill.update({
         where: { id: existing.id },
         data: { actualFen, status: "settled", billingAuthority: USAGE_BILLING_AUTHORITY },

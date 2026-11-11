@@ -181,7 +181,9 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
   if (meta.billingAuthority === "usage" || job.bill?.billingAuthority === "usage") {
     if (a1GateMode() !== "biomni") throw new Error("runtime_usage_billing_requires_biomni_gate");
     if (meta.billingAuthority !== "usage") throw new Error("runtime_usage_billing_mismatch");
-    if (job.bill && (job.bill.billingAuthority !== "usage" || job.bill.frozenFen !== 0)) throw new Error("runtime_usage_billing_mismatch");
+    if (job.bill && (job.bill.billingAuthority !== "usage" || job.bill.frozenFen !== 0 || job.bill.controlBillId !== "")) {
+      throw new Error("runtime_usage_billing_mismatch");
+    }
     const { settleMeasuredRuntimeUsage } = await import("./settle-usage");
     await settleMeasuredRuntimeUsage({
       runId,
