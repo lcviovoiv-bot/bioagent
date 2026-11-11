@@ -39,14 +39,17 @@ function positiveInt(raw: string | undefined, fallback: number, max: number): nu
 }
 
 async function main(): Promise<void> {
-  // Optional home for the unscoped credit sweep when the web process sets
-  // BIOGENIUS_WATCHDOG_SWEEP=0. The chat-task dry run does not skip this:
-  // a held freeze should still be logged and swept.
-  if (process.env.BIOGENIUS_WATCHDOG_SWEEP === "external") {
-    const { sweepWatchdogOnce } = await import("../src/lib/billing/watchdog-sweep");
-    await sweepWatchdogOnce();
-  }
   const forceDryRun = process.argv.includes("--dry-run");
+  // An explicit CLI dry run is read-only. The timer can own the watchdog
+  // independently of whether scheduled chat execution is enabled.
+  if (!forceDryRun && process.env.BIOGENIUS_WATCHDOG_SWEEP === "external") {
+    try {
+      const { sweepWatchdogOnce } = await import("../src/lib/billing/watchdog-sweep");
+      await sweepWatchdogOnce();
+    } catch (error) {
+      console.error("[scheduled-tasks] watchdog sweep failed:", error instanceof Error ? error.message : String(error));
+    }
+  }
   const enabled = process.env.BIOGENIUS_SCHEDULER_ENABLED === "1" && !forceDryRun;
   const batchSize = positiveInt(process.env.BIOGENIUS_SCHEDULER_BATCH_SIZE, DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE);
   const leaseMs = positiveInt(process.env.BIOGENIUS_SCHEDULER_LEASE_MS, DEFAULT_LEASE_MS, MAX_LEASE_MS);

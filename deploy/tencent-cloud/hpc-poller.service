@@ -16,7 +16,7 @@ Environment=NODE_ENV=production
 # Do not also run the unscoped credit sweep here. syncJob already ticks the
 # one job it syncs. The sweep of every running job lives in the Next process
 # (BIOGENIUS_WATCHDOG_SWEEP unset) or in biogenius-scheduled-tasks
-# (BIOGENIUS_WATCHDOG_SWEEP=external on that unit, =0 on biogenius.service).
+# (BIOGENIUS_WATCHDOG_SWEEP=external in the shared biogenius.env).
 Environment=BIOGENIUS_HPC_POLLER=0
 ExecStart=/usr/bin/npx tsx scripts/hpc-status-poller.ts
 Restart=always

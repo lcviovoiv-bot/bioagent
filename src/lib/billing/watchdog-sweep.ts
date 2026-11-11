@@ -1,6 +1,3 @@
-import { prisma } from "@/lib/db";
-import { tickWatchdog } from "@/lib/billing/watchdog";
-
 /** One JSON line on stdout. journalctl on the host is the log store. */
 export function logEvent(event: string, fields: Record<string, unknown> = {}): void {
   console.log(JSON.stringify({ ts: new Date().toISOString(), event, ...fields }));
@@ -50,6 +47,7 @@ export function frozenCreditAlertThresholdMs(env: NodeJS.ProcessEnv = process.en
  */
 export async function sweepWatchdogOnce(): Promise<void> {
   const started = Date.now();
+  const { tickWatchdog } = await import("@/lib/billing/watchdog");
   const results = await tickWatchdog();
   const actions: Record<string, number> = {};
   for (const row of results) actions[row.action] = (actions[row.action] ?? 0) + 1;
@@ -60,6 +58,7 @@ export async function sweepWatchdogOnce(): Promise<void> {
 async function logStaleFrozenCredits(): Promise<void> {
   const thresholdMs = frozenCreditAlertThresholdMs();
   const cutoff = new Date(Date.now() - thresholdMs);
+  const { prisma } = await import("@/lib/db");
   const rows = await prisma.taskBill.findMany({
     where: { status: "running", frozenFen: { gt: 0 }, createdAt: { lt: cutoff } },
     select: {
@@ -100,14 +99,17 @@ let ticking = false;
  * syncs tianhe-yh jobs (and syncJob already ticks that one job). Running the
  * unscoped pass there as well would open a second SSH status call.
  *
- * Set BIOGENIUS_WATCHDOG_SWEEP=0 to disable this timer, and
- * BIOGENIUS_WATCHDOG_SWEEP=external so scripts/run-scheduled-tasks.ts owns it.
+ * Set BIOGENIUS_WATCHDOG_SWEEP=0 to disable this timer or use external in
+ * the shared environment to hand it off to the active scheduled-tasks timer.
  */
 export function startWatchdogSweep(env: NodeJS.ProcessEnv = process.env): void {
   if (timer) return;
   if (env.NODE_ENV === "test" || env.BIOGENIUS_TEST_MODE === "1") return;
   if (env.BIOGENIUS_WATCHDOG_SWEEP === "0" || env.BIOGENIUS_WATCHDOG_SWEEP === "external") return;
-  const intervalMs = Math.max(15_000, Number(env.BIOGENIUS_WATCHDOG_SWEEP_MS || DEFAULT_SWEEP_MS) || DEFAULT_SWEEP_MS);
+  const configuredMs = Number(env.BIOGENIUS_WATCHDOG_SWEEP_MS || DEFAULT_SWEEP_MS);
+  const intervalMs = Number.isSafeInteger(configuredMs) && configuredMs > 0 && configuredMs <= 2_147_483_647
+    ? Math.max(15_000, configuredMs)
+    : DEFAULT_SWEEP_MS;
   const tick = async () => {
     if (ticking) return;
     ticking = true;

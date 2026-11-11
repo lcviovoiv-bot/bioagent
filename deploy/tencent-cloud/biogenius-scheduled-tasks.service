@@ -14,9 +14,9 @@ EnvironmentFile=__APP_ROOT__/biogenius.env
 Environment=NODE_ENV=production
 # Safety default: without BIOGENIUS_SCHEDULER_ENABLED=1 the tick is a dry run.
 # Enable execution by setting it in biogenius.env (see the env example).
-# BIOGENIUS_WATCHDOG_SWEEP=external makes this tick also sweep running-job
-# freezes. Set BIOGENIUS_WATCHDOG_SWEEP=0 on biogenius.service in that case
-# so the web process does not sweep the same jobs.
+# With this timer active, BIOGENIUS_WATCHDOG_SWEEP=external in the shared
+# biogenius.env moves the running-job sweep from the web process to this unit.
+# Restart the web process after changing the shared setting.
 ExecStart=/usr/bin/npx tsx scripts/run-scheduled-tasks.ts
 TimeoutStartSec=120
 
