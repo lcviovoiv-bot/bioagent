@@ -1,7 +1,41 @@
 #!/usr/bin/env node
 /**
- * Build docs/biomni-parity/MANIFEST-20261105.json — the L1-L5 acceptance source.
- * Every row is seeded from a file in this checkout; nothing is invented.
+ * Build docs/biomni-parity/MANIFEST-20261110.json — the 2026-11-10 recomputation
+ * of the L1-L5 acceptance source (#496 §4.2, A4 corrections in
+ * docs/biomni-1to1-next-phase-20261109.md §3), plus:
+ *   docs/biomni-parity/MANIFEST-20261110-COMPARISON.md  (11-09 -> 11-10 delta)
+ *   docs/biomni-parity/FLAGS-35-MAP.md                  (35 build flags, #496 §WP1)
+ *
+ * A4 changes (the earlier script hard-coded `missing` for these three domains):
+ *   - api.public is scanned from src/app/api/v1/**\/route.ts (both
+ *     `export async function GET` and `export { handler as GET }` styles) and
+ *     compared with openapi.json after `[x]` -> `{}` placeholder normalisation;
+ *   - flags.* uses the flag -> implementation-file table from
+ *     docs/biomni-1to1-next-phase-20261109.md §4 B6 and needs a test;
+ *   - billing.trigger detects src/lib/agent/runtime/biomni-cost-guard.ts plus
+ *     its test instead of always saying `missing`.
+ *
+ * Judgement rules (口径)
+ * ----------------------
+ * Every row is still seeded from a file in this checkout; nothing is invented.
+ * Status vocabulary v2: full | partial | missing | fail-closed | n/a.
+ *   full          code + contract test (and a capture for UI rows) are present.
+ *   partial       code exists but the 1:1 DOM/text/pixel comparison is not done.
+ *   missing       no matching route/handler/implementation in src.
+ *   fail-closed   upstream tool rejects instead of returning fabricated output.
+ *   n/a           deliberately out of parity scope (D3/D4 decision), not a gap.
+ * New 2026-11-09 domains (trace, followups, science-review, apps.query,
+ * api.public, flags.*, billing.trigger) never use `full`: they only record
+ * "implemented in code / captured evidence" and carry a confidence:
+ *   captured            a capture artifact (screenshot / DOM capture / recorded
+ *                       snapshot / captured docs page) backs the row;
+ *   inferred            code and tests exist but no dedicated capture;
+ *   source-insufficient only a flag name or a spec exists; behaviour unverified.
+ *
+ * The committed MANIFEST-20261105.json is read-only here: it is the baseline of
+ * the comparison and is never rewritten. Output is deterministic: rows are
+ * sorted by id with code-unit comparison, no timestamps are embedded, and a
+ * single `npm run parity:manifest` regenerates all three files byte-identically.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -9,11 +43,21 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261105.json");
+const OUT = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110.json");
+const OUT_COMPARE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110-COMPARISON.md");
+const OUT_FLAGS = join(ROOT, "docs", "biomni-parity", "FLAGS-35-MAP.md");
+const BASELINE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261109.json");
 const CAPTURE = join(ROOT, "_ui_capture", "pages");
-const STATUSES = ["full", "partial", "missing", "fail-closed"];
+const STATUSES = ["full", "partial", "missing", "fail-closed", "n/a"];
+const BASE_STATUSES = ["full", "partial", "missing", "fail-closed"];
+const TODAY = "2026-11-10";
+// New 2026-11-09 domains: they record "implemented in code / captured evidence"
+// only. Even when code + tests exist they stay `partial` (A4 keeps the rule).
+const NEW_DOMAINS = ["trace", "followups", "science-review", "apps.query", "api.public", "billing.trigger"];
+const isNewDomain = (domain) => NEW_DOMAINS.includes(domain) || domain.startsWith("flags.");
 
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
+const readJson = (p) => JSON.parse(read(p).replace(/^\uFEFF/, ""));
 const rel = (p) => relative(ROOT, p).split(sep).join("/");
 const sha = (s) => createHash("sha1").update(s).digest("hex").slice(0, 6);
 const slugify = (s) =>
@@ -26,6 +70,11 @@ const attr = (tag, name) => {
   const m = new RegExp(name + '="([^"]*)"').exec(tag);
   return m ? decode(m[1]) : "";
 };
+const codeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const requireFile = (p, id) => {
+  if (!existsSync(join(ROOT, p))) throw new Error(id + " references a file this checkout does not ship: " + p);
+};
+const percent = (n, total) => (total === 0 ? "0.0" : ((100 * n) / total).toFixed(1));
 
 function walk(dir, out, filter) {
   if (!existsSync(dir)) return out;
@@ -37,7 +86,28 @@ function walk(dir, out, filter) {
   return out;
 }
 
-const index = JSON.parse(read("_ui_capture/pages/index.json"));
+function parseCsv(text) {
+  const out = [];
+  let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); out.push(row); row = []; cell = ""; }
+    else if (c !== "\r") cell += c;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  return out;
+}
+
+/* ------------------------------------------------------------------ *
+ * 1. 2026-11-05 row builders (unchanged criteria)
+ * ------------------------------------------------------------------ */
+
+const index = readJson("_ui_capture/pages/index.json");
 const pages = index.pages;
 
 const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n));
@@ -135,7 +205,7 @@ for (const p of pages) {
     if (!entry.pages.includes(p.slug)) entry.pages.push(p.slug);
   }
 }
-for (const c of [...controls.values()].sort((a, b) => (a.tag + a.name).localeCompare(b.tag + b.name))) {
+for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b.tag + b.name))) {
   const present = srcText.includes(c.name);
   const first = c.pages[0];
   const seen = c.pages.length === 1 ? first : c.pages.slice(0, 3).join(", ") + (c.pages.length > 3 ? ", ..." : "");
@@ -226,22 +296,6 @@ rows.push({
   notes: "durable run stream; frame id = AgentRunEvent.seq, Last-Event-ID resume; event type is a free string in prisma",
 });
 
-function parseCsv(text) {
-  const out = [];
-  let row = [], cell = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-      else cell += c;
-    } else if (c === '"') q = true;
-    else if (c === ",") { row.push(cell); cell = ""; }
-    else if (c === "\n") { row.push(cell); out.push(row); row = []; cell = ""; }
-    else if (c !== "\r") cell += c;
-  }
-  if (cell || row.length) { row.push(cell); out.push(row); }
-  return out;
-}
 const matrixRows = parseCsv(read("docs/biomni-parity/matrix.csv").replace(/^\uFEFF/, ""));
 const col = Object.fromEntries(matrixRows[0].map((h, i) => [h, i]));
 const matrix = matrixRows.slice(1).filter((r) => r.length > 3 && r[col.tool]);
@@ -264,7 +318,7 @@ for (const r of matrix) {
       domain: "tool.audit",
       reference: "docs/biomni-parity/matrix.csv#" + r[col.domain],
       bioagentFile: (r[col.code] || "").trim(),
-      status: STATUSES.includes(coverage) ? coverage : "missing",
+      status: BASE_STATUSES.includes(coverage) ? coverage : "missing",
       test: "",
       notes: tool + (r[col.gap] ? " — " + (r[col.gap] || "").trim().slice(0, 200) : ""),
     });
@@ -278,7 +332,7 @@ for (const r of matrix) {
     domain: "tool.matrix",
     reference: "docs/biomni-parity/matrix.csv#" + tool,
     bioagentFile: (r[col.code] || "").trim(),
-    status: STATUSES.includes(coverage) ? coverage : "missing",
+    status: BASE_STATUSES.includes(coverage) ? coverage : "missing",
     test: "",
     gate: gate || "",
     notes: [gate ? "gate=" + gate : "", (r[col.gap] || "").trim().slice(0, 220)].filter(Boolean).join("; "),
@@ -314,8 +368,9 @@ const a1 = [
   ["persisted-replay", "compact a1Events persisted and replayed unchanged", "full", "src/lib/agent/biomni/a1-turn.ts", "tests/a1-turn.test.ts", "groupA1Events collapses live deltas but replays stored events unchanged"],
   ["upstream-a1-kernel-adapter", "adopt biomni.agent.a1.A1 as the only kernel", "partial", "services/biomni-worker", "", "prototype only; not wired to production (plan section B)"],
   ["cancel-timeout", "client abort and executor timeout produce a real observation/abort, never a fake success", "full", "src/lib/agent/biomni/a1-loop.ts", "tests/a1-loop.test.ts", "abort propagates through the loop signal; executor failures become observations, never fake successes"],
+  ["solution-display-last-block", "<solution> answer is the last block after the final </think> (divergent-ux)", "full", "services/biomni-worker/a1_kernel_adapter.py", "services/biomni-worker/test_a1_kernel_isolation.py", "divergent-ux: BioAgent returns the LAST <solution> block after the final </think> (display layer only); upstream a1.py:1433/2777/2910 take the FIRST <solution>. Upstream source is unchanged.", "divergent-ux"],
 ];
-for (const [key, ref, status, file, test, note] of a1) {
+for (const [key, ref, status, file, test, note, divergence] of a1) {
   rows.push({
     id: "kernel.a1." + key,
     domain: "kernel.a1",
@@ -324,6 +379,7 @@ for (const [key, ref, status, file, test, note] of a1) {
     status,
     test: test && existsSync(join(ROOT, test)) ? test : "",
     notes: note,
+    ...(divergence ? { divergence } : {}),
   });
 }
 
@@ -345,14 +401,773 @@ for (const [key, ref, status, file, test, note] of rrows) {
   });
 }
 
-rows.sort((a, b) => a.id.localeCompare(b.id));
-const byStatus = Object.fromEntries(STATUSES.map((s) => [s, rows.filter((r) => r.status === s).length]));
+/* ------------------------------------------------------------------ *
+ * 2. 2026-11-09 domains (#496 §4.2)
+ *    Each row records only "implemented in code / captured evidence".
+ * ------------------------------------------------------------------ */
+
+const newRows = [];
+function addNew(row) {
+  const required = ["id", "domain", "reference", "status", "confidence", "notes"];
+  for (const field of required) {
+    if (typeof row[field] !== "string" || row[field].length === 0) throw new Error("new row missing " + field + ": " + JSON.stringify(row));
+  }
+  if (!STATUSES.includes(row.status)) throw new Error("new row bad status: " + row.id);
+  if (!["captured", "inferred", "source-insufficient"].includes(row.confidence)) throw new Error("new row bad confidence: " + row.id);
+  // #496 §4.2 rule kept by A4: a new domain never claims `full`.
+  if (isNewDomain(row.domain) && row.status === "full") throw new Error("new domain row must not be full: " + row.id);
+  const ref = row.reference.split("#")[0];
+  if (!ref.startsWith("origin/main:")) requireFile(ref, row.id);
+  if (row.bioagentFile) requireFile(row.bioagentFile, row.id);
+  if (row.test) requireFile(row.test, row.id);
+  newRows.push(row);
+}
+
+// 2.1 trace — generic thought/tool trace + persisted traceEvents (WP2 slice).
+addNew({
+  id: "trace.persisted-events",
+  domain: "trace",
+  reference: "docs/biomni-rebuild/rea-20261109/evidence/captured-traces-1680.png",
+  bioagentFile: "src/lib/agent/chat-trace.ts",
+  status: "partial",
+  test: "tests/conversation-trace.test.ts",
+  confidence: "captured",
+  notes: "traceVersion=1/traceEvents persisted on the assistant message and served by both chat routes; captured Biomni session has a 37-step pre-plan and a 130-step final trace (rea-20261109 task10 metrics); 1:1 row diff pending.",
+});
+addNew({
+  id: "trace.renderer",
+  domain: "trace",
+  reference: "docs/biomni-rebuild/rea-20261109/evidence/captured-traces-1680.png",
+  bioagentFile: "src/components/workbench/RunTimeline.tsx",
+  status: "partial",
+  test: "tests/run-timeline-resource-decisions.test.ts",
+  confidence: "captured",
+  notes: "generic TraceTimeline renders thought/tool/plan/sources; captured trace screenshots exist; captured user-prompt trace toggle still renders empty by design (see PARITY-VERIFICATION known limitation).",
+});
+addNew({
+  id: "trace.captured-replay",
+  domain: "trace",
+  reference: "docs/biomni-rebuild/rea-20261109/README.md",
+  bioagentFile: "src/lib/biomni/captured-sessions/airway-20261109.ts",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "captured-airway-20261109 route replays a real Biomni session (5 messages, plan card, 7 todo steps, 43 result metadata, 4 follow-ups); result bytes are unavailable:false, no fake downloads.",
+});
+addNew({
+  id: "trace.subagent-nested",
+  domain: "trace",
+  reference: "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv#NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
+  bioagentFile: "",
+  status: "missing",
+  test: "",
+  confidence: "source-insufficient",
+  notes: "WP7-d nested subagent trace: only the build-flag name was captured (bundle), no subagent runtime and no UI capture (U1 paid account not decided).",
+});
+
+// 2.2 followups — generated follow-up questions + captured action rows.
+addNew({
+  id: "followups.generate",
+  domain: "followups",
+  reference: "docs/biomni-rebuild/PARITY-REMAINING-20261109.md",
+  bioagentFile: "src/app/api/followups/route.ts",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "POST /api/followups calls the real LLM; 2026-11-09 live check returned 6 relevant questions (PARITY-REMAINING #11); no unit test, non-LLM failures degrade to an empty list.",
+});
+addNew({
+  id: "followups.ui",
+  domain: "followups",
+  reference: "_ui_capture/pages/ui__ask_in_new_task.html",
+  bioagentFile: "src/components/workbench/biomni/BiomniWorkbench.tsx",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "FollowUpQuestions renders captured cards and generated questions; clicking fills the composer; upstream follow-up action rows are captured (ui__ask_in_new_task, ui__branch_new_task); click/collapse not screenshot-verified (PARITY-REMAINING #4).",
+});
+addNew({
+  id: "followups.captured-fixture",
+  domain: "followups",
+  reference: "docs/biomni-rebuild/rea-20261109/README.md",
+  bioagentFile: "src/lib/biomni/captured-sessions/airway-20261109.ts",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "replay fixture ships the 4 captured follow-up questions (authoritative capture has 4, not the 5 mentioned in the task brief); nothing invented.",
+});
+addNew({
+  id: "followups.actions",
+  domain: "followups",
+  reference: "_ui_capture/pages/ui__ask_in_new_task.html",
+  bioagentFile: "",
+  status: "missing",
+  test: "",
+  confidence: "captured",
+  notes: "the captured 'Ask in new task' / 'Branch new task' follow-up actions have no BioAgent implementation (no matching action code in src); ui__branch_new_task capture reference only.",
+});
+requireFile("_ui_capture/pages/ui__branch_new_task.html", "followups.actions");
+
+// 2.3 science-review — route + dialog; upstream feature captured as a docs page.
+addNew({
+  id: "science-review.api",
+  domain: "science-review",
+  reference: "docs/biomni-rebuild/biomni-full-audit-20261107/pages/features/scientific-review.md",
+  bioagentFile: "src/app/api/science-review/route.ts",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "POST /api/science-review reviews the last 16 messages and returns approach/materials/hallucinations/limitations, persisted as message.payload.scienceReview; upstream behaviour was captured only as a docs page; no UI capture and no test.",
+});
+addNew({
+  id: "science-review.dialog",
+  domain: "science-review",
+  reference: "docs/biomni-rebuild/biomni-full-audit-20261107/pages/features/scientific-review.md",
+  bioagentFile: "src/components/workbench/biomni/ScienceReviewDialog.tsx",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "ScienceReviewDialog is wired into BiomniWorkbench and renders the four review sections; no screenshot capture of the upstream dialog, so 1:1 layout/copy is unverified.",
+});
+
+// 2.4 apps.query — parent bridge, recorded snapshots, uncaptured fallback.
+addNew({
+  id: "apps.query.parent-bridge",
+  domain: "apps.query",
+  reference: "_ui_capture/pages/ui__app_target_atlas__iframe.html",
+  bioagentFile: "src/components/workbench/biomni/atlas/app-bridge.ts",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "parent side of the captured phylo-app-request/response protocol; one listener per app survives panel remounts; snapshots are fetched from /bioagent-apps/<app>/app-query-data.json; app iframe captures exist but bridge messages themselves were not captured.",
+});
+addNew({
+  id: "apps.query.atlas-snapshot",
+  domain: "apps.query",
+  reference: "public/bioagent-apps/atlas/app-query-data.json",
+  bioagentFile: "",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "3 recorded atlas queries (dashboard + profiles, ~12.0 MB committed); licensed raw app-query responses stay outside the repo (rea README data-handling constraints).",
+});
+addNew({
+  id: "apps.query.mjff-snapshot",
+  domain: "apps.query",
+  reference: "public/bioagent-apps/mjff/app-query-data.json",
+  bioagentFile: "",
+  status: "partial",
+  test: "",
+  confidence: "captured",
+  notes: "recorded MJFF queries (~0.7 MB committed); licensed raw responses stay outside the repo; exact query coverage versus the bundle is not enumerated.",
+});
+addNew({
+  id: "apps.query.uncaptured-error-state",
+  domain: "apps.query",
+  reference: "_ui_capture/pages/ui__app_target_atlas__iframe.html",
+  bioagentFile: "src/components/workbench/biomni/atlas/app-bridge.ts",
+  status: "partial",
+  test: "",
+  confidence: "inferred",
+  notes: "an unmatched SQL falls through to the bundle's own error state instead of fabricated data; no test exercises this fallback path.",
+});
+addNew({
+  id: "apps.query.exact-target-match",
+  domain: "apps.query",
+  reference: "docs/biomni-rebuild/rea-20261109/README.md",
+  bioagentFile: "src/components/workbench/biomni/atlas/app-bridge.ts",
+  status: "partial",
+  test: "",
+  confidence: "inferred",
+  notes: "matchAppSnapshot prefers exact SQL, then a dashboard shape match, then a profile query only when the requested target symbol appears in the snapshot SQL; the old fuzzy sql.includes match is gone but WP6-3 asks for a dedicated test, which does not exist.",
+});
+addNew({
+  id: "apps.query.coverage-report",
+  domain: "apps.query",
+  reference: "docs/biomni-rebuild/rea-20261109/README.md",
+  bioagentFile: "",
+  status: "missing",
+  test: "",
+  confidence: "source-insufficient",
+  notes: "WP6-1: scripts/apps-query-coverage.mjs lists every app.query SQL template the bundle emits and records the unmatched ones in docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md; only the licensed raw responses stay external to the repo.",
+});
+
+// 2.5 api.public — every captured openapi operation, compared with the
+// src/app/api/v1/**/route.ts handlers that actually export it (A4).
+//
+// Path normalisation: the filesystem uses `[id]`/`[fileId]`, the captured spec
+// uses `{task_id}`/`{file_id}`. Both collapse to `{}`; literal segments and
+// segment order still have to match. Exported methods are detected in three
+// shapes: `export async function GET`, `export const GET =`, and
+// `export { handler as GET }`.
+const OPENAPI_REF = "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json";
+const openapi = readJson(OPENAPI_REF);
+const publicOps = [];
+for (const [path, ops] of Object.entries(openapi.paths || {})) {
+  for (const method of Object.keys(ops)) {
+    if (!/^(get|post|put|patch|delete|head|options)$/.test(method)) continue;
+    publicOps.push({ method: method.toUpperCase(), path, operationId: ops[method]?.operationId || "" });
+  }
+}
+if (publicOps.length !== 24) throw new Error("expected 24 captured public API operations, got " + publicOps.length);
+
+const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+const normalizeApiPath = (p) => p.replace(/\[[^\]]+\]/g, "{}").replace(/\{[^}]+\}/g, "{}");
+
+function exportHttpMethods(text) {
+  const found = new Set();
+  for (const method of HTTP_METHODS) {
+    if (new RegExp("export\\s+(?:async\\s+)?function\\s+" + method + "\\b").test(text)) found.add(method);
+    if (new RegExp("export\\s+const\\s+" + method + "\\s*=").test(text)) found.add(method);
+    if (new RegExp("export\\s*\\{[^}]*\\bas\\s+" + method + "\\b[^}]*\\}").test(text)) found.add(method);
+  }
+  return found;
+}
+
+// Module -> tests that import it. An implemented operation can then point at
+// the test that covers its helpers; since #551 the direct HTTP/openapi contract
+// test (tests/public-api-openapi-contract.test.ts) covers all 24 operations.
+const testCoverage = new Map();
+function resolveImport(fromFile, spec) {
+  let base = "";
+  if (spec.startsWith("@/")) base = join(ROOT, "src", spec.slice(2));
+  else if (spec.startsWith("./") || spec.startsWith("../")) base = join(ROOT, dirname(fromFile), spec);
+  else return "";
+  for (const candidate of [base + ".ts", base + ".tsx", join(base, "index.ts")]) {
+    if (existsSync(candidate)) return rel(candidate);
+  }
+  return "";
+}
+for (const test of testFiles) {
+  const text = readFileSync(join(ROOT, test), "utf8");
+  for (const m of text.matchAll(/from\s+"(\.[^"]+)"/g)) {
+    const mod = resolveImport(test, m[1]);
+    if (!mod) continue;
+    if (!testCoverage.has(mod)) testCoverage.set(mod, new Set());
+    testCoverage.get(mod).add(test);
+  }
+}
+// Every /api/v1 route imports the DB and the shared auth/limiter gate, so a test
+// of those shared modules says nothing about the operation itself. Prefer a test
+// of the route's own api-keys helper; fall back to the auth gate only when it is
+// all there is.
+const GENERIC_HELPERS = /^src\/lib\/(?:db|api-keys\/(?:auth|key|limit)|runtime\/maintenance-http)\.(?:ts|tsx)$/;
+const CONTRACT_HELPERS = /^src\/lib\/api-keys\/(?:files|projects|public-view|results|skills|task-input)\.(?:ts|tsx)$/;
+function helperScore(mod) {
+  if (CONTRACT_HELPERS.test(mod)) return 2;
+  if (GENERIC_HELPERS.test(mod)) return 0;
+  return 1;
+}
+function coveringTests(routeFile, text) {
+  const best = new Map();
+  const gate = new Set();
+  for (const m of text.matchAll(/from\s+"(@\/[^"]+)"/g)) {
+    const mod = resolveImport(routeFile, m[1]);
+    if (!mod) continue;
+    const score = helperScore(mod);
+    for (const test of testCoverage.get(mod) ?? []) {
+      if (score > 0) {
+        if (!best.has(test) || best.get(test) < score) best.set(test, score);
+      } else if (mod === "src/lib/api-keys/key.ts") {
+        gate.add(test);
+      }
+    }
+  }
+  return {
+    specific: [...best.entries()].sort((a, b) => b[1] - a[1] || codeUnit(a[0], b[0])).map(([test]) => test),
+    gate: [...gate].sort(codeUnit),
+  };
+}
+
+const implementedApi = new Map(); // normalised path -> { routePath, file, methods, coverage }
+for (const file of walk(join(ROOT, "src", "app", "api", "v1"), [], (n) => n === "route.ts")) {
+  const text = readFileSync(file, "utf8");
+  const routePath = "/" + rel(file).replace(/^src\/app\/api\/v1\/?/, "").replace(/\/route\.ts$/, "");
+  const methods = exportHttpMethods(text);
+  if (methods.size === 0) continue;
+  const key = normalizeApiPath(routePath);
+  if (implementedApi.has(key)) throw new Error("duplicate normalised /api/v1 route: " + key);
+  implementedApi.set(key, { routePath, file: rel(file), methods, coverage: coveringTests(file, text) });
+}
+
+const publicIds = new Set();
+let publicImplemented = 0;
+let publicMissing = 0;
+const publicCoverage = [];
+for (const op of publicOps) {
+  const id = "api.public." + op.method + "." + op.path.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (publicIds.has(id)) throw new Error("duplicate public api id: " + id);
+  publicIds.add(id);
+  const impl = implementedApi.get(normalizeApiPath(op.path));
+  const implemented = Boolean(impl && impl.methods.has(op.method));
+  const specific = implemented ? impl.coverage.specific : [];
+  const gate = implemented ? impl.coverage.gate : [];
+  const test = specific[0] || "";
+  if (implemented) publicImplemented += 1;
+  else publicMissing += 1;
+  publicCoverage.push({ method: op.method, path: op.path, implemented, test });
+  const coverageNote = specific.length
+    ? specific.join(", ") + " cover(s) the helper module(s) the route imports"
+    : gate.length
+      ? "no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by " + gate[0]
+      : "no test covers this route or its imported helpers";
+  addNew({
+    id,
+    domain: "api.public",
+    reference: OPENAPI_REF + "#" + op.method + " " + op.path,
+    bioagentFile: implemented ? impl.file : "",
+    status: implemented ? "partial" : "missing",
+    test,
+    confidence: implemented ? "inferred" : "captured",
+    notes: implemented
+      ? op.method + " " + op.path + " is exported by " + impl.file +
+        "; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; " + coverageNote + "."
+      : "captured openapi operation " + (op.operationId || "(no operationId)") + " " + op.method + " " + op.path +
+        "; no src/app/api/v1 route.ts exports " + op.method + " for this path (B3 remaining, plan §4 B3).",
+  });
+}
+if (publicImplemented + publicMissing !== 24) throw new Error("public API rows must total 24 captured operations");
+// Exported methods that are not part of the captured contract are reported, not
+// silently dropped: a handler mounted at a different path is still a gap.
+const unmatchedApiMethods = [];
+for (const [key, impl] of implementedApi) {
+  const wanted = new Set(publicOps.filter((op) => normalizeApiPath(op.path) === key).map((op) => op.method));
+  for (const method of [...impl.methods].sort(codeUnit)) {
+    if (!wanted.has(method)) unmatchedApiMethods.push(method + " " + impl.routePath);
+  }
+}
+unmatchedApiMethods.sort(codeUnit);
+
+// 2.6 flags.* — one row per build flag (docs/biomni-rebuild/.../flags-35.csv).
+const FLAGS_CSV = "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv";
+const BUNDLE_FLAGS = "docs/biomni-rebuild/biomni-deep-audit-20261108/data/bundle-flags.json";
+const flagsCsv = parseCsv(read(FLAGS_CSV).replace(/^\uFEFF/, ""));
+const flagHeader = flagsCsv[0];
+if (flagHeader.join(",") !== "flag,group") throw new Error("unexpected flags-35.csv header: " + flagHeader.join(","));
+const flags = flagsCsv.slice(1).filter((r) => r.length >= 2 && r[0]).map(([flag, group]) => ({ flag, group }));
+if (flags.length !== 35) throw new Error("flags-35.csv must contain exactly 35 flags, got " + flags.length);
+
+/**
+ * Per-flag decision/evidence metadata. Implementation files and their tests live
+ * in `FLAG_IMPL` below (A4: the mapping from
+ * docs/biomni-1to1-next-phase-20261109.md §4 B6). `evidence` is a UI capture
+ * path (or "none" = no UI capture; the bundle extraction itself is
+ * data/bundle-flags.json). Decision follows #496 §WP1: default replicate (D2),
+ * annual billing n/a (D4), third-party observability / deployment vars n/a-infra.
+ */
+const FLAG_META = {
+  NEXT_PUBLIC_ENABLE_ANNUAL_BILLING: {
+    evidence: "_ui_capture/pages/ui__upgrade_pro_yearly.html", decision: "n/a",
+    rationale: "D4: keep the RMB credit system; do not replicate dollar annual subscriptions. Only the yearly pricing button was captured.",
+  },
+  NEXT_PUBLIC_API_URL: {
+    evidence: "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json", decision: "replicate",
+    rationale: "WP7-b: all 24 captured operations have /api/v1 route handlers and the openapi contract test (see api.public rows). The upstream NEXT_PUBLIC_API_URL build flag itself is not reproduced as a build-time switch.",
+  },
+  NEXT_PUBLIC_DOCS_URL: {
+    evidence: "none", decision: "replicate",
+    rationale: "Docs site already exists (51 pages via src/lib/docs/manifest.ts); readCapabilities() reads DOCS_URL / NEXT_PUBLIC_DOCS_URL at request time and validates the value.",
+  },
+  NEXT_PUBLIC_ENABLE_APPS: {
+    evidence: "_ui_capture/pages/ui__app_target_atlas__iframe.html", decision: "replicate",
+    rationale: "WP6 app panel + data bridge landed (AppFrame/app-bridge); readCapabilities() gates apps via ENABLE_APPS / NEXT_PUBLIC_ENABLE_APPS.",
+  },
+  NEXT_PUBLIC_ENABLE_AUTO_MODE: {
+    evidence: "none", decision: "replicate",
+    rationale: "auto-mode.ts resolves the auto-start default and the capability registry reads AUTO_MODE / NEXT_PUBLIC_ENABLE_AUTO_MODE; the execution path honours the gate, but no upstream Auto Mode UI capture exists.",
+  },
+  NEXT_PUBLIC_ENABLE_CLOUD_STORAGE: {
+    evidence: "_ui_capture/pages/files.html", decision: "replicate",
+    rationale: "Project drive / files page exists; readCapabilities() gates cloud upload/storage via ENABLE_CLOUD_STORAGE / NEXT_PUBLIC_ENABLE_CLOUD_STORAGE.",
+  },
+  NEXT_PUBLIC_ENABLE_CRON_JOBS: {
+    evidence: "none", decision: "replicate",
+    rationale: "Scheduled-task store + executor exist in src/lib/workflow/scheduled-task.ts and /api/scheduled-tasks; the list/create/settings UI (B6-2) is still pending.",
+  },
+  NEXT_PUBLIC_ENABLE_CUSTOM_MODEL_PROFILES: {
+    evidence: "none", decision: "replicate",
+    rationale: "model-profile.ts validates and resolves per-user custom model profiles and /api/settings/model-profiles persists them; no UI capture of the upstream settings page.",
+  },
+  NEXT_PUBLIC_ENABLE_CUSTOMER_BUCKET_UPLOADS: {
+    evidence: "none", decision: "replicate",
+    rationale: "No customer-owned bucket upload path or isolated object-store credentials (B6-4, needs the O6 decision).",
+  },
+  NEXT_PUBLIC_ENABLE_CUSTOMER_BUCKETS_UI: {
+    evidence: "none", decision: "replicate",
+    rationale: "No customer bucket management UI (B6-4, needs the O6 decision).",
+  },
+  NEXT_PUBLIC_ENABLE_DRAW_MOLECULE: {
+    evidence: "none", decision: "replicate",
+    rationale: "readCapabilities() exposes drawMolecule and molecule-input.ts validates/sanitises SMILES input; the Ketcher-class drawing canvas itself is B6-8 (needs the O7 dependency decision).",
+  },
+  NEXT_PUBLIC_ENABLE_GENERAL_SUBAGENTS: {
+    evidence: "none", decision: "replicate",
+    rationale: "subagent.ts/subagent-executor.ts implement the subagent runtime and /api/agent-runs/[id]/subagents exposes it; the nested trace UI is B6-1 and settings UI capture is absent.",
+  },
+  NEXT_PUBLIC_ENABLE_MCP_CONNECTORS: {
+    evidence: "_ui_capture/pages/settings__connectors.html", decision: "replicate",
+    rationale: "Settings connectors API (settings/connectors.ts + /api/settings/connectors) and mcp-security.ts exist; the kernel-side add_mcp loading stays a divergent-security gap (WP7-c, security review).",
+  },
+  NEXT_PUBLIC_SESSION_DETAIL_SOURCE: {
+    evidence: "none", decision: "replicate",
+    rationale: "readCapabilities() reads SESSION_DETAIL_SOURCE / NEXT_PUBLIC_SESSION_DETAIL_SOURCE (a1|trace enum, invalid values fall back).",
+  },
+  NEXT_PUBLIC_SHOW_MODEL_SELECTOR: {
+    evidence: "_ui_capture/pages/ui__model_picker.html", decision: "replicate",
+    rationale: "overlays.tsx renders the three-tier model menu and model-profile.ts resolves the selected profile; captured picker has no per-provider UI match yet.",
+  },
+  NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: {
+    evidence: "none", decision: "replicate",
+    rationale: "No nested subagent trace (RunTimeline has no subagent level); subagent rows exist in the trace domain only as a missing B6-1 item.",
+  },
+  NEXT_PUBLIC_USE_HPC_PIPELINES: {
+    evidence: "_ui_capture/pages/pipelines__tab_pipelines.html", decision: "replicate",
+    rationale: "Nextflow/HPC runners exist; readCapabilities() gates them via USE_HPC_PIPELINES / NEXT_PUBLIC_USE_HPC_PIPELINES while the hpc-gate keeps its own check.",
+  },
+  NEXT_PUBLIC_ENABLE_AI_DISCLAIMER: {
+    evidence: "none", decision: "replicate",
+    rationale: "ai-disclosure.ts resolves the disclosure copy and Message.aiDisclosure persists it; the upstream disclaimer UI has no capture.",
+  },
+  NEXT_PUBLIC_EU_AI_ACT_CONTROLS: {
+    evidence: "none", decision: "replicate",
+    rationale: "No EU AI Act regional controls or AI disclosure on export (B6-7).",
+  },
+  NEXT_PUBLIC_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS: {
+    evidence: "none", decision: "replicate",
+    rationale: "No enterprise external integration implementation (B6-6, source-insufficient: no evidence beyond the flag name).",
+  },
+  NEXT_PUBLIC_ENABLE_ORG_SWITCHER: {
+    evidence: "none", decision: "replicate",
+    rationale: "active-organization.ts + /api/organizations/active expose the organization list and switch; the top-bar switcher UI has no capture.",
+  },
+  NEXT_PUBLIC_ENTERPRISE_ONBOARDING_NOTICE: {
+    evidence: "none", decision: "replicate",
+    rationale: "Enterprise customers were served from separate subdomains/builds upstream; no onboarding notice in BioAgent (B6-5).",
+  },
+  NEXT_PUBLIC_ENTERPRISE_SIGNAL_SOURCE: {
+    evidence: "none", decision: "replicate",
+    rationale: "No documentdb/clickhouse signal source implementation (B6-5).",
+  },
+  NEXT_PUBLIC_ENTERPRISE_UPLOAD_NOTICE: {
+    evidence: "none", decision: "replicate",
+    rationale: "No enterprise upload notice (B6-5).",
+  },
+  NEXT_PUBLIC_ENTERPRISE_UPLOAD_NOTICE_MODE: {
+    evidence: "none", decision: "replicate",
+    rationale: "No per-customer upload notice mode (B6-5; upstream appears to be a per-customer build).",
+  },
+  NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE: {
+    evidence: "none", decision: "replicate",
+    rationale: "analytics.ts reads the raw-token-usage switch and sanitises events; the internal-only token usage view (B6-9) is still pending, so only the config substrate exists.",
+  },
+  NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS: {
+    evidence: "none", decision: "replicate",
+    rationale: "analytics.ts is the internal event bus with a swappable sink (B6-10 vendor decision pending); no third-party analytics SDK is installed.",
+  },
+  NEXT_PUBLIC_METICULOUS_RECORDING_TOKEN: {
+    evidence: "none", decision: "n/a-infra",
+    rationale: "Third-party session-replay config (Meticulous); BioAgent does not adopt this vendor.",
+  },
+  NEXT_PUBLIC_PYLON_APP_ID: {
+    evidence: "none", decision: "n/a-infra",
+    rationale: "Third-party support-chat config (Pylon); BioAgent does not adopt this vendor.",
+  },
+  NEXT_PUBLIC_SENTRY_DSN: {
+    evidence: "none", decision: "n/a-infra",
+    rationale: "Third-party error-monitoring config (Sentry); BioAgent does not adopt this vendor.",
+  },
+  NEXT_PUBLIC_ENVIRONMENT: {
+    evidence: "none", decision: "n/a-infra",
+    rationale: "Deployment environment marker used for Vercel/enterprise deployment detection; not a user-facing feature.",
+  },
+  NEXT_PUBLIC_MAINTENANCE_END_TIME: {
+    evidence: "none", decision: "replicate",
+    rationale: "WP7-i runtime maintenance config: maintenance.ts/maintenance-gate.ts read mode/message/end time at request time and the banner + health route render it.",
+  },
+  NEXT_PUBLIC_MAINTENANCE_MESSAGE: {
+    evidence: "none", decision: "replicate",
+    rationale: "WP7-i runtime maintenance config: maintenance.ts/maintenance-gate.ts read mode/message/end time at request time and the banner + health route render it.",
+  },
+  NEXT_PUBLIC_MAINTENANCE_MODE: {
+    evidence: "none", decision: "replicate",
+    rationale: "WP7-i runtime maintenance config: maintenance.ts/maintenance-gate.ts read mode/message/end time at request time and the banner + health route render it.",
+  },
+  NEXT_PUBLIC_VERCEL_ENV: {
+    evidence: "none", decision: "n/a-infra",
+    rationale: "Third-party deployment-platform variable (used to derive the Sentry environment); BioAgent deploys on Tencent Cloud.",
+  },
+};
+
+/**
+ * Flag -> implementation file(s) + test(s) mapping (A4).
+ *
+ * Source: docs/biomni-1to1-next-phase-20261109.md §4 B6 "已有实现的位置". A
+ * replicate flag is `partial` only when every mapped file and at least one
+ * mapped test exist in this checkout; otherwise it stays `missing`. The mapping
+ * is deliberately a table (not a `NEXT_PUBLIC_*` grep): the runtime reads the
+ * plain env name with the NEXT_PUBLIC_* spelling as a fallback, so a literal
+ * grep would still report `none`.
+ */
+const FLAG_IMPL = {
+  NEXT_PUBLIC_API_URL: {
+    files: ["src/app/api/v1/experimental/tasks/route.ts"],
+    tests: ["tests/api-key.test.ts"],
+    rationale: "WP7-b: all 24 openapi operations are exported by src/app/api/v1 route.ts handlers (api.public rows) and tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for each one; api-key.test.ts covers the bearer auth + rate limiter every route runs.",
+  },
+  NEXT_PUBLIC_DOCS_URL: {
+    files: ["src/lib/runtime/capabilities.ts"],
+    tests: ["tests/runtime-capabilities.test.ts"],
+    rationale: "readCapabilities() reads DOCS_URL / NEXT_PUBLIC_DOCS_URL and accepts only a site-relative path or http(s) URL.",
+  },
+  NEXT_PUBLIC_ENABLE_AI_DISCLAIMER: {
+    files: ["src/lib/agent/ai-disclosure.ts"],
+    tests: ["tests/ai-disclosure.test.ts"],
+    rationale: "ai-disclosure.ts resolves the disclosure copy used by Message.aiDisclosure; the upstream disclaimer UI has no capture.",
+  },
+  NEXT_PUBLIC_ENABLE_APPS: {
+    files: ["src/lib/runtime/capabilities.ts", "src/lib/runtime/capability-gate.ts"],
+    tests: ["tests/runtime-capabilities.test.ts", "tests/capability-gate.test.ts"],
+    rationale: "readCapabilities() gates apps (ENABLE_APPS / NEXT_PUBLIC_ENABLE_APPS) and capability-gate.ts returns the 503 body when off.",
+  },
+  NEXT_PUBLIC_ENABLE_AUTO_MODE: {
+    files: ["src/lib/runtime/auto-mode.ts", "src/lib/runtime/capabilities.ts"],
+    tests: ["tests/auto-mode.test.ts", "tests/runtime-capabilities.test.ts"],
+    rationale: "auto-mode.ts resolves the auto-start default and readCapabilities() reads AUTO_MODE / NEXT_PUBLIC_ENABLE_AUTO_MODE.",
+  },
+  NEXT_PUBLIC_ENABLE_CLOUD_STORAGE: {
+    files: ["src/lib/runtime/capabilities.ts", "src/lib/runtime/capability-gate.ts"],
+    tests: ["tests/runtime-capabilities.test.ts", "tests/capability-gate.test.ts"],
+    rationale: "readCapabilities() gates cloud upload/storage and capability-gate.ts returns the 503 body when off.",
+  },
+  NEXT_PUBLIC_ENABLE_CRON_JOBS: {
+    files: ["src/lib/workflow/scheduled-task.ts"],
+    tests: ["tests/scheduled-task.test.ts", "tests/scheduled-task-executor.test.ts"],
+    rationale: "scheduled-task.ts is the scheduled-job store with budget + failure-disable fields and /api/scheduled-tasks exposes it; the management UI is the settings scheduled-tasks panel (B6-2, #553).",
+  },
+  NEXT_PUBLIC_ENABLE_CUSTOM_MODEL_PROFILES: {
+    files: ["src/lib/agent/biomni/model-profile.ts"],
+    tests: ["tests/model-profile.test.ts"],
+    rationale: "model-profile.ts validates/resolves per-user profiles and /api/settings/model-profiles persists them; no UI capture of the upstream settings page.",
+  },
+  NEXT_PUBLIC_ENABLE_DRAW_MOLECULE: {
+    files: ["src/lib/runtime/molecule-input.ts", "src/lib/runtime/capabilities.ts"],
+    tests: ["tests/molecule-input.test.ts", "tests/runtime-capabilities.test.ts"],
+    rationale: "molecule-input.ts sanitises SMILES and readCapabilities() gates drawMolecule; the Ketcher-class canvas is B6-8 (O7 dependency decision pending).",
+  },
+  NEXT_PUBLIC_ENABLE_GENERAL_SUBAGENTS: {
+    files: ["src/lib/agent/subagent.ts"],
+    tests: ["tests/subagent.test.ts", "tests/subagent-executor.test.ts"],
+    rationale: "subagent.ts/subagent-executor.ts implement the subagent runtime and /api/agent-runs/[id]/subagents exposes it; the nested trace UI is B6-1.",
+  },
+  NEXT_PUBLIC_ENABLE_MCP_CONNECTORS: {
+    files: ["src/lib/settings/connectors.ts", "src/lib/agent/biomni/mcp-security.ts"],
+    tests: ["tests/mcp-security.test.ts", "tests/settings-api.test.ts"],
+    rationale: "settings/connectors.ts + /api/settings/connectors manage servers and mcp-security.ts guards them; kernel-side add_mcp loading stays a divergent-security gap (WP7-c).",
+  },
+  NEXT_PUBLIC_ENABLE_ORG_SWITCHER: {
+    files: ["src/app/api/organizations/active/route.ts", "src/lib/organizations/active-organization.ts"],
+    tests: ["tests/active-organization.test.ts"],
+    rationale: "/api/organizations/active exposes the organization list + switch and active-organization.ts holds the cookie/membership rules; the top-bar switcher UI has no capture.",
+  },
+  NEXT_PUBLIC_ENABLE_PRODUCT_ANALYTICS: {
+    files: ["src/lib/runtime/analytics.ts"],
+    tests: ["tests/analytics.test.ts"],
+    rationale: "analytics.ts is the internal event bus with a swappable sink (B6-10 vendor decision pending); no third-party SDK is installed.",
+  },
+  NEXT_PUBLIC_ENABLE_DEV_RAW_TOKEN_USAGE: {
+    files: ["src/lib/runtime/analytics.ts"],
+    tests: ["tests/analytics.test.ts"],
+    rationale: "analytics.ts reads the raw-token-usage switch and sanitises events; the internal-only token usage view is /admin/token-usage behind the same switch (B6-9, #557).",
+  },
+  NEXT_PUBLIC_MAINTENANCE_END_TIME: {
+    files: ["src/lib/runtime/maintenance.ts", "src/lib/runtime/maintenance-gate.ts"],
+    tests: ["tests/maintenance-config.test.ts", "tests/maintenance-gate.test.ts"],
+    rationale: "maintenance.ts/maintenance-gate.ts read mode/message/end time at request time; the banner and /api/health surface it.",
+  },
+  NEXT_PUBLIC_MAINTENANCE_MESSAGE: {
+    files: ["src/lib/runtime/maintenance.ts", "src/lib/runtime/maintenance-gate.ts"],
+    tests: ["tests/maintenance-config.test.ts", "tests/maintenance-gate.test.ts"],
+    rationale: "maintenance.ts/maintenance-gate.ts read mode/message/end time at request time; the banner and /api/health surface it.",
+  },
+  NEXT_PUBLIC_MAINTENANCE_MODE: {
+    files: ["src/lib/runtime/maintenance.ts", "src/lib/runtime/maintenance-gate.ts"],
+    tests: ["tests/maintenance-config.test.ts", "tests/maintenance-gate.test.ts"],
+    rationale: "maintenance.ts/maintenance-gate.ts read mode/message/end time at request time; the banner and /api/health surface it.",
+  },
+  NEXT_PUBLIC_SESSION_DETAIL_SOURCE: {
+    files: ["src/lib/runtime/capabilities.ts"],
+    tests: ["tests/runtime-capabilities.test.ts"],
+    rationale: "readCapabilities() reads SESSION_DETAIL_SOURCE / NEXT_PUBLIC_SESSION_DETAIL_SOURCE (a1|trace enum, invalid values fall back).",
+  },
+  NEXT_PUBLIC_SHOW_MODEL_SELECTOR: {
+    files: ["src/components/workbench/biomni/overlays.tsx", "src/lib/agent/biomni/model-profile.ts"],
+    tests: ["tests/model-profile.test.ts"],
+    rationale: "overlays.tsx renders the three-tier model menu and model-profile.ts resolves the selected profile (tested); the captured picker is not pixel-compared yet.",
+  },
+  NEXT_PUBLIC_USE_HPC_PIPELINES: {
+    files: ["src/lib/runtime/capabilities.ts", "src/lib/references/nextflow/hpc-gate.ts"],
+    tests: ["tests/runtime-capabilities.test.ts", "tests/capability-gate.test.ts"],
+    rationale: "readCapabilities() gates HPC pipelines and the nextflow hpc-gate keeps its own check; making it a build flag is not done.",
+  },
+};
+
+const flagNames = new Set(flags.map((f) => f.flag));
+for (const name of Object.keys(FLAG_META)) if (!flagNames.has(name)) throw new Error("FLAG_META has an unknown flag: " + name);
+for (const name of flagNames) if (!Object.prototype.hasOwnProperty.call(FLAG_META, name)) throw new Error("flags-35.csv has an unmapped flag: " + name);
+for (const name of Object.keys(FLAG_IMPL)) if (!flagNames.has(name)) throw new Error("FLAG_IMPL has an unknown flag: " + name);
+
+const DECISIONS = ["replicate", "n/a", "n/a-infra"];
+const flagRows = flags.map(({ flag, group }) => {
+  const meta = FLAG_META[flag];
+  if (!DECISIONS.includes(meta.decision)) throw new Error("bad decision for " + flag);
+  const impl = FLAG_IMPL[flag] ?? { files: [], tests: [], rationale: "" };
+  const evidence = meta.evidence || "none";
+  if (evidence !== "none") requireFile(evidence, flag);
+  const missingImplFiles = impl.files.filter((f) => !existsSync(join(ROOT, f)));
+  const presentTests = impl.tests.filter((f) => existsSync(join(ROOT, f)));
+  const hasImpl = impl.files.length > 0 && missingImplFiles.length === 0;
+  const hasTest = presentTests.length > 0;
+  const implemented = hasImpl && hasTest;
+  // A4 rule from §4 B6: file exists + has a test => partial; otherwise missing.
+  const status = meta.decision === "replicate" ? (implemented ? "partial" : "missing") : "n/a";
+  const confidence = evidence !== "none" ? "captured" : implemented ? "inferred" : "source-insufficient";
+  return {
+    id: "flags." + group + "." + flag.replace(/^NEXT_PUBLIC_/, "").toLowerCase().replace(/_/g, "-"),
+    domain: "flags." + group,
+    reference: FLAGS_CSV + "#" + flag,
+    flag,
+    group,
+    bioagentImpl: hasImpl ? impl.files[0] : "none",
+    evidence,
+    decision: meta.decision,
+    bioagentFile: hasImpl ? impl.files[0] : "",
+    status,
+    test: hasTest ? presentTests[0] : "",
+    confidence,
+    notes: [impl.rationale || meta.rationale, missingImplFiles.length ? "mapped implementation file(s) missing: " + missingImplFiles.join(", ") : ""]
+      .filter(Boolean)
+      .join(" "),
+  };
+});
+for (const row of flagRows) addNew(row);
+if (flagRows.length !== 35) throw new Error("expected exactly 35 flag rows, got " + flagRows.length);
+
+// 2.7 billing.trigger — D4 says trigger timing follows Biomni (per turn/usage).
+// A4 detects the WP2-2 cost guard instead of hard-coding `missing`: the guard
+// carries the per-turn/per-session ceilings and the pre-submit wallet floor.
+// The *trigger* is still run-terminal, so the rows stay `partial`, not `full`.
+const COST_GUARD = "src/lib/agent/runtime/biomni-cost-guard.ts";
+const COST_GUARD_TEST = "tests/biomni-cost-guard.test.ts";
+const costGuardPresent = existsSync(join(ROOT, COST_GUARD)) && existsSync(join(ROOT, COST_GUARD_TEST));
+const billingRows = [
+  {
+    id: "billing.trigger.usage-settlement",
+    bioagentFile: "src/lib/agent/runtime/terminal-billing.ts",
+    test: "tests/settle-usage.test.ts",
+    note: "biomni gate settles metered actualFen at terminal status through settle-usage.ts (TaskBill, usage_settled event, one settle per run, no wallet freeze); the trigger is run-terminal, not per turn.",
+  },
+  {
+    id: "billing.trigger.per-turn",
+    bioagentFile: costGuardPresent ? COST_GUARD : "",
+    test: costGuardPresent ? COST_GUARD_TEST : "",
+    note: costGuardPresent
+      ? "per-turn ceiling (BIOGENIUS_A1_TURN_COST_LIMIT_FEN, default ¥200) and the wallet floor are enforced by biomni-cost-guard.ts before any financial write; the settlement trigger is still run-terminal, so this is partial rather than per-turn charging."
+      : "D4 target: charge per turn / usage. Current settlement is per run terminal; no turn-boundary hook and no biomni-cost-guard.ts were found.",
+  },
+  {
+    id: "billing.trigger.cost-cap",
+    bioagentFile: costGuardPresent ? COST_GUARD : "",
+    test: costGuardPresent ? COST_GUARD_TEST : "",
+    note: costGuardPresent
+      ? "per-turn and per-session ceilings plus the minimum wallet balance are implemented in biomni-cost-guard.ts with code defaults and env overrides; tests/biomni-cost-guard.test.ts pins the refusal codes, the Chinese payment_required copy and no-write-before-refusal."
+      : "WP2-2 per-turn and per-session cost caps are not implemented (no TURN_COST/SESSION_COST/COST_CAP env or code).",
+  },
+  {
+    id: "billing.trigger.balance-precheck",
+    bioagentFile: costGuardPresent ? COST_GUARD : "",
+    test: costGuardPresent ? COST_GUARD_TEST : "",
+    note: costGuardPresent
+      ? "assertHpcWalletPrecheck() refuses a Tianhe/HPC submit under the biomni gate when the available balance is below the estimate; the authoritative freeze stays in the ledger and the frozen gate is a no-op."
+      : "No pre-submit balance precheck before Tianhe/HPC jobs on the biomni usage path; only the wallet-freeze path raises InsufficientBalanceError (billing.ts).",
+  },
+];
+for (const row of billingRows) {
+  row.domain = "billing.trigger";
+  row.reference = "origin/main:docs/biomni-1to1-agent-handoff-20261109.md#WP2-2";
+  row.status = row.bioagentFile && row.test ? "partial" : "missing";
+  row.confidence = row.bioagentFile && row.test ? "inferred" : "source-insufficient";
+  row.notes = row.note;
+  delete row.note;
+  addNew(row);
+}
+
+for (const row of newRows) rows.push(row);
+
+/* ------------------------------------------------------------------ *
+ * 3. Sort, validate, summarise
+ * ------------------------------------------------------------------ */
+
+rows.sort((a, b) => codeUnit(a.id, b.id));
+const ids = new Set();
+for (const r of rows) {
+  if (ids.has(r.id)) throw new Error("duplicate id: " + r.id);
+  ids.add(r.id);
+}
+
+// Self-check (same heuristic as tests/biomni-parity-manifest.test.ts): every
+// repo-rooted file that a row points at must exist in this checkout.
+const missingRefs = [];
+for (const r of rows) {
+  for (const ref of [r.reference, r.bioagentFile, r.test]) {
+    if (!ref || ref.startsWith("origin/main:")) continue;
+    const paths = ref.match(/[A-Za-z0-9_\-./\[\]]+\.(tsx|ts|json|md|py|csv|css|mjs)/g) ?? [];
+    for (const file of paths) {
+      if (!/^(src|services|docs|tests|prisma|control|config|scripts|deploy|public|data|upstream)\//.test(file)) continue;
+      if (!existsSync(join(ROOT, file))) missingRefs.push(r.id + " -> " + file);
+    }
+  }
+}
+if (missingRefs.length) throw new Error("manifest references missing files:\n" + missingRefs.slice(0, 20).join("\n"));
+
+const byStatus = Object.fromEntries(STATUSES.filter((s) => rows.some((r) => r.status === s)).map((s) => [s, rows.filter((r) => r.status === s).length]));
 const byDomain = {};
 for (const r of rows) byDomain[r.domain] = (byDomain[r.domain] || 0) + 1;
 
+const baseline = JSON.parse(readFileSync(BASELINE, "utf8").replace(/^\uFEFF/, ""));
+if (baseline.generatedFor !== "2026-11-09") throw new Error("unexpected baseline manifest: " + baseline.generatedFor);
+const baseStatusIds = new Map(baseline.rows.map((r) => [r.id, r.status]));
+const curStatusIds = new Map(rows.map((r) => [r.id, r.status]));
+const addedIds = [...curStatusIds.keys()].filter((id) => !baseStatusIds.has(id)).sort(codeUnit);
+const removedIds = [...baseStatusIds.keys()].filter((id) => !curStatusIds.has(id)).sort(codeUnit);
+const statusChanged = [...curStatusIds.keys()]
+  .filter((id) => baseStatusIds.has(id) && baseStatusIds.get(id) !== curStatusIds.get(id))
+  .sort(codeUnit)
+  .map((id) => ({ id, from: baseStatusIds.get(id), to: curStatusIds.get(id) }));
+const allStatuses = [...new Set([...BASE_STATUSES, ...Object.keys(byStatus)])];
+const baseByStatus = Object.fromEntries(allStatuses.map((s) => [s, baseline.rows.filter((r) => r.status === s).length]));
+const curByStatus = Object.fromEntries(allStatuses.map((s) => [s, rows.filter((r) => r.status === s).length]));
+const byStatusDelta = Object.fromEntries(allStatuses.map((s) => [s, curByStatus[s] - baseByStatus[s]]));
+const baseByDomain = {};
+for (const r of baseline.rows) baseByDomain[r.domain] = (baseByDomain[r.domain] || 0) + 1;
+const allDomains = [...new Set([...Object.keys(baseByDomain), ...Object.keys(byDomain)])].sort(codeUnit);
+const newDomainCounts = Object.fromEntries(
+  [...new Set(newRows.map((r) => r.domain))].sort(codeUnit).map((d) => [d, newRows.filter((r) => r.domain === d).length]),
+);
+
+const summary = { total: rows.length, byStatus, byDomain };
+const comparison = {
+  baseline: { file: "docs/biomni-parity/MANIFEST-20261109.json", generatedFor: baseline.generatedFor, total: baseline.rows.length, byStatus: baseByStatus, byDomain: baseByDomain },
+  current: { file: "docs/biomni-parity/MANIFEST-20261110.json", generatedFor: TODAY, total: rows.length, byStatus: curByStatus, byDomain },
+  byStatusDelta,
+  addedIds,
+  removedIds,
+  statusChanged,
+  newDomains: newDomainCounts,
+};
+
 writeFileSync(OUT, JSON.stringify({
-  schema: "bioagent.biomni-parity-manifest/v1",
-  generatedFor: "2026-11-05",
+  schema: "bioagent.biomni-parity-manifest/v2",
+  generatedFor: TODAY,
   generator: "scripts/biomni-parity-manifest.mjs",
   sources: {
     captureIndex: "_ui_capture/pages/index.json",
@@ -360,8 +1175,138 @@ writeFileSync(OUT, JSON.stringify({
     plan: "docs/biomni-1to1-master-plan.md",
     catalog: "src/lib/agent/biomni/a1-tool-catalog.ts",
     boundary: "src/lib/agent/biomni/a1-capabilities.ts",
+    flags: FLAGS_CSV,
+    flagBundle: BUNDLE_FLAGS,
+    flagImpl: "docs/biomni-1to1-next-phase-20261109.md#§4 B6 (A4 flag -> implementation mapping)",
+    openapi: OPENAPI_REF,
+    apiV1Routes: "src/app/api/v1/**/route.ts",
+    costGuard: COST_GUARD,
+    reaCapture: "docs/biomni-rebuild/rea-20261109/README.md",
+    handoff: "origin/main:docs/biomni-1to1-agent-handoff-20261109.md (§4.2 manifest, §WP1 flags, §WP2-2 billing trigger)",
   },
-  summary: { total: rows.length, byStatus, byDomain },
+  summary,
+  comparison,
   rows,
 }, null, 1) + "\n");
+
+/* ------------------------------------------------------------------ *
+ * 4. FLAGS-35-MAP.md (exactly 35 data rows, #496 §WP1)
+ * ------------------------------------------------------------------ */
+const mapLines = [];
+mapLines.push("# 35 个构建期开关映射（#496 §WP1，A4 映射表）", "");
+mapLines.push("生成: `npm run parity:manifest`（scripts/biomni-parity-manifest.mjs）。**不要手改。**", "");
+mapLines.push("来源: `docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv`；bundle 抽取证据在");
+mapLines.push("`docs/biomni-rebuild/biomni-deep-audit-20261108/data/bundle-flags.json`（只证明开关存在，不含取值）。", "");
+mapLines.push("列说明：");
+mapLines.push("- `bioagentImpl`：BioAgent 里最接近该开关能力的实现文件，来自 #496 下一阶段方案 §4 B6 的映射表；`none` = 无实现。路径存在不等于开关化。");
+mapLines.push("- `test`：覆盖该实现文件的测试（存在才计）；`file exists + test exists` 才把 replicate 行标 `partial`，否则 `missing`。");
+mapLines.push("- `evidence`：UI 抓取路径；`none` = 只有 bundle 开关名、没有界面抓取（#496 §WP7 只能做到“入口与行为对齐”，无像素参照）。");
+mapLines.push("- `decision`：`replicate` / `n/a` / `n/a-infra`，按 #496 §WP1：D2 默认 replicate；`ENABLE_ANNUAL_BILLING` 按 D4 标 `n/a`；第三方观测/部署配置标 `n/a-infra`。", "");
+mapLines.push("| # | flag | group | bioagentImpl | test | evidence | decision | rationale |");
+mapLines.push("|---|---|---|---|---|---|---|---|");
+flags.forEach(({ flag }, i) => {
+  const row = flagRows.find((r) => r.flag === flag);
+  mapLines.push(`| ${i + 1} | \`${flag}\` | ${row.group} | ${row.bioagentImpl === "none" ? "none" : "`" + row.bioagentImpl + "`"} | ${row.test === "" ? "none" : "`" + row.test + "`"} | ${row.evidence === "none" ? "none" : "`" + row.evidence + "`"} | ${row.decision} | ${row.notes} |`);
+});
+mapLines.push("");
+mapLines.push("## 汇总");
+mapLines.push("");
+const decisionCounts = {};
+for (const r of flagRows) decisionCounts[r.decision] = (decisionCounts[r.decision] || 0) + 1;
+const groupCounts = {};
+for (const r of flagRows) groupCounts[r.group] = (groupCounts[r.group] || 0) + 1;
+mapLines.push("- 数据行: **" + flagRows.length + "**（status: " + ["partial", "missing", "n/a"].map((s) => s + "=" + flagRows.filter((r) => r.status === s).length).join(", ") + "）");
+mapLines.push("- decision: " + Object.keys(decisionCounts).sort(codeUnit).map((d) => d + "=" + decisionCounts[d]).join(", "));
+mapLines.push("- group: " + Object.keys(groupCounts).sort(codeUnit).map((g) => g + "=" + groupCounts[g]).join(", "));
+mapLines.push("- 有 BioAgent 实现路径: " + flagRows.filter((r) => r.bioagentImpl !== "none").length + "；有测试: " + flagRows.filter((r) => r.test !== "").length + "；有 UI 抓取: " + flagRows.filter((r) => r.evidence !== "none").length);
+mapLines.push("- replicate 且有实现+测试（status=partial）: " + flagRows.filter((r) => r.decision === "replicate" && r.status === "partial").length);
+mapLines.push("- replicate 但仍无实现（status=missing）: " + flagRows.filter((r) => r.decision === "replicate" && r.status === "missing").length);
+mapLines.push("");
+const flagsMd = mapLines.join("\n");
+if ((flagsMd.match(/^\| \d+ \|/gm) || []).length !== 35) throw new Error("FLAGS-35-MAP.md must contain exactly 35 data rows");
+writeFileSync(OUT_FLAGS, flagsMd);
+
+/* ------------------------------------------------------------------ *
+ * 5. MANIFEST-20261110-COMPARISON.md
+ * ------------------------------------------------------------------ */
+const statusCount = (list, status) => list.filter((r) => r.status === status).length;
+const domainRows = (list, domain) => list.filter((r) => r.domain === domain);
+const flagsRowsOf = (list) => list.filter((r) => r.domain.startsWith("flags."));
+const fmtCounts = (list, statuses) => statuses.map((s) => s + "=" + statusCount(list, s)).join(" / ");
+const baseApiPublic = domainRows(baseline.rows, "api.public");
+const curApiPublic = domainRows(rows, "api.public");
+const baseFlags = flagsRowsOf(baseline.rows);
+const curFlags = flagsRowsOf(rows);
+const baseBilling = domainRows(baseline.rows, "billing.trigger");
+const curBilling = domainRows(rows, "billing.trigger");
+const extraMethodsNote = unmatchedApiMethods.length
+  ? "另有 " + unmatchedApiMethods.length + " 个导出方法不在 24 个抓取操作内：" + unmatchedApiMethods.join("、") + "（路径与 openapi 不一致，按 `missing` 计）。"
+  : "所有导出的 /api/v1 方法都对应抓取到的一个 openapi 操作。";
+const md = [];
+md.push("# MANIFEST 重算对比：" + baseline.generatedFor + " → " + TODAY, "");
+md.push("生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。", "");
+md.push("- 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（" + baseline.rows.length + " 行，generatedFor " + baseline.generatedFor + "）");
+md.push("- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（" + rows.length + " 行，generatedFor " + TODAY + "）");
+md.push("- 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）", "");
+md.push("## 0. A4 目标域前后对比（本 PR 的核心数字）", "");
+md.push("| domain | " + baseline.generatedFor + " | " + TODAY + " |");
+md.push("|---|---|---|");
+md.push("| api.public（24 个 openapi 操作） | " + fmtCounts(baseApiPublic, ["partial", "missing"]) + " | **" + fmtCounts(curApiPublic, ["partial", "missing"]) + "** |");
+md.push("| flags.*（35 个开关） | " + fmtCounts(baseFlags, ["partial", "missing", "n/a"]) + " | **" + fmtCounts(curFlags, ["partial", "missing", "n/a"]) + "** |");
+md.push("| billing.trigger（4 行） | " + fmtCounts(baseBilling, ["partial", "missing"]) + " | **" + fmtCounts(curBilling, ["partial", "missing"]) + "** |", "");
+md.push("## 1. 判定口径（脚本实际执行的规则）", "");
+md.push("- 基线域按代码/抓取重算，不沿用旧清单的行内容：`ui.page` 每个 `_ui_capture/pages/index.json` 页面一行；`ui.control` 按抓取 DOM 里的控件（tag|label|state 去重）一行；`ui.state` 8 条固定状态；`api.route` 每个 `route.ts` 的每个导出方法一行；`api.sse` 每个 `send()/event:` 帧一行 + durable run stream；`tool.matrix` / `tool.audit` 按 `matrix.csv` 264 行拆分；`tool.offline` 按 `A1_CAPABILITY_BOUNDARY` 前 OFFLINE_TOOLKIT 的 52 项；`kernel.a1` 13 条、`kernel.r` 4 条固定行为。");
+md.push("- `full` 只给“代码 + 契约测试”都存在的行（UI 行还需要抓取）；`partial` = 代码在但 1:1 DOM/文本/像素对比未做；`missing` = src 里找不到对应路由/实现；`fail-closed` = 上游工具明确拒绝而不是编造结果。");
+md.push("- **A4 / `api.public`**：遍历 `src/app/api/v1/**/route.ts`，路径 `[x]` 换成 `{x}` 后与 openapi 占位符一起归一为 `{}`；识别 `export async function GET`、`export const GET =`、`export { handler as GET }` 三种写法；有导出该方法的处理器 ⇒ `partial`，没有 ⇒ `missing`。路由有实现但只有 helper 测试时 confidence 为 `inferred`（`tests/public-api-openapi-contract.test.ts` 已覆盖 24 条路由/方法/错误体/限流档；逐行 DOM 对比仍不做）。");
+md.push("- **A4 / `flags.*`**：按 #496 下一阶段方案 §4 B6 的“开关 → 实现文件”映射表判定；映射文件存在 + 至少一个映射测试存在 ⇒ `partial`，否则 `missing`。运行时读 plain env 名并以 `NEXT_PUBLIC_*` 为回退，所以不再靠 `NEXT_PUBLIC_*` 字面量 grep。");
+md.push("- **A4 / `billing.trigger`**：检测 `src/lib/agent/runtime/biomni-cost-guard.ts` 与 `tests/biomni-cost-guard.test.ts` 存在 ⇒ `partial`；触发时机仍是 run-terminal，不是 full。");
+md.push("- 新增域（trace / followups / science-review / apps.query / api.public / flags.* / billing.trigger）只用 `partial` / `missing` / `n/a`，并带 `confidence`: `captured`（有抓取/快照/录制文档）/ `inferred`（只有代码+测试，没有专门抓取）/ `source-insufficient`（只有开关名或规格，行为未验证）。**新增域没有任何一行标 `full`**，脚本对新增域的 `full` 直接抛错。", "");
+md.push("## 2. 各状态行数变化", "");
+md.push("| status | " + baseline.generatedFor + " | " + TODAY + " | delta |");
+md.push("|---|---:|---:|---:|");
+for (const s of allStatuses) md.push("| " + s + " | " + baseByStatus[s] + " | " + curByStatus[s] + " | " + (byStatusDelta[s] >= 0 ? "+" : "") + byStatusDelta[s] + " |");
+md.push("| **total** | **" + baseline.rows.length + "** | **" + rows.length + "** | **+" + (rows.length - baseline.rows.length) + "** |", "");
+md.push("> 基线文件（11-09 manifest）生成于早于本分支 base 的 checkout：API 路由等行数差异来自 11-09 之后合入 main 的提交，不是本次 A4 改动。A4 只改 `api.public` / `flags.*` / `billing.trigger` 三段的判定与生成文件。", "");
+md.push("## 3. 各域行数变化", "");
+md.push("| domain | " + baseline.generatedFor + " | " + TODAY + " | delta |");
+md.push("|---|---:|---:|---:|");
+for (const d of allDomains) {
+  const before = baseByDomain[d] || 0;
+  const after = byDomain[d] || 0;
+  md.push("| " + d + " | " + before + " | " + after + " | " + (after - before >= 0 ? "+" : "") + (after - before) + " |");
+}
+md.push("");
+md.push("新增域行数: " + Object.keys(newDomainCounts).map((d) => d + "=" + newDomainCounts[d]).join(", ") + "。", "");
+md.push("## 4. 新增 id（" + addedIds.length + "）", "");
+md.push("```text");
+for (const id of addedIds) md.push(id);
+md.push("```", "");
+md.push("## 5. 消失 id（" + removedIds.length + "）", "");
+if (removedIds.length === 0) md.push("无。");
+else { md.push("```text"); for (const id of removedIds) md.push(id); md.push("```"); }
+md.push("");
+md.push("## 6. 状态变化 id（" + statusChanged.length + "）", "");
+if (statusChanged.length === 0) md.push("无。");
+else {
+  md.push("| id | " + baseline.generatedFor + " | " + TODAY + " |");
+  md.push("|---|---|---|");
+  for (const c of statusChanged) md.push("| " + c.id + " | " + c.from + " | " + c.to + " |");
+}
+md.push("");
+md.push("## 7. 缺口（本脚本不覆盖 / 没证据）", "");
+md.push("1. 逐像素对比不在此脚本：UI 行即使被重算也仍是 `partial`，像素/DOM 双门槛在 WP1-c 的 Docker 环境里做（#496 §4.3）。");
+md.push("2. `ui.page` / `ui.control` 的 1:1 DOM/文本 diff 未做；只能证明路由/控件标签对应关系。");
+md.push("3. 没有付费账号（U1 未决）：写操作、运行中状态、付费功能没有抓取，相关行只能 `source-insufficient`。");
+md.push("4. `api.public`：按代码重算后为 " + statusCount(curApiPublic, "partial") + " `partial` / " + statusCount(curApiPublic, "missing") + " `missing`（24/24 已由 B3 落地，契约测试见 `tests/public-api-openapi-contract.test.ts`）。" + extraMethodsNote);
+md.push("5. `flags.*`：按 §4 B6 映射后 " + statusCount(curFlags, "partial") + " 个 replicate 开关有实现文件+测试（`partial`），" + statusCount(curFlags, "missing") + " 个仍 `missing`，" + statusCount(curFlags, "n/a") + " 个按 D4/第三方观测标 `n/a`；“src 里没有 `NEXT_PUBLIC_*` 字面量”不再等于无实现。");
+md.push("6. app.query 的 licensed 原始响应不在仓库（只有录制快照和 rea README 的 hash 清单）；未录制查询清单已由 `scripts/apps-query-coverage.mjs` 产出到 `docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md`（4 条模板 / 2408 个参数态）。");
+md.push("7. `billing.trigger`：usage-settlement / per-turn / cost-cap / balance-precheck 四行均为 `partial`——`biomni-cost-guard.ts` + `tests/biomni-cost-guard.test.ts` 覆盖单回合/单会话上限、钱包下限和 HPC 提交前预检；计费触发时机仍是 run-terminal，不是 per-turn 计费。");
+md.push("8. 上一版 `MANIFEST-20261109-COMPARISON.md` §7 的“公开 API 全部 missing”“WP2-2 尚未合并”“35 个开关大多 missing”是按旧 checkout/旧脚本写的，本版已按代码重算，见 §0 与第 4–7 条。");
+md.push("");
+writeFileSync(OUT_COMPARE, md.join("\n"));
+
 console.log("rows", rows.length, "| byStatus", JSON.stringify(byStatus), "| byDomain", JSON.stringify(byDomain));
+console.log("baseline", baseline.rows.length, JSON.stringify(baseByStatus), "-> current", rows.length, JSON.stringify(curByStatus));
+console.log("api.public", publicImplemented, "partial /", publicMissing, "missing | unmatched methods", unmatchedApiMethods.length);
+console.log("flags", JSON.stringify({ partial: statusCount(curFlags, "partial"), missing: statusCount(curFlags, "missing"), na: statusCount(curFlags, "n/a") }), "| billing", JSON.stringify({ partial: statusCount(curBilling, "partial"), missing: statusCount(curBilling, "missing") }));
+console.log("added", addedIds.length, "removed", removedIds.length, "statusChanged", statusChanged.length, "| wrote", rel(OUT) + ", " + rel(OUT_COMPARE) + ", " + rel(OUT_FLAGS));

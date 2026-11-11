@@ -88,7 +88,7 @@ export default function AccountDeletionPage() {
             <p className="mt-4 text-xs text-muted-foreground">
               如需撤回或补充材料，请通过工作台“帮助与反馈”联系管理员，并注明申请编号。
             </p>
-            <Link href="/account" className="mt-4 inline-block text-sm text-primary underline-offset-4 hover:underline">
+            <Link href="/settings?section=profile" className="mt-4 inline-block text-sm text-primary underline-offset-4 hover:underline">
               返回账号信息
             </Link>
           </section>

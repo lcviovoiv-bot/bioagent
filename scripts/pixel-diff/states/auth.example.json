@@ -1,0 +1,15 @@
+{
+  "_comment": "登录态示例。用真实值另存到仓库外（例如 _parity/_scratch/wp1-pixel/auth.json），不要提交。cookie 名称 zs_session 来自既有抓取脚本；value 必须自行填入，示例为占位符。",
+  "cookies": [
+    {
+      "name": "zs_session",
+      "value": "REPLACE_WITH_REAL_SESSION_VALUE",
+      "domain": ".phylo.bio",
+      "path": "/",
+      "secure": true,
+      "httpOnly": true,
+      "sameSite": "Lax"
+    }
+  ],
+  "localStorage": {}
+}

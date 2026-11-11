@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { PRODUCT_NAME_ZH } from "@/lib/brand";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { T, useI18n } from "@/lib/i18n";
 
 /**
  * Native password-recovery page (WB2A): plain HTML + workbench token classes,
@@ -15,9 +16,10 @@ import { AuthShell } from "@/components/auth/auth-shell";
 type ApiResponse = { error?: string; code?: string; sandbox?: boolean };
 
 const INPUT_CLASS =
-  "w-full rounded-md border border-[#d8d7ce] bg-white px-3 py-3 text-sm text-[#25251f] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary";
+  "w-full rounded-md border border-[#e1e5ee] bg-white px-3 py-3 text-sm text-[#0f1115] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary";
 
 export default function ForgotPasswordPage() {
+  const { tx } = useI18n();
   const [phone, setPhone] = useState("");
   const [smsCode, setSmsCode] = useState("");
   const [password, setPassword] = useState("");
@@ -120,18 +122,17 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell>
-      <section className="rounded-2xl border border-[#deddd5] bg-[#fffefa] px-6 py-7 shadow-[0_10px_40px_rgba(60,55,35,0.04)] sm:px-10 sm:py-9">
-        <h1 className="text-xl font-semibold text-[#282820]">找回密码</h1>
-        <p className="mt-1 text-sm text-[#77766d]">通过注册手机号验证身份并设置新密码</p>
+      <section className="rounded-2xl border border-[#0000001a] bg-[#ffffff] px-6 py-7 shadow-[0_10px_40px_rgba(15,17,21,0.05)] sm:px-10 sm:py-9">
+        <h1 className="text-xl font-semibold text-[#0f1115]"><T>{"找回密码"}</T></h1>
+        <p className="mt-1 text-sm text-[#61666b]"><T>{"通过注册手机号验证身份并设置新密码"}</T></p>
             <form onSubmit={onSubmit} className="mt-3 space-y-3">
               <div className="space-y-1">
-                <label htmlFor="forgot-phone" className="text-sm font-medium text-[#282820]">
-                  手机号
-                </label>
+                <label htmlFor="forgot-phone" className="text-sm font-medium text-[#0f1115]">
+                  <T>{"手机号"}</T></label>
                 <input
                   id="forgot-phone"
-                  aria-label="手机号"
-                  placeholder="手机号"
+                  aria-label={tx("手机号")}
+                  placeholder={tx("手机号")}
                   className={INPUT_CLASS}
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
@@ -140,15 +141,14 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="forgot-sms" className="text-sm font-medium text-[#282820]">
-                  短信验证码
-                </label>
+                <label htmlFor="forgot-sms" className="text-sm font-medium text-[#0f1115]">
+                  <T>{"短信验证码"}</T></label>
                 <div className="flex gap-2">
                   <input
                     id="forgot-sms"
-                    aria-label="短信验证码"
+                    aria-label={tx("短信验证码")}
                     inputMode="numeric"
-                    placeholder="短信验证码"
+                    placeholder={tx("短信验证码")}
                     className={INPUT_CLASS}
                     value={smsCode}
                     onChange={(event) => setSmsCode(event.target.value)}
@@ -160,19 +160,18 @@ export default function ForgotPasswordPage() {
                     disabled={cooldown > 0 || smsBusy || busy}
                     className="pressable shrink-0 rounded-md border border-primary px-3 py-2 text-sm font-medium text-[var(--link)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {cooldown > 0 ? `${cooldown}s 后重发` : "获取验证码"}
+                    {cooldown > 0 ? <>{cooldown}s <T>{"后重发"}</T></> : <T>{"获取验证码"}</T>}
                   </button>
                 </div>
               </div>
               <div className="space-y-1">
-                <label htmlFor="forgot-password-new" className="text-sm font-medium text-[#282820]">
-                  新密码
-                </label>
+                <label htmlFor="forgot-password-new" className="text-sm font-medium text-[#0f1115]">
+                  <T>{"新密码"}</T></label>
                 <input
                   id="forgot-password-new"
-                  aria-label="新密码"
+                  aria-label={tx("新密码")}
                   type="password"
-                  placeholder="新密码（至少 6 位）"
+                  placeholder={tx("新密码（至少 6 位）")}
                   className={INPUT_CLASS}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -180,14 +179,13 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="forgot-password-confirm" className="text-sm font-medium text-[#282820]">
-                  确认新密码
-                </label>
+                <label htmlFor="forgot-password-confirm" className="text-sm font-medium text-[#0f1115]">
+                  <T>{"确认新密码"}</T></label>
                 <input
                   id="forgot-password-confirm"
-                  aria-label="确认新密码"
+                  aria-label={tx("确认新密码")}
                   type="password"
-                  placeholder="再次输入新密码"
+                  placeholder={tx("再次输入新密码")}
                   className={INPUT_CLASS}
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
@@ -196,13 +194,13 @@ export default function ForgotPasswordPage() {
                 />
               </div>
               {hint && (
-                <p id={hintId} role="status" aria-live="polite" className="text-sm text-[#77766d]">
-                  {hint}
+                <p id={hintId} role="status" aria-live="polite" className="text-sm text-[#61666b]">
+                  <T>{hint}</T>
                 </p>
               )}
               {error && (
                 <p id={errorId} role="alert" aria-live="polite" className="text-sm text-rose-600">
-                  {error}
+                  <T>{error}</T>
                 </p>
               )}
               <button
@@ -210,21 +208,17 @@ export default function ForgotPasswordPage() {
                 disabled={busy}
                 className="pressable w-full rounded-md bg-[var(--link)] px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--link-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                重置密码
-              </button>
+                <T>{"重置密码"}</T></button>
             </form>
             <div className="mt-4 flex justify-between text-sm">
               <Link href="/login" className="text-[var(--link)] hover:underline">
-                返回登录
-              </Link>
+                <T>{"返回登录"}</T></Link>
               <Link href="/register" className="text-[var(--link)] hover:underline">
-                注册账号
-              </Link>
+                <T>{"注册账号"}</T></Link>
             </div>
       </section>
-      <p className="mt-5 text-center text-xs text-[#77766d]">
-        {PRODUCT_NAME_ZH}不会通过邮件或电话索要您的验证码。
-      </p>
+      <p className="mt-5 text-center text-xs text-[#61666b]">
+        <T>{PRODUCT_NAME_ZH}</T><T>{"不会通过邮件或电话索要您的验证码。"}</T></p>
     </AuthShell>
   );
 }

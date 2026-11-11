@@ -1,3 +1,4 @@
+import { normalizeTraceEvents, REPLAY_TRACE_TYPES } from "./chat-trace";
 import type { SseSend } from "./sse-response";
 
 /**
@@ -15,6 +16,8 @@ export type ReplayableTurnFrames = {
   cards: unknown[];
   thinking?: unknown[];
   a1Events?: unknown[];
+  /** New normalized timeline; replayed as "trace" frames for the extra kinds. */
+  traceEvents?: unknown[];
 };
 
 export type TurnFrame = { event: string; data: unknown };
@@ -34,6 +37,12 @@ export function replayTurnFrames(
     // Older turns (and older clients that ignore unknown events) still replay
     // the flat thinking steps.
     for (const step of turn.thinking ?? []) frames.push({ event: "thinking", data: step });
+  }
+  // Native tool rounds (and plan/citation rows persisted into the trace) have
+  // no a1/thinking equivalent, so replay them as "trace" frames. Rows that the
+  // a1/thinking frames already replay are skipped to avoid double rendering.
+  for (const event of normalizeTraceEvents(turn.traceEvents)) {
+    if (REPLAY_TRACE_TYPES.has(event.type)) frames.push({ event: "trace", data: event });
   }
   frames.push({ event: "reply", data: { reply: turn.reply } });
   frames.push({ event: "cards", data: { cards: turn.cards } });

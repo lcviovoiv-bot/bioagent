@@ -15,6 +15,7 @@ const fixture = createNotificationMigrationFixture("cross-pr-billing-integration
 const dbPath = fixture.path;
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 
 before(async () => {
   ({prisma} = await import("../src/lib/db"));
@@ -31,9 +32,27 @@ before(async () => {
   fixture.installCanonicalNotifications();
   // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
   execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), dbPath, "--apply"], { stdio: "pipe" });
+  {
+    // `db push` cannot express the CHECK constraints/triggers the guarded
+    // runtime funding/close paths re-read from sqlite_master.
+    const { DatabaseSync } = await import("node:sqlite");
+    const migrated = new DatabaseSync(dbPath);
+    try {
+      const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+      installCanonicalRuntimeSchema(migrated);
+    } finally {
+      migrated.close();
+    }
+  }
+  {
+    const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
+    const { runtimeFixtureVerifier } = await import("./fixtures/runtime-schema-setup");
+    setFundingFixtureResolverForTests(async identity => ({ epochId: "fixture-" + identity.userId, options: { testOnlyVerifier: runtimeFixtureVerifier } }));
+  }
 });
 
 after(async () => {
+  { const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context"); setFundingFixtureResolverForTests(undefined); }
   await prisma.$disconnect().catch(() => undefined);
   const { unlink } = await import("fs/promises");
   await unlink(dbPath).catch(() => undefined);
@@ -205,17 +224,46 @@ describe("organization billing integration (WB-03a)", () => {
 
   it("TaskBill and reservation align line by line (freeze/settle mirror reserve/close)", async () => {
     const { db, organizationId, userId } = await seedOrg();
-    // 组织预留与 TaskBill 冻结用同一 jobId、同一金额
-    const jobId = "job-align";
+    // 组织预留与 TaskBill 冻结用同一 jobId、同一金额；两者都走受保护的 runtime
+    // 绑定，所以先按 create route 的顺序写 run/origin/revision。
     const project = await db.project.create({ data: { userId, name: "align-project" } });
-    await db.job.create({ data: { id: jobId, userId, projectId: project.id, pipelineId: "align-pipeline", adapter: "agent-runtime", cpus: 1, memMb: 512, timeSec: 0 } });
+    const {
+      insertRuntimeFundingEpoch,
+      insertRuntimeFundingOrigin,
+      insertRuntimePlanRevision,
+      installSyntheticCloseEvidence,
+    } = await import("./fixtures/runtime-schema-setup");
+    const epochId = await insertRuntimeFundingEpoch(db, { userId, projectId: project.id });
+    const run = await db.agentRun.create({
+      data: {
+        userId, projectId: project.id, status: "waiting_for_approval",
+        engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: "job-align",
+        inputHash: "c".repeat(64), budgetJson: JSON.stringify({ maxCostFen: 100_000 }),
+      },
+    });
+    await insertRuntimeFundingOrigin(db, { runId: run.id, userId, projectId: project.id, epochId });
+    await insertRuntimePlanRevision(db, run.id);
+    const jobId = `ar_${run.id}`;
+    await db.job.create({
+      data: {
+        id: jobId, userId, projectId: project.id, pipelineId: "align-pipeline",
+        adapter: "agent-runtime", externalId: `agent-runtime:${run.id}`, status: "queued",
+        workflowMetaJson: JSON.stringify({ agentRuntimeRunId: run.id, billingAuthority: "local", organizationId }),
+        cpus: 1, memMb: 512, timeSec: 0,
+      },
+    });
+    await db.agentRun.update({ where: { id: run.id }, data: { status: "approving", billingJobId: jobId } });
+
     const reserve = await reserveOrganizationUsage({ organizationId, userId, jobId, estimateFen: 600, cpus: 1, memMb: 512 }, db);
     const frozen = await freezeForJob({ userId, jobId, pipelinePriceFen: 600, cpus: 1, timeSec: 0, tokenEstimateFen: 0 });
     assert.equal(reserve.reservedFen, frozen.bill.frozenFen);
 
-    // 关闭与结算用同一 actual，逐行对齐
-    await closeOrganizationUsage(jobId, 450, db);
+    // 关闭与结算用同一 actual，逐行对齐。结算必须先完成 close intent，之后
+    // quota 释放才能通过 frozen-path 证明（no-bill 的 unfunded 分支不适用）。
+    await db.agentRun.update({ where: { id: run.id }, data: { status: "completed", startedAt: new Date(Date.now() - 1_000), endedAt: new Date() } });
+    await installSyntheticCloseEvidence(db, run.id, "completed", 450);
     await settleBill({ billId: frozen.bill.id, actualFen: 450 });
+    await closeOrganizationUsage(jobId, 450, db);
 
     const reservation = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
     const bill = await db.taskBill.findUniqueOrThrow({ where: { jobId } });

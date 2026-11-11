@@ -1,16 +1,37 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import { runScientificDialogue, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
-import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
-import { describeKernelInputs, stageKernelProjectFiles } from "@/lib/agent/biomni/a1-kernel-transport";
 import {
+  buildAssistantTrace,
+  traceEventsFromA1,
+  traceEventsFromThinking,
+  TRACE_VERSION,
+  type TraceEvent,
+} from "@/lib/agent/chat-trace";
+import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
+import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
+import {
+  describeKernelInputs,
+  describeSkippedKernelInputs,
+  formatSkippedKernelInputNotice,
+  kernelInputMaxBytes,
+  KERNEL_DELIVERY_REQUIREMENT,
+  shouldAppendDeliveryRequirement,
+  stageKernelProjectFiles,
+  type KernelSkippedInput,
+} from "@/lib/agent/biomni/a1-kernel-transport";
+import {
+  appendKernelResultSection,
   artifactHref,
   collectKernelTurnArtifacts,
+  formatKernelResultSection,
   snapshotKernelWorkdir,
   type KernelArtifact,
 } from "@/lib/agent/biomni/kernel-artifacts";
 import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
+import { AI_DISCLOSURE_AI_GENERATED } from "@/lib/agent/ai-disclosure";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
+import { resolveTierModel, type ModelTier } from "@/lib/agent/biomni/model-tier";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
@@ -21,6 +42,7 @@ import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
+import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 import { attachPlanRun, createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { extractPdfText } from "@/lib/literature/pdf";
 import {
@@ -113,16 +135,31 @@ import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { taskTitleFromQuery } from "@/lib/workbench/tasks";
 
 /**
+ * Kernel paths are a server-layout detail, but the captured Biomni sessions
+ * show the A1 text exactly as the model produced it, so redaction is opt-in:
+ * set `A1_REDACT_KERNEL_PATHS=1` to rewrite `/var/lib/...` paths again. When
+ * the switch is off (default) the stored trace, the SSE frames and the reply
+ * carry the upstream text verbatim.
+ */
+const REDACT_A1_KERNEL_PATHS = process.env.A1_REDACT_KERNEL_PATHS === "1";
+
+/**
  * Display-only redaction for persisted A1 events: observation/solution text
  * quotes kernel paths, which must not reach the browser. Executed code keeps its
  * bytes (it is the reproducible trace); the trace view redacts it on render.
  */
 function redactA1EventPaths(event: A1Event): A1Event {
+  if (!REDACT_A1_KERNEL_PATHS) return event;
   if (event.type === "execute") return event;
   if (event.type === "thinking" || event.type === "observation" || event.type === "solution" || event.type === "parse_error") {
     return { ...event, text: redactKernelPaths(event.text) };
   }
   return event;
+}
+
+/** Same switch for the assistant reply text. */
+function redactA1Reply(reply: string): string {
+  return REDACT_A1_KERNEL_PATHS ? redactKernelPaths(reply) : reply;
 }
 
 export type ChatCard =
@@ -228,6 +265,11 @@ export async function runZhisheng(input: {
   query: string;
   userId: string;
   conversationId?: string;
+  /**
+   * Q1: project-file IDs of the uploads the user attached to THIS message.
+   * The kernel stages exactly these files instead of guessing from the query.
+   */
+  attachmentIds?: string[];
   /** Skill slugs attached in the composer; resolved to SKILL.md server-side. */
   skills?: string[];
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
@@ -247,6 +289,12 @@ export async function runZhisheng(input: {
    * the explicit two-step path.
    */
   autoStart?: boolean;
+  /**
+   * WP7-a: requested model tier (standard/fast/max). Absent means `standard`.
+   * A deployment maps each tier to a model through `BIOAGENT_MODEL_*`; when the
+   * tier has no override the resolved engine config is used unchanged.
+   */
+  modelTier?: ModelTier;
   /** Present only on a claimed clarification submission turn. */
   clarification?: ClarificationTurn;
   onProgress?: (event: AgentProgress) => void;
@@ -254,6 +302,12 @@ export async function runZhisheng(input: {
   onThinking?: (step: DialogueThinking) => void;
   /** Strict A1 events (thinking / execute / observation / solution). */
   onA1Event?: (event: A1Event) => void;
+  /**
+   * Normalized live trace rows not covered by the existing thinking/a1 frames
+   * (native tool calls/results). Persisted traceEvents always carry the full
+   * superset, including plan/citation/answer rows.
+   */
+  onTrace?: (event: TraceEvent) => void;
   signal?: AbortSignal;
 }): Promise<{
   reply: string;
@@ -264,6 +318,17 @@ export async function runZhisheng(input: {
   clarificationState?: ClarificationState;
   thinking?: DialogueThinking[];
   a1Events?: A1Event[];
+  /** Kernel results collected this turn (already copied into the workspace). */
+  artifacts?: Array<{
+    fileId: string;
+    name: string;
+    relPath: string;
+    mime: string;
+    size: number;
+    kind: "plot" | "output";
+    href: string;
+  }>;
+  traceEvents?: TraceEvent[];
 }> {
   if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
   const mode: WorkbenchMode | undefined = isWorkbenchMode(input.mode) ? input.mode : undefined;
@@ -443,6 +508,13 @@ export async function runZhisheng(input: {
   let reply = "";
   const thinkingSteps: DialogueThinking[] = [];
   const a1Events: A1Event[] = [];
+  /**
+   * Real turn events for the persisted trace timeline. Only observed events go
+   * in here: A1 protocol events after redaction, native tool calls/results, and
+   * provider reasoning notes. No event is synthesized.
+   */
+  const turnTrace: TraceEvent[] = [];
+  const traceRound = () => turnTrace.reduce((max, event) => Math.max(max, typeof event.round === "number" ? event.round : 0), 0);
   /** Files the kernel produced this turn, collected into the project workspace. */
   let kernelArtifacts: KernelArtifact[] = [];
   const q = input.query.trim();
@@ -494,7 +566,14 @@ export async function runZhisheng(input: {
     try {
       const inventory = await loadProjectFilesForChat(project.id);
       // Persist before dispatch, and use the same resolved config for every round.
-      const modelConfig = resolveLlmConfig();
+      // WP7-a: a configured tier overrides only the model name; every other
+      // field (provider, endpoint, credential, bounds) stays from the one
+      // engine config. An unset tier leaves the config untouched, so `standard`
+      // with no deployment override is byte-identical to pre-tier behaviour.
+      const baseModelConfig = resolveLlmConfig();
+      const tierModel = resolveTierModel(input.modelTier);
+      const modelConfig =
+        tierModel.source === "env" ? { ...baseModelConfig, model: tierModel.model } : baseModelConfig;
       const modelSnapshot = dialogueModelSnapshot(modelConfig);
       const userPayload = userMessage.payload ? JSON.parse(userMessage.payload) : {};
       const contextCompaction = resolveContextCompactionConfig();
@@ -517,20 +596,42 @@ export async function runZhisheng(input: {
         // produced afterwards so results reach the workspace, /api/files and the
         // results dock instead of living only on the kernel host.
         let stagedInputs: string[] = [];
+        let skippedInputs: KernelSkippedInput[] = [];
+        let kernelInputLimit = kernelInputMaxBytes();
         let kernelSnapshot: Awaited<ReturnType<typeof snapshotKernelWorkdir>> = null;
         let kernelQuery = q;
         if (a1Transport === "kernel") {
-          const since = new Date(conv.createdAt.getTime() - 30 * 60 * 1000);
-          stagedInputs = await stageKernelProjectFiles(project.id, { query: q, since }).catch(() => []);
-          const facts = await describeKernelInputs(project.id, stagedInputs).catch(() => "");
-          // The kernel used to answer "画火山图" with a prose description and no
-          // file, so nothing could be delivered. Ask for a real artifact and keep
-          // server paths out of the answer.
-          const guidance =
-            "【交付要求】需要图/表/文件时，必须在执行环境里真正生成文件并保存到当前工作目录（图片用 matplotlib 保存 PNG，≥150 dpi），不要只在文字中描述图形。" +
-            "回答中只写结果文件名，不要写服务器内部路径或目录。";
-          kernelQuery = facts ? `${q}\n\n${facts}\n\n${guidance}` : `${q}\n\n${guidance}`;
-          kernelSnapshot = await snapshotKernelWorkdir().catch(() => null);
+          const staging = await stageKernelProjectFiles(project.id, {
+            query: q,
+            attachmentIds: input.attachmentIds,
+            conversationId: conv.id,
+          }).catch((error) => {
+            // Per-file failures are reported through `skipped`; reaching this
+            // catch means the selection/staging itself broke. Keep the turn
+            // alive, but never lose the only evidence of why it had no inputs.
+            console.error("a1_kernel_staging_failed", {
+              code: error instanceof Error ? error.name + ":" + error.message.slice(0, 120) : typeof error,
+            });
+            return { staged: [], skipped: [], maxBytes: kernelInputMaxBytes() };
+          });
+          stagedInputs = staging.staged;
+          skippedInputs = staging.skipped;
+          kernelInputLimit = staging.maxBytes;
+          const facts = [
+            await describeKernelInputs(project.id, stagedInputs).catch(() => ""),
+            // Q1: an over-limit attached input is a reported fact, never a silent skip.
+            describeSkippedKernelInputs(skippedInputs, kernelInputLimit),
+          ]
+            .filter(Boolean)
+            .join("\n\n");
+          // Q3: only ask for a deliverable when this turn has attachments or the
+          // user explicitly asked for a 图/表/文件. Otherwise a greeting or a
+          // "你确定吗" follow-up re-runs the analysis and re-plots for nothing.
+          const guidance = shouldAppendDeliveryRequirement(q, input.attachmentIds?.length ?? 0)
+            ? KERNEL_DELIVERY_REQUIREMENT
+            : "";
+          kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
+          kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
         }
         const worker = a1Transport === "loop" ? strictA1WorkerConfig(conv.id) : undefined;
         if (a1Transport === "loop" && !worker) throw new Error("a1_worker_configuration_unavailable");
@@ -550,6 +651,7 @@ export async function runZhisheng(input: {
           worker,
           config: modelConfig,
           signal: input.signal,
+          kernelInputFiles: stagedInputs,
           onEvent: (event) => {
             a1Events.push(event);
             input.onA1Event?.(event);
@@ -560,6 +662,9 @@ export async function runZhisheng(input: {
         // Kernel absolute paths are replaced with the result file's name: the
         // researcher should never be shown the server's filesystem layout.
         a1Events.splice(0, a1Events.length, ...strictTurn.events.map(redactA1EventPaths));
+        // Persisted trace mirrors the final (redacted, compacted) A1 timeline.
+        // The live UI already receives these as "a1" frames, so no extra frame.
+        turnTrace.push(...traceEventsFromA1(a1Events));
         if (a1Transport === "kernel" && kernelSnapshot) {
           kernelArtifacts = await collectKernelTurnArtifacts({
             userId: input.userId,
@@ -569,8 +674,28 @@ export async function runZhisheng(input: {
             inputNames: stagedInputs,
           }).catch(() => []);
         }
+        // Q1 + Q6: the platform, not the model, owns the two user-facing facts
+        // about this turn: which inputs failed to load, and which result files
+        // actually exist. Both are appended deterministically so an answer can
+        // never hide an oversized upload or invent a delivered file.
+        let platformReply = redactA1Reply(strictTurn.reply);
+        const skippedNotice = formatSkippedKernelInputNotice(skippedInputs, kernelInputLimit);
+        if (skippedNotice) platformReply = platformReply ? `${platformReply}\n\n${skippedNotice}` : skippedNotice;
+        if (a1Transport === "kernel" && kernelSnapshot) {
+          platformReply = appendKernelResultSection(
+            platformReply,
+            formatKernelResultSection({
+              reply: platformReply,
+              artifacts: kernelArtifacts,
+              inputNames: stagedInputs,
+              knownInputNames: inventory.files
+                .filter((file) => file.kind !== "output" && file.kind !== "plot")
+                .map((file) => file.name),
+            }),
+          );
+        }
         scientific = {
-          reply: redactKernelPaths(strictTurn.reply),
+          reply: platformReply,
           totalTokens: strictTurn.totalTokens,
           thinking: strictTurn.thinking,
         };
@@ -580,7 +705,16 @@ export async function runZhisheng(input: {
         skills: input.skills,
         onThinking: (step) => {
           thinkingSteps.push(step);
+          // Visible provider reasoning is part of the persisted trace. The live
+          // UI already receives the "thinking" frame, so this is stored only.
+          turnTrace.push(...traceEventsFromThinking([step]));
           input.onThinking?.(step);
+        },
+        onTrace: (event) => {
+          // Native tool calls/results have no other live frame; forward them to
+          // the SSE writer and keep them for the persisted timeline.
+          turnTrace.push(event);
+          input.onTrace?.(event);
         },
         contextCompaction,
         onCompaction: async audit => {
@@ -623,23 +757,28 @@ export async function runZhisheng(input: {
       }
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
-      const code = error instanceof AgentModelHttpError
-        ? error.code
-        : error instanceof Error
-          ? error.name + (error.message ? ":" + error.message.slice(0, 120) : "")
-          : typeof error;
+      const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
+      const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       console.error("a1_turn_failed", {
-        code,
-        protocol: process.env.BIOGENIUS_AGENT_PROTOCOL,
+        code: error instanceof AgentModelHttpError ? error.code : traceCode,
         transport: strictA1Transport(),
         events: a1Events.length,
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      reply = decision.language === "zh"
+      reply = configurationMessage ?? (decision.language === "zh"
         ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
-        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.";
+        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
       decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
+      // Keep any A1 events observed before the failure, then the real error row.
+      if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));
+      // Real failure, user-safe copy only (never raw provider/db detail).
+      turnTrace.push({
+        type: "error",
+        round: traceRound(),
+        message: reply,
+        code: traceCode,
+      });
       cards.push({ kind: "notice", tone: "warn", text: reply });
     }
   }
@@ -1132,6 +1271,29 @@ export async function runZhisheng(input: {
   if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
   reply = rewritePlanMarkdownTables(reply);
 
+  // One normalized trace timeline per assistant message. It only contains events
+  // this turn really observed (provider/tool/A1 events) plus rows derived from
+  // persisted cards (plan/citations) and the real final reply. Deterministic
+  // turns therefore still carry an honest {type:"answer"} row.
+  const finalTraceRound = traceRound();
+  if (approvedThisTurn) {
+    const approvedPlan = [...cards]
+      .reverse()
+      .find((card): card is Extract<ChatCard, { kind: "plan" }> => card.kind === "plan");
+    turnTrace.push({
+      type: "plan_approved",
+      round: finalTraceRound,
+      ...(approvedPlan ? { title: approvedPlan.plan.name } : {}),
+      at: new Date().toISOString(),
+    });
+  }
+  const traceEvents = buildAssistantTrace({
+    events: turnTrace,
+    cards,
+    reply,
+    round: finalTraceRound,
+  });
+
   if (conv.jobId && tokenFen > 0) {
     const bound = await prisma.taskBill.findFirst({
       where: { jobId: conv.jobId, status: "running" },
@@ -1146,13 +1308,17 @@ export async function runZhisheng(input: {
     ? { cardId: clarificationCard.id, status: "pending" }
     : undefined;
 
-  await prisma.message.create({
+  const assistantMessage = await prisma.message.create({
     data: {
       conversationId: conv.id,
       role: "assistant",
       content: reply,
+      // WP7-h: every model-written turn carries the disclosure marker.
+      aiDisclosure: AI_DISCLOSURE_AI_GENERATED,
       payload: JSON.stringify({
         cards,
+        traceVersion: TRACE_VERSION,
+        traceEvents,
         mode,
         dialogueTopic: decision.topic,
         // Visible reasoning is display-only: `loadConversationHistory` reads
@@ -1204,6 +1370,22 @@ export async function runZhisheng(input: {
     },
   });
 
+  // Chat without an active job bill is metered directly from this turn's LLM
+  // token cost. When a job bill exists the same token cost is already part of
+  // the job's terminal settlement, so counting it here would double charge.
+  if (!conv.jobId && tokenFen > 0) {
+    try {
+      await recordSubscriptionUsage({
+        userId: input.userId,
+        kind: "chat",
+        refId: assistantMessage.id,
+        fenEquivalent: tokenFen,
+      });
+    } catch (error) {
+      console.error("[subscription-usage] chat meter failed", assistantMessage.id, error);
+    }
+  }
+
   // One live card per conversation: a new card, or a turn that moved to another
   // topic, invalidates the older pending one (it can no longer be submitted).
   if (clarificationFinalizeFaults.has("card-cleanup")) {
@@ -1247,6 +1429,7 @@ export async function runZhisheng(input: {
     ...(clarificationState ? { clarificationState } : {}),
     ...(thinkingSteps.length ? { thinking: thinkingSteps } : {}),
     ...(a1Events.length ? { a1Events } : {}),
+    traceEvents,
     ...(kernelArtifacts.length
       ? {
           artifacts: kernelArtifacts.map((artifact) => ({
@@ -1324,6 +1507,7 @@ export type ClarificationTurnResult = {
   replayed: boolean;
   thinking?: DialogueThinking[];
   a1Events?: A1Event[];
+  traceEvents?: TraceEvent[];
 };
 
 /**
@@ -1385,9 +1569,13 @@ export async function runClarificationTurn(input: {
   onProgress?: (event: AgentProgress) => void;
   onThinking?: (step: DialogueThinking) => void;
   onA1Event?: (event: A1Event) => void;
+  /** Live normalized trace rows (native tool calls/results); SSE writes "trace". */
+  onTrace?: (event: TraceEvent) => void;
   /** Carries session + wallet authority for a plan this turn may start. */
   billingRequest?: Request;
   autoStart?: boolean;
+  /** WP7-a: the tier the chat request asked for; absent means `standard`. */
+  modelTier?: ModelTier;
 }): Promise<ClarificationTurnResult> {
   const claim: ClaimResult = await claimClarificationSubmission({
     userId: input.userId,
@@ -1411,6 +1599,7 @@ export async function runClarificationTurn(input: {
           conversationId: input.conversationId,
           clarificationState: recovery.state,
           replayed: true,
+          ...(recovery.traceEvents?.length ? { traceEvents: recovery.traceEvents } : {}),
         };
       }
       // Same submissionId with different canonical content is a competing
@@ -1428,6 +1617,7 @@ export async function runClarificationTurn(input: {
       conversationId: input.conversationId,
       clarificationState: claim.state,
       replayed: true,
+      ...(claim.traceEvents?.length ? { traceEvents: claim.traceEvents } : {}),
     };
   }
 
@@ -1450,8 +1640,10 @@ export async function runClarificationTurn(input: {
       onProgress: input.onProgress,
       onThinking: input.onThinking,
       onA1Event: input.onA1Event,
+      onTrace: input.onTrace,
       billingRequest: input.billingRequest,
       autoStart: input.autoStart,
+      modelTier: input.modelTier,
       clarification: {
         cardId: claim.card.id,
         submissionId: claim.submissionId,

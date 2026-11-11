@@ -1,13 +1,14 @@
 /**
- * Proposed subscription limits for the first rollout.
+ * Subscription plan limits.
  *
- * This module is configuration only. No billing, queue, or scheduler path reads
- * it yet; keep this false until those paths enforce the same policy atomically.
- * Daily usage points are a separate metering unit, not wallet credits, cash, or
- * fixed prices for individual SKUs. Five subscription usage points represent
- * one fen-equivalent of metered LLM and compute usage.
+ * Biomni publishes only the shape, not the absolute numbers: usage is metered
+ * from underlying LLM + compute, Pro gets exactly 10x Free's daily allowance,
+ * and requests over the allowance queue instead of silently switching to the
+ * prepaid wallet. These values translate that shape to CNY at the same numeric
+ * price as the reference ($100 -> ¥100). Every point is metered from actual
+ * LLM + compute fen-equivalent; five points represent one fen-equivalent.
  */
-export const SUBSCRIPTION_POLICY_ENABLED = false;
+export const SUBSCRIPTION_POLICY_ENABLED = true;
 
 export const SUBSCRIPTION_POLICY = {
   currency: "CNY",
@@ -19,8 +20,8 @@ export const SUBSCRIPTION_POLICY = {
   plans: {
     free: {
       monthlyPriceFen: 0,
-      dailyUsageBudgetFenEquivalent: 10,
-      dailyUsagePoints: 50,
+      dailyUsageBudgetFenEquivalent: 100,
+      dailyUsagePoints: 500,
       pendingQueueCapacity: 2,
       concurrentSessionLimit: 1,
     },
@@ -31,8 +32,8 @@ export const SUBSCRIPTION_POLICY = {
       annualPriceFen: 100_000,
       academicMonthlyPriceFen: 5_000,
       academicAnnualPriceFen: 50_000,
-      dailyUsageBudgetFenEquivalent: 100,
-      dailyUsagePoints: 500,
+      dailyUsageBudgetFenEquivalent: 1_000,
+      dailyUsagePoints: 5_000,
       pendingQueueCapacity: 20,
       concurrentSessionLimit: 3,
     },

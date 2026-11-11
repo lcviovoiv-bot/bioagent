@@ -1,0 +1,118 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+Gene Constraint Analysis Report
+17h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+10h ago
+MJFF T2T Parkinson's Atlas
+10h ago
+MJFF T2T Parkinson's Atlas
+17h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+上传
+User uploads
+Published results
+New
+airway_metadata.csv
+2w ago
+airway_rawcounts.csv
+2w ago
+项目
+Quick Tasks
+你好，C
+
+我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。
+
+今天我能帮您处理什么生物医学任务？
+自动
+Standard
+我在自动扩展的机器上运行您的分析。
+BIOMNI APPS
+MJFF T2T Parkinson's Atlas
+Target Atlas (beta)
+EXPLORE BIOMNI CAPABILITIES
+MOLECULAR DESIGN
+sgRNA / CRISPR design
+
+Design guides for knockout, CRISPRa, or CRISPRi.
+
+Start
+Skill
+MULTI-OMICS
+Disease progression (longitudinal)
+
+Reconstruct progression trajectories from longitudinal patient omics.
+
+Start
+Skill
+LITERATURE
+Evidence synthesis & meta-analysis
+
+Pooled effect estimates and systematic evidence synthesis.
+
+Start
+Skill
+Browse all capabilities
+→
+What's New
+
+2026年10月28日
+·
+View all updates
+
+1 of 3
+Edit and refine slides directly in Phylo
+
+Your slides now open as an editable deck in the task’s Deck tab. Fix the wording and polish the details without downloading a file or starting a new chat.
+
+Click Edit (the pencil icon), then double-click text on the slide to rewrite it. Click Save when you’re ready. Select a title or label and use the side panel to adjust its size or color. Use Undo and Redo as you go, then click Save.
+
+Next
+Close

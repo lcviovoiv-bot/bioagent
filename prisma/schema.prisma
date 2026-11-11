@@ -180,8 +180,44 @@ model User {
   customConnectors CustomConnector[]
   connectorStates  ConnectorState[]
   integrations     IntegrationCredential[]
+  scheduledTasks   ScheduledTask[]
+  subagentTasks    SubagentTask[]
+  apiKeys          ApiKey[]
+  modelProfiles    ModelProfile[]
+  proCheckouts     ProCheckout[]
+  proSubscriptions ProSubscription[]
+  subscriptionUsage SubscriptionUsage[]
 
   @@index([phone])
+}
+
+/// WP7-f: one recurring agent task. Execution is done by the scheduler script;
+/// this model only stores the definition, the next due time and the guard rails.
+model ScheduledTask {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId  String?
+  title           String    @default("")
+  prompt          String
+  /// Minutes between runs. Clamped by validateScheduleInput (5 min .. 31 days).
+  intervalMinutes Int       @default(1440)
+  /// active | paused | disabled. Reaching MAX_FAILURES sets disabled.
+  status          String    @default("active")
+  nextRunAt       DateTime
+  lastRunAt       DateTime?
+  /// Multi-instance runner lease (WP7-f executor): the owner token and deadline
+  /// that make a due task claimable by exactly one runner at a time.
+  leaseToken      String?
+  leaseUntil      DateTime?
+  failureCount    Int       @default(0)
+  /// Per-run budget in fen. 0 means "use the account default".
+  budgetFen       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status, nextRunAt])
+  @@index([userId])
 }
 
 /// One-time SMS code for register/login. Only the hash is stored.
@@ -418,6 +454,9 @@ model Project {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   name      String
+  /// Free-text description (public API Project.description). Empty on legacy rows.
+  /// Added additively via prisma/sql/20261009_analysis_plan_species.sql.
+  description String   @default("")
   /// Empty until inferred or set. Values match Tianhe ref/<species>/<build>.
   species     String   @default("")
   genomeBuild String   @default("")
@@ -536,6 +575,9 @@ model Message {
   role           String
   content        String
   payload        String       @default("{}")
+  /// WP7-h AI disclosure marker. Empty means "no disclosure" (legacy rows).
+  /// Added additively via prisma/sql/20261009_analysis_plan_species.sql.
+  aiDisclosure   String       @default("")
   createdAt      DateTime     @default(now())
 }
 
@@ -1237,4 +1279,139 @@ model ShareLink {
 
   @@index([conversationId])
   @@index([userId])
+}
+
+/// WP7-d: one delegated child task. Execution is a separate, reviewed step; the
+/// row only records the request, the budget share and the nested trace.
+model SubagentTask {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentRunId    String
+  conversationId String?
+  seq            Int       @default(0)
+  name           String
+  role           String    @default("researcher")
+  prompt         String
+  /// queued | running | done | error | cancelled
+  status         String    @default("queued")
+  resultText     String    @default("")
+  errorCode      String    @default("")
+  /// Nested trace rows; validated by src/lib/agent/subagent.ts.
+  traceJson      String    @default("[]")
+  budgetFen      Int       @default(0)
+  /// Direct children only; the contract forbids deeper nesting.
+  depth          Int       @default(1)
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  @@index([parentRunId, seq])
+  @@index([userId, createdAt])
+}
+
+/// WP7-b: public API bearer key. Only the SHA-256 hash is stored; `prefix` is the
+/// non-secret lookup handle so the plaintext never needs to be kept.
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// First characters after the "bra_" marker, shown in the UI.
+  prefix     String
+  /// SHA-256 hex of the full plaintext key.
+  keyHash    String
+  /// Space-separated scopes; the public API v1 only issues read-only tasks scope.
+  scopes     String    @default("tasks:read")
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([keyHash])
+  @@index([userId, createdAt])
+  @@index([prefix])
+}
+
+/// WP7-a: a workspace model profile. `source` must be one of the eight upstream
+/// sources; validation lives in src/lib/agent/biomni/model-profile.ts.
+model ModelProfile {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  source      String
+  model       String
+  /// Custom/private endpoint; empty for fixed providers. Never carries credentials.
+  baseUrl     String   @default("")
+  temperature Float?
+  /// Per-call output cap; 0 means "provider default".
+  maxTokens   Int      @default(0)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+/// A one-off Pro checkout. Created before the payment order is payable so the
+/// payment callback can tell a subscription charge from a wallet top-up.
+model ProCheckout {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentOrderId String   @unique
+  cycle          String
+  amountFen      Int
+  termDays       Int
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+  paidAt         DateTime?
+
+  @@index([userId, createdAt])
+}
+
+/// A paid Pro term. `endsAt` is the single source of truth for entitlement;
+/// renewals extend from the current end instead of stacking duplicate rows.
+model ProSubscription {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentOrderId String   @unique
+  checkoutId     String   @unique
+  cycle          String
+  amountFen      Int
+  startsAt       DateTime
+  endsAt         DateTime
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+
+  @@index([userId, status, endsAt])
+}
+
+/// Biomni-style subscription usage: LLM + compute fen-equivalent converted to
+/// daily usage points. Append-only and idempotent per (kind, refId).
+model SubscriptionUsage {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayKey        String
+  kind          String
+  refId         String
+  fenEquivalent Int
+  points        Int
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, kind, refId])
+  @@index([userId, dayKey])
+}
+
+/// HPC claim priority kept outside Job so legacy fixtures with a minimal Job
+/// table stay valid. Pro subscribers get 10; absent means 0.
+model JobPriority {
+  jobId     String   @id
+  userId    String
+  priority  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([priority])
 }

@@ -10,6 +10,12 @@ import { redactChatError } from "@/lib/agent/public-chat-error";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
 import { sseResponse } from "@/lib/agent/sse-response";
+import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
+import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
+import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
+import { readCapabilities } from "@/lib/runtime/capabilities";
+import { validateModelTier } from "@/lib/agent/biomni/model-tier";
+import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -38,6 +44,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const blocked = maintenanceBlocked("chat.stream");
+  if (blocked) return blocked;
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
 
@@ -48,12 +56,18 @@ export async function POST(req: Request) {
     planId?: string;
     skills?: unknown;
     clarification?: unknown;
+    autoStart?: unknown;
+    /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
+    modelTier?: unknown;
+    /** Q1: project-file IDs of the uploads attached to this message. */
+    attachmentIds?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
   } catch {
     return jsonError("invalid json", 400);
   }
+  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonError("invalid body", 400);
   }
@@ -74,6 +88,18 @@ export async function POST(req: Request) {
   if (body.mode !== undefined && typeof body.mode !== "string") {
     return jsonError("invalid mode", 400);
   }
+  // WP7-a: same strict tier contract as the JSON route — absent = standard,
+  // any other value is a 400 before the SSE stream opens.
+  const modelTier = validateModelTier(body.modelTier);
+  if (!modelTier.ok) {
+    return jsonError("invalid modelTier", 400);
+  }
+  // Q1: validate the attachment-ID list before any turn work; a bad body is a
+  // 400 here, never a silent fallback to the newest project files.
+  const attachmentIds = parseAttachmentIds(body.attachmentIds);
+  if (attachmentIds === null) {
+    return jsonError("invalid attachmentIds", 400);
+  }
 
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
@@ -83,6 +109,14 @@ export async function POST(req: Request) {
 
   if (isClarification) {
     if (!body.conversationId) return jsonError("conversationId required for clarification", 400);
+    // WP2-5: same refusal as the JSON route, with the shared contract envelope
+    // so a client can render the Chinese message and see the explicit code.
+    if (clarificationDisabled()) {
+      return NextResponse.json(
+        { code: CLARIFICATION_DISABLED_CODE, message: CLARIFICATION_DISABLED_MESSAGE, retryable: false },
+        { status: 409 },
+      );
+    }
     const preflight = await preflightClarificationSubmission({
       userId,
       conversationId: body.conversationId,
@@ -103,7 +137,7 @@ export async function POST(req: Request) {
           return sseResponse(
             async (send) => {
               sendTurnFrames(send, replayTurnFrames(
-                { reply: recovery.reply, cards: recovery.cards },
+                { reply: recovery.reply, cards: recovery.cards, traceEvents: recovery.traceEvents },
                 { conversationId, clarificationState: recovery.state, replayed: true },
               ));
             },
@@ -124,7 +158,7 @@ export async function POST(req: Request) {
       return sseResponse(
         async (send) => {
           sendTurnFrames(send, replayTurnFrames(
-            { reply: preflight.reply, cards: preflight.cards },
+            { reply: preflight.reply, cards: preflight.cards, traceEvents: preflight.traceEvents },
             { conversationId, clarificationState: preflight.state, replayed: true },
           ));
         },
@@ -162,11 +196,13 @@ export async function POST(req: Request) {
             submission: body.clarification,
             mode,
             billingRequest: req,
-            autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
+            autoStart,
+            modelTier: modelTier.tier,
             signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
+            onTrace: (event) => send("trace", event),
           })
         : await runZhisheng({
             query,
@@ -175,12 +211,15 @@ export async function POST(req: Request) {
             mode,
             planId: body.planId,
             skills,
+            attachmentIds,
             billingRequest: req,
-            autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
+            autoStart,
+            modelTier: modelTier.tier,
             signal,
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
+            onTrace: (event) => send("trace", event),
           });
 
       send("reply", { reply: result.reply });

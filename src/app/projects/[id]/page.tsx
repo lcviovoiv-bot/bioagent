@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function ProjectPage() {
   return (
     <BioAgentShell activeRail="projects">
-      <NewTaskView appsCollapsed />
+      <NewTaskView appsCollapsed showCapabilities={false} />
     </BioAgentShell>
   );
 }

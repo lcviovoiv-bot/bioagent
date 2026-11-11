@@ -5,16 +5,56 @@ on:
   push:
     branches:
     - main
+    paths:
+    - 'src/lib/agent/**'
+    - 'services/biomni-worker/**'
+    - 'prisma/**'
+    - 'tests/agent-*'
+    - 'tests/*agent*'
+    - 'scripts/agent-*'
+    - 'scripts/test-env.ts'
+    - '.github/workflows/agent-guards.yml'
+  schedule:
+  # Daily full run so path filters cannot make the guards disappear entirely.
+  - cron: '17 19 * * *'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   agent-guards:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: [self-hosted, Linux, X64, gcp-build]
+    timeout-minutes: 180
     steps:
     - uses: actions/checkout@v4
-    - name: Configure Git Bash and SQLite test tools
-      shell: powershell
+      with:
+        clean: true
+    - name: Verify bash and the SQLite CLI
+      shell: bash
       env:
         BIOGENIUS_CI_SQLITE_BIN: ${{ vars.BIOGENIUS_CI_SQLITE_BIN }}
-      run: ./scripts/ci-windows-shell-tools.ps1
+      run: |
+        set -euo pipefail
+        command -v bash >/dev/null
+        bash --version
+        if ! command -v sqlite3 >/dev/null 2>&1; then
+          if [ -n "${BIOGENIUS_CI_SQLITE_BIN:-}" ] && [ -x "${BIOGENIUS_CI_SQLITE_BIN}/sqlite3" ]; then
+            echo "${BIOGENIUS_CI_SQLITE_BIN}" >> "$GITHUB_PATH"
+            export PATH="${BIOGENIUS_CI_SQLITE_BIN}:${PATH}"
+          elif command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y sqlite3
+          else
+            echo "sqlite3 CLI is required for the additive SQLite shell tests."
+            echo "Install it on the runner or set BIOGENIUS_CI_SQLITE_BIN to a directory that contains sqlite3."
+            echo "This job does not run apt unless passwordless sudo is already available."
+            exit 1
+          fi
+        fi
+        command -v sqlite3 >/dev/null
+        sqlite3 --version
+        echo "BIOGENIUS_TEST_BASH=$(command -v bash)" >> "$GITHUB_ENV"
     - uses: actions/setup-node@v4
       with:
         node-version: 22.23.4
@@ -39,9 +79,10 @@ jobs:
     - name: BioAgent admin console and inherited database isolation
       run: python -B scripts/check-admin-console-isolation.py
     - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
     - name: Biomni runtime, billing, recovery, administration and references
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
+    - name: Legacy frozen run cancellation and settlement proof
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/runtime-never-started-cancel.test.ts
     - name: Biomni RPC protocol tests
       run: python -B -S services/biomni-worker/test_rpc.py
     - name: Frozen Nextflow approval and organization revocation regressions
@@ -92,25 +133,25 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/research-run-pane-downloads.test.tsx tests/agent-artifact-archive.test.ts tests/agent-run-report.test.ts
     - name: WB6B tianhe smoke semantics (fake SSH only)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/tianhe-yh-smoke.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/official-source-reuse.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/lifecycle-contract.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/repro-package.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/billing-conservation.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/rbac-contract.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/mount-preflight.test.ts tests/org-audit.test.ts
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/isolated-session.test.ts tests/org-audit.test.ts
+    # Keep the pre-install smoke above and a separate pass with reviewed Python dependencies installed.
+    - name: Production, lifecycle and research boundary regressions
+      run: >-
+        npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1
+        tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
+        tests/official-source-reuse.test.ts tests/org-audit.test.ts tests/lifecycle-contract.test.ts tests/repro-package.test.ts
+        tests/billing-conservation.test.ts tests/rbac-contract.test.ts tests/mount-preflight.test.ts tests/isolated-session.test.ts
     - name: Biomni backend end-to-end acceptance contract (T38)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/backend-e2e-acceptance.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/backend-e2e-acceptance.test.ts
     - name: Biomni scientific evaluation ledger contract (T28)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/scientific-eval-ledger.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/scientific-eval-ledger.test.ts
     - name: Biomni migration rollback and gray release gate (T29)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/migration-gate.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/migration-gate.test.ts
     - name: Biomni readonly reference mount adapter (W14)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/readonly-mount.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/readonly-mount.test.ts
     - name: Biomni Nextflow submit hash gate (W10)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/submit-gate.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/submit-gate.test.ts
     - name: Biomni isolated session executor (W06)
-      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts tests/org-audit.test.ts
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/session-executor.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
     - name: Plan V2 build frozen scope
@@ -126,7 +167,51 @@ jobs:
     - name: WB6S owned-PostgreSQL launcher safety tests (stdlib only)
       run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
     - name: WB6S browser-evidence suitability fixture
-      run: node scripts/ci-browser-owned-fixture.mjs
+      shell: bash
+      env:
+        WB6S_LIBRARY_ROOT: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/libraries
+        PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/browsers
+        BIOGENIUS_EVIDENCE_OUT: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/evidence
+        BIOGENIUS_CHROME: ""
+        BIOGENIUS_PLAYWRIGHT_DIR: ""
+      run: |
+        set -euo pipefail
+        node node_modules/playwright-core/cli.js install --only-shell chromium
+        chrome_shell="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell -print -quit)"
+        if [[ -z "$chrome_shell" ]]; then
+          echo "::error::Playwright Chromium headless shell was not found under PLAYWRIGHT_BROWSERS_PATH"
+          exit 1
+        fi
+
+        # Use the runner's configured apt repositories and their package hashes.
+        # Download and unpack in runner.temp, without installing on the runner.
+        mkdir -p "$WB6S_LIBRARY_ROOT/packages" "$WB6S_LIBRARY_ROOT/extracted"
+        (
+          cd "$WB6S_LIBRARY_ROOT/packages"
+          if ! apt-get download libgbm1 libwayland-server0; then
+            echo "::error::Cannot download libgbm1 and libwayland-server0 from the runner's configured apt repositories. Check the distro package index and mirror availability."
+            exit 1
+          fi
+          dpkg-deb --extract libgbm1_*.deb "$WB6S_LIBRARY_ROOT/extracted"
+          dpkg-deb --extract libwayland-server0_*.deb "$WB6S_LIBRARY_ROOT/extracted"
+        )
+        gbm="$(find "$WB6S_LIBRARY_ROOT/extracted/usr/lib" -name libgbm.so.1 -print -quit)"
+        if [[ -z "$gbm" || ! -f "$gbm" ]]; then
+          echo "::error::The runner's libgbm1 package did not contain a usable libgbm.so.1"
+          exit 1
+        fi
+        library_dir="$(dirname "$gbm")"
+        if ! links="$(LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$chrome_shell" 2>&1)"; then
+          printf '%s\n' "$links"
+          echo "::error::ldd could not inspect Playwright Chromium; check runner architecture and dynamic loader"
+          exit 1
+        fi
+        if missing="$(printf '%s\n' "$links" | awk '/=> not found/ {print $1}')"; [[ -n "$missing" ]]; then
+          printf 'Missing Chromium libraries:\n%s\n' "$missing"
+          echo "::error::Chromium still has unresolved libraries. Add the corresponding distro packages to the job-local extraction step."
+          exit 1
+        fi
+        BIOGENIUS_CHROME_LIBRARY_DIR="$library_dir" node scripts/ci-browser-owned-fixture.mjs
     - name: Official Biomni source projection tests
       run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v
     - name: Local replay and approved input regressions

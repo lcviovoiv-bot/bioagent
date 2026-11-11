@@ -1,0 +1,74 @@
+{
+ "docs-index-zh": {
+  "url": "http://127.0.0.1:43128/docs",
+  "htmlLang": "zh-CN",
+  "hasZhTitle": true,
+  "hasEnTitle": false,
+  "hasNotice": false,
+  "hasCJK": true,
+  "bodyChars": 897
+ },
+ "docs-index-en": {
+  "url": "http://127.0.0.1:43128/docs",
+  "htmlLang": "en",
+  "hasZhTitle": false,
+  "hasEnTitle": true,
+  "hasNotice": false,
+  "hasCJK": false,
+  "bodyChars": 2092
+ },
+ "docs-introduction-zh": {
+  "url": "http://127.0.0.1:43128/docs/introduction",
+  "htmlLang": "zh-CN",
+  "hasZhTitle": true,
+  "hasEnTitle": true,
+  "hasNotice": true,
+  "hasCJK": true,
+  "bodyChars": 2914
+ },
+ "docs-introduction-en": {
+  "url": "http://127.0.0.1:43128/docs/introduction",
+  "htmlLang": "en",
+  "hasZhTitle": false,
+  "hasEnTitle": true,
+  "hasNotice": false,
+  "hasCJK": false,
+  "bodyChars": 3238
+ },
+ "blog-index-zh": {
+  "url": "http://127.0.0.1:43128/blog",
+  "htmlLang": "zh-CN",
+  "hasZhTitle": true,
+  "hasEnTitle": false,
+  "hasNotice": false,
+  "hasCJK": true,
+  "bodyChars": 2897
+ },
+ "blog-index-en": {
+  "url": "http://127.0.0.1:43128/blog",
+  "htmlLang": "en",
+  "hasZhTitle": false,
+  "hasEnTitle": true,
+  "hasNotice": false,
+  "hasCJK": false,
+  "bodyChars": 5387
+ },
+ "blog-detail-zh": {
+  "url": "http://127.0.0.1:43128/blog/biomni-everywhere",
+  "htmlLang": "zh-CN",
+  "hasZhTitle": true,
+  "hasEnTitle": true,
+  "hasNotice": true,
+  "hasCJK": true,
+  "bodyChars": 1350
+ },
+ "blog-detail-en": {
+  "url": "http://127.0.0.1:43128/blog/biomni-everywhere",
+  "htmlLang": "en",
+  "hasZhTitle": false,
+  "hasEnTitle": true,
+  "hasNotice": false,
+  "hasCJK": false,
+  "bodyChars": 1345
+ }
+}

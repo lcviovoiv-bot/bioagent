@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   ChevronDown,
   ChevronUp,
   EllipsisVertical,
   FileSpreadsheet,
+  Folder,
   FileText,
   GripVertical,
   LayoutGrid,
@@ -15,18 +17,22 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Upload,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 import { authHeaders } from "@/lib/client-auth";
 import { useDragWidth } from "@/components/workbench/biomni/shell";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
+import { apiFilesHref } from "@/lib/workbench/run-results";
 
 /* 复刻 /files（云盘）：顶栏 + 过滤条 + 表格 + 可拖拽的预览面板 */
 
 type DriveFile = {
   id: string;
+  kind?: string;
   name: string;
   relPath?: string;
   mime?: string;
@@ -36,7 +42,12 @@ type DriveFile = {
 };
 
 export function FilesView() {
+  const { locale } = useI18n();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const publishedView = searchParams.get("view") === "published";
+  const requestedPreview = searchParams.get("previewFile");
   const [files, setFiles] = useState<DriveFile[]>([]);
   const [userId, setUserId] = useState("");
   const [query, setQuery] = useState("");
@@ -48,10 +59,58 @@ export function FilesView() {
   const [sortDesc, setSortDesc] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  /** 内容与云盘已有文件相同：说明这次没有新增条目、只是把原文件顶到最前。 */
+  const [uploadNotice, setUploadNotice] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"all" | "table" | "image" | "other">("all");
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [menuFile, setMenuFile] = useState<string | null>(null);
+  const [folderOpen, setFolderOpen] = useState(false);
+  const [folderName, setFolderName] = useState("");
+  const [folderError, setFolderError] = useState("");
+  const [currentFolder, setCurrentFolder] = useState<DriveFile | null>(null);
+  const [previewMiss, setPreviewMiss] = useState("");
+  /** 预览面板里 CSV/TSV 的“首行作表头”开关，与 Biomni 预览一致，默认开启 */
+  const [headerRow, setHeaderRow] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const pane = useDragWidth(520, 320, 900);
+  const pane = useDragWidth(500, 300, 1100);
+
+  /**
+   * 预览状态与 URL 双向同步：Biomni 的云盘预览是 `?previewFile=<name>` 深链，
+   * 点小眼睛/菜单预览/双击文件都要把地址栏改成可分享的文件详情 URL。
+   */
+  const syncPreviewParam = useCallback(
+    (name: string | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (name) {
+        if (!params.has("drive")) params.set("drive", "project-drive");
+        params.set("previewFile", name);
+      } else {
+        params.delete("previewFile");
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const openPreview = useCallback(
+    (file: DriveFile) => {
+      setPreviewMiss("");
+      setHeaderRow(true);
+      setPreview(file);
+      syncPreviewParam(file.name);
+    },
+    [syncPreviewParam],
+  );
+
+  const closePreview = useCallback(() => {
+    setPreview(null);
+    setFullScreen(false);
+    setPreviewMiss("");
+    syncPreviewParam(null);
+  }, [syncPreviewParam]);
 
   const load = useCallback(async () => {
     try {
@@ -82,6 +141,23 @@ export function FilesView() {
     void load();
   }, [load]);
 
+  // URL → 预览状态：Biomni 的预览是深链驱动，`previewFile` 变化（含从云盘栏
+  // 反复点不同的眼睛）都要重新打开对应文件；关闭预览会把参数清掉。
+  useEffect(() => {
+    if (!requestedPreview) {
+      setPreview((current) => (current ? null : current));
+      return;
+    }
+    if (!files.length) return;
+    const match = files.find((file) => file.name === requestedPreview || file.relPath?.endsWith("/" + requestedPreview));
+    if (match) {
+      setPreviewMiss("");
+      setPreview(match);
+    } else {
+      setPreviewMiss(`未找到文件「${requestedPreview}」，可能已被删除或不在当前云盘。`);
+    }
+  }, [files, requestedPreview]);
+
   const handleFiles = useCallback(
     async (list: FileList | File[]) => {
       const candidates = Array.from(list).filter((f) => f.size > 0 && !f.name.startsWith("."));
@@ -91,10 +167,22 @@ export function FilesView() {
       }
       setUploading(true);
       setUploadError("");
+      setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) {
           setUploadError("");
+          setUploadNotice(describeDuplicates(result.uploaded));
+          if (currentFolder) {
+            for (const uploaded of result.uploaded) {
+              if (!uploaded.id) continue;
+              await fetch(`/api/files/${encodeURIComponent(uploaded.id)}/move`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...authHeaders() },
+                body: JSON.stringify({ folderId: currentFolder.id }),
+              });
+            }
+          }
           await load();
         }
         if (result.failed.length) {
@@ -110,21 +198,30 @@ export function FilesView() {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = files.filter((f) => !q || f.name.toLowerCase().includes(q));
+    const list = files.filter((f) => {
+      if (currentFolder && !(f.relPath || "").startsWith(currentFolder.relPath + "/")) return false;
+      if (!currentFolder && f.kind !== "folder" && (f.relPath || "").includes("/folders/")) return false;
+      if (!(!q || f.name.toLowerCase().includes(q))) return false;
+      const lower = f.name.toLowerCase();
+      if (typeFilter === "table") return /\.(csv|tsv|txt|xlsx?)$/.test(lower);
+      if (typeFilter === "image") return /\.(png|jpe?g|webp|gif|svg)$/.test(lower);
+      if (typeFilter === "other") return !/\.(csv|tsv|txt|xlsx?|png|jpe?g|webp|gif|svg)$/.test(lower);
+      return true;
+    });
     return [...list].sort((a, b) => {
       const at = new Date(a.createdAt || 0).getTime();
       const bt = new Date(b.createdAt || 0).getTime();
       return sortDesc ? bt - at : at - bt;
     });
-  }, [files, query, sortDesc]);
+  }, [currentFolder, files, query, sortDesc, typeFilter]);
 
-  const previewUrl =
-    preview && userId && preview.relPath
-      ? `/api/files/${encodeURIComponent(userId)}/${preview.relPath
-          .split("/")
-          .map(encodeURIComponent)
-          .join("/")}`
-      : "";
+  // ProjectFile.relPath already starts with userId; the canonical URL is built
+  // from it directly (never user + relPath, which 404s on the download route).
+  const previewUrl = preview ? apiFilesHref(userId, preview.relPath || preview.name) || "" : "";
+
+  if (publishedView) {
+    return <PublishedResultsView loading={loading} />;
+  }
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -143,11 +240,17 @@ export function FilesView() {
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <button
               type="button"
-              onClick={() => router.push("/workbench/new")}
+              onClick={() => router.push("/new")}
               className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
             >
-              快速任务
+              {locale === "en" ? "Quick Tasks" : "快捷任务"}
             </button>
+            {currentFolder ? (
+              <button type="button" onClick={() => setCurrentFolder(null)} className="ml-2 inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span className="truncate">{currentFolder.name}</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -159,17 +262,46 @@ export function FilesView() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search files..."
-                className="flex h-10 w-80 rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                placeholder={locale === "en" ? "Search files..." : "搜索文件…"}
+                className="flex h-10 w-full min-w-[240px] max-w-[500px] rounded-md border border-muted bg-background py-2 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              Type
-              <ChevronDown className="ml-1 h-3 w-3" />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={typeOpen}
+                onClick={() => setTypeOpen((open) => !open)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                {locale === "en"
+                  ? typeFilter === "all"
+                    ? "Type"
+                    : typeFilter === "table"
+                      ? "Tables"
+                      : typeFilter === "image"
+                        ? "Images"
+                        : "Other"
+                  : typeFilter === "all"
+                    ? "类型"
+                    : typeFilter === "table"
+                      ? "表格"
+                      : typeFilter === "image"
+                        ? "图片"
+                        : "其他"}
+                <ChevronDown className="ml-1 h-3 w-3" />
+              </button>
+              {typeOpen ? (
+                <div role="menu" className="absolute left-0 top-full z-20 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-xl">
+                  {([["all", "All types"], ["table", "Tables"], ["image", "Images"], ["other", "Other"]] as const).map(([value, label]) => (
+                    <button key={value} type="button" role="menuitemradio" aria-checked={typeFilter === value} onClick={() => { setTypeFilter(value); setTypeOpen(false); }} className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">
+                      {label}
+                      {typeFilter === value ? <span aria-hidden="true">✓</span> : null}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -208,10 +340,11 @@ export function FilesView() {
             <div className="mx-1 h-6 w-px bg-border" />
             <button
               type="button"
+              onClick={() => { setFolderName(""); setFolderError(""); setFolderOpen(true); }}
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="mr-1 h-4 w-4" />
-              New folder
+              {locale === "en" ? "New folder" : "新建文件夹"}
             </button>
             <button
               type="button"
@@ -220,7 +353,7 @@ export function FilesView() {
               className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
             >
               <Upload className="mr-2 h-4 w-4" />
-              {uploading ? "Uploading..." : "上传"}
+              {uploading ? (locale === "en" ? "Uploading..." : "上传中…") : locale === "en" ? "Upload" : "上传"}
               <ChevronDown className="ml-1 h-3 w-3 opacity-70" />
             </button>
           </div>
@@ -233,8 +366,44 @@ export function FilesView() {
                 {uploadError}
               </div>
             )}
+            {uploadNotice && (
+              <div role="status" className="mx-4 mt-3 rounded-md border border-border bg-accent px-3 py-2 text-sm text-accent-foreground">
+                {uploadNotice}
+              </div>
+            )}
+            {previewMiss && !preview ? (
+              <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <span className="min-w-0">{previewMiss}</span>
+                <button
+                  type="button"
+                  onClick={() => { setPreviewMiss(""); syncPreviewParam(null); }}
+                  className="shrink-0 rounded px-2 py-1 text-xs font-medium hover:bg-amber-100"
+                >
+                  关闭
+                </button>
+              </div>
+            ) : null}
             <div className="p-4">
-              <div className="relative w-full overflow-auto">
+              {view === "grid" ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {rows.map((file) => (
+                    <button
+                      key={file.id}
+                      type="button"
+                      onClick={() => { setSelected(file.id); if (file.kind === "folder") setCurrentFolder(file); else openPreview(file); }}
+                      onDoubleClick={() => { if (file.kind !== "folder") openPreview(file); }}
+                      className={cn("flex min-h-[138px] flex-col items-start gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:bg-muted/30", selected === file.id && "border-primary/40 bg-primary/5")}
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        {isSheet(file.name) ? <FileSpreadsheet className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
+                      </span>
+                      <span className="line-clamp-2 w-full break-all text-sm font-medium">{file.name}</span>
+                      <span className="mt-auto w-full text-xs text-muted-foreground">{formatSize(file.size)} · {relativeDay(file.createdAt)}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div className={cn("relative w-full overflow-auto", view === "grid" && "hidden")}>
                 <table className="w-full caption-bottom text-sm">
                   <thead>
                     <tr className="border-b border-border/30 transition-colors hover:bg-transparent">
@@ -253,13 +422,13 @@ export function FilesView() {
                         </button>
                       </th>
                       <th className="h-12 w-32 px-4 text-left align-middle font-medium text-muted-foreground">
-                        <div className="flex items-center gap-1">Size</div>
+                        <div className="flex items-center gap-1">{locale === "en" ? "Size" : "大小"}</div>
                       </th>
                       <th className="h-12 w-40 px-4 text-left align-middle font-medium text-muted-foreground">
-                        <div className="flex items-center gap-1">Last modified</div>
+                        <div className="flex items-center gap-1">{locale === "en" ? "Last modified" : "修改时间"}</div>
                       </th>
                       <th className="h-12 w-24 px-4 text-left align-middle font-medium text-muted-foreground">
-                        Actions
+                        {locale === "en" ? "Actions" : "操作"}
                       </th>
                     </tr>
                   </thead>
@@ -274,7 +443,7 @@ export function FilesView() {
                     {!loading && rows.length === 0 && (
                       <tr>
                         <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                          No files yet. Upload a dataset to see it here.
+                          {locale === "en" ? "No files yet. Upload a dataset to see it here." : "暂无文件，上传数据集后会显示在这里。"}
                         </td>
                       </tr>
                     )}
@@ -283,17 +452,17 @@ export function FilesView() {
                       return (
                         <tr
                           key={f.id}
-                          onClick={() => setSelected(f.id)}
-                          onDoubleClick={() => setPreview(f)}
+                          onClick={() => { setSelected(f.id); if (f.kind === "folder") setCurrentFolder(f); else openPreview(f); }}
+                          onDoubleClick={() => { if (f.kind !== "folder") openPreview(f); }}
                           className={cn(
-                            "group h-7 cursor-pointer border-b border-border/30 transition-all",
+                            "group h-14 cursor-pointer border-b border-border/30 transition-all",
                             isSel ? "bg-primary/10 hover:bg-primary/15" : "hover:bg-primary/10",
                           )}
                         >
                           <td className="w-10 px-4 py-1 align-middle">
                             <div className="flex items-center gap-2">
                               <span className="flex-shrink-0 text-foreground">
-                                {isSheet(f.name) ? (
+                                {f.kind === "folder" ? <Folder className="h-5 w-5" /> : isSheet(f.name) ? (
                                   <FileSpreadsheet className="h-5 w-5" />
                                 ) : (
                                   <FileText className="h-5 w-5" />
@@ -305,7 +474,7 @@ export function FilesView() {
                                 title="预览文件"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setPreview(f);
+                                  openPreview(f);
                                 }}
                                 className="invisible rounded p-0.5 hover:bg-accent group-hover:visible"
                               >
@@ -319,15 +488,23 @@ export function FilesView() {
                           <td className="whitespace-nowrap px-4 py-1 align-middle text-muted-foreground">
                             {relativeDay(f.createdAt)}
                           </td>
-                          <td className="px-4 py-1 align-middle">
+                          <td className="relative px-4 py-1 align-middle">
                             <button
                               type="button"
-                              aria-label="文件Actions"
-                              onClick={(e) => e.stopPropagation()}
+                              aria-label="文件操作"
+                              aria-expanded={menuFile === f.id}
+                              onClick={(e) => { e.stopPropagation(); setMenuFile((current) => current === f.id ? null : f.id); }}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
                               <EllipsisVertical className="h-4 w-4" />
                             </button>
+                            {menuFile === f.id ? (
+                              <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
+                                {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Preview" : "预览"}</button> : null}
+                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
+                                <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">{locale === "en" ? "Delete" : "删除"}</button>
+                              </div>
+                            ) : null}
                           </td>
                         </tr>
                       );
@@ -344,6 +521,9 @@ export function FilesView() {
                 onPointerDown={pane.onPointerDown}
                 role="separator"
                 aria-label="调整预览Size"
+                aria-valuemin={300}
+                aria-valuemax={1100}
+                aria-valuenow={pane.width}
                 title="调整预览Size"
                 className="group relative w-2 shrink-0 cursor-col-resize overflow-visible border-l border-border hover:bg-primary/50"
               >
@@ -362,6 +542,31 @@ export function FilesView() {
                     </span>
                   </div>
                   <div className="ml-3 flex flex-shrink-0 items-center gap-2">
+                    {isSheet(preview.name) ? (
+                      <button
+                        type="button"
+                        onClick={() => setHeaderRow((v) => !v)}
+                        aria-pressed={headerRow}
+                        title="把第一行作为表头"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                          headerRow
+                            ? "border-primary/40 bg-primary/10 text-foreground"
+                            : "border-input bg-background text-muted-foreground hover:bg-accent",
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "inline-flex h-3 w-3 items-center justify-center rounded-sm border text-[9px] leading-none",
+                            headerRow ? "border-primary bg-primary text-primary-foreground" : "border-input",
+                          )}
+                        >
+                          {headerRow ? "✓" : ""}
+                        </span>
+                        First row as header
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => setFullScreen((v) => !v)}
@@ -373,10 +578,7 @@ export function FilesView() {
                     <button
                       type="button"
                       title="关闭预览"
-                      onClick={() => {
-                        setPreview(null);
-                        setFullScreen(false);
-                      }}
+                      onClick={closePreview}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                       <X className="h-4 w-4" />
@@ -384,20 +586,128 @@ export function FilesView() {
                   </div>
                 </div>
                 <div className="mx-4 mb-4 min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/30">
-                  <TablePreview url={previewUrl} name={preview.name} />
+                  {isImage(preview.name) ? (
+                    <ImagePreview url={previewUrl} name={preview.name} />
+                  ) : isSheet(preview.name) ? (
+                    <TablePreview url={previewUrl} name={preview.name} headerRow={headerRow} />
+                  ) : (
+                    <PreviewFallback message="该文件类型暂不支持在线预览。" url={previewUrl} />
+                  )}
                 </div>
               </aside>
             </div>
           )}
         </div>
       </div>
+
+      {folderOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setFolderOpen(false)}>
+          <form
+            className="w-full max-w-sm rounded-xl border border-border bg-background p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!folderName.trim()) return;
+              const response = await fetch("/api/files/folder", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...authHeaders() },
+                body: JSON.stringify({ name: folderName.trim(), parent: currentFolder?.relPath }),
+              });
+              if (!response.ok) {
+                const data = (await response.json().catch(() => ({}))) as { error?: string };
+                setFolderError(data.error || "Unable to create folder");
+                return;
+              }
+              setFolderOpen(false);
+              setFolderName("");
+              setFolderError("");
+              await load();
+            }}
+          >
+            <h2 className="text-lg font-semibold">{locale === "en" ? "New folder" : "新建文件夹"}</h2>
+            <label htmlFor="new-folder-name" className="mt-4 block text-sm font-medium">{locale === "en" ? "Folder name" : "文件夹名称"}</label>
+            <input id="new-folder-name" autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} placeholder={locale === "en" ? "Untitled folder" : "未命名文件夹"} className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            {folderError ? <p className="mt-2 text-sm text-destructive">{folderError}</p> : null}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setFolderOpen(false)} className="h-9 rounded-md border border-border px-3 text-sm">{locale === "en" ? "Cancel" : "取消"}</button>
+              <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">{locale === "en" ? "Create" : "创建"}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-/* 表格预览：CSV/TSV 前端解析，其它Type给出下载入口 */
+/* 文件预览：表格前端解析、图片 blob 预览，其它类型给出下载入口 */
 
-function TablePreview({ url, name }: { url: string; name: string }) {
+function PreviewFallback({ message, url }: { message: string; url: string }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <p className="text-sm text-muted-foreground">{message}</p>
+      {url ? (
+        <a
+          href={url}
+          className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-accent"
+        >
+          Download file
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+/* 图片预览：/api/files 需要鉴权头，<img> 带不了，所以先 fetch 成 blob 再展示 */
+function ImagePreview({ url, name }: { url: string; name: string }) {
+  const [src, setSrc] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!url) {
+      setError("该文件缺少存储路径，无法预览。");
+      return;
+    }
+    let alive = true;
+    let objectUrl = "";
+    setSrc("");
+    setError("");
+    void (async () => {
+      try {
+        const res = await fetch(url, { headers: authHeaders() });
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        objectUrl = URL.createObjectURL(blob);
+        if (alive) setSrc(objectUrl);
+      } catch {
+        if (alive) setError("图片预览加载失败（可能是不受支持的格式或文件过大）。");
+      }
+    })();
+    return () => {
+      alive = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url]);
+
+  if (error) return <PreviewFallback message={error} url={url} />;
+  if (!src) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <RefreshCw className="h-4 w-4 animate-spin text-primary" />
+          Loading preview...
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-full items-center justify-center overflow-auto bg-muted/20 p-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={name} className="max-h-full max-w-full object-contain" />
+    </div>
+  );
+}
+
+function TablePreview({ url, name, headerRow }: { url: string; name: string; headerRow: boolean }) {
   const [rows, setRows] = useState<string[][] | null>(null);
   const [error, setError] = useState("");
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -433,19 +743,7 @@ function TablePreview({ url, name }: { url: string; name: string }) {
   }, [url, name]);
 
   if (error) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm text-muted-foreground">{error}</p>
-        {url && (
-          <a
-            href={url}
-            className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm hover:bg-accent"
-          >
-            Download file
-          </a>
-        )}
-      </div>
-    );
+    return <PreviewFallback message={error} url={url} />;
   }
 
   if (!rows) {
@@ -459,23 +757,27 @@ function TablePreview({ url, name }: { url: string; name: string }) {
     );
   }
 
+  const body = headerRow ? rows.slice(1) : rows;
+
   return (
     <div ref={boxRef} className="h-full overflow-auto bg-background p-2">
       <table className="w-full border-collapse text-xs">
-        <thead>
-          <tr>
-            {rows[0]?.map((h, i) => (
-              <th
-                key={i}
-                className="sticky top-0 whitespace-nowrap border-b bg-muted/60 px-2 py-1 text-left font-medium"
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        {headerRow ? (
+          <thead>
+            <tr>
+              {rows[0]?.map((h, i) => (
+                <th
+                  key={i}
+                  className="sticky top-0 whitespace-nowrap border-b bg-muted/60 px-2 py-1 text-left font-medium"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        ) : null}
         <tbody>
-          {rows.slice(1).map((r, ri) => (
+          {body.map((r, ri) => (
             <tr key={ri} className="even:bg-muted/20">
               {r.map((c, ci) => (
                 <td key={ci} className="whitespace-nowrap border-b border-border/30 px-2 py-1">
@@ -493,6 +795,10 @@ function TablePreview({ url, name }: { url: string; name: string }) {
 function isSheet(name: string) {
   const l = name.toLowerCase();
   return l.endsWith(".csv") || l.endsWith(".tsv") || l.endsWith(".xlsx") || l.endsWith(".xls");
+}
+
+function isImage(name: string) {
+  return /\.(png|jpe?g|webp|gif|svg)$/i.test(name);
 }
 
 function formatSize(size?: number) {
@@ -527,5 +833,88 @@ function EyeIcon() {
       <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
       <circle cx="12" cy="12" r="3" />
     </svg>
+  );
+}
+
+
+/* Published results: captured /files?view=published. Zero results by default;
+   the list is populated only by explicit published-result entries. */
+function PublishedResultsView({ loading }: { loading: boolean }) {
+  const { locale } = useI18n();
+  const [tab, setTab] = useState<"drive" | "timeline">("drive");
+  const [query, setQuery] = useState("");
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+      <div className="border-b border-border px-5 py-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="mt-1 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#DBE7FE] text-[#2F4C8F]">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-semibold">{locale === "en" ? "Published results" : "已发布结果"}</h1>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">0</span>
+              </div>
+              <p className="mt-0.5 text-sm text-muted-foreground">{locale === "en" ? "Versioned results shared across every task in this project." : "项目内所有任务共享的版本化结果。"}</p>
+            </div>
+          </div>
+          <button type="button" aria-label={locale === "en" ? "Refresh published results" : "刷新已发布结果"} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+            <RefreshCw className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div className="border-b border-border px-5 py-3">
+        <div className="inline-flex rounded-lg bg-muted p-1">
+          {(["drive", "timeline"] as const).map((item) => (
+            <button key={item} type="button" onClick={() => setTab(item)} className={cn("rounded-md px-4 py-1.5 text-sm capitalize transition-colors", tab === item ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>{locale === "en" ? item : item === "drive" ? "云盘" : "记录"}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {tab === "timeline" ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="px-5 py-4">
+              <h2 className="text-sm font-medium">{locale === "en" ? "Publication timeline" : "发布记录"}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{locale === "en" ? "Recent changes to this project drive" : "项目近期的变动会驱动这里的记录。"}</p>
+            </div>
+            <div className="flex flex-1 items-center justify-center px-6 py-16">
+              {loading ? <span className="text-sm text-muted-foreground">{locale === "en" ? "Loading publication history..." : "正在加载发布记录…"}</span> : (
+                <div className="max-w-[430px] text-center">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                    <RefreshCw className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-medium">{locale === "en" ? "No publication history yet" : "还没有发布记录"}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <h2 className="text-sm font-medium">{locale === "en" ? "Published results" : "已发布结果"}</h2>
+              <div className="relative w-full max-w-[360px]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={locale === "en" ? "Search published results" : "搜索已发布结果"} className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none focus:ring-1 focus:ring-ring" />
+              </div>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_120px_180px_80px] gap-3 border-y border-border px-5 py-2 text-xs text-muted-foreground">
+              <span>{locale === "en" ? "Name ↑" : "名称 ↑"}</span><span>{locale === "en" ? "Size" : "大小"}</span><span>{locale === "en" ? "Last modified" : "修改时间"}</span><span className="text-right">{locale === "en" ? "Actions" : "操作"}</span>
+            </div>
+            <div className="flex flex-1 items-center justify-center px-6 py-16">
+              {loading ? <span className="text-sm text-muted-foreground">{locale === "en" ? "Loading published results..." : "正在加载已发布结果…"}</span> : (
+                <div className="max-w-[430px] text-center">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                    <Folder className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-medium">{locale === "en" ? "No published results yet" : "还没有已发布结果"}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{locale === "en" ? "Select Session Results from a task and publish them to this project." : "在任务里选择「结果」并发布到这个项目。"}</p>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

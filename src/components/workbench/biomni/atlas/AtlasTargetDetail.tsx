@@ -3,6 +3,7 @@
 import { APP_PROFILE, APP_SUMMARY, summaryFor } from "./target-detail";
 import { RARE_VARIANTS } from "./atlas-genetics";
 import { EXPRESSION_PROFILE } from "./atlas-expression";
+import { At } from "./At";
 
 const ARROW = "\u2192";
 const EXTERNAL = "\u2197";
@@ -59,7 +60,7 @@ export function TargetSummaryPanel({
 
           {summary.facts.length > 0 ? (
             <section className="target-summary-section" aria-labelledby="targetSummaryExecutive">
-              <h4 id="targetSummaryExecutive">Executive Summary</h4>
+              <h4 id="targetSummaryExecutive"><At en="Executive Summary" /></h4>
               <div className="target-summary-card target-summary-fact-card">
                 {summary.facts.map((fact) => (
                   <div className="target-summary-fact" key={fact.label}>
@@ -75,9 +76,9 @@ export function TargetSummaryPanel({
           ) : null}
 
           <section className="target-summary-section" aria-labelledby="targetSummaryCohort">
-            <h4 id="targetSummaryCohort">How this target entered the cohort</h4>
+            <h4 id="targetSummaryCohort"><At en="How this target entered the cohort" /></h4>
             <div className="target-summary-card">
-              <p className="target-summary-included">Included because:</p>
+              <p className="target-summary-included"><At en="Included because:" /></p>
               <ul className="target-summary-list">
                 {summary.admission.map((reason) => (
                   <li key={reason}>{reason}</li>
@@ -106,7 +107,7 @@ export function TargetProfile({
         <TargetProfileTopbar onDashboard={onDashboard} onScatter={onScatter} />
         <div className="target-profile-scroll">
           <header className="target-profile-hero">
-            <div className="target-profile-eyebrow">Target profile</div>
+            <div className="target-profile-eyebrow"><At en="Target profile" /></div>
             <h1>{symbol}</h1>
             <p className="target-profile-empty">
               The archived capture contains the full profile for APP. Cohort facts for {symbol} are shown in
@@ -125,7 +126,7 @@ export function TargetProfile({
       <div className="target-profile-scroll">
         <div className="target-profile-sticky">
           <header className="target-profile-hero">
-            <div className="target-profile-eyebrow">Target profile</div>
+            <div className="target-profile-eyebrow"><At en="Target profile" /></div>
             <h1>
               {profile.symbol} <span>{profile.protein}</span>
             </h1>
@@ -133,13 +134,13 @@ export function TargetProfile({
               GeneCards: <a href="#genecards">{profile.geneCards}</a>
               <span className="sep">|</span> Open Targets:{" "}
               <a href="#open-targets">{profile.openTargets}</a>
-              <span className="sep">|</span> Ensembl: <a href="#ensembl">{profile.ensembl}</a>
+              <span className="sep">|</span><At en="Ensembl:" /><a href="#ensembl">{profile.ensembl}</a>
             </div>
             <div className="target-profile-aliases">
-              <strong>Also known as:</strong> {profile.aliases}
+              <strong><At en="Also known as:" /></strong> {profile.aliases}
             </div>
             <div className="target-profile-admission">
-              <strong>Included because:</strong>
+              <strong><At en="Included because:" /></strong>
               <ul>
                 {APP_SUMMARY.admission.map((reason) => (
                   <li key={reason}>{reason}</li>
@@ -150,7 +151,7 @@ export function TargetProfile({
         </div>
 
         <nav className="target-profile-nav" aria-label="On this page">
-          <div className="target-profile-nav-heading">On this page</div>
+          <div className="target-profile-nav-heading"><At en="On this page" /></div>
           {[
             ["DS", "Executive Summary", "#profile-summary"],
             ["GEN", "Genetics", "#profile-genetics"],
@@ -173,11 +174,11 @@ export function TargetProfile({
         <main className="target-profile-content">
           <section className="target-profile-section" id="profile-summary">
             <div className="target-profile-section-head">
-              <h2>Executive Summary</h2>
+              <h2><At en="Executive Summary" /></h2>
             </div>
             <div className="target-profile-body">
               <p className="target-profile-context">
-                <strong>APP</strong> <span>Alzheimer&apos;s Disease</span> <span>{profile.protein}</span>
+                <strong><At en="APP" /></strong> <span>Alzheimer&apos;s Disease</span> <span>{profile.protein}</span>
               </p>
               <dl className="target-profile-snapshot">
                 {APP_SUMMARY.facts.map((fact) => (
@@ -195,16 +196,16 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-genetics">
             <div className="target-profile-section-head">
-              <h2>Genetics</h2>
+              <h2><At en="Genetics" /></h2>
               <span className="target-profile-source">
-                Sources: <a href="#open-targets">Open Targets</a> · <a href="#genebass">Genebass</a> (UK
-                Biobank) · <a href="#clingen">ClinGen</a> · published studies.
+                Sources: <a href="#open-targets"><At en="Open Targets" /></a> · <a href="#genebass"><At en="Genebass" /></a> (UK
+                Biobank) · <a href="#clingen"><At en="ClinGen" /></a> · published studies.
               </span>
             </div>
             <div className="target-profile-body">
               <div className="target-profile-group-head">
-                <h3>Genetic evidence summary</h3>
-                <span>Disease-specific component scores</span>
+                <h3><At en="Genetic evidence summary" /></h3>
+                <span><At en="Disease-specific component scores" /></span>
               </div>
               <h4 className="target-profile-disease">{profile.diseaseName}</h4>
               <div className="target-profile-score-grid">
@@ -226,22 +227,22 @@ export function TargetProfile({
                 Source: Open Targets 26.09 · retrieved 2026-09-26
               </p>
               <details className="target-profile-methods">
-                <summary>How calculated</summary>
+                <summary><At en="How calculated" /></summary>
                 <ul>
                   <li>
-                    <strong>Selection:</strong> Disease and quality filters apply. For GWAS, the gene
+                    <strong><At en="Selection:" /></strong> Disease and quality filters apply. For GWAS, the gene
                     normally qualifies when it has the highest L2G score at the signal or L2G ≥ 0.5;
                     reviewed locus-specific exceptions may apply. Excluded evidence contributes nothing to
                     these scores.
                   </li>
                   <li>
-                    <strong>Calculation:</strong> Sort each component’s eligible evidence scores from highest
+                    <strong><At en="Calculation:" /></strong> Sort each component’s eligible evidence scores from highest
                     to lowest, then apply Open Targets’ normalized harmonic sum:{" "}
                     <code>(first + second/4 + third/9 + …) ÷ 1.644924</code> (rounded denominator). GWAS
                     uses L2G as its input score.
                   </li>
                   <li>
-                    <strong>Interpretation:</strong> Scores summarize genetic evidence, not disease risk or
+                    <strong><At en="Interpretation:" /></strong> Scores summarize genetic evidence, not disease risk or
                     treatment success. Records can include related analyses; they are not counts of
                     independent replications.
                   </li>
@@ -253,8 +254,8 @@ export function TargetProfile({
               </details>
 
               <div className="target-profile-group-head target-profile-gwas-head">
-                <h3>GWAS associations</h3>
-                <span>Disease-matched Open Targets evidence</span>
+                <h3><At en="GWAS associations" /></h3>
+                <span><At en="Disease-matched Open Targets evidence" /></span>
               </div>
               <h4 className="target-profile-disease">{profile.diseaseName}</h4>
               <p className="target-profile-note">
@@ -263,18 +264,18 @@ export function TargetProfile({
                 study on different disease terms.
               </p>
               <p className="target-profile-showall">
-                <strong>Show</strong> All disease-matched associations (15)
+                <strong><At en="Show" /></strong> All disease-matched associations (15)
               </p>
               <div className="target-profile-table-wrap">
                 <table className="target-profile-table">
                   <thead>
                     <tr>
-                      <th>Study / analysis</th>
-                      <th>Lead variant</th>
-                      <th>P value</th>
-                      <th>Effect</th>
-                      <th>Locus-to-gene</th>
-                      <th>Atlas score</th>
+                      <th><At en="Study / analysis" /></th>
+                      <th><At en="Lead variant" /></th>
+                      <th><At en="P value" /></th>
+                      <th><At en="Effect" /></th>
+                      <th><At en="Locus-to-gene" /></th>
+                      <th><At en="Atlas score" /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -293,10 +294,10 @@ export function TargetProfile({
               </div>
 
               <div className="target-profile-group-head">
-                <h3>Rare and clinical variants</h3>
-                <span>ClinVar and reviewed risk/protective findings</span>
+                <h3><At en="Rare and clinical variants" /></h3>
+                <span><At en="ClinVar and reviewed risk/protective findings" /></span>
               </div>
-              <h4 className="target-profile-disease">Alzheimer's disease</h4>
+              <h4 className="target-profile-disease"><At en="Alzheimer's disease" /></h4>
               <p className="target-profile-note">
                 16 variant entries. ClinVar condition assertions and reviewed literature share one entry when
                 sequence identity matches. Rare risk and protective variants include disease modifiers;
@@ -306,9 +307,9 @@ export function TargetProfile({
                 <table className="target-profile-table">
                   <thead>
                     <tr>
-                      <th>Variant / aliases</th>
-                      <th>Disease-specific effect</th>
-                      <th>Evidence strength</th>
+                      <th><At en="Variant / aliases" /></th>
+                      <th><At en="Disease-specific effect" /></th>
+                      <th><At en="Evidence strength" /></th>
                       <th>Annotation &amp; study details</th>
                       <th>Papers &amp; databases</th>
                     </tr>
@@ -331,14 +332,14 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-baseline">
             <div className="target-profile-section-head">
-              <h2>Baseline Tissue Expression</h2>
+              <h2><At en="Baseline Tissue Expression" /></h2>
               <span className="target-profile-source">
                 Source: GTEx median TPM (balanced organ panel) via Open Targets baseline expression.
               </span>
             </div>
             <div className="target-profile-body">
               <div className="target-profile-callout">
-                <strong>Healthy baseline.</strong> Median expression across normal human organs (GTEx),
+                <strong><At en="Healthy baseline." /></strong> Median expression across normal human organs (GTEx),
                 independent of disease state — read alongside the disease-vs-normal single-cell section.
                 Higher tissue specificity (Tau near 1) favours a narrower on-target safety footprint.
               </div>
@@ -348,7 +349,7 @@ export function TargetProfile({
                 <ProfileCard label="Top Tissue" value={profile.baseline.topTissue} note={profile.baseline.topTissueNote} />
                 <ProfileCard label="Organs Expressed" value={profile.baseline.organs} note={profile.baseline.organsNote} />
               </div>
-              <h4 className="target-profile-subtitle">Median expression by organ (healthy GTEx)</h4>
+              <h4 className="target-profile-subtitle"><At en="Median expression by organ (healthy GTEx)" /></h4>
               <div className="target-profile-organ-grid">
                 {profile.baseline.organRows.map(([organ, value]) => (
                   <div className="target-profile-organ-row" key={organ}>
@@ -365,7 +366,7 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-reactome">
             <div className="target-profile-section-head">
-              <h2>Reactome Pathways</h2>
+              <h2><At en="Reactome Pathways" /></h2>
               <span className="target-profile-source">
                 Source: Reactome via Open Targets target.pathways.
               </span>
@@ -390,15 +391,15 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-cellxgene">
             <div className="target-profile-section-head">
-              <h2>Expression in DLPFC (CZI CELLxGENE scRNAseq)</h2>
-              <span className="target-profile-source">Source: CELLxGENE Census</span>
+              <h2><At en="Expression in DLPFC (CZI CELLxGENE scRNAseq)" /></h2>
+              <span className="target-profile-source"><At en="Source: CELLxGENE Census" /></span>
             </div>
             <div className="target-profile-body">
               <div className="target-profile-meta-strip">
-                <span><strong>Region:</strong> Dorsolateral Prefrontal Cortex</span>
-                <span><strong>Normal:</strong> Normal cells: 21,155 / 10 donors</span>
-                <span><strong>AD:</strong> AD cells: 15,852 / 10 donors</span>
-                <span><strong>Census:</strong> 2025-11-08</span>
+                <span><strong><At en="Region:" /></strong><At en="Dorsolateral Prefrontal Cortex" /></span>
+                <span><strong><At en="Normal:" /></strong><At en="Normal cells: 21,155 / 10 donors" /></span>
+                <span><strong><At en="AD:" /></strong><At en="AD cells: 15,852 / 10 donors" /></span>
+                <span><strong><At en="Census:" /></strong> 2025-11-08</span>
               </div>
               <div className="target-profile-card-grid">
                 {profile.dlpfc.map(([label, value, note]) => (
@@ -406,7 +407,7 @@ export function TargetProfile({
                 ))}
               </div>
 
-              <h4 className="target-profile-subtitle">Cell Type Expression Profile</h4>
+              <h4 className="target-profile-subtitle"><At en="Cell Type Expression Profile" /></h4>
               <p className="target-profile-note">
                 Interpretation: Values are direct percent-expressing summaries from AD and normal brain
                 single-cell/nucleus data. Dot size encodes the fraction of cells with non-zero expression;
@@ -441,7 +442,7 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-ad-atlases">
             <div className="target-profile-section-head">
-              <h2>Published AD Atlas DEG Evidence</h2>
+              <h2><At en="Published AD Atlas DEG Evidence" /></h2>
               <span className="target-profile-source">
                 Sources: Mathys/Boix/Akay 2024 AD multiregion
               </span>
@@ -461,7 +462,7 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-competitive">
             <div className="target-profile-section-head">
-              <h2>Competitive Landscape</h2>
+              <h2><At en="Competitive Landscape" /></h2>
               <span className="target-profile-source">
                 Sources: Open Targets (ChEMBL); ClinicalTrials.gov
               </span>
@@ -477,7 +478,7 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-literature">
             <div className="target-profile-section-head">
-              <h2>Literature</h2>
+              <h2><At en="Literature" /></h2>
               <span className="target-profile-source">
                 Sources: broad literature search; full-text review where available
               </span>
@@ -493,8 +494,8 @@ export function TargetProfile({
 
           <section className="target-profile-section" id="profile-safety">
             <div className="target-profile-section-head">
-              <h2>Safety Profile</h2>
-              <span className="target-profile-source">Source: Open Targets Platform</span>
+              <h2><At en="Safety Profile" /></h2>
+              <span className="target-profile-source"><At en="Source: Open Targets Platform" /></span>
             </div>
             <div className="target-profile-body">
               <div className="target-profile-card-grid">
@@ -510,13 +511,13 @@ export function TargetProfile({
               <h2>Gaps &amp; Opportunities</h2>
             </div>
             <div className="target-profile-body">
-              <h4 className="target-profile-subtitle">Key Gaps</h4>
+              <h4 className="target-profile-subtitle"><At en="Key Gaps" /></h4>
               <ul className="target-profile-list">
                 {profile.gaps.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
-              <h4 className="target-profile-subtitle">Opportunities</h4>
+              <h4 className="target-profile-subtitle"><At en="Opportunities" /></h4>
               <ul className="target-profile-list">
                 {profile.opportunities.map((item) => (
                   <li key={item}>{item}</li>

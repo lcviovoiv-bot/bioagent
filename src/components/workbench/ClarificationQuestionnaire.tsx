@@ -11,6 +11,7 @@ import {
   type ClarificationSubmission,
 } from "@/lib/agent/clarification-contract";
 import { clarificationFingerprint } from "@/lib/agent/stream-client";
+import { T } from "@/lib/i18n";
 
 /**
  * Per-question draft held by the component. `optionIds` is the selected option
@@ -237,23 +238,19 @@ export function ClarificationQuestionnaire({
         <span className="text-xs font-medium">{card.title}</span>
         {superseded ? (
           <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-            已过期
-          </span>
+            <T>{"已过期"}</T></span>
         ) : status === "submitted" ? (
           <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-            已提交
-          </span>
+            <T>{"已提交"}</T></span>
         ) : processing ? (
           <span
             role="status"
             className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
           >
-            处理中
-          </span>
+            <T>{"处理中"}</T></span>
         ) : unknownStatus ? (
           <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-            状态待同步
-          </span>
+            <T>{"状态待同步"}</T></span>
         ) : null}
       </div>
       {card.description ? (
@@ -297,8 +294,7 @@ export function ClarificationQuestionnaire({
                           <span className={opt.recommended ? "font-medium" : ""}>{opt.label}</span>
                           {opt.recommended ? (
                             <span className="ml-1 rounded bg-sky-100 px-1 text-[10px] text-sky-600 dark:bg-sky-500/15 dark:text-sky-300">
-                              推荐
-                            </span>
+                              <T>{"推荐"}</T></span>
                           ) : null}
                           {opt.description ? (
                             <span className="block text-[11px] text-sky-800/70 dark:text-sky-200/60">
@@ -335,22 +331,19 @@ export function ClarificationQuestionnaire({
 
       {processing ? (
         <p className="mt-2 text-xs text-amber-700 dark:text-amber-300" role="status">
-          答案已送达，正在生成下一步；处理中不可修改，也不会重复提交。
-        </p>
+          <T>{"答案已送达，正在生成下一步；处理中不可修改，也不会重复提交。"}</T></p>
       ) : null}
       {unknownStatus ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <p className="text-xs text-muted-foreground">
-            暂未取到该卡片的服务端状态，为避免重复提交，先不可提交。
-          </p>
+            <T>{"暂未取到该卡片的服务端状态，为避免重复提交，先不可提交。"}</T></p>
           {onResync ? (
             <button
               type="button"
               onClick={onResync}
               className="rounded-md border border-sky-300 px-2 py-1 text-xs text-sky-800 hover:bg-sky-100 dark:border-sky-700 dark:text-sky-200 dark:hover:bg-sky-900/40"
             >
-              重新同步
-            </button>
+              <T>{"重新同步"}</T></button>
           ) : null}
         </div>
       ) : null}

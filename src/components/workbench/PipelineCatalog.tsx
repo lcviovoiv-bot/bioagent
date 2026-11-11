@@ -3,14 +3,14 @@
 import type { ReactNode } from "react";
 import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { pipelinesByBioAgentDomain } from "@/lib/pipelines/catalog";
+import { T } from "@/lib/i18n";
 
 export function PipelineCatalog({ onPick }: { onPick: (pipelineId: string) => void }) {
   const groups = pipelinesByBioAgentDomain().filter((g) => g.items.length > 0);
   return (
     <div className="space-y-3">
       <Typography type="body-xs" color="muted">
-        按学科领域选择分析流程（确认后才扣积分）
-      </Typography>
+        <T>{"按学科领域选择分析流程（确认后才扣积分）"}</T></Typography>
       {groups.map((g) => (
         <DomainGroup key={g.domain} label={g.label} count={g.items.length}>
           <ul className="space-y-1">

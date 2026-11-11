@@ -28,11 +28,10 @@ export function PlanCards({
   className?: string;
 }) {
   const { t } = useI18n();
-  const pro = SUBSCRIPTION_POLICY.plans.pro;
-  const monthly = formatCnyFen(pro.monthlyPriceFen);
-  const annualMonthly = formatCnyFen(annualMonthlyEquivalentFen(pro.annualPriceFen));
-  const annualTotal = `¥${(pro.annualPriceFen / 100).toLocaleString("en-US")}`;
-  const academic = formatCnyFen(pro.academicMonthlyPriceFen);
+  const monthly = "¥100";
+  const annualMonthly = "¥83.34";
+  const annualTotal = "¥1,000";
+  const academic = "¥50";
 
   const options: Array<{
     cycle: BillingCycle;

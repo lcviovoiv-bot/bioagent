@@ -14,7 +14,6 @@ const PUBLIC_CACHE_CONTROL = "public, max-age=0, s-maxage=3600, stale-while-reva
 
 const PUBLIC_SOURCES = [
   "/",
-  "/about",
   "/faq",
   "/capabilities",
   "/robots.txt",
@@ -81,6 +80,37 @@ const nextConfig: NextConfig = {
       "./tests/**",
       "./data/demo/*.fastq",
     ],
+  },
+  async redirects() {
+    // 旧 IA 兼容：/workbench/* 是 Biomni 改版前的路径，同一套视图已迁到顶层路由。
+    // 统一 308 到新路径，避免同一页面存在两份 URL；app/t/projects 仍留在 /workbench 下。
+    return [
+      // /about 已下线，内容并入文档中心的产品介绍：旧 URL 保留 308，外链与收录不断。
+      { source: "/about", destination: "/docs/introduction", permanent: true },
+      { source: "/workbench", destination: "/new", permanent: true },
+      { source: "/workbench/new", destination: "/new", permanent: true },
+      { source: "/workbench/files", destination: "/files", permanent: true },
+      { source: "/workbench/pipelines", destination: "/pipelines", permanent: true },
+      { source: "/workbench/skills", destination: "/skills", permanent: true },
+      { source: "/workbench/skills/:id", destination: "/skills/:id", permanent: true },
+      { source: "/workbench/settings", destination: "/settings", permanent: true },
+      { source: "/workbench/settings/profile", destination: "/settings?section=profile", permanent: true },
+      { source: "/workbench/settings/personalization", destination: "/settings?section=personalization", permanent: true },
+      { source: "/workbench/settings/privacy", destination: "/settings?section=privacy", permanent: true },
+      { source: "/workbench/settings/connectors", destination: "/settings?section=connectors", permanent: true },
+      { source: "/workbench/settings/integrations", destination: "/settings?section=integrations", permanent: true },
+      { source: "/workbench/settings/team", destination: "/settings?section=team", permanent: true },
+      { source: "/workbench/settings/team/join", destination: "/settings?section=team", permanent: true },
+      { source: "/workbench/settings/team/new", destination: "/settings?section=team", permanent: true },
+      { source: "/workbench/whats-new", destination: "/new", permanent: true },
+      { source: "/biomni", destination: "/lab", permanent: true },
+      { source: "/blog/biomni-lab-api", destination: "/blog/bioagent-lab-api", permanent: true },
+      { source: "/blog/biomni-tuso", destination: "/blog/bioagent-tuso", permanent: true },
+      { source: "/blog/biomni-everywhere", destination: "/blog/bioagent-everywhere", permanent: true },
+      { source: "/blog/biomni-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base", destination: "/blog/bioagent-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base", permanent: true },
+      { source: "/blog/how-the-biomni-agent-uses-high-performance-computing-for-biology", destination: "/blog/how-the-bioagent-agent-uses-high-performance-computing-for-biology", permanent: true },
+      { source: "/blog/ginkgo-biomni-lab-biomni-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data", destination: "/blog/ginkgo-bioagent-lab-bioagent-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data", permanent: true },
+    ];
   },
   async headers() {
     return [

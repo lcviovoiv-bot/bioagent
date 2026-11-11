@@ -25,6 +25,12 @@ func nonce() string {
 	return hex.EncodeToString(b[:])
 }
 func Pool(t *testing.T, key string) *pgxpool.Pool {
+	runtime, _ := PoolWithInstaller(t, key)
+	return runtime
+}
+
+// PoolWithInstaller exposes the installer separately for fixture DDL.
+func PoolWithInstaller(t *testing.T, key string) (runtime, installer *pgxpool.Pool) {
 	t.Helper()
 	raw := os.Getenv(key)
 	if raw == "" {
@@ -53,7 +59,6 @@ func Pool(t *testing.T, key string) *pgxpool.Pool {
 	if _, err = admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{database}.Sanitize()); err != nil {
 		t.Fatal("fresh isolated database creation failed")
 	}
-	var installer, runtime *pgxpool.Pool
 	// Whole disposable DB cleanup replaces deletion of immutable account scopes.
 	t.Cleanup(func() {
 		if runtime != nil {
@@ -121,5 +126,5 @@ func Pool(t *testing.T, key string) *pgxpool.Pool {
 	if err = funding.AssertReady(ctx, runtime); err != nil {
 		t.Fatal("restricted runtime readiness failed", err)
 	}
-	return runtime
+	return runtime, installer
 }

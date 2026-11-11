@@ -164,11 +164,11 @@ export async function reserveOrganizationUsage(input: {
 /**
  * Charge the admission window, even if the job ends after its civil midnight.
  *
- * `allowUnfundedRuntimeClose` exists only for the Biomni gate, which never
- * freezes a wallet: no runtime close intent or evidence can exist for that run,
- * so the frozen-path funding guard would reject every close. Default callers
- * keep the strict guard; the Biomni settlement entry point first proves the
- * local bill has zero frozen funds before opting out.
+ * `allowUnfundedRuntimeClose` covers the two paths that can never have a frozen
+ * close intent: the Biomni gate (a zero-frozen usage bill) and a runtime freeze
+ * that was refused before any ledger write (no bill plus the
+ * `controlFreezeRejected` marker). It is self-verifying: anything else still
+ * refuses, so a caller cannot use it to waive the frozen-path proof.
  */
 export async function closeOrganizationUsage(
   jobId: string, actualFen: number, db: PrismaClient = prisma,
@@ -182,6 +182,15 @@ export async function closeOrganizationUsage(
       const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
       const intent=await prepareJobRuntimeClose(closeGrantSql(tx),jobId);
       if (intent && (intent.state!=="completed" || intent.actualFen!==actualFen)) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
+    } else {
+      const bill = await tx.taskBill.findUnique({ where: { jobId } });
+      const usageMirror = bill?.billingAuthority === "usage" && bill.frozenFen === 0;
+      let freezeRejected = false;
+      if (!bill) {
+        const job = await tx.job.findUnique({ where: { id: jobId }, select: { workflowMetaJson: true } });
+        try { freezeRejected = JSON.parse(job?.workflowMetaJson || "{}").controlFreezeRejected === true; } catch { freezeRejected = false; }
+      }
+      if (!usageMirror && !freezeRejected) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
     }
     const consumedFen = Math.min(actualFen, row.reservedFen);
     const closed = await tx.organizationUsageReservation.updateMany({ where: { id: row.id, status: "reserved" }, data: { status: "closed", consumedFen, closedAt: new Date() } });

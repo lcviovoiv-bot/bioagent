@@ -8,6 +8,7 @@ import {
   type UploadProgressPhase,
 } from "@/lib/uploads/progress-events";
 import { cn } from "@/lib/utils";
+import { T } from "@/lib/i18n";
 
 type Item = { name: string; phase: UploadProgressPhase; percent: number; error?: string };
 
@@ -80,7 +81,7 @@ export function UploadProgressPanel() {
                 {item.phase === "done" ? (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full border border-emerald-500 text-emerald-600"><Check className="h-3.5 w-3.5" /></span>
                 ) : item.phase === "error" ? (
-                  <span className="text-xs text-rose-600">失败</span>
+                  <span className="text-xs text-rose-600"><T>{"失败"}</T></span>
                 ) : (
                   <span className="text-sm tabular-nums text-muted-foreground">{Math.round(item.percent)}%</span>
                 )}
@@ -90,7 +91,7 @@ export function UploadProgressPanel() {
               </div>
               {item.phase !== "done" && item.phase !== "error" ? (
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-[#d4d93f] transition-[width]" style={{ width: `${Math.max(2, item.percent)}%` }} />
+                  <div className="h-full rounded-full bg-[#88B1FF] transition-[width]" style={{ width: `${Math.max(2, item.percent)}%` }} />
                 </div>
               ) : null}
               {item.error ? <p className="mt-1 text-xs text-rose-600">{item.error}</p> : null}

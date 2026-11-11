@@ -6,7 +6,7 @@ Report suspected vulnerabilities privately to the repository owner. Do not open 
 
 ## Security-sensitive areas
 
-Changes to these areas require an independent security review before merge:
+Changes to these areas must complete the security checklist in the PR template before merge:
 
 - `src/lib/agent/runtime/` — A1 receipts, binding, revocation, close/usage
 - `services/biomni-worker/` — broker, ledger, RPC, sandbox
@@ -27,14 +27,10 @@ Changes to these areas require an independent security review before merge:
 
 ## Review process
 
-1. Author opens a PR using the security checklist.
-2. A named independent security reviewer is requested via `CODEOWNERS` or the PR reviewer field.
-3. The reviewer records findings and either approves or requests changes.
-4. Security-sensitive PRs are not merged on the author's self-approval.
-5. Real KMS/broker integration starts only after the review is recorded and the endpoint/certificate/identity are provisioned.
+1. Author opens a PR and completes the security checklist; every item that does not apply is marked as such.
+2. No independent reviewer is required. The repository owner removed that gate on 2026-11-10.
+3. Real KMS/broker production integration starts only after the repository owner gives written approval in the PR or a linked issue, and the endpoint/certificate/identity are provisioned.
 
-## Current gap
+## KMS adapter status
 
-Named reviewer: **刘畅** (GitHub handle pending). `CODEOWNERS` still points at the maintainer as a temporary fallback because the handle is unknown.
-
-The KMS adapter (#370/#372) has tests but **no recorded independent human security approval**. It must not be connected to real KMS until the named reviewer records findings and the handle is added to `CODEOWNERS`.
+The KMS adapter (#370/#372) has tests. It must not be connected to real KMS until the repository owner records written approval as in step 3.

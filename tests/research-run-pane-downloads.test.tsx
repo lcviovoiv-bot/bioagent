@@ -126,6 +126,8 @@ describe("WB4A ResearchRunPane downloads (jsdom real mount)", () => {
   });
 
   after(() => {
+    // jsdom keeps the browser download URL cleanup timers alive until its window closes.
+    dom?.window.close();
     const g = globalThis as Record<string, unknown>;
     delete g.window;
     delete g.document;

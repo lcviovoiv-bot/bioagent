@@ -1,0 +1,26 @@
+# DRAFT — oneshot healthcheck for a1-kernel.service.
+# Runs the same script an operator can run by hand; a non-zero exit makes the
+# unit show up in `systemctl --failed` and in journald, which is the alerting
+# hook for hosts without an external monitor.
+#
+# The kernel token is injected by EnvironmentFile (systemd reads it as root
+# before switching to __APP_USER__), so the script never needs to read the
+# root-only token file itself.
+[Unit]
+Description=BioAgent A1 kernel healthcheck
+Documentation=https://github.com/lcviovoiv-bot/BioGenius
+After=a1-kernel.service
+# Deliberately no Requires=: if the kernel is down, the healthcheck must fail
+# (visible) rather than start the kernel itself.
+
+[Service]
+Type=oneshot
+User=__APP_USER__
+Group=__APP_USER__
+EnvironmentFile=/etc/biomni-worker/a1-kernel.env
+ExecStart=__A1_KERNEL_DIR__/healthcheck-a1-kernel.sh
+# Health output is a single JSON line; keep it visible in journald.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=a1-kernel-healthcheck
+TimeoutStartSec=30

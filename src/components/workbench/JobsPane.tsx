@@ -17,6 +17,7 @@ import {
 import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
 import { readPlanSummary } from "@/lib/plan/summary";
 import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
+import { T } from "@/lib/i18n";
 
 type Job = {
   id: string;
@@ -271,7 +272,7 @@ function LockedPlanTaskCard({
       </div>
       <PlanSummaryList summary={summary} title={ready ? "待批准任务" : "计划摘要"} />
       <Typography type="body-xs" color="muted" className="mt-2">
-        核数 {plan.cpus} · 内存 {plan.memMb} MB · 约 {Math.round(plan.timeSec / 60)} 分钟 · 样本 {plan.sampleCount}
+        <T>{"核数"}</T>{plan.cpus} <T>{"· 内存"}</T>{plan.memMb} <T>{"MB · 约"}</T>{Math.round(plan.timeSec / 60)} <T>{"分钟 · 样本"}</T>{plan.sampleCount}
       </Typography>
       <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
         {ready ? CONFIRM_COPY.lockedHint : CONFIRM_COPY.draftHint}
@@ -297,8 +298,7 @@ function LockedPlanTaskCard({
       ) : null}
       {bindableFiles.length || fileQuery ? (
         <label className="mt-2 block text-xs text-muted-foreground">
-          改用本项目文件
-          <input
+          <T>{"改用本项目文件"}</T><input
             type="search"
             value={fileQuery}
             onChange={(e) => setFileQuery(e.target.value)}
@@ -310,7 +310,7 @@ function LockedPlanTaskCard({
             value={rebindFileId}
             onChange={(e) => setRebindFileId(e.target.value)}
           >
-            <option value="">不更换（保留当前绑定，含较旧的文件）</option>
+            <option value=""><T>{"不更换（保留当前绑定，含较旧的文件）"}</T></option>
             {bindableFiles.map((file) => (
               <option key={file.id} value={file.id}>
                 {file.label || file.name}
@@ -393,8 +393,7 @@ export function JobsPane({
     <section className="flex min-h-0 flex-col bg-background text-foreground">
       <div className="border-b border-border px-3 py-2">
         <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
-          任务 / 账单 / 结果
-        </Typography>
+          <T>{"任务 / 账单 / 结果"}</T></Typography>
       </div>
       {/*
        * The selected job's detail used to render *after* the job list, so with
@@ -438,7 +437,7 @@ export function JobsPane({
             </div>
             {current.bill && (
               <Typography type="body-xs" color="muted" className="mt-1">
-                冻结 {(current.bill.frozenFen / 100).toFixed(2)} · 实结 {(current.bill.actualFen / 100).toFixed(2)} ·{" "}
+                <T>{"冻结"}</T>{(current.bill.frozenFen / 100).toFixed(2)} <T>{"· 实结"}</T>{(current.bill.actualFen / 100).toFixed(2)} ·{" "}
                 {billStatusLabel(current.bill.status)}
               </Typography>
             )}
@@ -454,13 +453,11 @@ export function JobsPane({
                   toast.message("修订并再确认");
                 }}
               >
-                修订并再确认
-              </button>
+                <T>{"修订并再确认"}</T></button>
             )}
             {current.status === "failed" && !needsRevise && (
               <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
-                任务失败。可在左侧对智生说「根据日志修订计划」；修订后仍须确认才会再次预冻结积分。
-              </Typography>
+                <T>{"任务失败。可在左侧对智生说「根据日志修订计划」；修订后仍须确认才会再次预冻结积分。"}</T></Typography>
             )}
             {plotsForJob(current.id, plots).map((f) => (
               <FigureFrame key={f.id} name={f.name} relPath={f.relPath || ""} />
@@ -470,8 +467,7 @@ export function JobsPane({
                 className="mt-2 inline-block text-xs text-sky-700 underline dark:text-sky-300"
                 href={`/api/jobs/${current.id}/download`}
               >
-                下载交付包
-              </a>
+                <T>{"下载交付包"}</T></a>
             )}
           </Card>
         </div>
@@ -483,8 +479,7 @@ export function JobsPane({
         {jobs.length === 0 && !current && !focusPlanId ? (
           <EmptyState className="rounded-xl border border-border bg-card py-8 text-center">
             <Typography type="body-sm" color="muted">
-              暂无任务。在对话中锁定计划并在此批准后，任务会出现在这里。
-            </Typography>
+              <T>{"暂无任务。在对话中锁定计划并在此批准后，任务会出现在这里。"}</T></Typography>
           </EmptyState>
         ) : null}
         {jobs.map((j) => (

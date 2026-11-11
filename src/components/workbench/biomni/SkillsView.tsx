@@ -20,8 +20,20 @@ const SOURCES = [
   { id: "community", zh: "社区", en: "Community", count: 0 },
 ];
 
+const FEATURED_ORDER = [
+  "clinical-trial-design-simulation",
+  "clinicaltrials-landscape",
+  "literature-deep-review",
+  "adme-ml-modeling",
+  "antibody-developability-humanization",
+  "binder-antibody-design",
+  "biomol-structure-prep",
+  "bulk-omics-clustering",
+  "bulk-rnaseq-counts-to-de-deseq2",
+];
+
 export function SkillsView() {
-  const locale = "en" as const;
+  const { locale } = useI18n();
   const menuRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
@@ -44,6 +56,12 @@ export function SkillsView() {
         s.category.toLowerCase().includes(k) ||
         categoryZh(s.category).includes(k)
       );
+    }).sort((a, b) => {
+      const rank = (id: string) => {
+        const i = FEATURED_ORDER.indexOf(id);
+        return i === -1 ? FEATURED_ORDER.length : i;
+      };
+      return rank(a.id) - rank(b.id);
     });
   }, [category, q, source]);
 
@@ -53,14 +71,14 @@ export function SkillsView() {
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
           <div className="relative h-full w-full overflow-hidden">
             <div className="h-full w-full overflow-y-auto">
-              <div className="mx-auto w-full max-w-[1480px] px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
+              <div className="mx-auto w-full max-w-[1813px] px-5 py-6 sm:px-8 lg:px-10 lg:pt-[43px] lg:pb-8 lg:translate-x-[24px]">
                 {/* 抬头 */}
-                <div className="mb-6 flex items-center gap-4">
+                <div className="mb-[53px] flex items-center gap-4">
                   <div className="flex min-w-0 flex-col">
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                       {locale === "en" ? "Skill Hub" : "技能中心"}
                     </span>
-                    <h1 className="truncate text-2xl font-normal leading-tight">{locale === "en" ? "Skills" : "技能"}</h1>
+                    <h1 className="truncate text-[30px] font-normal leading-tight">{locale === "en" ? "Skills" : "技能"}</h1>
                   </div>
                   <div className="flex-1" />
                   <details
@@ -75,7 +93,7 @@ export function SkillsView() {
                   >
                     <summary
                       ref={summaryRef}
-                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+                      className="flex cursor-pointer list-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#D3E2FF] bg-[#DBE7FE] px-8 py-2.5 text-base font-medium text-[#0F1115] transition-colors hover:bg-[#C7D7FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       {locale === "en" ? "New skill" : "新建技能"}
@@ -94,7 +112,7 @@ export function SkillsView() {
                 </div>
 
                 {/* 搜索 */}
-                <div className="relative mb-5">
+                <div className="relative mb-[64px]">
                   <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={q}
@@ -106,7 +124,7 @@ export function SkillsView() {
                 </div>
 
                 {/* Source 行 */}
-                <div className="mb-8 flex flex-wrap items-center gap-3">
+                <div className="mb-[83px] flex flex-wrap items-center gap-3">
                   <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
                     {locale === "en" ? "SOURCE" : "来源"}
                   </span>
@@ -188,9 +206,9 @@ export function SkillsView() {
                     {locale === "en" ? "No matching skills." : "没有匹配的技能。"}
                   </div>
                 ) : (
-                  <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]">
+                  <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))]">
                     <div className="contents">
-                      <div className="col-span-full mt-5 flex items-center gap-3 first:mt-0.5">
+                      <div className="col-span-full mb-[30px] mt-5 flex items-center gap-3 first:mt-0.5">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <span className="text-[11px] font-semibold">B</span>
                         </span>
@@ -219,7 +237,7 @@ export function SkillsView() {
                                 <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                                   {locale === "en" ? s.category : categoryZh(s.category)}
                                 </p>
-                                {s.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#6c742c]">Beta</span> : null}
+                                {s.beta ? <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-[#4868B2]">{locale === "en" ? "Beta" : "测试版"}</span> : null}
                               </div>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1.5" />

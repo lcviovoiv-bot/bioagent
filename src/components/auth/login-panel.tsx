@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveSession } from "@/lib/client-auth";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { T, useI18n } from "@/lib/i18n";
 
 /**
  * Biomni-style sign-in, adapted to BioAgent's phone-only flow.
@@ -16,10 +17,10 @@ import { AuthShell } from "@/components/auth/auth-shell";
  */
 
 const FIELD =
-  "w-full rounded-md border border-[#d8d7ce] bg-white px-3.5 py-3 text-sm text-[#25251f] outline-none transition-colors placeholder:text-[#9a998f] focus-visible:ring-2 focus-visible:ring-[#b7a900]";
+  "w-full rounded-md border border-[#e1e5ee] bg-white px-3.5 py-3 text-sm text-[#0f1115] outline-none transition-colors placeholder:text-[#81858C] focus-visible:ring-2 focus-visible:ring-[#4176E6]";
 
 const PRIMARY =
-  "pressable w-full rounded-md bg-[#c7b400] px-4 py-3 text-sm font-semibold text-[#1f1f18] transition-colors hover:bg-[#b6a400] disabled:cursor-not-allowed disabled:opacity-60";
+  "pressable w-full rounded-md bg-[#4176E6] px-4 py-3 text-sm font-semibold text-[#0F1115] transition-colors hover:bg-[#4176E6] disabled:cursor-not-allowed disabled:opacity-60";
 
 type ApiResponse = {
   error?: string;
@@ -38,6 +39,7 @@ async function readJson(res: Response): Promise<ApiResponse> {
 }
 
 export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: boolean; onSignedIn?: () => void }) {
+  const { tx } = useI18n();
   const router = useRouter();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
@@ -164,7 +166,7 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
       }
       saveSession(data.user.id, data.token);
       onSignedIn?.();
-      if (!embedded) router.replace("/workbench");
+      if (!embedded) router.replace("/new");
     } catch {
       setError("网络异常，登录失败");
     } finally {
@@ -174,45 +176,44 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
   }
 
   const card = (
-    <section className="w-full rounded-2xl border border-[#e2e0d7] bg-[#fffefa] px-7 py-8 shadow-[0_18px_60px_rgba(72,66,42,0.08)] sm:px-9 sm:py-10" style={{ colorScheme: "light" }}>
+    <section className="w-full rounded-2xl border border-[#E1E5EE] bg-[#ffffff] px-7 py-8 shadow-[0_18px_60px_rgba(15,17,21,0.08)] sm:px-9 sm:py-10" style={{ colorScheme: "light" }}>
       {step === "phone" ? (
         <>
-          <h1 className="text-center text-xl font-semibold tracking-tight text-[#23231d]">登录 BioAgent</h1>
-          <p className="mt-1.5 text-center text-sm text-[#7c7a70]">使用手机号继续，验证码即登录凭证</p>
+          <h1 className="text-center text-xl font-semibold tracking-tight text-[#0F1115]"><T>{"登录 BioAgent"}</T></h1>
+          <p className="mt-1.5 text-center text-sm text-[#61666B]"><T>{"使用手机号继续，验证码即登录凭证"}</T></p>
           <form onSubmit={(event) => { event.preventDefault(); void requestCode(); }} className="mt-7 space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="login-phone" className="text-sm font-medium text-[#3b3a32]">手机号</label>
+              <label htmlFor="login-phone" className="text-sm font-medium text-[#0F1115]"><T>{"手机号"}</T></label>
               <input
                 id="login-phone"
-                aria-label="手机号"
+                aria-label={tx("手机号")}
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="您的手机号"
+                placeholder={tx("您的手机号")}
                 className={FIELD}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
               />
             </div>
-            {error ? <p role="alert" aria-live="polite" className="text-sm text-rose-600">{error}</p> : null}
+            {error ? <p role="alert" aria-live="polite" className="text-sm text-rose-600"><T>{error}</T></p> : null}
             <button type="submit" className={PRIMARY} disabled={sending || busy}>
-              {sending ? "正在发送…" : "使用手机号继续"}
+              {sending ? <T>{"正在发送…"}</T> : <T>{"使用手机号继续"}</T>}
             </button>
           </form>
-          <div className="my-5 flex items-center gap-3 text-xs text-[#9b998d]">
-            <span className="h-px flex-1 bg-[#e7e5dc]" />或<span className="h-px flex-1 bg-[#e7e5dc]" />
+          <div className="my-5 flex items-center gap-3 text-xs text-[#81858C]">
+            <span className="h-px flex-1 bg-[#E1E5EE]" /><T>{"或"}</T><span className="h-px flex-1 bg-[#E1E5EE]" />
           </div>
           <Link
             href="/login/password"
-            className="pressable flex w-full items-center justify-center gap-2 rounded-md border border-[#dedcd2] bg-white px-4 py-3 text-sm font-medium text-[#3b3a32] transition-colors hover:bg-[#f7f5ed]"
+            className="pressable flex w-full items-center justify-center gap-2 rounded-md border border-[#E1E5EE] bg-white px-4 py-3 text-sm font-medium text-[#0F1115] transition-colors hover:bg-[#F9FAFB]"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
               <rect x="4" y="10" width="16" height="11" rx="2" />
               <path d="M8 10V7a4 4 0 0 1 8 0v3" />
             </svg>
-            使用账号密码登录
-          </Link>
-          <p className="mt-6 text-center text-sm text-[#77766d]">
-            还没有账户？ <Link href="/register" className="font-medium text-[#8f8100] hover:underline">注册</Link>
+            <T>{"使用账号密码登录"}</T></Link>
+          <p className="mt-6 text-center text-sm text-[#61666b]">
+            <T>{"还没有账户？"}</T><Link href="/register" className="font-medium text-[#4868B2] hover:underline"><T>{"注册"}</T></Link>
           </p>
         </>
       ) : (
@@ -220,12 +221,11 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
           <button
             type="button"
             onClick={() => { setStep("phone"); setError(""); setHint(""); }}
-            className="mb-4 inline-flex items-center gap-1 text-xs text-[#77766d] hover:text-[#23231d]"
+            className="mb-4 inline-flex items-center gap-1 text-xs text-[#61666b] hover:text-[#0F1115]"
           >
-            <span aria-hidden="true">‹</span> 更改手机号
-          </button>
-          <h1 className="text-center text-xl font-semibold tracking-tight text-[#23231d]">输入验证码</h1>
-          <p className="mt-1.5 text-center text-sm text-[#7c7a70]">验证码已发送至 {phone}</p>
+            <span aria-hidden="true">‹</span> <T>{"更改手机号"}</T></button>
+          <h1 className="text-center text-xl font-semibold tracking-tight text-[#0F1115]"><T>{"输入验证码"}</T></h1>
+          <p className="mt-1.5 text-center text-sm text-[#61666B]"><T>{"验证码已发送至"}</T>{phone}</p>
           <form onSubmit={(event) => void verifyCode(event)} className="mt-7">
             <div className="flex justify-center gap-2" onPaste={onPaste}>
               {digits.map((digit, index) => (
@@ -239,19 +239,18 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
                   value={digit}
                   onChange={(event) => setDigit(index, event.target.value)}
                   onKeyDown={(event) => onCodeKeyDown(index, event)}
-                  className="h-12 w-10 rounded-md border border-[#d8d7ce] bg-white text-center text-lg text-[#23231d] outline-none transition-colors focus:border-[#b7a900] focus:ring-2 focus:ring-[#e7df9a] sm:h-13 sm:w-11"
+                  className="h-12 w-10 rounded-md border border-[#e1e5ee] bg-white text-center text-lg text-[#0F1115] outline-none transition-colors focus:border-[#4176E6] focus:ring-2 focus:ring-[#DBE7FE] sm:h-13 sm:w-11"
                 />
               ))}
             </div>
-            {hint ? <p role="status" className="mt-3 text-center text-xs text-[#77766d]">{hint}</p> : null}
-            {error ? <p role="alert" aria-live="polite" className="mt-3 text-center text-sm text-rose-600">{error}</p> : null}
+            {hint ? <p role="status" className="mt-3 text-center text-xs text-[#61666b]">{hint}</p> : null}
+            {error ? <p role="alert" aria-live="polite" className="mt-3 text-center text-sm text-rose-600"><T>{error}</T></p> : null}
             <button type="submit" className={`${PRIMARY} mt-6`} disabled={busy || code.length !== 6}>
-              {busy ? "正在登录…" : "登录"}
+              {busy ? <T>{"正在登录…"}</T> : <T>{"登录"}</T>}
             </button>
           </form>
-          <div className="mt-5 text-center text-xs text-[#77766d]">
-            没有收到验证码？
-            <button type="button" onClick={() => void requestCode()} disabled={cooldown > 0 || sending} className="ml-1 font-medium text-[#8f8100] hover:underline disabled:text-[#a5a397] disabled:no-underline">
+          <div className="mt-5 text-center text-xs text-[#61666b]">
+            <T>{"没有收到验证码？"}</T><button type="button" onClick={() => void requestCode()} disabled={cooldown > 0 || sending} className="ml-1 font-medium text-[#4868B2] hover:underline disabled:text-[#ADB2B8] disabled:no-underline">
               {cooldown > 0 ? `${cooldown}s 后重新发送` : "重新发送"}
             </button>
           </div>
@@ -267,5 +266,5 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
 /** Standalone/homepage panel. */
 export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
-  return <NativeLoginForm embedded={embedded} onSignedIn={() => router.replace("/workbench")} />;
+  return <NativeLoginForm embedded={embedded} onSignedIn={() => router.replace("/new")} />;
 }

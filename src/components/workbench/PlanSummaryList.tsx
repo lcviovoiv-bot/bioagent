@@ -3,6 +3,7 @@
 import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import type { PlanStepSummary, PlanSummary } from "@/lib/plan/summary";
 import { overviewEntries, planStepDetail, type PlanDetailLine } from "@/lib/plan/present";
+import { T } from "@/lib/i18n";
 
 /** One analysis step: title, then 输入 / 参数/方法 / 产出 as its own numbered lines. */
 function PlanStepBlock({ step, index }: { step: PlanStepSummary; index: number }) {
@@ -10,7 +11,7 @@ function PlanStepBlock({ step, index }: { step: PlanStepSummary; index: number }
   return (
     <div className="border-l-2 border-sky-400/80 pl-2">
       <Typography type="body-xs" weight="medium">
-        步骤 {index + 1}｜{step.label}
+        <T>{"步骤"}</T>{index + 1}｜{step.label}
       </Typography>
       {detail ? (
         <ol className="mt-1 list-decimal space-y-0.5 pl-4">
@@ -81,7 +82,7 @@ export function PlanSummaryList({
       </Typography>
       {summary.boundInputs && summary.boundInputs.length > 0 ? (
         <Typography type="body-xs" weight="medium">
-          输入文件：{summary.boundInputs.join("、")}
+          <T>{"输入文件："}</T>{summary.boundInputs.join("、")}
         </Typography>
       ) : null}
       <div className="space-y-2">
@@ -92,8 +93,7 @@ export function PlanSummaryList({
       {overview.length > 0 ? (
         <div>
           <Typography type="body-xs" weight="medium">
-            全流程定稿配置一览
-          </Typography>
+            <T>{"全流程定稿配置一览"}</T></Typography>
           <ol className="mt-1 list-none space-y-0.5 pl-0">
             {overview.map((line, i) => (
               <li key={`${i}-${line}`}>
@@ -107,13 +107,12 @@ export function PlanSummaryList({
       ) : null}
       {summary.tools.length > 0 ? (
         <Typography type="body-xs" color="muted">
-          工具 {summary.tools.join("、")}
+          <T>{"工具"}</T>{summary.tools.join("、")}
         </Typography>
       ) : null}
       {showEstimate ? (
         <Typography type="body-sm" className="text-sky-700">
-          预估冻结 {(summary.estimateFen / 100).toFixed(2)} 积分
-        </Typography>
+          <T>{"预估冻结"}</T>{(summary.estimateFen / 100).toFixed(2)} <T>{"积分"}</T></Typography>
       ) : null}
     </div>
   );

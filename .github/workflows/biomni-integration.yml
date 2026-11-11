@@ -10,15 +10,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: biomni-integration-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   linux-contracts:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, gcp-build]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          clean: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -63,14 +65,19 @@ jobs:
           sys.exit(bool(failures))
 
   node-integration:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, gcp-build]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          clean: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: npm ci --no-audit --no-fund
       - run: npx prisma generate
       - run: npx tsc --noEmit

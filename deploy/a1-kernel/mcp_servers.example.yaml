@@ -1,0 +1,41 @@
+# DRAFT — operator MCP stdio document (upstream biomni add_mcp shape).
+#
+# This file is a TEMPLATE. It is intentionally not loadable as-is: the kernel
+# rejects a document where no server is enabled, and every command must also
+# appear verbatim in MCP_STDIO_ALLOWLIST. Copy it to a root:root 0600 path
+# (e.g. /etc/biomni-worker/mcp_servers.yaml), enable exactly the servers you
+# have reviewed, add their command[0] to MCP_STDIO_ALLOWLIST, then set
+# BIOGENIUS_A1_MCP_CONFIG to that path and restart a1-kernel.service.
+#
+# Upstream reads: mcp_servers mapping; per server command (list), enabled,
+# env (optional, "${ENV_VAR}" expanded from the kernel process env), and tools
+# (optional manual tool list; when absent upstream discovers tools over stdio).
+# See upstream/biomni/tutorials/examples/add_mcp_server/mcp_config.yaml and
+# upstream/biomni/biomni/agent/a1.py:358-595.
+#
+# SECURITY: every command here runs as the kernel service user in the kernel
+# process' trust domain (NOT the bwrap/cgroup worker sandbox). Only add servers
+# that passed review. Never put user-controlled values in command/args/env.
+mcp_servers:
+  # A local Python MCP server shipped with upstream Biomni. The kernel venv must
+  # contain the `mcp` package (requirement pinned in
+  # services/biomni-worker/requirements-a1-kernel-prototype.txt).
+  local_pubmed:
+    enabled: false
+    description: "Upstream example PubMed MCP server (stdio)"
+    command: ["/opt/biogenius/a1-kernel/venv/bin/python", "-m", "biomni.tool.example_mcp_tools.pubmed_mcp"]
+    tools:
+      - biomni_name: search_pubmed
+        description: "Search PubMed"
+        parameters:
+          query: {type: str, required: true, description: "PubMed search term"}
+          max_results: {type: int, required: false, default: 10, description: "Maximum number of hits"}
+
+  # Example of a containerised MCP server. Docker is a much larger trust
+  # surface; keep it disabled unless it has been reviewed and allowlisted.
+  docker_github:
+    enabled: false
+    description: "Official GitHub MCP server (disabled example)"
+    command: ["docker", "run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server"]
+    env:
+      GITHUB_PERSONAL_ACCESS_TOKEN: "${GITHUB_TOKEN}"

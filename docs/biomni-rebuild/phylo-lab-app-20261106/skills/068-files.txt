@@ -1,0 +1,82 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+18h ago
+Sarek Variant Calling Pipeline Setup
+18h ago
+Gene Constraint Analysis Report
+18h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+18h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+返回中心
+Beta
+pipeline-module-author
+
+Use to add one pipeline step to a Nextflow repo the nf-core way: vendor an nf-core module or subworkflow from an offline index (GitHub, then a shipped snapshot if present, then container-only fallback), or scaffold and lint an nf-core-convention local module that wraps session code. Also sorts a tool command's flags into structural inputs, flags the module already sets, and ext.args. Called by pipeline-from-analysis.
+
+data_analysis
+Last Updated 2026年11月6日
+
+Copy this skill to create your own editable version.
+
+Enabled
+Overview
+Files
+
+Package files
+
+SKILL.md
+
+Previewing text content from the selected package file.

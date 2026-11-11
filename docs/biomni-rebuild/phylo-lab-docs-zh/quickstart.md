@@ -1,125 +1,103 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+# 快速开始
 
-# Quickstart
+> 创建任务、添加数据，并使用 BioAgent 的结果
 
-> Create a task, add your data, and work with BioAgent's results
+本指南带你从一个空白任务走到一份可以检查和改进的结果。
 
-This guide takes you from a blank task to a result you can inspect and refine.
+## 1. 选择工作所属的位置
 
-## 1. Choose where the work belongs
+一次性问题使用 **Quick Tasks**。如果是持续进行的实验或数据集，请创建项目，让其中的任务可以共享文件与项目上下文。
 
-Use **Quick Tasks** for a one-off question. For an ongoing experiment or dataset,
-create a project so its tasks can share files and project context.
+创建项目：打开侧栏的项目选择器，选择 **创建新项目**，取一个清晰的名字；之后可以在 **设置 → 项目** 中添加上下文、指令与自动附加的技能。
 
-To create a project, open the project selector in the sidebar and select
-**Create a new project**. Give it a clear name; you can add context,
-instructions, and auto attached Skills later under **Settings → Projects**.
+## 2. 创建任务
 
-## 2. Create a task
+打开项目并创建新任务。一个任务就是与 BioAgent 的一次对话。请让任务聚焦于一条分析线索，使它的文件、决策与后续请求保持易于理解。
 
-Open the project and create a new task. A task is one conversation with BioAgent.
-Keep a task focused on one analysis thread so its files, decisions, and follow-up
-requests remain easy to understand.
+如果模型选择器可用，**Standard** 是日常工作的默认档位。在选择 Fast、Max 或自定义模型之前，请先阅读[模型与算力](https://bioagent.cloud/docs/features/models-and-compute.md)。
 
-If the model selector is available, **Standard** is the default for everyday
-work. See [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute.md) before choosing Fast,
-Max, or a custom model.
+## 3. 添加文件、资源与技能
 
-## 3. Add files, resources, and Skills
+点击输入框旁的 **+ 添加** 打开当前附件菜单：
 
-Select **+ Add** beside the composer to open the current attachment menu:
+* **上传文件**或**上传文件夹**可添加本地数据。
+* **从已上传文件中选择**可附加项目中已有的文件。
+* 功能启用时，**从云存储导入**会把受支持的外部文件复制到项目中。
+* **资源**会打开数据库、科学工具与软件。你也可以输入 `@` 来搜索资源与文件。
+* **技能**会打开可复用工作流。你也可以输入 `+` 来搜索技能。
+* 当组织启用后，**连接器**会展示已连接的外部服务。
 
-* **Upload files** or **Upload folder** adds local data.
-* **Select from uploaded files** attaches an existing project file.
-* **Import from cloud storage** copies supported external files into the
-  project when that feature is enabled.
-* **Resources** opens databases, scientific tools, and software. You can also
-  type `@` to search resources and files.
-* **Skills** opens reusable workflows. You can also type `+` to search Skills.
-* **Connectors** exposes connected external services when your organization has
-  enabled them.
-
-Selected files, Skills, and resources appear directly in the message so you can
-confirm the task has the right context before sending.
+选中的文件、技能与资源会直接显示在消息中，方便你在发送前确认任务上下文正确。
 
 > [!TIP]
 >
-> For a folder with many related files, upload the folder or a ZIP instead of
-> attaching files one by one. A single message can attach up to 100 files.
+> 如果文件夹里有许多相关文件，请上传整个文件夹或 ZIP，而不是逐个附加。单条消息最多可附加 100 个文件。
 
-## 4. Write the request
+## 4. 编写请求
 
-Include four things:
+请包含四部分内容：
 
-1. **Goal** — the decision, analysis, or artifact you need.
-2. **Inputs** — filenames, cohorts, organisms, conditions, or sources.
-3. **Constraints** — required method, reference build, thresholds, or exclusions.
-4. **Output** — the files, figures, tables, or explanation you expect.
-
-```text theme={null}
-Compare treatment and control in @counts.csv using the sample labels in
-@metadata.csv. Run differential expression with an adjusted p-value cutoff of
-0.05. Return a CSV of all results, a labeled volcano plot, and a short methods
-summary that states every filtering decision.
-```
-
-See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt.md) for more patterns.
-
-## 5. Follow the work
-
-After you send the message, the task shows the agent's progress and tool
-activity. Expand trace sections when you need to inspect commands, tool inputs,
-or outputs.
-
-Depending on the work, the task can also show:
-
-* a **Plan** for multi-step execution;
-* **Results** generated during the task;
-* **Compute** or HPC activity that continues in the background; and
-* **Notes** associated with the task.
-
-You can leave a long-running task and work elsewhere. Return from the project
-sidebar to check its current status.
-
-## 6. Inspect the result
-
-Generated files appear as artifacts in the conversation and in **Results**.
-Open a supported file to preview it, or download it for local inspection. Keep
-the analysis in the same task when asking BioAgent to revise an existing result:
+1. **目标** —— 你需要的决策、分析或产物。
+2. **输入** —— 文件名、队列、物种、条件或来源。
+3. **约束** —— 指定方法、参考版本、阈值或排除项。
+4. **输出** —— 你期望的文件、图表、表格或说明。
 
 ```text theme={null}
-Regenerate the volcano plot with larger labels and annotate the ten genes with
-the smallest adjusted p-values. Keep the underlying result table unchanged.
+请使用 @metadata.csv 中的样本标签，对比 @counts.csv 中的处理组与对照组。
+以校正后 p 值 0.05 为阈值做差异表达分析。返回包含全部结果的 CSV、一张带
+标注的火山图，以及一段简要的方法说明，并写清每一步过滤决策。
 ```
 
-## 7. Verify important work
+更多写法可参考[如何描述任务](https://bioagent.cloud/docs/how-to-prompt.md)。
 
-* Open citations and confirm that they support the nearby claim.
-* Inspect generated tables, notebooks, plots, and reports.
-* Ask BioAgent to state assumptions, exclusions, software versions, and parameters.
-* Run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md) on a completed answer.
-* Independently validate results used for clinical, regulatory, or publication
-  decisions.
+## 5. 跟进工作进度
 
-## Next steps
+发送消息后，任务会显示智能体的进度与工具活动。需要检查命令、工具输入或输出时，展开轨迹（trace）区块。
 
-> [card] [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md)
+视工作内容而定，任务还可能显示：
+
+* 多步骤执行的**计划**；
+* 任务过程中生成的**结果**；
+* 在后台继续运行的**计算**或 HPC 活动；以及
+* 与任务关联的**笔记**。
+
+你可以离开长时间运行的任务去做别的事情，之后从项目侧栏返回查看它的当前状态。
+
+## 6. 检查结果
+
+生成的文件会作为产物出现在对话与**结果**中。支持预览的文件可以直接打开，也可以下载后在本地检查。要让 BioAgent 修改已有结果时，请把分析保留在同一个任务中：
+
+```text theme={null}
+重新生成火山图：把标签调大，并标注校正后 p 值最小的十个基因。
+底层结果表保持不变。
+```
+
+## 7. 核验重要工作
+
+* 打开引用，确认它们支持附近的结论。
+* 检查生成的表格、notebook、图表与报告。
+* 让 BioAgent 说明假设、排除项、软件版本与参数。
+* 对已完成的回答运行[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)。
+* 对用于临床、监管或发表决策的结果进行独立验证。
+
+## 下一步
+
+> [card] [项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)
 >
-> Organize tasks, files, and project settings.
+> 组织任务、文件与项目设置。
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
 >
-> Attach a reusable scientific workflow.
+> 附加可复用的科学工作流。
 
-> [card] [Cloud Storage](https://bioagent.cloud/docs/features/cloud-storage.md)
+> [card] [云存储](https://bioagent.cloud/docs/features/cloud-storage.md)
 >
-> Import external files from a connected source or public link.
+> 从已连接的来源或公开链接导入外部文件。
 
-> [card] [Get support](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [获取支持](https://bioagent.cloud/docs/support/customer-support.md)
 >
-> Contact the team or open the in-product help menu.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+> 联系团队，或打开产品内的帮助菜单。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

@@ -5,13 +5,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { workOneAgentRun } from "../services/biomni-worker/worker";
-import { prisma as appPrisma } from "../src/lib/db";
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-worker-lease-")), "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 const testClients: PrismaClient[] = [];
+// The Prisma client captures DATABASE_URL when it is first imported, and the
+// worker imports it at module scope. Import both only after the isolated
+// database exists, otherwise the worker talks to the ambient .env database
+// (which has no tables) and every query fails with "no such table".
+let workOneAgentRun: typeof import("../services/biomni-worker/worker").workOneAgentRun;
+let appPrisma: typeof import("../src/lib/db").prisma;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -19,6 +23,10 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" });
+  ({ workOneAgentRun } = await import("../services/biomni-worker/worker"));
+  ({ prisma: appPrisma } = await import("../src/lib/db"));
+  const location = await appPrisma.$queryRawUnsafe<Array<{ file: string }>>("PRAGMA database_list");
+  assert.equal(resolve(location[0].file), resolve(dbFile), "application client must use the isolated test database");
 });
 
 after(async () => {

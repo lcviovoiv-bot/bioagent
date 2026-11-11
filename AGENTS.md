@@ -11,6 +11,29 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## UI style
 
 Any new UI must follow `docs/ui-style-guide.md`: use the semantic tokens in
-`src/app/globals.css`, keep green as the only action/status accent, reuse
-`src/components/ui` primitives, and verify both light and dark themes. Do not
-introduce a new palette, purple/blue AI gradients, or glass panels.
+`src/app/globals.css`, and treat DeepSeek Harness blue (`#4176E6` light /
+`#7AAAFF` dark) as the only action/brand accent. Layout, copy and structure
+still follow the Biomni capture 1:1, but the palette is BioAgent's DSH theme,
+not Biomni's lime/parchment — so do not reintroduce lime, olive, cream
+surfaces, or literal hex colors in components. The `amber-*` utilities are
+remapped onto the blue ramp in `globals.css`; semantic success/warning/danger
+tokens keep their own colors. Reuse `src/components/ui` primitives and verify
+both light and dark themes. Do not introduce gradients or glass panels.
+
+> 决策记录（2026-11-10）：产品要求整站改用 DeepSeek Harness 蓝色主题
+> （原「green 为唯一强调色」的约定作废）。这次只换配色，布局尺寸仍受下面的
+> Layout freeze 约束。
+
+## Layout freeze (user decision, 2026-11-10)
+
+The workbench frame is frozen to the captured Biomni Lab layout: icon rail
+60px, project sidebar 320px, task page chat/dock split 66%/34% (min 250px /
+200px), dock with todo/results sharing height and compute/notes collapsed.
+The values live only in `src/components/workbench/biomni/layout-spec.ts`, and
+`tests/biomni-layout-lock.test.ts` enforces them.
+
+Do not change frame widths, splits, paddings or panel defaults: not to "fix" a
+screenshot and not as part of another task. Do not pass width overrides from
+pages. A change needs the user's written approval in the PR plus a new Biomni
+capture under `_ui_capture/pages/` as evidence. Content inside panels may still
+change.

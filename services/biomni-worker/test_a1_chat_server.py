@@ -115,6 +115,9 @@ class ChatHttpTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload, {"status": "ok"})
         self.assertEqual(headers["content-type"], "application/json; charset=utf-8")
+        health_status, _, health_payload = self.request("GET", "/health", token=None)
+        self.assertEqual(health_status, 200)
+        self.assertEqual(health_payload, {"status": "ok"})
 
         for method, path in (
             ("GET", "/v1/chat/a1/exec"),

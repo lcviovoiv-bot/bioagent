@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import builtins
 import contextlib
+import importlib
 import io
 import json
 import os
@@ -43,9 +44,13 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
+
+import kernel_extensions
+import mcp_config
 
 FLAG_ENV = "BIOGENIUS_A1_KERNEL"
 FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
@@ -80,6 +85,10 @@ class KernelProtocolStop(Exception):
 
 class KernelCancelledError(RuntimeError):
     """The turn was cancelled or timed out between kernel steps."""
+
+
+class KernelExtensionToolUnavailable(RuntimeError):
+    """An operator-allowlisted ``module:function`` reference is not callable."""
 
 
 def upstream_kernel_enabled(env: Mapping[str, str] | None = None) -> bool:
@@ -122,6 +131,11 @@ class KernelTurnResult:
     system_prompt_chars: int
     llm_trace: list[dict[str, Any]]
     plan_approval: dict[str, Any] = field(default_factory=lambda: {"planCreated": False, "approvalCreated": False})
+    agent_options: dict[str, Any] = field(default_factory=dict)
+    conversation_export: dict[str, Any] | None = None
+    mcp: dict[str, Any] | None = None
+    extensions: dict[str, Any] | None = None
+    turn_inputs: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -134,6 +148,127 @@ class KernelTurnResult:
             "systemPromptChars": self.system_prompt_chars,
             "llmTrace": self.llm_trace,
             "planApproval": self.plan_approval,
+            "agentOptions": self.agent_options,
+            "conversationExport": self.conversation_export,
+            "mcp": self.mcp,
+            "extensions": self.extensions,
+            "turnInputs": self.turn_inputs,
+        }
+
+
+# Upstream biomni/config.py: BiomniConfig.temperature default.
+DEFAULT_TEMPERATURE = 0.7
+
+
+def kernel_temperature(env: "Mapping[str, str] | None" = None) -> float:
+    """Model temperature, following upstream biomni/config.py (0.7).
+
+    The kernel env name wins; ``BIOMNI_TEMPERATURE`` is accepted as well so an
+    upstream ``.env`` keeps working. Out-of-range or non-numeric values fail
+    closed instead of silently falling back.
+    """
+    source = env if env is not None else os.environ
+    raw = (source.get("BIOMNI_A1_KERNEL_TEMPERATURE") or source.get("BIOMNI_TEMPERATURE") or "").strip()
+    if not raw:
+        return DEFAULT_TEMPERATURE
+    try:
+        value = float(raw)
+    except ValueError as error:
+        raise ValueError("a1_kernel_temperature_invalid") from error
+    if not 0.0 <= value <= 2.0:
+        raise ValueError("a1_kernel_temperature_invalid")
+    return value
+
+
+def _parse_bool(value: str, code: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(code)
+
+
+@dataclass(frozen=True)
+class KernelAgentOptions:
+    """Explicit upstream ``A1`` constructor/configure passthrough.
+
+    Upstream resolves ``None`` constructor arguments from ``biomni.config.default_config``
+    (which in turn reads ``BIOMNI_*`` env vars). The kernel service must be
+    deterministic across hosts, so it always passes every value explicitly and
+    its own env names win. ``biomni/config.py`` remains the documented source of
+    the upstream defaults; the kernel-side defaults below are recorded next to
+    each field because one of them intentionally differs from upstream.
+    """
+
+    # a1.py __init__ arg. Aligned with upstream default_config.use_tool_retriever
+    # = True on 2026-11-09. Upstream ToolRetriever is prompt-based: retriever.py
+    # __init__ is empty, and each turn adds one LLM call that narrows tools, data
+    # lake and know-how. No embedding model, only tokens. Set
+    # BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false to skip that call.
+    use_tool_retriever: bool = True
+    # a1.py __init__ arg. Upstream default_config.commercial_mode is False. When
+    # True upstream itself calls _filter_know_how_for_commercial_mode() in
+    # __init__ and imports env_desc_cm; the adapter never re-implements that.
+    commercial_mode: bool = False
+    # a1.py configure() arg (not a constructor arg). Upstream configure default 0.
+    self_critic: bool = False
+    # a1.py configure() arg. Upstream configure default 0.
+    test_time_scale_round: int = 0
+    # a1.py __init__ arg. Upstream passes None, which makes the constructor check
+    # and download the whole data lake from S3 (tens of GB) before the first
+    # turn. The kernel pins [] so startup stays offline and fast; set
+    # BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD=true for upstream behaviour.
+    download_data_lake: bool = False
+    # Kernel-only extension: when set, save_conversation_history() runs after a
+    # successful turn. Upstream save_conversation_history() writes PDF only.
+    conversation_export_dir: str | None = None
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "KernelAgentOptions":
+        source = env if env is not None else os.environ
+        use_tool_retriever = True
+        commercial_mode = False
+        self_critic = False
+        test_time_scale_round = 0
+        download_data_lake = False
+        raw_retriever = source.get("BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER")
+        if raw_retriever is not None:
+            use_tool_retriever = _parse_bool(raw_retriever, "a1_kernel_use_tool_retriever_invalid")
+        raw_commercial = source.get("BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE")
+        if raw_commercial is not None:
+            commercial_mode = _parse_bool(raw_commercial, "a1_kernel_commercial_mode_invalid")
+        raw_self_critic = source.get("BIOGENIUS_A1_KERNEL_SELF_CRITIC")
+        if raw_self_critic is not None:
+            self_critic = _parse_bool(raw_self_critic, "a1_kernel_self_critic_invalid")
+        raw_rounds = source.get("BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND")
+        if raw_rounds is not None:
+            if not re.fullmatch(r"\d{1,2}", raw_rounds.strip()):
+                raise ValueError("a1_kernel_test_time_scale_round_invalid")
+            test_time_scale_round = int(raw_rounds.strip())
+            if test_time_scale_round > 10:
+                raise ValueError("a1_kernel_test_time_scale_round_invalid")
+        raw_download = source.get("BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD")
+        if raw_download is not None:
+            download_data_lake = _parse_bool(raw_download, "a1_kernel_data_lake_download_invalid")
+        export_dir = (source.get("BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR") or "").strip() or None
+        return cls(
+            use_tool_retriever=use_tool_retriever,
+            commercial_mode=commercial_mode,
+            self_critic=self_critic,
+            test_time_scale_round=test_time_scale_round,
+            download_data_lake=download_data_lake,
+            conversation_export_dir=export_dir,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "useToolRetriever": self.use_tool_retriever,
+            "commercialMode": self.commercial_mode,
+            "selfCritic": self.self_critic,
+            "testTimeScaleRound": self.test_time_scale_round,
+            "downloadDataLake": self.download_data_lake,
+            "conversationExportDir": self.conversation_export_dir,
         }
 
 
@@ -454,20 +589,274 @@ def _load_upstream_module(upstream_root: str | Path | None) -> Any:
     return a1_module
 
 
-def _build_agent(a1_module: Any, llm: Any, work_dir: str, timeout_seconds: int) -> Any:
+def _build_agent(
+    a1_module: Any,
+    llm: Any,
+    work_dir: str,
+    timeout_seconds: int,
+    options: KernelAgentOptions | None = None,
+) -> Any:
+    options = options or KernelAgentOptions()
     original_get_llm = a1_module.get_llm
     a1_module.get_llm = lambda *args, **kwargs: llm
     try:
         with _utf8_default_open(), contextlib.redirect_stdout(io.StringIO()):
-            return a1_module.A1(
+            agent = a1_module.A1(
                 path=work_dir,
                 llm="scripted-a1-kernel",
-                use_tool_retriever=False,
+                use_tool_retriever=options.use_tool_retriever,
                 timeout_seconds=timeout_seconds,
-                expected_data_lake_files=[],
+                commercial_mode=options.commercial_mode,
+                expected_data_lake_files=None if options.download_data_lake else [],
             )
+            # self_critic / test_time_scale_round are configure() arguments, not
+            # constructor arguments (upstream A1.__init__ calls configure() with
+            # its defaults). Calling it again is the documented upstream path.
+            agent.configure(
+                self_critic=options.self_critic,
+                test_time_scale_round=options.test_time_scale_round,
+            )
+            return agent
     finally:
         a1_module.get_llm = original_get_llm
+
+
+def _apply_mcp_to_agent(agent: Any, plan: "mcp_config.McpLoadPlan") -> dict[str, Any] | None:
+    """Load operator MCP servers through the upstream ``A1.add_mcp``.
+
+    Returns the MCP state recorded on the turn, or ``None`` when MCP is simply
+    off (``BIOGENIUS_A1_MCP_CONFIG`` unset). A rejected document or a failing
+    upstream ``add_mcp`` never raises: MCP is fail-closed, the turn is not.
+    """
+    if not plan.enabled and plan.config_path is None and not plan.errors:
+        return None
+    state = plan.to_dict()
+    if not plan.enabled:
+        return state
+    # Upstream add_mcp() registers discovered tools on self.tool_registry (a1.py
+    # 579), which only exists when use_tool_retriever=True. Record the reason
+    # instead of crashing the turn when the operator disabled the retriever.
+    if not hasattr(agent, "tool_registry"):
+        state["loaded"] = False
+        state["error"] = "mcp_tool_registry_unavailable"
+        return state
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            agent.add_mcp(config_path=plan.config_path)
+    except Exception as error:  # noqa: BLE001 - MCP failure must not fail a turn
+        state["loaded"] = False
+        state["error"] = f"{type(error).__name__}: {error}"
+        return state
+    state["loaded"] = True
+    return state
+
+
+# Operator-configured extensions are process-wide state for one reason: upstream
+# A1.add_data/add_software mutate module-level dicts imported from
+# biomni/env_desc.py (a1.py:102-112, 716-717, 814-815), so their entries outlive
+# the per-turn agent instance. The kernel tracks what it applied (ref -> upstream
+# schema name for tools, registered basename for data) so the matching upstream
+# remove_* method can undo entries that the operator deleted from the document.
+_EXTENSION_LOCK = threading.RLock()
+_APPLIED_EXTENSIONS: dict[str, Any] = {"data": set(), "software": set(), "tools": {}}
+
+
+def _reset_applied_extensions() -> None:
+    """Test helper: forget which upstream extensions this process applied."""
+    with _EXTENSION_LOCK:
+        _APPLIED_EXTENSIONS["data"].clear()
+        _APPLIED_EXTENSIONS["software"].clear()
+        _APPLIED_EXTENSIONS["tools"].clear()
+
+
+def _resolve_extension_tool(reference: str) -> Any:
+    """Import one operator-allowlisted ``module:function`` callable.
+
+    The reference was already checked against the exact allowlist by
+    ``kernel_extensions.load_plan``; this function only resolves it. Any import
+    failure is raised as ``KernelExtensionToolUnavailable`` with a stable code so
+    the caller records it without leaking a traceback into the turn.
+    """
+    module_name, _, function_name = reference.partition(":")
+    try:
+        module = importlib.import_module(module_name)
+    except Exception as error:  # noqa: BLE001 - operator config must not fail a turn
+        raise KernelExtensionToolUnavailable(
+            f"kernel_extensions_tool_import_failed:{type(error).__name__}"
+        ) from error
+    function = getattr(module, function_name, None)
+    if function is None or not callable(function):
+        raise KernelExtensionToolUnavailable("kernel_extensions_tool_not_callable")
+    return function
+
+
+def _apply_extensions_to_agent(
+    agent: Any, plan: "kernel_extensions.ExtensionPlan"
+) -> dict[str, Any] | None:
+    """Apply the operator extension plan through the upstream ``A1`` methods.
+
+    Returns the extension state recorded on the turn, or ``None`` when the
+    extension document is simply unset. A rejected document is returned with its
+    stable error codes and no upstream method is called. Runtime failures are
+    recorded per section/item; they never raise out of a turn.
+
+    Call order per section (all direct upstream calls, no re-implementation):
+    reconcile stale entries with ``remove_custom_*`` first, then
+    ``add_data``/``add_software``/``add_tool``, then confirm the registries with
+    ``list_custom_*``.
+    """
+    if not plan.enabled and plan.config_path is None and not plan.errors:
+        return None
+    state = plan.to_dict()
+    if not plan.enabled:
+        return state
+
+    loaded = {"data": 0, "software": 0, "tools": 0}
+    removed: dict[str, list[str]] = {"data": [], "software": [], "tools": []}
+    errors: list[str] = list(state["errors"])
+
+    with _EXTENSION_LOCK, contextlib.redirect_stdout(io.StringIO()):
+        # 1. remove_custom_data / remove_custom_software for entries the operator
+        #    deleted since the last turn. Upstream keys data by basename.
+        configured_data = set(plan.data_names())
+        configured_software = {name for name, _description in plan.software}
+        for kind, configured in (("data", configured_data), ("software", configured_software)):
+            remover = getattr(agent, f"remove_custom_{kind}", None)
+            for name in sorted(_APPLIED_EXTENSIONS[kind] - configured):
+                try:
+                    if callable(remover) and remover(name):
+                        removed[kind].append(name)
+                except Exception as error:  # noqa: BLE001 - reconcile is best effort
+                    errors.append(f"kernel_extensions_remove_failed:{kind}:{type(error).__name__}")
+                    continue
+                _APPLIED_EXTENSIONS[kind].discard(name)
+
+        # 2. remove_custom_tool for tool references the operator deleted. The
+        #    upstream registry name may differ from the function name (the LLM
+        #    produces the schema name), so the previous name is reused.
+        configured_tools = set(plan.tools)
+        for reference, registered_name in list(_APPLIED_EXTENSIONS["tools"].items()):
+            if reference in configured_tools:
+                continue
+            remover = getattr(agent, "remove_custom_tool", None)
+            try:
+                if callable(remover) and remover(registered_name):
+                    removed["tools"].append(registered_name)
+            except Exception as error:  # noqa: BLE001 - reconcile is best effort
+                errors.append(f"kernel_extensions_remove_failed:tools:{type(error).__name__}")
+                continue
+            del _APPLIED_EXTENSIONS["tools"][reference]
+
+        # 3. add_data(data) / add_software(software): one upstream call each with
+        #    the validated mapping.
+        if plan.data:
+            mapping = plan.data_mapping()
+            try:
+                added = agent.add_data(mapping)
+            except Exception as error:  # noqa: BLE001 - upstream add_data catches most
+                errors.append(f"kernel_extensions_add_data_failed:{type(error).__name__}")
+                added = False
+            if added:
+                loaded["data"] = len(mapping)
+                _APPLIED_EXTENSIONS["data"] = set(plan.data_names())
+            else:
+                errors.append("kernel_extensions_add_data_failed")
+        if plan.software:
+            mapping = plan.software_mapping()
+            try:
+                added = agent.add_software(mapping)
+            except Exception as error:  # noqa: BLE001 - upstream add_software catches most
+                errors.append(f"kernel_extensions_add_software_failed:{type(error).__name__}")
+                added = False
+            if added:
+                loaded["software"] = len(mapping)
+                _APPLIED_EXTENSIONS["software"] = configured_software
+            else:
+                errors.append("kernel_extensions_add_software_failed")
+
+        # 4. add_tool(callable) per allowlisted reference.
+        for reference in plan.tools:
+            try:
+                function = _resolve_extension_tool(reference)
+                schema = agent.add_tool(function)
+            except Exception as error:  # noqa: BLE001 - one bad tool must not fail the turn
+                # Tool-unavailable messages are our own stable codes; anything else
+                # is reduced to the exception class so no operator path leaks.
+                detail = (
+                    str(error)
+                    if isinstance(error, KernelExtensionToolUnavailable)
+                    else type(error).__name__
+                )
+                errors.append(f"kernel_extensions_add_tool_failed:{reference}:{detail}")
+                continue
+            schema_name = schema.get("name") if isinstance(schema, Mapping) else None
+            if not isinstance(schema_name, str) or not schema_name:
+                schema_name = reference.partition(":")[2]
+            _APPLIED_EXTENSIONS["tools"][reference] = schema_name
+            loaded["tools"] += 1
+
+        # 5. list_custom_* confirms what the upstream registries actually hold.
+        try:
+            verified: dict[str, list[str]] = {
+                "tools": list(agent.list_custom_tools()),
+                "data": [item[0] if isinstance(item, (tuple, list)) and item else item for item in agent.list_custom_data()],
+                "software": [
+                    item[0] if isinstance(item, (tuple, list)) and item else item
+                    for item in agent.list_custom_software()
+                ],
+            }
+        except Exception as error:  # noqa: BLE001 - diagnostics must not fail the turn
+            state["verifiedError"] = f"kernel_extensions_list_failed:{type(error).__name__}"
+        else:
+            state["verified"] = verified
+            if set(verified["data"]) != configured_data:
+                errors.append("kernel_extensions_verify_mismatch:data")
+            if set(verified["software"]) != configured_software:
+                errors.append("kernel_extensions_verify_mismatch:software")
+            if len(verified["tools"]) != len(plan.tools):
+                errors.append("kernel_extensions_verify_mismatch:tools")
+
+    state["loaded"] = loaded
+    state["removed"] = removed
+    state["errors"] = errors
+    state["ok"] = not errors
+    return state
+
+
+def _register_turn_inputs(agent: Any, work_dir: str, input_files: Sequence[str] | None) -> dict[str, Any] | None:
+    """Register this turn's staged input files through upstream ``A1.add_data``.
+
+    A5-b: the kernel work dir is per conversation and the data lake is pruned to
+    the current turn's inputs before the runner starts (a1_kernel_server.py).
+    This call is the documented upstream way to describe those files to the
+    model; it never fails the turn (a registration failure is recorded).
+    """
+    if not input_files:
+        return None
+    data_lake = Path(work_dir) / "biomni_data" / "data_lake"
+    mapping: dict[str, str] = {}
+    missing: list[str] = []
+    for name in input_files:
+        if not isinstance(name, str) or not name:
+            continue
+        if not (data_lake / name).is_file():
+            missing.append(name)
+            continue
+        mapping[name] = f"Input file uploaded for this turn: {name}"
+    state: dict[str, Any] = {"registered": [], "missing": missing}
+    if not mapping:
+        return state
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            added = agent.add_data(mapping)
+    except Exception as error:  # noqa: BLE001 - input registration must not fail a turn
+        state["error"] = f"kernel_turn_inputs_register_failed:{type(error).__name__}"
+        return state
+    if added:
+        state["registered"] = sorted(mapping)
+    else:
+        state["error"] = "kernel_turn_inputs_register_failed"
+    return state
 
 
 def _runtime_for(func: Any) -> str:
@@ -505,8 +894,55 @@ def _think_text(raw: str) -> str:
 
 
 def _solution_text(raw: str) -> str:
-    match = _SOLUTION.search(raw)
-    return match.group(1).strip() if match else ""
+    """Answer text of the last real ``<solution>`` block.
+
+    ``divergent-ux`` (2026-11-10, A5-b Q5): upstream greps the FIRST
+    ``<solution>...</solution>`` (``a1.py`` 1433/2777/2910), so a response that
+    mentions the literal tag in prose before the real answer leaks that prose
+    into the displayed/returned answer. The display layer takes the LAST
+    ``<solution>`` start that has a closing tag, ignoring mentions before the
+    last ``</think>``. The upstream protocol, graph and termination rules are
+    untouched; only the extracted answer string differs.
+    """
+    think_end = 0
+    for match in re.finditer(r"</think>", raw, re.IGNORECASE):
+        think_end = match.end()
+    starts = [match for match in re.finditer(r"<solution>", raw, re.IGNORECASE) if match.start() >= think_end]
+    if not starts:
+        starts = list(re.finditer(r"<solution>", raw, re.IGNORECASE))
+    for start in reversed(starts):
+        closing = re.search(r"</solution>", raw[start.end():], re.IGNORECASE)
+        if closing is not None:
+            return raw[start.end(): start.end() + closing.start()].strip()
+    return ""
+
+
+def _export_conversation(
+    agent: Any,
+    export_dir: str,
+    *,
+    include_images: bool = True,
+) -> dict[str, Any]:
+    """Call upstream ``A1.save_conversation_history`` once (best effort).
+
+    The upstream method only writes a PDF and swallows conversion errors by
+    printing a warning, so success is decided by the file existing afterwards.
+    Any exception is recorded instead of failing the turn.
+    """
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    base = os.path.join(export_dir, f"a1-{stamp}-{uuid.uuid4().hex[:8]}")
+    pdf_path = base + ".pdf"
+    try:
+        os.makedirs(export_dir, exist_ok=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            agent.save_conversation_history(base, include_images=include_images, save_pdf=True)
+    except Exception as error:  # noqa: BLE001 - export must never fail a turn
+        return {"path": pdf_path, "ok": False, "error": f"{type(error).__name__}: {error}"}
+    if os.path.isfile(pdf_path):
+        return {"path": pdf_path, "ok": True, "bytes": os.path.getsize(pdf_path)}
+    # Upstream's PDF converter (weasyprint/markdown2pdf/pandoc) is absent, or the
+    # SIGALRM guard refused to run outside the main thread; it only warned.
+    return {"path": pdf_path, "ok": False, "error": "pdf_not_written"}
 
 
 def run_turn(
@@ -523,8 +959,15 @@ def run_turn(
     history: Sequence[Mapping[str, Any]] | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
     cancel_event: threading.Event | None = None,
+    options: KernelAgentOptions | None = None,
+    input_files: Sequence[str] | None = None,
 ) -> KernelTurnResult:
     """Run one real upstream A1 turn with a scripted model.
+
+    ``options`` is forwarded to the upstream ``A1`` constructor and to
+    ``A1.configure()``; nothing is re-implemented here. ``input_files`` are the
+    current turn's already-staged data-lake file names; they are registered with
+    upstream ``A1.add_data`` (A5-b) and the caller prunes everything else.
 
     Raises KernelDisabledError unless the feature flag is explicitly on
     (enabled=True or BIOGENIUS_A1_KERNEL set to an enabled value).
@@ -535,6 +978,7 @@ def run_turn(
         raise KernelDisabledError(
             f"upstream A1 kernel is disabled; set {FLAG_ENV}=upstream (this prototype is not wired into production)"
         )
+    options = options or KernelAgentOptions()
     if cancel_event is not None and cancel_event.is_set():
         raise KernelCancelledError("cancelled")
 
@@ -567,8 +1011,23 @@ def run_turn(
 
     original_stdout = sys.stdout
     sys.stdout = io.StringIO()
+    final_state: Any = None
+    conversation_export: dict[str, Any] | None = None
+    mcp_state: dict[str, Any] | None = None
+    extensions_state: dict[str, Any] | None = None
+    turn_inputs_state: dict[str, Any] | None = None
     try:
-        agent = _build_agent(a1_module, llm, work, timeout_seconds)
+        agent = _build_agent(a1_module, llm, work, timeout_seconds, options)
+        # Operator-only extensions (add_data/add_software/add_tool). The document
+        # is revalidated per turn; a rejected document only disables extensions.
+        # No value from the turn request reaches this call.
+        extensions_state = _apply_extensions_to_agent(agent, kernel_extensions.load_plan())
+        # A5-b: this turn's staged data-lake files, registered with upstream
+        # add_data. The work dir was prepared/pruned by the caller.
+        turn_inputs_state = _register_turn_inputs(agent, work, input_files)
+        # Operator-only MCP stdio servers (WP7-c). Validation happens before any
+        # process can be spawned; a rejected document only disables MCP here.
+        mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
 
         def sandbox_run_with_timeout(func: Any, args: Any = None, kwargs: Any = None, timeout: int = 600) -> str:
             check_cancel()
@@ -636,6 +1095,7 @@ def run_turn(
         try:
             agent.critic_count = 0
             agent.user_task = query
+            agent.log = []
             history_messages: list[Any] = []
             for item in history or []:
                 if not isinstance(item, Mapping):
@@ -657,6 +1117,7 @@ def run_turn(
             # only messages appended by the graph after that are events.
             seen = len(history_messages) + 1
             for state in agent.app.stream(inputs, stream_mode="values", config=config):
+                final_state = state
                 check_cancel()
                 messages = state.get("messages", [])
                 new_messages = messages[seen:]
@@ -684,8 +1145,8 @@ def run_turn(
 
                     next_step = state.get("next_step")
                     if next_step == "end":
-                        solution_match = _SOLUTION.search(content)
-                        if solution_match is None:
+                        solution = _solution_text(content)
+                        if not solution:
                             # Upstream ends the graph after two malformed
                             # responses with a plain termination AIMessage.
                             emit(
@@ -698,7 +1159,6 @@ def run_turn(
                             )
                             answer[0] = content.strip()
                         else:
-                            solution = solution_match.group(1).strip()
                             emit(
                                 {"type": "solution", "round": current_round[0], "text": solution, "raw": content}
                             )
@@ -736,6 +1196,12 @@ def run_turn(
                     break
         finally:
             a1_module.run_with_timeout = original_run_with_timeout
+        # Conversation export is the upstream A1.save_conversation_history() call
+        # point. It runs only for a completed turn (not after cancel/timeout,
+        # which raise out of the block above) and can never fail the turn.
+        if options.conversation_export_dir:
+            agent._conversation_state = final_state
+            conversation_export = _export_conversation(agent, options.conversation_export_dir)
     finally:
         sys.stdout = original_stdout
         if temp_dir is not None:
@@ -766,6 +1232,11 @@ def run_turn(
         upstream_module=str(Path(a1_module.__file__).resolve()),
         system_prompt_chars=len(getattr(agent, "system_prompt", "")),
         llm_trace=list(getattr(llm, "calls", [])),
+        agent_options=options.to_dict(),
+        conversation_export=conversation_export,
+        mcp=mcp_state,
+        extensions=extensions_state,
+        turn_inputs=turn_inputs_state,
     )
 
 
@@ -813,6 +1284,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--session-id", default="kernel-demo")
     parser.add_argument("--timeout-seconds", type=int, default=600)
     parser.add_argument("--max-rounds", type=int, default=50)
+    parser.add_argument("--use-tool-retriever", action="store_true", default=None, help="A1(use_tool_retriever=True)")
+    parser.add_argument("--commercial-mode", action="store_true", default=None, help="A1(commercial_mode=True): licensed datasets + know-how filter")
+    parser.add_argument("--self-critic", action="store_true", default=None, help="A1.configure(self_critic=True)")
+    parser.add_argument("--test-time-scale-round", type=int, default=None, help="A1.configure(test_time_scale_round=N)")
+    parser.add_argument("--export-conversation-dir", default=None, help="call save_conversation_history() into this directory")
     parser.add_argument("--enable-upstream-kernel", action="store_true", help=f"same as {FLAG_ENV}=upstream")
     args = parser.parse_args(argv)
 
@@ -830,6 +1306,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
+        env_options = KernelAgentOptions.from_env()
+        options = KernelAgentOptions(
+            use_tool_retriever=True if args.use_tool_retriever else env_options.use_tool_retriever,
+            commercial_mode=True if args.commercial_mode else env_options.commercial_mode,
+            self_critic=True if args.self_critic else env_options.self_critic,
+            test_time_scale_round=(
+                args.test_time_scale_round
+                if args.test_time_scale_round is not None
+                else env_options.test_time_scale_round
+            ),
+            conversation_export_dir=args.export_conversation_dir or env_options.conversation_export_dir,
+        )
         result = run_turn(
             args.query,
             _read_responses(args),
@@ -838,6 +1326,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             enabled=True,
             timeout_seconds=args.timeout_seconds,
             max_rounds=args.max_rounds,
+            options=options,
         )
     except KernelUnavailableError as error:
         print(json.dumps({"error": "a1_upstream_kernel_unavailable", "detail": str(error)}), file=sys.stderr)
@@ -845,6 +1334,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ScriptExhaustedError as error:
         print(json.dumps({"error": "a1_script_exhausted", "detail": str(error)}), file=sys.stderr)
         return 4
+    except ValueError as error:
+        print(json.dumps({"error": str(error)}), file=sys.stderr)
+        return 2
 
     print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
     return 0

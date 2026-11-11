@@ -1,0 +1,7 @@
+# 只把捕获环境真正需要的文件放进构建上下文。
+# 加载方式：BuildKit 会自动读取与本 Dockerfile 同名的 <Dockerfile>.dockerignore。
+# 没有这个文件时，仓库根目录（含 node_modules）会整体作为上下文发送，构建会非常慢。
+*
+!scripts/pixel-diff/**
+!docs/biomni-parity/pixel-env/entrypoint.sh
+!docs/biomni-parity/pixel-env/fonts.conf

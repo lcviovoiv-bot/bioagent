@@ -1,0 +1,143 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+Gene Constraint Analysis Report
+17h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+10h ago
+MJFF T2T Parkinson's Atlas
+10h ago
+MJFF T2T Parkinson's Atlas
+17h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+上传
+User uploads
+Published results
+New
+airway_metadata.csv
+2w ago
+airway_rawcounts.csv
+2w ago
+Quick Tasks
+All statuses
+Task
+Name
+	
+Status
+	
+Last active
+	
+Created
+
+
+Target Atlas (beta)
+	Idle	10h ago	Nov 5, 2026, 10:06 PM
+
+MJFF T2T Parkinson's Atlas
+	Idle	10h ago	Nov 5, 2026, 10:04 PM
+
+Loss-of-Function Constraint Analysis
+	Attention	17h ago	Nov 5, 2026, 3:26 PM
+
+Sarek Variant Calling Pipeline Setup
+	Attention	17h ago	Nov 5, 2026, 3:25 PM
+
+WES Variant Calling and Analysis Report
+	Attention	17h ago	Nov 5, 2026, 3:25 PM
+
+Sarek Variant Calling Pipeline Setup
+	Attention	17h ago	Nov 5, 2026, 3:20 PM
+
+Gene Constraint Analysis Report
+	Attention	17h ago	Nov 5, 2026, 3:19 PM
+
+MJFF T2T Parkinson's Atlas
+	Idle	17h ago	Nov 5, 2026, 3:13 PM
+
+Data Analysis Complete Pipeline
+	Idle	1d ago	Oct 20, 2026, 12:52 PM
+
+Data Analysis Complete Pipeline (1)
+	Idle	3d ago	Oct 23, 2026, 8:39 AM
+
+Data Analysis Complete Pipeline (2)
+	Idle	3d ago	Nov 2, 2026, 2:33 PM
+
+Target Atlas (beta)
+	Idle	1w ago	Oct 27, 2026, 10:12 AM
+
+MJFF T2T Parkinson's Atlas
+	Idle	1w ago	Oct 27, 2026, 10:12 AM
+
+MJFF T2T Parkinson's Atlas
+	Idle	1w ago	Oct 27, 2026, 10:08 AM
+
+MJFF T2T Parkinson's Atlas
+	Idle	1w ago	Oct 27, 2026, 10:08 AM
+
+REA private pkg dump (1)
+	Idle	2w ago	Oct 23, 2026, 8:24 AM
+
+Greeting Response Task
+	Idle	2w ago	Oct 22, 2026, 6:22 PM
+
+Greeting Response Request
+	Idle	2w ago	Oct 22, 2026, 6:21 PM
+
+REA private pkg dump
+	Idle	2w ago	Oct 20, 2026, 7:16 PM
+
+Analyze gene expression data
+	Attention	2w ago	Oct 20, 2026, 9:03 AM
+
+Explore a GEO dataset
+	Attention	2w ago	Oct 20, 2026, 9:03 AM
+
+What can Biomni help me with?
+	Idle	2w ago	Oct 20, 2026, 9:03 AM

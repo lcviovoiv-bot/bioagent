@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   a1EventLabel,
   groupA1Events,
@@ -8,6 +9,20 @@ import {
   planTraceSummary,
 } from "../src/lib/agent/biomni/a1-event-groups";
 import type { A1StreamEvent } from "../src/lib/agent/stream-client";
+
+const WORKBENCH_ROOT = new URL("../src/components/workbench/biomni/", import.meta.url);
+const WORKBENCH_FILE = new URL("BiomniWorkbench.tsx", WORKBENCH_ROOT);
+const WORKBENCH_TASK_DIR = new URL("task/", WORKBENCH_ROOT);
+/** B1-0: the workbench is split into task/*.tsx; guards read the whole tree. */
+function workbenchSource(): string {
+  const taskFiles = readdirSync(fileURLToPath(WORKBENCH_TASK_DIR))
+    .filter((name) => name.endsWith(".tsx"))
+    .sort();
+  return [
+    readFileSync(WORKBENCH_FILE, "utf8"),
+    ...taskFiles.map((name) => readFileSync(new URL(name, WORKBENCH_TASK_DIR), "utf8")),
+  ].join("\n");
+}
 
 describe("A1 event grouping", () => {
   it("groups token thinking deltas into one block per round", () => {
@@ -109,13 +124,10 @@ describe("A1 step labels", () => {
 
 describe("A1 executor layout contract", () => {
   it("keeps the two-column chat/executor split wired into the workbench", () => {
-    const source = readFileSync(
-      new URL("../src/components/workbench/biomni/BiomniWorkbench.tsx", import.meta.url),
-      "utf8",
-    );
+    const source = workbenchSource();
     assert.match(source, /function BiomniExecutorPanel/);
     assert.match(source, /lg:grid-cols-2/);
-    assert.match(source, /A1 思考与执行/);
+    assert.match(source, /BioAgent 执行器/);
     // Live events feed the active turn; the turn picked from its plan card is
     // replayed from its persisted a1Events.
     assert.match(source, /liveEvents=\{liveA1Events\}/);
@@ -124,32 +136,28 @@ describe("A1 executor layout contract", () => {
   });
 
   it("opens the persisted trace inside the executor column", () => {
-    const source = readFileSync(
-      new URL("../src/components/workbench/biomni/BiomniWorkbench.tsx", import.meta.url),
-      "utf8",
-    );
+    const source = workbenchSource();
     // The executor column exists to show the trace: a folded summary leaves it blank.
-    assert.match(source, /<A1EventLog events=\{events\} live=\{live\} defaultOpen \/>/);
-    assert.match(source, /defaultOpen\?: boolean/);
+    assert.match(source, /<TraceTimeline/);
+    assert.match(source, /events=\{normalizeTraceMessage\(\{/);
+    assert.doesNotMatch(source, /A1EventLog/);
   });
 
   it("keeps the executor split opt-in behind the plan/trace card", () => {
-    const source = readFileSync(
-      new URL("../src/components/workbench/biomni/BiomniWorkbench.tsx", import.meta.url),
-      "utf8",
-    );
+    const source = workbenchSource();
     // Default is the single-column Biomni Lab layout.
     assert.match(source, /const \[executorTurnId, setExecutorTurnId\] = useState<string \| null>\(null\)/);
     assert.match(source, /executorMessage && "lg:grid/);
     // The card is a real button and reports its split state.
     assert.match(source, /aria-expanded=\{open\}/);
-    assert.match(source, /aria-controls=\{open \? "biomni-executor" : undefined\}/);
-    assert.match(source, /id="biomni-executor"/);
+    assert.match(source, /aria-controls=\{open \? "bioagent-executor" : undefined\}/);
+    assert.match(source, /id="bioagent-executor"/);
     // Close control returns to the single column.
     assert.match(source, /aria-label="关闭执行器"/);
     assert.match(source, /onClose=\{\(\) => setExecutorTurnId\(null\)\}/);
     // Inline trace only while the split is closed (no duplicate trace).
-    assert.match(source, /\{!executorOpen && message\.a1Events\?\.length \? <A1EventLog/);
+    assert.match(source, /\{executorOpen \?/);
+    assert.match(source, /<TraceTimeline events=\{traceEvents\} \/>/);
   });
 
   it("keeps the composer toolbar on one line at 390px", () => {

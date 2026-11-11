@@ -11,6 +11,7 @@ import {
   validateClarificationSubmission,
   type ClarificationState,
 } from "@/lib/agent/clarification-contract";
+import { traceEventsFromPayload, type TraceEvent } from "@/lib/agent/chat-trace";
 
 /**
  * Side-effect-free recovery for a clarification card stuck in `processing`.
@@ -30,7 +31,7 @@ import {
  */
 
 export type RecoveryResult =
-  | { kind: "recovered"; reply: string; cards: unknown[]; state: ClarificationState }
+  | { kind: "recovered"; reply: string; cards: unknown[]; state: ClarificationState; traceEvents?: TraceEvent[] }
   | { kind: "not_recoverable"; reason: string };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -107,6 +108,7 @@ function recoveredFromRecord(record: CardRecord, records: CardRecord[]): Recover
     reply: record.record.outcome.reply,
     cards: record.record.outcome.cards,
     state: toClarificationState(record, later),
+    traceEvents: traceEventsFromPayload(record.rawPayload),
   };
 }
 
@@ -130,7 +132,7 @@ async function findResultMessage(input: {
   canonicalHash: string;
   claimId?: string;
   resultBindingVersion?: 2;
-}): Promise<{ messageId: string; reply: string; cards: unknown[] } | null> {
+}): Promise<{ messageId: string; reply: string; cards: unknown[]; traceEvents: TraceEvent[] } | null> {
   const rows = await prisma.message.findMany({
     where: {
       conversationId: input.conversationId,
@@ -175,7 +177,12 @@ async function findResultMessage(input: {
     // belongs to another generation even if the three structural keys match.
     return null;
   }
-  return { messageId: row.id, reply: row.content, cards: record.cards };
+  return {
+    messageId: row.id,
+    reply: row.content,
+    cards: record.cards,
+    traceEvents: traceEventsFromPayload(row.payload),
+  };
 }
 
 /**

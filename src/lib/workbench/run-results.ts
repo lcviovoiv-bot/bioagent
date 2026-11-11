@@ -3,9 +3,27 @@
  *
  * Biomni 语义下，一次运行的产物属于该次 run（`/results/{run_id}`），不属于
  * 用户数据区。云盘文件与 run 产物在 UI 上是同一个列表，所以这里把两者归一到
- * 同一个行结构：云盘行走 `/api/files/{userId}/{relPath}`，run 产物走
- * `/api/agent-runs/{runId}/artifacts/{artifactId}`（由 `href` 固定下来）。
+ * 同一个行结构：云盘行走 relPath 的 `/api/files/...` 地址（见 apiFilesHref），
+ * run 产物走 `/api/agent-runs/{runId}/artifacts/{artifactId}`（由 `href` 固定下来）。
  */
+
+/**
+ * ProjectFile 的规范下载/预览地址。
+ *
+ * ProjectFile.relPath 在库里已经以 `<userId>/<projectId>/...` 开头（上传是
+ * `.../in/...`，作业产物是 `.../<jobId>/out/...`，内核结果是
+ * `.../out/<conversationId>/...`）。`/api/files/[...path]` 直接按注册的 relPath
+ * 查库，并要求 `path[0] === userId`，所以这里绝不能再拼一个 userId —— 那会变成
+ * `/api/files/<userId>/<userId>/...`，查不到行，预览 img onerror、下载 404。
+ * 对仍传项目相对路径的调用方保留补 userId 的兼容。
+ */
+export function apiFilesHref(userId: string, relPath: string): string | undefined {
+  const clean = (relPath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!clean) return undefined;
+  const uid = (userId || "").trim();
+  const withUser = !uid || clean === uid || clean.startsWith(uid + "/") ? clean : uid + "/" + clean;
+  return "/api/files/" + withUser.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+}
 
 export type ResultFile = {
   id: string;

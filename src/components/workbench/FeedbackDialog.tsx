@@ -23,6 +23,7 @@ import {
   type FeedbackStatus,
 } from "@/lib/feedback/rules";
 import { cn } from "@/lib/utils";
+import { T } from "@/lib/i18n";
 
 type HistoryRow = {
   id: string;
@@ -123,21 +124,19 @@ export function FeedbackDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>问题反馈</DialogTitle>
+          <DialogTitle><T>{"问题反馈"}</T></DialogTitle>
           <DialogDescription>
-            描述你遇到的问题或建议。提交后由运维人员跟进，处理结果会显示在下方记录里。
-          </DialogDescription>
+            <T>{"描述你遇到的问题或建议。提交后由运维人员跟进，处理结果会显示在下方记录里。"}</T></DialogDescription>
         </DialogHeader>
 
         {done ? (
           <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-            已提交，感谢反馈。我们会尽快处理。
-          </p>
+            <T>{"已提交，感谢反馈。我们会尽快处理。"}</T></p>
         ) : null}
 
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">类型</Label>
+            <Label className="text-xs text-muted-foreground"><T>{"类型"}</T></Label>
             <div className="flex flex-wrap gap-2">
               {FEEDBACK_CATEGORIES.map((c) => (
                 <button
@@ -160,8 +159,7 @@ export function FeedbackDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="fb-title" className="text-xs text-muted-foreground">
-              标题
-            </Label>
+              <T>{"标题"}</T></Label>
             <Input
               id="fb-title"
               className={fieldClass}
@@ -174,8 +172,7 @@ export function FeedbackDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="fb-content" className="text-xs text-muted-foreground">
-              详细描述
-            </Label>
+              <T>{"详细描述"}</T></Label>
             <Textarea
               id="fb-content"
               className={cn(fieldClass, "min-h-28")}
@@ -191,8 +188,7 @@ export function FeedbackDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="fb-contact" className="text-xs text-muted-foreground">
-              联系方式（选填）
-            </Label>
+              <T>{"联系方式（选填）"}</T></Label>
             <Input
               id="fb-contact"
               className={fieldClass}
@@ -210,7 +206,7 @@ export function FeedbackDialog({
 
         {history.length > 0 ? (
           <div className="space-y-2 border-t border-border pt-3">
-            <p className="text-xs font-medium text-muted-foreground">我的反馈记录</p>
+            <p className="text-xs font-medium text-muted-foreground"><T>{"我的反馈记录"}</T></p>
             <ul className="max-h-40 space-y-1.5 overflow-y-auto">
               {history.map((row) => (
                 <li key={row.id} className="rounded-lg bg-muted/60 px-3 py-2">
@@ -227,7 +223,7 @@ export function FeedbackDialog({
                     {row.category ? ` · ${FEEDBACK_CATEGORY_LABEL[row.category as FeedbackCategory] || row.category}` : ""}
                   </div>
                   {row.adminNote ? (
-                    <div className="mt-1 text-[11px] text-foreground">运维回复：{row.adminNote}</div>
+                    <div className="mt-1 text-[11px] text-foreground"><T>{"运维回复："}</T>{row.adminNote}</div>
                   ) : null}
                 </li>
               ))}
@@ -237,8 +233,7 @@ export function FeedbackDialog({
 
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            关闭
-          </Button>
+            <T>{"关闭"}</T></Button>
           <Button size="sm" disabled={!canSubmit} onClick={() => void submit()}>
             {submitting ? "提交中…" : "提交反馈"}
           </Button>

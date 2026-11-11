@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authHeaders } from "@/lib/client-auth";
+import { T } from "@/lib/i18n";
 
 /* 复刻 /projects：Create a 新建项目 */
 
@@ -32,7 +33,7 @@ export function CreateProjectView() {
       }
       const data = await res.json();
       const id = data?.project?.id || data?.id;
-      router.push(id ? `/workbench/projects/${id}` : "/workbench");
+      router.push(id ? `/projects/${id}` : "/new");
     } catch {
       setError("网络异常，请稍后重试。");
       setBusy(false);
@@ -45,7 +46,7 @@ export function CreateProjectView() {
       <div className="flex-1 overflow-auto">
         <div className="mx-auto max-w-3xl px-8 pb-16 pt-32">
           <div className="mb-8">
-            <h1 className="mb-2 text-3xl font-bold">新建项目</h1>
+            <h1 className="mb-2 text-3xl font-bold"><T>{"新建项目"}</T></h1>
           </div>
 
           <div className="rounded-2xl border border-border bg-background p-8 shadow-lg">
@@ -53,8 +54,7 @@ export function CreateProjectView() {
               <div className="space-y-8">
                 <div className="space-y-3">
                   <label className="block text-lg font-semibold" htmlFor="name">
-                    你在做什么项目？
-                  </label>
+                    <T>{"你在做什么项目？"}</T></label>
                   <input
                     id="name"
                     value={name}
@@ -66,8 +66,7 @@ export function CreateProjectView() {
 
                 <div className="space-y-3">
                   <label className="block text-lg font-semibold" htmlFor="description">
-                    你想达成什么目标？
-                  </label>
+                    <T>{"你想达成什么目标？"}</T></label>
                   <textarea
                     id="description"
                     value={description}
@@ -83,11 +82,10 @@ export function CreateProjectView() {
               <div className="flex items-center justify-end gap-3 pt-8">
                 <button
                   type="button"
-                  onClick={() => router.push("/workbench")}
+                  onClick={() => router.push("/new")}
                   className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
                 >
-                  取消
-                </button>
+                  <T>{"取消"}</T></button>
                 <button
                   type="submit"
                   disabled={busy || !name.trim()}

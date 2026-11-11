@@ -782,3 +782,98 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
     }
   });
 });
+
+// WP2-5：Biomni 门下 /api/chat 与 /api/chat/stream 拒绝新的 clarification 提交，
+// 返回明确错误码与中文文案，且不产生任何计划/运行/任务/账单写入；
+// 历史消息查询（GET）与 frozen 门语义不受影响。
+describe("biomni gate refuses new clarification submissions", () => {
+  const SUBMISSION = {
+    cardId: "cl_biomni_gate",
+    submissionId: "sub_biomni_gate_1",
+    answers: [{ questionId: "data_source", optionIds: ["counts"], text: "" }],
+  };
+
+  async function withBiomniGate<T>(fn: () => Promise<T>): Promise<T> {
+    const previous = process.env.BIOGENIUS_A1_GATE;
+    process.env.BIOGENIUS_A1_GATE = "biomni";
+    try {
+      return await fn();
+    } finally {
+      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
+      else process.env.BIOGENIUS_A1_GATE = previous;
+    }
+  }
+
+  it("POST /api/chat returns the explicit code, Chinese message and no DB writes", async () => {
+    const prisma = new PrismaClient();
+    try {
+      const conversationId = await newConversation(prisma);
+      const before = await counts(prisma);
+      await withBiomniGate(async () => {
+        const res = await call("/api/chat", { body: { conversationId, clarification: SUBMISSION } });
+        assert.equal(res.status, 409);
+        const body = (await res.json()) as { code?: string; message?: string; retryable?: boolean };
+        assert.equal(body.code, "clarification_disabled_in_biomni_mode");
+        assert.equal(body.retryable, false);
+        assert.match(body.message ?? "", /Biomni/);
+        assert.match(body.message ?? "", /澄清/);
+      });
+      assert.deepEqual(await counts(prisma), before);
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  it("POST /api/chat/stream returns the same envelope before the stream opens", async () => {
+    const prisma = new PrismaClient();
+    try {
+      const conversationId = await newConversation(prisma);
+      const before = await counts(prisma);
+      await withBiomniGate(async () => {
+        const res = await call("/api/chat/stream", { body: { conversationId, clarification: SUBMISSION } });
+        assert.equal(res.status, 409);
+        assert.match(res.headers.get("content-type") ?? "", /application\/json/);
+        const body = (await res.json()) as { code?: string; message?: string; retryable?: boolean };
+        assert.equal(body.code, "clarification_disabled_in_biomni_mode");
+        assert.equal(body.retryable, false);
+        assert.ok((body.message ?? "").length > 0);
+      });
+      assert.deepEqual(await counts(prisma), before);
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  it("frozen gate keeps its clarification lifecycle (no biomni refusal code)", async () => {
+    const prisma = new PrismaClient();
+    try {
+      const conversationId = await newConversation(prisma);
+      const before = await counts(prisma);
+      const res = await call("/api/chat", { body: { conversationId, clarification: SUBMISSION } });
+      const body = (await res.json().catch(() => ({}))) as { code?: string };
+      assert.notEqual(body.code, "clarification_disabled_in_biomni_mode");
+      assert.deepEqual(await counts(prisma), before, "a rejected clarification never drafts/charges");
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  it("GET /api/chat history is unaffected by the gate", async () => {
+    const prisma = new PrismaClient();
+    try {
+      const conversationId = await newConversation(prisma);
+      await withBiomniGate(async () => {
+        const res = await call("/api/chat", { method: "GET" });
+        assert.equal(res.status, 200);
+      });
+      // The existing GET contract (no conversationId → empty thread) still answers.
+      const res = await call("/api/chat?conversationId=" + encodeURIComponent(conversationId), { method: "GET" });
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as { conversationExists?: boolean; messages?: unknown[] };
+      assert.equal(body.conversationExists, true);
+      assert.deepEqual(body.messages, []);
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+});

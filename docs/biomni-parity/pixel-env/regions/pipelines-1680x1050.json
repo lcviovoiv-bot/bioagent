@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "_comment": "区域归因矩形（1680x1050）。rail/sidebar 边界来自参照截图 scanline（rail 0-58、sidebar 60-378、main 从 380 起），只用于报告归因，不参与 PASS/FAIL。",
+  "default": [
+    { "name": "rail", "x": 0, "y": 0, "width": 60, "height": 1050 },
+    { "name": "sidebar", "x": 60, "y": 0, "width": 320, "height": 1050 },
+    { "name": "main-header", "x": 380, "y": 0, "width": 1300, "height": 150 },
+    { "name": "main-tabs", "x": 380, "y": 150, "width": 1300, "height": 80 },
+    { "name": "main-cards", "x": 380, "y": 230, "width": 1300, "height": 215 },
+    { "name": "main-list", "x": 380, "y": 445, "width": 300, "height": 605 },
+    { "name": "main-detail", "x": 680, "y": 445, "width": 1000, "height": 605 }
+  ]
+}

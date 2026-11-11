@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ALL_BIOAGENT_TOOLS } from "../src/lib/agent/biomni/registry";
+import { ALL_BIOAGENT_TOOLS, PARAM_PARITY_SIMPLIFICATIONS } from "../src/lib/agent/biomni/registry";
 
 type Matrix = {
   summary: {
@@ -45,6 +45,15 @@ type Matrix = {
       pythonOnly: string[];
       tsOnly: string[];
       requiredMismatch: { name: string; ts: boolean; python: boolean }[];
+    } | null;
+    oracleReceipt: {
+      status: string;
+      parityModes: string[];
+      cases: number;
+      testFiles: string[];
+      stale: boolean;
+      executed: boolean;
+      validated: boolean;
     } | null;
   }[];
 };
@@ -100,17 +109,23 @@ describe("biomni / tool coverage matrix", () => {
   it("does not turn plan drafting into runtime executability", () => {
     for (const t of matrix.tools) {
       if (t.kind === "routed") {
-        assert.equal(t.runnable, false, `${t.module}.${t.name}`);
+        // Routed tools never execute through the approved runtime; an A-batch
+        // oracle receipt proves the offline call path, not plan routing.
+        const receiptLiftsRunnable =
+          t.oracleReceipt !== null && t.oracleReceipt.status === "pass" && !t.oracleReceipt.stale;
+        assert.equal(t.runnable, receiptLiftsRunnable, `${t.module}.${t.name}`);
         assert.equal(t.blocked, true, `${t.module}.${t.name}`);
         assert.equal(t.planDraftable, Boolean(t.pipelineId));
       }
     }
   });
 
-  it("keeps native execution unverified despite a callable registry entry", () => {
+  it("keeps native execution unverified without an oracle receipt", () => {
     for (const t of matrix.tools) {
       if (t.kind === "native") {
-        assert.equal(t.runnable, null, `${t.module}.${t.name}`);
+        const receiptLiftsRunnable =
+          t.oracleReceipt !== null && t.oracleReceipt.status === "pass" && !t.oracleReceipt.stale;
+        assert.equal(t.runnable, receiptLiftsRunnable ? true : null, `${t.module}.${t.name}`);
         assert.equal(t.nativeCallable, true);
         assert.equal(t.blocked, false, `${t.module}.${t.name}`);
       }
@@ -118,7 +133,7 @@ describe("biomni / tool coverage matrix", () => {
   });
 
   it("classifies every parameter-parity diff into a known category", () => {
-    const known = new Set(["needs_review"]);
+    const known = new Set(["needs_review", "intentional-simplification"]);
     for (const t of matrix.tools) {
       if (t.paramParity) {
         assert.ok(known.has(t.paramParity.category), `${t.module}.${t.name} category`);
@@ -129,19 +144,66 @@ describe("biomni / tool coverage matrix", () => {
     }
   });
 
+  it("documents every intentional parameter simplification with a reason", () => {
+    const documented = new Set(Object.keys(PARAM_PARITY_SIMPLIFICATIONS));
+    const diffs = matrix.tools.filter((t) => t.paramParity !== null);
+    assert.equal(diffs.length, 17, `expected the 17 documented parameter diffs, got ${diffs.length}`);
+    for (const t of diffs) {
+      const key = `${t.module}.${t.name}`;
+      assert.equal(t.paramParity!.category, "intentional-simplification", `${key} category`);
+      assert.ok(documented.has(key), `${key} missing from PARAM_PARITY_SIMPLIFICATIONS`);
+      assert.ok((t.paramParity!.reason ?? "").length > 20, `${key} reason too short`);
+    }
+    // The map must not contain stale entries for tools that no longer differ.
+    for (const key of documented) {
+      assert.ok(
+        matrix.tools.some((t) => `${t.module}.${t.name}` === key && t.paramParity !== null),
+        `${key} is documented but no longer has a parameter diff`,
+      );
+    }
+  });
+
   it("never treats static test references as execution validation", () => {
-    assert.equal(matrix.summary.validated, 0);
-    assert.equal(matrix.summary.runnable, 0);
-    assert.equal(matrix.summary.runnableUnknown, matrix.summary.native);
+    // Only a recorded oracle receipt may lift `validated`; a `runBiomniTool("...")`
+    // text reference (or a mock/error test) never can.
     for (const tool of matrix.tools) {
-      assert.equal(tool.validated, false);
       assert.equal(tool.testReferenced, tool.testReferenceFiles.length > 0);
       for (const file of tool.testReferenceFiles) {
         const text = readFileSync(join(process.cwd(), file), "utf8");
         const names = [...text.matchAll(/runBiomniTool\(\s*"([a-zA-Z_][a-zA-Z0-9_]*)"\s*,/g)].map((match) => match[1]);
         assert.ok(names.includes(tool.name), `${file} contains reference`);
       }
+      if (tool.oracleReceipt === null) {
+        assert.equal(tool.validated, false, `${tool.module}.${tool.name} has no oracle receipt`);
+      }
     }
+  });
+
+  it("only validated receipts with exact parity and fresh hashes lift validation", () => {
+    for (const tool of matrix.tools) {
+      if (!tool.validated) continue;
+      assert.ok(tool.oracleReceipt, `${tool.module}.${tool.name} validated without a receipt`);
+      assert.equal(tool.oracleReceipt!.status, "pass", `${tool.module}.${tool.name}`);
+      assert.equal(tool.oracleReceipt!.stale, false, `${tool.module}.${tool.name} stale receipt`);
+      assert.equal(tool.oracleReceipt!.executed, true, `${tool.module}.${tool.name} fail-closed only`);
+      assert.equal(tool.oracleReceipt!.cases > 0, true, `${tool.module}.${tool.name} empty receipt`);
+      assert.ok(
+        tool.oracleReceipt!.parityModes.includes("exact") &&
+          tool.oracleReceipt!.parityModes.every((mode) => mode === "exact" || mode === "raises"),
+        `${tool.module}.${tool.name} validated without an executed exact case: ${tool.oracleReceipt!.parityModes.join(",")}`,
+      );
+      assert.equal(tool.runnable, true, `${tool.module}.${tool.name} validated but not runnable`);
+    }
+    // Same-error fail-closed pairs are runnable evidence only: they must never be
+    // reported as validated, even though the parity case itself passed.
+    for (const tool of matrix.tools) {
+      if (tool.oracleReceipt && tool.oracleReceipt.executed === false) {
+        assert.equal(tool.validated, false, `${tool.module}.${tool.name} fail-closed but validated`);
+      }
+    }
+    // Summary must stay consistent with the per-tool flags (no hand-written counts).
+    assert.equal(matrix.summary.validated, matrix.tools.filter((t) => t.validated).length);
+    assert.equal(matrix.summary.runnable, matrix.tools.filter((t) => t.runnable).length);
   });
 
   it("locks the inventory version hash the matrix was built from", () => {

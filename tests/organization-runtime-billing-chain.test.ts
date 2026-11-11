@@ -14,6 +14,7 @@ const fixture = createNotificationMigrationFixture("a1-org-validation-");
 const dbFile = fixture.path;
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let billing: typeof import("../src/lib/agent/runtime/billing");
@@ -30,6 +31,23 @@ before(async () => {
   fixture.installCanonicalNotifications();
   // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
   execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), dbFile, "--apply"], { stdio: "pipe" });
+  {
+    // db push cannot express the CHECK constraints the guarded close/funding
+    // readiness checks re-read from sqlite_master; install the reviewed DDL.
+    const sqlite2 = await import("node:sqlite");
+    const migrated = new sqlite2.DatabaseSync(dbFile);
+    try {
+      const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+      installCanonicalRuntimeSchema(migrated);
+    } finally {
+      migrated.close();
+    }
+  }
+  {
+    const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
+    const { runtimeFixtureVerifier } = await import("./fixtures/runtime-schema-setup");
+    setFundingFixtureResolverForTests(async identity => ({ epochId: "fixture-" + identity.userId, options: { testOnlyVerifier: runtimeFixtureVerifier } }));
+  }
   ({ prisma } = await import("../src/lib/db"));
   billing = await import("../src/lib/agent/runtime/billing");
   ({ reserveOrganizationUsage } = await import("../src/lib/organizations/usage"));
@@ -67,19 +85,28 @@ async function seed(availableFen = 100_000, org: { maxConcurrent?: number; timez
   await db.organizationMember.create({ data: { organizationId, userId, role: "owner" } });
   await db.organizationEntitlement.create({ data: { organizationId, timezone: org.timezone ?? "Asia/Shanghai", dailyLimitFen: null, maxConcurrent: org.maxConcurrent ?? 5 } });
   const project = await db.project.create({ data: { userId, name: `wb03b-project-${s}` } });
+  // Synthetic epoch for this user/project, owned test DB only.
+  { const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup"); await insertRuntimeFundingEpoch(db, { userId, projectId: project.id }); }
   const planRow = await db.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ organizationId }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 } });
   const plan: Plan = { id: planRow.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: JSON.stringify({ organizationId }) };
   return { db, userId, organizationId, projectId: project.id, plan };
 }
 
 async function approve(db: PrismaClient, f: { userId: string; plan: Plan }, key: string) {
-  return db.agentRun.create({
+  // Same rows the create route writes: the run starts as waiting_for_approval,
+  // the funding origin is bound while it is still waiting, and a plan revision
+  // exists for the close revision digest.
+  const created = await db.agentRun.create({
     data: {
-      userId: f.userId, projectId: f.plan.projectId, status: "approving",
+      userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id, status: "waiting_for_approval",
       engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: key,
       inputHash: "b".repeat(64), budgetJson: JSON.stringify({ maxCostFen: billing.runtimeCostCeiling(f.plan) }),
     },
   });
+  const { insertRuntimeFundingOrigin, insertRuntimePlanRevision } = await import("./fixtures/runtime-schema-setup");
+  await insertRuntimeFundingOrigin(db, { runId: created.id, userId: f.userId, projectId: f.plan.projectId, epochId: "fixture-" + f.userId });
+  await insertRuntimePlanRevision(db, created.id);
+  return db.agentRun.update({ where: { id: created.id }, data: { status: "approving" } });
 }
 
 describe("organization runtime billing real chain (WB-03b)", () => {
@@ -138,7 +165,8 @@ describe("organization runtime billing real chain (WB-03b)", () => {
       // 终态 close → 原账本 settle → 一次 quota 释放
       const startedAt = new Date(Date.now() - 3_600_000);
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "completed", startedAt, endedAt: new Date() } });
-      await billing.closeRuntimeBilling(run.id, "completed");
+        { const { installSyntheticCloseEvidence } = await import("./fixtures/runtime-schema-setup"); await installSyntheticCloseEvidence(f.db, run.id, "completed"); }
+await billing.closeRuntimeBilling(run.id, "completed");
       await billing.closeRuntimeBilling(run.id, "completed"); // 重复 close 幂等
 
       const billAfter = await f.db.taskBill.findUniqueOrThrow({ where: { id: job.bill!.id } });
@@ -170,7 +198,8 @@ describe("organization runtime billing real chain (WB-03b)", () => {
         const job = await f.db.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
         assert.ok(job.bill);
         await f.db.agentRun.update({ where: { id: run.id }, data: { status } });
-        await billing.closeRuntimeBilling(run.id, status);
+          { const { installSyntheticCloseEvidence } = await import("./fixtures/runtime-schema-setup"); await installSyntheticCloseEvidence(f.db, run.id, status); }
+await billing.closeRuntimeBilling(run.id, status);
         await billing.closeRuntimeBilling(run.id, status); // 幂等
 
         const wallet = await f.db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
@@ -232,7 +261,7 @@ describe("organization runtime billing real chain (WB-03b)", () => {
       // 人工状态代替冻结结果未知。
       await assert.rejects(
         billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() }),
-        /控制面不可达/,
+        /runtime_control_funding_adapter_required/,
       );
       // 真实调用方（approve route）在 catch 中把 run 标为 funding_unknown。
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown", errorCode: "funding_outcome_unknown" } });
@@ -272,7 +301,8 @@ describe("organization runtime billing real chain (WB-03b)", () => {
       const run = await approve(f.db, f, `chain-running-${seq}`);
       const jobId = await billing.fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
       // run 仍是 approving（执行态未知）：按 cancelled 关闭必须是无操作
-      await billing.closeRuntimeBilling(run.id, "cancelled");
+        { const { installSyntheticCloseEvidence } = await import("./fixtures/runtime-schema-setup"); await installSyntheticCloseEvidence(f.db, run.id, "cancelled"); }
+await billing.closeRuntimeBilling(run.id, "cancelled");
       const job = await f.db.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
       assert.ok(job.bill && job.bill.status === "running");
       const reservation = await f.db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
@@ -300,7 +330,8 @@ describe("organization runtime billing real chain (WB-03b)", () => {
 
       // 恢复后重试：恰好一次结算与一次释放（重建的钱包按冻结前基线补回可用余额）
       await f.db.userWallet.create({ data: { userId: f.userId, availableFen: 100_000 - job.bill!.frozenFen, frozenFen: job.bill!.frozenFen } });
-      await billing.closeRuntimeBilling(run.id, "failed");
+        { const { installSyntheticCloseEvidence } = await import("./fixtures/runtime-schema-setup"); await installSyntheticCloseEvidence(f.db, run.id, "failed"); }
+await billing.closeRuntimeBilling(run.id, "failed");
       const bill = await f.db.taskBill.findUniqueOrThrow({ where: { id: job.bill!.id } });
       assert.equal(bill.status, "settled");
       assert.equal(bill.actualFen, 0);

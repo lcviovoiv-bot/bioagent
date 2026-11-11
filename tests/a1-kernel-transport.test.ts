@@ -1,11 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { runStrictA1Turn, strictA1Transport } from "../src/lib/agent/biomni/a1-turn";
 import {
   KernelA1Error,
+  formatSkippedKernelInputNotice,
   kernelA1Config,
   kernelA1Enabled,
+  kernelInputMaxBytes,
+  stageOneKernelInput,
+  uploadKernelInputBytes,
 } from "../src/lib/agent/biomni/a1-kernel-transport";
 import type { A1Event, A1ExecOutcome } from "../src/lib/agent/biomni/a1-loop";
 
@@ -130,6 +135,7 @@ describe("upstream A1 kernel transport selection", () => {
     assert.equal(kernelA1Enabled({}), false);
     assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "0" }), false);
     assert.equal(strictA1Transport({}), "off");
+    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "typo" }), "off");
     assert.equal(strictA1Transport({ BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }), "loop");
     assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "upstream" }), "kernel");
     assert.equal(
@@ -208,6 +214,7 @@ describe("runStrictA1Turn kernel path", () => {
             { role: "assistant", content: "earlier answer" },
           ],
           context: { projectId: "p1" },
+          kernelInputFiles: ["airway_metadata.csv"],
           executor: worker.executor,
           complete: async () => {
             throw new Error("the TypeScript loop model must not run in kernel mode");
@@ -232,6 +239,7 @@ describe("runStrictA1Turn kernel path", () => {
       assert.ok(post);
       assert.equal(post.headers.authorization, "Bearer " + "k".repeat(32));
       assert.equal(post.body.conversationId, "conv_kernel");
+      assert.deepEqual(post.body.inputFiles, ["airway_metadata.csv"]);
       assert.equal(post.body.query, "What is 6 * 7?");
       assert.equal(post.body.history.length, 2);
       assert.equal(post.body.timeoutSeconds, 900);
@@ -384,5 +392,145 @@ describe("runStrictA1Turn kernel path", () => {
     } finally {
       await fake.close();
     }
+  });
+});
+
+describe("A5-b kernel input staging", () => {
+  it("uploads chunked input with sequential offsets and the full-file digest", async () => {
+    const fake = await startFakeKernel((_req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ complete: true }));
+    });
+    try {
+      const config = { baseUrl: fake.url, token: "k".repeat(32), timeoutMs: 5_000 };
+      const bytes = Buffer.alloc(1024 * 1024 + 7, 7);
+      await uploadKernelInputBytes(config, "conv_chunk", "big.csv", bytes, { chunkBytes: 512 * 1024 });
+
+      const inputs = fake.records.filter(
+        (record) => record.method === "POST" && record.url.startsWith("/v1/chat/a1/kernel/input"),
+      );
+      assert.equal(inputs.length, 3);
+      assert.equal(inputs[0].body.conversationId, "conv_chunk");
+      assert.equal(inputs[0].body.name, "big.csv");
+      assert.equal(inputs[0].body.offset, 0);
+      assert.equal(inputs[0].body.complete, false);
+      assert.equal(inputs[1].body.offset, 512 * 1024);
+      assert.equal(inputs[1].body.complete, false);
+      assert.equal(inputs[2].body.offset, 1024 * 1024);
+      assert.equal(inputs[2].body.complete, true);
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      assert.equal(inputs[0].body.sha256, digest);
+      assert.equal(inputs[2].body.sha256, digest);
+      const reassembled = Buffer.concat(inputs.map((record) => Buffer.from(record.body.data, "base64")));
+      assert.equal(reassembled.equals(bytes), true);
+    } finally {
+      await fake.close();
+    }
+  });
+
+  it("refuses a non-kernel-conversation id and files above the 64 MiB cap before uploading", async () => {
+    const config = { baseUrl: "http://127.0.0.1:1", token: "k".repeat(32), timeoutMs: 1_000 };
+    await assert.rejects(
+      () => uploadKernelInputBytes(config, "conv_chunk", "../escape.csv", Buffer.from("x")),
+      /a1_kernel_input_name_invalid/,
+    );
+    await assert.rejects(
+      () => uploadKernelInputBytes(config, "conv_chunk", "big.csv", Buffer.alloc(64 * 1024 * 1024 + 1)),
+      /a1_kernel_input_too_large/,
+    );
+  });
+
+  it("uses one rule for the shared input-size env", () => {
+    const env = (value: string | undefined) => ({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: value }) as NodeJS.ProcessEnv;
+    assert.equal(kernelInputMaxBytes(env(undefined)), 64 * 1024 * 1024);
+    for (const raw of ["", "0", "-5", "abc", "1e3", "1.5", "0x100", "  ", "64MiB"]) {
+      assert.equal(kernelInputMaxBytes(env(raw)), 64 * 1024 * 1024, raw);
+    }
+    assert.equal(kernelInputMaxBytes(env("4194304")), 4 * 1024 * 1024);
+    assert.equal(kernelInputMaxBytes(env(String(64 * 1024 * 1024 + 1))), 64 * 1024 * 1024);
+  });
+
+  it("skips only the file whose upload failed instead of dropping the turn", async () => {
+    const bytes = Buffer.from("a,b\n1,2\n");
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    let calls = 0;
+    const okFetch = (async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ complete: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const failFetch = (async () => {
+      calls += 1;
+      return new Response("nope", { status: 500 });
+    }) as unknown as typeof fetch;
+    const config = { baseUrl: "http://127.0.0.1:1", token: "k".repeat(32), timeoutMs: 1_000 };
+
+    const ok = await stageOneKernelInput(
+      config,
+      "conv_p1",
+      { name: "ok.csv", size: bytes.byteLength, sha256 },
+      async () => bytes,
+      { fetchImpl: okFetch },
+    );
+    assert.deepEqual(ok, { status: "staged", name: "ok.csv" });
+    const failed = await stageOneKernelInput(
+      config,
+      "conv_p1",
+      { name: "bad.csv", size: bytes.byteLength, sha256 },
+      async () => bytes,
+      { fetchImpl: failFetch },
+    );
+    assert.deepEqual(failed, { status: "skipped", reason: "upload_failed" });
+    assert.equal(calls, 2);
+  });
+
+  it("reports unreadable, mismatched and unnameable inputs instead of throwing", async () => {
+    const bytes = Buffer.from("x");
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    const config = { baseUrl: "http://127.0.0.1:1", token: "k".repeat(32), timeoutMs: 1_000 };
+    const never = (async () => {
+      throw new Error("should not upload");
+    }) as unknown as typeof fetch;
+    assert.deepEqual(
+      await stageOneKernelInput(
+        config,
+        "conv_p1",
+        { name: "gone.csv", size: 1, sha256 },
+        async () => {
+          throw new Error("ENOENT");
+        },
+        { fetchImpl: never },
+      ),
+      { status: "skipped", reason: "upload_failed" },
+    );
+    assert.deepEqual(
+      await stageOneKernelInput(
+        config,
+        "conv_p1",
+        { name: "stale.csv", size: 1, sha256: "0".repeat(64) },
+        async () => bytes,
+        { fetchImpl: never },
+      ),
+      { status: "skipped", reason: "verify_failed" },
+    );
+    assert.deepEqual(
+      await stageOneKernelInput(
+        config,
+        "conv_p1",
+        { name: ".hidden", size: 1, sha256 },
+        async () => bytes,
+        { fetchImpl: never },
+      ),
+      { status: "skipped", reason: "invalid_name" },
+    );
+  });
+
+  it("tells the user when a transfer failed", () => {
+    const notice = formatSkippedKernelInputNotice(
+      [{ name: "bad.csv", size: 2048, reason: "upload_failed" }],
+      64 * 1024 * 1024,
+    );
+    assert.match(notice, /bad\.csv：传输失败，未载入执行环境/);
+    assert.match(notice, /可重试/);
+    assert.doesNotMatch(notice, /文件过大/);
   });
 });

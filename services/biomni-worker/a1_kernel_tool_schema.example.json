@@ -1,0 +1,4 @@
+{
+  "comment": "Recorded structured-output response for upstream function_to_api_schema (upstream/biomni/biomni/utils.py:251), used by A1.add_tool (upstream/biomni/biomni/agent/a1.py:247). TEST ONLY: RealUpstreamExtensionTest feeds apiSchemaLiteral to a scripted with_structured_output model, so upstream A1.add_tool runs against a recorded model response and never calls a paid model.",
+  "apiSchemaLiteral": "{'name': 'summarize_counts', 'description': 'Return the number of observations and their sum from a list of integers.', 'required_parameters': [{'name': 'values', 'type': 'List[int]', 'description': 'Integer observations to summarise', 'default': None}], 'optional_parameters': []}"
+}

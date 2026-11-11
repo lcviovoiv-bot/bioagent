@@ -1,13 +1,12 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Finalize an upload
+# 完成上传
 
-> Finish an upload so the file becomes available to the agent.
+> 完成上传，使文件对智能体可用。
 
-Call this after sending the bytes to the `upload_url` from `POST /experimental/files`. Until then, the file is stored but not visible to tasks in the project.
-
+在把字节发送到 `POST /experimental/files` 返回的 `upload_url` 之后调用。在此之前，文件已存储，但项目中的任务看不到它。
 
 ## OpenAPI
 
@@ -120,4 +119,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

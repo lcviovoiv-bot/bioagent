@@ -1,6 +1,14 @@
 import { prisma } from "@/lib/db";
+import { normalizeTraceEvents, type TraceEvent } from "@/lib/agent/chat-trace";
 
-export type ReplayableTurn = { reply: string; cards: unknown[]; thinking?: unknown[]; a1Events?: unknown[] };
+export type ReplayableTurn = {
+  reply: string;
+  cards: unknown[];
+  thinking?: unknown[];
+  a1Events?: unknown[];
+  /** Normalized trace of the stored turn so a retry shows the same steps. */
+  traceEvents?: TraceEvent[];
+};
 
 /** How long a retried turn may reuse the previous answer instead of re-running. */
 export const TURN_REPLAY_WINDOW_MS = 120_000;
@@ -53,13 +61,27 @@ export async function findReplayableTurn(input: {
   let cards: unknown[] = [];
   let thinking: unknown[] | undefined;
   let a1Events: unknown[] | undefined;
+  let traceEvents: TraceEvent[] | undefined;
   try {
-    const parsed = JSON.parse(answer.payload || "{}") as { cards?: unknown; thinking?: unknown; a1Events?: unknown };
+    const parsed = JSON.parse(answer.payload || "{}") as {
+      cards?: unknown;
+      thinking?: unknown;
+      a1Events?: unknown;
+      traceEvents?: unknown;
+    };
     if (Array.isArray(parsed.cards)) cards = parsed.cards;
     if (Array.isArray(parsed.thinking) && parsed.thinking.length) thinking = parsed.thinking;
     if (Array.isArray(parsed.a1Events) && parsed.a1Events.length) a1Events = parsed.a1Events;
+    const trace = normalizeTraceEvents(parsed.traceEvents);
+    if (trace.length) traceEvents = trace;
   } catch {
     cards = [];
   }
-  return { reply: answer.content, cards, ...(thinking ? { thinking } : {}), ...(a1Events ? { a1Events } : {}) };
+  return {
+    reply: answer.content,
+    cards,
+    ...(thinking ? { thinking } : {}),
+    ...(a1Events ? { a1Events } : {}),
+    ...(traceEvents ? { traceEvents } : {}),
+  };
 }

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "_comment": "逐状态补充动作。索引只记录 route，不记录打开弹窗/切换 tab 的操作；这里补上已在当前应用里核实过的 selector。selector 只在当前应用里验证，不猜测。click 前必须 waitFor + wait：dev server 上按钮先出现在 SSR HTML 里，React hydration 之前点击不生效（2026-11-10 实测）。",
+  "states": {
+    "pipelines.tab-pipelines": {
+      "actions": [
+        { "type": "waitFor", "selector": "[role=\"tablist\"]" },
+        { "type": "wait", "ms": 3000 },
+        { "type": "click", "selector": "[role=\"tablist\"] button:nth-child(1)", "afterMs": 1500 }
+      ]
+    },
+    "pipelines.tab-modules": {
+      "actions": [
+        { "type": "waitFor", "selector": "[role=\"tablist\"]" },
+        { "type": "wait", "ms": 3000 },
+        { "type": "click", "selector": "[role=\"tablist\"] button:nth-child(2)", "afterMs": 1500 }
+      ]
+    }
+  }
+}

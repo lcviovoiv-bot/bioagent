@@ -1,16 +1,20 @@
 /** The captured nf-core reference topics. These are not promises that the
- * corresponding nf-core workflows can be executed by BioAgent. */
+ * corresponding nf-core workflows can be executed by BioAgent.
+ *
+ * `description` is the upstream English one-liner captured from the reference
+ * page (Biomni keeps pipeline data in English even in the zh UI); the zh/en
+ * fields are kept for other surfaces that may localize the short label. */
 export const PIPELINE_REFERENCES = [
-  { id: "fetchngs", title: "FetchNGS", zh: "从公共测序数据库获取数据的参考流程", en: "Reference workflow for retrieving public sequencing data", related: [] },
-  { id: "rnaseq", title: "RNA-seq", zh: "RNA 测序分析参考流程", en: "Reference workflow for RNA sequencing analysis", related: ["bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"] },
-  { id: "sarek", title: "Sarek", zh: "基因组变异分析参考流程", en: "Reference workflow for genomic variant analysis", related: [] },
-  { id: "scrnaseq", title: "scRNA-seq", zh: "单细胞 RNA 测序参考流程", en: "Reference workflow for single-cell RNA sequencing", related: ["scrna-seq-v1"] },
-  { id: "chipseq", title: "ChIP-seq", zh: "ChIP 测序分析参考流程", en: "Reference workflow for ChIP sequencing", related: ["chipseq-v1"] },
-  { id: "atacseq", title: "ATAC-seq", zh: "染色质可及性分析参考流程", en: "Reference workflow for chromatin accessibility analysis", related: ["atac-bulk-v1"] },
-  { id: "methylseq", title: "Methyl-seq", zh: "DNA 甲基化测序参考流程", en: "Reference workflow for DNA methylation sequencing", related: [] },
-  { id: "nanoseq", title: "Nano-seq", zh: "纳米孔测序数据分析参考流程", en: "Reference workflow for nanopore sequencing data", related: [] },
-  { id: "raredisease", title: "Rare disease", zh: "罕见病基因组分析参考流程", en: "Reference workflow for rare disease genomics", related: [] },
-  { id: "oncoanalyser", title: "Oncoanalyser", zh: "肿瘤测序分析参考流程", en: "Reference workflow for cancer sequencing analysis", related: [] },
+  { id: "fetchngs", title: "FetchNGS", description: "Pipeline to fetch metadata and raw FastQ files from public databases", zh: "从公共测序数据库获取数据的参考流程", en: "Reference workflow for retrieving public sequencing data", related: [] },
+  { id: "rnaseq", title: "RNA-seq", description: "RNA sequencing analysis pipeline for gene/isoform quantification and extensive quality control.", zh: "RNA 测序分析参考流程", en: "Reference workflow for RNA sequencing analysis", related: ["bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"] },
+  { id: "sarek", title: "Sarek", description: "An open-source analysis pipeline to detect germline or somatic variants from whole genome or targeted sequencing", zh: "基因组变异分析参考流程", en: "Reference workflow for genomic variant analysis", related: [] },
+  { id: "scrnaseq", title: "scRNA-seq", description: "Pipeline for processing 10x Genomics single cell rnaseq data", zh: "单细胞 RNA 测序参考流程", en: "Reference workflow for single-cell RNA sequencing", related: ["scrna-seq-v1"] },
+  { id: "chipseq", title: "ChIP-seq", description: "ChIP-seq peak-calling and differential analysis pipeline.", zh: "ChIP 测序分析参考流程", en: "Reference workflow for ChIP sequencing", related: ["chipseq-v1"] },
+  { id: "atacseq", title: "ATAC-seq", description: "ATACSeq peak-calling and differential analysis pipeline.", zh: "染色质可及性分析参考流程", en: "Reference workflow for chromatin accessibility analysis", related: ["atac-bulk-v1"] },
+  { id: "methylseq", title: "Methyl-seq", description: "Methylation (Bisulfite-Sequencing) Best Practice analysis pipeline, part of the nf-core community.", zh: "DNA 甲基化测序参考流程", en: "Reference workflow for DNA methylation sequencing", related: [] },
+  { id: "nanoseq", title: "Nano-seq", description: "A pipeline to demultiplex, QC and map Nanopore data", zh: "纳米孔测序数据分析参考流程", en: "Reference workflow for nanopore sequencing data", related: [] },
+  { id: "raredisease", title: "Rare disease", description: "call and score variants from WGS/WES of rare disease patients", zh: "罕见病基因组分析参考流程", en: "Reference workflow for rare disease genomics", related: [] },
+  { id: "oncoanalyser", title: "Oncoanalyser", description: "A comprehensive cancer DNA/RNA analysis and reporting pipeline", zh: "肿瘤测序分析参考流程", en: "Reference workflow for cancer sequencing analysis", related: [] },
 ] as const;
 
 /** Translations of catalog entries only; capability and inclusion come from

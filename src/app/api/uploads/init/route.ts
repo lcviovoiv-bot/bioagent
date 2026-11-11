@@ -3,10 +3,17 @@ import { requireUserId, unauthorized } from "@/lib/auth";
 import { initUploadSession, UploadError } from "@/lib/uploads/session";
 import { readBoundedRequest } from "@/lib/uploads/bounded-request";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
+import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
+import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 
 export async function POST(req: Request) {
+  const blocked = maintenanceBlocked("uploads.init");
+  if (blocked) return blocked;
   const userId = await requireUserId(req);
   if (!userId) return unauthorized();
+  if (!capabilityAllowed("cloudStorage")) {
+    return NextResponse.json(capabilityDeniedBody("cloudStorage"), { status: 503 });
+  }
   try {
     const bytes = await readBoundedRequest(req, 16 * 1024);
     let body: { name?: string; sizeBytes?: number; mime?: string };

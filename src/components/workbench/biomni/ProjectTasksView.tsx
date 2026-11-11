@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +25,23 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(date);
 }
 
+function relativeTime(value: string) {
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes + "m ago";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + "h ago";
+  const days = Math.floor(hours / 24);
+  if (days < 7) return days + "d ago";
+  const weeks = Math.floor(days / 7);
+  return weeks + "w ago";
+}
+
 export function ProjectTasksView({ projectId }: { projectId: string }) {
+  const { locale } = useI18n();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,21 +74,21 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
       if (status === "idle" && !task.done) return false;
       if (status === "attention" && task.done) return false;
       return true;
-    });
+    }).sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
   }, [query, status, tasks]);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-14 shrink-0 items-center border-b border-border px-5 text-sm font-medium">Quick Tasks</div>
+      <div className="flex h-20 shrink-0 items-center border-b border-border px-5 text-sm font-medium">{locale === "en" ? "Quick Tasks" : "快捷任务"}</div>
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[1500px] px-5 py-4">
+        <div className="mx-auto w-full max-w-[1500px] px-5 py-6">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[260px] flex-1">
+            <div className="relative min-w-[260px] max-w-[466px] flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search tasks..."
+                placeholder={locale === "en" ? "Search tasks..." : "搜索任务…"}
                 className="h-10 w-full rounded-md border border-transparent bg-muted/40 pl-9 pr-3 text-sm outline-none focus:border-border focus:bg-background"
               />
             </div>
@@ -80,22 +97,22 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
               onChange={(event) => setStatus(event.target.value)}
               className="h-10 min-w-[170px] rounded-md border border-transparent bg-muted/40 px-3 text-sm outline-none focus:border-border focus:bg-background"
             >
-              <option value="all">All statuses</option>
-              <option value="idle">Idle</option>
-              <option value="attention">Attention</option>
+              <option value="all">{locale === "en" ? "All statuses" : "全部状态"}</option>
+              <option value="idle">{locale === "en" ? "Idle" : "空闲"}</option>
+              <option value="attention">{locale === "en" ? "Attention" : "需关注"}</option>
             </select>
-            <Link href="/new" className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-[#e9ef85] px-5 text-sm font-medium text-[#3c4418] hover:bg-[#dde66c]">
-              <Plus className="h-4 w-4" /> Task
+            <Link href="/new" className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]">
+              <Plus className="h-4 w-4" /> {locale === "en" ? "Task" : "任务"}
             </Link>
           </div>
 
           {error ? <p className="mt-6 text-sm text-destructive">{error}</p> : null}
-          <div className="mt-6 overflow-hidden border-t border-border">
+          <div className="mt-12 overflow-hidden border-t border-border">
             <div className="grid grid-cols-[minmax(0,1fr)_140px_140px_210px] items-center gap-3 border-b border-border px-4 py-3 text-xs text-muted-foreground">
-              <span>Name</span><span>Status</span><span>Last active</span><span>Created</span>
+              <span>{locale === "en" ? "Name" : "名称"}</span><span>{locale === "en" ? "Status" : "状态"}</span><span>{locale === "en" ? "Last active" : "最近活动"}</span><span>{locale === "en" ? "Created" : "创建时间"}</span>
             </div>
-            {loading ? <div className="px-4 py-10 text-sm text-muted-foreground">Loading tasks...</div> : null}
-            {!loading && filtered.length === 0 ? <div className="px-4 py-10 text-sm text-muted-foreground">No tasks yet.</div> : null}
+            {loading ? <div className="px-4 py-10 text-sm text-muted-foreground">{locale === "en" ? "Loading tasks..." : "正在加载任务…"}</div> : null}
+            {!loading && filtered.length === 0 ? <div className="px-4 py-10 text-sm text-muted-foreground">{locale === "en" ? "No tasks yet." : "还没有任务。"}</div> : null}
             {filtered.map((task) => (
               <button
                 key={task.id}
@@ -103,13 +120,13 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
                 onClick={() => router.push("/workbench/t/" + encodeURIComponent(task.conversationId))}
                 className="grid w-full grid-cols-[minmax(0,1fr)_140px_140px_210px] items-center gap-3 border-b border-border px-4 py-4 text-left text-sm transition-colors hover:bg-muted/30"
               >
-                <span className="truncate">{task.title || "Untitled Session"}</span>
+                <span className="truncate">{task.title || (locale === "en" ? "Untitled Session" : "未命名会话")}</span>
                 <span>
                   <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs", task.done ? "bg-muted text-muted-foreground" : "bg-[#fbedd8] text-[#a55a1b]")}>
                     {task.done ? "Idle" : "Attention"}
                   </span>
                 </span>
-                <span className="text-muted-foreground">{formatDate(task.updatedAt || task.createdAt)}</span>
+                <span className="text-muted-foreground">{relativeTime(task.updatedAt || task.createdAt)}</span>
                 <span className="text-muted-foreground">{formatDate(task.createdAt)}</span>
               </button>
             ))}

@@ -1,15 +1,14 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-# Get multipart part URLs
+# 获取分片上传地址
 
-> Get upload URLs for a multipart upload's parts.
+> 获取分片上传中各分片的 PUT 地址。
 
-Used only when `POST /experimental/files` returned `upload_type: "multipart"`. Pass the `upload_id` from that response and the part numbers you are about to upload; each one gets a PUT URL.
+仅当 `POST /experimental/files` 返回 `upload_type: "multipart"` 时使用。传入该响应中的 `upload_id` 与你要上传的分片编号；每个分片会获得一个 PUT URL。
 
-You can request parts in batches. PUT each chunk to its URL, keep the `ETag` from each response, then pass every `{part_number, etag}` to `POST /experimental/files/{file_id}/finalize`.
-
+你可以分批请求分片。把每个分片 PUT 到它的 URL，保留每个响应的 `ETag`，然后把每个 `{part_number, etag}` 传给 `POST /experimental/files/{file_id}/finalize`。
 
 ## OpenAPI
 
@@ -118,4 +117,4 @@ components:
 
 ````
 
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

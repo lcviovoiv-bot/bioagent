@@ -29,6 +29,10 @@ const CODE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".json"])
 
 function isSkippedPath(rel) {
   const parts = rel.split("/");
+  // public/bioagent-apps/ holds the captured upstream app bundles (Target Atlas,
+  // MJFF). They ship byte-for-byte as captured, so they are excluded for the
+  // same reason as vendor/ and upstream/.
+  if (rel.startsWith("public/bioagent-apps/")) return true;
   return parts.includes("vendor") || parts.includes("upstream") || parts.includes("node_modules");
 }
 
@@ -230,7 +234,7 @@ function allowed(rel, text, index) {
   if (idStart !== -1 && index >= idStart && index < idStart + "biogenius-v1".length) return true;
 
   const line = lineAt(text, index);
-  if (token === "BioGeniusDaily" && (rel === "public/llms.txt" || rel === "src/lib/geo/facts.ts")) return true;
+  if (token === "BioGeniusDaily" && (rel === "public/llms.txt" || rel === "src/lib/geo/facts.ts" || rel === "src/lib/i18n/text-en.ts")) return true;
   if (token === "BioGeniusAI" && (rel === "src/lib/geo/faq.ts" || rel === "src/lib/geo/facts.ts" || rel === "public/llms.txt")) return true;
   if (token === "BioGenius" && text.slice(Math.max(0, index - 2), index) === "X-" && line.includes("X-BioGenius-Gateway-Token")) {
     return true;
