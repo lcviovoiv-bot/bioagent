@@ -270,32 +270,29 @@ describe("proxy ledger closed loop", () => {
     resetGo();
     process.env.BIOGENIUS_CONTROL_PROXY = "1";
     process.env.HPC_ADAPTER = "mock";
-    const { createDraftPlan, confirmAndSubmit } = await import("../src/lib/hpc/jobs");
-    const { lockChatPlan } = await import("../src/lib/plan/lock");
     const { createUserSession } = await import("../src/lib/auth");
     const uid = "u-ledger-cancel";
     const { prisma, project } = await seed(uid, "13900001903");
     const token = await createUserSession(uid);
-    const plan = await createDraftPlan({
-      userId: uid,
-      projectId: project.id,
-      pipelineId: "plot-agent-v1",
-      sampleCount: 1,
+    // State left by a SKU submission before the confirmation route was retired.
+    const jobId = "legacy-sku-cancel";
+    const controlBillId = `go-${jobId}`;
+    const frozenFen = 500;
+    await prisma.job.create({
+      data: {
+        id: jobId, userId: uid, projectId: project.id, pipelineId: "plot-agent-v1",
+        adapter: "mock", status: "queued", cpus: 2, memMb: 1024, timeSec: 60,
+        workflowStage: "execute",
+        workflowMetaJson: JSON.stringify({ billingAuthority: "control", controlBilled: true, controlBillId }),
+        bill: { create: {
+          userId: uid, estimateFen: frozenFen, frozenFen,
+          status: "running", billingAuthority: "control", controlBillId,
+        } },
+      },
     });
-    await lockChatPlan(plan.id, uid);
-    const { POST } = await import("../src/app/api/plans/[id]/confirm/route");
-    const approved = await POST(
-      new Request("http://localhost/api/plans/x/confirm", {
-        method: "POST",
-        headers: { cookie: `zs_session=${token}`, "content-type": "application/json" },
-        body: JSON.stringify({ useDemoData: true }),
-      }),
-      { params: Promise.resolve({ id: plan.id }) },
-    );
-    assert.equal(approved.status, 200);
-    const approvedBody = (await approved.json()) as { job: { id: string; adapter: string }; computeTarget: string };
-    assert.equal(approvedBody.job.adapter, "mock");
-    assert.equal(approvedBody.computeTarget, "mock");
+    goBills.set(jobId, { id: controlBillId, jobId, frozen: frozenFen, status: "running", actual: 0 });
+    goFrozen = frozenFen;
+    goAvailable -= frozenFen;
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(wallet.availableFen, 20000);
     assert.equal(wallet.frozenFen, 0);
@@ -303,11 +300,11 @@ describe("proxy ledger closed loop", () => {
     const { DELETE } = await import("../src/app/api/jobs/[id]/route");
     const before = hits.length;
     const cancelled = await DELETE(
-      new Request(`http://localhost/api/jobs/${approvedBody.job.id}`, {
+      new Request(`http://localhost/api/jobs/${jobId}`, {
         method: "DELETE",
         headers: { cookie: `zs_session=${token}` },
       }),
-      { params: Promise.resolve({ id: approvedBody.job.id }) },
+      { params: Promise.resolve({ id: jobId }) },
     );
     assert.equal(cancelled.status, 200);
     const body = (await cancelled.json()) as { job: { status: string } };
@@ -316,10 +313,10 @@ describe("proxy ledger closed loop", () => {
     const after = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(after.availableFen, 20000);
     assert.equal(after.frozenFen, 0);
-    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: approvedBody.job.id } });
+    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: jobId } });
     assert.equal(bill.status, "forfeit");
     assert.equal(goFrozen, 0);
-    assert.ok(goAvailable > 0);
+    assert.equal(goBills.get(jobId)?.status, "forfeit");
     await prisma.$disconnect();
   });
 
