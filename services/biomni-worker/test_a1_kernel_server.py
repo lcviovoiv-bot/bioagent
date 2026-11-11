@@ -91,6 +91,43 @@ def _crashed_turn(channel, _request):
     os._exit(7)
 
 
+_IPC_PROVIDER_SECRET = "fixture-private-provider-body-and-exception"
+
+
+def _provider_error_turn(channel, raw_request):
+    query = json.loads(raw_request)["query"]
+
+    class APIStatusError(Exception):
+        def __init__(self, status):
+            super().__init__(_IPC_PROVIDER_SECRET)
+            self.status_code = status
+            self.body = {"error": {"code": "insufficient_balance_error", "message": _IPC_PROVIDER_SECRET}}
+
+    def failing_turn(*_args, **_kwargs):
+        if query == "fixture-text-only":
+            raise RuntimeError("insufficient_balance_error " + _IPC_PROVIDER_SECRET)
+        raise APIStatusError(402 if query == "fixture-balance" else 403)
+
+    with (
+        mock.patch.dict(sys.modules, {"openai": SimpleNamespace(APIStatusError=APIStatusError)}),
+        mock.patch.object(server, "provider_model_from_env", return_value=object()),
+        mock.patch.object(server, "_provider_executor_factory", return_value=lambda: object()),
+        mock.patch.object(adapter, "run_turn", side_effect=failing_turn),
+    ):
+        server._provider_turn_child(channel, raw_request)
+
+
+def _untrusted_failure_turn(channel, raw_request):
+    if os.name == "posix":
+        os.setsid()
+    server._send_turn_frame(channel, "ready", None)
+    query = json.loads(raw_request)["query"]
+    value = ({"code": server._PROVIDER_BALANCE_CODE, "message": _IPC_PROVIDER_SECRET}
+             if query == "fixture-forged-object" else _IPC_PROVIDER_SECRET)
+    server._send_turn_frame(channel, "failure", value)
+    channel.close()
+
+
 def _turn_with_descendant(channel, raw_request):
     request = json.loads(raw_request)
     os.setsid()
@@ -105,6 +142,37 @@ def _turn_with_descendant(channel, raw_request):
 
 
 class IsolatedTurnProcessTest(unittest.TestCase):
+    def test_spawned_provider_failure_is_allowlisted_in_sse_and_record(self):
+        balance = "a1_kernel_provider_insufficient_balance"
+        generic = "a1_kernel_turn_failed"
+        runner = server.IsolatedProviderKernelRunner(lambda: object(), str(UPSTREAM), adapter.KernelAgentOptions())
+        cases = (
+            (_provider_error_turn, "fixture-balance", balance),
+            (_provider_error_turn, "fixture-wrong-status", generic),
+            (_provider_error_turn, "fixture-text-only", generic),
+            (_untrusted_failure_turn, "fixture-unknown-code", generic),
+            (_untrusted_failure_turn, "fixture-forged-object", generic),
+        )
+        logs = io.StringIO()
+        with mock.patch.object(sys, "stderr", logs), ServerFixture(runner) as fixture:
+            for target, query, code in cases:
+                with self.subTest(query=query), mock.patch.object(server, "_provider_turn_child", target):
+                    conn, response = fixture.open_turn({"query": query, "turnId": query})
+                    try:
+                        self.assertEqual(response.status, 200)
+                        frames = response.read().decode("utf-8")
+                    finally:
+                        conn.close()
+                    status, record = fixture.request("GET", "/v1/chat/a1/kernel/turn/" + query)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(record["status"], "failed")
+                    self.assertEqual(record["error"]["code"], code)
+                    self.assertEqual(record["error"]["retryable"], code == generic)
+                    self.assertIn("event: error", frames)
+                    self.assertIn(code, frames)
+                    self.assertNotIn(_IPC_PROVIDER_SECRET, frames + json.dumps(record))
+        self.assertNotIn(_IPC_PROVIDER_SECRET, logs.getvalue())
+
     def test_concurrent_turns_have_independent_cwd_and_event_streams(self):
         original_cwd = Path.cwd()
         with tempfile.TemporaryDirectory() as root, concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
