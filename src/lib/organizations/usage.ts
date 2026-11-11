@@ -174,31 +174,36 @@ export async function closeOrganizationUsage(
   jobId: string, actualFen: number, db: PrismaClient = prisma,
   options: { allowUnfundedRuntimeClose?: boolean } = {},
 ) {
+  return retryTransaction(db, (tx) => closeOrganizationUsageInTx(tx, jobId, actualFen, options));
+}
+
+export async function closeOrganizationUsageInTx(
+  tx: Prisma.TransactionClient, jobId: string, actualFen: number,
+  options: { allowUnfundedRuntimeClose?: boolean } = {},
+) {
   if (!Number.isSafeInteger(actualFen) || actualFen < 0) throw new OrganizationPolicyError("invalid_actual_usage");
-  return retryTransaction(db, async (tx) => {
-    const row = await tx.organizationUsageReservation.findUnique({ where: { jobId } });
-    if (!row || row.status !== "reserved") return row;
-    if (!options.allowUnfundedRuntimeClose) {
-      const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
-      const intent=await prepareJobRuntimeClose(closeGrantSql(tx),jobId);
-      if (intent && (intent.state!=="completed" || intent.actualFen!==actualFen)) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
-    } else {
-      const bill = await tx.taskBill.findUnique({ where: { jobId } });
-      const usageMirror = bill?.billingAuthority === "usage" && bill.frozenFen === 0;
-      let freezeRejected = false;
-      if (!bill) {
-        const job = await tx.job.findUnique({ where: { id: jobId }, select: { workflowMetaJson: true } });
-        try { freezeRejected = JSON.parse(job?.workflowMetaJson || "{}").controlFreezeRejected === true; } catch { freezeRejected = false; }
-      }
-      if (!usageMirror && !freezeRejected) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
+  const row = await tx.organizationUsageReservation.findUnique({ where: { jobId } });
+  if (!row || row.status !== "reserved") return row;
+  if (!options.allowUnfundedRuntimeClose) {
+    const { closeGrantSql, prepareJobRuntimeClose } = await import("@/lib/agent/runtime/runtime-billing-close-guard");
+    const intent=await prepareJobRuntimeClose(closeGrantSql(tx),jobId);
+    if (intent && (intent.state!=="completed" || intent.actualFen!==actualFen)) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
+  } else {
+    const bill = await tx.taskBill.findUnique({ where: { jobId } });
+    const usageMirror = bill?.billingAuthority === "usage" && bill.frozenFen === 0;
+    let freezeRejected = false;
+    if (!bill) {
+      const job = await tx.job.findUnique({ where: { id: jobId }, select: { workflowMetaJson: true } });
+      try { freezeRejected = JSON.parse(job?.workflowMetaJson || "{}").controlFreezeRejected === true; } catch { freezeRejected = false; }
     }
-    const consumedFen = Math.min(actualFen, row.reservedFen);
-    const closed = await tx.organizationUsageReservation.updateMany({ where: { id: row.id, status: "reserved" }, data: { status: "closed", consumedFen, closedAt: new Date() } });
-    if (closed.count !== 1) return tx.organizationUsageReservation.findUnique({ where: { jobId } });
-    await tx.organizationUsageWindow.update({
-      where: { organizationId_windowKey: { organizationId: row.organizationId, windowKey: row.windowKey } },
-      data: { reservedFen: { decrement: row.reservedFen }, consumedFen: { increment: consumedFen }, activeCount: { decrement: 1 }, version: { increment: 1 } },
-    });
-    return tx.organizationUsageReservation.findUnique({ where: { jobId } });
+    if (!usageMirror && !freezeRejected) throw new OrganizationPolicyError("runtime_close_funds_unconfirmed");
+  }
+  const consumedFen = Math.min(actualFen, row.reservedFen);
+  const closed = await tx.organizationUsageReservation.updateMany({ where: { id: row.id, status: "reserved" }, data: { status: "closed", consumedFen, closedAt: new Date() } });
+  if (closed.count !== 1) return tx.organizationUsageReservation.findUnique({ where: { jobId } });
+  await tx.organizationUsageWindow.update({
+    where: { organizationId_windowKey: { organizationId: row.organizationId, windowKey: row.windowKey } },
+    data: { reservedFen: { decrement: row.reservedFen }, consumedFen: { increment: consumedFen }, activeCount: { decrement: 1 }, version: { increment: 1 } },
   });
+  return tx.organizationUsageReservation.findUnique({ where: { jobId } });
 }
