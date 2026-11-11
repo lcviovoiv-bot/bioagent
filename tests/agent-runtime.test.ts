@@ -203,10 +203,9 @@ describe("persistent Agent runtime API and worker", () => {
     try {
       await db.analysisPlan.update({ where: { id: planId }, data: { paramsJson: JSON.stringify({ execution: "a1", inputFileIds: [] }) } });
       const created = await createRun(new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "a1-policy-route-test" }) }));
-      assert.equal(created.status, 201, await created.clone().text());
-      const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
-      const approve = () => approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget, modelPrice: 0 }) }), ctx(run.id));
-      assert.equal((await approve()).status, 503);
+      assert.equal(created.status, 503, await created.clone().text());
+      const run = await db.agentRun.findFirstOrThrow({ where: { userId, idempotencyKey: "a1-policy-route-test" } });
+      const approve = () => approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: JSON.parse(run.budgetJson), modelPrice: 0 }) }), ctx(run.id));
       assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
       assert.equal(await db.agentModelApproval.count({ where: { runId: run.id } }), 0);
       const value = { enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator", inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1", contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100, maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100 };
