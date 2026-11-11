@@ -42,36 +42,49 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
     const { createUserSession } = await import("../src/lib/auth");
     const { POST: createRun } = await import("../src/app/api/agent-runs/route");
     const { POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route");
-    const user = await db.user.create({ data: { id: randomUUID(), phone: `nf-${process.pid}`, nickname: "fixture", orgName: "fixture", wallet: { create: { availableFen: 50000, frozenFen: 0 } } } });
-    const project = await db.project.create({ data: { userId: user.id, name: "fixture" } });
-    const epochId = `epoch-${user.id}`;
-    const scopeJson = JSON.stringify({ projectId: project.id, userId: user.id, version: 1 });
-    const evidenceJson = JSON.stringify({ deploymentId: "synthetic", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic" });
-    const epoch = { epochId, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
-    await db.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
+    const prisma = db;
     const nextflowFiles = [
       { path: "main.nf", content: "process X {\n  container 'docker.io/library/busybox@sha256:" + "a".repeat(64) + "'\n  script: 'echo ok'\n}\nworkflow { X() }\n" },
       { path: "nextflow.config", content: "process { cpus = 1 }\n" },
       { path: "conf/portable.config", content: "process.executor = 'local'\n" },
     ];
-    const planData = () => ({
-      userId: user.id, projectId: project.id, pipelineId: "biogenius-v1", status: "locked",
-      paramsJson: JSON.stringify({ inputFileIds: [], nextflowFiles }), cpus: 2, memMb: 1024, timeSec: 30,
-      sampleCount: 1, estimateFen: 0,
-    });
-    const token = await createUserSession(user.id);
-    const startRun = async (planId: string, idempotencyKey: string) => createRun(new Request("http://localhost/api/agent-runs", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId: project.id, planId, idempotencyKey }),
-    }));
+    type DraftRun = { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    async function fixture(label: string) {
+      const user = await prisma.user.create({ data: {
+        id: randomUUID(), phone: `nf-${process.pid}-${label}`, nickname: "fixture", orgName: "fixture",
+        wallet: { create: { availableFen: 50000, frozenFen: 0 } },
+      } });
+      const project = await prisma.project.create({ data: { userId: user.id, name: "fixture" } });
+      const scopeJson = JSON.stringify({ projectId: project.id, userId: user.id, version: 1 });
+      const evidenceJson = JSON.stringify({ deploymentId: "synthetic", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic" });
+      const epoch = { epochId: `epoch-${user.id}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
+      await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
+      const token = await createUserSession(user.id);
+      const headers = { "x-auth-token": token, "content-type": "application/json" };
+      return {
+        startRun: async (idempotencyKey: string) => {
+          const plan = await prisma.analysisPlan.create({ data: {
+            userId: user.id, projectId: project.id, pipelineId: "biogenius-v1", status: "locked",
+            paramsJson: JSON.stringify({ inputFileIds: [], nextflowFiles }), cpus: 2, memMb: 1024, timeSec: 30,
+            sampleCount: 1, estimateFen: 0,
+          } });
+          return createRun(new Request("http://localhost/api/agent-runs", {
+            method: "POST", headers, body: JSON.stringify({ projectId: project.id, planId: plan.id, idempotencyKey }),
+          }));
+        },
+        approve: ({ run, planRevision }: DraftRun) => approvePlan(new Request("http://localhost/approve", {
+          method: "POST", headers, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+        }), { params: Promise.resolve({ id: run.id, revision: "1" }) }),
+      };
+    }
 
     // Positive control: the frozen bundle must survive its SQLite JSON storage
     // and still satisfy approve. Without this, a serializer that drops fields
     // would only ever show up as a suspicious rejection.
-    const approvedPlan = await db.analysisPlan.create({ data: planData() });
-    const approvedCreated = await startRun(approvedPlan.id, "nextflow-integrity-route-approved");
+    const approvedFixture = await fixture("approved");
+    const approvedCreated = await approvedFixture.startRun("nextflow-integrity-route-approved");
     assert.equal(approvedCreated.status, 201, await approvedCreated.clone().text());
-    const approvedBody = await approvedCreated.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const approvedBody = await approvedCreated.json() as DraftRun;
     const storedApproved = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: approvedBody.run.id, revision: 1 } });
     const roundTripped = JSON.parse(storedApproved.planJson).submissionBundle;
     assert.ok(roundTripped);
@@ -80,23 +93,30 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
     assert.equal(roundTripped.containers[0].objectSha256, "a".repeat(64));
     assert.deepEqual(roundTripped.inputs, []);
     assert.deepEqual(roundTripped.mounts, []);
-    const approvedResponse = await approvePlan(new Request("http://localhost/approve", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ inputHash: approvedBody.run.inputHash, budget: approvedBody.planRevision.budget }),
-    }), { params: Promise.resolve({ id: approvedBody.run.id, revision: "1" }) });
+    const approvedResponse = await approvedFixture.approve(approvedBody);
     assert.equal(approvedResponse.status, 200, await approvedResponse.clone().text());
-    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: approvedBody.run.id } })).status, "queued");
+    const approvedRun = await db.agentRun.findUniqueOrThrow({ where: { id: approvedBody.run.id } });
+    assert.equal(approvedRun.status, "queued");
+    assert.ok(approvedRun.billingJobId);
+    const approvedBill = await db.taskBill.findUniqueOrThrow({ where: { jobId: approvedRun.billingJobId } });
+    assert.equal(approvedBill.billingAuthority, "local");
+    assert.ok(approvedBill.frozenFen > 0);
 
-    const tamperedPlan = await db.analysisPlan.create({ data: planData() });
-    const tamperedCreated = await startRun(tamperedPlan.id, "nextflow-integrity-route-tampered");
+    const secondRun = await approvedFixture.startRun("nextflow-integrity-route-over-limit");
+    assert.equal(secondRun.status, 429, await secondRun.clone().text());
+    assert.equal((await secondRun.json()).error, "concurrency_limit_reached");
+
+    const tamperedFixture = await fixture("tampered");
+    const tamperedCreated = await tamperedFixture.startRun("nextflow-integrity-route-tampered");
     assert.equal(tamperedCreated.status, 201, await tamperedCreated.clone().text());
-    const { run, planRevision } = await tamperedCreated.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    const tamperedBody = await tamperedCreated.json() as DraftRun;
+    const { run } = tamperedBody;
     const stored = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, revision: 1 } });
     const snapshot = JSON.parse(stored.planJson);
     assert.ok(snapshot.submissionBundle.submissionFiles.includes("main.nf"));
     snapshot.submissionBundle.submissionFiles = ["assets/unapproved.txt"];
     await db.agentPlanRevision.update({ where: { id: stored.id }, data: { planJson: JSON.stringify(snapshot) } });
-    const response = await approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }) }), { params: Promise.resolve({ id: run.id, revision: "1" }) });
+    const response = await tamperedFixture.approve(tamperedBody);
     assert.equal(response.status, 409, await response.clone().text());
     assert.match(await response.text(), /nextflow_approved_bundle_changed/);
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
