@@ -124,7 +124,7 @@ jobs:
           set -euo pipefail
           # Mirror the worker image's PYTHONPATH=/opt/biomni so upstream modules
           # that import ``biomni.*`` resolve against the vendored snapshot.
-          export PYTHONPATH="$PWD/upstream/biomni${PYTHONPATH:+:$PYTHONPATH}"
+          export PYTHONPATH="$PWD/upstream/biomni"
           oracle_env=$(mktemp -d)
           trap 'rm -rf -- "$oracle_env"' EXIT
           python -m venv "$oracle_env"

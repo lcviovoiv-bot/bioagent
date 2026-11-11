@@ -148,11 +148,12 @@ class WorkerImagePinsTests(unittest.TestCase):
     def test_ci_linux_installs_the_pins_and_runs_every_oracle_suite(self):
         text = read(CI_LINUX)
         self.assertIn("python-suites:", text)
-        self.assertIn("python -m pip install", text)
+        self.assertIn('python -m venv "$oracle_env"', text)
+        self.assertIn('"$oracle_env/bin/python" -m pip install', text)
         self.assertIn("requirements-oracle-min.txt", text)
         self.assertIn('PYTHONPATH="$PWD/upstream/biomni', text)
         self.assertIn("for suite in services/biomni-worker/test_oracle_*.py; do", text)
-        self.assertIn('python -B "${suite}"', text)
+        self.assertIn('"$oracle_env/bin/python" -B "${suite}"', text)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
