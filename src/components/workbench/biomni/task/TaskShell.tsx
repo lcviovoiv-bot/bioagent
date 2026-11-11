@@ -126,6 +126,7 @@ function ChatSession({
   const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
+  const sendInFlight = useRef(false);
   /**
    * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
    * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
@@ -466,9 +467,10 @@ function ChatSession({
     ]);
   }, []);
 
-  const send = useCallback(() => {
-    const query = input.trim();
-    if (!query || sending) return;
+  const send = useCallback((text: string) => {
+    const query = text.trim();
+    if (!query || sending || sendInFlight.current) return;
+    sendInFlight.current = true;
     const target = conversationId;
     // Q1: the uploads made for this composer turn ride along with the message.
     const attachmentIds = pendingAttachments
@@ -498,25 +500,26 @@ function ChatSession({
       settled = true;
       streamRef.current = null;
       if (conversationRef.current !== target) return;
+      const resetSending = () => {
+        sendInFlight.current = false;
+        setSending(false);
+        setLiveThinking([]);
+        setLiveA1Events([]);
+        setLiveTraceEvents([]);
+      };
       if (error) {
         setMessages((prev) => [
           ...prev,
           { id: `local-e-${Date.now()}`, role: "assistant", content: error },
         ]);
-        setSending(false);
-        setLiveThinking([]);
-    setLiveA1Events([]);
-    setLiveTraceEvents([]);
+        resetSending();
         return;
       }
       // The reply/cards/thinking are already durable; reload the authoritative
       // transcript so a refresh and the live view agree.
       void Promise.all([loadMessages(target), loadFiles(), loadCompute()]).finally(() => {
         if (conversationRef.current !== target) return;
-        setSending(false);
-        setLiveThinking([]);
-    setLiveA1Events([]);
-    setLiveTraceEvents([]);
+        resetSending();
       });
     };
 
@@ -547,7 +550,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, sending, t]);
+  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, sending, t]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
@@ -693,7 +696,7 @@ function ChatSession({
             <TaskComposer
               value={input}
               onChange={setInput}
-              onSend={() => void send()}
+              onSend={send}
               onStop={() => streamRef.current?.abort()}
               sending={sending}
               disabled={!sending && !input.trim()}

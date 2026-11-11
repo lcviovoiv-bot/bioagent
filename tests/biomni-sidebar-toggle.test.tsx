@@ -10,7 +10,7 @@ import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.s
  * W0 replaced the old 44px "collapsed strip" with the captured Biomni state:
  * the sidebar wrapper animates 320px → 0px, its content fades to
  * opacity-0/pointer-events-none, and only the 60px rail remains. The preference
- * still persists and Ctrl+B still toggles the same state.
+ * applies during the current app session and Ctrl+B toggles the same state.
  */
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -116,8 +116,8 @@ describe("BioAgentShell sidebar toggle", () => {
     assert.equal(sidebar(container).style.width, "320px", "starts expanded");
     assert.equal(sidebar(container).getAttribute("data-collapsed"), null);
 
-    const collapse = container.querySelector('button[title="折叠面板"]');
-    assert.ok(collapse, "the header toggle carries the captured 折叠面板 title");
+    const collapse = container.querySelector('button[title="收起面板"][aria-controls="bioagent-sidebar"]');
+    assert.ok(collapse, "the localized header toggle controls the sidebar");
     assert.equal(collapse.getAttribute("aria-expanded"), "true");
 
     await click(collapse);
@@ -127,14 +127,14 @@ describe("BioAgentShell sidebar toggle", () => {
     assert.ok(content, "sidebar content wrapper exists");
     assert.match(content.className, /opacity-0/);
     assert.match(content.className, /pointer-events-none/);
-    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), "1");
+    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), null);
     assert.equal(collapse.getAttribute("aria-expanded"), "false");
 
     await act(async () => {
       window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
     });
     assert.equal(sidebar(container).style.width, "320px", "Ctrl+B restores the panel");
-    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), "0");
+    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), null);
 
     await act(async () => root.unmount());
   });

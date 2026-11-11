@@ -2,7 +2,9 @@ import React from "react";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { TraceTimeline, traceCodeLanguage, type TraceEvent } from "../src/components/workbench/biomni/trace-timeline";
+import { LocaleProvider } from "../src/lib/i18n";
 
 const EVENTS: TraceEvent[] = [
   { kind: "thinking", round: 0, text: "I should load the CSV first." },
@@ -33,7 +35,12 @@ test("every step card is folded by default", () => {
 });
 
 test("step headers keep the upstream labels and Round chip", () => {
-  const html = renderToStaticMarkup(<TraceTimeline events={EVENTS} />);
+  const router = {} as NonNullable<React.ContextType<typeof AppRouterContext>>;
+  const html = renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      <LocaleProvider initialLocale="en"><TraceTimeline events={EVENTS} /></LocaleProvider>
+    </AppRouterContext.Provider>,
+  );
   assert.ok(html.includes(">Thinking<"), "thinking header");
   assert.ok(html.includes(">Observation<"), "observation header");
   assert.ok(html.includes(">PYTHON<"), "python execute header");
@@ -41,6 +48,9 @@ test("step headers keep the upstream labels and Round chip", () => {
   assert.ok(html.includes(">BASH<"), "bash execute header");
   assert.ok(html.includes("Round 1"), "round chip is one-based");
   assert.ok(html.includes("Round 2"), "second round chip");
+  const chinese = renderToStaticMarkup(<TraceTimeline events={EVENTS} />);
+  assert.ok(chinese.includes(">观察<"));
+  assert.ok(chinese.includes("第 1 轮"));
 });
 
 test("payloads are printed verbatim inside the folded body", () => {

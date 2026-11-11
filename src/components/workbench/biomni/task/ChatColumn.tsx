@@ -817,7 +817,7 @@ export function MessageRow({
   onFollowUp?: (question: string) => void;
   sessionDetailSource?: SessionDetailSource;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const isUser = message.role === "user";
   const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
   // 处理中可显示失败，并允许同一已保存回答重试；已提交/过期卡不显示错误。
@@ -845,9 +845,13 @@ export function MessageRow({
         className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
       >
         <Code2 className="h-3 w-3" aria-hidden="true" />
-        {traceSeconds !== undefined ? "Thought for " + traceSeconds + "s" : "Thought"}
+        {traceSeconds === undefined
+          ? (locale === "en" ? "Thought" : "思考")
+          : (locale === "en" ? `Thought for ${traceSeconds}s` : `思考了 ${traceSeconds} 秒`)}
         <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
-        {capturedTracesOpen ? "Hide traces" : "Show traces"}
+        {capturedTracesOpen
+          ? (locale === "en" ? "Hide traces" : "隐藏轨迹")
+          : (locale === "en" ? "Show traces" : "显示轨迹")}
         <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
       </button>
       {capturedTracesOpen ? (
@@ -866,7 +870,9 @@ export function MessageRow({
             ) : null}
           </>
         ) : (
-          <p className="mt-2 text-[11px] text-muted-foreground/70">This turn has no persisted trace steps.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground/70">
+            {locale === "en" ? "This turn has no persisted trace steps." : "本轮没有已保存的轨迹步骤。"}
+          </p>
         )
       ) : null}
     </div>

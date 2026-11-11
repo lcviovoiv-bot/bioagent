@@ -102,7 +102,7 @@ async function mountShell() {
     root.render(
       <nav.AppRouterContext.Provider value={ROUTER as never}>
         <SearchParamsContext.Provider value={new URLSearchParams(dom.window.location.search)}>
-          <BioAgentShell activeRail="projects">
+          <BioAgentShell activeRail="projects" capturedTasks={[TASK]} capturedProjectName="Quick Tasks">
             <div>main</div>
           </BioAgentShell>
         </SearchParamsContext.Provider>
@@ -154,18 +154,19 @@ describe("W0 shell: search entry and Ctrl+K palette", () => {
 
   it("opens the search palette with Ctrl+K and closes it with Escape", async () => {
     const { container, root } = await mountShell();
-    assert.equal(container.querySelector('[role="dialog"][aria-label="搜索任务"]'), null);
+    assert.ok(!container.querySelector('[role="dialog"][aria-label="搜索任务"]'));
 
     await key("k", { ctrlKey: true });
     const dialog = container.querySelector('[role="dialog"][aria-label="搜索任务"]');
     assert.ok(dialog, "Ctrl+K opens the captured 搜索任务 palette");
 
-    const input = dialog.querySelector("input");
+    const input = dialog.querySelector<HTMLInputElement>('input[role="combobox"]');
     assert.ok(input, "palette has a search input");
     await act(async () => {
+      input.focus();
       input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
-    assert.equal(container.querySelector('[role="dialog"][aria-label="搜索任务"]'), null, "Escape closes it");
+    assert.ok(!container.querySelector('[role="dialog"][aria-label="搜索任务"]'), "Escape closes it");
 
     await act(async () => root.unmount());
   });
@@ -185,19 +186,19 @@ describe("W0 shell: 查看全部", () => {
     assert.ok(viewAll.length >= 2, "tasks and drive headers both carry 查看全部");
 
     await click(viewAll[0]);
-    assert.deepEqual(pushed, ["/workbench"], "查看全部 goes to the full recent-task landing");
+    assert.deepEqual(pushed, ["/new"], "查看全部 goes to the current workbench landing");
     await act(async () => root.unmount());
   });
 });
 
 describe("W0 shell: 折叠面板", () => {
-  it("collapses to a 0-width rail-only layout, persists, and expands with Ctrl+B", async () => {
+  it("collapses to a 0-width rail-only layout and expands with Ctrl+B", async () => {
     const { container, root } = await mountShell();
     const panel = sidebar(container);
     assert.equal(panel.style.width, "320px", "starts at the captured 320px width");
 
-    const collapse = container.querySelector('button[title="折叠面板"]');
-    assert.ok(collapse, "header button carries the captured 折叠面板 title");
+    const collapse = container.querySelector('button[title="收起面板"][aria-controls="bioagent-sidebar"]');
+    assert.ok(collapse, "localized header button controls the sidebar");
     assert.equal(collapse.getAttribute("aria-expanded"), "true");
     assert.equal(collapse.getAttribute("aria-controls"), "bioagent-sidebar");
 
@@ -208,26 +209,29 @@ describe("W0 shell: 折叠面板", () => {
     assert.ok(content, "sidebar content wrapper renders");
     assert.match(content.className, /opacity-0/);
     assert.match(content.className, /pointer-events-none/);
-    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), "1");
+    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), null);
     assert.equal(collapse.getAttribute("aria-expanded"), "false");
 
     await key("b", { ctrlKey: true });
     assert.equal(panel.style.width, "320px", "Ctrl+B expands back");
-    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), "0");
+    assert.equal(window.localStorage.getItem("bioagent.sidebar.collapsed"), null);
     await act(async () => root.unmount());
   });
 
-  it("restores a persisted collapsed preference after a reload", async () => {
+  it("starts expanded even when a legacy collapsed preference is present", async () => {
     window.localStorage.setItem("bioagent.sidebar.collapsed", "1");
     const { container, root } = await mountShell();
+    assert.equal(sidebar(container).style.width, "320px");
+    await key("b", { ctrlKey: true });
     assert.equal(sidebar(container).style.width, "0px");
     await key("b", { ctrlKey: true });
+    assert.equal(sidebar(container).style.width, "320px");
     await act(async () => root.unmount());
   });
 });
 
 describe("W0 shell: 选择项目 + rail", () => {
-  it("renders the captured project combobox with the PROJECT label and Quick Tasks name", async () => {
+  it("renders the project combobox with its localized label and project name", async () => {
     const { container, root } = await mountShell();
     const sw = container.querySelector('[role="combobox"][aria-label="选择项目"]');
     assert.ok(sw, "project switcher is a combobox labelled 选择项目");
@@ -236,8 +240,8 @@ describe("W0 shell: 选择项目 + rail", () => {
 
     const label = sw.querySelector("span.text-\\[10px\\]");
     assert.ok(label, "PROJECT eyebrow label renders");
-    assert.equal(label.textContent, "Project");
-    assert.match(label.className, /uppercase/, "uppercase CSS turns Project into PROJECT");
+    assert.equal(label.textContent, "项目");
+    assert.match(label.className, /uppercase/);
     assert.match(sw.textContent ?? "", /Quick Tasks/);
     await act(async () => root.unmount());
   });
