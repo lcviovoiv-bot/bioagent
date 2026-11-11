@@ -231,6 +231,14 @@ class OwnedPostgresTests(unittest.TestCase):
             self.assertEqual(system_identifier, "7412345678901234567")
             self.assertTrue(Path(data_directory).is_absolute())
             self.assertEqual(listen_addr, "127.0.0.1:54321")
+            start = next(cmd for cmd in calls if cmd[-1] == "start")
+            self.assertEqual(Path(start[start.index("-D") + 1]), workdir / "data")
+            options = start[start.index("-o") + 1]
+            self.assertIn("-h 127.0.0.1", options)
+            self.assertEqual(
+                "dynamic_shared_memory_type=mmap" in options,
+                sys.platform.startswith("linux"),
+            )
             self.assertIn("stop", [cmd[-1] for cmd in calls])
             self.assertIn("status", [cmd[-1] for cmd in calls])
             self.assertFalse(workdir.exists())
