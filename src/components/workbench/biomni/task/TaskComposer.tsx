@@ -50,7 +50,7 @@ export function TaskComposer({
     <Composer
       value={value}
       onChange={onChange}
-      onSend={() => void onSend?.()}
+      onSend={onSend}
       onStop={onStop}
       sending={sending}
       disabled={disabled}
