@@ -95,6 +95,7 @@ jobs:
       - name: Biomni kernel isolation, extensions, MCP and egress policy
         run: |
           python -B -S services/biomni-worker/test_a1_kernel_server.py -k KernelContract
+          python -B -S services/biomni-worker/test_a1_kernel_server.py -k IsolatedTurnProcess
           python -B -S services/biomni-worker/test_a1_kernel_isolation.py
           python -B -S services/biomni-worker/test_kernel_extensions.py
           python -B -S services/biomni-worker/test_mcp_config.py
