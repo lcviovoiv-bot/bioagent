@@ -4,6 +4,8 @@ import { closeOrganizationUsage } from "@/lib/organizations/usage";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { biomniCostLimits, biomniTurnLimitExceeded } from "@/lib/agent/runtime/biomni-cost-guard";
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
+import type { WorkflowMeta } from "@/lib/workflow/stages";
+import { brokerCostFen, modelCloseEventPayload, readBrokerSettlementMeter, requiresBrokerSettlementMeter, type BrokerSettlementMeter } from "./a1-model-close";
 
 /**
  * Biomni-gate usage settlement.
@@ -83,10 +85,50 @@ export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promis
 
 /** Read the run snapshot and usage bill inside the same transaction that closes them. */
 export async function settleMeasuredRuntimeUsage(input: Omit<SettleRuntimeUsageInput, "actualFen">): Promise<SettleRuntimeUsageResult> {
-  return settleUsage(input);
+  assertIdentity(input.runId, "invalid_settlement_binding");
+  assertIdentity(input.jobId, "invalid_settlement_binding");
+  const [run, job] = await Promise.all([
+    prisma.agentRun.findUnique({ where: { id: input.runId } }),
+    prisma.job.findUnique({ where: { id: input.jobId }, include: { bill: true } }),
+  ]);
+  let brokerMeter: BrokerSettlementMeter | undefined;
+  if (run && job && job.bill?.status !== "settled" && await requiresBrokerSettlementMeter(prisma, run, job.workflowMetaJson)) {
+    if (run.billingJobId !== job.id || run.userId !== job.userId || run.projectId !== job.projectId ||
+      !["completed", "failed", "cancelled"].includes(run.status)) throw new Error("settlement_binding_invalid");
+    assertUsageJobFunding(job.workflowMetaJson);
+    if (job.bill?.billingAuthority !== USAGE_BILLING_AUTHORITY) throw new Error("settlement_bill_not_open");
+    assertUsageBillFunding(job.bill, run.userId);
+    brokerMeter = await readBrokerSettlementMeter(run.id, run.approvedPlanRevisionId);
+  }
+  return settleUsage(input, brokerMeter);
 }
 
-async function settleUsage(input: Omit<SettleRuntimeUsageInput, "actualFen"> & { actualFen?: number }): Promise<SettleRuntimeUsageResult> {
+function assertUsageBillFunding(
+  bill: { userId: string; frozenFen: number; controlBillId: string; billingAuthority: string; status: string },
+  userId: string,
+) {
+  if (bill.userId !== userId) throw new Error("settlement_binding_invalid");
+  // A running bill may predate usage funding, but a replay must belong to usage.
+  if (bill.frozenFen !== 0 || bill.controlBillId !== "" || bill.billingAuthority === "control" ||
+    (bill.status === "settled" && bill.billingAuthority !== USAGE_BILLING_AUTHORITY) ||
+    (bill.status !== "running" && bill.status !== "settled")) throw new Error("settlement_bill_not_open");
+}
+
+function assertUsageJobFunding(workflowMetaJson: string) {
+  let meta: WorkflowMeta;
+  try { meta = JSON.parse(workflowMetaJson || "{}"); }
+  catch { throw new Error("settlement_bill_not_open"); }
+  if (!meta || typeof meta !== "object" || Array.isArray(meta) ||
+    (meta.billingAuthority !== undefined && meta.billingAuthority !== USAGE_BILLING_AUTHORITY) ||
+    meta.controlBilled === true || (meta.controlBillId !== undefined && meta.controlBillId !== "")) {
+    throw new Error("settlement_bill_not_open");
+  }
+}
+
+async function settleUsage(
+  input: Omit<SettleRuntimeUsageInput, "actualFen"> & { actualFen?: number },
+  brokerMeter?: BrokerSettlementMeter,
+): Promise<SettleRuntimeUsageResult> {
   assertIdentity(input.runId, "invalid_settlement_binding");
   assertIdentity(input.jobId, "invalid_settlement_binding");
   if (input.organizationId !== undefined && input.organizationId !== null) {
@@ -106,18 +148,24 @@ async function settleUsage(input: Omit<SettleRuntimeUsageInput, "actualFen"> & {
     if (job.userId !== run.userId || job.projectId !== run.projectId) throw new Error("settlement_binding_invalid");
     if (run.billingJobId !== null && run.billingJobId !== input.jobId) throw new Error("settlement_binding_invalid");
 
+    assertUsageJobFunding(job.workflowMetaJson);
     const existing = await tx.taskBill.findUnique({ where: { jobId: input.jobId } });
-    if (existing) {
-      if (existing.userId !== run.userId) throw new Error("settlement_binding_invalid");
-      // A running bill may predate usage funding, but a replay must belong to usage.
-      if (existing.frozenFen !== 0 || existing.controlBillId !== "" || existing.billingAuthority === "control" ||
-        (existing.status === "settled" && existing.billingAuthority !== USAGE_BILLING_AUTHORITY)) {
-        throw new Error("settlement_bill_not_open");
+    if (existing) assertUsageBillFunding(existing, run.userId);
+    let brokerActualFen: number | undefined;
+    if (existing?.status !== "settled" && (brokerMeter || await requiresBrokerSettlementMeter(tx, run, job.workflowMetaJson))) {
+      if (!brokerMeter || run.approvedPlanRevisionId !== brokerMeter.revisionId ||
+        run.billingJobId !== job.id || !["completed", "failed", "cancelled"].includes(run.status)) {
+        throw new Error("model_meter_required");
       }
+      if (existing?.billingAuthority !== USAGE_BILLING_AUTHORITY) throw new Error("settlement_bill_not_open");
+      const { computeFen } = existing;
+      assertActualFen(computeFen);
+      // The broker replaces the legacy model component. Compute is a separate meter.
+      brokerActualFen = brokerCostFen(brokerMeter.usage.committedCostMicrofen) + computeFen;
     }
     const actualFen = input.actualFen ?? (existing?.status === "settled"
       ? existing.actualFen
-      : measuredUsageFen(run.consumedJson, existing));
+      : brokerActualFen ?? measuredUsageFen(run.consumedJson, existing));
     assertActualFen(actualFen);
     let taskBillId: string;
     if (existing) {
@@ -125,7 +173,6 @@ async function settleUsage(input: Omit<SettleRuntimeUsageInput, "actualFen"> & {
         if (existing.actualFen !== actualFen) throw new Error("settlement_amount_conflict");
         return { taskBillId: existing.id, actualFen, alreadySettled: true as const };
       }
-      if (existing.status !== "running") throw new Error("settlement_bill_not_open");
       await tx.taskBill.update({
         where: { id: existing.id },
         data: { actualFen, status: "settled", billingAuthority: USAGE_BILLING_AUTHORITY },
@@ -148,8 +195,18 @@ async function settleUsage(input: Omit<SettleRuntimeUsageInput, "actualFen"> & {
       taskBillId = created.id;
     }
     const last = await tx.agentRunEvent.findFirst({ where: { runId: run.id }, orderBy: { seq: "desc" }, select: { seq: true } });
+    let seq = last?.seq ?? 0;
+    if (brokerMeter) {
+      await tx.agentRunEvent.create({ data: {
+        id: randomUUID(), runId: run.id, seq: ++seq, type: "model_ledger_closed",
+        payloadJson: JSON.stringify({
+          ...modelCloseEventPayload(run.status, brokerMeter.revision, { ok: true }, { ok: true, usage: brokerMeter.usage }),
+          settlementComputeFen: existing?.computeFen ?? 0,
+        }),
+      } });
+    }
     await tx.agentRunEvent.create({ data: {
-      id: randomUUID(), runId: run.id, seq: (last?.seq ?? 0) + 1, type: SETTLEMENT_EVENT,
+      id: randomUUID(), runId: run.id, seq: ++seq, type: SETTLEMENT_EVENT,
       payloadJson: JSON.stringify({ jobId: input.jobId, taskBillId, actualFen, organizationId: organizationId ?? null }),
     } });
     // The turn already ran, so an over-cap amount cannot be refused any more;
@@ -157,7 +214,7 @@ async function settleUsage(input: Omit<SettleRuntimeUsageInput, "actualFen"> & {
     // reconcile. The measured amount itself is never rewritten.
     if (a1GateMode() === "biomni" && biomniTurnLimitExceeded(actualFen)) {
       await tx.agentRunEvent.create({ data: {
-        id: randomUUID(), runId: run.id, seq: (last?.seq ?? 0) + 2, type: USAGE_COST_LIMIT_EVENT,
+        id: randomUUID(), runId: run.id, seq: ++seq, type: USAGE_COST_LIMIT_EVENT,
         payloadJson: JSON.stringify({ actualFen, turnLimitFen: biomniCostLimits().turnLimitFen }),
       } });
     }

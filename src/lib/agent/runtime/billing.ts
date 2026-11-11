@@ -62,7 +62,10 @@ export async function fundApprovedRuntime(input: {
   // Pro subscribers' HPC jobs are claimed first by pull agents. Read once
   // before the transaction; a plan change mid-flight must not rewrite admission.
   const priority = (await getActiveProSubscription(input.userId)) ? PRO_PRIORITY : 0;
-  const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority, runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
+  const runtimeModelMeter = billingAuthority === "usage" && params.execution === "a1"
+    ? "broker" as const
+    : undefined;
+  const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority, runtimeModelMeter, runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
   let alreadyFunded = false;
   await prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?",input.runId);
@@ -84,6 +87,7 @@ export async function fundApprovedRuntime(input: {
     const existing = await tx.job.findUnique({ where: { id: jobId }, include: { bill: true } });
     if (existing) {
       const prior = parseWorkflowMeta(existing.workflowMetaJson) as ReturnType<typeof parseWorkflowMeta> & { runtimeFundingInputHash?: string };
+      if (prior.runtimeModelMeter === "broker") metadata.runtimeModelMeter = "broker";
       if (existing.userId !== input.userId || existing.projectId !== input.plan.projectId ||
         existing.planId !== input.plan.id || existing.pipelineId !== input.plan.pipelineId ||
         existing.adapter !== "agent-runtime" || existing.externalId !== `agent-runtime:${input.runId}` ||
@@ -267,8 +271,7 @@ export async function reconcileRuntimeBilling(): Promise<number> {
       await prisma.agentRun.updateMany({ where: { id: run.id, billingSettledAt: null }, data: { updatedAt: new Date() } });
     }
   }
-  // Ledger usage is compared afterwards, and only recorded: the fen bill above
-  // stays the authority for money until an operator reconciles the difference.
+  // Compare settled bills with the model ledger. Differences are observational.
   try { await reconcileModelLedgerUsage(); } catch { /* observation only */ }
   return closed;
 }

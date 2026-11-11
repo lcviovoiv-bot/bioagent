@@ -8,6 +8,8 @@ type TerminalStatus = "completed" | "failed" | "cancelled";
 const SAFE_REASONS = new Set([
   "close_evidence_missing", "close_schema_not_ready", "execution_active_or_unknown",
   "runtime_control_close_adapter_required", "runtime_control_funding_outcome_unknown",
+  "model_meter_unconfigured", "model_meter_revision_missing", "model_meter_close_unconfirmed",
+  "model_meter_usage_unavailable", "model_meter_not_ready", "model_meter_required",
 ]);
 
 function organizationIdOf(workflowMetaJson: string | null): string | undefined {

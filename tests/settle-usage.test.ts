@@ -253,6 +253,23 @@ describe("Biomni runtime usage settlement", () => {
     assert.equal(await prisma.agentRunEvent.count({ where: { runId: f.runId, type: SETTLEMENT_EVENT } }), 1);
   });
 
+  it("refuses control-owned job metadata even when its local mirror is missing or unfrozen", async () => {
+    for (const { metadata, runningBill } of [
+      { metadata: { billingAuthority: "control" }, runningBill: false },
+      { metadata: { billingAuthority: "usage", controlBilled: true }, runningBill: true },
+      { metadata: { billingAuthority: "usage", controlBillId: "legacy-control-bill" }, runningBill: true },
+    ]) {
+      const f = await seed({ runningBill });
+      await prisma.job.update({ where: { id: f.jobId }, data: { workflowMetaJson: JSON.stringify(metadata) } });
+      await assert.rejects(settleMeasuredRuntimeUsage({
+        runId: f.runId, jobId: f.jobId, organizationId: f.organizationId,
+      }), /settlement_bill_not_open/);
+      const bill = await prisma.taskBill.findUnique({ where: { jobId: f.jobId } });
+      assert.equal(bill?.status, runningBill ? "running" : undefined);
+      assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: f.runId } })).billingSettledAt, null);
+    }
+  });
+
   it("does not touch the usage window when no organizationId is supplied, but converges on retry", async () => {
     const f = await seed({ reservedFen: 120 });
     const result = await settleRuntimeUsage({ runId: f.runId, jobId: f.jobId, actualFen: 50 });

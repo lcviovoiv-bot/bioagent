@@ -88,7 +88,7 @@ after(async () => {
 });
 
 let testUser = 0;
-async function seed() {
+async function seed(params: Record<string, unknown> = {}) {
   testUser += 1;
   const db = new PrismaClient({ datasources: { db: { url: dbUrl } } });
   seedClients.push(db);
@@ -101,13 +101,179 @@ async function seed() {
   await db.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
   const plan = await db.analysisPlan.create({ data: {
     userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked",
-    paramsJson: JSON.stringify({ inputFileIds: [] }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
+    paramsJson: JSON.stringify({ inputFileIds: [], ...params }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
   } });
   const token = await createUserSession(userId);
   return { db, userId, projectId: project.id, planId: plan.id, token };
 }
 
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
+
+it("defers Biomni settlement until the broker meter is ready, then records it once", async () => {
+  const { createServer } = await import("node:http");
+  const { workOneAgentRun } = await import("../services/biomni-worker/worker");
+  const { reconcileRuntimeBilling } = await import("../src/lib/agent/runtime/billing");
+  const keys = [
+    "BIOGENIUS_A1_GATE", "BIOGENIUS_A1_MODEL_CLOSE", "BIOGENIUS_A1_MODEL_BROKER_URL", "BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN",
+    "BIOGENIUS_A1_WORKER_URL", "BIOGENIUS_A1_WORKER_TOKEN", "BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE",
+    "BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS",
+  ] as const;
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  let brokerState: "close_unavailable" | "usage_unavailable" | "not_ready" | "wrong_binding" | "ready" = "close_unavailable";
+  let closeCalls = 0;
+  const broker = createServer((request, response) => {
+    if (request.method === "POST" && request.url?.endsWith("/close")) {
+      closeCalls += 1;
+      response.writeHead(brokerState === "close_unavailable" ? 503 : 200).end();
+      return;
+    }
+    if (request.method === "GET" && request.url?.endsWith("/usage")) {
+      if (brokerState === "close_unavailable" || brokerState === "usage_unavailable") {
+        response.writeHead(503).end();
+        return;
+      }
+      response.setHeader("Content-Type", "application/json");
+      const [, , , runId, , revision] = request.url.split("/");
+      response.end(JSON.stringify({
+        schema: 1, runId: brokerState === "wrong_binding" ? "another-run" : runId, revision,
+        model: "synthetic", committedCostMicrofen: 41_001, reservedCostMicrofen: 0,
+        runClosed: true, reconciliationReady: brokerState !== "not_ready", calls: 1,
+      }));
+      return;
+    }
+    response.writeHead(404).end();
+  });
+  await new Promise<void>(resolve => broker.listen(0, "127.0.0.1", resolve));
+  const { db, projectId, planId, token } = await seed({ execution: "a1" });
+  const fixtureAdmin = "billing-broker-test-admin";
+  try {
+    process.env.BIOGENIUS_A1_GATE = "biomni";
+    process.env.BIOGENIUS_A1_MODEL_CLOSE = "1";
+    process.env.BIOGENIUS_A1_MODEL_BROKER_URL = `http://127.0.0.1:${(broker.address() as { port: number }).port}`;
+    process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN = "isolated-model-meter-fixture-token";
+    process.env.BIOGENIUS_A1_WORKER_URL = process.env.BIOGENIUS_A1_MODEL_BROKER_URL;
+    process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-worker-token".repeat(3);
+    process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE = "1";
+    process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET = "synthetic-registration-secret".repeat(3);
+    process.env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS = "unrelated";
+    await db.platformConfig.createMany({ data: [
+      { namespace: "model-routing", key: "a1-platform-model-policy", version: 1, updatedByAdminId: fixtureAdmin,
+        valueJson: JSON.stringify({
+          enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator",
+          inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1",
+          contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100_000,
+          maxRequests: 2, maxPromptTokens: 1000, maxCompletionTokens: 100,
+        }) },
+      { namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: fixtureAdmin,
+        valueJson: JSON.stringify({
+          schema: 1, executorSelector: "a1-broker-docker-v1", policyVersion: "a1-docker-policy-candidate-v1",
+          outputPolicyVersion: "a1-output-policy-candidate-v1", image: `fixture.invalid/a1@sha256:${"a".repeat(64)}`,
+          resources: { total_memory_mib: 1024, controller_memory_mib: 128, payload_memory_mib: 896,
+            total_cpu_millis: 2000, controller_cpu_millis: 100, payload_cpu_millis: 1900,
+            cumulative_cpu_millis: 60000, pids: 64, scratch_mib: 64, wall_seconds: 30 },
+        }) },
+    ] });
+    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId, planId, idempotencyKey: "synthetic-model-meter" }),
+    }));
+    const { run, planRevision } = await response.json();
+    assert.equal(response.status, 201, JSON.stringify({ run, planRevision }));
+    assert.equal(planRevision.status, "approved");
+    assert.ok(run.billingJobId);
+    const jobId: string = run.billingJobId;
+    assert.equal(JSON.parse((await db.job.findUniqueOrThrow({ where: { id: jobId } })).workflowMetaJson).runtimeModelMeter, "broker");
+
+    const readRun = () => db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+    const readBill = () => db.taskBill.findUniqueOrThrow({ where: { jobId } });
+    const subscription = () => db.subscriptionUsage.findMany({ where: { kind: "run", refId: jobId } });
+    const assertPending = async () => {
+      assert.equal((await readRun()).status, "completed");
+      assert.equal((await readRun()).billingSettledAt, null);
+      assert.equal((await readBill()).status, "running");
+      assert.equal((await subscription()).length, 0);
+    };
+    let adapterCalls = 0;
+    assert.equal(await workOneAgentRun(async () => {
+      adapterCalls += 1;
+      return { text: "synthetic completion", artifacts: [] };
+    }), true);
+    await assertPending();
+    assert.equal(closeCalls, 1);
+
+    process.env.BIOGENIUS_A1_MODEL_CLOSE = "0";
+    await reconcileRuntimeBilling();
+    await assertPending();
+    assert.equal(closeCalls, 1);
+    process.env.BIOGENIUS_A1_MODEL_CLOSE = "1";
+    for (const state of ["usage_unavailable", "not_ready", "wrong_binding"] as const) {
+      brokerState = state;
+      await reconcileRuntimeBilling();
+      await assertPending();
+    }
+    brokerState = "ready";
+    const beforeMissingBill = closeCalls;
+    const pendingBill = await db.taskBill.delete({ where: { jobId } });
+    await reconcileRuntimeBilling();
+    assert.equal((await readRun()).billingSettledAt, null);
+    assert.equal(await db.taskBill.count({ where: { jobId } }), 0);
+    assert.equal(closeCalls, beforeMissingBill);
+    await db.taskBill.create({ data: pendingBill });
+    await reconcileRuntimeBilling();
+    const callsAtSettlement = closeCalls;
+    await reconcileRuntimeBilling();
+
+    const settled = await readRun();
+    const bill = await readBill();
+    assert.equal(adapterCalls, 1);
+    assert.ok(settled.billingSettledAt);
+    assert.equal(settled.consumedJson, "{}");
+    assert.equal(bill.status, "settled");
+    assert.equal(bill.actualFen, 42);
+    assert.deepEqual((await subscription()).map(row => row.fenEquivalent), [42]);
+    assert.equal(closeCalls, callsAtSettlement);
+    const events = await db.agentRunEvent.findMany({
+      where: { runId: run.id, type: { in: ["model_ledger_closed", "usage_settled"] } }, orderBy: { seq: "asc" },
+    });
+    assert.deepEqual(events.map(event => event.type), ["model_ledger_closed", "usage_settled"]);
+    assert.equal(JSON.parse(events[0].payloadJson).usage.committedCostMicrofen, 41_001);
+    assert.equal(JSON.parse(events[1].payloadJson).actualFen, 42);
+
+    const second = await seed({ execution: "a1" });
+    const nextResponse = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": second.token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId: second.projectId, planId: second.planId, idempotencyKey: "synthetic-model-with-components" }),
+    }));
+    assert.equal(nextResponse.status, 201);
+    const { run: nextRun } = await nextResponse.json();
+    await db.taskBill.update({ where: { jobId: nextRun.billingJobId }, data: { tokenFen: 19, computeFen: 7 } });
+    assert.equal(await workOneAgentRun(async () => ({ text: "synthetic completion", artifacts: [] })), true);
+    await reconcileRuntimeBilling();
+    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: nextRun.billingJobId } })).actualFen, 49);
+    assert.equal(await db.agentRunEvent.count({ where: { runId: nextRun.id, type: "model_ledger_usage_diff" } }), 0);
+
+    const local = await seed({ biomniTool: "synthetic-test-marker" });
+    const localResponse = await createRun(new Request("http://localhost/api/agent-runs", {
+      method: "POST", headers: { "x-auth-token": local.token, "content-type": "application/json" },
+      body: JSON.stringify({ projectId: local.projectId, planId: local.planId, idempotencyKey: "non-broker-run" }),
+    }));
+    assert.equal(localResponse.status, 201);
+    const { run: localRun } = await localResponse.json();
+    const beforeLocal = closeCalls;
+    assert.equal(await workOneAgentRun(async () => ({ text: "synthetic completion", artifacts: [] })), true);
+    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: localRun.billingJobId } })).actualFen, 0);
+    assert.ok((await db.agentRun.findUniqueOrThrow({ where: { id: localRun.id } })).billingSettledAt);
+    assert.equal(closeCalls, beforeLocal);
+  } finally {
+    await db.platformConfig.deleteMany({ where: { updatedByAdminId: fixtureAdmin } });
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+    broker.closeAllConnections();
+    await new Promise<void>(resolve => broker.close(() => resolve()));
+  }
+});
 
 it("real worker still calls model close after billing or pending-observation failure", async()=>{
   const {createServer}=await import('node:http');
