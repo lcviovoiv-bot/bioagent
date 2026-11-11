@@ -70,8 +70,15 @@ jobs:
 
       - name: Authorized loopback data plane
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y bubblewrap
+          if ! command -v bwrap >/dev/null; then
+            # Several runners share this host, including the apt package cache.
+            for attempt in 1 2 3; do
+              if sudo apt-get -o APT::Update::Error-Mode=any update -y; then break; fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              sleep 10
+            done
+            sudo apt-get -o DPkg::Lock::Timeout=120 install -y bubblewrap
+          fi
           python -B -S services/biomni-worker/test_authorized_data_plane.py
 
       - name: Tianhe R chat bridge (fake submitter)
