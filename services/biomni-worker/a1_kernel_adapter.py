@@ -69,6 +69,73 @@ _THINK = re.compile(r"<think>(.*?)</think>", re.DOTALL | re.IGNORECASE)
 _EXECUTE = re.compile(r"<execute>(.*?)</execute>", re.DOTALL | re.IGNORECASE)
 _SOLUTION = re.compile(r"<solution>(.*?)</solution>", re.DOTALL | re.IGNORECASE)
 
+_LEGACY_PROTOCOL_TAIL = "，已停止以避免继续消耗额度。请重试，或切换到更稳定的模型。"
+_LEGACY_PROTOCOL_NOTICE = "模型连续 3 次未按 A1 协议返回 <execute> 或 <solution>" + _LEGACY_PROTOCOL_TAIL
+_PRIOR_PROTOCOL_FAILURE = "上一轮未得到符合 A1 协议的回复。"
+_PROTOCOL_STOP_NOTICE = "模型连续 3 次未按 A1 协议返回执行请求或最终答案，本轮已停止。请重试。"
+_PROTOCOL_ECHO_FAILURE = "模型返回了上一轮的错误提示，本轮未完成。请重试。"
+_PROTOCOL_ERROR_NOTICES = frozenset({
+    _LEGACY_PROTOCOL_NOTICE,
+    _LEGACY_PROTOCOL_NOTICE + "</execute>",
+    _LEGACY_PROTOCOL_NOTICE + "</solution>",
+    _LEGACY_PROTOCOL_NOTICE + "</execute></solution>",
+    _LEGACY_PROTOCOL_TAIL,
+    _LEGACY_PROTOCOL_TAIL + "</execute>",
+    _PRIOR_PROTOCOL_FAILURE,
+    _PROTOCOL_STOP_NOTICE,
+    _PROTOCOL_ECHO_FAILURE,
+})
+
+
+def _is_protocol_error_notice(content: str) -> bool:
+    text = content.strip()
+    if text in _PROTOCOL_ERROR_NOTICES:
+        return True
+    think = _THINK.match(text)
+    if think is not None:
+        text = text[think.end():].lstrip()
+        if text in _PROTOCOL_ERROR_NOTICES:
+            return True
+    opening, closing = "<solution>", "</solution>"
+    if text.lower().startswith(opening) and text.lower().endswith(closing):
+        return text[len(opening):-len(closing)].strip() in _PROTOCOL_ERROR_NOTICES
+    return False
+
+
+@contextlib.contextmanager
+def _guard_protocol_notice_echoes(llm: Any, ai_message: Callable[..., Any]):
+    """Preserve the provider instance and its type-dependent upstream prompt."""
+    original_invoke = llm.invoke
+    missing = object()
+    instance_invoke = vars(llm).get("invoke", missing)
+
+    def invoke(*args: Any, **kwargs: Any) -> Any:
+        response = original_invoke(*args, **kwargs)
+        content = response.content
+        if isinstance(content, list):
+            # Match the pinned graph's text-block projection for the guard
+            # only. Responses that do not match still go through unchanged.
+            parts = []
+            for block in content:
+                if isinstance(block, dict) and block.get("type") in ("text", "output_text", "redacted_text"):
+                    part = block.get("text") or block.get("content")
+                    if isinstance(part, str):
+                        parts.append(part)
+            content = "".join(parts)
+        if isinstance(content, str) and _is_protocol_error_notice(content):
+            return ai_message(content=_PRIOR_PROTOCOL_FAILURE)
+        return response
+
+    object.__setattr__(llm, "invoke", invoke)
+    try:
+        yield
+    finally:
+        if instance_invoke is missing:
+            object.__delattr__(llm, "invoke")
+        else:
+            object.__setattr__(llm, "invoke", instance_invoke)
+
+
 class KernelDisabledError(RuntimeError):
     """The feature flag is off."""
 
@@ -1082,6 +1149,7 @@ def run_turn(
     mcp_state: dict[str, Any] | None = None
     extensions_state: dict[str, Any] | None = None
     turn_inputs_state: dict[str, Any] | None = None
+    model_guard = contextlib.ExitStack()
     try:
         agent = _build_agent(a1_module, llm, work, timeout_seconds, options)
         # Operator-only extensions (add_data/add_software/add_tool). The document
@@ -1175,6 +1243,8 @@ def run_turn(
                 if role not in ("user", "assistant") or not isinstance(content, str):
                     raise ValueError("a1_history_invalid")
                 if role == "assistant":
+                    if _is_protocol_error_notice(content):
+                        content = _PRIOR_PROTOCOL_FAILURE
                     history_messages.append(a1_module.AIMessage(content=content))
                 else:
                     history_messages.append(a1_module.HumanMessage(content=content))
@@ -1186,6 +1256,7 @@ def run_turn(
             # The first streamed state echoes the seeded history plus the query;
             # only messages appended by the graph after that are events.
             seen = len(history_messages) + 1
+            model_guard.enter_context(_guard_protocol_notice_echoes(llm, a1_module.AIMessage))
             for state in agent.app.stream(inputs, stream_mode="values", config=config):
                 final_state = state
                 check_cancel()
@@ -1216,7 +1287,10 @@ def run_turn(
                     next_step = state.get("next_step")
                     if next_step == "end":
                         solution = _solution_text(content)
-                        if not solution:
+                        if _is_protocol_error_notice(solution):
+                            emit({"type": "parse_error", "round": current_round[0], "text": "no_tags"})
+                            answer[0] = _PROTOCOL_ECHO_FAILURE
+                        elif not solution:
                             # Upstream ends the graph after two malformed
                             # responses with a plain termination AIMessage.
                             emit(
@@ -1257,10 +1331,7 @@ def run_turn(
                             # Think-only responses do not reset this streak. The
                             # existing round cap and deadline still bound the turn.
                             if consecutive_parse_errors >= 3:
-                                answer[0] = (
-                                    "模型连续 3 次未按 A1 协议返回 <execute> 或 <solution>，"
-                                    "已停止以避免继续消耗额度。请重试，或切换到更稳定的模型。"
-                                )
+                                answer[0] = _PROTOCOL_STOP_NOTICE
                                 stop_turn = True
                                 break
                 if stop_turn:
@@ -1274,9 +1345,12 @@ def run_turn(
             agent._conversation_state = final_state
             conversation_export = _export_conversation(agent, options.conversation_export_dir)
     finally:
-        sys.stdout = original_stdout
-        if temp_dir is not None:
-            temp_dir.cleanup()
+        try:
+            model_guard.close()
+        finally:
+            sys.stdout = original_stdout
+            if temp_dir is not None:
+                temp_dir.cleanup()
 
     graph_nodes_raw = agent.app.get_graph().nodes
     graph_nodes = list(graph_nodes_raw.keys()) if hasattr(graph_nodes_raw, "keys") else list(graph_nodes_raw)
