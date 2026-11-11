@@ -149,10 +149,6 @@ CREATE INDEX IF NOT EXISTS idx_task_bills_user_id ON task_bills(user_id);
 		return fmt.Errorf("p1 schema: %w", err)
 	}
 
-	// Seed demo user + wallet if phone not present.
-	if err := seedDemoUser(ctx, tx); err != nil {
-		return err
-	}
 
 	_, err = tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p1_auth_wallet")
 	if err != nil {
@@ -324,7 +320,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_user_idem_uidx
 }
 
 // Databases that already applied p1 still have the old 13800000000 / 100000 seed.
-// Add the canonical demo user without changing an existing wallet balance.
+// Preserve the migration marker. Demo accounts are seeded only by SeedDemo.
 func migrateP7DemoAlign(ctx context.Context, pool *pgxpool.Pool) error {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
@@ -353,9 +349,6 @@ func migrateP7DemoAlign(ctx context.Context, pool *pgxpool.Pool) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if err := seedDemoUser(ctx, tx); err != nil {
-		return err
-	}
 	if _, err := tx.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES ($1)`, "20260922_p7_demo_align"); err != nil {
 		return err
 	}
@@ -378,10 +371,15 @@ func seedDemoUser(ctx context.Context, tx pgx.Tx) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `
+	inserted, err := tx.Exec(ctx, `
 INSERT INTO users(id, phone, password_hash, display_name)
-VALUES ($1, $2, $3, $4)`, userID, DemoPhone, string(hash), DemoDisplayName); err != nil {
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (phone) DO NOTHING`, userID, DemoPhone, string(hash), DemoDisplayName)
+	if err != nil {
 		return fmt.Errorf("seed user: %w", err)
+	}
+	if inserted.RowsAffected() == 0 {
+		return nil
 	}
 	// Explicit migration may precede the separately installed isolation schema.
 	// Once installed, even operator seed writes obey the account fence.

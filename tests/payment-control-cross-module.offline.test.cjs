@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
-const {stripTypeScriptTypes}=require('node:module');
+const ts=require('typescript');
 const {pathToFileURL}=require('node:url');
 // Synthetic NextResponse keeps this fixture independent of a shared Next or
 // generated Prisma installation; it does not test the real Next runtime.
@@ -10,7 +10,6 @@ class NextResponse extends Response { static json(value,init){return new NextRes
 const next={NextResponse};
 const os=require('node:os');
 const repoRoot=path.resolve(__dirname,'..');
-if(typeof stripTypeScriptTypes!=='function')throw Error('Requires Node >=22.13 with stripTypeScriptTypes and node:sqlite; tested Node 24');
 // SQL-seeded control orders only: not creation/admission, checkout, real Prisma or Go.
 // Readiness DOES query PaymentOrder. A/B collision is control/control only.
 // Failure injection runs in the same process; it does not simulate process death.
@@ -46,11 +45,12 @@ test('signed encrypted notice through subject runtime/store/client; synthetic SQ
  function load(file){
   file=path.resolve(file);if(cache.has(file))return cache.get(file);if(file.endsWith('.json'))return JSON.parse(fs.readFileSync(file,'utf8'));
   const exports={};cache.set(file,exports);
-  let code=stripTypeScriptTypes(fs.readFileSync(file,'utf8'),{mode:'transform'});const names=[...code.matchAll(/export\s+(?:async\s+)?(?:function|class|const|let|var)\s+(\w+)/g)].map(m=>m[1]);
-  code=code.replace(/import\s+([\s\S]*?)\s+from\s+["']([^"']+)["'];/g,(_,binding,id)=>{let b=binding.trim();if(b.startsWith('{'))b=b.replace(/\bas\b/g,':');else return `const ${b}=require(${JSON.stringify(id)});`;return `const ${b}=require(${JSON.stringify(id)});`}).replace(/export\s+(?=(?:async\s+)?function|class|const|let|var)/g,'').replace(/import\((["'][^"']+["'])\)/g,'Promise.resolve(require($1))');
+  const {outputText:code}=ts.transpileModule(fs.readFileSync(file,'utf8'),{
+   fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true},
+  });
   const localRequire=id=>{if(id==='@/lib/payments/live-cutover')return{livePaymentCutoverReady:()=>true}; // synthetic fence; not a release test
   if(id==='@/lib/db')return{prisma};if(id==='@/lib/control/proxy')return transport;if(id==='next/server')return next;if(id==='crypto'||id.startsWith('node:'))return require(id);let f=id.startsWith('@/')?path.join(repoRoot,'src',id.slice(2)):path.resolve(path.dirname(file),id);if(!path.extname(f))f+='.ts';return load(f)};
-  vm.runInThisContext('(function(require,exports){'+code+'\nObject.assign(exports,{'+names.join(',')+'});})',{filename:file})(localRequire,exports);return exports;
+  vm.runInThisContext('(function(require,exports){'+code+'\n})',{filename:file})(localRequire,exports);return exports;
  }
  const verify=load(path.join(repoRoot,'src/lib/payments/notify.ts')).verifyPaymentNotify;
  const credit=load(path.join(repoRoot,'src/lib/payments/control-subject-runtime.ts')).creditVerifiedControlSubject;

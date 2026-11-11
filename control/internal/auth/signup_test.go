@@ -18,6 +18,8 @@ func testPool(t *testing.T) *pgxpool.Pool {
 }
 
 func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
+	const serviceToken = "signup-test-service"
+	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", serviceToken)
 	pool := testPool(t)
 	h := &Handler{Pool: pool}
 	mux := http.NewServeMux()
@@ -39,6 +41,7 @@ func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 	body := `{"phone":"139-0000-6621","password":"secret1","nickname":" 测试员 "}`
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(body))
+	req.Header.Set(ServiceTokenHeader, serviceToken)
 	mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
@@ -82,6 +85,7 @@ func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 
 	dup := httptest.NewRecorder()
 	dupReq := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(`{"phone":"13900006621","password":"secret1"}`))
+	dupReq.Header.Set(ServiceTokenHeader, serviceToken)
 	mux.ServeHTTP(dup, dupReq)
 	if dup.Code != http.StatusConflict {
 		t.Fatalf("dup status=%d body=%s", dup.Code, dup.Body.String())
@@ -89,6 +93,7 @@ func TestSignupGrantsWalletAndRejectsDuplicate(t *testing.T) {
 
 	bad := httptest.NewRecorder()
 	badReq := httptest.NewRequest(http.MethodPost, "/v1/auth/register", strings.NewReader(`{"phone":"123","password":"x"}`))
+	badReq.Header.Set(ServiceTokenHeader, serviceToken)
 	mux.ServeHTTP(bad, badReq)
 	if bad.Code != http.StatusBadRequest {
 		t.Fatalf("bad status=%d", bad.Code)
