@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import http.client
+import io
 import json
 import os
 import socket
@@ -394,6 +395,30 @@ class ServerFixture:
 
 
 class KernelContractTest(unittest.TestCase):
+    def test_http_cli_resolves_source_and_timeout_once(self):
+        defaults = adapter.UpstreamConfigDefaults(
+            llm="fixture", temperature=0.7, timeout_seconds=712,
+            use_tool_retriever=True, commercial_mode=False, source=None, sha256="a" * 64,
+        )
+        base = ["--enable-upstream-kernel", "--query", "hello", "--responses", "[]",
+                "--executor", "http", "--http-url", "http://127.0.0.1:9",
+                "--http-token", TOKEN]
+        for extra, expected_root, expected_timeout in (
+            ([], "environment-root", 712),
+            (["--timeout-seconds", "123"], "environment-root", 123),
+            (["--upstream-root", "explicit-root"], "explicit-root", 712),
+        ):
+            with self.subTest(extra=extra), mock.patch.dict(os.environ, {
+                "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": "environment-root",
+            }, clear=True), mock.patch.object(adapter.UpstreamConfigDefaults, "load", return_value=defaults) as load, \
+                    mock.patch.object(adapter, "run_turn") as run, mock.patch("sys.stdout", new_callable=io.StringIO):
+                run.return_value.to_dict.return_value = {"ok": True}
+                self.assertEqual(adapter.main(base + extra), 0)
+                load.assert_called_once_with(expected_root)
+                self.assertEqual(run.call_args.kwargs["upstream_root"], expected_root)
+                self.assertEqual(run.call_args.kwargs["timeout_seconds"], expected_timeout)
+                self.assertEqual(run.call_args.kwargs["executor"].timeout_seconds, expected_timeout)
+
     def test_adapter_events_map_to_existing_a1_stream_shape(self):
         self.assertEqual(
             contract.map_kernel_event({"type": "think", "round": 0, "text": "plan"}),

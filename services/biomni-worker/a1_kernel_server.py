@@ -39,6 +39,7 @@ import time
 import traceback
 import uuid
 from collections import OrderedDict
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from multiprocessing.connection import Connection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -230,6 +231,7 @@ class TurnStore:
 @dataclass
 class TurnControl:
     turn_id: str
+    conversation_id: str
     event: threading.Event = field(default_factory=threading.Event)
     reason: str = ""
     timer: threading.Timer | None = None
@@ -253,18 +255,40 @@ class TurnRuntime:
         self._slots = threading.BoundedSemaphore(max_active)
         self._lock = threading.RLock()
         self._active: dict[str, TurnControl] = {}
+        self._leased_conversations: set[str] = set()
 
-    def begin(self, turn_id: str, timeout_seconds: int) -> TurnControl:
-        if not self._slots.acquire(blocking=False):
-            raise KernelTurnError("kernel_too_many_turns", 429)
-        control = TurnControl(turn_id=turn_id)
+    def begin(self, turn_id: str, conversation_id: str, timeout_seconds: int) -> TurnControl:
+        control = TurnControl(turn_id=turn_id, conversation_id=conversation_id)
         timer = threading.Timer(timeout_seconds, lambda: control.cancel("timeout"))
         timer.daemon = True
         control.timer = timer
         with self._lock:
+            if turn_id in self._active:
+                raise KernelTurnError("kernel_turn_exists", 409)
+            if conversation_id in self._leased_conversations:
+                raise KernelTurnError("kernel_conversation_busy", 409)
+            if not self._slots.acquire(blocking=False):
+                raise KernelTurnError("kernel_too_many_turns", 429)
             self._active[turn_id] = control
-        timer.start()
+            self._leased_conversations.add(conversation_id)
+        try:
+            timer.start()
+        except BaseException:
+            self.finish(control)
+            raise
         return control
+
+    @contextmanager
+    def stage_upload(self, conversation_id: str):
+        with self._lock:
+            if conversation_id in self._leased_conversations:
+                raise KernelTurnError("kernel_conversation_busy", 409)
+            self._leased_conversations.add(conversation_id)
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._leased_conversations.remove(conversation_id)
 
     def cancel(self, turn_id: str, reason: str = "cancelled") -> bool:
         with self._lock:
@@ -274,15 +298,13 @@ class TurnRuntime:
         control.cancel(reason)
         return True
 
-    def finish(self, turn_id: str) -> None:
+    def finish(self, control: TurnControl) -> None:
         with self._lock:
-            control = self._active.pop(turn_id, None)
-        if control is not None:
-            control.stop()
-            try:
+            if self._active.get(control.turn_id) is control:
+                del self._active[control.turn_id]
+                control.stop()
+                self._leased_conversations.remove(control.conversation_id)
                 self._slots.release()
-            except ValueError:
-                pass
 
 
 class TurnRunner(Protocol):
@@ -387,7 +409,7 @@ def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
         upstream_root = request["upstreamRoot"]
         defaults = kernel.UpstreamConfigDefaults.load(upstream_root)
         llm = provider_model_from_env(source, upstream_defaults=defaults, config_sources={})
-        factory = _provider_executor_factory(source)
+        factory = _provider_executor_factory(source, work_dir=request["workDir"])
         # Parent owns the HTTP session ID and closes it after the child exits,
         # including on cancellation or a process crash.
         executor = factory(request["workerSession"]) if isinstance(factory, HttpExecutorFactory) else factory()
@@ -502,15 +524,19 @@ def _run_isolated_turn(
         stop.set()
         outgoing.close()
         if child.pid is not None:
-            if child.is_alive():
-                try:
-                    if os.name == "posix" and os.getpgid(child.pid) == child.pid:
-                        os.killpg(child.pid, signal.SIGKILL)
-                    else:
-                        child.kill()
-                except ProcessLookupError:
-                    pass
+            # A healthy child can exit before one of its subprocesses. The
+            # established group is still ours and must be shut down as well.
+            try:
+                if os.name == "posix" and (ready or os.getpgid(child.pid) == child.pid):
+                    os.killpg(child.pid, signal.SIGKILL)
+                elif child.is_alive():
+                    child.kill()
+            except ProcessLookupError:
+                pass
             child.join(timeout=1)
+            if child.is_alive():
+                child.kill()
+                child.join()
         incoming.close()
         if reader is not None:
             reader.join(timeout=1)
@@ -1017,16 +1043,19 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                         raise contract.KernelRequestError("kernel_input_invalid") from None
                     if len(data) > MAX_INPUT_CHUNK_BYTES:
                         raise contract.KernelRequestError("kernel_input_chunk_too_large")
-                    result = stage_input_chunk(
-                        conversation_id,
-                        name if isinstance(name, str) else "",
-                        data,
-                        expected if isinstance(expected, str) else "",
-                        offset if isinstance(offset, int) and not isinstance(offset, bool) else -1,
-                        complete if isinstance(complete, bool) else None,
-                        max_bytes=config.input_max_bytes,
-                    )
+                    with runtime.stage_upload(conversation_id):
+                        result = stage_input_chunk(
+                            conversation_id,
+                            name if isinstance(name, str) else "",
+                            data,
+                            expected if isinstance(expected, str) else "",
+                            offset if isinstance(offset, int) and not isinstance(offset, bool) else -1,
+                            complete if isinstance(complete, bool) else None,
+                            max_bytes=config.input_max_bytes,
+                        )
                     self._send(200, result)
+                except KernelTurnError as error:
+                    self._send(error.status, {"code": error.code})
                 except contract.KernelRequestError as error:
                     self.close_connection = True
                     self._send(422, {"code": error.code})
@@ -1056,15 +1085,6 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 return
 
             turn_id = request["turnId"] or uuid.uuid4().hex
-            # A5-b: make the conversation work dir hold exactly this turn's
-            # inputs before the runner (and therefore upstream A1.configure)
-            # sees it. Other conversations are separate subtrees and are never
-            # touched; a missing listed input is recorded by the runner.
-            try:
-                prepared = prepare_conversation_workdir(request["conversationId"], request["inputFiles"])
-            except contract.KernelRequestError as error:
-                self._send(422, {"code": error.code})
-                return
             record = contract.TurnRecord(
                 turn_id=turn_id,
                 conversation_id=request["conversationId"],
@@ -1072,18 +1092,12 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 history=request["history"],
             )
             try:
-                store.create(record)
+                if store.status(turn_id) is not None:
+                    raise KernelTurnError("kernel_turn_exists", 409)
+                control = runtime.begin(turn_id, request["conversationId"], request["timeoutSeconds"])
             except KernelTurnError as error:
                 self._send(error.status, {"code": error.code})
                 return
-            try:
-                control = runtime.begin(turn_id, request["timeoutSeconds"])
-            except KernelTurnError as error:
-                store.update(record)
-                record.set_status("failed", error={"code": error.code, "message": "too many active turns", "retryable": True})
-                self._send(error.status, {"code": error.code})
-                return
-
             def on_event(raw: Mapping[str, Any]) -> None:
                 try:
                     if raw.get("type") == "_kernel_heartbeat":
@@ -1101,7 +1115,18 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     control.cancel("disconnected")
                     raise kernel.KernelCancelledError("disconnected") from None
 
+            streaming = False
             try:
+                try:
+                    store.create(record)
+                except KernelTurnError as error:
+                    runtime.finish(control)
+                    self._send(error.status, {"code": error.code})
+                    return
+                prepared = prepare_conversation_workdir(request["conversationId"], request["inputFiles"])
+                streaming = True
+                if isinstance(runner, IsolatedProviderKernelRunner):
+                    self.connection.settimeout(min(5, request["timeoutSeconds"]))
                 self._sse_headers()
                 result = runner(
                     request["query"],
@@ -1113,6 +1138,15 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     input_files=list(prepared["inputs"]),
                     work_dir=str(prepared["workDir"]),
                 )
+            except contract.KernelRequestError as error:
+                detail = {"code": error.code, "message": "The turn request was invalid.", "retryable": False}
+                record.set_status("failed", error=detail)
+                store.update(record)
+                if streaming:
+                    self._safe_sse("error", detail)
+                else:
+                    runtime.finish(control)
+                    self._send(422, {"code": error.code})
             except kernel.KernelCancelledError as error:
                 reason = control.reason or ("timeout" if str(error) == "timeout" else "cancelled")
                 if reason == "timeout":
@@ -1134,7 +1168,11 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 }
                 record.set_status("failed", error=error, rounds=record.rounds)
                 store.update(record)
-                self._safe_sse("error", error)
+                if streaming:
+                    self._safe_sse("error", error)
+                else:
+                    runtime.finish(control)
+                    self._send(500, error)
             else:
                 record.set_status(
                     "completed",
@@ -1154,7 +1192,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     },
                 )
             finally:
-                runtime.finish(turn_id)
+                runtime.finish(control)
                 self.close_connection = True
 
         def do_DELETE(self) -> None:
@@ -1219,15 +1257,17 @@ def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
-def _provider_executor_factory(env: Mapping[str, str]) -> Callable[[], kernel.SandboxExecutor]:
+def _provider_executor_factory(
+    env: Mapping[str, str], *, work_dir: str | None = None,
+) -> Callable[[], kernel.SandboxExecutor]:
     kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
     if kind == "http":
         return HttpExecutorFactory(env)
     if kind == "persistent":
-        cwd = env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None
+        cwd = work_dir or env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None
         return lambda: kernel.PersistentPythonExecutor(cwd=cwd)
     if kind == "subprocess":
-        executor = _executor_from_env(env)
+        executor = kernel.SubprocessPythonExecutor(cwd=work_dir or env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
         return lambda: executor
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 

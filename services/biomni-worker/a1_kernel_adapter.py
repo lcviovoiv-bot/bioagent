@@ -1321,7 +1321,7 @@ def _read_responses(args: argparse.Namespace) -> list[str]:
     return payload
 
 
-def _executor_from_args(args: argparse.Namespace) -> SandboxExecutor:
+def _executor_from_args(args: argparse.Namespace, *, timeout_seconds: int) -> SandboxExecutor:
     if args.executor == "http":
         if not args.http_url or not args.http_token:
             raise SystemExit("--http-url and --http-token are required for --executor http")
@@ -1329,7 +1329,7 @@ def _executor_from_args(args: argparse.Namespace) -> SandboxExecutor:
             args.http_url,
             args.http_token,
             args.session_id,
-            timeout_seconds=defaults.timeout_seconds if args.timeout_seconds is None else args.timeout_seconds,
+            timeout_seconds=timeout_seconds,
         )
     return SubprocessPythonExecutor()
 
@@ -1372,7 +1372,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
-        defaults = UpstreamConfigDefaults.load(args.upstream_root or os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))
+        upstream_root = args.upstream_root or os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT")
+        defaults = UpstreamConfigDefaults.load(upstream_root)
+        timeout_seconds = defaults.timeout_seconds if args.timeout_seconds is None else args.timeout_seconds
         env_options = KernelAgentOptions.from_env(upstream_defaults=defaults)
         options = KernelAgentOptions(
             use_tool_retriever=True if args.use_tool_retriever else env_options.use_tool_retriever,
@@ -1388,10 +1390,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = run_turn(
             args.query,
             _read_responses(args),
-            executor=_executor_from_args(args),
-            upstream_root=args.upstream_root,
+            executor=_executor_from_args(args, timeout_seconds=timeout_seconds),
+            upstream_root=upstream_root,
             enabled=True,
-            timeout_seconds=defaults.timeout_seconds if args.timeout_seconds is None else args.timeout_seconds,
+            timeout_seconds=timeout_seconds,
             max_rounds=args.max_rounds,
             options=options,
         )
