@@ -389,11 +389,13 @@ async function fundedUsageRun() {
   return { f, jobId };
 }
 
-test("worker terminal settlement then closeRuntimeBilling keeps one bill and one amount", async () => {
+test("worker terminal settlement then closeRuntimeBilling preserves the bill meter once", async () => {
   process.env.BIOGENIUS_A1_GATE = "biomni";
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
   try {
     const { f, jobId } = await fundedUsageRun();
+    await db.agentRun.update({ where: { id: f.runId }, data: { consumedJson: "{}" } });
+    await db.taskBill.update({ where: { jobId }, data: { tokenFen: 37, computeFen: 5 } });
     const { attemptTerminalBillingClose } = await import("../src/lib/agent/runtime/terminal-billing");
     await attemptTerminalBillingClose(f.runId, "completed");
     const first = await db.taskBill.findUniqueOrThrow({ where: { jobId } });
@@ -410,6 +412,8 @@ test("worker terminal settlement then closeRuntimeBilling keeps one bill and one
     assert.equal(after.status, "settled");
     assert.equal(after.actualFen, 42);
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: f.runId } })).billingSettledAt?.getTime(), settledAt.getTime());
+    const usage = await db.subscriptionUsage.findMany({ where: { userId: f.userId, kind: "run", refId: jobId } });
+    assert.deepEqual(usage.map(({ fenEquivalent }) => fenEquivalent), [42]);
     assert.equal(await db.walletLedger.count({ where: { userId: f.userId } }), 0);
     assert.equal((await walletOf(f.userId)).frozenFen, 0);
   } finally {
@@ -423,6 +427,8 @@ test("closeRuntimeBilling first still converges the worker's terminal settlement
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
   try {
     const { f, jobId } = await fundedUsageRun();
+    // A measured aggregate supersedes component counters for the same usage.
+    await db.taskBill.update({ where: { jobId }, data: { tokenFen: 40, computeFen: 9 } });
     await billing.closeRuntimeBilling(f.runId, "completed");
     const { attemptTerminalBillingClose } = await import("../src/lib/agent/runtime/terminal-billing");
     await attemptTerminalBillingClose(f.runId, "completed");

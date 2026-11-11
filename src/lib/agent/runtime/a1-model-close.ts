@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { parseWorkflowMeta } from "@/lib/workflow/stages";
 
 /**
  * Controller-side close and reconciliation for the model ledger. Both are off
  * unless the deployment opts in: `BIOGENIUS_A1_MODEL_CLOSE=1` plus a broker
  * base URL and the controller token the in-repo broker already understands.
- * Enabling them never changes a run's terminal state, and a failure is recorded
- * as an observation instead of being retried into the ledger.
+ * A broker-metered usage bill waits for a closed snapshot. Other billing
+ * authorities continue to record the snapshot for observation.
  */
 export type ModelCloseConfig = {
   baseUrl: string;
@@ -66,6 +67,12 @@ export type ModelUsage = {
   reconciliationReady: boolean;
 };
 
+export type BrokerSettlementMeter = {
+  revisionId: string;
+  revision: number;
+  usage: ModelUsage;
+};
+
 export async function readModelUsage(
   input: { runId: string; revision: number },
   config: ModelCloseConfig,
@@ -80,8 +87,10 @@ export async function readModelUsage(
     });
     if (!response.ok) return { ok: false, code: `model_usage_http_${response.status}` };
     const body = await response.json() as Record<string, unknown>;
-    if (!body || typeof body !== "object" || !Number.isSafeInteger(body.committedCostMicrofen) ||
-      !Number.isSafeInteger(body.reservedCostMicrofen) || typeof body.runClosed !== "boolean" ||
+    if (!body || typeof body !== "object" || body.schema !== 1 ||
+      body.runId !== input.runId || body.revision !== String(input.revision) || !Number.isSafeInteger(body.committedCostMicrofen) ||
+      Number(body.committedCostMicrofen) < 0 || !Number.isSafeInteger(body.reservedCostMicrofen) ||
+      Number(body.reservedCostMicrofen) < 0 || typeof body.runClosed !== "boolean" ||
       typeof body.reconciliationReady !== "boolean" || typeof body.model !== "string") {
       return { ok: false, code: "model_usage_invalid" };
     }
@@ -100,12 +109,46 @@ export async function readModelUsage(
   }
 }
 
+export async function requiresBrokerSettlementMeter(
+  db: Pick<typeof prisma, "agentModelApproval">,
+  run: { id: string; approvedPlanRevisionId: string | null },
+  workflowMetaJson: string,
+): Promise<boolean> {
+  if (parseWorkflowMeta(workflowMetaJson)?.runtimeModelMeter === "broker") return true;
+  if (!run.approvedPlanRevisionId) return false;
+  return Boolean(await db.agentModelApproval.findFirst({
+    where: { runId: run.id, revisionId: run.approvedPlanRevisionId },
+    select: { runId: true },
+  }));
+}
+
+export async function readBrokerSettlementMeter(runId: string, revisionId: string | null): Promise<BrokerSettlementMeter> {
+  const config = modelCloseConfig();
+  if (!config) throw new Error("model_meter_unconfigured");
+  const row = revisionId && await prisma.agentPlanRevision.findFirst({
+    where: { id: revisionId, runId, status: "approved" }, select: { revision: true },
+  });
+  if (!row || !revisionId) throw new Error("model_meter_revision_missing");
+  const binding = { runId, revision: row.revision };
+  if (!(await closeModelLedger(binding, config)).ok) throw new Error("model_meter_close_unconfirmed");
+  const result = await readModelUsage(binding, config);
+  if (!result.ok) throw new Error("model_meter_usage_unavailable");
+  if (!result.usage.runClosed || !result.usage.reconciliationReady || result.usage.reservedCostMicrofen !== 0) {
+    throw new Error("model_meter_not_ready");
+  }
+  return { revisionId, revision: row.revision, usage: result.usage };
+}
+
+export function brokerCostFen(committedCostMicrofen: number): number {
+  return Math.ceil(committedCostMicrofen / 1_000);
+}
+
 /**
  * Platform bill (fen) against the ledger's microfen cost. The result is only an
  * observation: no ledger or bill is adjusted here.
  */
 export function diffModelUsage(platformFen: number, usage: ModelUsage) {
-  const ledgerFen = Math.ceil(usage.committedCostMicrofen / 1_000);
+  const ledgerFen = brokerCostFen(usage.committedCostMicrofen);
   return {
     platformFen,
     ledgerMicrofen: usage.committedCostMicrofen,
@@ -166,6 +209,18 @@ export async function recordModelCloseAfterTerminal(
   const config = modelCloseConfig();
   if (!config) return;
   try {
+    const run = await prisma.agentRun.findUnique({
+      where: { id: runId }, select: { billingJobId: true, userId: true, projectId: true },
+    });
+    if (!run?.billingJobId) return;
+    const job = await prisma.job.findFirst({
+      where: { id: run.billingJobId, userId: run.userId, projectId: run.projectId, adapter: "agent-runtime" },
+      select: { workflowMetaJson: true, bill: { select: { billingAuthority: true } } },
+    });
+    if (!job) return;
+    const meta = parseWorkflowMeta(job.workflowMetaJson);
+    // The bound job owns usage settlement even if its bill mirror is missing or corrupt.
+    if (meta?.billingAuthority === "usage" || meta?.runtimeModelMeter === "broker" || job.bill?.billingAuthority === "usage") return;
     const revision = await approvedRevision(runId);
     if (revision === null) {
       await appendModelEvent(runId, "model_ledger_closed", { status, closed: false, code: "approved_revision_missing" });
@@ -200,11 +255,21 @@ export async function reconcileModelLedgerUsage(limit = 5): Promise<number> {
     try {
       const revision = await approvedRevision(run.id);
       if (revision === null || !run.billingJobId) continue;
+      const bill = await prisma.taskBill.findFirst({
+        where: { jobId: run.billingJobId }, select: {
+          actualFen: true, status: true, billingAuthority: true, job: { select: { workflowMetaJson: true } },
+        },
+      });
+      if (!bill || (bill.billingAuthority === "usage" && (bill.status !== "settled" ||
+        !await requiresBrokerSettlementMeter(prisma, run, bill.job.workflowMetaJson)))) continue;
       const usage = await readModelUsage({ runId: run.id, revision }, config);
       if (!usage.ok) continue;
-      const bill = await prisma.taskBill.findFirst({ where: { jobId: run.billingJobId }, select: { actualFen: true, status: true } });
-      if (!bill) continue;
-      const diff = diffModelUsage(bill.actualFen ?? 0, usage.usage);
+      const closure = bill.billingAuthority === "usage" && await prisma.agentRunEvent.findFirst({
+        where: { runId: run.id, type: "model_ledger_closed" }, orderBy: { seq: "desc" }, select: { payloadJson: true },
+      });
+      const computeFen = closure ? JSON.parse(closure.payloadJson).settlementComputeFen : 0;
+      const modelFen = (bill.actualFen ?? 0) - (Number.isSafeInteger(computeFen) ? computeFen : 0);
+      const diff = diffModelUsage(modelFen, usage.usage);
       if (diff.reconciled && usage.usage.reservedCostMicrofen === 0) continue;
       const seen = await prisma.agentRunEvent.findFirst({
         where: { runId: run.id, type: "model_ledger_usage_diff" }, select: { id: true },
