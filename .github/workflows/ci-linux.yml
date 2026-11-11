@@ -103,6 +103,9 @@ jobs:
       - name: Biomni additive migrations
         run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
 
+      - name: Offline Phylo backfill
+        run: python -B -m unittest discover -s tests -p test_biomni_offline_backfill.py -v
+
       - name: Owned-PostgreSQL launcher unit tests
         run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
 
