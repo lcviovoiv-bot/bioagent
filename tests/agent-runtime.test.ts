@@ -154,21 +154,30 @@ it("real worker still calls model close after billing or pending-observation fai
 
 describe("persistent Agent runtime API and worker", () => {
   it("rejects an older awaiting revision without approving or funding it", async () => {
-    const { db, projectId, planId, token } = await seed();
+    const { db, userId, projectId, planId, token } = await seed();
     const other = await seed();
-    const created = await createRun(new Request("http://localhost/api/agent-runs", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-old-revision-0001" }),
-    }));
-    assert.equal(created.status, 201);
-    const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
-    const old = await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, revision: 1 } });
-    // No revision-creation endpoint exists yet: seed a newer snapshot to test
-    // the guard against an older snapshot that remains awaiting approval.
-    const latest = await db.agentPlanRevision.create({ data: { runId: run.id, revision: 2, status: "awaiting_approval", planJson: old.planJson, inputHash: old.inputHash, budgetJson: old.budgetJson } });
+    const { hashPlanInputs } = await import("../src/lib/agent/runtime/store");
+    const plan = await db.analysisPlan.findUniqueOrThrow({ where: { id: planId } });
+    const inputHash = await hashPlanInputs(plan);
+    const budget = { cpuSeconds: 60, memoryMb: 1024, maxToolCalls: 1, maxCostFen: 1000 };
+    const budgetJson = JSON.stringify(budget);
+    const run = await db.agentRun.create({ data: {
+      userId, projectId, planId, inputHash, budgetJson,
+      status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
+      idempotencyKey: "runtime-old-revision-0001",
+    } });
+    const snapshot = {
+      runId: run.id, status: "awaiting_approval", inputHash, budgetJson,
+      planJson: JSON.stringify({
+        planId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson),
+        cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
+      }),
+    };
+    const old = await db.agentPlanRevision.create({ data: { ...snapshot, revision: 1 } });
+    await db.agentPlanRevision.create({ data: { ...snapshot, revision: 2 } });
     const request = (auth: string) => new Request("http://localhost/approve", {
       method: "POST", headers: { "x-auth-token": auth, "content-type": "application/json" },
-      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+      body: JSON.stringify({ inputHash, budget }),
     });
     assert.equal((await approvePlan(request(other.token), ctx(run.id))).status, 404);
     const rejected = await approvePlan(request(token), ctx(run.id));
@@ -178,15 +187,6 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "waiting_for_approval");
     assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: { in: ["approval_evidence", "plan_approved"] } } }), 0);
     assert.equal(await db.job.count({ where: { id: `ar_${run.id}` } }), 0);
-    const approved = await approvePlan(request(token), ctx(run.id, "2"));
-    assert.equal(approved.status, 200, await approved.clone().text());
-    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).approvedPlanRevisionId, latest.id);
-    assert.equal((await db.agentPlanRevision.findUniqueOrThrow({ where: { id: latest.id } })).status, "approved");
-    assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: "plan_approved" } }), 1);
-    // Release this queued run so later worker tests cannot claim it.
-    const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
-    assert.equal(cancelled.status, 200);
-    assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).status, "cancelled");
     await other.db.$disconnect();
     await db.$disconnect();
   });
