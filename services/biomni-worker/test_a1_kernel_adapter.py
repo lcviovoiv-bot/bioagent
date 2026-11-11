@@ -26,6 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import a1_kernel_adapter as adapter
 
 UPSTREAM_A1_PRESENT = (UPSTREAM / "biomni" / "agent" / "a1.py").is_file()
+LEGACY_PROTOCOL_TAIL = "，已停止以避免继续消耗额度。请重试，或切换到更稳定的模型。"
+LEGACY_PROTOCOL_NOTICE = "模型连续 3 次未按 A1 协议返回 <execute> 或 <solution>" + LEGACY_PROTOCOL_TAIL
 
 
 class RecordingExecutor:
@@ -301,6 +303,127 @@ class A1KernelAdapterTest(unittest.TestCase):
         self.assertEqual(result.llm_trace[1]["lastMessage"], adapter.UPSTREAM_PARSE_CORRECTION)
         self.assertEqual(result.llm_trace[0]["messageCount"], 2)
         self.assertEqual(result.llm_trace[1]["messageCount"], 4)
+
+    def test_legacy_protocol_notice_echo_is_corrected_before_upstream_auto_closure(self):
+        first = self.run_turn(["plain one", "plain two", "plain three"], executor=ConstantExecutor(""))
+        self.assertNotIn("<", first.answer)
+        self.assertIn("连续 3 次", first.answer)
+        history = [
+            {"role": "user", "content": "fixture previous question"},
+            {"role": "assistant", "content": LEGACY_PROTOCOL_NOTICE},
+        ]
+        executor = ConstantExecutor("")
+        result = self.run_turn([LEGACY_PROTOCOL_NOTICE, "<solution>42</solution>"],
+                               executor=executor, history=history)
+        self.assertEqual([event["type"] for event in result.events], ["parse_error", "solution"])
+        self.assertEqual(result.llm_trace[1]["lastMessage"], adapter.UPSTREAM_PARSE_CORRECTION)
+        self.assertEqual(result.answer, "42")
+        self.assertEqual(executor.calls, [])
+
+    def test_think_prefix_does_not_exempt_an_exact_legacy_notice_echo(self):
+        executor = ConstantExecutor("")
+        result = self.run_turn(
+            ["<think>fixture</think>" + LEGACY_PROTOCOL_NOTICE, "<solution>42</solution>"],
+            executor=executor,
+        )
+        self.assertEqual([event["type"] for event in result.events], ["parse_error", "solution"])
+        self.assertEqual(result.llm_trace[1]["lastMessage"], adapter.UPSTREAM_PARSE_CORRECTION)
+        self.assertEqual(result.answer, "42")
+        self.assertEqual(executor.calls, [])
+
+    def test_notice_guard_preserves_the_openai_model_type_and_restores_invoke(self):
+        from langchain_core.messages import AIMessage
+        from langchain_openai import ChatOpenAI
+
+        model = ChatOpenAI(model="deepseek-chat", api_key="fixture-key", base_url="http://127.0.0.1:9")
+        original = model.invoke
+        with adapter._guard_protocol_notice_echoes(model, AIMessage):
+            self.assertIs(type(model), ChatOpenAI)
+            self.assertEqual(model.model_name, "deepseek-chat")
+            self.assertNotEqual(model.invoke, original)
+        self.assertEqual(model.invoke, original)
+        self.assertNotIn("invoke", vars(model))
+
+    def test_history_normalizes_only_recognized_legacy_assistant_notices(self):
+        fragment = LEGACY_PROTOCOL_TAIL + "</execute>"
+        genuine = "引用示例：" + LEGACY_PROTOCOL_NOTICE
+        expected = [
+            ("human", LEGACY_PROTOCOL_NOTICE),
+            ("ai", "上一轮未得到符合 A1 协议的回复。"),
+            ("ai", "上一轮未得到符合 A1 协议的回复。"),
+            ("ai", genuine),
+        ]
+
+        class RecordingModel(adapter.ScriptedChatModel):
+            def invoke(self, messages, config=None, **kwargs):
+                self.seeded = [(message.type, message.content) for message in messages[1:-1]]
+                return super().invoke(messages, config, **kwargs)
+
+        model = RecordingModel(["<solution>42</solution>"])
+        result = self.run_turn([], llm=model, executor=ConstantExecutor(""), history=[
+            {"role": "user", "content": LEGACY_PROTOCOL_NOTICE},
+            {"role": "assistant", "content": LEGACY_PROTOCOL_NOTICE},
+            {"role": "assistant", "content": fragment},
+            {"role": "assistant", "content": genuine},
+        ])
+        self.assertEqual(result.answer, "42")
+        self.assertEqual(model.seeded, expected)
+        self.assertEqual(result.llm_trace, model.calls)
+        self.assertNotIn("invoke", vars(model))
+
+    def test_exact_wrapped_and_autoclosed_notice_echoes_still_hit_the_three_error_limit(self):
+        fragment = LEGACY_PROTOCOL_TAIL + "</execute>"
+        executor = ConstantExecutor("")
+        result = self.run_turn([
+            LEGACY_PROTOCOL_NOTICE + "</execute></solution>",
+            "<think>fixture</think><solution>" + fragment + "</solution>",
+            [{"type": "text", "text": fragment}],
+            "<solution>42</solution>",
+        ], executor=executor)
+        self.assertEqual([event["type"] for event in result.events], ["parse_error"] * 3)
+        self.assertEqual(len(result.llm_trace), 3)
+        self.assertNotIn("<", result.answer)
+        self.assertEqual(executor.calls, [])
+
+    def test_notice_guard_does_not_rewrite_genuine_execute_or_solution(self):
+        executor = ConstantExecutor("42")
+        code = "print(6 * 7)"
+        answer = "42。引用：" + LEGACY_PROTOCOL_TAIL
+        result = self.run_turn(
+            [f"<execute>{code}</execute>", f"<solution>{answer}</solution>"],
+            executor=executor,
+        )
+        self.assertEqual([call["code"] for call in executor.calls], [code])
+        self.assertEqual(result.answer, answer)
+        self.assertEqual([event["type"] for event in result.events], ["execute", "observation", "solution"])
+
+    def test_final_extraction_does_not_emit_a_legacy_fragment_as_solution(self):
+        fragment = LEGACY_PROTOCOL_TAIL + "</execute>"
+        result = self.run_turn(
+            ["<solution>42</solution>\n<solution>" + fragment + "</solution>"],
+            executor=ConstantExecutor(""),
+        )
+        self.assertEqual([event["type"] for event in result.events], ["parse_error"])
+        self.assertEqual(result.answer, "模型返回了上一轮的错误提示，本轮未完成。请重试。")
+        self.assertEqual(result.executions, [])
+
+    def test_current_protocol_notices_are_not_accepted_as_solutions(self):
+        notices = (
+            "上一轮未得到符合 A1 协议的回复。",
+            "模型连续 3 次未按 A1 协议返回执行请求或最终答案，本轮已停止。请重试。",
+            "模型返回了上一轮的错误提示，本轮未完成。请重试。",
+        )
+        for notice in notices:
+            with self.subTest(notice=notice):
+                executor = ConstantExecutor("")
+                result = self.run_turn(
+                    [f"<solution>{notice}</solution>", "<solution>42</solution>"],
+                    executor=executor,
+                )
+                self.assertEqual([event["type"] for event in result.events], ["parse_error", "solution"])
+                self.assertEqual(result.llm_trace[1]["lastMessage"], adapter.UPSTREAM_PARSE_CORRECTION)
+                self.assertEqual(result.answer, "42")
+                self.assertEqual(executor.calls, [])
 
     def test_protocol_errors_separated_by_execute_do_not_stop_the_turn(self):
         for malformed_rounds in ((2, 5, 7), (2, 6, 8)):
