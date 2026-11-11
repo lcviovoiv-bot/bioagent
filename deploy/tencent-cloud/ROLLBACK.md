@@ -42,6 +42,16 @@ sudo bash "/opt/biogenius/release-candidates/$SHA/deploy/tencent-cloud/rollback-
 
 SQLite、`blobs`、系统服务单元和网关 Python 环境保留各自路径。代码回滚不撤销 SQLite 迁移，前一版必须兼容迁移后的结构。发版前的库备份由 `deploy.sh` 写到 `/opt/biogenius/backups/pre-deploy-*.db.gz`。
 
+## 已退役旧网关的主机
+
+完成首次切换并停用旧网关开机启动后，为两个构建发布脚本和回滚命令显式设置 `BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY=1`。发布锁内会根据生产环境的 `DATABASE_URL` 检查旧网关任务和账单，停止服务前后均须为零。候选只启动和探测 Web 服务，源码、Prisma、产物和 HTTP 验收继续执行。切换失败按操作前的活动状态恢复服务。
+
+```bash
+sudo BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY=1 bash /opt/biogenius/app/deploy/tencent-cloud/rollback-release.sh
+```
+
+首次切换会在 `/opt/biogenius/releases/service-mode` 写入 `web-only`，后续仅 Web 发布和回滚都要求这条当前记录。回滚还要求上一版有自己的 `web-only` 记录。
+
 ## 健康检查
 
 `deploy.sh` 在原有页面检查通过之后再跑 `health-gate.sh`。`/health` 不是 200 就让这次发布失败。构建里还没有 `/health`（返回 404）时，才改探已经存在的 `/api/health`，并在日志里写明这是过渡。连不上、超时、或两个地址都不是 200，发布失败。
