@@ -12,11 +12,11 @@ The Git repository name: `lcviovoiv-bot/BioGenius`. The npm package name in `pac
 
 ## Biomni / A1
 
-Biomni is the upstream scientific agent. In this tree its public entry is `biomni.agent.A1`, invoked as `A1.go(prompt)` (`services/biomni-worker/UPSTREAM.lock.json`, `publicEntryPoint` and `invocation`). A1 in the app is that agent and the runtime boundary around it (`src/lib/agent/biomni/a1-capabilities.ts`). The lock file records runtime version `0.0.8`.
+Biomni is the upstream scientific agent. The [worker lock](services/biomni-worker/UPSTREAM.lock.json) records `biomni.agent.A1` and `A1.go(prompt)` as its public entry and invocation. A1 in the app includes the agent and the runtime boundary around it (`src/lib/agent/biomni/a1-capabilities.ts`). The lock and the observed production runtime both report `0.0.8`. The deployed upstream commit is unrecorded, and differences in effective configuration have been observed.
 
 ## upstream/biomni
 
-The vendored Biomni source, checked in as a plain directory (not a git submodule). `services/biomni-worker/UPSTREAM.lock.json` points `path` at `upstream/biomni` and names the upstream repository `https://github.com/snap-stanford/Biomni`. The worker sandbox mounts that directory read-only at `/upstream/biomni` (`src/lib/agent/biomni/a1-capabilities.ts`).
+The vendored Biomni source, checked in as a plain directory. The [worker lock](services/biomni-worker/UPSTREAM.lock.json) records the upstream repository and a reference commit. The [inventory](data/biomni-tools/inventory.json) records the content identity of the checked-in source. The worker sandbox mounts that directory read-only at `/upstream/biomni` (`src/lib/agent/biomni/a1-capabilities.ts`).
 
 ## fen / 积分
 
