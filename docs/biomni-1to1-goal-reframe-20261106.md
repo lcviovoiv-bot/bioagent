@@ -152,6 +152,7 @@ api.route 155 / tool.matrix 224 / ui.control 998 / ui.page 110
 - GCP 内核已接真实 DeepSeek
 - 执行走 worker `/v1/chat/a1/exec`，保留 bwrap 沙箱
 - 服务开机自启；真实 execute/observation/solution 实测通过
+- 记录的是原型 unit `a1-kernel-proto.service`。`deploy/a1-kernel/` 的正式 unit 仍是未安装草案（见该目录 README）
 
 ### P0-3 20 页残留
 
