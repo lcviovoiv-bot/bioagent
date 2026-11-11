@@ -383,11 +383,15 @@ def provider_model_from_env(
         from langchain_openai import ChatOpenAI
     except Exception as error:  # pragma: no cover - deployment dependency guard
         raise KernelServerDisabled("a1_kernel_provider_dependency_missing") from error
+    try:
+        temperature = kernel.kernel_temperature(env, upstream_defaults=upstream_defaults)
+    except ValueError:
+        raise KernelServerDisabled("a1_kernel_temperature_invalid") from None
     return ChatOpenAI(
         model=model,
         api_key=api_key,
         base_url=base_url,
-        temperature=kernel.kernel_temperature(env, upstream_defaults=upstream_defaults),
+        temperature=temperature,
         max_tokens=int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         timeout=float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
         max_retries=1,

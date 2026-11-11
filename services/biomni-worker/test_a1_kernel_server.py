@@ -187,13 +187,16 @@ class KernelContractTest(unittest.TestCase):
         base = ["--enable-upstream-kernel", "--query", "hello", "--responses", "[]",
                 "--executor", "http", "--http-url", "http://127.0.0.1:9",
                 "--http-token", TOKEN]
-        for extra, expected_root, expected_timeout in (
-            ([], "environment-root", 712),
-            (["--timeout-seconds", "123"], "environment-root", 123),
-            (["--upstream-root", "explicit-root"], "explicit-root", 712),
+        for extra, overrides, expected_root, expected_timeout in (
+            ([], {}, "environment-root", 712),
+            ([], {"BIOMNI_TIMEOUT_SECONDS": "456"}, "environment-root", 456),
+            ([], {"BIOMNI_TIMEOUT_SECONDS": "456", "BIOMNI_A1_KERNEL_TIMEOUT_SECONDS": "789"}, "environment-root", 789),
+            (["--timeout-seconds", "123"], {"BIOMNI_TIMEOUT_SECONDS": "456"}, "environment-root", 123),
+            (["--upstream-root", "explicit-root"], {}, "explicit-root", 712),
         ):
             with self.subTest(extra=extra), mock.patch.dict(os.environ, {
                 "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": "environment-root",
+                **overrides,
             }, clear=True), mock.patch.object(adapter.UpstreamConfigDefaults, "load", return_value=defaults) as load, \
                     mock.patch.object(adapter, "run_turn") as run, mock.patch("sys.stdout", new_callable=io.StringIO):
                 run.return_value.to_dict.return_value = {"ok": True}
@@ -202,6 +205,15 @@ class KernelContractTest(unittest.TestCase):
                 self.assertEqual(run.call_args.kwargs["upstream_root"], expected_root)
                 self.assertEqual(run.call_args.kwargs["timeout_seconds"], expected_timeout)
                 self.assertEqual(run.call_args.kwargs["executor"].timeout_seconds, expected_timeout)
+
+    def test_cli_rejects_invalid_timeout_override_before_running(self):
+        args = ["--enable-upstream-kernel", "--query", "hello"]
+        for override in ("private-marker", "0", "3601"):
+            with self.subTest(override=override), mock.patch.dict(os.environ, {"BIOMNI_TIMEOUT_SECONDS": override}, clear=True), \
+                    mock.patch.object(adapter, "run_turn") as run, mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                self.assertEqual(adapter.main(args), 2)
+                self.assertEqual(json.loads(stderr.getvalue()), {"error": "a1_kernel_timeout_invalid"})
+                run.assert_not_called()
 
     def test_adapter_events_map_to_existing_a1_stream_shape(self):
         self.assertEqual(
@@ -355,6 +367,18 @@ class KernelContractTest(unittest.TestCase):
             with self.assertRaisesRegex(server.KernelServerDisabled, "provider_endpoint_missing"):
                 server.provider_model_from_env(env, upstream_defaults=defaults, config_sources=sources)
             self.assertEqual(fake_provider.call_count, 3)
+
+    def test_invalid_provider_temperature_is_redacted_at_startup(self):
+        env = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+               "BIOMNI_A1_KERNEL_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": TOKEN,
+               "BIOMNI_TEMPERATURE": "private-marker"}
+        provider = mock.Mock()
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.dict(sys.modules, {"langchain_openai": mock.Mock(ChatOpenAI=provider)}), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertEqual(server.main([]), 2)
+            self.assertEqual(json.loads(stderr.getvalue()), {"error": "a1_kernel_temperature_invalid"})
+            provider.assert_not_called()
 
     def test_input_max_env_matches_the_client_rule(self):
         # src/lib/agent/biomni/a1-kernel-transport.ts `kernelInputMaxBytes` is
