@@ -28,6 +28,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -136,6 +137,59 @@ def data_lake_for(root: Path, conversation_id: str) -> Path:
 
 
 class InputIsolationTest(unittest.TestCase):
+    def test_rejected_turns_and_upload_do_not_mutate_leased_inputs(self):
+        ready = threading.Event()
+
+        def blocked_runner(*_args, cancel_event, **_kwargs):
+            ready.set()
+            if not cancel_event.wait(5):
+                raise AssertionError("fixture turn did not receive cancellation")
+            raise adapter.KernelCancelledError("fixture cancelled")
+
+        fixture = ServerFixture(blocked_runner)
+        fixture.runtime = server.TurnRuntime(max_active=1)
+        with fixture:
+            self.assertEqual(stage(fixture, CONV_A, "keep.txt", b"active bytes")[0], 200)
+            self.assertEqual(stage(fixture, CONV_B, "keep.txt", b"queued bytes")[0], 200)
+            url = "/v1/chat/a1/kernel/turn"
+            first = {"conversationId": CONV_A, "turnId": "leased", "query": "fixture", "inputFiles": ["keep.txt"]}
+            connection, response = fixture.open_turn(first, timeout=5)
+            try:
+                self.assertEqual(response.status, 200)
+                self.assertTrue(ready.wait(3))
+                for body, code, status in (
+                    ({**first, "inputFiles": []}, "kernel_turn_exists", 409),
+                    ({**first, "inputFiles": [], "turnId": "same-conversation"}, "kernel_conversation_busy", 409),
+                    ({**first, "inputFiles": [], "turnId": "other", "conversationId": CONV_B},
+                     "kernel_too_many_turns", 429),
+                ):
+                    self.assertEqual(fixture.request("POST", url, body), (status, {"code": code}))
+                self.assertEqual(stage(fixture, CONV_A, "keep.txt", b"replacement"),
+                                 (409, {"code": "kernel_conversation_busy"}))
+                self.assertEqual((data_lake_for(fixture.work_root, CONV_A) / "keep.txt").read_bytes(), b"active bytes")
+                self.assertEqual((data_lake_for(fixture.work_root, CONV_B) / "keep.txt").read_bytes(), b"queued bytes")
+            finally:
+                fixture.request("DELETE", url + "/leased")
+                try:
+                    events = read_sse(response)
+                finally:
+                    connection.close()
+            self.assertTrue(any(event == "error" and data["code"] == "turn_cancelled" for event, data in events))
+            self.assertEqual(stage(fixture, CONV_A, "keep.txt", b"after cancellation")[0], 200)
+
+    def test_failed_prepare_releases_conversation_and_capacity(self):
+        runner = RecordingRunner()
+        fixture = ServerFixture(runner)
+        fixture.runtime = server.TurnRuntime(max_active=1)
+        with fixture:
+            request = {"conversationId": CONV_A, "turnId": "failed", "query": "fixture", "inputFiles": []}
+            with mock.patch.object(server, "prepare_conversation_workdir", side_effect=OSError("fixture")):
+                status, body = fixture.request("POST", "/v1/chat/a1/kernel/turn", request)
+            self.assertEqual((status, body["code"]), (500, "a1_kernel_turn_failed"))
+            self.assertEqual(stage(fixture, CONV_A, "after.txt", b"after failure")[0], 200)
+            self.assertIn("done", [event for event, _ in run_turn(fixture, CONV_A, ["after.txt"], "retry")])
+            self.assertEqual(runner.turns[-1]["dataLake"], ["after.txt"])
+
     def test_staged_input_is_written_into_the_conversation_subtree(self):
         with ServerFixture(RecordingRunner()) as fixture:
             status, payload = stage(fixture, CONV_A, "a.csv", b"sample,value\nx,1\n")
