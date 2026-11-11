@@ -305,8 +305,15 @@ describe("Biomni runtime usage settlement", () => {
     assert.equal(after.ledger.length, 0, "biomni settlement must not append WalletLedger rows");
   });
 
-  it("routes terminal billing through usage settlement when the biomni gate is on", async () => {
+  it("routes terminal billing through persisted usage funding", async () => {
     const f = await seed({ reservedFen: 120, consumedActualFen: 42 });
+    const job = await prisma.job.findUniqueOrThrow({ where: { id: f.jobId } });
+    await prisma.job.update({
+      where: { id: f.jobId },
+      data: {
+        workflowMetaJson: JSON.stringify({ ...JSON.parse(job.workflowMetaJson), billingAuthority: USAGE_BILLING_AUTHORITY }),
+      },
+    });
     const before = await walletSnapshot(f.userId);
     const previous = process.env.BIOGENIUS_A1_GATE;
     try {
@@ -324,5 +331,23 @@ describe("Biomni runtime usage settlement", () => {
     assert.equal((await windowOf(f.organizationId)).consumedFen, 42);
     assert.equal(await prisma.agentRunEvent.count({ where: { runId: f.runId, type: "billing_close_pending" } }), 0);
     assert.deepEqual(await walletSnapshot(f.userId), before);
+  });
+
+  it("keeps terminal billing pending when the funding authority is unknown", async () => {
+    const f = await seed({ consumedActualFen: 42 });
+    const previous = process.env.BIOGENIUS_A1_GATE;
+    try {
+      process.env.BIOGENIUS_A1_GATE = "biomni";
+      await attemptTerminalBillingClose(f.runId, "completed");
+      await attemptTerminalBillingClose(f.runId, "completed");
+    } finally {
+      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
+      else process.env.BIOGENIUS_A1_GATE = previous;
+    }
+    assert.equal(await prisma.taskBill.count({ where: { jobId: f.jobId } }), 0);
+    const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: f.runId } });
+    assert.equal(run.billingSettledAt, null);
+    assert.equal(await prisma.agentRunEvent.count({ where: { runId: f.runId, type: "billing_close_pending" } }), 1);
+    assert.equal((await windowOf(f.organizationId)).consumedFen, 0);
   });
 });

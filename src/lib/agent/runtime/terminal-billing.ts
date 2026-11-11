@@ -1,8 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { closeRuntimeBilling } from "./billing";
-import { settleMeasuredRuntimeUsage } from "./settle-usage";
 
 type TerminalStatus = "completed" | "failed" | "cancelled";
 const SAFE_REASONS = new Set([
@@ -12,37 +10,11 @@ const SAFE_REASONS = new Set([
   "model_meter_usage_unavailable", "model_meter_not_ready", "model_meter_required",
 ]);
 
-function organizationIdOf(workflowMetaJson: string | null): string | undefined {
-  try {
-    const parsed = JSON.parse(workflowMetaJson || "{}") as { organizationId?: unknown };
-    return typeof parsed?.organizationId === "string" && parsed.organizationId ? parsed.organizationId : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Biomni gate: no wallet freeze, so settle the local bill and organization
- * window instead of the frozen wallet close. Retried calls are idempotent. */
-async function settleBiomniTerminal(runId: string, status: TerminalStatus): Promise<void> {
-  const run = await prisma.agentRun.findUnique({ where: { id: runId } });
-  if (!run || run.status !== status) return;
-  const jobId = run.billingJobId ?? `ar_${runId}`;
-  const job = await prisma.job.findUnique({ where: { id: jobId } });
-  if (!job) return;
-  await settleMeasuredRuntimeUsage({
-    runId, jobId,
-    organizationId: organizationIdOf(job.workflowMetaJson),
-  });
-}
-
 /** Only after the caller has committed execution's terminal state. This does not
  * report financial success: the durable terminal row remains the retry outbox. */
 export async function attemptTerminalBillingClose(runId: string, status: TerminalStatus): Promise<void> {
   try {
-    if (a1GateMode() === "biomni") {
-      await settleBiomniTerminal(runId, status);
-      return;
-    }
+    // Use the persisted funding authority, including older wallet freezes.
     await closeRuntimeBilling(runId, status);
   } catch (error) {
     const reason = error instanceof Error && SAFE_REASONS.has(error.message)
