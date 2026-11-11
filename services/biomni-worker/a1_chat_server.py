@@ -5,6 +5,7 @@ This is intentionally a small, separate service from the approved-run RPC:
     POST   /v1/chat/a1/exec          {sessionId, language, code, timeoutSeconds}
     DELETE /v1/chat/a1/session/{id}
     GET    /healthz
+    GET    /health
 
 It never reads a plan, never issues a grant and never freezes credits. It only
 owns a table of A1SandboxSession objects (the same isolation used by approved
@@ -14,7 +15,7 @@ Tianhe yhbatch job; the default path is unchanged.
 
 Run it as the same non-root service user and with the same BIOMNI_SANDBOX_*
 environment as the worker. The bearer token is required for every route except
-/healthz.
+/healthz and /health.
 
 Shutdown is centralised in ChatRuntime so the SIGTERM handler and the
 serve_forever finally block perform the same idempotent close: sessions are
@@ -244,7 +245,7 @@ def make_handler(config: ChatConfig, sessions: ChatSessions):
             return value
 
         def do_GET(self) -> None:
-            if urlsplit(self.path).path == "/healthz":
+            if urlsplit(self.path).path in {"/healthz", "/health"}:
                 self._send(200, {"status": "ok"})
                 return
             self._send(404, {"code": "not_found"})
