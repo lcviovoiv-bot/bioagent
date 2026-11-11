@@ -16,12 +16,15 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import type { ListedFile } from "@/components/workbench/FileUploader";
 import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
 import { T, useI18n } from "@/lib/i18n";
+import type { UploadedFile } from "@/lib/uploads/client";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
@@ -242,7 +245,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   /** 附件清单（「+」菜单与文件选择器由 ComposerAddMenu 提供） */
-  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Pick<ListedFile, "id" | "name">[]>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [model, setModel] = useState<"standard" | "max">("standard");
   const [modelOpen, setModelOpen] = useState(false);
@@ -289,10 +292,10 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     if (prompt) setValue((current) => current || prompt);
   }, []);
 
-  const addAttachedFiles = useCallback((names: string[]) => {
-    const clean = names.map((n) => n.trim()).filter(Boolean);
-    if (!clean.length) return;
-    setAttachedFiles((prev) => [...new Set([...prev, ...clean])]);
+  const addAttachedFiles = useCallback((files: UploadedFile[]) => {
+    const records = files.flatMap(({ id, name }) => id ? [{ id, name }] : []);
+    if (!records.length) return;
+    setAttachedFiles((prev) => Array.from(new Map([...prev, ...records].map((file) => [file.id, file])).values()));
     requestAnimationFrame(() => areaRef.current?.focus());
   }, []);
 
@@ -308,7 +311,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     if (!typed || sending) return;
     const q = [
       selectedSkill ? `[技能] ${selectedSkill.id}` : "",
-      attachedFiles.length ? `[已上传文件] ${attachedFiles.join("、")}` : "",
+      attachedFiles.length ? `[已上传文件] ${attachedFiles.map((file) => file.name).join("、")}` : "",
       typed,
     ].filter(Boolean).join("\n");
     setSending(true);
@@ -318,24 +321,24 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
           query: q,
+          attachmentIds: attachedFiles.map((file) => file.id),
           ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
           model,
         }),
       });
-      const data = await res.json();
-      if (data?.conversationId) {
-        setAttachedFiles([]);
-        setSelectedSkill(null);
-        router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${selectedSkill ? `?skill=${encodeURIComponent(selectedSkill.id)}` : ""}`);
-        return;
+      if (!res.ok) throw new Error("chat_request_failed");
+      const data = await res.json() as { conversationId?: unknown };
+      if (typeof data.conversationId !== "string" || !data.conversationId) {
+        throw new Error("chat_conversation_missing");
       }
       setAttachedFiles([]);
       setSelectedSkill(null);
-      router.push("/new");
+      router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${selectedSkill ? `?skill=${encodeURIComponent(selectedSkill.id)}` : ""}`);
     } catch {
       setSending(false);
+      toast.error(locale === "en" ? "Could not send the message. Please try again." : "消息发送失败，请重试。");
     }
-  }, [attachedFiles, router, selectedSkill, sending, value]);
+  }, [attachedFiles, locale, model, router, selectedSkill, sending, value]);
 
   const searching = Boolean(query.trim());
   const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>
@@ -406,9 +409,9 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               ) : null}
               {attachedFiles.length ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                  {attachedFiles.map((name) => (
+                  {attachedFiles.map(({ id, name }) => (
                     <span
-                      key={name}
+                      key={id}
                       className="inline-flex max-w-full items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-200"
                     >
                       <Paperclip className="h-3 w-3 shrink-0" />
@@ -416,7 +419,8 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       <button
                         type="button"
                         aria-label={`移除 ${name}`}
-                        onClick={() => setAttachedFiles((prev) => prev.filter((n) => n !== name))}
+                        disabled={sending}
+                        onClick={() => setAttachedFiles((prev) => prev.filter((file) => file.id !== id))}
                         className="ml-0.5 rounded-full p-0.5 hover:bg-sky-100 dark:hover:bg-sky-900/60"
                       >
                         <X className="h-3 w-3" />
@@ -448,10 +452,11 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               <div className="flex items-center justify-between gap-3 px-3 pb-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <ComposerAddMenu
-                    onAttachFiles={addAttachedFiles}
+                    onAttachFileRecords={addAttachedFiles}
                     onAttachSkill={(skill) => setSelectedSkill(skill)}
                     onNavigate={goTo}
                     size="sm"
+                    disabled={sending}
                   />
                   <div className="flex items-center gap-2">
                     <button

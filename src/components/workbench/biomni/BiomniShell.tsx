@@ -17,6 +17,7 @@ import {
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
+import { attachUploadedFilesToConversation } from "@/lib/uploads/composer-events";
 import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
 import {
   DriveFileRow,
@@ -458,6 +459,7 @@ export function BioAgentShell({
       setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
+        if (activeConversationId) attachUploadedFilesToConversation(activeConversationId, result.uploaded);
         if (result.uploaded.length) await load();
         // 内容去重命中时服务端不会新增条目，只会把原记录顶到最前：这里把话说清楚，
         // 并把那一行滚进可视区，免得「上传成功但列表没变」被当成失败。
@@ -480,7 +482,7 @@ export function BioAgentShell({
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [load],
+    [load, activeConversationId],
   );
 
   // 提示和高亮都不该长期占位：看到就够了，随后自己让开。

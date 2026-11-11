@@ -27,6 +27,12 @@ export function TaskComposer({
   onModelChange,
   onFilesChanged,
   onFilesUploaded,
+  onNavigate,
+  onAttachSkill,
+  attachments,
+  onRemoveAttachment,
+  selectedSkill,
+  onRemoveSkill,
   drawMolecule,
   autoModeAvailable,
 }: Pick<
@@ -42,6 +48,12 @@ export function TaskComposer({
   | "onModelChange"
   | "onFilesChanged"
   | "onFilesUploaded"
+  | "onNavigate"
+  | "onAttachSkill"
+  | "attachments"
+  | "onRemoveAttachment"
+  | "selectedSkill"
+  | "onRemoveSkill"
   | "drawMolecule"
   | "autoModeAvailable"
 > & { modelTier: ModelTier; tipIndex: number }) {
@@ -67,6 +79,12 @@ export function TaskComposer({
       tip={t(TIPS[tipIndex])}
       onFilesChanged={onFilesChanged}
       onFilesUploaded={onFilesUploaded}
+      onNavigate={onNavigate}
+      onAttachSkill={onAttachSkill}
+      attachments={attachments}
+      onRemoveAttachment={onRemoveAttachment}
+      selectedSkill={selectedSkill}
+      onRemoveSkill={onRemoveSkill}
       drawMolecule={drawMolecule}
       autoModeAvailable={autoModeAvailable}
     />
