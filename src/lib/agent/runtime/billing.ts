@@ -163,20 +163,6 @@ export async function assertRuntimeFunded(runId: string) {
   });
 }
 
-/**
- * Actual usage is measured upstream and persisted on the run (`consumedJson`).
- * An absent or malformed meter is zero, never an invented estimate.
- */
-function usageActualFenOf(consumedJson: string | null): number {
-  try {
-    const parsed = JSON.parse(consumedJson || "{}") as { actualFen?: unknown } | null;
-    const value = parsed && typeof parsed === "object" ? parsed.actualFen : undefined;
-    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
-  } catch {
-    return 0;
-  }
-}
-
 /** Retries close the same financial authority; never creates a second wallet. */
 export async function closeRuntimeBilling(runId: string, status: "completed" | "failed" | "cancelled", request?: Request) {
   const run = await prisma.agentRun.findUnique({ where: { id: runId } });
@@ -196,12 +182,10 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
     if (a1GateMode() !== "biomni") throw new Error("runtime_usage_billing_requires_biomni_gate");
     if (meta.billingAuthority !== "usage") throw new Error("runtime_usage_billing_mismatch");
     if (job.bill && (job.bill.billingAuthority !== "usage" || job.bill.frozenFen !== 0)) throw new Error("runtime_usage_billing_mismatch");
-    const alreadyClosed = job.bill?.status === "settled" || job.bill?.status === "forfeit";
-    const { settleRuntimeUsage } = await import("./settle-usage");
-    await settleRuntimeUsage({
+    const { settleMeasuredRuntimeUsage } = await import("./settle-usage");
+    await settleMeasuredRuntimeUsage({
       runId,
       jobId: job.id,
-      actualFen: alreadyClosed && job.bill ? job.bill.actualFen : usageActualFenOf(run.consumedJson),
       organizationId: meta.organizationId,
     });
     await prisma.job.update({ where: { id: job.id }, data: { status, startedAt: run.startedAt, endedAt: run.endedAt ?? new Date(), workflowStage: status === "completed" ? "completed" : "check", error: run.errorCode ?? "" } });

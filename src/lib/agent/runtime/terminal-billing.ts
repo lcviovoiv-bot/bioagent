@@ -2,25 +2,13 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { closeRuntimeBilling } from "./billing";
-import { settleRuntimeUsage } from "./settle-usage";
+import { settleMeasuredRuntimeUsage } from "./settle-usage";
 
 type TerminalStatus = "completed" | "failed" | "cancelled";
 const SAFE_REASONS = new Set([
   "close_evidence_missing", "close_schema_not_ready", "execution_active_or_unknown",
   "runtime_control_close_adapter_required", "runtime_control_funding_outcome_unknown",
 ]);
-
-/** Actual usage is measured upstream and persisted on the run; an absent meter
- * is zero, never an invented estimate. */
-function actualFenOf(consumedJson: string | null): number {
-  try {
-    const parsed = JSON.parse(consumedJson || "{}") as { actualFen?: unknown };
-    const value = parsed && typeof parsed === "object" ? parsed.actualFen : undefined;
-    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
-  } catch {
-    return 0;
-  }
-}
 
 function organizationIdOf(workflowMetaJson: string | null): string | undefined {
   try {
@@ -39,9 +27,8 @@ async function settleBiomniTerminal(runId: string, status: TerminalStatus): Prom
   const jobId = run.billingJobId ?? `ar_${runId}`;
   const job = await prisma.job.findUnique({ where: { id: jobId } });
   if (!job) return;
-  await settleRuntimeUsage({
+  await settleMeasuredRuntimeUsage({
     runId, jobId,
-    actualFen: actualFenOf(run.consumedJson),
     organizationId: organizationIdOf(job.workflowMetaJson),
   });
 }

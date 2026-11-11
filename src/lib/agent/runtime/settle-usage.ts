@@ -55,6 +55,19 @@ export function assertActualFen(actualFen: number): void {
   }
 }
 
+function measuredUsageFen(consumedJson: string, bill: { billingAuthority: string; tokenFen: number; computeFen: number } | null): number {
+  let recorded: unknown;
+  try {
+    const consumed = JSON.parse(consumedJson) as { actualFen?: unknown } | null;
+    recorded = consumed?.actualFen;
+  } catch { /* A legacy run may have no usable meter snapshot. */ }
+  if (typeof recorded === "number" && Number.isSafeInteger(recorded) && recorded >= 0) return recorded;
+  if (bill?.billingAuthority !== USAGE_BILLING_AUTHORITY) return 0;
+  assertActualFen(bill.tokenFen);
+  assertActualFen(bill.computeFen);
+  return bill.tokenFen + bill.computeFen;
+}
+
 /**
  * Settle actual Biomni usage for one terminal run.
  *
@@ -64,13 +77,21 @@ export function assertActualFen(actualFen: number): void {
  * bill committed; a different amount is a conflict, never a second charge.
  */
 export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promise<SettleRuntimeUsageResult> {
+  assertActualFen(input.actualFen);
+  return settleUsage(input);
+}
+
+/** Read the run snapshot and usage bill inside the same transaction that closes them. */
+export async function settleMeasuredRuntimeUsage(input: Omit<SettleRuntimeUsageInput, "actualFen">): Promise<SettleRuntimeUsageResult> {
+  return settleUsage(input);
+}
+
+async function settleUsage(input: Omit<SettleRuntimeUsageInput, "actualFen"> & { actualFen?: number }): Promise<SettleRuntimeUsageResult> {
   assertIdentity(input.runId, "invalid_settlement_binding");
   assertIdentity(input.jobId, "invalid_settlement_binding");
-  assertActualFen(input.actualFen);
   if (input.organizationId !== undefined && input.organizationId !== null) {
     assertIdentity(input.organizationId, "invalid_organization_id");
   }
-  const actualFen = input.actualFen;
   const organizationId = input.organizationId ?? undefined;
 
   const persisted = await prisma.$transaction(async (tx) => {
@@ -86,12 +107,16 @@ export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promis
     if (run.billingJobId !== null && run.billingJobId !== input.jobId) throw new Error("settlement_binding_invalid");
 
     const existing = await tx.taskBill.findUnique({ where: { jobId: input.jobId } });
+    const actualFen = input.actualFen ?? (existing?.status === "settled" && existing.billingAuthority === USAGE_BILLING_AUTHORITY
+      ? existing.actualFen
+      : measuredUsageFen(run.consumedJson, existing));
+    assertActualFen(actualFen);
     let taskBillId: string;
     if (existing) {
       if (existing.userId !== run.userId) throw new Error("settlement_binding_invalid");
       if (existing.status === "settled") {
         if (existing.actualFen !== actualFen) throw new Error("settlement_amount_conflict");
-        return { taskBillId: existing.id, alreadySettled: true as const };
+        return { taskBillId: existing.id, actualFen, alreadySettled: true as const };
       }
       // A start-of-run bill may exist with no money behind it. Only that shape
       // may be updated; a frozen (local/control) bill must keep its wallet path.
@@ -148,14 +173,15 @@ export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promis
     } catch (error) {
       console.error("[subscription-usage] run meter failed", input.jobId, error);
     }
-    return { taskBillId, alreadySettled: false as const };
+    return { taskBillId, actualFen, alreadySettled: false as const };
   });
+  const { actualFen } = persisted;
 
   if (!organizationId) {
     // No admission window to release; the durable bill alone completes the
     // settlement.
     await markRunSettled(input.runId);
-    return { ...persisted, actualFen, organizationSettled: false };
+    return { ...persisted, organizationSettled: false };
   }
 
   // A provided organization must own this job's admission reservation. Closing a
@@ -172,7 +198,7 @@ export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promis
   // window close therefore stays observable as an unsettled terminal row
   // instead of being masked by an already-set billingSettledAt.
   await markRunSettled(input.runId);
-  return { ...persisted, actualFen, organizationSettled: closed?.status === "closed" };
+  return { ...persisted, organizationSettled: closed?.status === "closed" };
 }
 
 function markRunSettled(runId: string) {

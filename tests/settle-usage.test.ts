@@ -19,6 +19,8 @@ let SETTLEMENT_EVENT: typeof import("../src/lib/agent/runtime/settle-usage").SET
 let attemptTerminalBillingClose: typeof import("../src/lib/agent/runtime/terminal-billing").attemptTerminalBillingClose;
 
 before(async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  new DatabaseSync(dbFile).close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL },
     stdio: "pipe",
