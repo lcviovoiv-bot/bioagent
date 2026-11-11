@@ -1,0 +1,8 @@
+﻿plan,price,period,source
+Free,0,month,app/settings + docs/pricing-faq
+Pro,100,month,app/settings + docs/pricing-faq
+Pro (academic),50,month,docs/pricing-faq
+Team (standard seat),100,month,docs/pricing-faq + app/workspaces-new
+Team (standard seat, annual),83.34,month,app/workspaces-new
+Team (standard seat, annual),1000,year,app/workspaces-new
+Team (academic seat),50,month,docs/pricing-faq

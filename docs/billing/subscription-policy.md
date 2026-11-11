@@ -1,58 +1,61 @@
-# Subscription policy defaults
+# Subscription policy
 
-These are conservative initial defaults for the first subscription rollout.
-They are configuration and display values only: subscription entitlement,
-usage metering, queue admission, and reset enforcement are not enabled yet.
-Do not enable `SUBSCRIPTION_POLICY_ENABLED` until those paths enforce this
-policy consistently and atomically.
+Pro is sold as a one-off term (30 days monthly / 365 days annual) at the same
+numeric price as the reference, in CNY:
 
-## Proposed defaults
-
-| Plan | Monthly price | Daily usage budget | Pending queue | Concurrent sessions |
+| Plan | Price | Daily usage allowance | Concurrent analysis runs | HPC priority |
 | --- | ---: | ---: | ---: | ---: |
-| Free | ¥0 | 50 subscription usage points (10 fen-equivalent) | 2 | 1 |
-| Pro | ¥100 | 500 subscription usage points (100 fen-equivalent) | 20 | 3 |
-| Pro academic | ¥50 | Same as Pro | 20 | 3 |
+| Free | ¥0 | 500 points (¥1.00 fen-equivalent) | 1 | 0 |
+| Pro | ¥100/month or ¥1,000/year | 5,000 points (¥10.00 fen-equivalent) | 3 | 10 |
 
-All values come from `src/lib/billing/subscription-policy.ts`. Pro's daily
-allowance is exactly ten times Free's. A **subscription usage point** is separate
-from the existing wallet credit: five subscription usage points are charged per
-fen-equivalent of combined LLM and compute usage. Thus 50 points corresponds to
-10 fen (¥0.10) of usage-equivalent and 500 points corresponds to 100 fen
-(¥1.00). Subscription usage points are not wallet cash or prepaid credit. The
-existing wallet conversion (one wallet point = ¥1) and all money rates remain
-unchanged. Flat-price SKU fees are excluded. Subscription usage must never debit
-or silently fall back to the workspace prepaid wallet.
+Annual billing is ten monthly payments, i.e. two months free (¥83.34/month
+equivalent). Prices are charged in CNY with the same numbers as the reference
+($100 → ¥100); no FX conversion is applied.
 
-`meterSubscriptionUsagePoints` accepts integer fen-equivalent costs and
-multiplies their combined total by five. For example, 10 fen-equivalent compute
-plus 5 fen-equivalent LLM usage consumes 75 subscription usage points.
-Fractional, negative, non-finite, and unsafe cost inputs are rejected. This pure
-helper does not persist charges or implement an idempotent final-settlement
-guard; subscription metering is still inactive.
+## Usage metering (Biomni-compatible)
 
-The proposed reset is 00:00 Asia/Shanghai. When the daily allowance is used,
-admit eligible work to the plan's pending queue. If that queue is full, leave
-the work waiting for the next daily reset; do not offer or trigger an automatic
-prepaid purchase as a fallback. The current service does not enforce this queue
-behavior yet.
+Usage is metered from the underlying LLM and compute, not from message counts.
+The meter records `fen-equivalent × 5` points:
 
-## Why these starting values
+- completed analysis jobs: the terminal `TaskBill.actualFen` (compute + tokens +
+  pipeline price);
+- chat turns without an active job bill: the turn's LLM token cost
+  (`tokenFen`);
+- A1 usage-funded runs: the settled `actualFen` from `settleRuntimeUsage`.
 
-The Biomni Lab pricing FAQ describes metering based on underlying LLM and
-compute and a flexible queue whose capacity can change; its published example
-uses a 10x Pro-to-Free allowance. It does not publish absolute daily budgets or
-fixed queue capacities. The initial values here use the user-confirmed 10x
-ratio (50 / 500 points) and bounded queues while preserving the existing CNY
-subscription prices.
+Meter rows live in `SubscriptionUsage`, are append-only and idempotent per
+`(userId, kind, refId)`. The civil day and reset use `Asia/Shanghai` at 00:00.
+Five points equal one fen-equivalent, matching the reference's 10x ratio and
+"LLM and compute share the allowance" description.
 
-The proposed Pro allowance is 500 subscription points per day, equal to ¥1.00
-of usage-equivalent on the internal meter. Using a 30-day planning month, that
-is at most ¥30 equivalent of metered usage against a monthly price of ¥100, or
-¥50 for eligible academic users. This is a conservative budget comparison,
-not a cost estimate, margin forecast, or profitability guarantee; actual
-provider costs and compute prices can vary. Review it with observed LLM and
-compute costs before enabling billing.
+## Enforcement
 
-Reference: [Biomni Lab Pricing FAQ](https://docs.biomni.phylo.bio/pricing-faq.md)
-and the local captured copy at `docs/biomni-rebuild/phylo-lab-docs/pricing-faq.md`.
+`assertProDailyUsage` runs before a new analysis run. Once the day's points
+reach the plan allowance, new analysis runs are refused with
+`daily_usage_limit_reached` until the local midnight reset; chat remains
+available. `assertProConcurrency` caps active analysis runs at 1 (Free) or 3
+(Pro). HPC pull agents claim `JobPriority = 10` (Pro) before default-0 jobs.
+
+The reference offers a paid-balance queue jump. BioAgent does not implement an
+automatic wallet fallback: the prepaid wallet and the subscription allowance
+remain separate tracks. A refused run must be retried after the reset or after
+upgrading.
+
+## Payment and entitlement
+
+`POST /api/pro/checkout` creates a normal `PaymentOrder` plus a `ProCheckout`
+row in one transaction. Alipay and WeChat Pay are offered on `/upgrade`. The
+verified payment callback (or the sandbox confirmation path) activates a
+`ProSubscription` term and deliberately does **not** credit the wallet. A paid
+term extends from the current `endsAt`, so paying again before expiry stacks
+the new term instead of shortening it.
+
+Refunds and cancellation are not automated yet: cancelling would require a
+refund path or a manual adjustment. Do not promise self-service cancellation
+until that path exists.
+
+## Academic pricing
+
+The ¥50/month academic price remains a displayed policy only. Eligibility and
+automatic discounting are not implemented; the current checkout always charges
+¥100/month or ¥1,000/year.

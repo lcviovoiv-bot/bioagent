@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
+import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/settings/http";
+import { createTeam } from "@/lib/organizations/team";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -11,6 +13,23 @@ function integer(value: string | null, fallback: number, min: number, max: numbe
   if (!/^\d+$/.test(value)) return null;
   const number = Number(value);
   return Number.isSafeInteger(number) && number >= min && number <= max ? number : null;
+}
+
+/** Create a team: the caller becomes the owner (org-admin) in the same transaction. */
+export async function POST(req: Request) {
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) { userId.headers.set("Cache-Control", headers["Cache-Control"]); return userId; }
+  try {
+    assertSameOrigin(req);
+    const body = await readJsonObject(req, 4096);
+    const organization = await createTeam(userId, body);
+    return NextResponse.json({ organization }, { status: 201, headers });
+  } catch (error) {
+    if (error instanceof SettingsHttpError) {
+      return NextResponse.json({ error: error.code }, { status: error.status, headers });
+    }
+    return NextResponse.json({ error: "organizations_unavailable" }, { status: 503, headers });
+  }
 }
 
 /** User discovery only: active membership ∩ active organization ∩ legal role. */

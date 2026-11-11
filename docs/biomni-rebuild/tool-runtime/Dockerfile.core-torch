@@ -1,0 +1,7 @@
+# Core + imaging/network + CPU-only torch (no CUDA).
+FROM biogenius/biomni-tools:core-plus-20261106
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch
+RUN pip install --no-cache-dir --index-url https://mirrors.aliyun.com/pypi/simple --trusted-host mirrors.aliyun.com nnunetv2 fair-esm gget gseapy scanpy pybiomart
+COPY upstream/biomni /opt/biomni
+ENV PYTHONPATH=/opt/biomni
+CMD ["python","-c","import torch; print(torch.__version__)"]

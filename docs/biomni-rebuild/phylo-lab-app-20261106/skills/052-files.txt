@@ -1,0 +1,82 @@
+项目
+技能
+流水线
+帮助
+CL
+PROJECT
+Quick Tasks
+搜索
+Ctrl+K
+任务
+新建任务
+等待输入
+7
+Loss-of-Function Constraint Analysis
+17h ago
+Sarek Variant Calling Pipeline Setup
+17h ago
+WES Variant Calling and Analysis Report
+17h ago
+Sarek Variant Calling Pipeline Setup
+18h ago
+Gene Constraint Analysis Report
+18h ago
+Analyze gene expression data
+2w ago
+Explore a GEO dataset
+2w ago
+Target Atlas (beta)
+11h ago
+MJFF T2T Parkinson's Atlas
+11h ago
+MJFF T2T Parkinson's Atlas
+18h ago
+Data Analysis Complete Pipeline
+1d ago
+Data Analysis Complete Pipeline (1)
+3d ago
+Data Analysis Complete Pipeline (2)
+3d ago
+Target Atlas (beta)
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+MJFF T2T Parkinson's Atlas
+1w ago
+REA private pkg dump (1)
+2w ago
+Greeting Response Task
+2w ago
+Greeting Response Request
+2w ago
+REA private pkg dump
+2w ago
+What can Biomni help me with?
+2w ago
+云盘
+User uploads
+Published results
+New
+No published results yet. Drag results here to publish them.
+返回中心
+Beta
+med-chem-filters
+
+Use to screen a set of small molecules (SMILES, CSV/TSV, Excel .xlsx, SDF or InChI) with medicinal-chemistry filters: assay-interference alerts (PAINS), reactive and toxic structural alerts (Brenk, NIH, ChEMBL alert sets), NIBR severity, Lilly MedChem demerits, drug-likeness rules (Ro5, Veber, lead-like, CNS, ...) and chemical sanity checks, via RDKit FilterCatalog and datamol-io/medchem. Interprets the dataset and asks which filters to apply and whether to reject (strict pass/fail), score (demerits, severities) or apply the consensus of expert rule sets (a configurable agreement heuristic), before filtering anything; when the user delegates, applies only the consensus. Returns passing and failing datasets with all scores attached plus md and html reports. Not for dataset cleaning (use molecular-dataset-qc) or ADMET property prediction (use molecular-property-admet).
+
+drug_discovery
+Last Updated 2026年11月6日
+
+Copy this skill to create your own editable version.
+
+Enabled
+Overview
+Files
+
+Package files
+
+SKILL.md
+
+Previewing text content from the selected package file.

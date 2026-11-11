@@ -1,0 +1,2 @@
+# GPU layer is opt-in; torch wheel source is provided by the base ML layer.
+# CUDA-specific packages must be pinned by the deployment host.

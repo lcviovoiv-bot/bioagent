@@ -10,9 +10,11 @@ import {
   ProfilePanel,
 } from "@/components/workbench/biomni/settings-panels";
 import { OrganizationTeamPanel } from "@/components/workbench/biomni/OrganizationTeamPanel";
+import { ScheduledTasksPanel } from "@/components/settings/scheduled-tasks-panel";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 export const metadata: Metadata = {
-  title: { absolute: "设置 · Biomni Lab" },
+  title: { absolute: "设置 · BioAgent Lab" },
   robots: { index: false, follow: false },
 };
 
@@ -22,11 +24,15 @@ export default async function SettingsPage({
 }: {
   searchParams: Promise<{ section?: string }>;
 }) {
-  const { section = "profile" } = await searchParams;
+  const { section = "billing" } = await searchParams;
+  const capabilities = readCapabilities();
   const panel =
+    section === "scheduled" ? <ScheduledTasksPanel enabled={capabilities.cronJobs} /> :
     section === "personalization" ? <PersonalizationPanel /> :
     section === "team" ? <OrganizationTeamPanel /> :
-    section === "connectors" ? <ConnectorsPanel /> :
+    section === "connectors" ? (
+      <ConnectorsPanel enterpriseExternalIntegrations={capabilities.enterpriseExternalIntegrations} />
+    ) :
     section === "integrations" ? <IntegrationsPanel /> :
     section === "privacy" ? <PrivacyPanel /> :
     section === "billing" ? <BillingPanel /> :

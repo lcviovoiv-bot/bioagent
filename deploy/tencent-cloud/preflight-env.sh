@@ -31,6 +31,7 @@ preflight_production_env() {
   local node_env="" database_url="" work_roots="" allow_stub=""
   local sms_sandbox="" sms_provider="" payment_sandbox="" gateway_host=""
   local control_proxy=""
+  local kernel_flag="" kernel_url="" kernel_token="" chat_url="" chat_token=""
   local -a windows_keys=()
   local line key val
 
@@ -63,6 +64,11 @@ preflight_production_env() {
       PAYMENT_SANDBOX) payment_sandbox="${val}" ;;
       BIOGENIUS_GATEWAY_HOST) gateway_host="${val}" ;;
       BIOGENIUS_CONTROL_PROXY) control_proxy="${val}" ;;
+      BIOGENIUS_A1_KERNEL) kernel_flag="${val}" ;;
+      BIOGENIUS_A1_KERNEL_URL) kernel_url="${val}" ;;
+      BIOGENIUS_A1_KERNEL_TOKEN) kernel_token="${val}" ;;
+      BIOGENIUS_A1_CHAT_URL) chat_url="${val}" ;;
+      BIOGENIUS_A1_CHAT_TOKEN) chat_token="${val}" ;;
     esac
 
     if [[ "${val}" == *\\* ]] || [[ "${val}" =~ (^|[^A-Za-z])[A-Za-z]:[/\\] ]]; then
@@ -177,6 +183,16 @@ preflight_production_env() {
   if [[ "${control_proxy}" == "1" ]]; then
     echo "[preflight] 警告：BIOGENIUS_CONTROL_PROXY=1 会要求本机 biogeniusd。这台腾讯云部署应保持 0。" >&2
   fi
+
+  # Validate basic endpoint shape only when the app explicitly selects the kernel.
+  case "${kernel_flag,,}" in
+    upstream|1|true|biomni-a1-upstream)
+      local endpoint_url="${kernel_url:-${chat_url}}" endpoint_token="${kernel_token:-${chat_token}}"
+      if [[ ! "${endpoint_url,,}" =~ ^https?://[^/?#[:space:]]+ || ${#endpoint_token} -lt 32 ]]; then
+        echo "[preflight] 警告：已显式启用 A1 内核。请检查内核 HTTP(S) 地址和至少 32 个字符的令牌。" >&2
+      fi
+      ;;
+  esac
 
   if [[ "${fail}" -gt 0 ]]; then
     echo "[preflight] 未通过（${fail} 项）: ${file}" >&2

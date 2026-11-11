@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Verifying AI-Generated Content
@@ -15,15 +15,15 @@ those markers and how anyone can check for them, free of charge.
 >
 > These markers are enabled per deployment. If you are unsure whether your
 > workspace has them, ask your administrator or
-> [contact support](/docs/support/customer-support).
+> [contact support](https://bioagent.cloud/docs/support/customer-support.md).
 
 ## What BioAgent marks
 
 | Where the content is | Marker | How to check |
 | - | - | - |
-| Results copied to My Drive or a Project Drive, and images BioAgent generates | Object metadata `ai-generated: true` and `generator: biomni`, plus `task-id` and `model-id` where known | The response headers when downloading the file from BioAgent: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
-| Results downloaded as a ZIP | Response headers `X-AI-Generated: true` and `X-AI-Generator: biomni` | Your browser's network inspector while downloading |
-| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "biomni", ...}` | Read the field in the JSON response. See the [API quickstart](/docs/api/quickstart). |
+| Results copied to My Drive or a Project Drive, and images BioAgent generates | Object metadata `ai-generated: true` and `generator: bioagent`, plus `task-id` and `model-id` where known | The response headers when downloading the file from BioAgent: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
+| Results downloaded as a ZIP | Response headers `X-AI-Generated: true` and `X-AI-Generator: bioagent` | Your browser's network inspector while downloading |
+| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "bioagent", ...}` | Read the field in the JSON response. See the [API quickstart](https://bioagent.cloud/docs/api/quickstart.md). |
 | Shared session links | A top-level `ai_disclosure` object on the replay payload (no task or model identifiers) | Read the field in the JSON response |
 | Generated images | C2PA Content Credentials embedded by the image model provider, which BioAgent stores unchanged | [Content Credentials Verify](https://contentcredentials.org/verify) or `c2patool <file>` |
 | Text written by Claude models | An imperceptible watermark applied by Anthropic | Anthropic has announced a detection tool but has not released it publicly yet |
@@ -35,7 +35,7 @@ BioAgent. For a file download link, this fetches the file (GET), prints the
 headers, and discards the body:
 
 ```bash theme={null}
-# Replace the URL with a download link from Biomni.
+# Replace the URL with a download link from BioAgent.
 curl -s -D - -o /dev/null "<download-url>" | grep -i -E "x-amz-meta-ai-generated|x-ai-generated|x-amz-meta-generator"
 ```
 

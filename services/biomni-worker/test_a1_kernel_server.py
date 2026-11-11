@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import sys
+import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = ROOT / "upstream" / "biomni"
@@ -70,7 +73,7 @@ def read_sse(response) -> list[tuple[str, dict]]:
 
 
 class ServerFixture:
-    def __init__(self, runner, *, enabled: bool = True):
+    def __init__(self, runner, *, enabled: bool = True, input_max_bytes: int | None = None):
         self.config = server.KernelServerConfig(
             token=TOKEN,
             host="127.0.0.1",
@@ -79,6 +82,7 @@ class ServerFixture:
             max_active=4,
             default_timeout_seconds=30,
             enabled=enabled,
+            **({} if input_max_bytes is None else {"input_max_bytes": input_max_bytes}),
         )
         self.store = server.TurnStore(self.config.max_turns)
         self.runtime = server.TurnRuntime(self.config.max_active)
@@ -86,8 +90,17 @@ class ServerFixture:
         self.thread = None
         self.port = 0
         self.runner = runner
+        self._tmp = tempfile.TemporaryDirectory()
+        self.work_root = Path(self._tmp.name)
+        self._env_patch = None
 
     def __enter__(self):
+        # A5-b: each fixture gets its own WORK_DIR so conversation subtrees never
+        # touch a real kernel host path.
+        self._env_patch = mock.patch.dict(
+            os.environ, {"BIOGENIUS_A1_KERNEL_WORK_DIR": str(self.work_root)}
+        )
+        self._env_patch.start()
         self.httpd = server.ThreadingHTTPServer(
             ("127.0.0.1", 0),
             server.make_handler(self.config, self.store, self.runtime, self.runner),
@@ -102,6 +115,8 @@ class ServerFixture:
         self.httpd.shutdown()
         self.httpd.server_close()
         self.thread.join(timeout=5)
+        self._env_patch.stop()
+        self._tmp.cleanup()
 
     def request(self, method: str, path: str, body=None, token: str | None = TOKEN, timeout: float = 10.0):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
@@ -188,12 +203,76 @@ class KernelContractTest(unittest.TestCase):
         )
         self.assertTrue(config.enabled)
         self.assertEqual(config.token, TOKEN)
+        # Kernel-side defaults are explicit; see KernelAgentOptions.
+        self.assertTrue(config.agent_options.use_tool_retriever)
+        self.assertFalse(config.agent_options.commercial_mode)
+        self.assertFalse(config.agent_options.self_critic)
+        self.assertEqual(config.agent_options.test_time_scale_round, 0)
+
+    def test_input_max_env_matches_the_client_rule(self):
+        # src/lib/agent/biomni/a1-kernel-transport.ts `kernelInputMaxBytes` is
+        # the other reader: plain digits only, invalid ignored, above-cap
+        # clamped. The kernel must never refuse to start on a value the client
+        # treats as "use the default".
+        base = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN}
+        for raw in ("", "0", "-5", "abc", "1e3", "1.5", "0x100", "  ", "64MiB"):
+            with self.subTest(raw=raw):
+                config = server.KernelServerConfig.from_env({**base, server._INPUT_MAX_ENV: raw})
+                self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
+        config = server.KernelServerConfig.from_env({**base, server._INPUT_MAX_ENV: "4194304"})
+        self.assertEqual(config.input_max_bytes, 4 * 1024 * 1024)
+        for raw in (str(server.MAX_INPUT_BYTES), str(server.MAX_INPUT_BYTES + 1), "9999999999"):
+            with self.subTest(raw=raw):
+                config = server.KernelServerConfig.from_env({**base, server._INPUT_MAX_ENV: raw})
+                self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
+
+    def test_server_config_parses_upstream_passthrough_from_env(self):
+        config = server.KernelServerConfig.from_env(
+            {
+                adapter.FLAG_ENV: "upstream",
+                "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+                "BIOMNI_A1_KERNEL_TIMEOUT_SECONDS": "900",
+                "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "true",
+                "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "true",
+                "BIOGENIUS_A1_KERNEL_SELF_CRITIC": "true",
+                "BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
+                "BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR": "/var/lib/biomni-kernel/exports",
+            }
+        )
+        self.assertEqual(config.default_timeout_seconds, 900)
+        self.assertTrue(config.agent_options.use_tool_retriever)
+        self.assertTrue(config.agent_options.commercial_mode)
+        self.assertTrue(config.agent_options.self_critic)
+        self.assertEqual(config.agent_options.test_time_scale_round, 2)
+        self.assertEqual(config.agent_options.conversation_export_dir, "/var/lib/biomni-kernel/exports")
+
+    def test_server_config_rejects_invalid_passthrough(self):
+        with self.assertRaises(server.KernelServerDisabled) as caught:
+            server.KernelServerConfig.from_env(
+                {
+                    adapter.FLAG_ENV: "upstream",
+                    "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+                    "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "sometimes",
+                }
+            )
+        self.assertEqual(str(caught.exception), "a1_kernel_commercial_mode_invalid")
+
+    def test_turn_request_falls_back_to_server_default_timeout(self):
+        request = contract.validate_turn_request({"query": "hello"}, default_timeout_seconds=840)
+        self.assertEqual(request["timeoutSeconds"], 840)
+        # A client-supplied value still wins.
+        request = contract.validate_turn_request(
+            {"query": "hello", "timeoutSeconds": 30}, default_timeout_seconds=840
+        )
+        self.assertEqual(request["timeoutSeconds"], 30)
+        with self.assertRaises(contract.KernelRequestError):
+            contract.validate_turn_request({"query": "hello"}, default_timeout_seconds=0)
 
 
 @unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")
 class KernelServerTurnTest(unittest.TestCase):
     def _real_runner(self, worker: FakeWorker):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
             return adapter.run_turn(
                 query,
                 [
@@ -202,11 +281,13 @@ class KernelServerTurnTest(unittest.TestCase):
                 ],
                 executor=worker,
                 upstream_root=UPSTREAM,
+                work_dir=work_dir,
                 enabled=True,
                 timeout_seconds=timeout_seconds,
                 history=history,
                 on_event=on_event,
                 cancel_event=cancel_event,
+                input_files=input_files,
             )
 
         return runner
@@ -265,7 +346,7 @@ class KernelServerTurnTest(unittest.TestCase):
     def test_cancel_endpoint_stops_the_stream_and_marks_cancelled(self):
         started = threading.Event()
 
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
             on_event({"type": "think", "round": 0, "text": "waiting"})
             on_event({"type": "execute", "round": 0, "code": "sleep(30)"})
             started.set()
@@ -302,7 +383,7 @@ class KernelServerTurnTest(unittest.TestCase):
             self.assertEqual(record["error"]["code"], "turn_cancelled")
 
     def test_timeout_marks_turn_timeout(self):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
             on_event({"type": "think", "round": 0, "text": "slow"})
             cancel_event.wait(5)
             raise adapter.KernelCancelledError("cancelled")
@@ -343,6 +424,10 @@ class KernelServerBoundaryTest(unittest.TestCase):
             self.assertEqual(payload["code"], "kernel_query_invalid")
             status, payload = fixture.request("GET", "/healthz", token=None)
             self.assertEqual(status, 200)
+            self.assertEqual(payload["mode"], "biomni-a1-kernel")
+            status, payload = fixture.request("GET", "/health", token=None)
+            self.assertEqual(status, 200)
+            self.assertEqual(payload["status"], "ok")
             self.assertEqual(payload["mode"], "biomni-a1-kernel")
 
         with ServerFixture(runner, enabled=False) as fixture:

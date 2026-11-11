@@ -198,7 +198,7 @@ class AuthorizedGuardianDispatcher:
         if method!='stop':raise ValueError('guardian_method_invalid')
         return self._reply(self._close_lifecycle()['status'])
 
-    def _renew_once(self):
+    def _renew_once(self, force=False):
         with self._lifecycle():
             if self._closing:return False
             epoch=self._epoch;sender=self._sender;old=self._deadline;wall=self._wall_deadline
@@ -210,11 +210,11 @@ class AuthorizedGuardianDispatcher:
             raise PermissionError('guardian_renew_unknown')
         deadline=began+duration/1000-3
         with self._lifecycle():
-            if not self._active(epoch,sender) or self._sender is not sender or self._deadline!=old or time.monotonic()>=old:return False
+            if not self._active(epoch,sender) or self._sender is not sender or self._deadline!=old or (not force and time.monotonic()>=old):return False
         if sender is not None:sender.control('renew',min(deadline,wall))
         with self._lifecycle():
             if (not self._active(epoch,sender) or self._sender is not sender
-                    or self._deadline!=old or time.monotonic()>=old):return False
+                    or self._deadline!=old or (not force and time.monotonic()>=old)):return False
             self._deadline=deadline
         return True
 
@@ -264,6 +264,10 @@ class AuthorizedGuardianDispatcher:
                     self._deny_sender(sender,denial_epoch);sender.close();return
             finally:
                 with self._lifecycle():self._creating=False
+            # Sender construction (spawn children, engine inspection) can consume
+            # most of the bootstrap lease. Refresh once synchronously so create /
+            # start / exec run inside a fresh holder window.
+            if not self._renew_once(force=True): raise PermissionError('guardian_renew_unknown')
             threading.Thread(target=self._renew,daemon=True).start()
             with self._effect_lock:
                 created=self._phase('create',None)

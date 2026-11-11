@@ -22,16 +22,6 @@ export const ICP_BEIAN_URL = "https://beian.miit.gov.cn/";
 export const TRIPLE_BINDING = `${COMPANY_NAME} · ${PRODUCT_NAME_ZH}（${PRODUCT_NAME_EN}） · ${SITE_URL}`;
 
 /**
- * Same sentence on About, FAQ, and llms.txt.
- * Production origin is bioagent.cloud. Do not name any former registry host.
- */
-export const DISAMBIGUATION =
-  "运营域名为 bioagent.cloud，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。";
-
-/** Quotable disambiguation paragraph (triple binding + exclusion). */
-export const DISAMBIGUATION_BLOCK = `${TRIPLE_BINDING}。${DISAMBIGUATION}`;
-
-/**
  * One English entity sentence for non-Chinese crawlers.
  * Legal English name of the company is not finalized, so the Chinese name stays.
  */
@@ -75,14 +65,14 @@ export const OG_IMAGE = {
   alt: "智生云算 BioAgent：一键式全流程生信分析",
 } as const;
 
-export const PUBLIC_PATHS = ["/", "/about", "/pricing", "/faq", "/capabilities"] as const;
+export const PUBLIC_PATHS = ["/", "/docs/introduction", "/pricing", "/faq", "/capabilities"] as const;
 
 const ogImages = [OG_IMAGE];
 
 export function publicPageMetadata(input: {
   title: string;
   description: string;
-  path: "/about" | "/pricing" | "/faq" | "/capabilities" | "/privacy" | "/terms";
+  path: "/pricing" | "/faq" | "/capabilities" | "/privacy" | "/terms";
 }): Metadata {
   const url = `${SITE_ORIGIN}${input.path}`;
   const fullTitle = `${input.title} · 智生云算 ${PRODUCT_NAME_EN}`;

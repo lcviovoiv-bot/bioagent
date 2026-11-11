@@ -1,31 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
   Bug,
   Check,
+  CheckCircle2,
   ChevronRight,
   CornerDownLeft,
   FlaskConical,
-  GraduationCap,
-  Hash,
+  Play,
   History,
+  Mail,
   Link2,
   Lock,
   LogOut,
-  MessageCircle,
   Plus,
   Search,
   Settings,
   Settings2,
+  Sparkles,
   Share2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
+import { MODEL_TIERS as TIER_KEYS, type ModelTier } from "@/lib/agent/biomni/model-tier";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
 
 export type AnchorRect = { top: number; left: number; width: number; height: number };
@@ -59,6 +61,7 @@ export function CommandPalette({
   files: ListedFile[];
 }) {
   const router = useRouter();
+  const { tx } = useI18n();
   const [kind, setKind] = useState<SearchKind>("all");
   const [onlyProject, setOnlyProject] = useState(false);
   const [q, setQ] = useState("");
@@ -83,7 +86,7 @@ export function CommandPalette({
         out.push({
           id: `t-${t.id}`,
           title: t.title,
-          sub: "快速任务",
+          sub: tx("快速任务"),
           time: rel(t.createdAt),
           href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
         });
@@ -95,9 +98,9 @@ export function CommandPalette({
         out.push({
           id: `f-${f.id ?? f.name}`,
           title: f.name,
-          sub: "文件",
+          sub: tx("文件"),
           time: rel(f.createdAt),
-          href: "/workbench/files",
+          href: "/files",
         });
       }
     }
@@ -105,11 +108,11 @@ export function CommandPalette({
       const projects = ["快速任务"];
       for (const p of projects) {
         if (kw && !p.toLowerCase().includes(kw)) continue;
-        out.push({ id: `p-${p}`, title: p, sub: "项目", time: "", href: "/workbench" });
+        out.push({ id: `p-${p}`, title: p, sub: tx("项目"), time: "", href: "/new" });
       }
     }
     return out;
-  }, [kind, q, tasks, files]);
+  }, [kind, q, tasks, files, tx]);
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(hits.length - 1, 0)));
@@ -137,10 +140,10 @@ export function CommandPalette({
             <div role="tablist" className="flex gap-1">
               {(
                 [
-                  ["all", "全部"],
-                  ["tasks", "任务"],
-                  ["files", "文件"],
-                  ["projects", "项目"],
+                  ["all", tx("全部")],
+                  ["tasks", tx("任务")],
+                  ["files", tx("文件")],
+                  ["projects", tx("项目")],
                 ] as [SearchKind, string][]
               ).map(([k, label]) => (
                 <button
@@ -167,8 +170,7 @@ export function CommandPalette({
                 onChange={(e) => setOnlyProject(e.target.checked)}
                 className="peer h-4 w-4 shrink-0 rounded-sm border border-primary accent-[var(--primary-text)]"
               />
-              仅此项目
-            </label>
+              <T>{"仅此项目"}</T></label>
           </div>
 
           <div className="relative">
@@ -196,7 +198,7 @@ export function CommandPalette({
                     go(hits[cursor].href);
                   }
                 }}
-                placeholder="查找过去的任务、消息或文件"
+                placeholder={tx("查找过去的任务、消息或文件")}
                 className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
               />
               <kbd className="pointer-events-none absolute right-3 top-1/2 flex h-4 -translate-y-1/2 items-center rounded border px-1.5 font-sans text-[10px] text-muted-foreground">
@@ -211,10 +213,10 @@ export function CommandPalette({
               aria-label="建议"
               className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-1 text-foreground"
             >
-              <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">最近</div>
+              <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground"><T>{"最近"}</T></div>
               <div role="group">
                 {hits.length === 0 && (
-                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">没有匹配结果</p>
+                  <p className="px-2 py-6 text-center text-sm text-muted-foreground"><T>{"没有匹配结果"}</T></p>
                 )}
                 {hits.map((h, i) => (
                   <div
@@ -244,15 +246,12 @@ export function CommandPalette({
 
             <div className="flex items-center gap-3 border-t px-3 py-2 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1">
-                <Kbd>↑↓</Kbd> 移动
-              </span>
+                <Kbd>↑↓</Kbd> <T>{"移动"}</T></span>
               <span className="flex items-center gap-1">
-                <Kbd>↵</Kbd> 打开
-              </span>
+                <Kbd>↵</Kbd> <T>{"打开"}</T></span>
               <span className="ml-auto flex items-center gap-1">
-                <Kbd>Ctrl+K</Kbd> 打开/关闭
-              </span>
-              <span>{hits.length} 个结果</span>
+                <Kbd>Ctrl+K</Kbd> <T>{"打开/关闭"}</T></span>
+              <span>{hits.length} <T>{"个结果"}</T></span>
             </div>
           </div>
         </div>
@@ -290,13 +289,13 @@ export function ProjectPicker({
               role="option"
               onClick={() => {
                 onClose();
-                router.push("/workbench");
+                router.push("/new");
               }}
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
               <span className="block max-w-[240px] truncate">
                 {current}
-                <span className="ml-1 text-muted-foreground">(默认)</span>
+                <span className="ml-1 text-muted-foreground"><T>{"(默认)"}</T></span>
               </span>
             </div>
           </div>
@@ -305,12 +304,12 @@ export function ProjectPicker({
               role="option"
               onClick={() => {
                 onClose();
-                router.push("/workbench");
+                router.push("/new");
               }}
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
               <History className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate">所有最近任务</span>
+              <span className="truncate"><T>{"所有最近任务"}</T></span>
             </div>
           </div>
           <div className="border-t border-border p-1">
@@ -323,7 +322,7 @@ export function ProjectPicker({
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
               <Plus className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate">创建新项目</span>
+              <span className="truncate"><T>{"创建新项目"}</T></span>
             </div>
           </div>
         </div>
@@ -548,18 +547,16 @@ export function ShareDialog({
         <div className="flex min-w-0 flex-col space-y-1.5 text-left">
           <h2 className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight">
             <Share2 className="h-5 w-5" />
-            分享会话
-          </h2>
+            <T>{"分享会话"}</T></h2>
           <p className="break-words text-sm text-muted-foreground">{title}</p>
         </div>
 
         <div className="min-w-0 space-y-4 py-4">
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。
-            </p>
+              <T>{"创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。"}</T></p>
             <div className="space-y-2">
-              <span className="text-sm font-medium">访问权限</span>
+              <span className="text-sm font-medium"><T>{"访问权限"}</T></span>
               <div className="space-y-1.5">
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
@@ -593,13 +590,11 @@ export function ShareDialog({
                   className="mt-0.5 h-4 w-4 rounded border-border"
                 />
                 <div className="space-y-1">
-                  <div className="text-sm font-medium">包含BioAgent生成的文件</div>
+                  <div className="text-sm font-medium"><T>{"包含BioAgent生成的文件"}</T></div>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。
-                  </p>
+                    <T>{"分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。"}</T></p>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    这仅适用于会话回放中BioAgent生成的文件。
-                  </p>
+                    <T>{"这仅适用于会话回放中BioAgent生成的文件。"}</T></p>
                 </div>
               </div>
             </label>
@@ -634,8 +629,7 @@ export function ShareDialog({
                     {copied ? "已复制" : "复制链接"}
                   </button>
                   <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => void revoke()}>
-                    撤销
-                  </button>
+                    <T>{"撤销"}</T></button>
                 </div>
               </div>
             )}
@@ -691,7 +685,7 @@ export function RenameDialog({
         onSubmit={submit}
         className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-lg border bg-background p-6 shadow-lg"
       >
-        <h2 className="text-lg font-semibold tracking-tight">重命名任务</h2>
+        <h2 className="text-lg font-semibold tracking-tight"><T>{"重命名任务"}</T></h2>
         <input
           autoFocus
           value={value}
@@ -704,15 +698,13 @@ export function RenameDialog({
             onClick={onClose}
             className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-2 text-sm hover:bg-accent"
           >
-            取消
-          </button>
+            <T>{"取消"}</T></button>
           <button
             type="submit"
             disabled={busy || !value.trim()}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
-            保存
-          </button>
+            <T>{"保存"}</T></button>
         </div>
       </form>
     </div>
@@ -765,6 +757,154 @@ function openPylonChat(): void {
   w.Pylon("show");
 }
 
+function SlackGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <rect x="10.2" y="2.5" width="3.2" height="8.2" rx="1.6" fill="#36C5F0" />
+      <rect x="13.3" y="10.3" width="8.2" height="3.2" rx="1.6" fill="#2EB67D" />
+      <rect x="10.6" y="13.3" width="3.2" height="8.2" rx="1.6" fill="#ECB22E" />
+      <rect x="2.5" y="10.5" width="8.2" height="3.2" rx="1.6" fill="#E01E5A" />
+    </svg>
+  );
+}
+
+export function ReportBugPanel({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { locale } = useI18n();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [description, setDescription] = useState("");
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  if (!open) return null;
+
+  async function submit() {
+    if (!description.trim() || busy) {
+      setError("请描述你遇到的问题。");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({
+          category: "bug",
+          title: "报告错误",
+          contact: email.trim() || name.trim(),
+          content: [
+            "Name: " + (name.trim() || "(not provided)"),
+            "Email: " + (email.trim() || "(not provided)"),
+            "",
+            description.trim(),
+            ...(screenshot ? ["", "Screenshot: " + screenshot.name] : []),
+          ].join("\n"),
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || "提交失败，请稍后重试");
+        return;
+      }
+      setSent(true);
+      window.setTimeout(onClose, 700);
+    } catch {
+      setError("网络异常，请稍后重试");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-black/10" onClick={onClose}>
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="报告错误"
+        onClick={(event) => event.stopPropagation()}
+        className="fixed bottom-3 right-3 top-3 flex w-[520px] max-w-[calc(100vw-24px)] flex-col overflow-y-auto rounded-2xl border border-border bg-background p-8 shadow-2xl"
+      >
+        <h2 className="mb-7 text-[30px] font-bold tracking-tight text-foreground"><T>{"报告错误"}</T></h2>
+
+        <label className="mb-5 block text-[16px] text-foreground">
+          <span className="mb-2 block">{locale === "en" ? "Name" : "姓名"}</span>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={locale === "en" ? "Your Name" : "你的姓名"}
+            className="h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] outline-none focus:border-foreground/40"
+          />
+        </label>
+
+        <label className="mb-5 block text-[16px] text-foreground">
+          <span className="mb-2 block">{locale === "en" ? "Email" : "邮箱"}</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="your.email@example.org"
+            className="h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] outline-none focus:border-foreground/40"
+          />
+        </label>
+
+        <label className="mb-5 block text-[16px] text-foreground">
+          <span className="mb-2 block">{locale === "en" ? "Description (required)" : "描述（必填）"}</span>
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="请描述你遇到的问题..."
+            className="h-40 w-full resize-none rounded-lg border border-border bg-background px-4 py-3 text-[15px] outline-none focus:border-foreground/40"
+          />
+        </label>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => setScreenshot(event.target.files?.[0] ?? null)}
+        />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="mb-5 h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] text-foreground transition-colors hover:bg-muted"
+        >
+          {screenshot ? screenshot.name : "Add a screenshot"}
+        </button>
+
+        {error ? <p className="mb-3 text-sm text-destructive">{error}</p> : null}
+        {sent ? <p className="mb-3 text-sm text-emerald-700"><T>{"已提交，感谢反馈。"}</T></p> : null}
+
+        <button
+          type="button"
+          disabled={busy || sent}
+          onClick={() => void submit()}
+          className="h-12 w-full rounded-lg bg-[#5b4bc4] px-4 text-[15px] font-medium text-white transition-colors hover:bg-[#4d3fb0] disabled:opacity-60"
+        >
+          {busy ? "正在提交…" : "提交错误报告"}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 h-12 w-full rounded-lg border border-border bg-background px-4 text-[15px] text-foreground transition-colors hover:bg-muted"
+        >
+          Cancel
+        </button>
+      </aside>
+    </div>
+  );
+}
+
 export function HelpMenu({
   anchor,
   onClose,
@@ -774,30 +914,61 @@ export function HelpMenu({
   onClose: () => void;
   onReport?: () => void;
 }) {
-  const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void }[] = [
-    { label: "在线聊天", icon: <MessageCircle className="h-4 w-4" />, onClick: openPylonChat },
-    { label: "加入Slack", icon: <Hash className="h-4 w-4" />, href: "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA", external: true },
+  const [openUp, setOpenUp] = useState(false);
+  const [left, setLeft] = useState(anchor.left + anchor.width + 8);
+  const [bottom, setBottom] = useState(8);
+  const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void; disabled?: boolean }[] = [
+    { label: "支持", icon: <Mail className="h-4 w-4" />, onClick: openPylonChat },
+    { label: "加入Slack", icon: <SlackGlyph className="h-4 w-4" />, disabled: true },
     { label: "报告错误", icon: <Bug className="h-4 w-4" />, onClick: () => onReport?.() },
-    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "https://docs.biomni.phylo.bio", external: true },
-    { label: "观看教程", icon: <GraduationCap className="h-4 w-4" />, href: "https://docs.biomni.phylo.bio", external: true },
-    { label: "最新动态", icon: <History className="h-4 w-4" />, href: "/workbench/whats-new" },
+    { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/docs" },
+    { label: "观看教程", icon: <Play className="h-4 w-4" />, href: "/docs/quickstart" },
+    { label: "最新动态", icon: <Sparkles className="h-4 w-4" />, href: "/workbench/whats-new" },
   ];
+
+  useEffect(() => {
+    const place = () => {
+      const viewportHeight = window.innerHeight || 800;
+      const viewportWidth = window.innerWidth || 1200;
+      const menuHeight = 190;
+      setOpenUp(anchor.top + menuHeight > viewportHeight - 8);
+      setBottom(Math.max(8, viewportHeight - anchor.top + 8));
+      setLeft(Math.min(Math.max(8, anchor.left + anchor.width + 8), Math.max(8, viewportWidth - 218)));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [anchor]);
 
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
         role="menu"
         data-state="open"
+        aria-label="支持"
         onClick={(e) => e.stopPropagation()}
-        className="z-50 w-52 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        className="fixed z-50 w-[210px] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         style={{
-          position: "fixed",
-          top: Math.max(8, anchor.top - 8),
-          left: anchor.left + anchor.width + 8,
+          left,
+          ...(openUp
+            ? { bottom }
+            : { top: anchor.top + anchor.height + 8 }),
+          maxHeight: "calc(100vh - 16px)",
         }}
       >
         {items.map((it) =>
-          it.onClick ? (
+          it.disabled ? (
+            <div
+              key={it.label}
+              role="menuitem"
+              aria-disabled="true"
+              title="暂未开放"
+              className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-muted-foreground opacity-60"
+            >
+              <span className="flex h-4 w-4 items-center justify-center">{it.icon}</span>
+              {it.label}
+            </div>
+          ) : it.onClick ? (
             <button
               key={it.label}
               type="button"
@@ -808,7 +979,7 @@ export function HelpMenu({
               }}
               className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-accent"
             >
-              <span className="text-muted-foreground">{it.icon}</span>
+              <span className="flex h-4 w-4 items-center justify-center text-muted-foreground">{it.icon}</span>
               {it.label}
             </button>
           ) : (
@@ -818,9 +989,10 @@ export function HelpMenu({
               role="menuitem"
               target={it.external ? "_blank" : undefined}
               rel={it.external ? "noreferrer" : undefined}
+              onClick={onClose}
               className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
             >
-              <span className="text-muted-foreground">{it.icon}</span>
+              <span className="flex h-4 w-4 items-center justify-center text-muted-foreground">{it.icon}</span>
               {it.label}
             </a>
           ),
@@ -1031,14 +1203,23 @@ export function LayoutMenu({
  * 模型选择 —— 输入卡右下「标准」
  * 抓到的菜单：标准（每日任务/最低额度）、Max（最强模型/最高额度）、
  * 分隔线、自定义（锁定，六模型，可直接进设置）、用量。
+ * WP7-a：菜单对齐上游三档 standard/fast/max（CreateTaskRequest.model 的
+ * 同一枚举）；档位只是请求体里的 `modelTier`，实际模型由服务端按部署 env
+ * 解析，前端不再自带两档假设。
  * ------------------------------------------------------------------ */
 
-export type ModelTier = "standard" | "max";
+export type { ModelTier };
 
-export const MODEL_TIERS: { key: ModelTier; label: string; hint: string }[] = [
-  { key: "standard", label: "标准", hint: "日常任务，消耗额度最低" },
-  { key: "max", label: "Max", hint: "最强模型，额度最高" },
-];
+/**
+ * 输入卡右下菜单的档位文案。label 走 i18n 词条（standard/max 已有词条），
+ * Fast 沿用上游英文短名；hint 与既有菜单一致保留中文（本轮写作用域不含
+ * `src/lib/i18n/messages.ts`，新 hint 尚未进词条表）。
+ */
+const MODEL_TIER_HINTS: Readonly<Record<ModelTier, string>> = {
+  standard: "日常任务，消耗额度最低",
+  fast: "低延迟轻量模型，响应更快",
+  max: "最强模型，额度最高",
+};
 
 export function ModelPicker({
   anchor,
@@ -1053,6 +1234,9 @@ export function ModelPicker({
   onClose: () => void;
   onOpenSettings?: () => void;
 }) {
+  const { t } = useI18n();
+  const label = (tier: ModelTier): string =>
+    tier === "standard" ? t("composer.modelStandard") : tier === "max" ? t("composer.modelMax") : "Fast";
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1062,21 +1246,22 @@ export function ModelPicker({
         className="z-50 w-64 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         style={{
           position: "fixed",
-          top: Math.max(8, anchor.top - 12 - 132),
+          top: Math.max(8, anchor.top - 12 - 180),
           left: anchor.left - 100,
         }}
       >
         <div role="group">
-          {MODEL_TIERS.map((t) => {
-            const checked = t.key === value;
+          {TIER_KEYS.map((key) => {
+            const checked = key === value;
             return (
               <div
-                key={t.key}
+                key={key}
                 role="menuitemradio"
                 aria-checked={checked}
                 data-state={checked ? "checked" : "unchecked"}
+                data-model-tier={key}
                 onClick={() => {
-                  onChange(t.key);
+                  onChange(key);
                   onClose();
                 }}
                 className="relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors hover:bg-accent"
@@ -1085,8 +1270,10 @@ export function ModelPicker({
                   {checked && <Check className="h-4 w-4" />}
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-sm font-medium leading-5">{t.label}</span>
-                  <span className="text-xs leading-4 text-muted-foreground">{t.hint}</span>
+                  <span className="text-sm font-medium leading-5">{label(key)}</span>
+                  <span className="text-xs leading-4 text-muted-foreground">
+                    <T>{MODEL_TIER_HINTS[key]}</T>
+                  </span>
                 </span>
               </div>
             );
@@ -1106,10 +1293,9 @@ export function ModelPicker({
         >
           <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span className="flex items-center gap-1.5 text-sm font-medium leading-5">
-            自定义
-            <Lock className="h-4 w-4 shrink-0 text-primary" />
+            <T>{"自定义"}</T><Lock className="h-4 w-4 shrink-0 text-primary" />
           </span>
-          <span className="ml-auto shrink-0 text-xs leading-4 text-muted-foreground">6 个模型</span>
+          <span className="ml-auto shrink-0 text-xs leading-4 text-muted-foreground"><T>{"6 个模型"}</T></span>
           <ChevronRight className="ml-auto h-4 w-4 shrink-0" />
         </div>
 
@@ -1120,9 +1306,98 @@ export function ModelPicker({
           className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
         >
           <FlaskConical className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="text-sm">用量</span>
+          <span className="text-sm"><T>{"用量"}</T></span>
         </div>
       </div>
     </div>
   );
 }
+
+
+/* ------------------------------------------------------------------ *
+ * Captured-session presentational pieces
+ *
+ * Data-driven cards for the 1:1 Biomni task page (analysis-complete capture).
+ * Copy/status/title all come from the fixture; only layout and tokens live
+ * here so both a live plan card and a captured plan card share one surface.
+ * ------------------------------------------------------------------ */
+
+export function PlanApprovalCard({
+  title,
+  status = "approved",
+  statusLabel,
+  approvedReply,
+  children,
+}: {
+  title: string;
+  status?: "approved" | "pending" | "rejected";
+  statusLabel?: string;
+  approvedReply?: string;
+  children?: ReactNode;
+}) {
+  const label = statusLabel ?? (status === "approved" ? "Approved" : status === "pending" ? "Pending" : "Rejected");
+  return (
+    <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card" data-plan-approval={status}>
+      <div className="flex items-start justify-between gap-3 border-b border-border/60 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 truncate text-sm font-medium text-foreground" title={title}>
+            {title}
+          </span>
+        </div>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+            status === "approved"
+              ? "border-primary/50 bg-primary/20 text-foreground"
+              : status === "rejected"
+                ? "border-destructive/40 bg-destructive/10 text-destructive"
+                : "border-border bg-muted/50 text-muted-foreground",
+          )}
+          data-plan-status={status}
+        >
+          {status === "approved" ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /> : null}
+          {label}
+        </span>
+      </div>
+      {children ? <div className="px-3 py-2.5 text-sm [&_h2]:mt-4 [&_h2:first-child]:mt-0">{children}</div> : null}
+      {approvedReply ? (
+        <div className="border-t border-border/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground" data-plan-approved-reply="true">
+          {approvedReply}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function SourceBadge({ count, label }: { count: number; label?: string }) {
+  if (!count) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs text-muted-foreground"
+      data-sources={count}
+      title={label}
+    >
+      <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {label ?? count + " sources"}
+    </span>
+  );
+}
+
+export function CapabilityNote({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p className="mt-4 flex items-start gap-2 border-t border-border/50 pt-3 text-xs leading-relaxed text-muted-foreground">
+      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 break-words">{text}</span>
+    </p>
+  );
+}
+
+
+
+export { TraceDisplayProvider, TraceTimeline } from "./trace-timeline";
+export type { TraceEvent } from "./trace-timeline";
+

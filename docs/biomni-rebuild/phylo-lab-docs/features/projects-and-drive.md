@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Projects & Drive
@@ -60,7 +60,7 @@ Drive is the project-level file browser. Use it to:
 * inspect project file activity.
 
 Cloud imports copy external files into project storage. See
-[Cloud Storage](/docs/features/cloud-storage) for supported import flows.
+[Cloud Storage](https://bioagent.cloud/docs/features/cloud-storage.md) for supported import flows.
 
 ## Project settings
 
@@ -94,7 +94,7 @@ Team workspaces can share a project as Viewer, Editor, or Admin.
 Project tasks and files inherit that access. Only the person who currently has
 chat access can steer a task, and only the task creator can edit its notes.
 
-See [Collaboration](/docs/features/collaboration) for the complete role model.
+See [Collaboration](https://bioagent.cloud/docs/features/collaboration.md) for the complete role model.
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

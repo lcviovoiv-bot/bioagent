@@ -1,5 +1,0 @@
-*.json -text linguist-generated
-*.js -text linguist-generated
-*.css -text linguist-generated
-*.html -text linguist-generated
-*.txt -text

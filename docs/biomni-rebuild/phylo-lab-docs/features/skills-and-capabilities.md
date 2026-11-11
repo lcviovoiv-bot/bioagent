@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Skills
@@ -28,9 +28,9 @@ improvising one.
 
 | You want to… | Start with | Where to find it |
 | - | - | - |
-| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](/docs/features/skills-and-capabilities)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
-| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](/docs/features/pipelines)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
-| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](/docs/features/resources)** | **+ → Resources** in the composer (type `@`) |
+| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
+| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://bioagent.cloud/docs/features/pipelines.md)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
+| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](https://bioagent.cloud/docs/features/resources.md)** | **+ → Resources** in the composer (type `@`) |
 | Give BioAgent your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
 
 You can combine them. For example, attach a Skill and a database Resource to
@@ -105,9 +105,9 @@ Select **Skills** in the left rail to see every Skill available to you. Search
 by name or keyword, filter by category, or filter by source:
 
 * **Mine** — Skills you created or copied.
-* **BioAgent Lab** — Skills curated by BioAgent.
+* **BioAgent** — Skills curated by Phylo.
 * **Team** — Skills shared in your organization.
-* **Community** — Skills published by other BioAgent Lab users.
+* **Community** — Skills published by other BioAgent users.
 * **Shared with Me** — Skills someone shared with you directly. Shown in
   organization workspaces when you have any.
 
@@ -116,9 +116,9 @@ Each card says what the Skill is for and when it was last updated. **New skill**
 
 ![The Skill Hub with a search box, source filters, and cards for curated skills such as bulk-omics-clustering and flow-cytometry-analysis](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-hub.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=b261ce2211b82469edcb5b06200859ad)
 
-The Skill Hub, filtered to Skills curated by BioAgent Lab.
+The Skill Hub, filtered to Skills curated by BioAgent.
 
-![Skill Hub sources Mine, BioAgent Lab, Team and Community, with Overview, Files, Open in chat and Copy skill actions.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-3-skill-hub-sources-and-actions.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=70afa5f4f9a98ae76951d9176bf1c110)
+![Skill Hub sources Mine, BioAgent, Team and Community, with Overview, Files, Open in chat and Copy skill actions.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-3-skill-hub-sources-and-actions.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=70afa5f4f9a98ae76951d9176bf1c110)
 
 Where Skills come from, and what you can do with one.
 
@@ -130,7 +130,7 @@ Select any card to open the Skill and see exactly what BioAgent will follow:
 * **Files** lists the whole package: `SKILL.md`, references, scripts, and
   examples.
 * **More (⋯) → Open in chat** starts a task with the Skill attached.
-* **More (⋯) → Copy skill** creates your own editable version of a BioAgent Lab,
+* **More (⋯) → Copy skill** creates your own editable version of a BioAgent,
   Team, or Community Skill. It is the quickest way to adapt a curated Skill to
   your lab's conventions. It isn't shown for Skills you already own.
 
@@ -186,8 +186,8 @@ cis-eqtl-analysis/
   matches. The description carries most of the signal, so write it carefully.
 * **Your Skills are private by default.** Skills you create, upload, or copy are
   visible only to you until you share them with your team or submit them for
-  Community publication. See the [privacy policy](https://bioagent.cloud/privacy) for
-  how BioAgent handles your data.
+  Community publication. See the [privacy policy](https://phylo.bio/privacy) for
+  how Phylo handles your data.
 
 ![A Skill folder with required SKILL.md and optional references, scripts, examples and templates; BioAgent scans descriptions, loads the matching Skill and opens supporting files when needed.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-1-anatomy-of-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=4cc1df316513a37d388e2e4905e44220)
 
@@ -197,20 +197,20 @@ What's inside a Skill, and how BioAgent uses it.
 
 In the Skill Hub, select **New skill**. You have three starting points:
 
-* **Create with BioAgent Lab** builds the Skill in conversation with the agent.
+* **Create with BioAgent** builds the Skill in conversation with the agent.
   Best for new workflows.
 * **Upload skill** brings in an existing Skill folder: `SKILL.md` plus any
   supporting files.
-* **Copy skill**, on the detail page of a BioAgent Lab, Team, or Community Skill,
+* **Copy skill**, on the detail page of a BioAgent, Team, or Community Skill,
   gives you an editable version to adapt.
 
-![The New skill button open, showing Upload skill and Create with BioAgent Lab](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-new-skill-menu.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=0e6fb6c1f68db5a3c2b00161ac2c5af3)
+![The New skill button open, showing Upload skill and Create with BioAgent](https://mintcdn.com/phylo/zbyIb9gGnwwgtfmB/images/skills-new-skill-menu.png?fit=max\&auto=format\&n=zbyIb9gGnwwgtfmB\&q=85\&s=0e6fb6c1f68db5a3c2b00161ac2c5af3)
 
 The New skill menu.
 
 ### Build it in stages, then create it
 
-Settle the plan before anything is written. BioAgent builds its own Skills with
+Settle the plan before anything is written. Phylo builds its own Skills with
 these four prompts to BioAgent:
 
 1. **Define the task.** Ask BioAgent to describe the scientific task, its use
@@ -254,7 +254,7 @@ What to standardize, and how to test it.
 BioAgent can generate synthetic test data and help design the tests. For
 substantial work, turn on **Auto scientific review** (**Settings →
 Personalization**) so a second agent audits the approach. It uses extra credits.
-See [Scientific Review](/docs/features/scientific-review).
+See [Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md).
 
 ### Quick tips
 
@@ -276,7 +276,7 @@ it in the Skill Hub and select **More (⋯)**:
   right away. In organization workspaces this reads **Share with
   organization**, and **Share with specific users** is also available.
 * **Make private** stops sharing it.
-* **Publish skill** asks BioAgent to review it for **Community**. The Skill shows
+* **Publish skill** asks Phylo to review it for **Community**. The Skill shows
   **Publish pending** until the review finishes, then **Published** or **Publish
   rejected**. **Cancel** withdraws a pending or rejected request. Community
   publishing isn't available in organization workspaces.
@@ -294,18 +294,18 @@ don't update your copy.
 | **Use when** | The right path depends on context, the work is exploratory, or inputs vary and need interpretation | The steps are established, execution must be consistent, or samples run in parallel at scale |
 
 They work best together: a Skill can prepare, launch, and check a
-[pipeline](/docs/features/pipelines) run. When a Skill keeps taking the same path,
+[pipeline](https://bioagent.cloud/docs/features/pipelines.md) run. When a Skill keeps taking the same path,
 harden that path into a pipeline and have the Skill call it.
 
 ![Skills adapt to context, pipelines repeat established steps at scale, and a Skill can launch a pipeline and check its results.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-7-skills-or-pipelines.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=67458da638221b80e4de83dfdc86fe67)
 
 Skills adapt; pipelines repeat. A Skill can launch a pipeline and check its results.
 
-> [card] [Browse resources](/docs/features/resources)
+> [card] [Browse resources](https://bioagent.cloud/docs/features/resources.md)
 >
 > Databases, tools, and packages to add to a request.
 
-> [card] [Write a strong request](/docs/how-to-prompt)
+> [card] [Write a strong request](https://bioagent.cloud/docs/how-to-prompt.md)
 >
 > Add the context and constraints a workflow needs.
 

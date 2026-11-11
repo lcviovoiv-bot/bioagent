@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "builtAt": "2026-11-06T16:05:39Z",
+  "host": "GCP biomni-a1 34.80.31.64",
+  "image": "biogenius/biomni-tools:core-20261106",
+  "imageId": "sha256:07f2c33e57c47edc46acbcf3960b6fae2802889bda7cb54b5d1f6dab4f99bd70",
+  "sizeBytes": 249829798,
+  "repoDigests": [],
+  "build": {
+    "dockerfile": "docs/biomni-rebuild/tool-runtime/Dockerfile.core",
+    "context": "/tmp/biomni-runtime",
+    "pipIndex": "https://mirrors.aliyun.com/pypi/simple",
+    "log": "D:/Bioserver/_rea_web/artifacts/20261106/core-build.log",
+    "logSha256": "b080225f6bf2af50612b110bc31e3315e17b04e327c5538b0181b460d5e037cf",
+    "result": "Successfully tagged"
+  },
+  "smoke": {
+    "command": "docker run --rm -v /tmp/core_smoke.py:/tmp/core_smoke.py biogenius/biomni-tools:core-20261106 python /tmp/core_smoke.py",
+    "stdout": "core-import-smoke-ok 3.12.16",
+    "result": "pass",
+    "scope": "core scientific stack import only; no tool function executed"
+  },
+  "limitations": [
+    "no registry repo digest (local image ID only)",
+    "core image excludes opencv, GPU, bio/imaging/chem extras",
+    "no tool execution receipt"
+  ]
+}

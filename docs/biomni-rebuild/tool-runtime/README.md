@@ -69,22 +69,23 @@ module import smoke          22/23
 
 ```text
 tools                         224
-blocked                       216
+blocked                       213
 environment_ready_not_executed  8
-runnable                        0
+runnable                        3
 validated                       0
 ```
 
 Reasons:
 
 ```text
-not_registered             198
+not_registered             195
 python_package_missing      57
 network_unverified          57
 module_import_failed        10
 gpu_unverified               7
 binary_missing               3
 unknown_local_import         2
+receipt_failed               1
 ```
 
 ## Build
@@ -109,6 +110,69 @@ Fast core-only smoke image (no apt/bioconda/GPU):
 docker build \
   -f docs/biomni-rebuild/tool-runtime/Dockerfile.core \
   -t biogenius/biomni-tools:core-20261106 .
+```
+
+Actual core image built on GCP `biomni-a1` (2026-11-06):
+
+```text
+image     biogenius/biomni-tools:core-20261106
+image ID  sha256:07f2c33e57c47edc46acbcf3960b6fae2802889bda7cb54b5d1f6dab4f99bd70
+size      249,829,798 bytes
+smoke     core-import-smoke-ok 3.12.16
+```
+
+Evidence:
+
+```text
+docs/biomni-rebuild/tool-runtime/evidence/core-image.json
+docs/biomni-rebuild/tool-runtime/evidence/core-build.log
+```
+
+Actual CPU-only tools image built on GCP `biomni-a1` (2026-11-07):
+
+```text
+image     biogenius/biomni-tools:cpu-20261107
+image ID  sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e
+size      1,158,416,019 bytes
+smoke     22/23 module imports
+failed    bioimaging -> nnunet
+```
+
+Evidence:
+
+```text
+docs/biomni-rebuild/tool-runtime/evidence/cpu-image.json
+docs/biomni-rebuild/tool-runtime/evidence/cpu-tools-build.log
+docs/biomni-rebuild/tool-runtime/evidence/cpu-module-smoke.json
+```
+
+## Execution receipts
+
+`receipt.py` records a real command, exit code, input/output hashes and timing.
+A tool becomes `runnable` only when the command exits 0 and the declared output
+exists; `validated` is never inferred by the script.
+
+```bash
+python docs/biomni-rebuild/tool-runtime/receipt.py \
+  --tool <module>.<name> \
+  --image <image-id> \
+  --input in.json --output out.txt \
+  -- python /work/run_tool.py
+```
+
+Current receipt ledger:
+
+```text
+data/biomni-tools/tool-execution-receipts.json
+total 4 / runnable 3 / validated 0
+```
+
+The three runnable receipts are synthetic-smoke calls, not scientific validation:
+
+```text
+biochemistry.analyze_rna_secondary_structure_features
+bioengineering.analyze_in_vitro_drug_release_kinetics
+genetics.analyze_crispr_genome_editing
 ```
 
 ## Per-tool lookup

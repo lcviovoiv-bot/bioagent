@@ -8,7 +8,8 @@ import {
   OK_UPLOAD_EXTS,
   type UploadMethod,
 } from "@/lib/uploads/strategy";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
+import { T } from "@/lib/i18n";
 
 export type ListedFile = {
   id: string;
@@ -140,8 +141,10 @@ export function FileUploader({
       for (const f of result.uploaded) if (f.profileSummary) summaries.push(f.profileSummary);
       const ok = result.uploaded.length;
       if (ok) {
+        // 命中去重时「已上传 N 个文件」是谎话：没有新增条目，只有一句说明。
+        const duplicateNotice = describeDuplicates(result.uploaded);
         setInfo(
-          `已上传 ${ok} 个文件${lastStrategy ? ` · ${METHOD_LABEL[lastStrategy]}` : ""}${result.failed.length ? `（${result.failed.length} 个失败）` : ""}`,
+          `${duplicateNotice || `已上传 ${ok} 个文件${lastStrategy ? ` · ${METHOD_LABEL[lastStrategy]}` : ""}`}${result.failed.length ? `（${result.failed.length} 个失败）` : ""}`,
         );
       }
       if (result.failed.length) setError(result.failed.slice(0, 3).map((f) => f.error).join("；"));
@@ -210,20 +213,17 @@ export function FileUploader({
             onClick={() => fileInputRef.current?.click()}
             className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50"
           >
-            选择文件
-          </button>
+            <T>{"选择文件"}</T></button>
           <button
             type="button"
             disabled={busy}
             onClick={() => folderInputRef.current?.click()}
             className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground hover:border-sky-500 disabled:opacity-50"
           >
-            打开文件夹
-          </button>
+            <T>{"打开文件夹"}</T></button>
         </div>
         <p className="mt-2 text-center text-[10px] text-muted-foreground">
-          选完后按体积自动分流：≤50MB 直传 · 50MB–5GB 分片 8MB · &gt;5GB 对象存储 64MB（上限 50GB）
-        </p>
+          <T>{"选完后按体积自动分流：≤50MB 直传 · 50MB–5GB 分片 8MB · &gt;5GB 对象存储 64MB（上限 50GB）"}</T></p>
       </div>
 
       {info && <p className="mt-2 text-xs text-sky-700">{info}</p>}
@@ -231,7 +231,7 @@ export function FileUploader({
       {busy && (
         <div className="mt-2">
           <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">
-            <span>上传中…</span>
+            <span><T>{"上传中…"}</T></span>
             <span>{Math.round(progress * 100)}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -247,7 +247,7 @@ export function FileUploader({
 
       <div className="mt-3 border-t border-border pt-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-foreground">已上传文件（{uploaded.length}）</span>
+          <span className="text-xs font-medium text-foreground"><T>{"已上传文件（"}</T>{uploaded.length}）</span>
           <button
             type="button"
             onClick={() => {
@@ -260,7 +260,7 @@ export function FileUploader({
           </button>
         </div>
         {uploaded.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">尚未上传文件；仅跑演示时可跳过。</p>
+          <p className="mt-1 text-xs text-muted-foreground"><T>{"尚未上传文件；仅跑演示时可跳过。"}</T></p>
         ) : manageOpen ? (
           <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
             {uploaded.map((f) => {

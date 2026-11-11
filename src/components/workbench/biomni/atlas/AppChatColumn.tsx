@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CircleHelp, Copy, Plus, Send, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { T } from "@/lib/i18n";
 
 /**
  * Left-hand chat column of the app page, copied 1:1 from the capture: the app
@@ -59,8 +60,7 @@ export function AppChatColumn({
             <div className="relative">
               {!value ? (
                 <div className="pointer-events-none absolute left-4 top-3 text-sm text-muted-foreground">
-                  问我任何问题...
-                </div>
+                  <T>{"问我任何问题..."}</T></div>
               ) : null}
               <textarea
                 value={value}
@@ -91,7 +91,7 @@ export function AppChatColumn({
                     className={`pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform ${autoMode ? "translate-x-3" : "translate-x-0"}`}
                   />
                 </button>
-                <span className="whitespace-nowrap text-sm text-muted-foreground">自动</span>
+                <span className="whitespace-nowrap text-sm text-muted-foreground"><T>{"自动"}</T></span>
                 <span title="自动回答澄清问题并批准计划审核。" className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground/70 hover:text-muted-foreground">
                   <CircleHelp className="h-3.5 w-3.5" />
                 </span>

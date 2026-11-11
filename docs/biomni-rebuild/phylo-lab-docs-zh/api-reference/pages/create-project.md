@@ -1,9 +1,12 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 创建项目
 
-> 创建一个项目来分组管理相关的 task 和文件。
+> 创建一个项目，把相关任务与文件归在一起。
 
-项目用于分组相关的 task，并保存它们读取和写入的文件。
-
+项目把相关任务归在一起，并保存它们读写过的文件。
 
 ## OpenAPI
 
@@ -14,10 +17,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /projects:
@@ -136,3 +139,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

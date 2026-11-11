@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Models & Compute
@@ -57,9 +57,9 @@ long-running background activity in the task.
 
 Model calls and compute both contribute to usage. A complex task can consume
 more than a short question even when each begins with one message. Plan limits
-and concurrent-task capacity are shown in BioAgent Lab and vary by plan.
+and concurrent-task capacity are shown in BioAgent and vary by plan.
 
-See the [Pricing FAQ](/docs/pricing-faq) for self-serve plan and billing details.
+See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md) for self-serve plan and billing details.
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

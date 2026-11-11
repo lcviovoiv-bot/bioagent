@@ -31,7 +31,7 @@ const SLIDES: Slide[] = [
     ),
   },
   {
-    title: "Point Biomni to the change you want",
+    title: "Point BioAgent to the change you want",
     image: ["/images/whats-new/slide2a.png", "/images/whats-new/slide2b.png"],
     body: (
       <>
@@ -65,7 +65,7 @@ const SLIDES: Slide[] = [
           <strong>Download</strong> to save an SVG or PNG.
         </p>
         <p>
-          Text saved as shapes can&apos;t be rewritten. To update a figure already embedded in a deck, ask Biomni to
+          Text saved as shapes can&apos;t be rewritten. To update a figure already embedded in a deck, ask BioAgent to
           rebuild the deck after saving.
         </p>
       </>
@@ -93,7 +93,7 @@ export function WhatsNewView() {
             </p>
           </div>
           <Link
-            href="/workbench"
+            href="/new"
             aria-label="Close"
             className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
@@ -152,7 +152,7 @@ export function WhatsNewView() {
             </button>
           ) : (
             <Link
-              href="/workbench"
+              href="/new"
               className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
             >
               Got it <ChevronRight className="h-4 w-4" />

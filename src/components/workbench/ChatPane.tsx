@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { USER_KEY, authHeaders } from "@/lib/client-auth";
 import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { streamZhisheng, type ProgressStage, type ThinkingStep } from "@/lib/agent/stream-client";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { groupCatalogItemsByDomain, type BioAgentDomain } from "@/lib/pipelines/catalog";
@@ -24,6 +24,7 @@ import { useRunEvents } from "@/lib/agent/use-run-events";
 import { runEventContent, RUN_EVENT_TERMINAL, type ProjectedRunEvent } from "@/lib/agent/run-event-format";
 import { rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
+import { T } from "@/lib/i18n";
 
 /** Run lifecycle labels for the in-chat start card. */
 const RUN_STATUS_LABELS: Record<string, string> = {
@@ -117,15 +118,14 @@ function ThinkingProcess({
       className={`mt-2 rounded-lg border border-border/70 bg-background/60 px-2 py-1.5 ${className}`}
     >
       <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span>思考过程</span>
-        <span className="tabular-nums">· {steps.length} 步</span>
+        <span><T>{"思考过程"}</T></span>
+        <span className="tabular-nums">· {steps.length} <T>{"步"}</T></span>
       </summary>
       <div className="mt-1.5 space-y-2 border-t border-border/60 pt-1.5">
         {steps.map((step, i) => (
           <div key={`${step.round}-${i}`}>
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              第 {step.round + 1} 轮
-            </div>
+              <T>{"第"}</T>{step.round + 1} <T>{"轮"}</T></div>
             <div className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
               {step.text}
             </div>
@@ -260,8 +260,7 @@ function PipelineCards({
           <ChevronDown />
         </span>
         <Typography type="body-xs" weight="medium">
-          分析项目目录
-        </Typography>
+          <T>{"分析项目目录"}</T></Typography>
         <Typography type="body-xs" color="muted" className="ml-auto shrink-0 tabular-nums">
           {items.length}
         </Typography>
@@ -345,6 +344,10 @@ export function ChatPane({
   onFilesChanged?: () => void | Promise<void>;
 }) {
   const router = useRouter();
+  const notifyFilesChanged = useCallback(async () => {
+    await onFilesChanged?.();
+    window.dispatchEvent(new Event("bioagent:files-changed"));
+  }, [onFilesChanged]);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
@@ -436,10 +439,13 @@ export function ChatPane({
     const toastId = toast.loading(`正在上传 ${dropped.length} 个文件…`);
     try {
       const result = await uploadFiles(dropped);
-      await onFilesChanged?.();
+      await notifyFilesChanged?.();
       if (result.uploaded.length) {
         const methods = [...new Set(result.uploaded.map((f) => METHOD_LABEL[f.method]))].join(" / ");
         toast.success(`已上传 ${result.uploaded.length} 个文件 · ${methods}`, { id: toastId });
+        // 内容去重命中：服务端不会新增条目，得说明白，否则看着像上传没生效。
+        const notice = describeDuplicates(result.uploaded);
+        if (notice) toast.info(notice);
       } else {
         toast.dismiss(toastId);
       }
@@ -808,8 +814,7 @@ export function ChatPane({
       ) : null}
       <div className="flex items-baseline gap-2 border-b border-border px-3 py-2">
         <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
-          智生对话
-        </Typography>
+          <T>{"智生对话"}</T></Typography>
         <Typography type="body-xs" className="text-sky-700 dark:text-sky-300">
           · {WORKBENCH_MODE_LABELS[mode]}
         </Typography>
@@ -819,8 +824,7 @@ export function ChatPane({
             onClick={startNewThread}
             className="ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            新对话
-          </button>
+            <T>{"新对话"}</T></button>
         ) : null}
       </div>
       <ScrollShadow
@@ -898,8 +902,7 @@ export function ChatPane({
                       className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-2 py-2 text-xs text-sky-800 dark:border-sky-700/50 dark:bg-slate-950 dark:text-sky-200"
                     >
                       <button type="button" className="block w-full text-left" onClick={() => onPlan(c.plan!.id)}>
-                        计划 {c.plan.name} · 预估 {c.plan.estimateCredits} 积分
-                      </button>
+                        <T>{"计划"}</T>{c.plan.name} <T>{"· 预估"}</T>{c.plan.estimateCredits} <T>{"积分"}</T></button>
                       <PlanCardSteps plan={c.plan} />
                       {c.plan.status === "confirmed" || c.plan.status === "confirming" ? (
                         <div className="mt-2 rounded-md bg-emerald-100 py-1.5 text-center text-xs font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
@@ -923,7 +926,7 @@ export function ChatPane({
                       key={i}
                       className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-2 text-xs text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-100"
                     >
-                      A1 运行 {(c.runId || "").slice(0, 8)} ·{" "}
+                      <T>{"A1 运行"}</T>{(c.runId || "").slice(0, 8)} ·{" "}
                       {c.status && RUN_EVENT_TERMINAL.has(c.status)
                         ? RUN_STATUS_LABELS[c.status] ?? c.status
                         : "已提交，日志见下方"}
@@ -938,7 +941,7 @@ export function ChatPane({
                       className="mt-2 block w-full rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-2 text-left text-xs text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-950/40 dark:text-emerald-100"
                       onClick={() => void upgradeDraft(c)}
                     >
-                      升级为草案 · {c.name || "分析计划"}
+                      <T>{"升级为草案 ·"}</T>{c.name || "分析计划"}
                       <Typography type="body-xs" className="mt-0.5 opacity-80">
                         {c.reason}
                       </Typography>
@@ -956,7 +959,7 @@ export function ChatPane({
                       </Typography>
                       {c.readyFor?.length ? (
                         <Typography type="body-xs" className="mt-1 text-emerald-700 dark:text-emerald-300">
-                          可继续：{c.readyFor.join("、")}
+                          <T>{"可继续："}</T>{c.readyFor.join("、")}
                         </Typography>
                       ) : null}
                       <ul className="mt-1 space-y-1">
@@ -1007,7 +1010,7 @@ export function ChatPane({
                     <div key={i} className="mt-2 flex flex-wrap gap-1">
                       {c.docs.map((d) => (
                         <Chip key={d.id} size="sm" variant="secondary" title={d.snippet}>
-                          依据 · {d.title}
+                          <T>{"依据 ·"}</T>{d.title}
                         </Chip>
                       ))}
                     </div>
@@ -1034,15 +1037,13 @@ export function ChatPane({
         {loading && (
           <div className="rounded-xl border border-border bg-card px-3 py-2">
             <Typography type="body-xs" color="muted" className="uppercase tracking-wider">
-              智生工作中
-            </Typography>
+              <T>{"智生工作中"}</T></Typography>
             <ThinkingProcess steps={liveThinking} live className="mt-1.5" />
             <ol className="mt-1.5 space-y-1">
               {progress.length === 0 ? (
                 <li className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span className="inline-block size-1.5 animate-pulse rounded-full bg-primary" />
-                  正在理解你的请求…
-                </li>
+                  <T>{"正在理解你的请求…"}</T></li>
               ) : (
                 progress.map((p, i) => (
                   <li key={`${p.phase}-${i}`} className="flex items-start gap-2 text-xs">
@@ -1112,7 +1113,7 @@ export function ChatPane({
           side="up"
           onAttachFiles={addAttachedFiles}
           onAttachSkill={(skill) => setSelectedSkill(skill)}
-          onFilesChanged={onFilesChanged}
+          onFilesChanged={notifyFilesChanged}
           onNavigate={(href) => router.push(href)}
         />
         <Input

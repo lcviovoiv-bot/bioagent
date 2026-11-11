@@ -1,39 +1,40 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 构建 Python 客户端
 
-在官方 Python SDK 推出之前，如果您希望使用 Python 库而非直接
-与 API 交互，可以使用此 recipe 作为 BioAgent API 的基础 Python SDK。
+在官方 Python SDK 推出之前，如果你想用 Python 库而不是直接与 API 交互，可以使用本配方获得 Phylo API 的基础 Python SDK。
 
-## 前提条件
+## 前置条件
 
-* [API key](/docs/api/authentication)
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
 * Python 3.10 或更高版本，并安装 `requests` 包
 
-安装 `requests`，然后设置 API key：
+安装 `requests`，然后设置 API 密钥：
 
 ```bash theme={null}
 python -m pip install requests
 export PHYLO_API_KEY="<your-api-key>"
 ```
 
-如需使用其他 API base URL，请设置 `PHYLO_BASE_URL` 环境变量。
+要使用其他 API 基础 URL，请设置 `PHYLO_BASE_URL` 环境变量。
 
-## 此 recipe 中的函数
+## 本配方中的函数
 
-* `create_project()`：创建 project。
-* `list_projects()`：列出 API key 所属工作区中的 project。
-* `create_task()`：默认以 `max` 模型和 Auto 模式创建 task，
-  可选传入初始消息。
+* `create_project()`：创建一个项目。
+* `list_projects()`：列出 API 密钥所属工作区中的项目。
+* `create_task()`：默认以 `max` 档位与 Auto 模式创建任务，可选传入初始消息。
 * `upload_file()`：上传文件。
-* `send_message()`：向 task 发送消息和可选的文件附件。
-* `get_task()`：获取当前 task 的状态和元数据。
-* `wait_for_task()`：轮询直到 task 完成、失败或被取消。
-* `get_all_messages()`：获取 task 中的所有消息，包括 agent 的
-  tool 调用和结果。
-* `download_results()`：下载已完成 task 的所有结果文件。
+* `send_message()`：向任务发送消息，并可附带文件。
+* `get_task()`：获取任务当前状态与元数据。
+* `wait_for_task()`：轮询直到任务完成、失败或被取消。
+* `get_all_messages()`：获取任务中的全部消息，包括智能体的工具调用与结果。
+* `download_results()`：下载已完成任务的所有结果文件。
 
 ## 创建客户端
 
-复制以下文件并保存为 `phylo_client.py`：
+复制此文件并保存为 `phylo_client.py`：
 
 ```python phylo_client.py theme={null}
 import json
@@ -45,7 +46,7 @@ from pathlib import Path, PurePosixPath
 import requests
 
 
-PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://bioagent.cloud/v1")
+PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://api.phylo.bio/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
 TASK_TIMEOUT_SECONDS = 24 * 60 * 60
@@ -247,18 +248,18 @@ if __name__ == "__main__":
     print(json.dumps(PhyloClient().list_projects(), indent=2))
 ```
 
-运行以下命令，通过列出您的 project 来验证 API key：
+运行它，通过列出你的项目来验证 API 密钥：
 
 ```bash theme={null}
 python phylo_client.py
 ```
 
-要导入使用，请将 `phylo_client.py` 放在您的脚本旁边：
+要导入它，请把 `phylo_client.py` 放在脚本旁边：
 
 ```python theme={null}
 # some-directory/
 # ├── phylo_client.py
-# └── benchmark.py  # The file where you're importing phylo_client
+# └── analysis.py  # The file where you're importing phylo_client
 
 from phylo_client import PhyloClient
 
@@ -266,3 +267,5 @@ phylo = PhyloClient()
 project = phylo.create_project(title="My API project")
 print(project["id"])
 ```
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

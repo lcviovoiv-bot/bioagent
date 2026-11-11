@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Cloud Storage
@@ -41,7 +41,7 @@ vary by workspace.
 | Attach a local file or folder | Upload files / Upload folder |
 | Keep generated output with the task | Results |
 
-For project file organization, see [Projects & Drive](/docs/features/projects-and-drive).
+For project file organization, see [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

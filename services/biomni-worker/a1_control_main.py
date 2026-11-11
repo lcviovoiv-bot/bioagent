@@ -190,6 +190,27 @@ def execute(request: dict) -> dict:
             'scope': 'broker-controlled-a1-approved-inputs-artifact-export' if request.get('scientificEnabled') is True else 'broker-controlled-a1-no-input-mounts-no-artifact-export'}
 
 
+def decide_authorized_dispatch(request: dict) -> dict:
+    """Mount plan-bound inputs at /inputs, or refuse.
+
+    Loopback preprod only. A missing plane, unbound input, or sandbox that did
+    not report /inputs is a refusal. This path never calls a model broker.
+    """
+    from a1_authorized_data_plane import PROTOCOL, dispatch_or_refuse, AuthorizedDataPlaneError
+    if request.get("executionProtocol") != PROTOCOL:
+        raise A1ControlError("authorized_dispatch_unavailable")
+    try:
+        result = dispatch_or_refuse(request)
+    except AuthorizedDataPlaneError as error:
+        raise A1ControlError(error.code) from None
+    mounted = result.get("inputsMounted") if isinstance(result, dict) else None
+    if (result.get("status") != "completed" or "/inputs/" not in str(result.get("text", ""))
+            or not isinstance(mounted, list) or not mounted
+            or any(not isinstance(item, str) or not item.startswith("/inputs/") for item in mounted)):
+        raise A1ControlError("authorized_dispatch_unavailable")
+    return result
+
+
 def configure_guardian_controller_agent(agent,request):
     """Actual upstream callback wiring for the v2 trusted controller launcher.
 

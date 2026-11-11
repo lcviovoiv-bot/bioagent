@@ -1,25 +1,28 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 上传文件
 
-> 发起上传以使 agent 能在任务中使用该文件。
+> 开始上传，使智能体可以在任务中使用该文件。
 
-文件直接上传到云存储。API 返回上传目标地址，不接收文件字节。响应中的 `upload_type` 决定上传流程，根据你声明的 `size_bytes` 自动选择。
+上传直接写入云存储。API 返回上传目标，从不接收字节。响应的 `upload_type` 选择流程，并依据你声明的 `size_bytes` 决定。
 
 ### `upload_type: "single"`
 
-1. `POST /experimental/files` 返回 `file_id`、`upload_url` 以及随字节一起发送的 `fields`。
-2. 将字节以 multipart form-data 形式 POST 到 `upload_url`，`fields` 中的每个键都作为表单字段包含在内。成功返回 `204 No Content`。
-3. 调用 `POST /experimental/files/{file_id}/finalize`，请求体为空。
+1. `POST /experimental/files` 返回 `file_id`、`upload_url`，以及随字节一起发送的 `fields`。
+2. 把字节以 multipart form-data POST 到 `upload_url`，并把 `fields` 中的每个键都作为表单字段。成功返回 `204 No Content`。
+3. 用空请求体调用 `POST /experimental/files/{file_id}/finalize`。
 
 ### `upload_type: "multipart"`
 
-1. `POST /experimental/files` 返回 `file_id`、`upload_id`、`part_size_bytes` 和 `part_count`。
-2. 将文件分成 `part_count` 个大小为 `part_size_bytes` 的分片。最后一个分片为剩余部分。
-3. 调用 `POST /experimental/files/{file_id}/parts`，传入 `upload_id` 和所需分片编号，返回每个分片的 PUT URL。可以分批请求。
-4. 将每个分片 PUT 到其对应的 URL，并保留该分片编号的 `ETag` 响应头。
-5. 调用 `POST /experimental/files/{file_id}/finalize`，传入 `{ "upload_id": "…", "parts": [{ "part_number": 1, "etag": "…" }, … ] }`。
+1. `POST /experimental/files` 返回 `file_id`、`upload_id`、`part_size_bytes` 与 `part_count`。
+2. 把文件拆成 `part_count` 个大小为 `part_size_bytes` 的分片，最后一片是余数。
+3. 用 `upload_id` 与想要的分片编号调用 `POST /experimental/files/{file_id}/parts`，它会为每个分片返回 PUT URL。你可以分批请求。
+4. 把每个分片 PUT 到它的 URL，并保留该分片编号对应的 `ETag` 响应头。
+5. 调用 `POST /experimental/files/{file_id}/finalize`，请求体为 `{ "upload_id": "…", "parts": [{ "part_number": 1, "etag": "…" }, … ] }`。
 
-完成上传后，在 `POST /experimental/tasks/{id}/messages` 的 `file_ids` 中传入 `file_id` 将文件附加到任务。
-
+完成后，在 `POST /experimental/tasks/{id}/messages` 中用 `file_ids` 把 `file_id` 附加到任务。
 
 ## OpenAPI
 
@@ -30,10 +33,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/files:
@@ -222,3 +225,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

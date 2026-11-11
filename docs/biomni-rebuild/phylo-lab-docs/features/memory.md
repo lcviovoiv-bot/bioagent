@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Personalization & Memory
@@ -57,7 +57,7 @@ in personal or project instructions. Use approved connection and secret-manageme
 flows instead.
 
 For project-level configuration, see
-[Projects & Drive](/docs/features/projects-and-drive).
+[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

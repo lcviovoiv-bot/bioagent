@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  CalendarClock,
   CreditCard,
   Database,
   FolderKanban,
@@ -14,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, T } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 /* 复刻 /settings：左侧分组导航（三个分组，顺序与官网一致） */
@@ -38,6 +39,12 @@ const GROUPS: { titleKey: MessageKey; items: NavItem[] }[] = [
       { href: "/workbench/projects", labelKey: "settings.projects", icon: FolderKanban },
       { href: "/settings?section=team", labelKey: "settings.team", icon: Users, section: "team" },
       { href: "/settings?section=billing", labelKey: "settings.usage", icon: CreditCard, section: "billing" },
+      {
+        href: "/settings?section=scheduled",
+        labelKey: "settings.scheduledTasks",
+        icon: CalendarClock,
+        section: "scheduled",
+      },
     ],
   },
   {
@@ -54,12 +61,12 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
   const searchParams = useSearchParams();
   const { t } = useI18n();
-  const querySection = searchParams.get("section") || (pathname === "/settings" ? "profile" : "");
+  const querySection = searchParams.get("section") || (pathname === "/settings" ? "billing" : "");
   const isActive = (item: NavItem) => {
     if (item.section) {
       if (pathname === "/settings") return querySection === item.section;
       return pathname === item.href ||
-        (item.section === "billing" && pathname === "/workbench/settings") ||
+        (item.section === "billing" && pathname === "/settings") ||
         pathname === `/workbench/settings/${item.section}`;
     }
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -67,14 +74,14 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="container mx-auto max-w-4xl px-4 py-12">
+      <div className="w-full max-w-[1320px] px-2.5 py-12">
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t("settings.title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("settings.subtitle")}</p>
         </div>
 
         <div className="flex gap-8">
-          <nav className="w-48 shrink-0">
+          <nav className="w-64 shrink-0">
             {GROUPS.map((g, gi) => (
               <div key={g.titleKey} className={gi > 0 ? "mt-4" : undefined}>
                 <h2 className="px-3 pb-1.5 font-sans text-xs font-semibold text-muted-foreground">
@@ -106,10 +113,53 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="min-w-0 flex-1 space-y-6">{children}</div>
+          <div className="min-w-0 flex-1 space-y-6">
+            {children}
+            <BuildInfoFooter />
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * 版本 / 构建号页脚。
+ *
+ * 以前 VERSION 与 .next/BUILD_ID 只存在于源码与部署目录里，用户和运维都无法在
+ * 站内确认当前线上到底跑的是哪个构建。
+ */
+function BuildInfoFooter() {
+  const [info, setInfo] = useState<{ version: string; buildId: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/about", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = (await res.json()) as { version?: string; buildId?: string };
+        if (alive) {
+          setInfo({ version: body.version || "unknown", buildId: body.buildId || "unknown" });
+        }
+      } catch {
+        /* 版本信息取不到就不显示，不影响设置页 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!info) return null;
+  return (
+    <p
+      className="pt-4 text-xs text-muted-foreground"
+      data-testid="settings-build-info"
+      title={`构建 ${info.buildId}`}
+    >
+      <T>{"版本"}</T><span className="font-mono">{info.version}</span>
+      <span className="px-1.5">·</span>
+      <T>{"构建"}</T><span className="font-mono">{info.buildId}</span>
+    </p>
   );
 }
 
@@ -195,7 +245,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex gap-1.5 rounded-lg bg-[#F5F4F0] p-1">
+    <div className="flex gap-1.5 rounded-lg bg-[#F9FAFB] p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (

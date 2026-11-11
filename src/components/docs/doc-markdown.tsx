@@ -2,6 +2,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
+import { FlaskConical, FolderKanban, MessageSquare, FileText, Boxes } from "lucide-react";
 
 /**
  * Renders one docs page. Deliberately server-side: the Markdown never ships to
@@ -39,25 +40,102 @@ function Heading({
   const id = headingId(children);
   const base = "scroll-mt-24 font-semibold tracking-tight text-foreground";
   const styles = {
-    1: "mt-2 mb-4 text-2xl",
-    2: "mt-9 mb-3 border-b border-border pb-2 text-lg",
-    3: "mt-7 mb-2 text-base",
+    1: "mt-2 mb-4 text-[40px] leading-[1.12]",
+    2: "mt-10 mb-4 text-[26px] leading-tight",
+    3: "mt-7 mb-2 text-[20px]",
     4: "mt-5 mb-2 text-sm",
   } as const;
   const Tag = `h${level}` as const;
   return (
-    <Tag id={id} className={cn(base, styles[level])}>
+    <Tag id={id} className={cn(base, styles[level])} style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}>
       {children}
     </Tag>
   );
 }
 
-export function DocMarkdown({ markdown }: { markdown: string }) {
+type DocsCard = { title: string; description: string; href?: string };
+
+function parseCardBlock(block: string): DocsCard[] {
+  return block
+    .split(/(?=^> \[card\])/gm)
+    .filter((chunk) => chunk.trim().startsWith("> [card]"))
+    .map((chunk) => {
+      const lines = chunk.split("\n");
+      const first = (lines.shift() ?? "").replace(/^> \[card\]\s*/, "").trim();
+      const linked = first.match(/^\[([^\]]+)\]\(([^)]+)\)/);
+      const title = (linked?.[1] ?? first).trim();
+      const href = linked?.[2];
+      const description = lines
+        .map((line) => line.replace(/^>\s?/, "").trim())
+        .filter((line) => line && line !== "[card]")
+        .join(" ")
+        .trim();
+      return { title, description, href };
+    })
+    .filter((card) => card.title);
+}
+
+function CardIcon({ title }: { title: string }) {
+  const className = "mb-5 h-6 w-6 text-[#4868B2]";
+  if (/project/i.test(title)) return <FolderKanban className={className} strokeWidth={1.6} aria-hidden="true" />;
+  if (/task/i.test(title)) return <MessageSquare className={className} strokeWidth={1.6} aria-hidden="true" />;
+  if (/skill/i.test(title)) return <FlaskConical className={className} strokeWidth={1.6} aria-hidden="true" />;
+  if (/result/i.test(title)) return <FileText className={className} strokeWidth={1.6} aria-hidden="true" />;
+  return <Boxes className={className} strokeWidth={1.6} aria-hidden="true" />;
+}
+
+function DocsCardGrid({ cards }: { cards: DocsCard[] }) {
   return (
-    <div className="text-[15px] leading-7 text-foreground/90">
-      <Markdown
-        remarkPlugins={[remarkGfm]}
-        components={{
+    <div className="my-6 grid gap-4 sm:grid-cols-2">
+      {cards.map((card) => {
+        const body = (
+          <>
+            <CardIcon title={card.title} />
+            <span className="block text-[16px] font-semibold text-[#0F1115]">{card.title}</span>
+            {card.description ? <span className="mt-2 block text-[14px] leading-6 text-[#61666B]">{card.description}</span> : null}
+          </>
+        );
+        const className = "block rounded-xl border border-[#E1E5EE] bg-white p-5 transition-colors hover:border-[#c9d3ae]";
+        return card.href ? (
+          <a key={card.title} href={card.href} className={className} target={/^https?:/.test(card.href) ? "_blank" : undefined} rel={/^https?:/.test(card.href) ? "noreferrer" : undefined}>
+            {body}
+          </a>
+        ) : (
+          <div key={card.title} className={className}>{body}</div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function DocMarkdown({ markdown }: { markdown: string }) {
+  const cardPattern = /^> \[card\][^\n]*(?:\n(?:>.*)?)*/gm;
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const match of markdown.matchAll(cardPattern)) {
+    const index = match.index ?? 0;
+    if (index > cursor) {
+      parts.push(<DocMarkdownSegment key={`md-${cursor}`} markdown={markdown.slice(cursor, index)} />);
+    }
+    parts.push(<DocsCardGrid key={`cards-${index}`} cards={parseCardBlock(match[0])} />);
+    cursor = index + match[0].length;
+  }
+  if (cursor < markdown.length) {
+    parts.push(<DocMarkdownSegment key={`md-${cursor}`} markdown={markdown.slice(cursor)} />);
+  }
+
+  return (
+    <div className="text-[16px] leading-7 text-[#2C2C2E]">
+      {parts.length ? parts : <DocMarkdownSegment markdown={markdown} />}
+    </div>
+  );
+}
+
+function DocMarkdownSegment({ markdown }: { markdown: string }) {
+  return (
+    <Markdown
+      remarkPlugins={[remarkGfm]}
+      components={{
           h1: ({ children }) => <Heading level={1}>{children}</Heading>,
           h2: ({ children }) => <Heading level={2}>{children}</Heading>,
           h3: ({ children }) => <Heading level={3}>{children}</Heading>,
@@ -70,7 +148,7 @@ export function DocMarkdown({ markdown }: { markdown: string }) {
             return (
               <a
                 href={href}
-                className="font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:decoration-emerald-700 dark:hover:text-emerald-300"
+                className="font-medium text-[#4868B2] underline decoration-[#c8cf9f] underline-offset-2 hover:text-[#2F4C8F]"
                 {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
               >
                 {children}
@@ -81,7 +159,7 @@ export function DocMarkdown({ markdown }: { markdown: string }) {
           ol: ({ children }) => <ol className="my-3 list-decimal space-y-1.5 pl-5 marker:text-muted-foreground">{children}</ol>,
           li: ({ children }) => <li className="pl-0.5">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="my-4 rounded-r-lg border-l-2 border-emerald-400 bg-emerald-50/60 py-1 pl-4 pr-3 text-muted-foreground dark:border-emerald-500/60 dark:bg-emerald-500/5">
+            <blockquote className="my-4 border-l-0 bg-transparent p-0 text-[18px] leading-7 text-[#61666B] [&>p]:my-0">
               {children}
             </blockquote>
           ),
@@ -123,9 +201,8 @@ export function DocMarkdown({ markdown }: { markdown: string }) {
             <img src={typeof src === "string" ? src : undefined} alt={alt ?? ""} className="my-4 rounded-lg border border-border" />
           ),
         }}
-      >
-        {markdown}
-      </Markdown>
-    </div>
+    >
+      {markdown}
+    </Markdown>
   );
 }

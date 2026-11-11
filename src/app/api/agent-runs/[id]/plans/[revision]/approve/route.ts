@@ -3,6 +3,7 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
 import { fundApprovedRuntime, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
+import { CostLimitError, PaymentRequiredError } from "@/lib/agent/runtime/biomni-cost-guard";
 import { preflightReferenceBindings } from "@/lib/references/registry";
 import { approveReferenceMountsOrThrow, buildApprovedReferenceMounts } from "@/lib/agent/runtime/reference-mounts";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
@@ -143,13 +144,31 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     throw error;
   }
   try {
-    await fundApprovedRuntime({ runId: id, userId, plan, request: req });
+    await fundApprovedRuntime({ runId: id, userId, plan, request: req, conversationId: run.conversationId });
     await prisma.$transaction(async tx => {
       await assertApprovalUnfenced(tx,id,userId,true);
       const funded = await tx.agentRun.updateMany({ where: { id, userId, status: "approving", cancelRequestedAt: null }, data: { status: "queued" } });
       if (funded.count !== 1) throw new Error("runtime_approval_cancelled");
     });
   } catch (error) {
+    // Biomni cost protection refuses the turn before any financial write. The
+    // run is still `approving` from the approval transaction above, so mark it
+    // terminal here instead of leaving a row that the reconciler later reports
+    // as an unknown funding outcome.
+    if (error instanceof PaymentRequiredError || error instanceof CostLimitError) {
+      const changed = await prisma.agentRun.updateMany({
+        where: { id, userId, status: { in: ["approving", "cancelling"] } },
+        data: { status: "failed", endedAt: new Date(), errorCode: error.code },
+      });
+      if (changed.count === 1) await appendRunEvent(id, "failed", { errorCode: error.code });
+      if (error instanceof PaymentRequiredError) {
+        return NextResponse.json(
+          { error: error.message, code: error.code, needFen: error.needFen, availableFen: error.availableFen },
+          { status: 402 },
+        );
+      }
+      return NextResponse.json({ error: error.message, code: error.code }, { status: 409 });
+    }
     if (fenceError(error)) return NextResponse.json({ error: (error as Error).message }, { status: 409 });
     const cancelled = await prisma.agentRun.findUnique({ where: { id }, select: { cancelRequestedAt: true } });
     const billingJob = await prisma.job.findUnique({ where: { id: `ar_${id}` }, include: { bill: true } });

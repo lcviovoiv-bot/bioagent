@@ -1,68 +1,73 @@
-# 资源配置
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> 指引 BioAgent 使用科学数据库、工具和软件包
+# 资源
 
-Resources 告诉 BioAgent 你的请求需要哪个科学数据库、工具或软件包。添加 resource 为 BioAgent 提供上下文；发送请求即开始工作。
+> 让 BioAgent 指向科学数据库、工具与软件包
 
-Resources 面板是工作区可用目录的权威来源。它的更新频率高于本指南，且可能因套餐而异。
+资源用于告诉 BioAgent，你的请求涉及哪个科学数据库、工具或软件包。添加资源只是为 BioAgent 提供上下文；发送请求才会开始工作。
+
+「资源」面板是当前工作区可用目录的事实来源。它的更新频率高于本指南，并且可能随套餐而变化。
 
 ## 从这里开始
 
-不确定是否需要 Resource？选择与你下一步匹配的起点：
+不确定该用资源还是别的入口？请按下一步动作选择起点：
 
-| 你想要… | 从这里开始 | 在哪里找到 |
+| 你想要… | 从…开始 | 在哪里找到 |
 | - | - | - |
-| 遵循可适配你文件的可复用科学方法，例如 DESeq2 差异表达工作流 | **[Skill](/docs/features/skills-and-capabilities)** | 左侧导航中的 **Skills**，或输入框中的 **+ → Skills**（键入 `+`） |
-| 以相同方式每次运行已建立的版本化 Nextflow 工作流，例如 nf-core/rnaseq | **[Pipeline](/docs/features/pipelines)** | 左侧导航中的 **Pipelines**（当工作区中 pipelines 可用时） |
-| 指引 BioAgent 使用特定数据库、工具或软件包，例如 PubMed | **[Resource](/docs/features/resources)** | 输入框中的 **+ → Resources**（键入 `@`） |
-| 提供你自己的数据给 BioAgent | **Files** | **+ → Upload files** 或 **Select from uploaded files** |
+| 遵循可复用、能适配你文件的科学方法（例如 DESeq2 差异表达流程） | **[技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | 左侧导航中的 **技能**，或输入框中的 **+ → 技能**（输入 `+`） |
+| 每次都按同样方式运行成熟的版本化 Nextflow 工作流（例如 nf-core/rnaseq） | **[流水线](https://bioagent.cloud/docs/features/pipelines.md)** | 左侧导航中的 **流水线**（当工作区可用流水线时） |
+| 让 BioAgent 指向特定数据库、工具或软件包（例如 PubMed） | **[资源](https://bioagent.cloud/docs/features/resources.md)** | 输入框中的 **+ → 资源**（输入 `@`） |
+| 把数据交给 BioAgent | **文件** | **+ → 上传文件**，或 **从已上传文件中选择** |
 
-你可以组合使用。例如，将一个 Skill 和一个数据库 Resource 附加到同一请求中，连同你的文件一起。
+它们可以组合使用。例如，在同一条请求中同时附加一个技能、一个数据库资源以及你的文件。
 
-## 浏览 resources
+## 浏览资源
 
-1. 在任务中，选择输入框中的 **+** 并选择 **Resources**，或在消息框中键入 `@`。
-2. 选择一个分类：**All**、**Database**、**Tools** 或 **Package**。当工作区中 pipelines 可用时，**Pipelines** 和 **Modules**（Nextflow 模块和子工作流）也会出现。
-3. 按名称搜索并选择一个 resource。它会被添加到你的消息中。
+1. 在任务中，点击输入框里的 **+** 并选择 **资源**，或在消息框中输入 `@`。
+2. 选择一个分区：**全部**、**数据库**、**工具** 或 **软件包**。当工作区可用流水线时，还会出现 **流水线** 与 **模块**（Nextflow 模块与子工作流）。
+3. 按名称搜索并选择资源，它会被添加到你的消息中。
 4. 说明 BioAgent 应如何使用它，然后发送。
 
-各分类包含：
+各分区包含：
 
-* **Database** — 科学数据源，例如 PubMed、UniProt、PDB、Ensembl、ClinVar、GEO、Open Targets 和 GWAS Catalog。
-* **Tools** — 托管的科学功能和 HPC 工具。
-* **Package** — 可用于基于代码分析的 Python、R 和命令行软件包。
+* **数据库** —— 科学数据来源，例如 PubMed、UniProt、PDB、Ensembl、ClinVar、GEO、Open Targets 与 GWAS Catalog。
+* **工具** —— 受管的科学函数与 HPC 工具。
+* **软件包** —— 可用于代码分析的 Python、R 与命令行软件包。
 
-要浏览目录的独立页面，请在面板底部选择 **Open resources page**（如显示）。该页面将 resource 按数据库、工具和软件包分组。
+如果面板底部显示 **打开资源页面**，你可以在独立页面中浏览目录。该页面把资源分为数据库、工具与软件包。
 
 ## 示例：从 PubMed 生成证据表
 
-从 Database 分类中添加 **PubMed**，然后提问：
+从数据库分区添加 **PubMed**，然后提问：
 
 ```text theme={null}
-在 @PubMed 检索 2022 年以来关于该干预措施的随机对照研究。
-整理一张证据表，包含人群、终点、效应量和局限性。
+在 @PubMed 中检索 2022 年以来关于该干预的随机研究。
+生成一张证据表，包含人群、终点、效应量与局限性。
 ```
 
-收到回答后，打开几篇引用的研究，检查每一行是否与其来源匹配。
+回答返回后，打开几篇被引用的研究，核对每一行是否与来源一致。
 
-另一个工具示例：
+再举一个工具的例子：
 
 ```text theme={null}
-使用 @STAR 做比对，提交运行前先说明参考基因组版本和参数。
+使用 @STAR 做比对，并在提交运行前说明参考版本与参数。
 ```
 
-## 附加 resource 不会运行它
+## 附加资源并不会运行它
 
-Resource 是请求的上下文。BioAgent 在工作过程中仍会自行选择并执行适当的工具调用。如果你要求使用特定方法，请明确说明并解释任何固定参数或验证标准。之后，询问 BioAgent 实际使用了哪些数据库和工具。
+资源只是请求的上下文。BioAgent 仍会在工作过程中选择并执行合适的工具调用。如果你要求特定方法，请明确说明，并解释任何固定参数或验证标准。事后可以问 BioAgent 实际使用了哪些数据库与工具。
 
 > [!TIP]
 >
-> 你通常不需要按名称附加常见软件。当数据源或方法是科学要求的一部分时，才附加 resource。
+> 通常不需要按名称附加常见软件。只有当来源或方法是科学要求的一部分时，才需要附加资源。
 
-## 托管计算和 pipelines
+## 受管算力与流水线
 
-计算密集型工具和 nf-core pipeline 在普通分析工作区之外运行。BioAgent 搜索当前注册表，阅读选定的工具或 pipeline 指南，提交作业，并在任务中报告完成情况。
+计算密集型工具与 nf-core 流水线在普通分析工作区之外运行。BioAgent 会检索当前注册表、读取所选工具或流水线指南、提交作业，并把完成情况回报到任务中。
 
-可用性、版本、GPU 类型和资源限制可能因套餐和工作区而异。在规划工作流时，请使用产品内目录而非复制的工具列表。
+可用性、版本、GPU 类型与资源限制会随套餐与工作区而变化。规划工作流时，请使用产品内目录，而不是复制来的工具清单。
 
-要查找 pipeline，请在左侧导航中打开 **Pipelines**。关于准备和审查 Nextflow 运行的指南，请参阅 [Pipelines](/docs/features/pipelines)。
+要查找流水线，请打开左侧导航中的 **流水线**。准备与复核 Nextflow 运行的指引见[流水线](https://bioagent.cloud/docs/features/pipelines.md)。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

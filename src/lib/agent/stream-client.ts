@@ -7,6 +7,7 @@ import type {
   ClarificationErrorCode,
   ClarificationSubmission,
 } from "@/lib/agent/clarification-contract";
+import type { ModelTier } from "@/lib/agent/biomni/model-tier";
 
 /** A coarse progress event surfaced in the chat as the turn runs. */
 export type ProgressStage = {
@@ -81,9 +82,21 @@ export type ChatTurnBody = {
   conversationId?: string;
   mode?: string;
   planId?: string;
+  /**
+   * Q1: project-file IDs of the uploads attached to THIS message. The kernel
+   * stages exactly these files; the server rejects a non-string/oversized list.
+   */
+  attachmentIds?: string[];
   /** Skill slugs attached in the composer; server resolves the bodies. */
   skills?: string[];
   clarification?: ClarificationSubmission;
+  /** WP7-e: Auto Mode for this turn; omitted means "server default". */
+  autoStart?: boolean;
+  /**
+   * WP7-a: requested model tier (standard/fast/max). Omitted means `standard`,
+   * which the server treats as the unchanged default; an unknown value is a 400.
+   */
+  modelTier?: ModelTier;
 };
 
 /** Retryability per contract: only `processing` and `failed` may be retried. */

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
+import { traceEventsFromPayload, type TraceEvent } from "@/lib/agent/chat-trace";
 import {
   CLARIFICATION_LIMITS,
   parseClarificationCard,
@@ -226,7 +227,7 @@ export type ClaimResult =
       canonicalHash: string;
       topic: string;
     }
-  | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState }
+  | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState; traceEvents?: TraceEvent[] }
   | { kind: "error"; status: 400 | 404 | 409 | 503; code: ClarificationErrorCode; retryable?: boolean };
 
 function errorResult(status: 400 | 404 | 409 | 503, code: ClarificationErrorCode, retryable = false) {
@@ -246,7 +247,7 @@ async function writePayload(messageId: string, expectedPayload: string, payload:
 
 type Evaluation =
   | { kind: "ready"; record: CardRecord; later: CardRecord[]; submission: ClarificationSubmission; canonicalHash: string }
-  | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState }
+  | { kind: "replay"; reply: string; cards: unknown[]; state: ClarificationState; traceEvents?: TraceEvent[] }
   | { kind: "error"; status: 400 | 404 | 409 | 503; code: ClarificationErrorCode; retryable?: boolean };
 
 /**
@@ -294,6 +295,7 @@ async function evaluateSubmission(input: {
           reply: record.record.outcome.reply,
           cards: record.record.outcome.cards,
           state: toClarificationState(record, later),
+          traceEvents: traceEventsFromPayload(record.rawPayload),
         };
       }
       return errorResult(409, "clarification_conflict");

@@ -1,11 +1,14 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 列出消息
 
-> 按时间顺序列出任务的消息，最早的在前。
+> 按顺序列出任务的消息，最早的在前。
 
-你发送的消息具有 `role: "user"`，agent 的消息具有 `role: "assistant"`。每条 agent 回复是一条单独的消息，其 `content[]` 包含整个回复：文本、工具调用和结果。如果 BioAgent 的安全机制重定向或停止了 agent，回复中还会包含一个 `system_notice` 块说明情况。仍在进行中的回复具有 `status: "running"`，并包含到目前为止的内容。
+你的消息 `role: "user"`，智能体的为 `role: "assistant"`。每条智能体回复是一条消息，其 `content[]` 保存完整回复：文本、工具调用与结果。如果 BioAgent 的安全机制重定向或停止了智能体，回复中还会包含说明该情况的 `system_notice` 块。仍在进行的回复 `status: "running"`，并带有目前的内容。
 
-`limit`（默认 200，最大 500）限制的是底层读取的事件数，而非返回的消息数，因此预期返回的消息数会少于 `limit`。第一页是最近的一段对话。
-
+`limit`（默认 200，最大 500）限制读取的底层事件数，而不是返回的消息数，因此返回的消息可能少于 `limit`。第一页是对话最近的一段。
 
 ## OpenAPI
 
@@ -16,10 +19,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:
@@ -318,3 +321,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

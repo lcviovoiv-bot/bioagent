@@ -1,27 +1,30 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 发送消息
 
-> 向 agent 发送消息并获取其回复。
+> 向智能体发送消息并获取其回复。
 
-发送到已有任务。先用 `POST /tasks` 创建任务。如果 agent 仍在工作，响应中包含到目前为止的回复；其余内容通过 `GET /tasks/{task_id}/messages/{id}` 获取。
+发送到已有任务。先用 `POST /tasks` 创建任务。如果智能体仍在工作，响应只包含目前的回复；其余部分通过 `GET /tasks/{task_id}/messages/{id}` 获取。
 
-### 模型层级
+### 模型档位
 
-`model` 设置新任务的层级：
+`model` 为新任务设置档位：
 
-* `standard`：默认的速度与能力平衡
-* `fast`：使用更轻量模型，延迟更低
-* `max`：最高能力的模型
+* `standard`：速度与能力的默认平衡
+* `fast`：更轻量模型上的更低延迟
+* `max`：能力最强的模型
 
-未知值返回 `422`。层级在任务创建时固定，因此传入 `task_id` 时会被忽略。`POST /tasks` 不接受层级参数。
+未知值返回 `422`。档位在创建任务时固定，因此传入 `task_id` 时会被忽略。`POST /tasks` 不接受档位。
 
 ### 技能
 
-`skill` 在你的消息上运行技能。传入来自[列出技能](/docs/api-reference/pages/list-skills)的 id 或 name；你的 `content` 是输入内容。未知技能返回 `404`。传入 `task_id` 时会被忽略。
+`skill` 在你的消息上运行一个技能。传入[列出技能](https://bioagent.cloud/docs/api-reference/pages/list-skills.md)中的 id 或 name；你的 `content` 作为输入。未知技能返回 `404`。传入 `task_id` 时忽略。
 
 ### 附加文件
 
-`file_ids` 必须引用已在任务所属项目中完成上传的文件。无法读取的文件会被跳过：消息仍会发送，但不包含该附件。
-
+`file_ids` 必须引用已在任务项目中完成上传的文件。无法读取的文件会被跳过：消息仍会发送，只是不带该附件。
 
 ## OpenAPI
 
@@ -32,10 +35,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:
@@ -219,3 +222,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

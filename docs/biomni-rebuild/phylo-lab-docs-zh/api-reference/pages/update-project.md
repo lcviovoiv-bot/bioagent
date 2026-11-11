@@ -1,9 +1,12 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 更新项目
 
 > 重命名项目或编辑其描述。
 
-仅你发送的字段会被修改。发送空字符串（如 `"description": ""`）可清空字段。
-
+只有你发送的字段会改变。发送空字符串（例如 `"description": ""`）可清空字段。
 
 ## OpenAPI
 
@@ -14,10 +17,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /projects/{project_id}:
@@ -129,3 +132,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

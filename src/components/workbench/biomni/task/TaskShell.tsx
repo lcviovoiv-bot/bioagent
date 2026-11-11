@@ -1,0 +1,806 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { UploadedFile } from "@/lib/uploads/client";
+import { authHeaders } from "@/lib/client-auth";
+import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/agent/stream-client";
+import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
+import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
+import type { ClarificationState, ClarificationSubmission } from "@/lib/agent/clarification-contract";
+import { CLARIFICATION_DISABLED_MESSAGE } from "@/lib/agent/a1/clarification-mode";
+import { ChatTopbar, type AnchorBox } from "@/components/workbench/biomni/shell";
+import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
+import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
+import {
+  LAYOUT_PANELS,
+  LayoutMenu,
+  ModelPicker,
+  ShareDialog,
+  TraceDisplayProvider,
+  TraceTimeline,
+  type LayoutPanelKey,
+  type ModelTier,
+} from "@/components/workbench/biomni/overlays";
+import { FilePreview } from "@/components/workbench/biomni/FilePreview";
+import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
+import { useI18n } from "@/lib/i18n";
+import { detectAppId } from "@/components/workbench/biomni/atlas/app-meta";
+import {
+  MessageRow,
+  capturedMessagesToChat,
+  capturedResultsToResultFiles,
+  capturedTodoItems,
+  clarificationErrorMessage,
+  type CapturedBiomniSession,
+  type ChatMessage,
+  type MessageArtifact,
+  type ResultFile,
+} from "./ChatColumn";
+import { BiomniExecutorPanel, normalizeTraceMessage } from "./TaskTrace";
+import {
+  DockPanel,
+  PANEL_EMPTY,
+  TaskAppPanel,
+  computeJobsFromPayload,
+  displayProjectPath,
+  projectFileHref,
+  type ComputeJob,
+  type PanelLoadState,
+} from "./TaskDock";
+import { TIPS, TaskComposer } from "./TaskComposer";
+
+export function ChatView({
+  conversationId,
+  taskTitle,
+  topbarSkill,
+  capturedSession,
+  biomniGate = false,
+  sessionDetailSource = "trace",
+  drawMolecule = false,
+  autoModeAvailable = true,
+  showSubagentTrace = false,
+}: {
+  conversationId: string;
+  taskTitle: string;
+  topbarSkill?: string;
+  /** Replay a captured Biomni session without touching the live APIs. */
+  capturedSession?: CapturedBiomniSession;
+  /**
+   * WP2-5: the conversation runs under the Biomni gate, so new clarification
+   * cards are read-only history and no submit path exists.
+   */
+  biomniGate?: boolean;
+  sessionDetailSource?: SessionDetailSource;
+  /** WP7-g: molecular drawing entry (from runtime capabilities). */
+  drawMolecule?: boolean;
+  /** WP7-e: whether the Auto Mode toggle is available at all. */
+  autoModeAvailable?: boolean;
+  /** WP7-d/B6-1: expand subagent rows into their own nested trace. */
+  showSubagentTrace?: boolean;
+}) {
+  // Conversation-local drafts, requests and errors must not survive a switch.
+  return (
+    <TraceDisplayProvider showSubagentTrace={showSubagentTrace}>
+      <ChatSession
+        key={conversationId}
+        conversationId={conversationId}
+        taskTitle={taskTitle}
+        topbarSkill={topbarSkill}
+        capturedSession={capturedSession}
+        biomniGate={biomniGate}
+        sessionDetailSource={sessionDetailSource}
+        drawMolecule={drawMolecule}
+        autoModeAvailable={autoModeAvailable}
+      />
+    </TraceDisplayProvider>
+  );
+}
+
+function ChatSession({
+  conversationId,
+  taskTitle,
+  topbarSkill,
+  capturedSession,
+  biomniGate = false,
+  sessionDetailSource = "trace",
+  drawMolecule = false,
+  autoModeAvailable = true,
+}: {
+  conversationId: string;
+  taskTitle: string;
+  topbarSkill?: string;
+  capturedSession?: CapturedBiomniSession;
+  biomniGate?: boolean;
+  sessionDetailSource?: SessionDetailSource;
+  /** WP7-g: molecular drawing entry (from runtime capabilities). */
+  drawMolecule?: boolean;
+  /** WP7-e: whether the Auto Mode toggle is available at all. */
+  autoModeAvailable?: boolean;
+}) {
+  const router = useRouter();
+  const { t } = useI18n();
+  const captured = capturedSession;
+  const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
+  const [input, setInput] = useState("");
+  /**
+   * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
+   * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
+   */
+  const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string }>>([]);
+  const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
+  const [sending, setSending] = useState(false);
+  /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
+  const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
+  /** Strict A1 events for the in-flight turn. */
+  const [liveA1Events, setLiveA1Events] = useState<A1StreamEvent[]>([]);
+  /** task-8: extra trace frames from the SSE (tool/plan/answer/citations/...). */
+  const [liveTraceEvents, setLiveTraceEvents] = useState<unknown[]>([]);
+  const streamRef = useRef<{ abort: () => void } | null>(null);
+  const [autoMode, setAutoMode] = useState(autoModeAvailable);
+  const [elapsed, setElapsed] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [tipIndex, setTipIndex] = useState(0);
+  const [fetchedTitle, setFetchedTitle] = useState("");
+  const title = taskTitle || fetchedTitle;
+
+  /**
+   * Captured task sessions that launched an app render it in a collapsible right
+   * panel (site-click-tour 011–013). The app is inferred from the conversation
+   * content; no app mention means no panel.
+   */
+  const detectedApp = useMemo(
+    () =>
+      detectAppId(
+        ...[...messages].reverse().map((message) =>
+          `${message.content}\n${message.cards ? JSON.stringify(message.cards) : ""}`,
+        ),
+        title,
+        taskTitle,
+      ),
+    [messages, title, taskTitle],
+  );
+  const [appPanelClosed, setAppPanelClosed] = useState(false);
+  useEffect(() => {
+    setAppPanelClosed(false);
+  }, [detectedApp]);
+  /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects）；捕获会话用 fixture。 */
+  const [projectFiles, setProjectFiles] = useState<ResultFile[]>(() => capturedFiles);
+  /** 下载链接按 relPath 直接拼（relPath 首段就是 userId，不能再加一次） */
+  const [userId, setUserId] = useState("");
+  /** 右栏四区的载入状态：数据未回来前显示 capture 的 loading 态。 */
+  const [messagesLoad, setMessagesLoad] = useState<PanelLoadState>(() =>
+    captured || !conversationId ? { status: "ready", error: null } : { status: "loading", error: null },
+  );
+  const [filesLoad, setFilesLoad] = useState<PanelLoadState>(() =>
+    captured ? { status: "ready", error: null } : { status: "loading", error: null },
+  );
+  const [computeJobs, setComputeJobs] = useState<ComputeJob[]>([]);
+  const [computeLoad, setComputeLoad] = useState<PanelLoadState>(() =>
+    captured ? { status: "ready", error: null } : { status: "loading", error: null },
+  );
+  const filesSeq = useRef(0);
+  const computeSeq = useRef(0);
+
+  // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「标准」）
+  const [modelTier, setModelTier] = useState<ModelTier>("standard");
+  const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
+  const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
+  // 默认四个分区全开（与 Biomni 的右侧面板默认一致）：用户不需要先去找「布局」才能看到计算与笔记。
+  const [panels, setPanels] = useState<Record<LayoutPanelKey, boolean>>({
+    todo: true,
+    results: true,
+    compute: true,
+    notes: true,
+  });
+  const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
+  /**
+   * 执行器分栏默认关闭（Biomni Lab 单列布局）。只有点开某条回答的计划/轨迹卡
+   * 才会为那一轮打开右栏；再点一次或点关闭按钮回到单列。
+   */
+  const [executorTurnId, setExecutorTurnId] = useState<string | null>(null);
+  const executorMessage = useMemo(
+    () => (executorTurnId ? messages.find((m) => m.id === executorTurnId) ?? null : null),
+    [messages, executorTurnId],
+  );
+  const toggleExecutor = useCallback((messageId: string) => {
+    setExecutorTurnId((current) => (current === messageId ? null : messageId));
+  }, []);
+  const forkFrom = useCallback(
+    async (messageId: string) => {
+      if (!conversationId) return;
+      const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/fork`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ messageId }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { id?: string };
+      if (res.ok && body.id) router.push(`/workbench/t/${encodeURIComponent(body.id)}`);
+    },
+    [conversationId, router],
+  );
+  /** 结果区点文件 → 中间列的文件预览面板 */
+  const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
+  const [reviewMessageId, setReviewMessageId] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // 澄清提交：进行中/错误 + 会话隔离守卫。
+  const [clarificationSubmitting, setClarificationSubmitting] = useState(false);
+  const [clarificationError, setClarificationError] = useState<string | null>(null);
+  const conversationRef = useRef(conversationId);
+  const clarificationSeq = useRef(0);
+  const messageLoadSeq = useRef(0);
+
+  // 顶栏标题：优先用调用方给的，否则从任务列表里按 conversationId 找
+  useEffect(() => {
+    if (captured || taskTitle) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/conversations", { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const hit = (data.tasks || []).find(
+          (t: { conversationId: string; title: string }) => t.conversationId === conversationId,
+        );
+        if (alive && hit?.title) setFetchedTitle(hit.title);
+      } catch {
+        /* 标题取不到就留空 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [captured, conversationId, taskTitle]);
+
+  const loadMessages = useCallback((id: string) => {
+    if (captured) return Promise.resolve();
+    if (!id || conversationRef.current !== id) return Promise.resolve();
+    const seq = ++messageLoadSeq.current;
+    setMessagesLoad({ status: "loading", error: null });
+    let request: Promise<Response>;
+    try {
+      request = fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`, {
+        headers: authHeaders(),
+      });
+    } catch {
+      setMessagesLoad({ status: "error", error: "fetch" });
+      return Promise.resolve();
+    }
+    return request
+      .then(async (res) => {
+        if (!res.ok) {
+          if (conversationRef.current === id && seq === messageLoadSeq.current) {
+            setMessagesLoad({ status: "error", error: `HTTP ${res.status}` });
+          }
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (!data) {
+          if (conversationRef.current === id && seq === messageLoadSeq.current) {
+            setMessagesLoad({ status: "error", error: "empty" });
+          }
+          return;
+        }
+        // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
+        if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
+        setMessages(
+          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown; aiDisclosure?: unknown }) => ({
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            cards: Array.isArray(m.cards) ? m.cards : undefined,
+            artifacts: Array.isArray(m.artifacts) ? (m.artifacts as MessageArtifact[]) : undefined,
+            clarificationState: m.clarificationState,
+            thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
+            a1Events: normalizeA1Events(m.a1Events),
+            // task-8: unified trace (always an array for new rows; old rows omit it)
+            traceEvents: Array.isArray(m.traceEvents) ? m.traceEvents : undefined,
+            aiDisclosure: typeof m.aiDisclosure === "string" ? m.aiDisclosure : undefined,
+          })),
+        );
+        setMessagesLoad({ status: "ready", error: null });
+      })
+      .catch(() => {
+        if (conversationRef.current === id && seq === messageLoadSeq.current) {
+          setMessagesLoad({ status: "error", error: "network" });
+        }
+      });
+  }, []);
+
+  useEffect(() => {
+    conversationRef.current = conversationId;
+    // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
+    clarificationSeq.current += 1;
+    const timer = captured ? null : window.setTimeout(() => void loadMessages(conversationId), 0);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      streamRef.current?.abort();
+      streamRef.current = null;
+      conversationRef.current = "";
+      messageLoadSeq.current += 1;
+      clarificationSeq.current += 1;
+    };
+  }, [captured, conversationId, loadMessages]);
+
+  const loadFiles = useCallback(() => {
+    if (captured) return Promise.resolve();
+    const seq = ++filesSeq.current;
+    setFilesLoad({ status: "loading", error: null });
+    let request: Promise<Response>;
+    try {
+      // 结果栏只属于当前任务：按会话过滤，历史 job/airway 文件不再混进来。
+      const scoped = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
+      request = fetch(`/api/projects${scoped}`, { headers: authHeaders() });
+    } catch {
+      setFilesLoad({ status: "error", error: "fetch" });
+      return Promise.resolve();
+    }
+    return request
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data) throw new Error("empty");
+        return data;
+      })
+      .then((data) => {
+        if (seq !== filesSeq.current) return;
+        if (data?.project?.userId) setUserId(String(data.project.userId));
+        const projectUserId = String(data?.project?.userId || "");
+        setProjectFiles(
+          (data.files || []).map(
+            (f: { id?: string; name: string; relPath?: string; createdAt?: string; size?: number }) => {
+              const sourcePath = f.relPath || f.name;
+              return {
+                id: f.id ?? "",
+                name: f.name,
+                relPath: displayProjectPath(sourcePath, conversationId),
+                href: projectFileHref(projectUserId, sourcePath),
+                time: relativeTime(f.createdAt),
+                size: typeof f.size === "number" ? f.size : 0,
+              };
+            },
+          ),
+        );
+        setFilesLoad({ status: "ready", error: null });
+      })
+      .catch((e) => {
+        if (seq !== filesSeq.current) return;
+        setFilesLoad({
+          status: "error",
+          error: e instanceof Error && e.message ? e.message : "network",
+        });
+      });
+  }, [captured, conversationId]);
+
+  /** 计算区只读本用户的作业列表；失败时保留旧列表并给出重试。 */
+  const loadCompute = useCallback(() => {
+    if (captured) return Promise.resolve();
+    const seq = ++computeSeq.current;
+    setComputeLoad({ status: "loading", error: null });
+    let request: Promise<Response>;
+    try { request = fetch("/api/jobs", { headers: authHeaders() }); } catch {
+      setComputeLoad({ status: "error", error: "fetch" });
+      return Promise.resolve();
+    }
+    return request
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (seq !== computeSeq.current) return;
+        setComputeJobs(computeJobsFromPayload(data));
+        setComputeLoad({ status: "ready", error: null });
+      })
+      .catch((e) => {
+        if (seq !== computeSeq.current) return;
+        setComputeLoad({
+          status: "error",
+          error: e instanceof Error && e.message ? e.message : "network",
+        });
+      });
+  }, [captured]);
+
+  /** 结果区删除单个文件：走 DELETE /api/files/{id}，随后刷新列表。 */
+  const deleteFile = useCallback(
+    async (f: ResultFile) => {
+      if (captured || !f.id) return;
+      try {
+        const res = await fetch(`/api/files/${encodeURIComponent(f.id)}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        if (res.ok) await loadFiles();
+      } catch {
+        /* 删除失败保持原样，列表不清空 */
+      }
+    },
+    [captured, loadFiles],
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadFiles(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadFiles, conversationId]);
+
+  /**
+   * 上传成功后的刷新：右栏结果区按会话过滤，左侧云盘是另一份数据（全项目），
+   * 只听 `bioagent:files-changed` 事件。少了这一步，从任务页输入框传的文件
+   * 只有右侧看得到，左下角的云盘要等换页才出现。
+   */
+  const notifyFilesChanged = useCallback(() => {
+    void loadFiles();
+    window.dispatchEvent(new Event("bioagent:files-changed"));
+  }, [loadFiles]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadCompute(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadCompute, conversationId]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTipIndex((i) => (i + 1) % TIPS.length), 9000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!sending) return;
+    const timer = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [sending]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, sending]);
+
+  /** Q1: remembers uploads made in the composer so the next send carries their IDs. */
+  const handleFilesUploaded = useCallback((files: UploadedFile[]) => {
+    setPendingAttachments((prev) => [
+      ...prev,
+      ...files.map((file) => ({ id: file.id, name: file.name })),
+    ]);
+  }, []);
+
+  const send = useCallback(() => {
+    const query = input.trim();
+    if (!query || sending) return;
+    const target = conversationId;
+    // Q1: the uploads made for this composer turn ride along with the message.
+    const attachmentIds = pendingAttachments
+      .map((attachment) => attachment.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    const attachmentNames = pendingAttachments.map((attachment) => attachment.name);
+    setInput("");
+    setPendingAttachments([]);
+    setSending(true);
+    setElapsed(0);
+    setLiveThinking([]);
+    setLiveA1Events([]);
+    setLiveTraceEvents([]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `local-${Date.now()}`,
+        role: "user",
+        content: query,
+        ...(attachmentNames.length ? { attachments: attachmentNames.map((name) => ({ name })) } : {}),
+      },
+    ]);
+
+    let settled = false;
+    const finish = (error?: string) => {
+      if (settled) return;
+      settled = true;
+      streamRef.current = null;
+      if (conversationRef.current !== target) return;
+      if (error) {
+        setMessages((prev) => [
+          ...prev,
+          { id: `local-e-${Date.now()}`, role: "assistant", content: error },
+        ]);
+        setSending(false);
+        setLiveThinking([]);
+    setLiveA1Events([]);
+    setLiveTraceEvents([]);
+        return;
+      }
+      // The reply/cards/thinking are already durable; reload the authoritative
+      // transcript so a refresh and the live view agree.
+      void Promise.all([loadMessages(target), loadFiles(), loadCompute()]).finally(() => {
+        if (conversationRef.current !== target) return;
+        setSending(false);
+        setLiveThinking([]);
+    setLiveA1Events([]);
+    setLiveTraceEvents([]);
+      });
+    };
+
+    streamRef.current = streamZhisheng(
+      {
+        query,
+        conversationId: target,
+        autoStart: autoMode,
+        modelTier,
+        ...(attachmentIds.length ? { attachmentIds } : {}),
+      },
+      {
+        onThinking: (step: ThinkingStep) => {
+          if (conversationRef.current !== target) return;
+          setLiveThinking((prev) => [...prev, step]);
+        },
+        onA1Event: (event: A1StreamEvent) => {
+          if (conversationRef.current !== target) return;
+          setLiveA1Events((prev) => [...prev, event]);
+        },
+        // task-8 SSE adds `event: trace` frames (tool/plan/answer/citations/...).
+        onTraceEvent: (event: unknown) => {
+          if (conversationRef.current !== target) return;
+          setLiveTraceEvents((prev) => [...prev, event]);
+        },
+        onDone: () => finish(),
+        onError: (e: { message: string }) => finish(e.message || t("chat.error")),
+        onAbort: () => finish(),
+      } as unknown as Parameters<typeof streamZhisheng>[1],
+    );
+  }, [autoMode, conversationId, input, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, sending, t]);
+
+  /**
+   * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
+   * - 未收到 200 前绝不把卡标成已提交；成功后重载消息，让服务端派生的
+   *   `clarificationState` 作为唯一权威状态。
+   * - 序号守卫：切会话或更新的提交会失效旧的 in-flight 请求，旧响应不回填。
+   * - 失败保留同一 submissionId，重试走服务端幂等（replay/conflict 语义）。
+   */
+  const submitClarification = useCallback(
+    async (submission: ClarificationSubmission) => {
+      // WP2-5 defence in depth: the server refuses this under the Biomni gate
+      // and the UI renders no controls, but an in-flight/old client must not
+      // even send the request.
+      if (biomniGate) {
+        setClarificationError(CLARIFICATION_DISABLED_MESSAGE);
+        return;
+      }
+      const id = conversationRef.current;
+      const seq = clarificationSeq.current + 1;
+      clarificationSeq.current = seq;
+      setClarificationSubmitting(true);
+      setClarificationError(null);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ conversationId: id, clarification: submission, modelTier }),
+        });
+        let body: unknown = null;
+        try {
+          body = await res.json();
+        } catch {
+          /* 非 JSON 响应按失败处理 */
+        }
+        if (seq !== clarificationSeq.current) return; // 已切会话/已有更新提交
+        if (res.ok) {
+          await loadMessages(id);
+        } else {
+          setClarificationError(clarificationErrorMessage(body));
+          // conflict/superseded/not_found 都要回到权威状态，让卡如实反映。
+          await loadMessages(id);
+        }
+      } catch {
+        if (seq !== clarificationSeq.current) return;
+        setClarificationError("提交失败，请稍后重试。");
+      } finally {
+        if (seq === clarificationSeq.current) setClarificationSubmitting(false);
+      }
+    },
+    [biomniGate, loadMessages, modelTier],
+  );
+
+  const runtimeLabel = useMemo(() => {
+    if (!sending) return "0s";
+    const m = Math.floor(elapsed / 60);
+    const s = elapsed % 60;
+    return m > 0 ? `${m}m ${s}s` : `${s}s`;
+  }, [elapsed, sending]);
+  /** Captured sessions carry their own chip + runtime readout (6m 44s). */
+  const displaySkill = captured?.skill ?? topbarSkill;
+  const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
+  const todoItems = useMemo(() => capturedTodoItems(captured, messages), [captured, messages]);
+
+  return (
+    <>
+      <ChatTopbar
+        projectName={t("sidebar.quickTask")}
+        taskTitle={title || t("chat.task")}
+        skill={displaySkill}
+        runtimeLabel={displayRuntime}
+        onShare={() => setShareOpen(true)}
+        onLayout={setLayoutAnchor}
+      />
+
+      <div className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-w-0 flex-1 flex-col" style={{ minWidth: BIOMNI_LAYOUT.taskChatMinPx }}>
+          {/* 默认单列（Biomni Lab）；只有点开某轮的计划/轨迹卡才切到两列 + 执行器。 */}
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col",
+              executorMessage && "lg:grid lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2 lg:overflow-hidden",
+            )}
+          >
+            <div className="flex min-h-0 flex-1 flex-col">
+            <div
+              ref={scrollRef}
+              className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
+            >
+            <div className="space-y-4 p-4 px-8 pt-6">
+              {messages.length === 0 && !sending ? (
+                <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
+                    <Search className="h-7 w-7 text-foreground/60" />
+                  </div>
+                  <p className="text-lg font-medium text-foreground">{t("chat.emptyTitle")}</p>
+                  <p className="mt-1 text-sm">{t("chat.emptyHint")}</p>
+                </div>
+              ) : (
+                messages.map((m) => (
+                  <MessageRow
+                    key={m.id}
+                    message={m}
+                    clarificationSubmitting={clarificationSubmitting}
+                    clarificationError={clarificationError}
+                    clarificationReadOnly={biomniGate}
+                    onClarificationSubmit={(submission) => void submitClarification(submission)}
+                    executorOpen={executorTurnId === m.id}
+                    sessionDetailSource={sessionDetailSource}
+                    onToggleExecutor={toggleExecutor}
+                    onFork={forkFrom}
+                    onReview={setReviewMessageId}
+                    isLastAssistant={m.id === lastAssistantMessageId}
+                    onFollowUp={(question) => setInput(question)}
+                  />
+                ))
+              )}
+
+              {sending && (
+                <div className="w-full">
+                  <div className="flex items-start justify-start">
+                    <div className="w-full rounded-lg p-3">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                        {t("chat.working")}
+                      </div>
+                      <TraceTimeline
+                        events={normalizeTraceMessage({
+                          id: "live",
+                          role: "assistant",
+                          content: "",
+                          a1Events: liveA1Events as unknown as A1StreamEvent[],
+                          traceEvents: liveTraceEvents.length ? liveTraceEvents : undefined,
+                          thinking: liveThinking,
+                        }, sessionDetailSource)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            </div>
+
+            <TaskComposer
+              value={input}
+              onChange={setInput}
+              onSend={() => void send()}
+              onStop={() => streamRef.current?.abort()}
+              sending={sending}
+              disabled={!sending && !input.trim()}
+              autoMode={autoMode}
+              onAutoModeChange={setAutoMode}
+              modelTier={modelTier}
+              onModelChange={setModelAnchor}
+              tipIndex={tipIndex}
+              onFilesChanged={notifyFilesChanged}
+              onFilesUploaded={handleFilesUploaded}
+              drawMolecule={drawMolecule}
+              autoModeAvailable={autoModeAvailable}
+            />
+            </div>
+
+            {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，
+                窄屏堆叠在对话下方，可用面板右上角的关闭按钮收起。 */}
+            {executorMessage ? (
+              <div className="max-h-[45%] min-h-[180px] shrink-0 overflow-y-auto border-t border-border lg:max-h-none lg:min-h-0 lg:border-l lg:border-t-0">
+                <BiomniExecutorPanel
+                  liveEvents={liveA1Events}
+                  persisted={executorMessage}
+                  sending={sending}
+                  onClose={() => setExecutorTurnId(null)}
+                />
+              </div>
+            ) : null}
+          </div>
+
+          {/* 文件预览：覆盖中间列，左右两侧面板保持可见 */}
+          {previewFile && (
+            <FilePreview
+              file={previewFile}
+              userId={userId}
+              onClose={() => setPreviewFile(null)}
+            />
+          )}
+
+          {reviewMessageId && conversationId ? (
+            <ScienceReviewDialog
+              conversationId={conversationId}
+              messageId={reviewMessageId}
+              onClose={() => setReviewMessageId(null)}
+            />
+          ) : null}
+        </div>
+
+        {detectedApp && !appPanelClosed ? (
+          <TaskAppPanel appId={detectedApp} onClose={() => setAppPanelClosed(true)} />
+        ) : null}
+
+        {(!detectedApp || appPanelClosed) && openPanels.length > 0 && (
+          <div
+            className="hidden shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex"
+            style={{ width: BIOMNI_LAYOUT.taskDockWidth, minWidth: BIOMNI_LAYOUT.taskDockMinPx }}
+          >
+            {openPanels.map((p, i) => (
+              <DockPanel
+                key={p.key}
+                index={i}
+                panelKey={p.key}
+                files={projectFiles}
+                userId={userId}
+                empty={PANEL_EMPTY[p.key]}
+                conversationId={conversationId}
+                todoState={messagesLoad}
+                todoItems={todoItems}
+                defaultCollapsed={(
+                  (captured?.collapsed ?? BIOMNI_LAYOUT.dockDefaultCollapsed) as readonly LayoutPanelKey[]
+                ).includes(p.key)}
+                equalSplit={(BIOMNI_LAYOUT.dockEqualSplit as readonly LayoutPanelKey[]).includes(p.key)}
+                resultsState={filesLoad}
+                computeState={computeLoad}
+                jobs={computeJobs}
+                onRetryTodo={() => void loadMessages(conversationId)}
+                onRetryResults={() => void loadFiles()}
+                onRetryCompute={() => void loadCompute()}
+                onDeleteFile={(f) => void deleteFile(f)}
+                onPreviewFile={setPreviewFile}
+                onRefresh={loadFiles}
+                onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} />
+
+      {layoutAnchor && (
+        <LayoutMenu
+          anchor={layoutAnchor}
+          visible={panels}
+          onToggle={(k) => setPanels((v) => ({ ...v, [k]: !v[k] }))}
+          onClose={() => setLayoutAnchor(null)}
+        />
+      )}
+
+      {modelAnchor && (
+        <ModelPicker
+          anchor={modelAnchor}
+          value={modelTier}
+          onChange={setModelTier}
+          onClose={() => setModelAnchor(null)}
+          onOpenSettings={() => router.push("/settings")}
+        />
+      )}
+    </>
+  );
+}

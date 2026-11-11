@@ -42,7 +42,7 @@ export default function SharedConversationPage() {
       {state.status === "ready" && state.replay ? (
         <>
           <header className="mb-8 border-b pb-4">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Biomni shared session</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">BioAgent shared session</p>
             <h1 className="mt-1 text-2xl font-semibold">{state.replay.title}</h1>
           </header>
           <div className="space-y-5">

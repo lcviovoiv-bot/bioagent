@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DocMarkdown } from "@/components/docs/doc-markdown";
+import { CopyPageButton } from "@/components/docs/copy-page-button";
 import { DocsShell } from "@/components/docs/docs-shell";
-import { PRODUCT_NAME_ZH } from "@/lib/brand";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
 import { getDocPage } from "@/lib/docs/content";
 import { DOC_ORDER, DOC_SECTIONS, docNeighbours, findDoc } from "@/lib/docs/manifest";
-import { readUiLang } from "@/lib/i18n/language.server";
+import { readLocale } from "@/lib/i18n/server";
+import { readCapabilities } from "@/lib/runtime/capabilities";
 
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
@@ -36,25 +38,37 @@ function resolveSlug(slug?: string[]): string | null {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const key = resolveSlug(slug);
   const item = key ? findDoc(key) : undefined;
-  if (!item) return { title: { absolute: `文档 · ${PRODUCT_NAME_ZH}` } };
+  const docsLabel = lang === "en" ? "Docs" : "文档";
+  const brandName = lang === "en" ? PRODUCT_NAME_EN : PRODUCT_NAME_ZH;
+  if (!item) return { title: { absolute: `${docsLabel} · ${brandName}` } };
   return {
-    title: { absolute: `${item.title[lang]} · 文档 · ${PRODUCT_NAME_ZH}` },
+    title: { absolute: `${item.title[lang]} · ${docsLabel} · ${brandName}` },
     description: item.summary?.[lang],
   };
 }
 
+function tocFor(markdown: string): { id: string; text: string }[] {
+  return [...markdown.matchAll(/^##\s+(.+)$/gm)]
+    .map((match) => {
+      const text = match[1].replace(/[*_`]/g, "").trim();
+      const id = text.toLowerCase().replace(/[^\p{Letter}\p{Number}\s-]/gu, "").trim().replace(/\s+/g, "-");
+      return { id, text };
+    })
+    .filter((item) => item.text && item.id);
+}
+
 export default async function DocsPage({ params }: PageProps) {
   const { slug } = await params;
-  const lang = await readUiLang();
+  const lang = await readLocale();
   const copy = COPY[lang];
   const key = resolveSlug(slug);
 
   if (!key) {
     return (
-      <DocsShell lang={lang}>
+      <DocsShell lang={lang} docsBase={readCapabilities().docsUrl}>
         <div className="mb-8">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.indexTitle}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.indexLead}</p>
@@ -101,13 +115,25 @@ export default async function DocsPage({ params }: PageProps) {
   const section = DOC_SECTIONS.find((entry) => entry.items.some((item) => item.slug === key));
 
   return (
-    <DocsShell lang={lang} activeSlug={key}>
+    <DocsShell lang={lang} docsBase={readCapabilities().docsUrl} activeSlug={key} toc={tocFor(page.markdown)}>
       {section ? (
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+        <p className="mb-2 text-[13px] font-medium text-[#4868B2]">
           {section.title[lang]}
         </p>
       ) : null}
 
+      {page.fallback ? (
+        <p
+          data-testid="docs-translation-notice"
+          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800"
+        >
+          {lang === "zh"
+            ? "本页暂无中文译文，以下为英文原文。"
+            : "No Chinese translation is available for this page; showing the English original."}
+        </p>
+      ) : null}
+
+      <CopyPageButton markdown={page.markdown} lang={lang} />
       <DocMarkdown markdown={page.markdown} />
 
       <nav className="mt-12 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:justify-between">

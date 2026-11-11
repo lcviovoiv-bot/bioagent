@@ -2,14 +2,15 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-mark";
 import { AuthNav } from "@/components/layout/auth-nav";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
-import { COMPANY_NAME, DISAMBIGUATION_BLOCK, ICP_BEIAN, ICP_BEIAN_URL } from "@/lib/geo/facts";
+import { COMPANY_NAME, ICP_BEIAN, ICP_BEIAN_URL } from "@/lib/geo/facts";
+import { T } from "@/lib/i18n";
 
 const LINKS = [
   { href: "/docs", id: "docs", label: "文档" },
-  { href: "/about", id: "about", label: "关于" },
+  { href: "/docs/introduction", id: "about", label: "关于" },
   { href: "/pricing", id: "pricing", label: "定价" },
   { href: "/capabilities", id: "capabilities", label: "能力目录" },
-  { href: "/faq", id: "faq", label: "常见问题" },
+  { href: "https://bioagent.cloud/docs/faq", id: "faq", label: "常见问题" },
 ] as const;
 
 export type PublicPageId = "home" | (typeof LINKS)[number]["id"] | "privacy" | "terms";
@@ -47,13 +48,12 @@ export function PublicSite({
                       : "text-muted-foreground hover:text-foreground"
                   }
                 >
-                  {link.label}
+                  <T>{link.label}</T>
                 </Link>
               );
             })}
-            <Link href="/workbench" className="text-muted-foreground hover:text-foreground">
-              工作台
-            </Link>
+            <Link href="/new" className="text-muted-foreground hover:text-foreground">
+              <T>{"工作台"}</T></Link>
             {/* 登录态由客户端组件读取 localStorage 决定：已登录显示「进入工作台」，
                 未登录显示「登录 / 注册试用」，避免已登录用户仍在营销页看到注册入口。 */}
             <AuthNav home={current === "home"} />
@@ -65,21 +65,17 @@ export function PublicSite({
         <div className={`mx-auto flex w-full ${frame} flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground`}>
           <nav aria-label="页脚" className="flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/" className="hover:text-foreground">
-              首页
-            </Link>
+              <T>{"首页"}</T></Link>
             {LINKS.map((link) => (
               <Link key={link.href} href={link.href} className="hover:text-foreground">
-                {link.label}
+                <T>{link.label}</T>
               </Link>
             ))}
             <Link href="/privacy" className="hover:text-foreground">
-              隐私政策
-            </Link>
+              <T>{"隐私政策"}</T></Link>
             <Link href="/terms" className="hover:text-foreground">
-              服务条款
-            </Link>
+              <T>{"服务条款"}</T></Link>
           </nav>
-          <p>{DISAMBIGUATION_BLOCK}</p>
           <p>© {COMPANY_NAME}</p>
           <p>
             <a

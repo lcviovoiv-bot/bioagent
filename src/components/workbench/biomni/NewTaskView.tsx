@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
+  Check,
   ChevronDown,
   CircleHelp,
   FlaskConical,
@@ -18,16 +19,48 @@ import {
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { authHeaders } from "@/lib/client-auth";
+import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
+import { T, useI18n } from "@/lib/i18n";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
 const APPS = [
-  { id: "mjff", label: "MJFF T2T Parkinson's Atlas" },
+  { id: "mjff", label: "MJFF T2T Parkinson’s Atlas" },
   { id: "target-atlas", label: "Target Atlas (beta)" },
 ];
 
 const CAPABILITIES = [
+  {
+    id: "antibody-developability-humanization",
+    tag: "MOLECULAR DESIGN",
+    beta: true,
+    title: "Antibody developability & humanization",
+    desc: "Liability, immunogenicity, and humanization assessment for antibody and nanobody sequences.",
+    kind: "Skill",
+    skillId: "antibody-developability-humanization",
+    prompt: "Assess developability and humanization for my antibody or nanobody sequences, including sequence liabilities, immunogenicity, CDR grafting and humanization scoring.",
+  },
+  {
+    id: "pooled-crispr-screens",
+    tag: "TRANSCRIPTOMICS",
+    beta: true,
+    title: "Pooled CRISPR screens",
+    desc: "Perturb-seq / CROP-seq single-cell screen analysis.",
+    kind: "Skill",
+    skillId: "pooled-crispr-screens",
+    prompt: "Analyze a pooled CRISPR screen with single-cell RNA-seq readout (Perturb-seq or CROP-seq), link guides to transcriptional phenotypes and summarize the results.",
+  },
+  {
+    id: "signature-reversal-lincs",
+    tag: "MULTI-OMICS",
+    beta: true,
+    title: "Signature reversal (connectivity map)",
+    desc: "Find perturbations that reverse a disease signature (LINCS L1000).",
+    kind: "Skill",
+    skillId: "signature-reversal-lincs",
+    prompt: "Find perturbations that reverse my disease expression signature using LINCS L1000 connectivity mapping, with reproducibility and control checks.",
+  },
   {
     id: "survival-and-clinical-outcomes",
     tag: "MULTI-OMICS",
@@ -88,22 +121,136 @@ const CAPABILITIES = [
     prompt:
       "Run nf-core/sarek on my uploaded sequencing data for variant calling. Build and validate the samplesheet, asking me whether this is germline or tumor/normal and for missing patient/sample labels, genome reference, or variant caller. Show me the configured pipeline plan and expected outputs for approval before running it, then summarize the variant calls and QC.",
   },
+  {
+    id: "variant-calling-from-sequencing",
+    tag: "GENOMICS & GENETICS",
+    title: "Variant calling from sequencing",
+    desc: "Call variants from FASTQ / BAM (GATK / DeepVariant) to VCF.",
+    kind: "Skill",
+    skillId: "variant-calling-from-sequencing",
+    prompt:
+      "Call variants from my sequencing data (FASTQ or BAM) using GATK and DeepVariant, and produce an annotated VCF. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
+  },
+  {
+    id: "experimental-design-statistics",
+    tag: "EXPERIMENTAL DESIGN",
+    title: "Experimental design & statistics",
+    desc: "Power analysis, sample size, batch design, multiple-testing correction.",
+    kind: "Skill",
+    skillId: "experimental-design-statistics",
+    prompt:
+      "Design my experiment and the statistical analysis: power analysis, sample size, batch design and multiple-testing correction. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
+  },
 ];
 
-export function NewTaskView({ nickname }: { nickname?: string }) {
+/** 能力卡片中文文案；键为卡片 id，缺省时回落到英文原文。 */
+const CAPABILITY_ZH: Record<string, { tag: string; title: string; desc: string }> = {
+  "antibody-developability-humanization": {
+    tag: "分子设计",
+    title: "抗体可开发性与人源化",
+    desc: "评估抗体与纳米抗体序列的风险位点、免疫原性与人源化程度。",
+  },
+  "pooled-crispr-screens": {
+    tag: "转录组学",
+    title: "混合 CRISPR 筛选",
+    desc: "Perturb-seq / CROP-seq 单细胞筛选分析。",
+  },
+  "signature-reversal-lincs": {
+    tag: "多组学",
+    title: "特征逆转（连接图谱）",
+    desc: "寻找能逆转疾病表达特征的扰动（LINCS L1000）。",
+  },
+  "survival-and-clinical-outcomes": {
+    tag: "多组学",
+    title: "生存与临床结局",
+    desc: "Kaplan–Meier、Cox 回归与风险分层。",
+  },
+  "tissue-expression-specificity-safety": {
+    tag: "药物发现",
+    title: "组织表达特异性与安全性",
+    desc: "看靶点在各组织（GTEx / HPA）的表达，评估特异性与在靶安全性。",
+  },
+  "target-prioritization": {
+    tag: "药物发现",
+    title: "靶点优先级（scRNA-seq）",
+    desc: "结合遗传证据做端到端疾病分析，排出靶点优先级。",
+  },
+  "gene-constraint-analysis": {
+    tag: "基因组与遗传学",
+    title: "基因约束分析",
+    desc: "用 gnomAD 的 LOEUF 与 pLI 标出功能缺失不耐受的基因。",
+  },
+  "wes-variant-calling": {
+    tag: "基因组与遗传学",
+    title: "全外显子变异检测",
+    desc: "用 GATK 与 DeepVariant 检出胚系变异。",
+  },
+  "sarek-variant-pipeline": {
+    tag: "基因组与遗传学",
+    title: "Sarek 变异流程",
+    desc: "跑 nf-core/sarek，含 samplesheet 校验与计划确认。",
+  },
+  "variant-calling-from-sequencing": {
+    tag: "基因组与遗传学",
+    title: "测序数据变异检测",
+    desc: "从 FASTQ / BAM 检出变异（GATK / DeepVariant），输出 VCF。",
+  },
+  "experimental-design-statistics": {
+    tag: "实验设计",
+    title: "实验设计与统计",
+    desc: "把握度分析、样本量、批次设计与多重检验校正。",
+  },
+};
+
+/** 2026-11-09 target state: these three cards are the /new default；其余卡片（含三张必留卡片）保留在数据里，可通过搜索/随机到达。 */
+const DEFAULT_CAPABILITY_IDS = [
+  "tissue-expression-specificity-safety",
+  "variant-calling-from-sequencing",
+  "experimental-design-statistics",
+] as const;
+
+function highlightMatch(text: string, query: string) {
+  const needle = query.trim();
+  if (!needle) return text;
+  const lowerText = text.toLowerCase();
+  const lowerNeedle = needle.toLowerCase();
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let index = lowerText.indexOf(lowerNeedle);
+  let key = 0;
+  while (index !== -1) {
+    if (index > cursor) parts.push(<span key={key++}>{text.slice(cursor, index)}</span>);
+    parts.push(<mark key={key++} className="rounded-[2px] bg-yellow-200/80 text-inherit">{text.slice(index, index + needle.length)}</mark>);
+    cursor = index + needle.length;
+    index = lowerText.indexOf(lowerNeedle, cursor);
+  }
+  if (cursor < text.length) parts.push(<span key={key++}>{text.slice(cursor)}</span>);
+  return parts;
+}
+
+export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities = true }: { nickname?: string; appsCollapsed?: boolean; showCapabilities?: boolean }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { locale } = useI18n();
   const [value, setValue] = useState("");
   const [autoMode, setAutoMode] = useState(true);
   const [sending, setSending] = useState(false);
   const [query, setQuery] = useState("");
-  const [appRowOpen, setAppRowOpen] = useState(true);
-  const [capOpen, setCapOpen] = useState(true);
+  const [appRowOpen, setAppRowOpen] = useState(!appsCollapsed);
+  const [capOpen, setCapOpen] = useState(showCapabilities);
   const [capSeed, setCapSeed] = useState(0);
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   /** 附件清单（「+」菜单与文件选择器由 ComposerAddMenu 提供） */
   const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
+  const [model, setModel] = useState<"standard" | "max">("standard");
+  const [modelOpen, setModelOpen] = useState(false);
+
+  useEffect(() => {
+    const prompt = searchParams.get("prompt");
+    if (prompt) setValue(prompt);
+  }, [searchParams]);
 
   useEffect(() => {
     if (nickname) return;
@@ -123,8 +270,9 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
     };
   }, [nickname]);
 
-  const name = (nick || "").trim() || "C";
-  const greeting = `你好，${name}`;
+  // 显示名清洗：去掉多余空白与 CJK 字间空格（"测 试" → "测试"）。
+  const name = cleanDisplayName(nick) || "C";
+  const greeting = locale === "en" ? `Hello, ${name}` : `你好，${name}`;
 
   useEffect(() => {
     const el = areaRef.current;
@@ -171,25 +319,30 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
         body: JSON.stringify({
           query: q,
           ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
+          model,
         }),
       });
       const data = await res.json();
       if (data?.conversationId) {
         setAttachedFiles([]);
         setSelectedSkill(null);
-        router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}`);
+        router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${selectedSkill ? `?skill=${encodeURIComponent(selectedSkill.id)}` : ""}`);
         return;
       }
       setAttachedFiles([]);
       setSelectedSkill(null);
-      router.push("/workbench");
+      router.push("/new");
     } catch {
       setSending(false);
     }
   }, [attachedFiles, router, selectedSkill, sending, value]);
 
-  const filtered = CAPABILITIES.filter((c) => {
-    if (!query.trim()) return true;
+  const searching = Boolean(query.trim());
+  const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>
+    CAPABILITIES.find((c) => c.id === id),
+  ).filter((c): c is (typeof CAPABILITIES)[number] => Boolean(c));
+  const filtered = (searching ? CAPABILITIES : defaultCapabilities).filter((c) => {
+    if (!searching) return true;
     const q = query.trim().toLowerCase();
     return (
       c.title.toLowerCase().includes(q) ||
@@ -197,41 +350,54 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
       c.tag.toLowerCase().includes(q)
     );
   });
-  const rotated = (capSeed === 0 ? filtered : [...filtered].sort(() => Math.random() - 0.5)).slice(0, 3);
+  // 随机时从完整目录抽取，保证三张必留卡片仍然可达；默认/搜索保持目标三张。
+  const rotated = (
+    capSeed === 0 || searching
+      ? filtered
+      : [...CAPABILITIES].sort(() => Math.random() - 0.5)
+  ).slice(0, 3);
+
+  // 中文模式替换卡片文案；没有译文的卡片保持英文。
+  const localizedRotated =
+    locale === "en"
+      ? rotated
+      : rotated.map((c) => {
+          const zh = CAPABILITY_ZH[c.id];
+          return zh ? { ...c, ...zh } : c;
+        });
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-background">
       {/* 面包屑占位（实测 opacity-0，视觉上不出现） */}
       <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0">
-        <span className="text-xl font-normal">快速任务</span>
+        <span className="text-xl font-normal"><T>{"快速任务"}</T></span>
       </div>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex flex-1 flex-col overflow-y-auto px-6">
-          <div className="mx-auto w-full max-w-3xl space-y-4 pt-[5vh]">
+          <div className="mx-auto w-full max-w-[768px] space-y-6 pt-[62px]">
             {/* 问候 */}
-            <div className="text-left">
+            <div className="mb-8 text-left">
               <div className="mb-2 flex items-center gap-3">
-                <BrandMark size={30} />
-                <h1 className="text-3xl font-bold">{greeting}</h1>
+                <BrandMark size={38} />
+                <h1 className="text-[30px] font-bold leading-tight">{greeting}</h1>
               </div>
-              <p className="mb-3 text-base text-muted-foreground">
-                我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。
-              </p>
+              <p className="mb-3 text-sm text-muted-foreground">
+                <T>{"我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
             </div>
 
             {/* 输入卡 */}
-            <div className="relative overflow-visible rounded-2xl border border-border bg-background shadow-lg">
+            <div className="relative overflow-visible rounded-2xl border border-border/60 bg-background shadow-lg">
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
-                    <Sparkles className="h-3 w-3 shrink-0" />
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] text-[#2F4C8F]">
+                    <FlaskConical className="h-3 w-3 shrink-0" />
                     <span className="truncate" title={selectedSkill.id}>{selectedSkill.id}</span>
                     <button
                       type="button"
                       aria-label={`移除技能 ${selectedSkill.id}`}
                       onClick={() => setSelectedSkill(null)}
-                      className="ml-0.5 rounded-full p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/60"
+                      className="ml-0.5 rounded-full p-0.5 hover:bg-[#C7D7FF]"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -262,8 +428,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
               <div className="relative w-full">
                 {!value && (
                   <div className="pointer-events-none absolute left-4 top-4 text-base text-muted-foreground">
-                    今天我能帮您处理什么生物医学任务？
-                  </div>
+                    <T>{"今天我能帮您处理什么生物医学任务？"}</T></div>
                 )}
                 <textarea
                   ref={areaRef}
@@ -276,7 +441,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                     }
                   }}
                   className="w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
-                  style={{ minHeight: 96 }}
+                  style={{ minHeight: 169 }}
                 />
               </div>
 
@@ -307,7 +472,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                         )}
                       />
                     </button>
-                    <span className="text-sm text-muted-foreground">自动</span>
+                    <span className="text-sm text-muted-foreground"><T>{"自动"}</T></span>
                     <span
                       title="自动回答澄清问题并批准计划审核。"
                       className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
@@ -318,13 +483,35 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                  <button
-                    type="button"
-                    className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <span className="truncate">Standard</span>
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={modelOpen}
+                      onClick={() => setModelOpen((open) => !open)}
+                      className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <span className="truncate">{model === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                    {modelOpen ? (
+                      <div role="menu" className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                        {(["standard", "max"] as const).map((tier) => (
+                          <button
+                            key={tier}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={model === tier}
+                            onClick={() => { setModel(tier); setModelOpen(false); }}
+                            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
+                          >
+                            <span>{tier === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
+                            {model === tier ? <Check className="h-4 w-4" /> : null}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     aria-label="发送"
@@ -338,18 +525,15 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
               </div>
             </div>
 
-            <div className="flex justify-end">
+            <div className="-mt-2.5 flex justify-end">
               <button type="button" className="text-xs text-muted-foreground">
-                我在
-                <span className="text-foreground underline decoration-dotted underline-offset-4">
-                  自动扩展的机器
-                </span>
-                上运行您的分析。
-              </button>
+                <T>{"我在"}</T><span className="text-foreground underline decoration-dotted underline-offset-4">
+                  <T>{"自动扩展的机器"}</T></span>
+                <T>{"上运行您的分析。"}</T></button>
             </div>
 
             {/* BioAgent 应用 */}
-            <section className="space-y-2.5">
+            <section className="-mt-1.5 space-y-2.5">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
@@ -360,7 +544,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                     className={cn("h-3 w-3 transition-transform", !appRowOpen && "-rotate-90")}
                   />
                   <LayoutDashboard className="h-3.5 w-3.5" />
-                  BIOMNI APPS
+                  {locale === "en" ? "BIOAGENT APPS" : "BIOAGENT 应用"}
                 </button>
               </div>
 
@@ -389,7 +573,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
             </section>
 
             {/* Explore capabilities */}
-            <div className="space-y-3 pt-2">
+            {showCapabilities ? <div className="space-y-3">
               <div className="flex min-h-8 items-center gap-2">
                 <button
                   type="button"
@@ -399,15 +583,15 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                   <ChevronDown
                     className={cn("h-3 w-3 transition-transform", !capOpen && "-rotate-90")}
                   />
-                  EXPLORE BIOMNI CAPABILITIES
+                  {locale === "en" ? "EXPLORE BIOAGENT CAPABILITIES" : "探索 BIOAGENT 能力"}
                 </button>
-                <div className="relative ml-auto w-full max-w-[180px]">
+                <div className={cn("relative ml-auto w-full max-w-[180px]", !capOpen && "hidden")}>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search..."
-                    aria-label="Search capabilities"
+                    placeholder={locale === "en" ? "Search..." : "搜索…"}
+                    aria-label={locale === "en" ? "Search capabilities" : "搜索能力"}
                     className="w-full rounded-full border border-border/60 bg-background py-1.5 pl-8 pr-7 text-xs outline-none transition-colors focus:border-border"
                   />
                 </div>
@@ -415,7 +599,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                   type="button"
                   aria-label="随机"
                   onClick={() => setCapSeed((n) => n + 1)}
-                  className="flex h-7 w-7 flex-none items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className={cn("flex h-7 w-7 flex-none items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", !capOpen && "hidden")}
                 >
                   <Shuffle className="h-3.5 w-3.5" />
                 </button>
@@ -424,7 +608,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
               {capOpen && (
                 <>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {rotated.map((c) => (
+                    {localizedRotated.map((c) => (
                       <button
                         key={c.id}
                         type="button"
@@ -433,27 +617,28 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                           setSelectedSkill(c.skillId ? { id: c.skillId, name: c.title } : null);
                           requestAnimationFrame(() => areaRef.current?.focus());
                         }}
-                        className="group flex min-h-[112px] flex-col gap-1.5 rounded-lg border border-border/50 bg-background p-3.5 text-left transition-colors hover:bg-muted/50"
+                        className="group flex min-h-[118px] flex-col gap-1.5 rounded-lg border border-border/50 bg-background p-3.5 text-left transition-colors hover:bg-muted/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
                             {c.tag}
                           </span>
+                          {c.beta ? <span className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-px text-[9px] leading-none text-[#4868B2]">Beta</span> : null}
                         </div>
                         <span className="line-clamp-2 text-sm font-semibold leading-tight">
-                          {c.title}
+                          {highlightMatch(c.title, query)}
                         </span>
                         <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
                           {c.desc}
                         </p>
                         <div className="mt-auto flex h-5 items-center justify-between gap-2">
                           <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-                            Start
+                            {locale === "en" ? "Start" : "开始"}
                             <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
                           </span>
                           <span className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                             <FlaskConical className="h-2.5 w-2.5 flex-none" />
-                            <span className="truncate">{c.kind}</span>
+                            <span className="truncate">{locale === "en" ? c.kind : c.kind === "Skill" ? "技能" : c.kind === "Pipeline" ? "流程" : c.kind}</span>
                           </span>
                         </div>
                       </button>
@@ -466,13 +651,13 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                       onClick={() => router.push("/capabilities")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      Browse all capabilities
+                      {locale === "en" ? "Browse all capabilities" : "浏览全部能力"}
                       <span>→</span>
                     </button>
                   </div>
                 </>
               )}
-            </div>
+            </div> : null}
           </div>
         </div>
       </div>

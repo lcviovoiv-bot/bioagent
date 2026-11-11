@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "builtAt": "2026-11-07T03:10:14Z",
+  "host": "GCP biomni-a1 34.80.31.64",
+  "image": "biogenius/biomni-tools:cpu-20261107",
+  "imageId": "sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e",
+  "sizeBytes": 1158416019,
+  "repoDigests": [],
+  "build": {
+    "dockerfile": "docs/biomni-rebuild/tool-runtime/Dockerfile.tools.cpu",
+    "pipIndex": "https://mirrors.aliyun.com/pypi/simple",
+    "torchIndex": "https://download.pytorch.org/whl/cpu",
+    "log": "D:/Bioserver/_rea_web/artifacts/20261106/cpu-tools-build.log",
+    "logSha256": "ada4549c73077047840d0bfa77b993bd99c2fc01f09973fd549d111ada9ea0de",
+    "result": "Successfully tagged"
+  },
+  "moduleImportSmoke": {
+    "script": "D:/Bioserver/_rea_web/container_module_smoke.py",
+    "result": {"modules": 23, "ok": 22, "failed": 1},
+    "failedModule": "bioimaging",
+    "error": "ModuleNotFoundError: No module named 'nnunet'",
+    "evidence": "D:/Bioserver/_rea_web/artifacts/20261106/cpu-module-smoke.json",
+    "scope": "module import only; no tool function executed"
+  },
+  "limitations": [
+    "no registry repo digest (local image ID only)",
+    "CPU-only; GPU/ML-only tools intentionally excluded",
+    "nnunet unavailable on Windows/GCP build path",
+    "no tool execution receipts"
+  ]
+}

@@ -1,34 +1,39 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 客户支持
 
-> 获取产品、账户、账单或技术方面的帮助
+> 获取产品、账户、计费或技术帮助
 
-在 BioAgent Lab 侧边栏中选择 **Help**，查看您的工作区可用的支持选项。
+在 BioAgent 侧栏选择 **帮助**，查看当前工作区可用的支持选项。
 
-## 实时聊天
+## 在线客服
 
-选择 **Help → Live Chat** 获取产品和技术问题帮助。请提供受影响的任务、问题的大致时间以及您期望的结果。
+选择 **帮助 → 在线客服** 咨询产品与技术问题。请附上受影响的任务、问题的大致时间，以及你期望发生的情况。
 
 ## 邮件
 
-> [card] [邮件联系 BioAgent 支持](mailto:support@bioagent.bio)
+> [card] [发邮件给 Phylo 支持](mailto:support@phylo.bio)
 >
-> [support@bioagent.bio](mailto:support@bioagent.bio)
+> [support@phylo.bio](mailto:support@phylo.bio)
 
-邮件适用于账户、账单、访问权限以及较长的支持请求。请勿发送密码、API 密钥、令牌或私钥。
+邮件适合账户、计费、访问权限以及较长的支持请求。不要发送密码、API 密钥、令牌或私钥。
 
 ## 社区 Slack
 
-公共 BioAgent Lab 社区可通过自助式工作区的 **Help → Join Slack** 加入。
+在自助工作区中，可以通过 **帮助 → 加入Slack** 访问公开的 BioAgent 社区。
 
-> [card] [加入 BioAgent 社区](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+> [card] [加入 BioAgent 社区](https://bioagent.cloud)
 >
-> 提出使用问题并与其他研究人员交流学习。
+> 提问使用问题，并向其他研究者学习。
 
 ## 联系支持之前
 
-1. 检查任务状态并展开相关的错误或工具追踪信息。
-2. 仅在重试不会导致外部写入或高成本任务重复执行时才进行重试。
-3. 记录导致问题的任务、时间、客户端和操作步骤。
-4. 对于可复现的产品缺陷，请使用[报告 Bug](/docs/support/bug-reporting)。
+1. 检查任务状态，并展开相关的错误或工具轨迹。
+2. 只有在不会重复外部写入或产生昂贵作业时，才重试。
+3. 记录任务、时间、客户端以及导致问题的步骤。
+4. 可复现的产品缺陷请使用[报告问题](https://bioagent.cloud/docs/support/bug-reporting.md)。
 
-我们可以帮助您处理账户设置、产品使用、异常行为、分析工作流问题、账单以及工作区管理。
+我们可以协助账户设置、产品使用、异常行为、分析工作流问题、计费与工作区管理。
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

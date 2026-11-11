@@ -1,0 +1,805 @@
+{
+  "generated_at": "2026-11-07 23:05:55 Asia/Shanghai (UTC+8)",
+  "scope": {
+    "docs": "https://docs.biomni.phylo.bio/",
+    "app": "https://biomni.phylo.bio/ (authenticated GUI revisit)",
+    "marketing_refresh": [
+      "https://phylo.bio/biomni",
+      "https://biomni.phylo.bio/"
+    ],
+    "phylo_site_archive": "/workspace/scrapes/phylo-site-20261107",
+    "excluded": [
+      "Stripe live checkout (no open/pay)",
+      "ephemeral /tasks/sess_* (excluded from app diff)"
+    ]
+  },
+  "baseline": "/workspace/scrapes/biomni-docs-20261106",
+  "output": "/workspace/scrapes/biomni-full-audit-20261107",
+  "counts": {
+    "sitemap_urls": 51,
+    "fetched_ok": 51,
+    "unchanged": 51,
+    "changed": 0,
+    "new": 0,
+    "removed": 0,
+    "failed": 0
+  },
+  "assets_vs_baseline": {
+    "sitemap.xml": {
+      "unchanged": true,
+      "old_sha256": "ee5ee3809b2094ab860bd153ae6f69bbfb61d34ef85ad31dd4c2e1c29121b62a",
+      "new_sha256": "ee5ee3809b2094ab860bd153ae6f69bbfb61d34ef85ad31dd4c2e1c29121b62a",
+      "old_bytes": 7374,
+      "new_bytes": 7374
+    },
+    "llms.txt": {
+      "unchanged": true,
+      "old_sha256": "d412844c219261578a16b0e357f0a0a923b7d684c3e34dac6368a470d28e07d2",
+      "new_sha256": "d412844c219261578a16b0e357f0a0a923b7d684c3e34dac6368a470d28e07d2",
+      "old_bytes": 7283,
+      "new_bytes": 7283
+    },
+    "llms-full.txt": {
+      "unchanged": true,
+      "old_sha256": "8b58b5134ab0924ce96911d066071d481ec0a644ac89b3604dc7951a0f36f7bc",
+      "new_sha256": "8b58b5134ab0924ce96911d066071d481ec0a644ac89b3604dc7951a0f36f7bc",
+      "old_bytes": 153873,
+      "new_bytes": 153873
+    },
+    "openapi.json": {
+      "unchanged": true,
+      "old_sha256": "c5314405639623f3797e1cc798e10f0fd758d8413f04acaafd3008abe319c1cb",
+      "new_sha256": "c5314405639623f3797e1cc798e10f0fd758d8413f04acaafd3008abe319c1cb",
+      "old_bytes": 107496,
+      "new_bytes": 107496
+    }
+  },
+  "pages": [
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/cancel-reply",
+      "path": "api-reference/pages/cancel-reply.md",
+      "bytes": 3775,
+      "sha256": "610e2649765f8a7fc0aeea48f38fa7d58e3822522687ba582cb665bb5be56991",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/cancel-reply.md",
+      "old_bytes": 3775,
+      "old_sha256": "610e2649765f8a7fc0aeea48f38fa7d58e3822522687ba582cb665bb5be56991"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/cancel-task",
+      "path": "api-reference/pages/cancel-task.md",
+      "bytes": 2987,
+      "sha256": "3043760d450df5ef8623ca432d4365e50de3862616895193442b5bd705a58493",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/cancel-task.md",
+      "old_bytes": 2987,
+      "old_sha256": "3043760d450df5ef8623ca432d4365e50de3862616895193442b5bd705a58493"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/create-project",
+      "path": "api-reference/pages/create-project.md",
+      "bytes": 4307,
+      "sha256": "4886b5c2781e0d852a803aa607a73822ae54a1f7f50cf67f5704d1552807830e",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/create-project.md",
+      "old_bytes": 4307,
+      "old_sha256": "4886b5c2781e0d852a803aa607a73822ae54a1f7f50cf67f5704d1552807830e"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/delete-project",
+      "path": "api-reference/pages/delete-project.md",
+      "bytes": 2120,
+      "sha256": "105687ec623ddf8ce43a88f9230e0468425ea1896ea533d4c4bd569145abd70d",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/delete-project.md",
+      "old_bytes": 2120,
+      "old_sha256": "105687ec623ddf8ce43a88f9230e0468425ea1896ea533d4c4bd569145abd70d"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/delete-task",
+      "path": "api-reference/pages/delete-task.md",
+      "bytes": 2123,
+      "sha256": "901fd5ead80acd02082950ff4b26f73eade67f280c35e3280aee2eb79da9078f",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/delete-task.md",
+      "old_bytes": 2123,
+      "old_sha256": "901fd5ead80acd02082950ff4b26f73eade67f280c35e3280aee2eb79da9078f"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/download-file",
+      "path": "api-reference/pages/download-file.md",
+      "bytes": 1775,
+      "sha256": "ba8fec792dfe49d64b7ef1601e8f96365f9893e93e62711714b91acf7491a512",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/download-file.md",
+      "old_bytes": 1775,
+      "old_sha256": "ba8fec792dfe49d64b7ef1601e8f96365f9893e93e62711714b91acf7491a512"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/download-result",
+      "path": "api-reference/pages/download-result.md",
+      "bytes": 2925,
+      "sha256": "26c1722ec5d0e0bed305fb1a525f593a1a405fa75bad106123108ba07207e319",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/download-result.md",
+      "old_bytes": 2925,
+      "old_sha256": "26c1722ec5d0e0bed305fb1a525f593a1a405fa75bad106123108ba07207e319"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/finalize-upload",
+      "path": "api-reference/pages/finalize-upload.md",
+      "bytes": 3602,
+      "sha256": "437bdf0f5b82f15bd45eb4e0b93b199124278121c6f0da5c5a0470885bd48326",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/finalize-upload.md",
+      "old_bytes": 3602,
+      "old_sha256": "437bdf0f5b82f15bd45eb4e0b93b199124278121c6f0da5c5a0470885bd48326"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/get-file",
+      "path": "api-reference/pages/get-file.md",
+      "bytes": 3312,
+      "sha256": "088435d3147cc9bd763463b1c07c7faaa031929954e2f0fc2f1e9dc23dedccc7",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/get-file.md",
+      "old_bytes": 3312,
+      "old_sha256": "088435d3147cc9bd763463b1c07c7faaa031929954e2f0fc2f1e9dc23dedccc7"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/get-message",
+      "path": "api-reference/pages/get-message.md",
+      "bytes": 9742,
+      "sha256": "10ab5fc42d8959f89fe23636438db91ce255721b67d07dac65aa7c7dc838df44",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/get-message.md",
+      "old_bytes": 9742,
+      "old_sha256": "10ab5fc42d8959f89fe23636438db91ce255721b67d07dac65aa7c7dc838df44"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/get-part-urls",
+      "path": "api-reference/pages/get-part-urls.md",
+      "bytes": 4346,
+      "sha256": "0800a409e6282f8a1d3dd0992c4949b2e03f7aa789ead83f273f14c20b711397",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/get-part-urls.md",
+      "old_bytes": 4346,
+      "old_sha256": "0800a409e6282f8a1d3dd0992c4949b2e03f7aa789ead83f273f14c20b711397"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/get-project",
+      "path": "api-reference/pages/get-project.md",
+      "bytes": 2688,
+      "sha256": "461077be7edcd56be792f20fe0d825c35c7351b42a389b41c575f40858b73a42",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/get-project.md",
+      "old_bytes": 2688,
+      "old_sha256": "461077be7edcd56be792f20fe0d825c35c7351b42a389b41c575f40858b73a42"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/get-task",
+      "path": "api-reference/pages/get-task.md",
+      "bytes": 7036,
+      "sha256": "cfba436e38d6164acc4c01228f18c71246f674e9ddbe2a07b4d90569a291eda7",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/get-task.md",
+      "old_bytes": 7036,
+      "old_sha256": "cfba436e38d6164acc4c01228f18c71246f674e9ddbe2a07b4d90569a291eda7"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/list-files",
+      "path": "api-reference/pages/list-files.md",
+      "bytes": 5440,
+      "sha256": "6f3d122e7c73da22c5866a24d2ab8b34e698f957916684dcbfc01530702f491f",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/list-files.md",
+      "old_bytes": 5440,
+      "old_sha256": "6f3d122e7c73da22c5866a24d2ab8b34e698f957916684dcbfc01530702f491f"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/list-messages",
+      "path": "api-reference/pages/list-messages.md",
+      "bytes": 10120,
+      "sha256": "25cd15f16aa6a375909560c6be3f64391cec375ed1e7938be67e04b82fa58629",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/list-messages.md",
+      "old_bytes": 10120,
+      "old_sha256": "25cd15f16aa6a375909560c6be3f64391cec375ed1e7938be67e04b82fa58629"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/list-projects",
+      "path": "api-reference/pages/list-projects.md",
+      "bytes": 4465,
+      "sha256": "d1b3c6c7b27af7498336c2204a599d68d48171b3585d99a70a1f653adee7b6d6",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/list-projects.md",
+      "old_bytes": 4465,
+      "old_sha256": "d1b3c6c7b27af7498336c2204a599d68d48171b3585d99a70a1f653adee7b6d6"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/list-results",
+      "path": "api-reference/pages/list-results.md",
+      "bytes": 6708,
+      "sha256": "794ef63f776789bb8a9d1a6e1b14f7c1b95c35b1c0c41957142f51a31de8923d",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/list-results.md",
+      "old_bytes": 6708,
+      "old_sha256": "794ef63f776789bb8a9d1a6e1b14f7c1b95c35b1c0c41957142f51a31de8923d"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/list-skills",
+      "path": "api-reference/pages/list-skills.md",
+      "bytes": 4609,
+      "sha256": "0a8a679d7cb1a0ff15ecc614fde7f0df62d6ff5aa9551d65ed60b5f971f8a238",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/list-skills.md",
+      "old_bytes": 4609,
+      "old_sha256": "0a8a679d7cb1a0ff15ecc614fde7f0df62d6ff5aa9551d65ed60b5f971f8a238"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/list-tasks",
+      "path": "api-reference/pages/list-tasks.md",
+      "bytes": 6577,
+      "sha256": "c9aa365e0860ee86177081998cd818293df8c10ca02fe3fcef62abc74759ee73",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/list-tasks.md",
+      "old_bytes": 6577,
+      "old_sha256": "c9aa365e0860ee86177081998cd818293df8c10ca02fe3fcef62abc74759ee73"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/review-task",
+      "path": "api-reference/pages/review-task.md",
+      "bytes": 3000,
+      "sha256": "167ae1b4225f2b047136ca023e597269135633a6b303042befc4e3a3821f5795",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/review-task.md",
+      "old_bytes": 3000,
+      "old_sha256": "167ae1b4225f2b047136ca023e597269135633a6b303042befc4e3a3821f5795"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/send-message",
+      "path": "api-reference/pages/send-message.md",
+      "bytes": 8070,
+      "sha256": "d8332d110d6251684a4220e117111530e917ef64827069c3c83830c0a8e2e8ff",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/send-message.md",
+      "old_bytes": 8070,
+      "old_sha256": "d8332d110d6251684a4220e117111530e917ef64827069c3c83830c0a8e2e8ff"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/start-task",
+      "path": "api-reference/pages/start-task.md",
+      "bytes": 8453,
+      "sha256": "0dd3068cf2ebc2a765c563b7f5cef15971e5d99613d9e886b2610a2eaa6bc3c9",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/start-task.md",
+      "old_bytes": 8453,
+      "old_sha256": "0dd3068cf2ebc2a765c563b7f5cef15971e5d99613d9e886b2610a2eaa6bc3c9"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/update-project",
+      "path": "api-reference/pages/update-project.md",
+      "bytes": 3910,
+      "sha256": "dee501c3abdf0dbf5dd5970a82f02dc211d42547d2556bfbc4a279a35c11702b",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/update-project.md",
+      "old_bytes": 3910,
+      "old_sha256": "dee501c3abdf0dbf5dd5970a82f02dc211d42547d2556bfbc4a279a35c11702b"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api-reference/pages/upload-file",
+      "path": "api-reference/pages/upload-file.md",
+      "bytes": 8025,
+      "sha256": "5f16408cbaf7496c4bfd01eec0c1ba4c50af2844ae46321c5aced09aaf4e78bf",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api-reference/pages/upload-file.md",
+      "old_bytes": 8025,
+      "old_sha256": "5f16408cbaf7496c4bfd01eec0c1ba4c50af2844ae46321c5aced09aaf4e78bf"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/authentication",
+      "path": "api/authentication.md",
+      "bytes": 2283,
+      "sha256": "b29a94df4d0c4ae14cbb653cb8c8694ca165864e1269ddb87b24b93029913002",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/authentication.md",
+      "old_bytes": 2283,
+      "old_sha256": "b29a94df4d0c4ae14cbb653cb8c8694ca165864e1269ddb87b24b93029913002"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/errors",
+      "path": "api/errors.md",
+      "bytes": 1782,
+      "sha256": "7224f5375161dfb9f27ddc2848a449c619d6ef552c60725e37a2e6a5a3c630b7",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/errors.md",
+      "old_bytes": 1782,
+      "old_sha256": "7224f5375161dfb9f27ddc2848a449c619d6ef552c60725e37a2e6a5a3c630b7"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/quickstart",
+      "path": "api/quickstart.md",
+      "bytes": 6770,
+      "sha256": "321e26c0625f6105f6f69c38a76a56ffdd58abf55f3fca34de481a6ef7baa22a",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/quickstart.md",
+      "old_bytes": 6770,
+      "old_sha256": "321e26c0625f6105f6f69c38a76a56ffdd58abf55f3fca34de481a6ef7baa22a"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/rate-limits",
+      "path": "api/rate-limits.md",
+      "bytes": 1627,
+      "sha256": "b84b31dc7875416fba88918b71a0e1f369c7be664861c1b569a338049cb941f5",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/rate-limits.md",
+      "old_bytes": 1627,
+      "old_sha256": "b84b31dc7875416fba88918b71a0e1f369c7be664861c1b569a338049cb941f5"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/recipes/batch-analysis",
+      "path": "api/recipes/batch-analysis.md",
+      "bytes": 12975,
+      "sha256": "168f08be344d7c4836f36f4db7ab67de383675f58e9c636c8c3a0b192b614466",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/recipes/batch-analysis.md",
+      "old_bytes": 12975,
+      "old_sha256": "168f08be344d7c4836f36f4db7ab67de383675f58e9c636c8c3a0b192b614466"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/recipes/gene-list-review",
+      "path": "api/recipes/gene-list-review.md",
+      "bytes": 9393,
+      "sha256": "7023458701b9468847d28d2d8742eb7c756c51273d8b305f507e3615dc1b0f4e",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/recipes/gene-list-review.md",
+      "old_bytes": 9393,
+      "old_sha256": "7023458701b9468847d28d2d8742eb7c756c51273d8b305f507e3615dc1b0f4e"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/recipes/running-an-analysis",
+      "path": "api/recipes/running-an-analysis.md",
+      "bytes": 12461,
+      "sha256": "1a5937d219240627805d1136550ea4a3a63a812995d608bd98d35d86103ec861",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/recipes/running-an-analysis.md",
+      "old_bytes": 12461,
+      "old_sha256": "1a5937d219240627805d1136550ea4a3a63a812995d608bd98d35d86103ec861"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python",
+      "path": "api/recipes/wrapping-the-api-in-python.md",
+      "bytes": 9087,
+      "sha256": "cb125145b5cb75436a01f618128b1876db0e792ace75099e5d7b2b83d159b497",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "api/recipes/wrapping-the-api-in-python.md",
+      "old_bytes": 9087,
+      "old_sha256": "cb125145b5cb75436a01f618128b1876db0e792ace75099e5d7b2b83d159b497"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/faq",
+      "path": "faq.md",
+      "bytes": 10514,
+      "sha256": "334c8b9a0fe4f25014294a21f6307a19ffa34dad3046fbebf57b431029a17c27",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "faq.md",
+      "old_bytes": 10514,
+      "old_sha256": "334c8b9a0fe4f25014294a21f6307a19ffa34dad3046fbebf57b431029a17c27"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/cloud-storage",
+      "path": "features/cloud-storage.md",
+      "bytes": 1703,
+      "sha256": "e97ff214ead0c713eb7b67550969dd5dedb848591a10e391db448a6e46af059a",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/cloud-storage.md",
+      "old_bytes": 1703,
+      "old_sha256": "e97ff214ead0c713eb7b67550969dd5dedb848591a10e391db448a6e46af059a"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/collaboration",
+      "path": "features/collaboration.md",
+      "bytes": 3207,
+      "sha256": "9303e3784d9d58901c8d13db2a04ed8b8caaa40867da705f369b69103c1a4532",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/collaboration.md",
+      "old_bytes": 3207,
+      "old_sha256": "9303e3784d9d58901c8d13db2a04ed8b8caaa40867da705f369b69103c1a4532"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/connectors",
+      "path": "features/connectors.md",
+      "bytes": 6539,
+      "sha256": "ed92d749dd6782cea5f7046efbf57f7121e07ebdab78261cd74502ae1ab37387",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/connectors.md",
+      "old_bytes": 6539,
+      "old_sha256": "ed92d749dd6782cea5f7046efbf57f7121e07ebdab78261cd74502ae1ab37387"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/memory",
+      "path": "features/memory.md",
+      "bytes": 2185,
+      "sha256": "d6ed4b64dc746bace79db14540e2c217f68529ae6285338c96ea0d8cd7eb1712",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/memory.md",
+      "old_bytes": 2185,
+      "old_sha256": "d6ed4b64dc746bace79db14540e2c217f68529ae6285338c96ea0d8cd7eb1712"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/models-and-compute",
+      "path": "features/models-and-compute.md",
+      "bytes": 2701,
+      "sha256": "ae0bf5c5bbc2ec03d4d12ec47e13c1a3c570b53ad630e073589f7465bf18a6b8",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/models-and-compute.md",
+      "old_bytes": 2701,
+      "old_sha256": "ae0bf5c5bbc2ec03d4d12ec47e13c1a3c570b53ad630e073589f7465bf18a6b8"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/pipelines",
+      "path": "features/pipelines.md",
+      "bytes": 2949,
+      "sha256": "3010682cbd3e7a37ab7431f92e9f2d5623cecde994334700d412d6eb3fc5b955",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/pipelines.md",
+      "old_bytes": 2949,
+      "old_sha256": "3010682cbd3e7a37ab7431f92e9f2d5623cecde994334700d412d6eb3fc5b955"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/projects-and-drive",
+      "path": "features/projects-and-drive.md",
+      "bytes": 3527,
+      "sha256": "ef0d8b3b178b365eecf560dc031b3565e974fe931e99052e6fe039b9e068bdca",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/projects-and-drive.md",
+      "old_bytes": 3527,
+      "old_sha256": "ef0d8b3b178b365eecf560dc031b3565e974fe931e99052e6fe039b9e068bdca"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/resources",
+      "path": "features/resources.md",
+      "bytes": 4411,
+      "sha256": "4753499b689b92ad97e8931391f3c3f7826915cf74afcc7b19406b8c7055e0de",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/resources.md",
+      "old_bytes": 4411,
+      "old_sha256": "4753499b689b92ad97e8931391f3c3f7826915cf74afcc7b19406b8c7055e0de"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/scientific-review",
+      "path": "features/scientific-review.md",
+      "bytes": 2344,
+      "sha256": "bc577c3d23e109f2d50ccd278ad3711204e008143ed9e86103781be931e6fd13",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/scientific-review.md",
+      "old_bytes": 2344,
+      "old_sha256": "bc577c3d23e109f2d50ccd278ad3711204e008143ed9e86103781be931e6fd13"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/features/skills-and-capabilities",
+      "path": "features/skills-and-capabilities.md",
+      "bytes": 16662,
+      "sha256": "66e20fa26dd5228d5cd2d96413bb8f58cfe171ed4bba0893e2f0020537a93acf",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "features/skills-and-capabilities.md",
+      "old_bytes": 16662,
+      "old_sha256": "66e20fa26dd5228d5cd2d96413bb8f58cfe171ed4bba0893e2f0020537a93acf"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/how-to-prompt",
+      "path": "how-to-prompt.md",
+      "bytes": 3876,
+      "sha256": "a6485199921733c8f98ba27bf6e5481d76cc3b81c18993d1e2c529464a1d2b4b",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "how-to-prompt.md",
+      "old_bytes": 3876,
+      "old_sha256": "a6485199921733c8f98ba27bf6e5481d76cc3b81c18993d1e2c529464a1d2b4b"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/introduction",
+      "path": "introduction.md",
+      "bytes": 2972,
+      "sha256": "876fdab29596e857105ffd356c4ecfce18e306807d8a807b4a6d415651d7ebda",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "introduction.md",
+      "old_bytes": 2972,
+      "old_sha256": "876fdab29596e857105ffd356c4ecfce18e306807d8a807b4a6d415651d7ebda"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/pricing-faq",
+      "path": "pricing-faq.md",
+      "bytes": 12085,
+      "sha256": "9a7584e7aec3e9aca56581fd6c58dde4cbc14678bf565946df9043cf7f907521",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "pricing-faq.md",
+      "old_bytes": 12085,
+      "old_sha256": "9a7584e7aec3e9aca56581fd6c58dde4cbc14678bf565946df9043cf7f907521"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/quickstart",
+      "path": "quickstart.md",
+      "bytes": 4968,
+      "sha256": "feafa6daeb61911e39015b2f656c892ea809d6576c74591b3b203ad5d1940cd1",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "quickstart.md",
+      "old_bytes": 4968,
+      "old_sha256": "feafa6daeb61911e39015b2f656c892ea809d6576c74591b3b203ad5d1940cd1"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/support/bug-reporting",
+      "path": "support/bug-reporting.md",
+      "bytes": 1705,
+      "sha256": "8266565f01b2775a0cea4a7ebe1d752ca7fa052be35b707144ad9bd7e3093bf5",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "support/bug-reporting.md",
+      "old_bytes": 1705,
+      "old_sha256": "8266565f01b2775a0cea4a7ebe1d752ca7fa052be35b707144ad9bd7e3093bf5"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/support/customer-support",
+      "path": "support/customer-support.md",
+      "bytes": 1704,
+      "sha256": "63f4ed5b8a33bb91caac891766de21b41a2d34bf3939dc3bb25389b00adc202b",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "support/customer-support.md",
+      "old_bytes": 1704,
+      "old_sha256": "63f4ed5b8a33bb91caac891766de21b41a2d34bf3939dc3bb25389b00adc202b"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/support/refund-policy",
+      "path": "support/refund-policy.md",
+      "bytes": 5827,
+      "sha256": "3cae29113c2d8fe8e204b42264c4bf8ef4bb11f95120ababa8fb0168e8cb852b",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "support/refund-policy.md",
+      "old_bytes": 5827,
+      "old_sha256": "3cae29113c2d8fe8e204b42264c4bf8ef4bb11f95120ababa8fb0168e8cb852b"
+    },
+    {
+      "url": "https://docs.biomni.phylo.bio/support/verifying-ai-generated-content",
+      "path": "support/verifying-ai-generated-content.md",
+      "bytes": 3575,
+      "sha256": "2895a70f356a3ee85fd186ee8c2204b6d1ef83dba619e0d1da306dfd8a9e3fda",
+      "source": "md",
+      "http": 200,
+      "classification": "unchanged",
+      "baseline_path": "support/verifying-ai-generated-content.md",
+      "old_bytes": 3575,
+      "old_sha256": "2895a70f356a3ee85fd186ee8c2204b6d1ef83dba619e0d1da306dfd8a9e3fda"
+    }
+  ],
+  "changed": [],
+  "missing_before": [],
+  "removed": [],
+  "failed": [],
+  "phylo_biomni": [
+    {
+      "url": "https://phylo.bio/biomni",
+      "http": 200,
+      "bytes": 72800,
+      "html": "/workspace/scrapes/biomni-full-audit-20261107/phylo-biomni/phylo-bio-biomni.html",
+      "md": "/workspace/scrapes/biomni-full-audit-20261107/phylo-biomni/phylo-bio-biomni.md"
+    },
+    {
+      "url": "https://biomni.phylo.bio/",
+      "http": 200,
+      "bytes": 95682,
+      "html": "/workspace/scrapes/biomni-full-audit-20261107/phylo-biomni/biomni-phylo-bio-home.html",
+      "md": "/workspace/scrapes/biomni-full-audit-20261107/phylo-biomni/biomni-phylo-bio-home.md"
+    }
+  ],
+  "phylo_diff_note": {
+    "url": "https://phylo.bio/biomni",
+    "marketing_archive": "/workspace/scrapes/phylo-site-20261107/md/biomni.md",
+    "unchanged_sha": false,
+    "old_sha256": "2d3ca1a3b36a5c2cc88aa67137abb18a8c0b646b5cf39cea77639e47f4d57f7a",
+    "new_sha256": "72ca6a21a49d9413dae6a612e3d54044b6dc3669492b5bb021bb7d5d6f02daba",
+    "old_bytes": 5141,
+    "new_bytes": 4523,
+    "note": "营销站抽取 md 与本次 HTML 抽取路径不同，sha 可能因抽取器差异而不等；以本次 phylo-biomni/ 为最新快照"
+  },
+  "related": {
+    "phylo_site_20261107_blog": "26/26 blog posts archived separately under /workspace/scrapes/phylo-site-20261107/",
+    "biomni_app_20261106": "App GUI archive exists; login required; not re-crawled in this audit"
+  },
+  "github_push": {
+    "status": "blocked_local_packaged",
+    "reason": "No CloudAgent in executor; no GitHub file-write API; gh not authenticated; no existing scrapes repo under connected account lcviovoiv-bot",
+    "zip": "/workspace/scrapes/biomni-full-audit-20261107-github.zip",
+    "connected_github_account": "lcviovoiv-bot"
+  },
+  "updated_at": "2026-11-07 23:05:55 Asia/Shanghai (UTC+8)",
+  "docs_counts": {
+    "sitemap_urls": 51,
+    "fetched_ok": 51,
+    "unchanged": 51,
+    "changed": 0,
+    "new": 0,
+    "removed": 0,
+    "failed": 0
+  },
+  "docs_baseline": "/workspace/scrapes/biomni-docs-20261106",
+  "app": {
+    "scrape_dir": "/workspace/scrapes/biomni-full-audit-20261107/app",
+    "baseline": "/workspace/scrapes/biomni-app-20261106",
+    "summary": {
+      "planned": 109,
+      "ok": 109,
+      "fail": 0,
+      "logged_in": true,
+      "login": {
+        "url": "https://biomni.phylo.bio/settings",
+        "title": "Biomni Lab",
+        "logged_in": true,
+        "chars": 1336
+      }
+    },
+    "diff_stats": {
+      "unchanged_raw": 0,
+      "changed_raw": 105,
+      "new": 4,
+      "missing_not_revisited": 0,
+      "unchanged_chrome_normalized": 9,
+      "changed_chrome_normalized": 96,
+      "changed_chrome_or_whitespace_only": 9,
+      "changed_content_after_norm": 96,
+      "baseline_unique_urls": 127,
+      "baseline_ephemeral_sess_excluded": 22,
+      "baseline_non_ephemeral_unique": 104
+    },
+    "diff_files": {
+      "json": "app/APP_DIFF.json",
+      "md": "app/APP_DIFF.md",
+      "progress": "app/progress.json",
+      "summary": "app/summary.json",
+      "login": "app/login.json"
+    },
+    "pages_count": 109,
+    "shots_count": 23,
+    "note": "Raw sha almost all changed (whitespace + relative timestamps). Prefer chrome-normalized stats. See APP_DIFF.md."
+  },
+  "overview": {
+    "docs": {
+      "sitemap_urls": 51,
+      "unchanged": 51,
+      "changed": 0,
+      "new": 0,
+      "removed": 0,
+      "failed": 0
+    },
+    "app": {
+      "planned": 109,
+      "ok": 109,
+      "fail": 0,
+      "logged_in": true,
+      "unchanged_chrome_normalized": 9,
+      "changed_chrome_normalized": 96,
+      "new": 4,
+      "missing_not_revisited": 0
+    },
+    "phylo_site_20261107": {
+      "path": "/workspace/scrapes/phylo-site-20261107",
+      "has_INDEX": true,
+      "has_README": true,
+      "sizes": {
+        "md": {
+          "files": 39,
+          "bytes": 360396
+        },
+        "raw": {
+          "files": 39,
+          "bytes": 3545245
+        },
+        "browser": {
+          "files": 9,
+          "bytes": 1215420
+        },
+        "app": {
+          "files": 7,
+          "bytes": 502159
+        }
+      },
+      "note": "营销站 blog/sitemap 另档；截图若过大不并入本次 github zip，仅在报告中指向路径"
+    }
+  }
+}

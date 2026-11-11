@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Report a Bug
 
 > Send the details the BioAgent team needs to investigate a product issue
 
-For self-serve BioAgent Lab, the fastest reporting flow is built into the product:
+For self-serve BioAgent, the fastest reporting flow is built into the product:
 
 1. Select **Help** in the sidebar.
 2. Choose **Report a Bug**.
@@ -35,11 +35,11 @@ approved support process for your organization explicitly permits it.
 
 ## Other support channels
 
-> [card] [Customer support](/docs/support/customer-support)
+> [card] [Customer support](https://bioagent.cloud/docs/support/customer-support.md)
 >
 > Live Chat, email, and workspace-specific support.
 
-> [card] [BioAgent community](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+> [card] [BioAgent community](https://bioagent.cloud)
 >
 > Discuss product usage with other researchers.
 

@@ -8,6 +8,7 @@ import type { HistoryTurn } from "./history";
 import { researchResourceSchemas, runResearchResourceTool } from "./research-resources";
 import { dialogueMaxRounds } from "./loop-budget";
 import { compactContext, validateContextCompactionConfig, type CompactionAudit, type ContextCompactionConfig, type ContextTokenCounter } from "./context-compaction";
+import type { TraceEvent } from "./chat-trace";
 
 /** The research dialogue is domain-independent. Scientific choices belong to
  * the model and its observed context, rather than a fixed pipeline classifier. */
@@ -120,6 +121,12 @@ export type ScientificDialogueInput = {
   onProgress?: (event: { phase: string; label: string; detail?: string }) => void;
   /** Fired once per tool-calling round; the UI renders it as the thinking log. */
   onThinking?: (step: DialogueThinking) => void;
+  /**
+   * Real tool round-trips for the persisted/live trace timeline. Only the
+   * provider's actual calls and their actual outputs are emitted here; a
+   * clarification form call is the card, not a tool step, so it is skipped.
+   */
+  onTrace?: (event: TraceEvent) => void;
   onUsage?: (totalTokens: number) => void;
   contextCompaction?: ContextCompactionConfig;
   contextTokenCounter?: ContextTokenCounter;
@@ -212,6 +219,17 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
       const name = call.function.name;
       let output: string;
       const routed = biomniTool(name)?.kind === "routed";
+      const traceable = name !== "ask_clarification";
+      if (traceable) {
+        input.onTrace?.({
+          type: "tool_call",
+          round,
+          ...(call.id ? { id: call.id } : {}),
+          name,
+          args: traceArguments(call.function.arguments),
+          status: "running",
+        });
+      }
       if (asks.length) {
         output = JSON.stringify({ error: "invalid_clarification", detail: "Use one valid ask_clarification call by itself, before proposing work. Question and option IDs must be unique and the form must satisfy the schema." });
       } else if (!allowed.has(name)) {
@@ -225,8 +243,38 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
           ?? await input.runTool(name, call.function.arguments ?? "{}");
         input.onProgress?.({ phase: "tool_result", label: "已收到工具观测", detail: name });
       }
+      if (traceable) {
+        input.onTrace?.({
+          type: "tool_result",
+          round,
+          ...(call.id ? { id: call.id } : {}),
+          name,
+          text: output.slice(0, 4_000),
+          ...(isToolErrorOutput(output) ? { isError: true } : {}),
+        });
+      }
       messages.push({ role: "tool", tool_call_id: call.id, content: output });
     }
   }
   throw new Error("scientific_dialogue_budget_exhausted");
+}
+
+/** Tool arguments are the provider's JSON; keep it as-is (or the raw string). */
+function traceArguments(raw: string | undefined): unknown {
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return raw.slice(0, 4_000);
+  }
+}
+
+/** A tool output that is an error envelope is marked as an error, not invented. */
+function isToolErrorOutput(output: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(output);
+    return Boolean(parsed && typeof parsed === "object" && !Array.isArray(parsed) && typeof (parsed as { error?: unknown }).error === "string");
+  } catch {
+    return false;
+  }
 }

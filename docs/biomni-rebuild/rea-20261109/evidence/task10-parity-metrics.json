@@ -1,0 +1,183 @@
+{
+ "buildId": "gAh1syBwQ0UZcH6xw6OIF",
+ "login": {
+  "ok": true,
+  "userId": "u-ui-diff",
+  "hasToken": true
+ },
+ "routes": {
+  "captured": {
+   "url": "http://127.0.0.1:43128/workbench/t/captured-airway-20261109",
+   "title": "任务",
+   "bodyLength": 81584,
+   "sidebar": {
+    "taskCount": 7,
+    "activeTask": "Bulk RNA-seq Analysis Plan\n5 小时前",
+    "awaiting": "等待输入\n1"
+   },
+   "hasCapturedPrompt": true,
+   "hasApprovedPlan": true,
+   "hasFinalSummary": true,
+   "traceToggles": 3,
+   "timelineCount": 2,
+   "timelineEventCounts": [
+    37,
+    130
+   ],
+   "timelineTextLengths": [
+    14945,
+    57616
+   ],
+   "toolNamesPresent": [
+    "SendUserMessage",
+    "EnterPlanMode",
+    "Read",
+    "Bash",
+    "NotebookEdit",
+    "TodoWrite",
+    "LiteratureSearch",
+    "Write",
+    "ExitPlanMode"
+   ],
+   "planApprovedShown": true,
+   "sourcesShown": true,
+   "planApprovalCards": 1,
+   "planApprovalStatuses": [
+    "approved"
+   ],
+   "noTraceMessages": 1,
+   "consoleErrors": [],
+   "uploads": true,
+   "resultsGroups": [
+    "execution_trace",
+    "airway_rnaseq",
+    "report_airway_rnaseq.pdf"
+   ],
+   "ready": true,
+   "togglesClicked": 3,
+   "sidebarBefore": {
+    "taskCount": 7,
+    "activeTask": "Bulk RNA-seq Analysis Plan\n5 小时前",
+    "awaiting": "等待输入\n1"
+   }
+  },
+  "normal_traceevents": {
+   "url": "http://127.0.0.1:43128/workbench/t/normal-traceevents-demo",
+   "title": "任务",
+   "bodyLength": 60646,
+   "sidebar": {
+    "taskCount": 4,
+    "activeTask": null,
+    "awaiting": "等待输入\n4"
+   },
+   "hasCapturedPrompt": false,
+   "hasApprovedPlan": true,
+   "hasFinalSummary": true,
+   "traceToggles": 1,
+   "timelineCount": 1,
+   "timelineEventCounts": [
+    130
+   ],
+   "timelineTextLengths": [
+    57616
+   ],
+   "toolNamesPresent": [
+    "Read",
+    "Bash",
+    "NotebookEdit",
+    "TodoWrite",
+    "LiteratureSearch",
+    "Write"
+   ],
+   "planApprovedShown": true,
+   "sourcesShown": true,
+   "planApprovalCards": 0,
+   "planApprovalStatuses": [],
+   "noTraceMessages": 0,
+   "consoleErrors": [],
+   "uploads": true,
+   "resultsGroups": [
+    "execution_trace",
+    "airway_rnaseq",
+    "report_airway_rnaseq.pdf"
+   ],
+   "ready": true,
+   "togglesClicked": 1,
+   "sidebarBefore": {
+    "taskCount": 4,
+    "activeTask": null,
+    "awaiting": "等待输入\n4"
+   }
+  },
+  "normal_legacy": {
+   "url": "http://127.0.0.1:43128/workbench/t/normal-trace-demo",
+   "title": "任务",
+   "bodyLength": 60659,
+   "sidebar": {
+    "taskCount": 4,
+    "activeTask": null,
+    "awaiting": "等待输入\n4"
+   },
+   "hasCapturedPrompt": false,
+   "hasApprovedPlan": true,
+   "hasFinalSummary": true,
+   "traceToggles": 1,
+   "timelineCount": 1,
+   "timelineEventCounts": [
+    130
+   ],
+   "timelineTextLengths": [
+    57616
+   ],
+   "toolNamesPresent": [
+    "Read",
+    "Bash",
+    "NotebookEdit",
+    "TodoWrite",
+    "LiteratureSearch",
+    "Write"
+   ],
+   "planApprovedShown": true,
+   "sourcesShown": true,
+   "planApprovalCards": 0,
+   "planApprovalStatuses": [],
+   "noTraceMessages": 0,
+   "consoleErrors": [],
+   "uploads": true,
+   "resultsGroups": [
+    "execution_trace",
+    "airway_rnaseq",
+    "report_airway_rnaseq.pdf"
+   ],
+   "ready": true,
+   "togglesClicked": 1,
+   "sidebarBefore": {
+    "taskCount": 4,
+    "activeTask": null,
+    "awaiting": "等待输入\n4"
+   }
+  }
+ },
+ "apiProof": {
+  "normal-traceevents-demo": {
+   "status": 200,
+   "messages": 2,
+   "assistantTraceEvents": [
+    130
+   ],
+   "assistantA1": [
+    130
+   ]
+  },
+  "normal-trace-demo": {
+   "status": 200,
+   "messages": 2,
+   "assistantTraceEvents": [
+    0
+   ],
+   "assistantA1": [
+    130
+   ]
+  }
+ }
+}

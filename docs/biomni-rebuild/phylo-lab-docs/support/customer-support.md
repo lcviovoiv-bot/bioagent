@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Customer Support
 
 > Get product, account, billing, or technical help
 
-Select **Help** in the BioAgent Lab sidebar to see the support options available
+Select **Help** in the BioAgent sidebar to see the support options available
 for your workspace.
 
 ## Live Chat
@@ -17,19 +17,19 @@ happen.
 
 ## Email
 
-> [card] [Email BioAgent Support](mailto:support@bioagent.bio)
+> [card] [Email Phylo Support](mailto:support@phylo.bio)
 >
-> [support@bioagent.bio](mailto:support@bioagent.bio)
+> [support@phylo.bio](mailto:support@phylo.bio)
 
 Email is useful for account, billing, access, and longer support requests. Do not
 send passwords, API keys, tokens, or private keys.
 
 ## Community Slack
 
-The public BioAgent Lab community is available on self-serve workspaces through
+The public BioAgent community is available on self-serve workspaces through
 **Help → Join Slack**.
 
-> [card] [Join the BioAgent community](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+> [card] [Join the BioAgent community](https://bioagent.cloud)
 >
 > Ask usage questions and learn from other researchers.
 
@@ -38,7 +38,7 @@ The public BioAgent Lab community is available on self-serve workspaces through
 1. Check the task status and expand the relevant error or tool trace.
 2. Retry only if doing so cannot duplicate an external write or expensive job.
 3. Record the task, time, client, and steps that led to the problem.
-4. Use [Report a Bug](/docs/support/bug-reporting) for reproducible product defects.
+4. Use [Report a Bug](https://bioagent.cloud/docs/support/bug-reporting.md) for reproducible product defects.
 
 We can help with account setup, product usage, unexpected behavior, analysis
 workflow questions, billing, and workspace administration.

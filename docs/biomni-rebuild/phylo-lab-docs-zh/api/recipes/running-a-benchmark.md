@@ -60,7 +60,7 @@ ESR1 mutations and MAPK pathway alterations are mutually exclusive or
 co-occurring in post-hormonal therapy HR+/HER2- tumors.
 
 The project contains three cBioPortal-format files from the public
-BiomniBench-DA task da-18-7:
+BioAgentBench-DA task da-18-7:
 
 - data_clinical_sample.txt: Sample-level clinical annotations. Rows 1-4 are
   comment-prefixed metadata and the column header is on row 5.
@@ -87,7 +87,7 @@ project files and domain knowledge.
 """.strip()
 
 JUDGE_PROMPT = """
-Score the BiomniBench-DA task da-18-7 response in the project files trace.md
+Score the BioAgentBench-DA task da-18-7 response in the project files trace.md
 and answer.txt. Judge only the evidence in those two files. Do not redo the
 analysis, inspect another project's files, or use external sources.
 
@@ -209,7 +209,7 @@ def run_benchmark_task(phylo, input_paths):
     # Call the Phylo API to create and start the benchmark task.
     task = phylo.create_task(
         project_id=project_id,
-        title="BiomniBench-DA task da-18-7",
+        title="BioAgentBench-DA task da-18-7",
         initial_messages=[{"role": "user", "content": PROMPT}],
         model="custom:claude-opus-5",
         disable_fallbacks=True,
@@ -250,7 +250,7 @@ def score_results_with_llm_judge(phylo, benchmark_task_id, output_directory):
     # Call the Phylo API to create and start the judge task.
     judge_task = phylo.create_task(
         project_id=judge_project_id,
-        title=f"Score BiomniBench-DA task da-18-7 run {benchmark_task_id}",
+        title=f"Score BioAgentBench-DA task da-18-7 run {benchmark_task_id}",
         initial_messages=[{"role": "user", "content": JUDGE_PROMPT}],
         model="custom:claude-opus-5",
         disable_fallbacks=True,

@@ -1,0 +1,5413 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "reconstructed from tool-runtime-verify.json + blockers + remediation",
+  "method": "static/runtime probe only; no tool executed",
+  "summary": {
+    "tools": 224,
+    "importableTools": 167,
+    "binaryCompleteTools": 221,
+    "blocked": 213,
+    "environmentReadyNotExecuted": 8,
+    "runnable": 3,
+    "validated": 0,
+    "missingUniquePackages": 28,
+    "missingUniqueBinaries": 4
+  },
+  "tools": [
+    {
+      "module": "biochemistry",
+      "name": "analyze_circular_dichroism_spectra",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_enzyme_kinetics_assay",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_itc_binding_thermodynamics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protease_kinetics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_protein_conservation",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biochemistry",
+      "name": "analyze_rna_secondary_structure_features",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "runnable",
+      "installCommands": [],
+      "validation": "synthetic_smoke_only",
+      "execution": "executed",
+      "runnable": true,
+      "validated": false
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_calcium_imaging_data",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_cell_migration_metrics",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image",
+        "trackpy"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image trackpy"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_in_vitro_drug_release_kinetics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "runnable",
+      "installCommands": [],
+      "validation": "synthetic_smoke_only",
+      "execution": "executed",
+      "runnable": true,
+      "validated": false
+    },
+    {
+      "module": "bioengineering",
+      "name": "analyze_myofiber_morphology",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioengineering",
+      "name": "decode_behavior_from_neural_trajectories",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "pykalman"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install pykalman"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioengineering",
+      "name": "perform_crispr_cas9_genome_editing",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioengineering",
+      "name": "simulate_whole_cell_ode_model",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "batch_register_images",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "calculate_similarity_metrics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "synthetic_smoke_only",
+      "execution": "executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_registration_visualization",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "create_segmentation_visualization",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "prepare_input_for_nnunet",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_affine_registration",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_deformable_registration",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "quick_rigid_registration",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "segment_with_nn_unet",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "bioimaging",
+      "name": "split_modalities",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "module_import_failed",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_cell_morphology_and_cytoskeleton",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biophysics",
+      "name": "analyze_tissue_deformation_flow",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "biophysics",
+      "name": "predict_protein_disorder_regions",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_cell_senescence_and_apoptosis",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_copy_number_purity_ploidy_and_focal_events",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cancer_biology",
+      "name": "analyze_ddr_network_in_cancer",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "python-louvain"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install python-louvain"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_annotate_somatic_mutations",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cancer_biology",
+      "name": "detect_and_characterize_structural_variations",
+      "importable": true,
+      "binaryPresent": false,
+      "missingPackages": [],
+      "missingBinaries": [
+        "bcftools",
+        "samtools"
+      ],
+      "blocked": true,
+      "reasons": [
+        "binary_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "apt-get install -y bcftools samtools"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cancer_biology",
+      "name": "perform_gene_expression_nmf_analysis",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_flow_cytometry_immunophenotyping",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cell_biology",
+      "name": "analyze_mitochondrial_morphology_and_potential",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cell_biology",
+      "name": "perform_facs_cell_sorting",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "FlowKit"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install FlowKit"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_and_cluster_cell_motility",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "cell_biology",
+      "name": "quantify_cell_cycle_phases_from_microscopy",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "blast_sequence",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "get_genes_near_ccre",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_alphafold",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_cbioportal",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_chembl",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_clinicaltrials",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_clinvar",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_dailymed",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_dbsnp",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_emdb",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_encode",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_ensembl",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_geo",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_gnomad",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_gtopdb",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_gwas_catalog",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_interpro",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_iucn",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_jaspar",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_kegg",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_monarch",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_mpd",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_openfda",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_opentarget",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_paleobiology",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_pdb",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_pdb_identifiers",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_pride",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_pubchem",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_quickgo",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_reactome",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_regulomedb",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_remap",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_stringdb",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_synapse",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_ucsc",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_unichem",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_uniprot",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "query_worms",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "database",
+      "name": "region_to_ccre_screen",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_cas9_mutation_outcomes",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_crispr_genome_editing",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "runnable",
+      "installCommands": [],
+      "validation": "synthetic_smoke_only",
+      "execution": "executed",
+      "runnable": true,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "analyze_protein_phylogeny",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "bayesian_finemapping_with_deep_vi",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": true,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "fit_genomic_prediction_model",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "identify_transcription_factor_binding_sites",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "liftover_coordinates",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "pyliftover"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install pyliftover"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "perform_pcr_and_gel_electrophoresis",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genetics",
+      "name": "simulate_demographic_history",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "msprime"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install msprime"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_chromatin_interactions",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "cooler"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install cooler"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_comparative_genomics_and_haplotypes",
+      "importable": true,
+      "binaryPresent": false,
+      "missingPackages": [],
+      "missingBinaries": [
+        "bwa"
+      ],
+      "blocked": true,
+      "reasons": [
+        "binary_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "apt-get install -y bwa"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "analyze_genomic_region_overlap",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "pybedtools"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install pybedtools"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_scRNA",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "annotate_celltype_with_panhumanpy",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "create_harmony_embeddings_scRNA",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "harmonypy"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install harmonypy"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "create_scvi_embeddings_scRNA",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scvi-tools"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "gpu_unverified"
+      ],
+      "network": false,
+      "gpu": true,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scvi-tools",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "find_enriched_motifs_with_homer",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "gene_set_enrichment_analysis",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "generate_embeddings_with_state",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": true,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "generate_gene_embeddings_with_ESM_models",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "gpu_unverified"
+      ],
+      "network": true,
+      "gpu": true,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "generate_transcriptformer_embeddings",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": true,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "get_gene_set_enrichment_analysis_supported_database_list",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "get_rna_seq_archs4",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "get_uce_embeddings_scRNA",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "accelerate"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "unknown_local_import",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": true,
+      "unknownImports": [
+        "eval_single_anndata"
+      ],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install accelerate",
+        "# requires GPU runtime and CUDA-compatible wheels",
+        "# resolve local imports: eval_single_anndata"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "interspecies_gene_conversion",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "map_to_ima_interpret_scRNA",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "perform_chipseq_peak_calling_with_macs2",
+      "importable": true,
+      "binaryPresent": false,
+      "missingPackages": [],
+      "missingBinaries": [
+        "macs2"
+      ],
+      "blocked": true,
+      "reasons": [
+        "binary_missing"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "apt-get install -y python3-macs2"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "genomics",
+      "name": "unsupervised_celltype_transfer_between_scRNA_datasets",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "popv"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install popv"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "glycoengineering",
+      "name": "find_n_glycosylation_motifs",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "glycoengineering",
+      "name": "list_glycoengineering_resources",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "glycoengineering",
+      "name": "predict_o_glycosylation_hotspots",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_atac_seq_differential_accessibility",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_bacterial_growth_curve",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cfse_cell_proliferation",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cns_lesion_histology",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_cytokine_production_in_cd4_tcells",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "FlowCytometryTools"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install FlowCytometryTools"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_ebv_antibody_titers",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "analyze_immunohistochemistry_image",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "estimate_cell_cycle_phase_durations",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "isolate_purify_immune_cells",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "immunology",
+      "name": "track_immune_cells_under_flow",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless",
+        "trackpy"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless trackpy"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_liquid",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "lab_automation",
+      "name": "get_pylabrobot_documentation_material",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "lab_automation",
+      "name": "test_pylabrobot_script",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "advanced_web_search_claude",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "anthropic"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install anthropic"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "extract_pdf_content",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "extract_url_content",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "fetch_supplementary_info_from_doi",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "query_arxiv",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "arxiv",
+        "googlesearch-python"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install arxiv googlesearch-python",
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "query_pubmed",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "pymed"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "network_unverified"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install pymed",
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "query_scholar",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scholarly"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scholarly",
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "literature",
+      "name": "search_google",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "googlesearch-python"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install googlesearch-python",
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "analyze_arsenic_speciation_hplc_icpms",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "annotate_bacterial_genome",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "count_bacterial_colonies",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "enumerate_bacterial_cfu_by_serial_dilution",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "model_bacterial_growth_dynamics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "optimize_anaerobic_digestion_process",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "predict_rna_secondary_structure",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "unknown_local_import",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [
+        "RNA"
+      ],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# resolve local imports: RNA"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "quantify_biofilm_biomass_crystal_violet",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_and_analyze_microbial_cells",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "segment_cells_with_deep_learning",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "cellpose",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "gpu_unverified",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": true,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install cellpose scikit-image",
+        "# requires GPU runtime and CUDA-compatible wheels"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_generalized_lotka_volterra_dynamics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "microbiology",
+      "name": "simulate_microbial_population_dynamics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "align_sequences",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_open_reading_frames",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "annotate_plasmid",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_golden_gate_oligos",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_knockout_sgrna",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_primer",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "design_verification_primers",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "digest_sequence",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_enzymes",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_restriction_sites",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "find_sequence_mutations",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_bacterial_transformation_protocol",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_gene_coding_sequence",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_golden_gate_assembly_protocol",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_oligo_annealing_protocol",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "get_plasmid_sequence",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "golden_gate_assembly",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "molecular_biology",
+      "name": "pcr_simple",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_aortic_diameter_and_geometry",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_atp_luminescence_assay",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_bone_microct_morphometry",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_intracellular_calcium_with_rhod2",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pathology",
+      "name": "analyze_thrombus_histology",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless",
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pathology",
+      "name": "quantify_corneal_nerve_fibers",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pathology",
+      "name": "segment_and_quantify_cells_in_multiplexed_images",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_accelerated_stability_of_pharmaceutical_formulations",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_fda_safety_signals",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_interaction_mechanisms",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_pixel_distribution",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_radiolabeled_antibody_biodistribution",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_western_blot",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "analyze_xenograft_tumor_growth_inhibition",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "calculate_physicochemical_properties",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "rdkit"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install rdkit"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_drug_combination_safety",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "check_fda_drug_recalls",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "docking_autodock_vina",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "PyTDC"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install PyTDC"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "estimate_alpha_particle_radiotherapy_dosimetry",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_alternative_drugs_ddinter",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "find_roi_from_image",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "get_fda_drug_label_info",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "grade_adverse_events_using_vcog_ctcae",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "perform_mwas_cyp2c19_metabolizer_status",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_admet_properties",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "DeepPurpose"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install DeepPurpose"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "predict_binding_affinity_protein_1d_sequence",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "DeepPurpose"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install DeepPurpose"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_drug_interactions",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "query_fda_adverse_events",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "retrieve_topk_repurposing_drugs_from_disease_txgnn",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_3d_chondrogenic_aggregate_assay",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_autosite",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "pharmacology",
+      "name": "run_diffdock_with_smiles",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_abr_waveform_p1_metrics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_ciliary_beat_frequency",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "opencv-python-headless"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install opencv-python-headless"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_endolysosomal_calcium_dynamics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_fatty_acid_composition_by_gc",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_hemodynamic_data",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "analyze_protein_colocalization",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "calculate_brain_adc_map",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "perform_cosinor_analysis",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "quantify_amyloid_beta_plaques",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "reconstruct_3d_face_from_mri",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "scikit-image"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install scikit-image"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "physiology",
+      "name": "simulate_thyroid_hormone_pharmacokinetics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "protocols",
+      "name": "get_protocol_details",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "protocols",
+      "name": "list_local_protocols",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "protocols",
+      "name": "read_local_protocol",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "protocols",
+      "name": "search_protocols",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "support_tools",
+      "name": "download_synapse_data",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "support_tools",
+      "name": "read_function_source_code",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "support_tools",
+      "name": "run_python_repl",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": false,
+      "reasons": [],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": true,
+      "environmentStatus": "environment_ready_not_executed",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bacterial_growth_rate",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_barcode_sequencing_data",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "analyze_bifurcation_diagram",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "reportlab"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install reportlab"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "create_biochemical_network_sbml_model",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "python-libsbml"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install python-libsbml"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "engineer_bacterial_genome_for_therapeutic_delivery",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "reportlab"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install reportlab"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "identify_fas_functional_domains",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "network_unverified",
+        "not_registered"
+      ],
+      "network": true,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "# requires network/API access and credentials"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "optimize_codons_for_heterologous_expression",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "synthetic_biology",
+      "name": "simulate_gene_circuit_with_growth_feedback",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "systems_biology",
+      "name": "compare_protein_structures",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "systems_biology",
+      "name": "model_protein_dimerization_network",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "systems_biology",
+      "name": "perform_flux_balance_analysis",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "cobra"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install cobra"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "systems_biology",
+      "name": "query_chatnt",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "transformers"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install transformers"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_metabolic_network_perturbation",
+      "importable": false,
+      "binaryPresent": true,
+      "missingPackages": [
+        "cobra"
+      ],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "python_package_missing",
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [
+        "pip install cobra"
+      ],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_protein_signaling_network",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    },
+    {
+      "module": "systems_biology",
+      "name": "simulate_renin_angiotensin_system_dynamics",
+      "importable": true,
+      "binaryPresent": true,
+      "missingPackages": [],
+      "missingBinaries": [],
+      "blocked": true,
+      "reasons": [
+        "not_registered"
+      ],
+      "network": false,
+      "gpu": false,
+      "unknownImports": [],
+      "registered": false,
+      "environmentStatus": "blocked",
+      "installCommands": [],
+      "validation": "not_executed",
+      "execution": "not_executed",
+      "runnable": false,
+      "validated": false
+    }
+  ]
+}

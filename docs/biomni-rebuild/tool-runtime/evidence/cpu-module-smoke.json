@@ -1,0 +1,101 @@
+{
+  "python": "3.12.16",
+  "modules": 23,
+  "ok": 22,
+  "failed": 1,
+  "results": [
+    {
+      "module": "biochemistry",
+      "status": "ok"
+    },
+    {
+      "module": "bioengineering",
+      "status": "ok"
+    },
+    {
+      "module": "bioimaging",
+      "status": "failed",
+      "error": "ModuleNotFoundError: No module named 'nnunet'"
+    },
+    {
+      "module": "biophysics",
+      "status": "ok"
+    },
+    {
+      "module": "cancer_biology",
+      "status": "ok"
+    },
+    {
+      "module": "cell_biology",
+      "status": "ok"
+    },
+    {
+      "module": "database",
+      "status": "ok"
+    },
+    {
+      "module": "genetics",
+      "status": "ok"
+    },
+    {
+      "module": "genomics",
+      "status": "ok"
+    },
+    {
+      "module": "glycoengineering",
+      "status": "ok"
+    },
+    {
+      "module": "immunology",
+      "status": "ok"
+    },
+    {
+      "module": "lab_automation",
+      "status": "ok"
+    },
+    {
+      "module": "literature",
+      "status": "ok"
+    },
+    {
+      "module": "microbiology",
+      "status": "ok"
+    },
+    {
+      "module": "molecular_biology",
+      "status": "ok"
+    },
+    {
+      "module": "pathology",
+      "status": "ok"
+    },
+    {
+      "module": "pharmacology",
+      "status": "ok"
+    },
+    {
+      "module": "physiology",
+      "status": "ok"
+    },
+    {
+      "module": "protocols",
+      "status": "ok"
+    },
+    {
+      "module": "support_tools",
+      "status": "ok"
+    },
+    {
+      "module": "synthetic_biology",
+      "status": "ok"
+    },
+    {
+      "module": "systems_biology",
+      "status": "ok"
+    },
+    {
+      "module": "tool_registry",
+      "status": "ok"
+    }
+  ]
+}

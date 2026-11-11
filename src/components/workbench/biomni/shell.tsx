@@ -6,6 +6,7 @@ import {
   ArrowRightLeft,
   ArrowUpDown,
   ChevronDown,
+  Pause,
   ChevronRight,
   Clock,
   Columns2,
@@ -15,6 +16,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  FlaskConical,
   FolderOpen,
   House,
   LayoutGrid,
@@ -36,8 +38,10 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { useI18n } from "@/lib/i18n";
-import { uploadFiles } from "@/lib/uploads/client";
+import { useI18n, T } from "@/lib/i18n";
+import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
+import { BIOMNI_LAYOUT } from "./layout-spec";
 
 /* ------------------------------------------------------------------ *
  * 纵向图标栏 · w-[60px]
@@ -74,9 +78,12 @@ export function Rail({
 }) {
   const { t } = useI18n();
   return (
-    <div className="relative z-10 flex h-screen w-[60px] flex-col items-center border-r bg-sidebar py-3">
+    <div
+      className="relative z-10 flex h-screen flex-col items-center border-r bg-sidebar py-3"
+      style={{ width: BIOMNI_LAYOUT.railWidthPx }}
+    >
       <div className="mb-6 mt-2 flex flex-col items-center">
-        <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
+        <Link href="/new" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoSrc} alt="BioAgent" className="h-9 w-9 rounded-lg object-contain" />
@@ -128,7 +135,7 @@ export function Rail({
           className="group flex w-full flex-col items-center gap-1 py-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-full transition-colors group-hover:bg-muted">
-            <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5" stroke="currentColor" strokeWidth="2">
+<svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10" />
               <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
               <path d="M12 17h.01" strokeLinecap="round" />
@@ -420,20 +427,41 @@ export function DriveFileRow({
   name,
   time,
   onPreview,
+  active = false,
+  fileId,
+  highlighted = false,
 }: {
   name: string;
   time: string;
   onPreview?: () => void;
+  /** 当前正在 /files 预览的文件：高亮该行，让云盘栏和右侧文件详情保持同步 */
+  active?: boolean;
+  /** 记录 id：内容去重命中后按它定位并滚动到这一行。 */
+  fileId?: string;
+  /** 刚被顶到云盘最前的那一行：短暂描边，说明「东西在这儿，不是没上传」。 */
+  highlighted?: boolean;
 }) {
   const { t } = useI18n();
   return (
-    <div className="group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 hover:bg-accent/50">
+    <div
+      className={cn(
+        "group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 transition-colors hover:bg-accent/50",
+        active && "bg-accent/60",
+        highlighted && "bg-accent/70 ring-1 ring-primary",
+      )}
+      data-active={active ? "true" : undefined}
+      data-file-id={fileId}
+    >
       {fileIconFor(name)}
       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
       <button
         type="button"
         onClick={onPreview}
-        className="invisible shrink-0 rounded p-0.5 hover:bg-accent group-hover:visible"
+        title={t("common.preview", { name })}
+        className={cn(
+          "shrink-0 rounded p-0.5 hover:bg-accent group-hover:visible",
+          active ? "visible" : "invisible",
+        )}
         aria-label={t("common.preview", { name })}
       >
         <Eye className="h-3.5 w-3.5 text-muted-foreground" />
@@ -456,6 +484,7 @@ export const TRANSFER_DISABLED_HINT = "只有共享项目中的会话可以移�
 export function ChatTopbar({
   projectName,
   taskTitle,
+  skill,
   runtimeLabel,
   onShare,
   onLayout,
@@ -463,6 +492,7 @@ export function ChatTopbar({
 }: {
   projectName: string;
   taskTitle: string;
+  skill?: string;
   runtimeLabel?: string;
   onShare?: () => void;
   onLayout?: (anchor: AnchorBox) => void;
@@ -486,6 +516,12 @@ export function ChatTopbar({
         <span className="min-w-0 max-w-[clamp(8rem,40vw,36rem)] shrink truncate font-medium">
           {taskTitle}
         </span>
+        {skill ? (
+          <span className="ml-1 inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] font-medium text-[#2F4C8F]">
+            <Sparkles className="h-3 w-3 shrink-0" />
+            <span className="truncate">{skill}</span>
+          </span>
+        ) : null}
 
         <div className="ml-1 flex shrink-0 items-center gap-1.5">
           <button
@@ -567,6 +603,8 @@ export function Composer({
   value,
   onChange,
   onSend,
+  onStop,
+  sending = false,
   disabled,
   autoMode,
   onAutoModeChange,
@@ -574,10 +612,15 @@ export function Composer({
   onModelChange,
   tip,
   onFilesChanged,
+  onFilesUploaded,
+  drawMolecule = false,
+  autoModeAvailable = true,
 }: {
   value: string;
   onChange: (v: string) => void;
   onSend: () => void;
+  onStop?: () => void;
+  sending?: boolean;
   disabled?: boolean;
   autoMode: boolean;
   onAutoModeChange: (v: boolean) => void;
@@ -586,12 +629,26 @@ export function Composer({
   tip: string;
   /** 上传文件后回调（用于刷新云盘/侧栏文件列表） */
   onFilesChanged?: () => void;
+  /**
+   * Q1: 本轮输入框上传成功的文件（带项目文件 id）。调用方按消息携带这些 id，
+   * 内核只加载用户真正附加给这条消息的文件。
+   */
+  onFilesUploaded?: (files: UploadedFile[]) => void;
+  /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
+  drawMolecule?: boolean;
+  /** WP7-e: hide the Auto Mode switch when the capability is off. */
+  autoModeAvailable?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  /** 内容与云盘已有文件相同：说明「没有新增条目」，否则看起来像没上传。 */
+  const [uploadNotice, setUploadNotice] = useState("");
+  const [moleculeOpen, setMoleculeOpen] = useState(false);
+  const [moleculeValue, setMoleculeValue] = useState("");
+  const [moleculeError, setMoleculeError] = useState("");
 
   const handleFiles = useCallback(
     async (list: FileList | File[]) => {
@@ -602,10 +659,13 @@ export function Composer({
       }
       setUploading(true);
       setUploadError("");
+      setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) {
           setUploadError("");
+          setUploadNotice(describeDuplicates(result.uploaded));
+          onFilesUploaded?.(result.uploaded);
           await onFilesChanged?.();
         }
         if (result.failed.length) {
@@ -616,7 +676,7 @@ export function Composer({
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [onFilesChanged],
+    [onFilesChanged, onFilesUploaded],
   );
 
   useEffect(() => {
@@ -648,6 +708,56 @@ export function Composer({
           <div className="rounded-lg border border-border bg-card text-card-foreground shadow-lg">
             <div className="p-2">
               <div className="flex flex-col gap-0">
+                {moleculeOpen ? (
+                  <div className="mb-2 rounded-md border border-border bg-muted/40 p-2" data-molecule-input="true">
+                    <div className="mb-1 text-[11px] font-medium text-foreground/80">分子 SMILES</div>
+                    <textarea
+                      value={moleculeValue}
+                      onChange={(event) => {
+                        setMoleculeValue(event.target.value);
+                        setMoleculeError("");
+                      }}
+                      rows={2}
+                      maxLength={MAX_SMILES_LENGTH}
+                      aria-label="SMILES"
+                      placeholder="例如 CCO 或 c1ccccc1"
+                      className="w-full resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    {moleculeError ? <p className="mt-1 text-[11px] text-destructive">{moleculeError}</p> : null}
+                    <div className="mt-1 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMoleculeOpen(false);
+                          setMoleculeError("");
+                        }}
+                        className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const parsed = sanitizeSmiles(moleculeValue);
+                          if (!parsed.ok) {
+                            setMoleculeError(
+                              parsed.error === "empty" ? "请输入 SMILES" : parsed.error === "too_long" ? "SMILES 过长" : "SMILES 含非法字符",
+                            );
+                            return;
+                          }
+                          const block = moleculePromptBlock(parsed.smiles);
+                          onChange(value.trim() ? `${value.replace(/\s+$/, "")}\n\n${block}` : block);
+                          setMoleculeOpen(false);
+                          setMoleculeValue("");
+                          setMoleculeError("");
+                        }}
+                        className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        插入
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="relative w-full">
                   {!value && (
                     <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
@@ -682,14 +792,35 @@ export function Composer({
                     >
                       <Plus className="h-4 w-4" />
                     </button>
+                    {drawMolecule ? (
+                      <button
+                        type="button"
+                        aria-label="Draw molecule"
+                        title="分子 SMILES"
+                        onClick={() => {
+                          setMoleculeOpen((open) => !open);
+                          setMoleculeError("");
+                        }}
+                        className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      >
+                        <FlaskConical className="h-4 w-4" />
+                      </button>
+                    ) : null}
                     {uploading && (
-                      <span className="text-xs text-muted-foreground">上传中…</span>
+                      <span className="text-xs text-muted-foreground"><T>{"上传中…"}</T></span>
                     )}
                     {uploadError && (
                       <span className="truncate text-xs text-rose-600" title={uploadError}>
                         {uploadError}
                       </span>
                     )}
+                    {uploadNotice && (
+                      <span className="truncate text-xs text-muted-foreground" title={uploadNotice} role="status">
+                        {uploadNotice}
+                      </span>
+                    )}
+                    {autoModeAvailable ? (
+                      <>
                     <button
                       type="button"
                       role="switch"
@@ -719,6 +850,8 @@ export function Composer({
                         <path d="M12 17h.01" strokeLinecap="round" />
                       </svg>
                     </span>
+                      </>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <button
@@ -734,12 +867,15 @@ export function Composer({
                     </button>
                     <button
                       type="button"
-                      aria-label={t("composer.send")}
-                      disabled={disabled}
-                      onClick={onSend}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label={sending ? "Stop" : t("composer.send")}
+                      disabled={sending ? false : disabled}
+                      onClick={sending ? onStop : onSend}
+                      className={cn(
+                        "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                        sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
+                      )}
                     >
-                      <Send className="h-4 w-4 stroke-[3]" />
+                      {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[3]" />}
                     </button>
                   </div>
                 </div>

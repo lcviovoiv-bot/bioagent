@@ -269,8 +269,13 @@ test("explicit SQL matches model and a no-op Prisma db push preserves rows and c
  const dir=mkdtempSync(join(tmpdir(),"grant-push-test-")), path=join(dir,"owned.sqlite"), schema=join(dir,"schema.prisma");
  const sql=readFileSync(join(process.cwd(),"prisma/sql/20261102_a1_execution_grant.sql"),"utf8");
  assert.equal(sql.replaceAll("\r\n","\n").trim(), EXECUTION_GRANT_SQLITE_DDL.trim()+";");
- const model=readFileSync(join(process.cwd(),"prisma/schema.prisma"),"utf8").split("model AgentExecutionGrant {")[1];
- assert.ok(model); writeFileSync(schema,`datasource db {\n provider = "sqlite"\n url = env("DATABASE_URL")\n}\nmodel AgentExecutionGrant {${model}`);
+ const tail=readFileSync(join(process.cwd(),"prisma/schema.prisma"),"utf8").split("model AgentExecutionGrant {")[1];
+ assert.ok(tail);
+ // Take only this model's block: later models in the schema reference model
+ // types (e.g. User) that are declared earlier, and copying the tail verbatim
+ // into a one-model schema makes `prisma db push` fail with P1012.
+ const model=tail.split(/\n(?:model|enum|type|datasource|generator) /)[0];
+ assert.ok(model.includes("}")); writeFileSync(schema,`datasource db {\n provider = "sqlite"\n url = env("DATABASE_URL")\n}\nmodel AgentExecutionGrant {${model}`);
  const db=new DatabaseSync(path); try {
   db.exec(sql); db.exec("INSERT INTO AgentExecutionGrant(runId,revisionId,userId,projectId,approvedContentDigest,manifestJson,dispatchId,nodeLeaseHash,state) VALUES ('r','v','u','p','d','m','i','h','issued')");
   const before=db.prepare("SELECT sql FROM sqlite_master WHERE name='AgentExecutionGrant'").get()!.sql;

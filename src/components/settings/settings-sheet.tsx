@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { T } from "@/lib/i18n";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -97,13 +98,13 @@ export function SettingsButton({
             className,
           )}
         >
-          设置
+          <T>{"设置"}</T>
         </SheetTrigger>
       )}
       <SheetContent side="right" className="w-full sm:max-w-sm">
         <SheetHeader>
-          <SheetTitle>设置</SheetTitle>
-          <SheetDescription>本机界面偏好，不影响登录、积分或任务。</SheetDescription>
+          <SheetTitle><T>{"设置"}</T></SheetTitle>
+          <SheetDescription><T>{"本机界面偏好，不影响登录、积分或任务。"}</T></SheetDescription>
         </SheetHeader>
         <div className="px-4 pb-4">
           <Separator className="mb-4" />

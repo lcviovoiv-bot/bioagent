@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "docs/biomni-rebuild/tool-runtime/receipt.py (batch smoke)",
+  "image": "biogenius/biomni-tools:cpu-20261107",
+  "summary": {
+    "total": 4,
+    "runnable": 3,
+    "validated": 0
+  },
+  "receipts": [
+    {
+      "tool": "biochemistry.analyze_rna_secondary_structure_features",
+      "image": "sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "-v",
+        "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
+        "biogenius/biomni-tools:cpu-20261107",
+        "python",
+        "/tmp/pure_tool_smoke.py"
+      ],
+      "input": "synthetic_smoke_inputs",
+      "inputSha256": "5fb273d653d94d581b52d232cf65cdb9f72518ccc780a173b74b8c509a324ea9",
+      "output": "docs/biomni-rebuild/tool-runtime/evidence/receipts/biochemistry__analyze_rna_secondary_structure_features.json",
+      "outputBytes": 616,
+      "outputSha256": "71a2af4e6e4f8e19e394bf8de8aa1d77933082980b3c9be86d019e0e68482e0d",
+      "status": "runnable",
+      "validated": false,
+      "validation": "synthetic_smoke_only",
+      "notes": "Function returned a non-empty result; not a scientific validation."
+    },
+    {
+      "tool": "bioengineering.analyze_in_vitro_drug_release_kinetics",
+      "image": "sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "-v",
+        "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
+        "biogenius/biomni-tools:cpu-20261107",
+        "python",
+        "/tmp/pure_tool_smoke.py"
+      ],
+      "input": "synthetic_smoke_inputs",
+      "inputSha256": "5fb273d653d94d581b52d232cf65cdb9f72518ccc780a173b74b8c509a324ea9",
+      "output": "docs/biomni-rebuild/tool-runtime/evidence/receipts/bioengineering__analyze_in_vitro_drug_release_kinetics.json",
+      "outputBytes": 1299,
+      "outputSha256": "79514cb588e9632748f80264cff573547d8683f15d8759e5d4ca9d2466234721",
+      "status": "runnable",
+      "validated": false,
+      "validation": "synthetic_smoke_only",
+      "notes": "Function returned a non-empty result; not a scientific validation."
+    },
+    {
+      "tool": "genetics.analyze_crispr_genome_editing",
+      "image": "sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "-v",
+        "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
+        "biogenius/biomni-tools:cpu-20261107",
+        "python",
+        "/tmp/pure_tool_smoke.py"
+      ],
+      "input": "synthetic_smoke_inputs",
+      "inputSha256": "5fb273d653d94d581b52d232cf65cdb9f72518ccc780a173b74b8c509a324ea9",
+      "output": "docs/biomni-rebuild/tool-runtime/evidence/receipts/genetics__analyze_crispr_genome_editing.json",
+      "outputBytes": 836,
+      "outputSha256": "0eb6cee486a9c06dbf7f081a9dba31ff5a0421e83a3909213ec82fbe8032dc6e",
+      "status": "runnable",
+      "validated": false,
+      "validation": "synthetic_smoke_only",
+      "notes": "Function returned a non-empty result; not a scientific validation."
+    },
+    {
+      "tool": "bioimaging.calculate_similarity_metrics",
+      "image": "sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "-v",
+        "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
+        "biogenius/biomni-tools:cpu-20261107",
+        "python",
+        "/tmp/pure_tool_smoke.py"
+      ],
+      "input": "synthetic_smoke_inputs",
+      "inputSha256": "5fb273d653d94d581b52d232cf65cdb9f72518ccc780a173b74b8c509a324ea9",
+      "output": null,
+      "status": "failed",
+      "validated": false,
+      "error": "ModuleNotFoundError: No module named 'nnunet'",
+      "notes": "Module-level nnunet import blocks the cpu image."
+    }
+  ]
+}

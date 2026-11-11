@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, GraduationCap, Hash, MessageCircleQuestion, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { T } from "@/lib/i18n";
 
 const ITEMS = [
   { href: "/docs", label: "文档", hint: "功能、API 与常见问题", icon: BookOpen },
   { href: "/docs/quickstart", label: "观看教程", hint: "五分钟走完一遍", icon: GraduationCap },
-  { href: "/faq", label: "常见问题", hint: "能力边界与计费", icon: MessageCircleQuestion },
+  { href: "https://bioagent.cloud/docs/faq", label: "常见问题", hint: "能力边界与计费", icon: MessageCircleQuestion, external: true },
   { href: "/capabilities", label: "能力目录", hint: "已上线的分析流程", icon: Hash },
 ] as const;
 
@@ -50,8 +50,7 @@ export function HelpMenu({ className, align = "end" }: { className?: string; ali
           open ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         )}
       >
-        帮助
-        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+        <T>{"帮助"}</T><ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
 
       {open ? (
@@ -65,7 +64,7 @@ export function HelpMenu({ className, align = "end" }: { className?: string; ali
           {ITEMS.map((item) => {
             const Icon = item.icon;
             return (
-              <Link
+              <a
                 key={item.href}
                 href={item.href}
                 role="menuitem"
@@ -74,10 +73,10 @@ export function HelpMenu({ className, align = "end" }: { className?: string; ali
               >
                 <Icon className="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-400" aria-hidden />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-medium text-foreground">{item.label}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">{item.hint}</span>
+                  <span className="block text-[13px] font-medium text-foreground"><T>{item.label}</T></span>
+                  <span className="block truncate text-[11px] text-muted-foreground"><T>{item.hint}</T></span>
                 </span>
-              </Link>
+              </a>
             );
           })}
         </div>

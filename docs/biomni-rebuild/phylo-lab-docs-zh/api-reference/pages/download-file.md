@@ -1,9 +1,12 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 下载文件
 
-> 下载输入文件或结果文件。
+> 下载输入或结果文件。
 
-返回 `302 Found`，`Location` 头指向一个约 5 分钟后过期的下载链接。请使用支持重定向的客户端，例如 `curl -L`。
-
+返回 `302 Found`，`Location` 头指向约 5 分钟后过期的下载链接。请使用会跟随重定向的客户端，例如 `curl -L`。
 
 ## OpenAPI
 
@@ -14,10 +17,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/files/{file_id}/content:
@@ -51,3 +54,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

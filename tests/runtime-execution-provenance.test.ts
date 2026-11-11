@@ -1,5 +1,6 @@
-import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
-import {test} from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
+﻿import { CLOSING_SEAL_DDL,CLOSING_SEAL_TRIGGERS } from "../src/lib/agent/runtime/a1-closing-seal-schema";
+import { installPrestartFenceFixture } from './fixtures/prestart-fence-setup';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';
 import {PROVENANCE_DDL,PROVENANCE_TRIGGERS,insertNewRunProvenance,markRuntimeStarted,assertStartedRecovery} from '../src/lib/agent/runtime/runtime-execution-provenance';
 import {CLOSE_EVIDENCE_DDL,CLOSE_INTENT_DDL,CLOSE_INDEX_DDLS} from '../src/lib/agent/runtime/runtime-billing-close-intent';import type {GrantSql} from '../src/lib/agent/runtime/a1-execution-grant-store';
 const {DatabaseSync}=createRequire(import.meta.url)('node:sqlite') as {DatabaseSync:new(path:string)=>any};
@@ -8,6 +9,7 @@ function fixture(){const dir=mkdtempSync(join(tmpdir(),'provenance-')),path=join
  CREATE TABLE Job(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,adapter TEXT,externalId TEXT); CREATE TABLE TaskBill(id TEXT PRIMARY KEY,userId TEXT,jobId TEXT,status TEXT);
  INSERT INTO AgentRun VALUES('r','u','p','running',NULL,'lease',9000,'j');INSERT INTO Job VALUES('j','u','p','agent-runtime','agent-runtime:r');INSERT INTO TaskBill VALUES('b','u','j','running');`);
  for(const ddl of [PROVENANCE_DDL,...PROVENANCE_TRIGGERS,CLOSE_EVIDENCE_DDL,CLOSE_INTENT_DDL,...CLOSE_INDEX_DDLS])db.exec(ddl);
+ installPrestartFenceFixture(db as never);
  const adapter=(conn:any)=>{const sql:GrantSql={execute:async(q,...v)=>Number(conn.prepare(q).run(...v).changes),query:async<T>(q:string,...v:(string|number|null)[])=>conn.prepare(q).all(...v) as T[]};return async<T>(fn:(tx:GrantSql)=>Promise<T>)=>{for(let i=0;;i++){try{conn.exec('BEGIN IMMEDIATE');break;}catch(e){if(i>100||!String(e).includes('locked'))throw e;await new Promise(r=>setTimeout(r,1));}}try{const v=await fn(sql);conn.exec('COMMIT');return v;}catch(e){conn.exec('ROLLBACK');throw e;}};};
  return {db,other,a:adapter(db),b:adapter(other),close:()=>{other.close();db.close();rmSync(dir,{recursive:true,force:true});}};}
 test('sticky provenance forbids deletion, replacement, identity changes and backwards state',async()=>{const f=fixture();try{
@@ -47,11 +49,14 @@ test('first grant claim atomically marks started; denied claim cannot mark',asyn
  }finally{f.close();}});
 import {execFileSync} from 'node:child_process';import {resolve} from 'node:path';
 test('new run creation writes provenance in same transaction; idempotent legacy run never receives a marker',async()=>{
- const dir=mkdtempSync(join(tmpdir(),'provenance-route-')),path=join(dir,'db.sqlite');const raw=new DatabaseSync(path);raw.close();const url=`file:${path.replaceAll('\\','/')}`;process.env.DATABASE_URL=url;
+ const dir=mkdtempSync(join(tmpdir(),'provenance-route-')),path=join(dir,'db.sqlite');const raw=new DatabaseSync(path);raw.close();const url=`file:${path.replaceAll('\\','/')}`;process.env.DATABASE_URL=url;process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';
  execFileSync(process.execPath,[resolve('node_modules/prisma/build/index.js'),'db','push','--skip-generate'],{env:process.env,stdio:'pipe'});
  const {prisma}=await import('../src/lib/db');try{
-  await prisma.$executeRawUnsafe('DROP TABLE RuntimeExecutionProvenance');for(const ddl of [PROVENANCE_DDL,...PROVENANCE_TRIGGERS])await prisma.$executeRawUnsafe(ddl);
+  // `db push` cannot express the CHECK constraints/triggers the funding and
+  // close readiness checks re-read from sqlite_master; install the reviewed DDL.
+  {const migrated=new DatabaseSync(path);try{const {installCanonicalRuntimeSchema}=await import('./fixtures/runtime-schema-setup');installCanonicalRuntimeSchema(migrated);}finally{migrated.close();}}
   const user='route-provenance-user';await prisma.user.create({data:{id:user,nickname:user,orgName:'test',phone:'13588887777'}});const project=await prisma.project.create({data:{userId:user,name:'test'}});
+  const {setFundingFixtureResolverForTests}=await import('../src/lib/agent/runtime/runtime-funding-context');const {runtimeFixtureVerifier,insertRuntimeFundingEpoch}=await import('./fixtures/runtime-schema-setup');setFundingFixtureResolverForTests(async identity=>({epochId:'fixture-'+identity.userId,options:{testOnlyVerifier:runtimeFixtureVerifier}}));await insertRuntimeFundingEpoch(prisma,{userId:user,projectId:project.id});
   const plan=await prisma.analysisPlan.create({data:{userId:user,projectId:project.id,pipelineId:'biogenius-v1',status:'locked',paramsJson:'{"inputFileIds":[]}',cpus:2,memMb:1024,timeSec:30,sampleCount:1}});
   const {createUserSession}=await import('../src/lib/auth');const {POST}=await import('../src/app/api/agent-runs/route');const token=await createUserSession(user);
   const request=(key:string)=>new Request('http://localhost/api/agent-runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({projectId:project.id,planId:plan.id,idempotencyKey:key})});

@@ -1,14 +1,14 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # MCP Connectors
 
 > Connect external tools and services so the agent can use them in your tasks
 
-MCP connectors let BioAgent Lab work with approved external tools and services directly inside a task. Once you connect an account, the agent can call that service's tools on your behalf: opening issues, reading pull requests, updating projects, and more.
+MCP connectors let BioAgent work with approved external tools and services directly inside a task. Once you connect an account, the agent can call that service's tools on your behalf: opening issues, reading pull requests, updating projects, and more.
 
-Model Context Protocol (MCP) is an open standard for connecting AI agents to external tools. Any compatible service that your organization makes available can be connected to BioAgent Lab.
+Model Context Protocol (MCP) is an open standard for connecting AI agents to external tools. Any compatible service that your organization makes available can be connected to BioAgent.
 
 > [!NOTE]
 >

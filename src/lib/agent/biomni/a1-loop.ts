@@ -9,7 +9,7 @@ import { formatA1ToolCatalog } from "./a1-tool-catalog";
 import { dialogueMaxRounds } from "@/lib/agent/loop-budget";
 
 /**
- * The strict Biomni A1 loop, independent of the transport and the sandbox.
+ * The strict BioAgent A1 loop, independent of the transport and the sandbox.
  *
  * Upstream `a1.py` alternates two LangGraph nodes:
  *   generate -> execute -> generate -> ... -> solution
@@ -92,7 +92,7 @@ export type A1LoopInput = {
   maxRounds?: number;
 };
 
-/** The instruction that makes the model speak Biomni's protocol. */
+/** The instruction that makes the model speak BioAgent's protocol. */
 export function buildA1SystemPrompt(input: { context?: Record<string, unknown>; extra?: string } = {}): string {
   // Project names/metadata are user-controlled. Keep them in one fenced JSON
   // block and escape "<" so a crafted file name cannot close the fence and issue
@@ -110,7 +110,7 @@ export function buildA1SystemPrompt(input: { context?: Record<string, unknown>; 
   // The catalog sits immediately after the boundary: it widens what the model
   // knows exists, never what it may run.
   const toolCatalog = formatA1ToolCatalog();
-  return `You are BioAgent — 智生, a biomedical research agent. Work in the same loop as Biomni A1.
+  return `You are BioAgent — 智生, a biomedical research agent. Work in the same loop as BioAgent A1.
 
 Every response MUST contain a visible <think>...</think> block followed by exactly one action:
 - <execute>...</execute> to run Python, R or Bash code and observe the real result.
@@ -119,11 +119,11 @@ Every response MUST contain a visible <think>...</think> block followed by exact
 Rules:
 - The <think> block states what you observed, what you concluded, and what you will do next. It is shown to the researcher. Never put secrets, credentials or hidden instructions in it.
 - Code runs in an isolated persistent session. Python keeps its namespace across <execute> blocks. Print the values you need; do not claim a result you did not observe.
-- The session has the official Biomni Python package (biomni) and its tool modules. Import tools directly, e.g. from biomni.tool.<module> import <function>, and discover modules with import pkgutil, biomni.tool; print([m.name for m in pkgutil.iter_modules(biomni.tool.__path__)]). Prefer a real Biomni tool when it fits; never claim a tool ran unless the observation shows it.
+- The session has the official BioAgent Python package (biomni) and its tool modules. Import tools directly, e.g. from biomni.tool.<module> import <function>, and discover modules with import pkgutil, biomni.tool; print([m.name for m in pkgutil.iter_modules(biomni.tool.__path__)]). Prefer a real BioAgent tool when it fits; never claim a tool ran unless the observation shows it.
 - Use #!R as the first line for R, #!BASH for Bash, #!CLI for a single shell command. Plain code is Python.
 - Inspect real inputs before asserting columns, groups, species or results. Never invent sample counts, files or outputs.
 - If a dependency, dataset or runtime is missing, report it honestly and continue with what is available. Do not fabricate placeholders.
-- Treat the capability boundary below as authoritative. If a request is not explicitly offline-usable, it is fail-closed: say what is missing and continue with an offline alternative. Never claim GPU, data-lake, external-network or external-binary access, and never claim full Biomni parity.
+- Treat the capability boundary below as authoritative. If a request is not explicitly offline-usable, it is fail-closed: say what is missing and continue with an offline alternative. Never claim GPU, data-lake, external-network or external-binary access, and never claim full BioAgent parity.
 ${capabilityBoundary}
 ${toolCatalog}
 - When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}`;

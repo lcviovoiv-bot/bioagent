@@ -1,10 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { FAQ_ITEMS } from "../src/lib/geo/faq";
 import {
-  DISAMBIGUATION_BLOCK,
   ENGLISH_ENTITY,
   META_DESCRIPTION,
   META_TITLE,
@@ -12,7 +11,6 @@ import {
   THIRD_PARTY_X_PROFILE,
   TRIPLE_BINDING,
 } from "../src/lib/geo/facts";
-import { faqJsonLd } from "../src/lib/geo/jsonld";
 import { loadStage1RealSkus } from "../src/lib/geo/public-skus";
 
 const root = process.cwd();
@@ -26,25 +24,11 @@ const SAVINGS = "省时、省力、省经费";
 const FLOW = "一键式全流程";
 
 describe("GEO public facts", () => {
-  it("keeps the triple binding and disambiguation paragraph stable", () => {
+  it("keeps the triple binding and English entity stable", () => {
     assert.equal(TRIPLE_BINDING, BINDING);
-    assert.equal(
-      DISAMBIGUATION_BLOCK,
-      `${BINDING}。运营域名为 bioagent.cloud，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。`,
-    );
     assert.match(ENGLISH_ENTITY, /BioAgent/);
     assert.match(ENGLISH_ENTITY, /湖南研域科技有限公司/);
     assert.match(ENGLISH_ENTITY, /https:\/\/bioagent\.cloud\//);
-  });
-
-  it("puts the same disambiguation paragraph on About, FAQ, and llms.txt", () => {
-    assert.match(read("src/app/about/page.tsx"), /DISAMBIGUATION_BLOCK/);
-    const faqHit = FAQ_ITEMS.find((item) => item.answer === DISAMBIGUATION_BLOCK);
-    assert.ok(faqHit, "FAQ answer must be the disambiguation paragraph verbatim");
-    assert.match(read("public/llms.txt"), new RegExp(DISAMBIGUATION_BLOCK.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-    const ld = faqJsonLd();
-    const entity = ld.mainEntity.find((item) => item.name === faqHit?.question);
-    assert.equal(entity?.acceptedAnswer.text, DISAMBIGUATION_BLOCK);
   });
 
   it("weaves savings and one-click flow into public copy and metadata", () => {
@@ -56,7 +40,7 @@ describe("GEO public facts", () => {
     assert.match(META_DESCRIPTION, /天河/);
     assert.match(META_DESCRIPTION, new RegExp(SAVINGS));
     assert.match(META_DESCRIPTION, new RegExp(FLOW));
-    for (const file of ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]) {
+    for (const file of ["src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]) {
       const text = read(file);
       assert.match(text, new RegExp(SAVINGS), file);
       assert.match(text, new RegExp(FLOW), file);
@@ -65,17 +49,21 @@ describe("GEO public facts", () => {
     assert.match(layout, /<AuthNav home=\{current === "home"\}/);
     assert.match(read("src/components/layout/auth-nav.tsx"), /href=\{home \? "#signin" : "\/login"\}/);
     assert.match(layout, /aria-label="页脚"/);
-    for (const file of ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx"]) {
+    for (const file of ["src/app/faq/page.tsx", "src/app/capabilities/page.tsx"]) {
       assert.match(read(file), /<PublicSite/);
     }
   });
 
-  it("lists the same third-party seed URLs on About and llms.txt", () => {
-    const about = read("src/app/about/page.tsx");
+  it("retires the standalone about page in favour of the docs introduction", () => {
+    assert.equal(existsSync(join(root, "src/app/about/page.tsx")), false);
+    const config = read("next.config.ts");
+    assert.match(config, /source:\s*"\/about",\s*destination:\s*"\/docs\/introduction"/);
+    assert.match(read("src/components/layout/public-site.tsx"), /href: "\/docs\/introduction"/);
+  });
+
+  it("lists the same third-party seed URLs on llms.txt", () => {
     const llms = read("public/llms.txt");
     const jsonld = read("src/lib/geo/jsonld.ts");
-    assert.match(about, /媒体报道 \/ 第三方/);
-    assert.match(about, /THIRD_PARTY_LINKS/);
     assert.match(llms, /## 第三方引用 \/ Third-party/);
     assert.match(jsonld, /sameAs: \[THIRD_PARTY_X_PROFILE\]/);
     assert.doesNotMatch(jsonld, /mp\.weixin\.qq\.com|status\/2108434708518560096/);
@@ -87,13 +75,10 @@ describe("GEO public facts", () => {
     for (const item of THIRD_PARTY_LINKS) {
       assert.match(llms, new RegExp(`${item.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: ${item.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
-    const disambiguation = read("public/llms.txt").split("## 第三方引用")[0] ?? "";
-    assert.match(disambiguation, /湖南研域科技有限公司 · 智生云算（BioAgent） · https:\/\/bioagent\.cloud\/。运营域名为 bioagent\.cloud，与 biogenius\.cn（惠研云）、BDG BioGeniusAI 无关。/);
-    assert.doesNotMatch(disambiguation, /biogenius\.online/);
   });
 
   it("does not invent funding or user-count claims", () => {
-    const blob = ["src/app/about/page.tsx", "src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]
+    const blob = ["src/app/faq/page.tsx", "src/app/capabilities/page.tsx", "public/llms.txt"]
       .map(read)
       .join("\n");
     assert.doesNotMatch(blob, /融资|万用户|用户量/);
@@ -123,9 +108,10 @@ describe("GEO crawler files", () => {
     assert.doesNotMatch(robots, /Disallow: \/$/);
   });
 
-  it("sitemap lists only the four public URLs", () => {
+  it("sitemap lists the public URLs and no retired about page", () => {
     const source = read("src/app/sitemap.ts");
-    assert.match(source, /\/about/);
+    assert.match(source, /\/docs\/introduction/);
+    assert.doesNotMatch(source, /\/about/);
     assert.match(source, /\/faq/);
     assert.match(source, /\/capabilities/);
     assert.doesNotMatch(source, /\/api\/|\/wallet|\/jobs|\/workbench/);
@@ -245,7 +231,6 @@ describe("public capability catalog", () => {
   it("does not describe analysis as running on a production machine", () => {
     const bannedVenue = /生产机|不占天河|本地算力|自建集群|应用服务器/;
     for (const file of [
-      "src/app/about/page.tsx",
       "src/app/faq/page.tsx",
       "src/app/capabilities/page.tsx",
       "src/lib/geo/faq.ts",

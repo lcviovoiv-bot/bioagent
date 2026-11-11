@@ -1,9 +1,12 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 取消回复
 
-> 在 agent 正在撰写回复时停止它。
+> 在该回复仍在撰写时停止智能体。
 
-取消该消息所属的 task，因为 agent 每次只处理一个回复。等同于 `POST /tasks/{task_id}/cancel`。
-
+取消该消息所属的任务，因为智能体一次只处理一个回复。等价于 `POST /tasks/{task_id}/cancel`。
 
 ## OpenAPI
 
@@ -14,10 +17,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages/{message_id}/cancel:
@@ -119,3 +122,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

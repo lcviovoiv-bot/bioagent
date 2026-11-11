@@ -6,15 +6,11 @@
 
 课题组里最耗时间的，往往不是想做什么分析，而是脚本谁写、环境谁配、机时怎么排、账单怎么对。工具和流水线分散，算力花费对不上，中间任一步卡住，周转就慢下来。先看清要跑什么，再花积分。
 
-## 消歧
-
-湖南研域科技有限公司 · 智生云算（BioAgent） · https://bioagent.cloud/。运营域名为 bioagent.cloud，与 biogenius.cn（惠研云）、BDG BioGeniusAI 无关。
-
 ## 公开页面
 
 - 首页: https://bioagent.cloud/
-- 关于: https://bioagent.cloud/about
-- 常见问题: https://bioagent.cloud/faq
+- 产品介绍: https://bioagent.cloud/docs/introduction
+- 常见问题: https://bioagent.cloud/docs/faq
 - 能力目录: https://bioagent.cloud/capabilities
 
 ## 第三方引用 / Third-party

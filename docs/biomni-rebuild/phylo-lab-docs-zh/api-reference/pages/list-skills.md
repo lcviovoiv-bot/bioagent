@@ -1,11 +1,14 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 列出技能
 
 > 列出你可以在任务中运行的技能。
 
-技能是来自 BioAgent 目录的封装工作流，例如有据可依的文献综述或基因组编辑设计流程。此接口返回内置技能和你的自定义技能。
+技能是 BioAgent 目录中的打包工作流，例如有依据的文献综述或基因组编辑设计流程。此接口同时返回内置技能与你自己拥有的技能。
 
-在 `POST /tasks/{id}/messages` 中将条目的 `id` 或 `name` 作为 `skill` 传入即可运行。`owner_type` 为 `system` 表示内置技能，为 `user` 表示你的自定义技能。
-
+把某项的 `id` 或 `name` 作为 `skill` 传给 `POST /tasks/{id}/messages` 即可运行它。`owner_type` 为 `system` 表示内置技能，`user` 表示你自己的技能。
 
 ## OpenAPI
 
@@ -16,10 +19,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/skills:
@@ -152,3 +155,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

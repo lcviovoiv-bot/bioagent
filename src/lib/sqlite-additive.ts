@@ -7,6 +7,15 @@ import { PrismaClient } from "@prisma/client";
  * Keep this string identical to prisma/sql/20261009_analysis_plan_species.sql.
  * Statements are constant-default ADD COLUMN only: SQLite does not rewrite
  * existing rows, and this module never drops or rebuilds a table.
+ *
+ * Two statement forms are accepted:
+ *  - `TEXT NOT NULL DEFAULT ''` for a non-null text column with a constant
+ *    default (legacy rows read as the empty string);
+ *  - a bare `TEXT` / `DATETIME` for a nullable column (WP7-f ScheduledTask
+ *    lease). A nullable column cannot carry a constant default, so legacy rows
+ *    stay NULL — which the lease claim predicate already treats as unleased.
+ * Prisma's SQLite connector stores DateTime as an INTEGER, so the DATETIME
+ * affinity is compatible with the generated client.
  */
 export const ADDITIVE_SQLITE_SQL = `-- Additive SQLite columns for production databases that predate AnalysisPlan.species.
 -- The same text is checked against ADDITIVE_SQLITE_SQL in src/lib/sqlite-additive.ts.
@@ -28,10 +37,27 @@ ALTER TABLE "Project" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';
 
 -- column Project.genomeBuild
 ALTER TABLE "Project" ADD COLUMN "genomeBuild" TEXT NOT NULL DEFAULT '';
+
+-- column Message.aiDisclosure
+ALTER TABLE "Message" ADD COLUMN "aiDisclosure" TEXT NOT NULL DEFAULT '';
+
+-- column Project.description
+ALTER TABLE "Project" ADD COLUMN "description" TEXT NOT NULL DEFAULT '';
+
+-- WP7-f ScheduledTask lease (nullable; legacy rows have no lease).
+-- A nullable column cannot use ADD COLUMN ... NOT NULL DEFAULT, so the form is
+-- a bare type: existing rows stay NULL, which the claim predicate treats as
+-- "not leased". Prisma stores SQLite DateTime as an integer, so DATETIME is
+-- affinity-compatible with the Prisma client.
+-- column ScheduledTask.leaseToken
+ALTER TABLE "ScheduledTask" ADD COLUMN "leaseToken" TEXT;
+
+-- column ScheduledTask.leaseUntil
+ALTER TABLE "ScheduledTask" ADD COLUMN "leaseUntil" DATETIME;
 `;
 
 const ALTER_LINE =
-  /^ALTER TABLE "([A-Za-z_][A-Za-z0-9_]*)" ADD COLUMN "([A-Za-z_][A-Za-z0-9_]*)" TEXT NOT NULL DEFAULT '';$/;
+  /^ALTER TABLE "([A-Za-z_][A-Za-z0-9_]*)" ADD COLUMN "([A-Za-z_][A-Za-z0-9_]*)" (TEXT|DATETIME)(?: NOT NULL DEFAULT '')?;$/;
 
 const MARKER_LINE = /^-- column ([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/;
 

@@ -1,6 +1,6 @@
 # BioAgent Lab Docs — Scrape Index
 
-Source root: https://docs.biomni.phylo.bio/
+Source root: https://bioagent.cloud/docs/
 Local root: `/workspace/scrapes/biomni-docs/`
 
 **Summary:** attempted=50, succeeded=50, failed=0

@@ -53,91 +53,86 @@ const API_REFERENCE_ITEMS: DocItem[] = [
 export const DOC_SECTIONS: DocSection[] = [
   {
     id: "start",
-    title: { zh: "开始使用", en: "Getting started" },
+    title: { zh: "开始使用", en: "Get Started" },
     items: [
       {
         slug: "introduction",
         title: { zh: "产品介绍", en: "Introduction" },
-        summary: {
-          zh: "一个让 AI 智能体分析数据、调用工具并产出可核验结果的研究工作台。",
-          en: "A research workspace where an AI agent can analyze data, run tools, and produce verifiable results.",
-        },
+        summary: { zh: "一个让 AI 智能体分析数据、调用工具并产出可核验结果的研究工作台。", en: "A research workspace where an AI agent can analyze data, run tools, and produce verifiable results." },
       },
       {
         slug: "quickstart",
         title: { zh: "快速开始", en: "Quickstart" },
-        summary: {
-          zh: "从新建项目到拿到第一份结果，五分钟走完一遍。",
-          en: "From a fresh project to your first result in about five minutes.",
-        },
+        summary: { zh: "从新建项目到拿到第一份结果，五分钟走完一遍。", en: "From a fresh project to your first result in about five minutes." },
       },
       {
         slug: "how-to-prompt",
-        title: { zh: "如何描述任务", en: "How to prompt" },
-        summary: {
-          zh: "把目标、数据、约束和验收标准说清楚，计划会更贴合你的课题。",
-          en: "State the goal, the data, the constraints and the acceptance criteria.",
-        },
+        title: { zh: "如何描述任务", en: "How to Prompt" },
+        summary: { zh: "把目标、数据、约束和验收标准说清楚。", en: "State the goal, the data, the constraints and the acceptance criteria." },
       },
       {
         slug: "faq",
         title: { zh: "常见问题", en: "FAQ" },
-        summary: {
-          zh: "关于能力边界、数据安全、算力与计费的集中回答。",
-          en: "Answers about capabilities, data safety, compute and billing.",
-        },
-      },
-      {
-        slug: "pricing-faq",
-        title: { zh: "计费常见问题", en: "Pricing FAQ" },
-        summary: {
-          zh: "积分怎么冻结、怎么结算，失败任务怎么退。",
-          en: "How credits are frozen, settled, and refunded when a task fails.",
-        },
+        summary: { zh: "关于能力边界、数据安全、算力与计费的集中回答。", en: "Answers about capabilities, data safety, compute and billing." },
       },
     ],
   },
   {
     id: "features",
-    title: { zh: "功能", en: "Features" },
+    title: { zh: "在 BioAgent 中工作", en: "Work in BioAgent" },
     items: [
       { slug: "features/projects-and-drive", title: { zh: "项目与云盘", en: "Projects & Drive" } },
-      { slug: "features/skills-and-capabilities", title: { zh: "技能与能力", en: "Skills" } },
+      { slug: "features/skills-and-capabilities", title: { zh: "技能", en: "Skills" } },
       { slug: "features/pipelines", title: { zh: "流水线", en: "Pipelines" } },
-      { slug: "features/resources", title: { zh: "资源配置", en: "Resources" } },
-      { slug: "features/scientific-review", title: { zh: "科学复核", en: "Scientific review" } },
-      { slug: "features/models-and-compute", title: { zh: "模型与算力", en: "Models & compute" } },
-      { slug: "features/cloud-storage", title: { zh: "云存储", en: "Cloud storage" } },
+      { slug: "features/resources", title: { zh: "资源", en: "Resources" } },
+      { slug: "features/scientific-review", title: { zh: "科学复核", en: "Scientific Review" } },
+      { slug: "features/models-and-compute", title: { zh: "模型与算力", en: "Models & Compute" } },
+    ],
+  },
+  {
+    id: "data",
+    title: { zh: "数据与团队", en: "Data and Teams" },
+    items: [
+      { slug: "features/cloud-storage", title: { zh: "云存储", en: "Cloud Storage" } },
       { slug: "features/collaboration", title: { zh: "协作", en: "Collaboration" } },
-      { slug: "features/connectors", title: { zh: "连接器", en: "Connectors" } },
-      { slug: "features/memory", title: { zh: "个性化与记忆", en: "Personalization & memory" } },
+      { slug: "features/connectors", title: { zh: "MCP 连接器", en: "MCP Connectors" } },
+    ],
+  },
+  {
+    id: "account",
+    title: { zh: "账户", en: "Account" },
+    items: [
+      { slug: "features/memory", title: { zh: "个性化与记忆", en: "Personalization & Memory" } },
+      { slug: "pricing-faq", title: { zh: "计费常见问题", en: "Pricing FAQ" } },
     ],
   },
   {
     id: "api",
     title: { zh: "API", en: "API" },
     items: [
-      { slug: "api/quickstart", title: { zh: "API 快速开始", en: "API quickstart" } },
+      { slug: "api/quickstart", title: { zh: "API 快速开始", en: "API Quickstart" } },
       { slug: "api/authentication", title: { zh: "认证", en: "Authentication" } },
       { slug: "api/errors", title: { zh: "错误与错误码", en: "Errors" } },
-      { slug: "api/rate-limits", title: { zh: "速率限制", en: "Rate limits" } },
-      { slug: "api/recipes/running-a-benchmark", title: { zh: "跑一组基准测试", en: "Running a benchmark" } },
+      { slug: "api/rate-limits", title: { zh: "速率限制", en: "Rate Limits" } },
+      { slug: "api/recipes/batch-analysis", title: { zh: "批量分析", en: "Batch Analysis" } },
+      { slug: "api/recipes/gene-list-review", title: { zh: "基因列表复核", en: "Gene List Review" } },
+      { slug: "api/recipes/running-an-analysis", title: { zh: "运行分析", en: "Running an Analysis" } },
       { slug: "api/recipes/wrapping-the-api-in-python", title: { zh: "用 Python 封装 API", en: "Wrapping the API in Python" } },
     ],
   },
   {
     id: "api-reference",
-    title: { zh: "API 参考", en: "API reference" },
+    title: { zh: "API 参考", en: "API Reference" },
     items: API_REFERENCE_ITEMS,
   },
   {
     id: "support",
     title: { zh: "支持", en: "Support" },
     items: [
-      { slug: "support/bug-reporting", title: { zh: "报告问题", en: "Bug reporting" } },
-      { slug: "support/customer-support", title: { zh: "客户支持", en: "Customer support" } },
-      { slug: "support/refund-policy", title: { zh: "退款政策", en: "Refund policy" } },
-      { slug: "support/verifying-ai-generated-content", title: { zh: "核验 AI 生成内容", en: "Verifying AI-generated content" } },
+      { slug: "support/bug-reporting", title: { zh: "报告问题", en: "Report a Bug" } },
+      { slug: "support/customer-support", title: { zh: "客户支持", en: "Customer Support" } },
+      { slug: "support/refund-policy", title: { zh: "退款政策", en: "Refund Policy" } },
+      { slug: "support/verifying-ai-generated-content", title: { zh: "核验 AI 生成内容", en: "Verifying AI-Generated Content" } },
     ],
   },
 ];

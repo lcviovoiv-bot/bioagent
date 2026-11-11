@@ -1,11 +1,14 @@
-# 获取分片上传 URL
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
 
-> 获取分片上传中各分片的上传 URL。
+# 获取分片上传地址
 
-仅在 `POST /experimental/files` 返回 `upload_type: "multipart"` 时使用。传入该响应中的 `upload_id` 和你准备上传的分片编号；每个分片会获得一个 PUT URL。
+> 获取分片上传中各分片的 PUT 地址。
 
-你可以分批请求分片 URL。将每个分片数据 PUT 到其对应的 URL，保留每个响应中的 `ETag`，然后将所有 `{part_number, etag}` 传递给 `POST /experimental/files/{file_id}/finalize`。
+仅当 `POST /experimental/files` 返回 `upload_type: "multipart"` 时使用。传入该响应中的 `upload_id` 与你要上传的分片编号；每个分片会获得一个 PUT URL。
 
+你可以分批请求分片。把每个分片 PUT 到它的 URL，保留每个响应的 `ETag`，然后把每个 `{part_number, etag}` 传给 `POST /experimental/files/{file_id}/finalize`。
 
 ## OpenAPI
 
@@ -16,10 +19,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/files/{file_id}/parts:
@@ -113,3 +116,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

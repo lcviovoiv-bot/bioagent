@@ -31,6 +31,8 @@ export function PanelStateView({
   title,
   hint,
   detail,
+  image,
+  imageAlt = "",
   retryLabel,
   retryingLabel,
   retrying = false,
@@ -41,6 +43,8 @@ export function PanelStateView({
   title: string;
   hint?: string;
   detail?: string | null;
+  image?: string;
+  imageAlt?: string;
   retryLabel?: string;
   retryingLabel?: string;
   retrying?: boolean;
@@ -63,6 +67,8 @@ export function PanelStateView({
         <RefreshCw className="mb-1 h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
       ) : isError ? (
         <AlertTriangle className="mb-1 h-4 w-4 text-destructive" aria-hidden="true" />
+      ) : image ? (
+        <img src={image} alt={imageAlt} className="mb-3 h-24 w-24 object-contain opacity-50" />
       ) : null}
       <p className={cn("text-sm", isError ? "text-destructive" : "text-foreground")}>{title}</p>
       {hint ? <p className="text-xs text-muted-foreground/70">{hint}</p> : null}

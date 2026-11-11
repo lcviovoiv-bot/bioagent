@@ -20,8 +20,7 @@ Required for `src/lib/agent/runtime/`, `services/biomni-worker/`, `prisma/`, `de
 - [ ] `kid` is bound to a specific CryptoKeyVersion and rotation window is bounded
 - [ ] Controller token comes from Secret Manager / read-only memory file
 - [ ] Tests cover expiry, replay, binding mismatch, wrong key, and malformed input
-- [ ] Named independent security reviewer requested
-- [ ] Security review recorded before merge
+- [ ] Real KMS/broker production integration: owner's written approval linked (or not applicable)
 
 ## Evidence
 

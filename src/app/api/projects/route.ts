@@ -14,7 +14,17 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
     select: { id: true, name: true },
   });
-  const files = await prisma.projectFile.findMany({ where: { projectId: project.id }, orderBy: { createdAt: "desc" } });
+  // A task's results dock must not show every file the project ever collected.
+  // Kernel results are stored under `out/<conversationId>/`, so a conversation
+  // filter is a path prefix, not a new column.
+  const conversationId = new URL(req.url).searchParams.get("conversationId");
+  const scoped = Boolean(conversationId && /^[A-Za-z0-9_-]{1,64}$/.test(conversationId));
+  const files = await prisma.projectFile.findMany({
+    where: scoped
+      ? { projectId: project.id, relPath: { contains: `/out/${conversationId}/` } }
+      : { projectId: project.id },
+    orderBy: { createdAt: "desc" },
+  });
   const datasets = await prisma.dataset.findMany({
     where: { projectId: project.id },
     include: { objects: { orderBy: { createdAt: "asc" } } },

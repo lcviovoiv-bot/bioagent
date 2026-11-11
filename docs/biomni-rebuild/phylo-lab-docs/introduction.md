@@ -1,12 +1,12 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Introduction
 
 > A research workspace where an AI agent can analyze data, run tools, and produce verifiable results
 
-BioAgent Lab is an AI research workspace for biomedical and life-science work. You
+BioAgent is an AI research workspace for biomedical and life-science work. You
 describe a goal in natural language; BioAgent can inspect your files, search
 scientific sources, write and run code, use specialized tools, and return
 results in the same task.
@@ -27,7 +27,7 @@ workspace configuration.
 
 ## How work is organized
 
-> [card] [Projects](/docs/features/projects-and-drive)
+> [card] [Projects](https://bioagent.cloud/docs/features/projects-and-drive.md)
 >
 > Group related tasks and files around a research question or dataset.
 
@@ -35,7 +35,7 @@ workspace configuration.
 >
 > Keep one analysis or research thread in a focused conversation.
 
-> [card] [Skills](/docs/features/skills-and-capabilities)
+> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
 >
 > Attach reusable, domain-specific workflows to a request.
 
@@ -56,23 +56,23 @@ as background work and report back to the same task.
 
 BioAgent is an assistant, not an authority. Inspect source material, parameters,
 generated files, and important conclusions. For high-stakes work, use
-[Scientific Review](/docs/features/scientific-review) and independent expert review.
+[Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md) and independent expert review.
 
 ## Start here
 
-> [card] [Quickstart](/docs/quickstart)
+> [card] [Quickstart](https://bioagent.cloud/docs/quickstart.md)
 >
 > Run a first task and work with its output.
 
-> [card] [How to prompt](/docs/how-to-prompt)
+> [card] [How to prompt](https://bioagent.cloud/docs/how-to-prompt.md)
 >
 > Give BioAgent the context and constraints it needs.
 
-> [card] [Skills](/docs/features/skills-and-capabilities)
+> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
 >
 > Start from a reusable scientific workflow.
 
-> [card] [Models & Compute](/docs/features/models-and-compute)
+> [card] [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute.md)
 >
 > Choose a model profile and understand execution.
 

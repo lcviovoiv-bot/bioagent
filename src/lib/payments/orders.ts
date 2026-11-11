@@ -4,7 +4,8 @@ import { assertControlOrderReady } from "@/lib/payments/control-order-readiness"
 import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
 import { newId } from "@/lib/ids";
 import { rechargeInTx } from "@/lib/billing/wallet";
-import { buildCheckout, createCheckoutIntent, type CheckoutIntent, type Scene } from "@/lib/payments/checkout";
+import { activateProSubscription, isProCycle } from "@/lib/billing/pro-subscription";
+import { createCheckoutIntent, type CheckoutIntent, type Scene } from "@/lib/payments/checkout";
 import {
   CHANNEL_LABEL,
   instrumentLabel,
@@ -143,8 +144,11 @@ export async function createPaymentOrder(input: {
 }
 
 export async function listPaymentOrders(userId: string, take = 20) {
+  // Pro checkouts share the audited PaymentOrder table but belong to the
+  // subscription page, not the wallet top-up history.
+  const pro = await prisma.proCheckout.findMany({ where: { userId }, select: { paymentOrderId: true } });
   return prisma.paymentOrder.findMany({
-    where: { userId },
+    where: { userId, ...(pro.length ? { id: { notIn: pro.map((row) => row.paymentOrderId) } } : {}) },
     orderBy: { createdAt: "desc" },
     take,
   });
@@ -155,7 +159,6 @@ export async function completeSandboxPayment(input: { userId: string; orderId: s
     throw new PaymentError("未开启沙箱支付", 403);
   }
   return prisma.$transaction(async (tx) => {
-    try { await assertControlOrderReady(tx); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
     const order = await tx.paymentOrder.findUnique({ where: { id: input.orderId } });
     if (!order || order.userId !== input.userId) {
       throw new PaymentError("订单不存在", 404);
@@ -163,7 +166,30 @@ export async function completeSandboxPayment(input: { userId: string; orderId: s
     if (order.currency !== "CNY" || order.quoteVersion !== "CNY_TOPUP_V1" || order.paymentMode !== "sandbox" || order.walletAuthority !== "local") {
       throw new PaymentError("订单支付快照不匹配", 409);
     }
+    const pro = await tx.proCheckout.findUnique({ where: { paymentOrderId: order.id } });
+    if (pro) {
+      if (!isProCycle(pro.cycle)) throw new PaymentError("Pro 订单周期无效", 409);
+      if (order.status === "pending") {
+        const claimed = await tx.paymentOrder.updateMany({
+          where: { id: order.id, status: "pending", paymentMode: "sandbox", walletAuthority: "local", currency: "CNY", quoteVersion: "CNY_TOPUP_V1" },
+          data: { status: "paid", paidAt: new Date(), providerOrderId: `sandbox_${order.id}`, note: `沙箱确认 Pro ${pro.cycle === "annual" ? "按年" : "按月"}订阅` },
+        });
+        if (claimed.count !== 1) throw new PaymentError("订单状态已变化，请重试", 409);
+      } else if (order.status !== "paid") {
+        throw new PaymentError("订单已关闭，无法支付");
+      }
+      const subscription = await activateProSubscription(tx, {
+        userId: order.userId,
+        checkoutId: pro.id,
+        paymentOrderId: order.id,
+        cycle: pro.cycle,
+        amountFen: pro.amountFen,
+      });
+      const paid = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
+      return { order: paid, wallet: null, subscription, alreadyPaid: order.status === "paid" };
+    }
     if (order.status === "paid") {
+      try { await assertControlOrderReady(tx); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
       const wallet = await tx.userWallet.findUniqueOrThrow({ where: { userId: input.userId } });
       return { order, wallet, alreadyPaid: true };
     }
@@ -172,6 +198,7 @@ export async function completeSandboxPayment(input: { userId: string; orderId: s
     }
     const channel = order.channel as PaymentChannel;
     const label = instrumentLabel(channel, order.instrument);
+    try { await assertControlOrderReady(tx); } catch { throw new PaymentError("payment_schema_not_ready", 503); }
     // Claim before moving money; the conditional write and credit share a transaction.
     const claimed = await tx.paymentOrder.updateMany({
       where: { id: order.id, status: "pending", paymentMode: "sandbox", walletAuthority: "local", currency: "CNY", quoteVersion: "CNY_TOPUP_V1" },

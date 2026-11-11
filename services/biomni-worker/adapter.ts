@@ -5,7 +5,7 @@ import { computeRpcRequestDigest } from "./worker";
 import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
-import { collectScientificOutputs, prepareScientificInputs, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
+import { authorizedDataPlaneLoopback, collectScientificOutputs, executeLoopbackAuthorizedRun, prepareScientificInputs, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
 
 export type ApprovedExecution = {
   runId: string;
@@ -185,6 +185,13 @@ export async function executeApprovedPlan(input: ApprovedExecution): Promise<Exe
     const wireExtras = await prepareScientificInputs(input, input.stagedInputs, base, token);
     const requestDigest = scientificWireRequestDigest(input, wireExtras, computeRpcRequestDigest);
     await input.onEvent("scientific_remote_dispatch", scientificDispatchReceipt(input, wireExtras, requestDigest, computeRpcRequestDigest));
+    if (authorizedDataPlaneLoopback()) {
+      const result = await executeLoopbackAuthorizedRun(input, wireExtras, base, token, computeRpcRequestDigest);
+      let artifacts: ExecutionResult["artifacts"];
+      try { artifacts = await collectScientificOutputs(input, result.artifacts ?? [], base, token); }
+      catch { throw new Error("a1_execution_outcome_unknown"); }
+      return { text: result.text, artifacts };
+    }
     const result = await executeRemoteApprovedPlan(input, { wireExtras });
     let artifacts: ExecutionResult["artifacts"];
     try { artifacts = await collectScientificOutputs(input, result.artifacts ?? [], base, token); }

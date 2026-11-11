@@ -1,0 +1,16 @@
+{
+ "base": "http://127.0.0.1:43128",
+ "counts": {
+  "docs": 51,
+  "docsPages": 102,
+  "docsZhTitles": 51,
+  "docsEnTitles": 51,
+  "docsZhNotices": 51,
+  "blogPosts": 26,
+  "blogDetailPages": 52,
+  "blogZhTitles": 26,
+  "blogEnTitles": 26,
+  "blogZhNotices": 26
+ },
+ "failures": []
+}

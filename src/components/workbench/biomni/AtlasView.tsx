@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
 import { atlasApp } from "@/lib/atlas/catalog";
 import { defaultWeights, publishedAtlas, scoreAtlas, type AtlasWeights, type ScoredTarget } from "@/lib/atlas/scoring";
@@ -8,9 +8,10 @@ import type { AtlasDimension } from "@/lib/atlas/evidence-contract";
 import type { AtlasPayload } from "@/lib/atlas/serve";
 import { AppChatColumn } from "./atlas/AppChatColumn";
 import { AppPanelChrome } from "./atlas/AppPanelChrome";
-import { AtlasSurface } from "./atlas/AtlasSurface";
-import { MjffSurface } from "./atlas/MjffSurface";
-import { APP_META, isAppId, type AppId } from "./atlas/app-meta";
+import { APP_COPY_ZH, APP_META, isAppId, type AppId } from "./atlas/app-meta";
+import { attachAppBridge } from "./atlas/app-bridge";
+import { applyFrameLocalization } from "./atlas/localize-frame";
+import { T, useI18n } from "@/lib/i18n";
 
 export type AtlasLoad =
   | { status: "available"; payload: AtlasPayload }
@@ -48,17 +49,47 @@ function isPayload(value: Record<string, unknown>): boolean {
  */
 export function AtlasAppPage({ appId }: { appId: AppId }) {
   const meta = APP_META[appId];
+  const { locale } = useI18n();
+  const copy = locale === "en" ? { welcome: meta.welcome, bullets: meta.bullets, hint: meta.hint } : APP_COPY_ZH[appId];
   const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
+  // The bundle queries the parent as soon as it boots; load it only after the bridge
+  // is listening, otherwise the first app.query is lost and the app paints its
+  // "Phylo app request timed out" error state.
+  const [frameSrc, setFrameSrc] = useState<string | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+
+  // 语言切换时对嵌入的复刻应用重新套用本地化（不重载 iframe）。
+  useEffect(() => {
+    applyFrameLocalization(frameRef.current, locale);
+  }, [locale, frameSrc]);
+
+  // The captured app bundles are the only faithful implementation of the app surface.
+  // Mirror their document title into the breadcrumb (e.g. "APP | Target Atlas") so
+  // the target-profile states match the capture.
+  useEffect(() => {
+    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb });
+    setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
+    return cleanup;
+  }, [appId]);
+
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden bg-background">
-      {/* The captured app page keeps the 320px project sidebar: chat is a fixed
-          537px column and the app panel takes the remaining width. */}
-      <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 537px", width: 537 }}>
-        <AppChatColumn welcome={meta.welcome} bullets={meta.bullets} hint={meta.hint} />
+      {/* Captured ratio (1680px page: 505px chat / 794px app panel): the chat column is
+          38.5% of the app area and the app panel takes the rest, so the panel keeps its
+          proportion at 1440px instead of collapsing behind a fixed-width chat. */}
+      <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 38.5%", minWidth: 360 }}>
+        <AppChatColumn welcome={copy.welcome} bullets={copy.bullets} hint={copy.hint} />
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
-          {appId === "mjff" ? <MjffSurface /> : <AtlasSurface onBreadcrumb={setBreadcrumb} />}
+          <iframe
+            ref={frameRef}
+            onLoad={() => applyFrameLocalization(frameRef.current, locale)}
+            title={meta.tabTitle}
+            src={frameSrc ?? undefined}
+            data-app-src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
+            className="h-full w-full border-0 bg-white"
+          />
         </AppPanelChrome>
       </div>
     </div>
@@ -86,7 +117,7 @@ function AtlasRequest({ appId }: { appId: string }) {
   }, [appId]);
   const current = selectLoad(state, appId);
   const name = atlasApp(appId)?.name ?? "靶点图谱";
-  if (!current) return <div className="mx-auto max-w-3xl space-y-4 p-8"><h1 className="text-2xl font-bold">{name}</h1><p role="status" className="text-muted-foreground">正在校验数据来源与授权…</p></div>;
+  if (!current) return <div className="mx-auto max-w-3xl space-y-4 p-8"><h1 className="text-2xl font-bold">{name}</h1><p role="status" className="text-muted-foreground"><T>{"正在校验数据来源与授权…"}</T></p></div>;
   if (current.status === "unavailable") return <div className="mx-auto max-w-3xl space-y-4 p-8"><h1 className="text-2xl font-bold">{name}</h1><p role="status" className="text-muted-foreground">{current.message}</p></div>;
   return <AtlasDashboard payload={current.payload} />;
 }
@@ -130,13 +161,13 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${payload.mode === "demo" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}>
             {payload.mode === "demo" ? "演示数据" : "已授权数据"}
           </span>
-          <span className="text-sm text-muted-foreground">{payload.targets.length} 个靶点 · 方法 {payload.methodology.version}</span>
+          <span className="text-sm text-muted-foreground">{payload.targets.length} <T>{"个靶点 · 方法"}</T>{payload.methodology.version}</span>
         </div>
         {payload.notices.map((notice) => <p key={notice} role="note" className="text-sm text-amber-700">{notice}</p>)}
       </header>
 
       <section aria-labelledby="atlas-source" className="rounded-lg border p-4 text-sm">
-        <h2 id="atlas-source" className="mb-2 font-semibold">数据来源与许可</h2>
+        <h2 id="atlas-source" className="mb-2 font-semibold"><T>{"数据来源与许可"}</T></h2>
         <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
           <Row term="来源" value={`${payload.dataset.sourceId} · ${payload.dataset.version}`} />
           <Row term="权利方" value={payload.dataset.rightsHolder} />
@@ -149,19 +180,16 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
       </section>
 
       <section aria-labelledby="atlas-method" className="rounded-lg border p-4 text-sm">
-        <h2 id="atlas-method" className="mb-2 font-semibold">评分方法</h2>
+        <h2 id="atlas-method" className="mb-2 font-semibold"><T>{"评分方法"}</T></h2>
         <p className="text-muted-foreground">
-          {payload.methodology.name} · 加权平均 · 缺失列{payload.methodology.missingPolicy === "exclude_missing" ? "不计入分母" : "按 0 计入"} ·
-          方法摘要 <code className="text-xs">{payload.methodology.methodDigest.slice(0, 16)}</code>
+          {payload.methodology.name} <T>{"· 加权平均 · 缺失列"}</T>{payload.methodology.missingPolicy === "exclude_missing" ? "不计入分母" : "按 0 计入"} <T>{"· 方法摘要"}</T><code className="text-xs">{payload.methodology.methodDigest.slice(0, 16)}</code>
         </p>
         {publishedOnly && (
-          <p className="mt-1 text-xs text-amber-700">分数为参考产品已发布值，本系统未按列重算；权重滑块在此数据集上只作展示。</p>
+          <p className="mt-1 text-xs text-amber-700"><T>{"分数为参考产品已发布值，本系统未按列重算；权重滑块在此数据集上只作展示。"}</T></p>
         )}
         {decodeInfo && (
           <p className="mt-1 text-xs text-amber-700">
-            逐列值为抓证热图色阶的反解结果（推断值，不是发布数值）：调色板 {decodeInfo.paletteColours} 色，以 {decodeInfo.fit.rows} 行发布总分为约束拟合，
-            残差 RMSE {decodeInfo.fit.rmse.toFixed(3)}、最大偏差 {decodeInfo.fit.maxAbs.toFixed(3)}。总分按这些列重算，发布总分与偏差并列给出。
-          </p>
+            <T>{"逐列值为抓证热图色阶的反解结果（推断值，不是发布数值）：调色板"}</T>{decodeInfo.paletteColours} <T>{"色，以"}</T>{decodeInfo.fit.rows} <T>{"行发布总分为约束拟合， 残差 RMSE"}</T>{" "}{decodeInfo.fit.rmse.toFixed(3)}<T>{"、最大偏差"}</T>{decodeInfo.fit.maxAbs.toFixed(3)}<T>{"。总分按这些列重算，发布总分与偏差并列给出。"}</T></p>
         )}
         <p className="mt-1 text-xs text-muted-foreground">{payload.methodology.denominator}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -182,31 +210,29 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
         </div>
         {dirty && (
           <p className="mt-2 flex items-center gap-3 text-xs text-amber-700">
-            当前为临时权重，不是已发布方法；已发布分数以方法摘要为准。
-            <button type="button" className="underline" onClick={() => setWeights(defaultWeights(payload.dimensions))}>恢复方法权重</button>
+            <T>{"当前为临时权重，不是已发布方法；已发布分数以方法摘要为准。"}</T><button type="button" className="underline" onClick={() => setWeights(defaultWeights(payload.dimensions))}><T>{"恢复方法权重"}</T></button>
           </p>
         )}
       </section>
 
       <section aria-labelledby="atlas-targets" className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 id="atlas-targets" className="font-semibold">靶点排序</h2>
+          <h2 id="atlas-targets" className="font-semibold"><T>{"靶点排序"}</T></h2>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <input type="checkbox" checked={onlyScored} onChange={(event) => setOnlyScored(event.target.checked)} />
-            仅显示可评分靶点
-          </label>
+            <T>{"仅显示可评分靶点"}</T></label>
         </div>
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
                 <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">靶点</th>
-                <th className="px-3 py-2">类别</th>
-                <th className="px-3 py-2 text-right">加权均值</th>
-                {decoded && <th className="px-3 py-2 text-right">发布值</th>}
-                {decoded && <th className="px-3 py-2 text-right">偏差</th>}
-                <th className="px-3 py-2 text-right">覆盖</th>
+                <th className="px-3 py-2"><T>{"靶点"}</T></th>
+                <th className="px-3 py-2"><T>{"类别"}</T></th>
+                <th className="px-3 py-2 text-right"><T>{"加权均值"}</T></th>
+                {decoded && <th className="px-3 py-2 text-right"><T>{"发布值"}</T></th>}
+                {decoded && <th className="px-3 py-2 text-right"><T>{"偏差"}</T></th>}
+                <th className="px-3 py-2 text-right"><T>{"覆盖"}</T></th>
               </tr>
             </thead>
             <tbody>
@@ -228,26 +254,25 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-muted-foreground">显示前 200 行；点击任一行查看该靶点的结构化证据。</p>
+        <p className="text-xs text-muted-foreground"><T>{"显示前 200 行；点击任一行查看该靶点的结构化证据。"}</T></p>
       </section>
 
       {decoded && (
         <section aria-labelledby="atlas-columns" className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 id="atlas-columns" className="font-semibold">逐列热图</h2>
-              <p className="text-xs text-muted-foreground">{payload.dimensions.length} 个维度 · 颜色按列值深浅编码，与参考页面一致</p>
+              <h2 id="atlas-columns" className="font-semibold"><T>{"逐列热图"}</T></h2>
+              <p className="text-xs text-muted-foreground">{payload.dimensions.length} <T>{"个维度 · 颜色按列值深浅编码，与参考页面一致"}</T></p>
             </div>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               <input type="checkbox" checked={showColumnValues} onChange={(event) => setShowColumnValues(event.target.checked)} />
-              在格内显示数值
-            </label>
+              <T>{"在格内显示数值"}</T></label>
           </div>
           <div className="max-h-[70vh] overflow-auto rounded-lg border">
             <table className="text-xs">
               <thead className="sticky top-0 z-20 bg-muted text-left">
                 <tr>
-                  <th className="sticky left-0 z-30 bg-muted px-2 py-2">靶点</th>
+                  <th className="sticky left-0 z-30 bg-muted px-2 py-2"><T>{"靶点"}</T></th>
                   {payload.dimensions.map((dimension) => (
                     <th key={dimension.id} className="whitespace-nowrap px-1 py-2 text-center font-normal">
                       <span title={`${dimension.label} · 权重 ${(weights[dimension.id] ?? dimension.weight).toFixed(2)}`}>{dimension.label}</span>
@@ -274,16 +299,15 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
             </table>
           </div>
           <p className="text-xs text-muted-foreground">
-            格内数值为反解推断值，单格误差大于行级残差；用于看列间强弱与排序，不宜作逐格精确比较。
-          </p>
+            <T>{"格内数值为反解推断值，单格误差大于行级残差；用于看列间强弱与排序，不宜作逐格精确比较。"}</T></p>
         </section>
       )}
 
       {active && (
         <section aria-labelledby="atlas-evidence" className="space-y-3 rounded-lg border p-4">
           <div className="flex items-baseline justify-between">
-            <h2 id="atlas-evidence" className="font-semibold">{active.label} · 证据</h2>
-            <button type="button" className="text-xs underline" onClick={() => setSelected(null)}>关闭</button>
+            <h2 id="atlas-evidence" className="font-semibold">{active.label} <T>{"· 证据"}</T></h2>
+            <button type="button" className="text-xs underline" onClick={() => setSelected(null)}><T>{"关闭"}</T></button>
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             {payload.dimensions.map((dimension) => (
@@ -298,12 +322,12 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
               </div>
             ))}
           </div>
-          {evidenceFor(active.id).length === 0 ? <p className="text-sm text-muted-foreground">该靶点暂无绑定证据条目。</p> : (
+          {evidenceFor(active.id).length === 0 ? <p className="text-sm text-muted-foreground"><T>{"该靶点暂无绑定证据条目。"}</T></p> : (
             <ul className="space-y-3">
               {evidenceFor(active.id).map((item) => (
                 <li key={item.id} className="rounded border p-3 text-sm">
                   <p>{item.assertion}</p>
-                  {item.confidence && <p className="mt-1 text-xs text-muted-foreground">置信度：{item.confidence}</p>}
+                  {item.confidence && <p className="mt-1 text-xs text-muted-foreground"><T>{"置信度："}</T>{item.confidence}</p>}
                   {item.citations.length > 0 && (
                     <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
                       {item.citations.map((citation) => (
@@ -311,7 +335,7 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
                       ))}
                     </ul>
                   )}
-                  {item.gaps.length > 0 && <p className="mt-1 text-xs text-amber-700">缺口：{item.gaps.join("；")}</p>}
+                  {item.gaps.length > 0 && <p className="mt-1 text-xs text-amber-700"><T>{"缺口："}</T>{item.gaps.join("；")}</p>}
                 </li>
               ))}
             </ul>
@@ -320,8 +344,8 @@ export function AtlasDashboard({ payload }: { payload: AtlasPayload }) {
       )}
 
       <footer className="space-y-1 border-t pt-3 text-xs text-muted-foreground">
-        <p>授权编号 {payload.authorization.grantId} · 签发 {payload.authorization.issuedAt} · 用途 {payload.authorization.purpose}</p>
-        <p>数据摘要 {payload.provenance.datasetSha256.slice(0, 16)} · 授权摘要 {payload.provenance.grantSha256.slice(0, 16)} · 方法摘要 {payload.provenance.methodDigest.slice(0, 16)}</p>
+        <p><T>{"授权编号"}</T>{payload.authorization.grantId} <T>{"· 签发"}</T>{payload.authorization.issuedAt} <T>{"· 用途"}</T>{payload.authorization.purpose}</p>
+        <p><T>{"数据摘要"}</T>{payload.provenance.datasetSha256.slice(0, 16)} <T>{"· 授权摘要"}</T>{payload.provenance.grantSha256.slice(0, 16)} <T>{"· 方法摘要"}</T>{payload.provenance.methodDigest.slice(0, 16)}</p>
       </footer>
     </div>
   );

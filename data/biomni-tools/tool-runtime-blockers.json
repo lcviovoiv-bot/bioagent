@@ -4,17 +4,18 @@
   "method": "Joins the static runtime matrix, local import/binary probe and registry gate; no tool is executed.",
   "summary": {
     "tools": 224,
-    "blocked": 216,
+    "blocked": 213,
     "environmentReadyNotExecuted": 8,
-    "runnable": 0,
+    "runnable": 3,
     "validated": 0,
     "reasons": {
       "binary_missing": 3,
       "gpu_unverified": 7,
       "module_import_failed": 10,
       "network_unverified": 57,
-      "not_registered": 198,
+      "not_registered": 195,
       "python_package_missing": 57,
+      "receipt_failed": 1,
       "unknown_local_import": 2
     },
     "topMissingPackages": {
@@ -134,10 +135,8 @@
     {
       "module": "biochemistry",
       "name": "analyze_rna_secondary_structure_features",
-      "blocked": true,
-      "reasons": [
-        "not_registered"
-      ],
+      "blocked": false,
+      "reasons": [],
       "missingPackages": [],
       "missingBinaries": [],
       "moduleImport": "ok",
@@ -145,10 +144,10 @@
       "gpu": false,
       "unknownImports": [],
       "registered": false,
-      "environmentStatus": "blocked",
-      "runnable": false,
+      "environmentStatus": "runnable",
+      "runnable": true,
       "validated": false,
-      "execution": "not_executed"
+      "execution": "executed"
     },
     {
       "module": "bioengineering",
@@ -198,10 +197,8 @@
     {
       "module": "bioengineering",
       "name": "analyze_in_vitro_drug_release_kinetics",
-      "blocked": true,
-      "reasons": [
-        "not_registered"
-      ],
+      "blocked": false,
+      "reasons": [],
       "missingPackages": [],
       "missingBinaries": [],
       "moduleImport": "ok",
@@ -209,10 +206,10 @@
       "gpu": false,
       "unknownImports": [],
       "registered": false,
-      "environmentStatus": "blocked",
-      "runnable": false,
+      "environmentStatus": "runnable",
+      "runnable": true,
       "validated": false,
-      "execution": "not_executed"
+      "execution": "executed"
     },
     {
       "module": "bioengineering",
@@ -322,7 +319,8 @@
       "blocked": true,
       "reasons": [
         "module_import_failed",
-        "not_registered"
+        "not_registered",
+        "receipt_failed"
       ],
       "missingPackages": [],
       "missingBinaries": [],
@@ -334,7 +332,7 @@
       "environmentStatus": "blocked",
       "runnable": false,
       "validated": false,
-      "execution": "not_executed"
+      "execution": "executed"
     },
     {
       "module": "bioimaging",
@@ -1608,10 +1606,8 @@
     {
       "module": "genetics",
       "name": "analyze_crispr_genome_editing",
-      "blocked": true,
-      "reasons": [
-        "not_registered"
-      ],
+      "blocked": false,
+      "reasons": [],
       "missingPackages": [],
       "missingBinaries": [],
       "moduleImport": "ok",
@@ -1619,10 +1615,10 @@
       "gpu": false,
       "unknownImports": [],
       "registered": false,
-      "environmentStatus": "blocked",
-      "runnable": false,
+      "environmentStatus": "runnable",
+      "runnable": true,
       "validated": false,
-      "execution": "not_executed"
+      "execution": "executed"
     },
     {
       "module": "genetics",

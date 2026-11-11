@@ -1,21 +1,24 @@
+> ## 文档索引
+> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
+> 在开始浏览之前，可先用该文件发现所有可用页面。
+
 # 获取任务
 
-> 获取任务、其状态以及相关的科学审查。
+> 获取任务、其状态以及它的科学复核。
 
-任务最终状态为 `completed`、`failed` 或 `cancelled`。再次读取此端点可获取当前状态。
+任务的终态是 `completed`、`failed` 或 `cancelled`。再次读取此端点可获得当前状态。
 
 | `status` | 含义 |
 | - | - |
 | `idle` | 尚未发送任何消息 |
-| `running` | agent 正在工作 |
-| `completed` | agent 已完成本轮工作且无后台任务在运行 |
-| `failed` | 最新的 agent 消息携带 `error`，或任务因工作空间预付额度用尽而停止 |
-| `cancelled` | 你已停止该任务 |
+| `running` | 智能体正在工作 |
+| `completed` | 智能体完成了这一轮，且没有后台工作正在运行 |
+| `failed` | 最新的智能体消息带有 `error`，或任务因工作区预付额度耗尽而停止 |
+| `cancelled` | 你停止了任务 |
 
-当任务因工作空间预付额度用尽而停止时，`status` 为 `failed`，`error` 说明原因，`code` 为 `payment_required`。充值后发送新消息即可继续任务。
+当任务因工作区预付额度耗尽而停止时，`status` 为 `failed`，`error` 说明原因，`code` 为 `payment_required`。充值后发送新消息即可继续任务。
 
-`reviews` 包含此任务的[科学审查](/docs/api-reference/pages/review-task)，每条审查包含其 `status`、持有审查结果的消息的 `message_id`，以及失败时的 `error_message`。审查在写入结果后出现。
-
+`reviews` 保存该任务的[科学复核](https://bioagent.cloud/docs/api-reference/pages/review-task.md)，每项包含 `status`、保存发现的 `message_id`，失败时的 `error_message`。复核在写出发现后出现。
 
 ## OpenAPI
 
@@ -26,10 +29,10 @@ info:
   description: Public API for Phylo, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/v1
+  - url: https://api.phylo.bio/v1
     description: >-
       Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
+      get their API base URL. Learn more at https://phylo.bio/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}:
@@ -221,3 +224,5 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
+
+本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

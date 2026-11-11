@@ -62,6 +62,8 @@ export type CheckoutRequest = {
   scene?: Scene;
   clientIp?: string;
   openid?: string;
+  /** 收银台商品标题；默认「账户充值」，Pro 订阅传订阅名。 */
+  subject?: string;
 };
 
 /**
@@ -80,7 +82,7 @@ export async function createCheckoutIntent(input: CheckoutRequest): Promise<Chec
   if (!liveChannelConfigured(input.channel) || !input.merchantAppId || !input.merchantId) throw new Error("支付通道未完成配置");
 
   const scene = input.scene || "pc";
-  const subject = "账户充值";
+  const subject = input.subject?.trim() || "账户充值";
 
   // 企业微信通道底层复用同一个微信支付商户号
   if (input.channel === "wechat" || input.channel === "wecom") {

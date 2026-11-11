@@ -26,10 +26,11 @@ import {
   packageFileCount,
   type SkillPackageNode,
 } from "@/lib/biomni/skill-packages";
+import { T, useI18n } from "@/lib/i18n";
 
-/* 复刻 /skills/<id>：技能详情（头部 + 概览/文件页签 + 主文档 Markdown 卡片） */
+/* 复刻 /skills/<id>：技能详情（头部 + Overview/Files页签 + Primary markdown 卡片） */
 
-/** 包内文件树 —— 目录可折叠，文件可点选预览。 */
+/** 包内Files树 —— 目录可折叠，Files可点选预览。 */
 function PackageTree({
   nodes,
   depth = 0,
@@ -121,7 +122,9 @@ export function SkillDetailView({
   brandingNotice?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
+  const { locale } = useI18n();
   const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const pkg = SKILL_PACKAGES[skill.id];
   const allFiles = pkg ? flattenPackage(pkg).filter((n) => n.kind === "file") : [];
@@ -143,54 +146,56 @@ export function SkillDetailView({
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
       <div className="h-full min-h-0 flex-1 overflow-hidden">
         <section className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden">
-          <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+          <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto">
             {/* 头部 */}
-            <div className="border-b border-black/10 bg-card px-6 py-6">
+            <div className="border-b border-black/10 bg-card px-6 py-10">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="mb-3">
+                  <div className="mb-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        href="/workbench/skills"
+                        href="/skills"
                         className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         <ArrowLeft className="h-4 w-4" />
-                        返回中心
-                      </Link>
+                        <T>{"返回中心"}</T></Link>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {skill.category ? categoryZh(skill.category) : "通用"}
-                    </span>
-                  </div>
+                  {skill.beta ? (
+                    <div className="mb-3">
+                      <span title="This skill has not yet been fully reviewed or tested. Its behavior and outputs may change." className="inline-flex items-center rounded-md bg-[#EDF3FE] px-3 py-1 text-xs font-semibold text-[#4868B2]">{locale === "en" ? "Beta" : "测试版"}</span>
+                    </div>
+                  ) : null}
 
-                  <h2 className="mt-3 text-3xl leading-tight">{skillDisplayName(skill.id, skill.name)}</h2>
+                  <h2 className="font-serif text-5xl leading-tight tracking-tight">{skillDisplayName(skill.id, skill.name)}</h2>
                   {brandingNotice && <p className="mt-3 text-sm text-muted-foreground">{brandingNotice}</p>}
 
-                  <div className="mt-4 max-w-4xl">
-                    <p className="mb-3 break-words leading-relaxed text-foreground [overflow-wrap:anywhere]">
-                      {skillDescZh(skill.id, skill.description)}
+                  <div className="mt-6 max-w-6xl">
+                    <p className="mb-4 break-words text-xl leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                      {locale === "en" ? skill.description : skillDescZh(skill.id, skill.description)}
                     </p>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
                     <span
                       className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground"
                     >
-                      {skill.category ? categoryZh(skill.category) : "通用"}
+                      {locale === "en"
+                        ? skill.category
+                          ? skill.category.replaceAll("_", " ")
+                          : "General"
+                        : categoryZh(skill.category || "General")}
                     </span>
                     {skill.updated && (
                       <span className="rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs text-muted-foreground">
-                        {updatedZh(skill.updated)}
+                        {locale === "en" ? skill.updated.replace("Last updated", "Last Updated") : updatedZh(skill.updated)}
                       </span>
                     )}
                   </div>
 
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    复制该技能可创建你自己的可编辑副本。
-                  </p>
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    <T>{"复制该技能可创建你自己的可编辑副本。"}</T></p>
                 </div>
 
                 <div className="flex items-center gap-3 self-start">
@@ -209,22 +214,31 @@ export function SkillDetailView({
                     {enabled ? (
                       <>
                         <Check className="h-3.5 w-3.5 text-primary group-hover/ctl:hidden" />
-                        <span className="group-hover/ctl:hidden">已启用</span>
+                        <span className="group-hover/ctl:hidden">{locale === "en" ? "Enabled" : "已启用"}</span>
                         <span className="hidden text-muted-foreground group-hover/ctl:inline">
-                          停用
-                        </span>
+                          <T>{"停用"}</T></span>
                       </>
                     ) : (
                       "启用"
                     )}
                   </button>
-                  <button
-                    type="button"
-                    aria-label="技能操作"
-                    className="inline-flex h-9 w-9 items-center justify-center text-foreground transition-colors hover:text-muted-foreground"
-                  >
-                    <Ellipsis className="h-5 w-5" />
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-label="技能操作"
+                      aria-expanded={menuOpen}
+                      onClick={() => setMenuOpen((open) => !open)}
+                      className="inline-flex h-9 w-9 items-center justify-center text-foreground transition-colors hover:text-muted-foreground"
+                    >
+                      <Ellipsis className="h-5 w-5" />
+                    </button>
+                    {menuOpen ? (
+                      <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-xl">
+                        <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(window.location.href); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Copy skill" : "复制技能"}</button>
+                        <button type="button" role="menuitem" onClick={() => { setEnabled(!enabled); setMenuOpen(false); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{enabled ? (locale === "en" ? "Disable skill" : "停用技能") : locale === "en" ? "Enable skill" : "启用技能"}</button>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>
@@ -248,7 +262,7 @@ export function SkillDetailView({
                   )}
                 >
                   <Eye className="mr-1.5 h-4 w-4" />
-                  概览
+                  {locale === "en" ? "Overview" : "概览"}
                 </button>
                 <button
                   type="button"
@@ -263,7 +277,7 @@ export function SkillDetailView({
                   )}
                 >
                   <FolderTree className="mr-1.5 h-4 w-4" />
-                  文件
+                  {locale === "en" ? "Files" : "文件"}
                 </button>
               </div>
             </div>
@@ -274,9 +288,9 @@ export function SkillDetailView({
                 <div className="rounded-[28px] border border-black/10 bg-card shadow-[0_16px_40px_rgba(39,34,26,0.06)]">
                   <div className="border-b border-black/10 px-5 py-4">
                     <div>
-                      <p className="text-sm font-medium">主文档 Markdown</p>
+                      <p className="text-sm font-medium">{locale === "en" ? "Primary markdown" : "主文档"}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        技能包加载的主指引。
+                        {locale === "en" ? "Main guidance loaded from the skill package." : "从技能包加载的主说明。"}
                       </p>
                     </div>
                   </div>
@@ -287,7 +301,7 @@ export function SkillDetailView({
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">
-                        该技能的正文尚未采集（本次只抓到列表卡片信息）。把它的详情页抓一份给我即可补齐。
+                        {locale === "en" ? "No markdown preview is available for this skill yet." : "这个技能还没有可预览的 Markdown。"}
                       </p>
                     )}
                   </div>
@@ -295,13 +309,12 @@ export function SkillDetailView({
               ) : pkg ? (
                 <div className="overflow-hidden rounded-[28px] border border-black/10 bg-card">
                   <div className="grid min-h-0 lg:grid-cols-[320px_minmax(0,1fr)]">
-                    {/* 包内文件树 */}
+                    {/* 包内Files树 */}
                     <div className="border-b border-black/10 px-4 py-4 lg:border-b-0 lg:border-r">
                       <div className="mb-3 flex items-center justify-between gap-3">
-                        <p className="text-xs font-medium text-muted-foreground">技能包文件</p>
+                        <p className="text-xs font-medium text-muted-foreground">Skill package files</p>
                         <span className="text-[11px] text-muted-foreground">
-                          {packageFileCount(pkg)} 个文件
-                        </span>
+                          {packageFileCount(pkg)} <T>{"个Files"}</T></span>
                       </div>
                       <div className="space-y-1">
                         <PackageTree
@@ -319,7 +332,7 @@ export function SkillDetailView({
                       <div className="mb-3">
                         <p className="truncate font-mono text-sm">{picked?.name ?? "—"}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          预览所选包内文件的文本内容。
+                          Preview the text content of a file in the package.
                         </p>
                       </div>
                       <div className="max-h-[62vh] overflow-auto rounded-2xl border border-black/10 bg-background px-6 py-5">
@@ -330,12 +343,12 @@ export function SkillDetailView({
                         ) : (
                           <div className="py-10 text-center text-xs text-muted-foreground">
                             <p className="text-sm text-foreground">
-                              {picked ? picked.path : "未选择文件"}
+                              {picked ? picked.path : "No file selected"}
                             </p>
                             <p className="mt-2">
                               {picked
-                                ? "该文件的正文不在本次采集范围内，仅保留文件清单与体积信息。"
-                                : "从左侧选择文件后在此预览。"}
+                                ? "The body of this file is not included in the captured audit; only the file list and size are preserved."
+                                : "Select a file on the left to preview it."}
                             </p>
                           </div>
                         )}
@@ -348,11 +361,10 @@ export function SkillDetailView({
                   <div className="flex items-center gap-2 text-sm">
                     <FileText className="h-4 w-4 text-muted-foreground" />
                     <span className="font-mono">SKILL.md</span>
-                    <span className="text-xs text-muted-foreground">— 主文档 Markdown</span>
+                    <span className="text-xs text-muted-foreground">{locale === "en" ? "— Primary markdown" : "— 主文档"}</span>
                   </div>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    该技能的包内文件清单未在采集中导出，接入后在此展示完整目录树。
-                  </p>
+                    <T>{"该技能的包内Files清单未在采集中导出，接入后在此展示完整目录树。"}</T></p>
                 </div>
               )}
             </div>

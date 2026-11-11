@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { closeOrganizationUsage } from "@/lib/organizations/usage";
+import { a1GateMode } from "@/lib/agent/a1/gate-mode";
+import { biomniCostLimits, biomniTurnLimitExceeded } from "@/lib/agent/runtime/biomni-cost-guard";
+import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 
 /**
  * Biomni-gate usage settlement.
@@ -35,6 +38,8 @@ export type SettleRuntimeUsageResult = {
 };
 
 export const SETTLEMENT_EVENT = "usage_settled";
+/** One turn's measured cost exceeded the configured per-turn ceiling. */
+export const USAGE_COST_LIMIT_EVENT = "usage_cost_limit_exceeded";
 
 /** The billed usage authority. `local`/`control` imply a frozen wallet balance;
  * a Biomni usage bill has neither, so it is labelled explicitly. */
@@ -120,6 +125,29 @@ export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promis
       id: randomUUID(), runId: run.id, seq: (last?.seq ?? 0) + 1, type: SETTLEMENT_EVENT,
       payloadJson: JSON.stringify({ jobId: input.jobId, taskBillId, actualFen, organizationId: organizationId ?? null }),
     } });
+    // The turn already ran, so an over-cap amount cannot be refused any more;
+    // record it so the next turn's session ceiling sees it and operators can
+    // reconcile. The measured amount itself is never rewritten.
+    if (a1GateMode() === "biomni" && biomniTurnLimitExceeded(actualFen)) {
+      await tx.agentRunEvent.create({ data: {
+        id: randomUUID(), runId: run.id, seq: (last?.seq ?? 0) + 2, type: USAGE_COST_LIMIT_EVENT,
+        payloadJson: JSON.stringify({ actualFen, turnLimitFen: biomniCostLimits().turnLimitFen }),
+      } });
+    }
+    // Biomni-style subscription meter: every settled run contributes its
+    // measured LLM + compute fen-equivalent to today's plan usage. Independent
+    // of the wallet and idempotent per job id. Metering is observability here:
+    // a meter outage must not roll back a money settlement that already ran.
+    try {
+      await recordSubscriptionUsage({
+        userId: run.userId,
+        kind: "run",
+        refId: input.jobId,
+        fenEquivalent: actualFen,
+      }, tx);
+    } catch (error) {
+      console.error("[subscription-usage] run meter failed", input.jobId, error);
+    }
     return { taskBillId, alreadySettled: false as const };
   });
 

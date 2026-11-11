@@ -68,18 +68,13 @@ export function validateInvoiceProfile(input: InvoiceProfileInput): ValidatedInv
     throw new InvoiceError("请填写用于接收电子发票的有效邮箱");
   }
 
-  if (invoiceTypeRaw === "vat_special") {
-    if (!companyAddress) throw new InvoiceError("专用发票须填写单位地址");
-    if (!PHONE_RE.test(companyPhone)) throw new InvoiceError("专用发票须填写有效单位电话");
-    if (!bankName) throw new InvoiceError("专用发票须填写开户银行");
-    if (!BANK_ACCOUNT_RE.test(bankAccount)) throw new InvoiceError("专用发票银行账号须为 8–30 位数字");
-  } else {
-    if (companyPhone && !PHONE_RE.test(companyPhone)) {
-      throw new InvoiceError("单位电话格式无效");
-    }
-    if (bankAccount && !BANK_ACCOUNT_RE.test(bankAccount)) {
-      throw new InvoiceError("银行账号须为 8–30 位数字");
-    }
+  // 必填项只有：发票类型、发票抬头、税号、接收邮箱（上面已校验）。
+  // 单位地址 / 电话 / 开户银行 / 银行账号一律选填；填了才校验格式。
+  if (companyPhone && !PHONE_RE.test(companyPhone)) {
+    throw new InvoiceError("单位电话格式无效");
+  }
+  if (bankAccount && !BANK_ACCOUNT_RE.test(bankAccount)) {
+    throw new InvoiceError("银行账号须为 8–30 位数字");
   }
 
   return {

@@ -28,7 +28,7 @@
  * importable is not evidence that a particular function ran successfully.
  */
 
-export const A1_CAPABILITY_SCHEMA = "bioagent.a1-capability-boundary/v1" as const;
+export const A1_CAPABILITY_SCHEMA = "biomni.a1-capability-boundary/v1" as const;
 
 export type A1CapabilityVerdict = "usable" | "fail_closed";
 
@@ -174,7 +174,7 @@ const VERIFIED_OFFLINE_TOOLS: readonly A1OfflineTool[] = [
  * curated enzyme subset, and the remaining matrix rows stay fail-closed.
  */
 const OFFLINE_TOOLKIT: A1OfflineToolkit = {
-  schema: "bioagent.offline-tools/v1",
+  schema: "biomni.offline-tools/v1",
   module: "offline_tools",
   path: "services/biomni-worker/offline_tools.py",
   runtime: "python-stdlib",
@@ -503,7 +503,7 @@ export const A1_CAPABILITY_BOUNDARY: A1CapabilityBoundary = {
     limits: [
       "No package installation (pip/conda) and no downloads.",
       "No GPU, CUDA, model weights, or model inference.",
-      "No mounted Biomni data lake (BIOMNI_DATA_LAKE_PATH is unset).",
+      "No mounted BioAgent data lake (BIOMNI_DATA_LAKE_PATH is unset).",
       "No external network or external services; the sandbox runs with --unshare-net.",
       "offline_tools (52 stdlib-only parity functions plus 114 exact fail-closed entries) is mounted read-only " +
         "at /upstream/offline_tools.py; inside <execute> it is importable. Other modules are usable only when " +
@@ -621,7 +621,7 @@ const USABLE_RULES: readonly { pattern: RegExp; category: "offline_python" | "of
     category: "offline_biomni",
     pattern:
       /\b(biomni(?:\.[a-z_]+)*|offline_tools|find_restriction_sites|find_restriction_enzymes|digest_sequence|align_sequences|annotate_open_reading_frames|pcr_simple|find_sequence_mutations|design_primer|find_n_glycosylation_motifs|predict_o_glycosylation_hotspots|get_oligo_annealing_protocol|get_golden_gate_assembly_protocol|get_bacterial_transformation_protocol|design_verification_primers|design_golden_gate_oligos|golden_gate_assembly|analyze_rna_secondary_structure_features|optimize_codons_for_heterologous_expression|quantify_biofilm_biomass_crystal_violet|analyze_arsenic_speciation_hplc_icpms|enumerate_bacterial_cfu_by_serial_dilution)\b/i,
-    reason: "This is an importable, local-only Biomni surface in the pinned 0.0.8 tree.",
+    reason: "This is an importable, local-only BioAgent surface in the pinned 0.0.8 tree.",
   },
   {
     category: "offline_python",

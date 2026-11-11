@@ -401,7 +401,8 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
     summary: "生成交给 BioAgent A1 的研究计划；计划生成后由对话立即提交执行并预冻结积分。",
     needs: ["python"], pipelineId: "biogenius-v1",
-    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"}],
+    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"},
+      {name:"output_files",type:"string[]",description:"可选：本计划要产出的文件名（csv/tsv/json/txt/png/pdf，最多16个）。A1 只导出这里声明的文件，跑完会回到云盘；不填则不回传任何产物。"}],
   },
 ];
 
@@ -1205,7 +1206,8 @@ async function routeToA1Proposal(
       userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
       pipelineId: meta.pipelineId || "biogenius-v1",
       params: officialProposal
-        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate" }
+        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate",
+          ...(Array.isArray(args.output_files) && args.output_files.length ? { outputFiles: args.output_files } : {}) }
         : { goal: ctx.query || `使用 BioAgent A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
       sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });
@@ -1256,3 +1258,58 @@ export async function runBiomniTool(
     return `工具「${name}」执行失败：${msg}${hint}。可以稍后重试，或改用其他数据源。`;
   }
 }
+
+/**
+ * B2-6: documented intentional parameter simplifications (metadata only).
+ *
+ * The tool coverage matrix compares the TypeScript schema against the upstream
+ * Python signature. These 17 tools keep a deliberately narrower public schema;
+ * the diff is recorded here with the reason the dropped/renamed parameters are
+ * not exposed, instead of being counted as an unexplained "needs_review" gap.
+ * No runtime behaviour depends on this map - it is read by
+ * `scripts/biomni-tool-matrix.ts` to categorise `paramParity`.
+ *
+ * Why the native `query_*` wrappers are narrower: they are direct REST calls
+ * that take the identifier and return a compact answer; upstream's `prompt`,
+ * `endpoint`, `verbose`, `max_results` and output/file knobs are
+ * natural-language/agent-orchestration switches with no equivalent in a single
+ * deterministic HTTP call. The routed tools keep only the routing contract that
+ * the approved runtime can actually execute; upstream-only knobs are applied by
+ * the server-side plan, not by the chat caller.
+ */
+export const PARAM_PARITY_SIMPLIFICATIONS: Record<string, string> = {
+  "database.query_alphafold":
+    "Native REST wrapper keeps the direct identifier (protein_id) and drops upstream prompt/endpoint/file_format/model_version/model_number/residue_range/download/output_dir; those knobs only drive the Python agent wrapper.",
+  "database.query_clinvar":
+    "Native wrapper takes gene_symbol (+limit) and drops upstream prompt/search_term/max_results; the upstream prompt path is an LLM planning input with no REST equivalent.",
+  "database.query_dbsnp":
+    "Native wrapper takes rsid and drops upstream prompt/search_term/max_results; the upstream prompt path is an LLM planning input with no REST equivalent.",
+  "database.query_geo":
+    "Native wrapper takes gse_id and drops upstream prompt/search_term/max_results; the upstream prompt path is an LLM planning input with no REST equivalent.",
+  "database.query_interpro":
+    "Native wrapper takes protein_id and drops upstream prompt/endpoint/max_results; the endpoint choice is fixed to the documented InterPro API.",
+  "database.query_kegg":
+    "Native wrapper takes query (+database) and drops upstream prompt/endpoint/verbose; the KEGG endpoint is selected from the database argument.",
+  "database.query_pdb":
+    "Native wrapper takes pdb_id and drops upstream prompt/query/max_results; the upstream natural-language query path has no REST equivalent.",
+  "database.query_stringdb":
+    "Native wrapper takes protein_id (+species/limit) and drops upstream prompt/endpoint/verbose/download_image/output_dir; image download is a side effect the chat path does not support.",
+  "database.query_uniprot":
+    "Native wrapper takes protein_id and drops upstream prompt/endpoint/max_results; the endpoint is fixed to the documented UniProt REST API.",
+  "genomics.analyze_chromatin_interactions":
+    "Routed plan contract is the strict necessary subset (hic_file_path, regulatory_elements_bed); output_dir is injected by the approved runtime.",
+  "genomics.annotate_celltype_scRNA":
+    "Routed plan contract uses cluster_key instead of upstream cluster and drops data_dir/data_info/data_lake_path/llm/composition; the runtime injects paths and the LLM choice.",
+  "genomics.create_scvi_embeddings_scRNA":
+    "Routed plan contract omits data_dir; the approved runtime injects the data lake directory.",
+  "genomics.generate_gene_embeddings_with_ESM_models":
+    "Routed plan contract takes sequence instead of upstream ensembl_gene_ids and drops model_name/layer/save_path/batch_size/max_sequence_length; those are fixed by the approved ESM pipeline.",
+  "genomics.perform_chipseq_peak_calling_with_macs2":
+    "Routed plan contract uses sample_files/control_files/output_dir instead of upstream chip_seq_file/control_file/output_name and drops genome_size/q_value; the runtime fixes the peak-calling parameters.",
+  "literature.extract_pdf_content":
+    "Native wrapper keeps url and drops max_chars (fixed server-side character budget) and the upstream fetch/retry knobs.",
+  "literature.query_pubmed":
+    "Native wrapper keeps query/max_papers and drops max_retries; retries are handled by the shared HTTP client, not by the tool caller.",
+  "molecular_biology.design_knockout_sgrna":
+    "Routed plan contract drops num_guides (fixed by the pipeline) and makes data_lake_path optional because the approved runtime injects BIOMNI_DATA_LAKE_PATH.",
+};

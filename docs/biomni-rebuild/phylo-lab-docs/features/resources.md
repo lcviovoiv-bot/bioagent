@@ -1,5 +1,5 @@
 > ## Documentation Index
-> Fetch the complete documentation index at: /docs/llms.txt
+> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Resources
@@ -20,9 +20,9 @@ next step:
 
 | You want to… | Start with | Where to find it |
 | - | - | - |
-| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](/docs/features/skills-and-capabilities)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
-| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](/docs/features/pipelines)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
-| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](/docs/features/resources)** | **+ → Resources** in the composer (type `@`) |
+| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
+| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://bioagent.cloud/docs/features/pipelines.md)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
+| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](https://bioagent.cloud/docs/features/resources.md)** | **+ → Resources** in the composer (type `@`) |
 | Give BioAgent your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
 
 You can combine them. For example, attach a Skill and a database Resource to
@@ -92,7 +92,7 @@ workspace. Use the in-product catalog rather than a copied tool list when
 planning a workflow.
 
 To find a pipeline, open **Pipelines** in the left navigation. See
-[Pipelines](/docs/features/pipelines) for guidance on preparing and reviewing a
+[Pipelines](https://bioagent.cloud/docs/features/pipelines.md) for guidance on preparing and reviewing a
 Nextflow run.
 
 

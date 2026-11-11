@@ -1,0 +1,551 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tests/biomni-tools/record_a_batch_oracles.py",
+  "upstreamSource": "upstream/biomni/biomni/tool/*.py (runtime 0.0.8 snapshot)",
+  "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
+  "method": "A-batch only: each output is the exact return value of the upstream function executed by file-path import, with datetime frozen and the stdlib RNG seeded where the case declares it. No network, no GPU, no data lake.",
+  "moduleSha256": {
+    "bioengineering": "809899ddf7ac1d2b9c7ac1df2955d93818f64ea9609609e78376992234d9d65f",
+    "glycoengineering": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2",
+    "molecular_biology": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4"
+  },
+  "cases": [
+    {
+      "id": "glyco-n-sequence-default",
+      "tool": "glycoengineering.find_n_glycosylation_motifs",
+      "module": "glycoengineering",
+      "function": "find_n_glycosylation_motifs",
+      "kwargs": {
+        "sequence": "MANLTSNSTTNPSTV"
+      },
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "non-overlapping sequon scan with an N-P-S blocked site",
+      "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 15\nTotal sequons found: 2\n\nPositions (1-based):\n- 3: NLT\n- 7: NST"
+    },
+    {
+      "id": "glyco-n-sequence-overlap",
+      "tool": "glycoengineering.find_n_glycosylation_motifs",
+      "module": "glycoengineering",
+      "function": "find_n_glycosylation_motifs",
+      "kwargs": {
+        "sequence": "NNSNNSNNST",
+        "allow_overlap": true
+      },
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "allow_overlap=True path",
+      "expected": "# N-linked glycosylation sequon scan (N-X-[S/T], X≠P)\nSequence length: 10\nTotal sequons found: 4\n\nPositions (1-based):\n- 1: NNS\n- 4: NNS\n- 7: NNS\n- 8: NST"
+    },
+    {
+      "id": "glyco-o-hotspots-default",
+      "tool": "glycoengineering.predict_o_glycosylation_hotspots",
+      "module": "glycoengineering",
+      "function": "predict_o_glycosylation_hotspots",
+      "kwargs": {
+        "sequence": "MSTPSTSTASPPSTT"
+      },
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "default window=7 / threshold=0.4; proline-next sites skipped",
+      "expected": "# Heuristic O-glycosylation hotspot prediction (S/T density based)\nSequence length: 15 | window=7 | threshold=0.4\nTotal candidate sites: 8\n\nTop candidates:\n- pos 2 (S): S/T fraction=0.6 in window 1-5\n- pos 5 (S): S/T fraction=0.857 in window 2-8\n- pos 6 (T): S/T fraction=0.714 in window 3-9\n- pos 7 (S): S/T fraction=0.714 in window 4-10\n- pos 8 (T): S/T fraction=0.714 in window 5-11\n- pos 13 (S): S/T fraction=0.667 in window 10-15\n- pos 14 (T): S/T fraction=0.6 in window 11-15\n- pos 15 (T): S/T fraction=0.75 in window 12-15\n\nNote: For state-of-the-art O-glycosite prediction, use NetOGlyc 4.0 (web service)."
+    },
+    {
+      "id": "glyco-o-hotspots-custom-window",
+      "tool": "glycoengineering.predict_o_glycosylation_hotspots",
+      "module": "glycoengineering",
+      "function": "predict_o_glycosylation_hotspots",
+      "kwargs": {
+        "sequence": "MSTPSTSTASPPSTT",
+        "window": 5,
+        "min_st_fraction": 0.5
+      },
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "explicit window/threshold path (window<3 or even resets to 7 upstream)",
+      "expected": "# Heuristic O-glycosylation hotspot prediction (S/T density based)\nSequence length: 15 | window=5 | threshold=0.5\nTotal candidate sites: 8\n\nTop candidates:\n- pos 2 (S): S/T fraction=0.5 in window 1-4\n- pos 5 (S): S/T fraction=0.8 in window 3-7\n- pos 6 (T): S/T fraction=0.8 in window 4-8\n- pos 7 (S): S/T fraction=0.8 in window 5-9\n- pos 8 (T): S/T fraction=0.8 in window 6-10\n- pos 13 (S): S/T fraction=0.6 in window 11-15\n- pos 14 (T): S/T fraction=0.75 in window 12-15\n- pos 15 (T): S/T fraction=1.0 in window 13-15\n\nNote: For state-of-the-art O-glycosite prediction, use NetOGlyc 4.0 (web service)."
+    },
+    {
+      "id": "glyco-resource-list",
+      "tool": "glycoengineering.list_glycoengineering_resources",
+      "module": "glycoengineering",
+      "function": "list_glycoengineering_resources",
+      "kwargs": {},
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "static curated text, including upstream curly quotes",
+      "expected": "# Glycoengineering tools and resources (curated)\n\n1) Glycoshield-md\n   - MD workflows for glycan shielding analysis around proteins.\n   - URL: https://gitlab.mpcdf.mpg.de/dioscuri-biophysics/glycoshield-md/\n\n2) SweetTalk\n   - Language-model based framework applied to glycomics/glycoproteomics tasks.\n   - Search on GitHub for installation and examples (various forks exist).\n\n3) N-Glycosylation Markov Models\n   - Probabilistic modeling of N-glycan biosynthesis/patterns.\n   - Search GitHub for ‘N-Glycosylation-Markov-Models’ implementations.\n\n4) Copenhagen Center for Glycomics (CCG)\n   - Consortium hosting many glyco-related datasets, tools, and protocols.\n   - URL: https://github.com/CopenhagenCenterForGlycomics\n\n5) NetOGlyc 4.0 (O-glycosite predictor)\n   - Web service for O-GalNAc site prediction; check license/usage terms.\n   - URL: https://services.healthtech.dtu.dk/services/NetOGlyc-4.0/\n\nNotes:\n- Many tools are heavy and best run via their own environments or containers.\n- For tight Biomni integration, consider adding MCP wrappers or CLI installers."
+    },
+    {
+      "id": "molecular-biology-pcr-success",
+      "tool": "molecular_biology.pcr_simple",
+      "module": "molecular_biology",
+      "function": "pcr_simple",
+      "kwargs": {
+        "sequence": "TTACGTACGTACGTACGTACGTACGTGGG",
+        "forward_primer": "ACGTACGT",
+        "reverse_primer": "ACGTACGT"
+      },
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "linear template with several primer hits (upstream Biopython pairwise align path)",
+      "expected": {
+        "explanation": "Output fields:\n- success: Boolean indicating if any PCR products were found\n- products: List of all possible PCR products, where each contains:\n  * size: Length of the PCR product in base pairs\n  * sequence: The actual DNA sequence of the product\n  * forward_position: Starting position of forward primer binding\n  * reverse_position: Starting position of reverse primer binding\n  * forward_mismatches: List of mismatches in forward primer binding\n  * reverse_mismatches: List of mismatches in reverse primer binding\n- forward_binding_sites: Number of locations where forward primer can bind\n- reverse_binding_sites: Number of locations where reverse primer can bind",
+        "success": true,
+        "products": [
+          {
+            "size": 12,
+            "forward_position": 2,
+            "reverse_position": 6,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 2,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 2,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 24,
+            "forward_position": 2,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 2,
+            "reverse_position": 6,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 2,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 2,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 24,
+            "forward_position": 2,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 6,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 6,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 6,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 6,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 6,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 6,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 10,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 10,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 10,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 10,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 14,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 14,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 2,
+            "reverse_position": 6,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 2,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 2,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 24,
+            "forward_position": 2,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 2,
+            "reverse_position": 6,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 2,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 2,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 24,
+            "forward_position": 2,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 6,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 6,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 6,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 6,
+            "reverse_position": 10,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 6,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 20,
+            "forward_position": 6,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 10,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 10,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 10,
+            "reverse_position": 14,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 16,
+            "forward_position": 10,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 14,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          },
+          {
+            "size": 12,
+            "forward_position": 14,
+            "reverse_position": 18,
+            "sequence": "ACGTACGTACGT",
+            "forward_mismatches": [],
+            "reverse_mismatches": []
+          }
+        ],
+        "forward_binding_sites": 10,
+        "reverse_binding_sites": 10
+      }
+    },
+    {
+      "id": "molecular-biology-align-one-mismatch",
+      "tool": "molecular_biology.align_sequences",
+      "module": "molecular_biology",
+      "function": "align_sequences",
+      "kwargs": {
+        "long_seq": "GCGCACGTACGTACGTACGTGCGC",
+        "short_seqs": [
+          "ACGTACGT",
+          "TTTTTTTT"
+        ]
+      },
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "forward + reverse-complement alignment with one tolerated mismatch",
+      "expected": {
+        "explanation": "Output fields:\n- sequences: List of alignment results, where each contains:\n  * sequence: The short sequence that was aligned\n  * alignments: List of all alignment positions found, where each contains:\n    - position: 0-based start position in the target sequence\n    - strand: '+' for forward strand, '-' for reverse complement\n    - mismatches: List of mismatches, each containing:\n      * position: Position in the short sequence where mismatch occurs\n      * expected: Base expected from short sequence\n      * found: Base found in target sequence",
+        "sequences": [
+          {
+            "sequence": "ACGTACGT",
+            "alignments": [
+              {
+                "position": 4,
+                "strand": "+",
+                "mismatches": []
+              },
+              {
+                "position": 8,
+                "strand": "+",
+                "mismatches": []
+              },
+              {
+                "position": 12,
+                "strand": "+",
+                "mismatches": []
+              },
+              {
+                "position": 4,
+                "strand": "-",
+                "mismatches": []
+              },
+              {
+                "position": 8,
+                "strand": "-",
+                "mismatches": []
+              },
+              {
+                "position": 12,
+                "strand": "-",
+                "mismatches": []
+              }
+            ]
+          },
+          {
+            "sequence": "TTTTTTTT",
+            "alignments": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "molecular-biology-digest-ecori-linear",
+      "tool": "molecular_biology.digest_sequence",
+      "module": "molecular_biology",
+      "function": "digest_sequence",
+      "kwargs": {
+        "dna_sequence": "AAGAATTCGGAATTCAAG",
+        "enzyme_names": [
+          "EcoRI"
+        ]
+      },
+      "determinism": {},
+      "mirrorExpected": true,
+      "note": "two EcoRI sites on a linear template; cut coordinates are Biopython 1.88 behaviour",
+      "expected": {
+        "explanation": "Output fields:\n- sequence_info: Information about the input sequence\n  * length: Length of the sequence in base pairs\n  * is_circular: Whether sequence is circular or linear\n- digestion_info: Overview of digestion results\n  * enzymes_used: List of restriction enzymes used\n  * number_of_fragments: Total number of fragments produced\n  * cut_positions: List of all cut positions in sequence\n- fragments: List of all fragments produced, where each contains:\n  * fragment: The DNA sequence of the fragment\n  * length: Length of the fragment in base pairs\n  * start: Start position in original sequence (0-based)\n  * end: End position in original sequence\n  * is_wrapped: (Only for circular) Whether fragment wraps around sequence end",
+        "sequence_info": {
+          "length": 18,
+          "is_circular": true
+        },
+        "digestion_info": {
+          "enzymes_used": [
+            "EcoRI"
+          ],
+          "number_of_fragments": 2,
+          "cut_positions": [
+            4,
+            11
+          ]
+        },
+        "fragments": [
+          {
+            "fragment": "ATTCAAGAAGA",
+            "length": 11,
+            "start": 11,
+            "end": 4,
+            "is_wrapped": true
+          },
+          {
+            "fragment": "ATTCGGA",
+            "length": 7,
+            "start": 4,
+            "end": 11,
+            "is_wrapped": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "bioengineering-crispr-cas9",
+      "tool": "bioengineering.perform_crispr_cas9_genome_editing",
+      "module": "bioengineering",
+      "function": "perform_crispr_cas9_genome_editing",
+      "kwargs": {
+        "guide_rna_sequences": [
+          "GAGTCCGAGCAGAAGAAGAA"
+        ],
+        "target_genomic_loci": "ACGTGAGTCCGAGCAGAAGAAGAATTTGCTAGCTAGCTAGGCTA",
+        "cell_tissue_type": "HEK293"
+      },
+      "determinism": {
+        "frozen_datetime": "2026-11-09 12:00:00",
+        "random_seed": 20261109,
+        "chdir_tmp": true
+      },
+      "mirrorExpected": true,
+      "note": "datetime + random.randint frozen/seeded; writes crispr_results/ into a temp cwd",
+      "expected": "CRISPR-Cas9 Genome Editing Research Log\nDate: 2026-11-09 12:00:00\nCell/Tissue Type: HEK293\n\nSTEP 1: Guide RNA Validation\n  Guide 1: VALID - GAGTCCGAGCAGAAGAAGAA (GC content: 50.0% - Optimal)\n\nSTEP 2: Target Site Identification\n  Guide 1: Found at position 4 (PAM: Not found)\n\nSTEP 3: CRISPR-Cas9 Delivery Simulation\n  Delivery method: Lipofection for HEK293\n  Estimated delivery efficiency: 85.0%\n\nSTEP 4: Genome Editing Simulation\n  Selected guide RNA: GAGTCCGAGCAGAAGAAGAA (highest efficiency score)\n  Target position: 4 to 23\n  Predicted cut site: Between positions 21 and 22\n  Simulated edit: 2bp deletion at cut site\n  Predicted editing efficiency: 51.0%\n\nSTEP 5: Editing Outcome Analysis\n  Original sequence length: 44 bp\n  Modified sequence length: 42 bp\n  Original sequence saved to: crispr_results/original_sequence.txt\n  Modified sequence saved to: crispr_results/modified_sequence.txt\n\nSUMMARY:\n  CRISPR-Cas9 editing successfully simulated for HEK293\n  2bp deletion introduced at position 21\n  Expected success rate in cell population: 51.0%\n"
+    }
+  ]
+}

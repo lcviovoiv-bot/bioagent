@@ -99,8 +99,13 @@ export function parseWorkflow(text) {
   for (const [jobName, job] of Object.entries(jobs)) {
     if (!job || isDisabled(job.if)) continue;
     const labels = Array.isArray(job["runs-on"]) ? job["runs-on"] : [job["runs-on"]];
-    if (!labels.includes("self-hosted") || !labels.includes("Windows") || !labels.includes("X64")) {
-      jobErrors.push(`job ${jobName}: runs-on must include self-hosted, Windows, X64`);
+    // The reviewed gate must stay on a self-hosted, 64-bit runner. Windows was
+    // the only option while the Windows runners were online; the GCP build host
+    // (self-hosted, Linux, X64, gcp-build) is the fallback now. Any other OS or
+    // a GitHub-hosted label still fails this contract.
+    const selfHostedOs = ["Windows", "Linux"];
+    if (!labels.includes("self-hosted") || !labels.includes("X64") || !labels.some((label) => selfHostedOs.includes(label))) {
+      jobErrors.push(`job ${jobName}: runs-on must include self-hosted, X64 and Windows or Linux`);
     }
     for (const step of job.steps ?? []) {
       if (!step || isDisabled(step.if) || typeof step.run === "undefined") continue;
