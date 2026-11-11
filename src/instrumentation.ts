@@ -5,6 +5,11 @@ export async function register() {
     if (process.env.NEXT_PHASE === "phase-production-build") return;
     if (process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1") return;
 
+    // Unscoped credit sweep used to run inside GET /api/jobs. Keep it off the
+    // request path. Per-job sync (job page, hpc poller) still calls tickWatchdog(jobId).
+    const { startWatchdogSweep } = await import("@/lib/billing/watchdog-sweep");
+    startWatchdogSweep();
+
     const { auditRealRunnerDependencies } = await import("@/lib/pipelines/real/deps");
     const audit = await auditRealRunnerDependencies();
     for (const row of audit) {
