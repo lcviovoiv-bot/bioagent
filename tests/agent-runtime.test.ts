@@ -256,13 +256,13 @@ describe("persistent Agent runtime API and worker", () => {
       await db.$disconnect();
     }
   });
-  it("creates a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
-    const { db, userId, projectId, planId, token } = await seed();
+  it("queues a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
+    const { db, projectId, planId, token } = await seed();
     const req = () => new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-idempotency-0001" }) });
     const first = await createRun(req());
     assert.equal(first.status, 201);
     const firstBody = await first.json() as { run: { id: string; inputHash: string; status: string }; planRevision: { revision: number; budget: { cpuSeconds: number } } };
-    assert.equal(firstBody.run.status, "waiting_for_approval");
+    assert.equal(firstBody.run.status, "queued");
     assert.equal(firstBody.planRevision.revision, 1);
     assert.equal(firstBody.planRevision.budget.cpuSeconds, 60);
 
@@ -276,11 +276,6 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal(listed.status, 200);
     assert.equal((await listed.json() as { runs: unknown[] }).runs.length, 1);
 
-    const approve = await approvePlan(new Request("http://localhost/approve", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ inputHash: firstBody.run.inputHash, budget: firstBody.planRevision.budget }),
-    }), ctx(firstBody.run.id));
-    assert.equal(approve.status, 200, await approve.text());
     const replayApproval = await approvePlan(new Request("http://localhost/approve", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ inputHash: firstBody.run.inputHash, budget: firstBody.planRevision.budget }),
