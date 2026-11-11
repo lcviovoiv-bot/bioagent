@@ -13,7 +13,7 @@ returned. This test (stdlib only, works under ``python -B -S``) asserts:
    function does (exception type + message, or the deterministic unavailable-tool
    log text with a frozen clock);
 4. for those 10, the documented dependency is genuinely absent from the
-   interpreter (module `find_spec` / binary `shutil.which`);
+   test runtime (isolated Python imports and a fresh executable search path);
 5. no C-batch entry returns a fabricated scientific result.
 
 Run:
@@ -25,11 +25,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -160,7 +163,7 @@ class CBatchFailClosedTests(unittest.TestCase):
             if not expected_message:
                 continue
             checked += 1
-            with self.subTest(tool=name):
+            with self.subTest(tool=name), TemporaryDirectory() as empty_path, patch.dict(os.environ, {"PATH": empty_path}):
                 function = getattr(self.mirror, name)
                 expected_type = entry["expected_error_type"]
                 with self.assertRaises(getattr(__import__("builtins"), expected_type)) as caught:
