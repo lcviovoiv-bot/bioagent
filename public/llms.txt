@@ -9,7 +9,7 @@
 ## 公开页面
 
 - 首页: https://bioagent.cloud/
-- 关于: https://bioagent.cloud/about
+- 产品介绍: https://bioagent.cloud/docs/introduction
 - 常见问题: https://bioagent.cloud/docs/faq
 - 能力目录: https://bioagent.cloud/capabilities
 

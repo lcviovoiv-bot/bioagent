@@ -33,6 +33,15 @@ export type RuntimeCapabilities = {
   autoMode: boolean;
   /** Recurring ("cron") tasks management surface (WP7-f / B6-2). */
   cronJobs: boolean;
+  /** WP7-d / B6-1: expand a subagent's nested trace in the task timeline. */
+  subagentTrace: boolean;
+  /**
+   * Enterprise external integrations entry in the settings connectors panel
+   * (B6-6). Only the switch and the entry exist: upstream exposes the flag but
+   * no integration behaviour was captured, so the manifest row stays
+   * `source-insufficient`.
+   */
+  enterpriseExternalIntegrations: boolean;
 };
 
 const DEFAULTS: RuntimeCapabilities = {
@@ -44,6 +53,8 @@ const DEFAULTS: RuntimeCapabilities = {
   drawMolecule: false,
   autoMode: true,
   cronJobs: true,
+  subagentTrace: false,
+  enterpriseExternalIntegrations: false,
 };
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
@@ -88,5 +99,15 @@ export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeC
     drawMolecule: booleanFlag(env, ["DRAW_MOLECULE", "NEXT_PUBLIC_ENABLE_DRAW_MOLECULE"], DEFAULTS.drawMolecule),
     autoMode: booleanFlag(env, ["AUTO_MODE", "NEXT_PUBLIC_ENABLE_AUTO_MODE"], DEFAULTS.autoMode),
     cronJobs: booleanFlag(env, ["ENABLE_CRON_JOBS", "NEXT_PUBLIC_ENABLE_CRON_JOBS"], DEFAULTS.cronJobs),
+    subagentTrace: booleanFlag(
+      env,
+      ["SHOW_SUBAGENT_TRACE", "NEXT_PUBLIC_SHOW_SUBAGENT_TRACE"],
+      DEFAULTS.subagentTrace,
+    ),
+    enterpriseExternalIntegrations: booleanFlag(
+      env,
+      ["ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS", "NEXT_PUBLIC_ENABLE_ENTERPRISE_EXTERNAL_INTEGRATIONS"],
+      DEFAULTS.enterpriseExternalIntegrations,
+    ),
   };
 }

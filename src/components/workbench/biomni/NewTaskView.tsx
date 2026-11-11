@@ -143,6 +143,65 @@ const CAPABILITIES = [
   },
 ];
 
+/** 能力卡片中文文案；键为卡片 id，缺省时回落到英文原文。 */
+const CAPABILITY_ZH: Record<string, { tag: string; title: string; desc: string }> = {
+  "antibody-developability-humanization": {
+    tag: "分子设计",
+    title: "抗体可开发性与人源化",
+    desc: "评估抗体与纳米抗体序列的风险位点、免疫原性与人源化程度。",
+  },
+  "pooled-crispr-screens": {
+    tag: "转录组学",
+    title: "混合 CRISPR 筛选",
+    desc: "Perturb-seq / CROP-seq 单细胞筛选分析。",
+  },
+  "signature-reversal-lincs": {
+    tag: "多组学",
+    title: "特征逆转（连接图谱）",
+    desc: "寻找能逆转疾病表达特征的扰动（LINCS L1000）。",
+  },
+  "survival-and-clinical-outcomes": {
+    tag: "多组学",
+    title: "生存与临床结局",
+    desc: "Kaplan–Meier、Cox 回归与风险分层。",
+  },
+  "tissue-expression-specificity-safety": {
+    tag: "药物发现",
+    title: "组织表达特异性与安全性",
+    desc: "看靶点在各组织（GTEx / HPA）的表达，评估特异性与在靶安全性。",
+  },
+  "target-prioritization": {
+    tag: "药物发现",
+    title: "靶点优先级（scRNA-seq）",
+    desc: "结合遗传证据做端到端疾病分析，排出靶点优先级。",
+  },
+  "gene-constraint-analysis": {
+    tag: "基因组与遗传学",
+    title: "基因约束分析",
+    desc: "用 gnomAD 的 LOEUF 与 pLI 标出功能缺失不耐受的基因。",
+  },
+  "wes-variant-calling": {
+    tag: "基因组与遗传学",
+    title: "全外显子变异检测",
+    desc: "用 GATK 与 DeepVariant 检出胚系变异。",
+  },
+  "sarek-variant-pipeline": {
+    tag: "基因组与遗传学",
+    title: "Sarek 变异流程",
+    desc: "跑 nf-core/sarek，含 samplesheet 校验与计划确认。",
+  },
+  "variant-calling-from-sequencing": {
+    tag: "基因组与遗传学",
+    title: "测序数据变异检测",
+    desc: "从 FASTQ / BAM 检出变异（GATK / DeepVariant），输出 VCF。",
+  },
+  "experimental-design-statistics": {
+    tag: "实验设计",
+    title: "实验设计与统计",
+    desc: "把握度分析、样本量、批次设计与多重检验校正。",
+  },
+};
+
 /** 2026-11-09 target state: these three cards are the /new default；其余卡片（含三张必留卡片）保留在数据里，可通过搜索/随机到达。 */
 const DEFAULT_CAPABILITY_IDS = [
   "tissue-expression-specificity-safety",
@@ -272,7 +331,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       }
       setAttachedFiles([]);
       setSelectedSkill(null);
-      router.push("/workbench");
+      router.push("/new");
     } catch {
       setSending(false);
     }
@@ -298,8 +357,17 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       : [...CAPABILITIES].sort(() => Math.random() - 0.5)
   ).slice(0, 3);
 
+  // 中文模式替换卡片文案；没有译文的卡片保持英文。
+  const localizedRotated =
+    locale === "en"
+      ? rotated
+      : rotated.map((c) => {
+          const zh = CAPABILITY_ZH[c.id];
+          return zh ? { ...c, ...zh } : c;
+        });
+
   return (
-    <div className="flex h-full flex-col bg-[hsl(48_24%_96%)]">
+    <div className="flex h-full flex-col bg-background">
       {/* 面包屑占位（实测 opacity-0，视觉上不出现） */}
       <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0">
         <span className="text-xl font-normal"><T>{"快速任务"}</T></span>
@@ -319,17 +387,17 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             </div>
 
             {/* 输入卡 */}
-            <div className="relative overflow-visible rounded-2xl border border-border/60 bg-[hsl(48_24%_96%)] shadow-lg">
+            <div className="relative overflow-visible rounded-2xl border border-border/60 bg-background shadow-lg">
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#f3f59a] px-2 py-0.5 text-[11px] text-[#3c4418]">
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] text-[#2F4C8F]">
                     <FlaskConical className="h-3 w-3 shrink-0" />
                     <span className="truncate" title={selectedSkill.id}>{selectedSkill.id}</span>
                     <button
                       type="button"
                       aria-label={`移除技能 ${selectedSkill.id}`}
                       onClick={() => setSelectedSkill(null)}
-                      className="ml-0.5 rounded-full p-0.5 hover:bg-[#e9ee77]"
+                      className="ml-0.5 rounded-full p-0.5 hover:bg-[#C7D7FF]"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -423,7 +491,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       onClick={() => setModelOpen((open) => !open)}
                       className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                      <span className="truncate">{model === "max" ? "Max" : "Standard"}</span>
+                      <span className="truncate">{model === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
                       <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                     </button>
                     {modelOpen ? (
@@ -437,7 +505,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                             onClick={() => { setModel(tier); setModelOpen(false); }}
                             className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
                           >
-                            <span>{tier === "max" ? "Max" : "Standard"}</span>
+                            <span>{tier === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
                             {model === tier ? <Check className="h-4 w-4" /> : null}
                           </button>
                         ))}
@@ -476,7 +544,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     className={cn("h-3 w-3 transition-transform", !appRowOpen && "-rotate-90")}
                   />
                   <LayoutDashboard className="h-3.5 w-3.5" />
-                  BIOAGENT APPS
+                  {locale === "en" ? "BIOAGENT APPS" : "BIOAGENT 应用"}
                 </button>
               </div>
 
@@ -488,7 +556,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       type="button"
                       aria-label={a.label}
                       onClick={() => router.push(`/workbench/apps/${a.id}`)}
-                      className="flex items-center gap-2.5 rounded-lg border border-border/50 bg-[hsl(48_24%_96%)] px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
+                      className="flex items-center gap-2.5 rounded-lg border border-border/50 bg-background px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
                     >
                       <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md bg-muted">
                         <LayoutDashboard className="h-[15px] w-[15px] text-muted-foreground" />
@@ -515,15 +583,15 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <ChevronDown
                     className={cn("h-3 w-3 transition-transform", !capOpen && "-rotate-90")}
                   />
-                  EXPLORE BIOAGENT CAPABILITIES
+                  {locale === "en" ? "EXPLORE BIOAGENT CAPABILITIES" : "探索 BIOAGENT 能力"}
                 </button>
                 <div className={cn("relative ml-auto w-full max-w-[180px]", !capOpen && "hidden")}>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search..."
-                    aria-label="Search capabilities"
+                    placeholder={locale === "en" ? "Search..." : "搜索…"}
+                    aria-label={locale === "en" ? "Search capabilities" : "搜索能力"}
                     className="w-full rounded-full border border-border/60 bg-background py-1.5 pl-8 pr-7 text-xs outline-none transition-colors focus:border-border"
                   />
                 </div>
@@ -540,7 +608,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               {capOpen && (
                 <>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {rotated.map((c) => (
+                    {localizedRotated.map((c) => (
                       <button
                         key={c.id}
                         type="button"
@@ -549,13 +617,13 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                           setSelectedSkill(c.skillId ? { id: c.skillId, name: c.title } : null);
                           requestAnimationFrame(() => areaRef.current?.focus());
                         }}
-                        className="group flex min-h-[118px] flex-col gap-1.5 rounded-lg border border-border/50 bg-[hsl(48_24%_96%)] p-3.5 text-left transition-colors hover:bg-muted/50"
+                        className="group flex min-h-[118px] flex-col gap-1.5 rounded-lg border border-border/50 bg-background p-3.5 text-left transition-colors hover:bg-muted/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground">
                             {c.tag}
                           </span>
-                          {c.beta ? <span className="rounded-full border border-[#d9ddb0] bg-[#f6f7df] px-1.5 py-px text-[9px] leading-none text-[#6c742c]">Beta</span> : null}
+                          {c.beta ? <span className="rounded-full border border-[#D3E2FF] bg-[#EDF3FE] px-1.5 py-px text-[9px] leading-none text-[#4868B2]">Beta</span> : null}
                         </div>
                         <span className="line-clamp-2 text-sm font-semibold leading-tight">
                           {highlightMatch(c.title, query)}
@@ -565,12 +633,12 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                         </p>
                         <div className="mt-auto flex h-5 items-center justify-between gap-2">
                           <span className="flex items-center gap-1 text-xs font-medium text-foreground">
-                            Start
+                            {locale === "en" ? "Start" : "开始"}
                             <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
                           </span>
                           <span className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                             <FlaskConical className="h-2.5 w-2.5 flex-none" />
-                            <span className="truncate">{c.kind}</span>
+                            <span className="truncate">{locale === "en" ? c.kind : c.kind === "Skill" ? "技能" : c.kind === "Pipeline" ? "流程" : c.kind}</span>
                           </span>
                         </div>
                       </button>
@@ -583,7 +651,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       onClick={() => router.push("/capabilities")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      Browse all capabilities
+                      {locale === "en" ? "Browse all capabilities" : "浏览全部能力"}
                       <span>→</span>
                     </button>
                   </div>

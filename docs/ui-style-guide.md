@@ -1,23 +1,29 @@
 # BioAgent × Biomni UI rule
 
 The workbench is a 1:1 copy of Biomni Lab. Copy every layout, label, entry,
-font size/weight, spacing, border, radius and color from the captured Biomni
-DOM/screenshots. The ONLY BioAgent token is the page background.
+font size/weight, spacing, border and radius from the captured Biomni
+DOM/screenshots. Colors are the exception: since 2026-11-10 the product uses
+the DeepSeek Harness palette instead of Biomni's lime/parchment.
 
 ## Theme scope
 
-Apply these to the Biomni shell (keep `--background` BioAgent `#fff`):
+Apply these to the Biomni shell:
 
-| Token | Biomni value |
+| Token | DSH value (light) |
 |---|---|
-| foreground | `hsl(30 10% 15%)` |
-| primary | `hsl(62 74% 67%)` (lime) |
-| primary-foreground | `hsl(30 10% 15%)` |
-| card / sidebar | `hsl(48 24% 96%)` |
-| muted | `hsl(48 18% 92%)` |
-| border | `hsl(40 10% 85%)` |
-| link | `hsl(55 65% 38%)` |
+| background | `#ffffff` |
+| foreground | `#0f1115` |
+| primary | `#4176e6` |
+| primary-foreground | `#ffffff` |
+| card / sidebar | `#f9fafb` |
+| muted | `#f1f3f5` |
+| border | `rgb(0 0 0 / 10%)` |
+| link | `#4868b2` |
 | radius | `0.5rem` |
+
+Dark mode mirrors these with `#151517` canvas / `#f9fafb` text / `#7aaaff`
+primary. Tailwind's `amber-*` utilities are remapped onto the blue ramp in
+`src/app/globals.css`, so warning surfaces read blue by design.
 
 Display headings use Biomni's serif (Signifier fallback `Georgia, serif`);
 body uses Inter/DieGrotesk fallback system sans.

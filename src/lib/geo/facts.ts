@@ -65,14 +65,14 @@ export const OG_IMAGE = {
   alt: "智生云算 BioAgent：一键式全流程生信分析",
 } as const;
 
-export const PUBLIC_PATHS = ["/", "/about", "/pricing", "/faq", "/capabilities"] as const;
+export const PUBLIC_PATHS = ["/", "/docs/introduction", "/pricing", "/faq", "/capabilities"] as const;
 
 const ogImages = [OG_IMAGE];
 
 export function publicPageMetadata(input: {
   title: string;
   description: string;
-  path: "/about" | "/pricing" | "/faq" | "/capabilities" | "/privacy" | "/terms";
+  path: "/pricing" | "/faq" | "/capabilities" | "/privacy" | "/terms";
 }): Metadata {
   const url = `${SITE_ORIGIN}${input.path}`;
   const fullTitle = `${input.title} · 智生云算 ${PRODUCT_NAME_EN}`;

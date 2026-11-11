@@ -15,6 +15,10 @@ import { InsufficientBalanceError } from "@/lib/billing/wallet";
 import { appendRunEvent } from "@/lib/agent/runtime/store";
 import { closeGrantSql, prepareJobRuntimeClose } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { assertNoRuntimeCloseIntent } from "@/lib/agent/runtime/runtime-billing-close-intent";
+import { getActiveProSubscription, PRO_HPC_PRIORITY } from "@/lib/billing/pro-subscription";
+
+/** HPC claim priority for a paying Pro subscriber. */
+const PRO_PRIORITY = PRO_HPC_PRIORITY;
 
 type ApprovedPlan = { id: string; pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number; paramsJson: string };
 
@@ -55,6 +59,9 @@ export async function fundApprovedRuntime(input: {
   // settled from metered usage. The frozen gate keeps the existing wallet
   // authority, including the control adapter refusal.
   const billingAuthority = a1GateMode() === "biomni" ? "usage" as const : walletAuthorityLabel();
+  // Pro subscribers' HPC jobs are claimed first by pull agents. Read once
+  // before the transaction; a plan change mid-flight must not rewrite admission.
+  const priority = (await getActiveProSubscription(input.userId)) ? PRO_PRIORITY : 0;
   const metadata = { runtimeFundingInputHash, agentRuntimeRunId: input.runId, organizationId, billingAuthority, runtimeComputeMeter: "wall_time_estimate", falseCompletionGuard: "blocked" };
   let alreadyFunded = false;
   await prisma.$transaction(async (tx) => {
@@ -62,7 +69,11 @@ export async function fundApprovedRuntime(input: {
     const run = await tx.agentRun.findUniqueOrThrow({ where: { id: input.runId } });
     if (run.userId !== input.userId || run.projectId !== input.plan.projectId || run.status !== "approving" || run.cancelRequestedAt) throw new Error("runtime_approval_cancelled");
     await assertNoRuntimeCloseIntent(closeGrantSql(tx),{runId:run.id,jobId});
-    if(metadata.billingAuthority==="control") throw new Error("runtime_control_funding_adapter_required");
+    // Admission (Job + organization reservation) happens before the freeze, so a
+    // missing control funding adapter must fail at the freeze step, not here:
+    // `freezeForPlanConfirm` refuses it before any outbound call. Short-circuiting
+    // earlier would leave the caller's funding_unknown path without the Job and
+    // quota reservation it has to reconcile.
     const funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
     const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
     if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
@@ -106,6 +117,13 @@ export async function fundApprovedRuntime(input: {
       status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
       cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec,
     } });
+    if (priority > 0) {
+      await tx.jobPriority.upsert({
+        where: { jobId },
+        create: { jobId, userId: input.userId, priority },
+        update: { priority },
+      });
+    }
     await tx.agentRun.update({ where: { id: run.id }, data: { billingJobId: jobId } });
   });
   if (alreadyFunded) return jobId;
@@ -168,7 +186,9 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
   // A control freeze may have succeeded before its local mirror was persisted.
   // Never mark it settled based only on the absence of that mirror.
   const meta = parseWorkflowMeta(job.workflowMetaJson);
-  if (!job.bill && meta.billingAuthority === "control" && !JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected) throw new Error("runtime_control_funding_outcome_unknown");
+  let freezeRejected = false;
+  try { freezeRejected = JSON.parse(job.workflowMetaJson || "{}").controlFreezeRejected === true; } catch { freezeRejected = false; }
+  if (!job.bill && meta.billingAuthority === "control" && !freezeRejected) throw new Error("runtime_control_funding_outcome_unknown");
   // Usage funding (Biomni gate) never froze money and never produced close
   // evidence. Delegate to the single usage-settlement implementation so the
   // worker's terminal path and this reconciler share one bill/event/quota path.
@@ -188,15 +208,29 @@ export async function closeRuntimeBilling(runId: string, status: "completed" | "
     await prisma.agentRun.updateMany({ where: { id: runId, status, billingSettledAt: null }, data: { billingSettledAt: new Date() } });
     return;
   }
+  if (!job.bill) {
+    // Nothing was frozen locally: `controlFreezeRejected` is only written after
+    // the freeze was refused before any ledger write. Without that proof the
+    // absent bill is not evidence, so keep the run and quota reservation open
+    // for a later reconciliation instead of inventing a close.
+    if (!freezeRejected) throw new Error("runtime_funding_outcome_unknown");
+    if (meta.organizationId) {
+      const { closeOrganizationUsage } = await import("@/lib/organizations/usage");
+      await closeOrganizationUsage(job.id, 0, prisma, { allowUnfundedRuntimeClose: true });
+    }
+    await prisma.job.update({ where: { id: job.id }, data: { status, startedAt: run.startedAt, endedAt: run.endedAt ?? new Date(), workflowStage: status === "completed" ? "completed" : "check", error: run.errorCode ?? "" } });
+    await prisma.agentRun.updateMany({ where: { id: runId, status, billingSettledAt: null }, data: { billingSettledAt: new Date() } });
+    return;
+  }
   // Runtime amounts come from the fixed, trusted close evidence, not a mutable
   // caller amount or a new wall-time estimate on each reconciliation attempt.
   const intent = await prisma.$transaction(tx => prepareJobRuntimeClose(closeGrantSql(tx),job.id));
   if (!intent) throw new Error("runtime_close_binding_required");
   const actualFen = intent.actualFen;
-  if (job.bill) await closeJobBill({ billId: job.bill.id, jobId: job.id, workflowMetaJson: job.workflowMetaJson, actualFen, mode:intent.mode, request, note:intent.reason });
-  if (!job.bill && parseWorkflowMeta(job.workflowMetaJson).organizationId) {
+  await closeJobBill({ billId: job.bill.id, jobId: job.id, workflowMetaJson: job.workflowMetaJson, actualFen, mode:intent.mode, request, note:intent.reason });
+  if (parseWorkflowMeta(job.workflowMetaJson).organizationId) {
     const { closeOrganizationUsage } = await import("@/lib/organizations/usage");
-    await closeOrganizationUsage(job.id, 0);
+    await closeOrganizationUsage(job.id, actualFen);
   }
   await prisma.job.update({ where: { id: job.id }, data: { status, startedAt: run.startedAt, endedAt: run.endedAt ?? new Date(), workflowStage: status === "completed" ? "completed" : "check", error: run.errorCode ?? "" } });
   await prisma.agentRun.updateMany({ where: { id: runId, status, billingSettledAt: null }, data: { billingSettledAt: new Date() } });

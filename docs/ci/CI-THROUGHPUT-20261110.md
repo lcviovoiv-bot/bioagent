@@ -20,7 +20,9 @@ repos/lcviovoiv-bot/BioGenius/actions/runs?status=queued` 返回 **587** 个等�
 3. 6 个 workflow 仍是 `cancel-in-progress: true`，非 main 分支的新运行会立刻取消
    同一分支上一个运行。
 
-## 3. 本次改动（agent 侧，PR #545）
+## 3. 本次改动（agent 侧，PR #547；实际提交 `ba0e5cbc` / #550）
+
+- 归属核对（2026-11-10）：`git show --stat 79a215bf`（#547 的合并提交）没有任何文件改动；`paths:`、`schedule:`、`cancel-in-progress` 的改动实际在 `ba0e5cbc`（#550）里。`#545` 是 cloud-drive eye 预览（`d3d48aa9`），与本改动无关。
 
 1. `agent-guards.yml` 的 `push` 触发改为路径过滤（`src/lib/agent/**`、
    `services/biomni-worker/**`、`prisma/**`、`tests/agent-*`、`tests/*agent*`、

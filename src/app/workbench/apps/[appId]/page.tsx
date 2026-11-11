@@ -4,6 +4,7 @@ import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { readCapabilities } from "@/lib/runtime/capabilities";
 import { AtlasView } from "@/components/workbench/biomni/AtlasView";
 import { ChatTopbar } from "@/components/workbench/biomni/shell";
+import { readLocale } from "@/lib/i18n/server";
 import "@/components/workbench/biomni/atlas/atlas-app.css";
 import "@/components/workbench/biomni/atlas/mjff-app.css";
 
@@ -20,10 +21,14 @@ export const metadata: Metadata = {
 export default async function AtlasPage({ params }: { params: Promise<{ appId: string }> }) {
   const { appId } = await params;
   if (!readCapabilities().apps) notFound();
+  const locale = await readLocale();
   return (
     <BioAgentShell activeRail="projects">
       <div className="flex h-full min-h-0 flex-col">
-        <ChatTopbar projectName="Quick Tasks" taskTitle="Untitled Session" />
+        <ChatTopbar
+          projectName={locale === "en" ? "Quick Tasks" : "快捷任务"}
+          taskTitle={locale === "en" ? "Untitled Session" : "未命名会话"}
+        />
         <div className="min-h-0 flex-1 overflow-hidden">
           <AtlasView appId={appId} />
         </div>

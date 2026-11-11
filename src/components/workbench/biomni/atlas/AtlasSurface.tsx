@@ -5,6 +5,9 @@ import { ATLAS, ATLAS_PANEL, type AppColumn } from "./app-data";
 import { ATLAS_COLUMN_KEYS, ATLAS_NORMALIZED } from "./atlas-numeric";
 import { ScatterPlot, type ScatterPoint } from "./ScatterPlot";
 import { TargetProfile, TargetSummaryPanel } from "./AtlasTargetDetail";
+import { At } from "./At";
+import { ATLAS_ZH } from "./atlas-zh";
+import { useI18n } from "@/lib/i18n";
 
 const DISEASE_GROUPS: { label: string; options: { value: string; label: string }[] }[] = [
   {
@@ -123,6 +126,8 @@ function columnValue(rowIndex: number, axis: string): number {
 }
 
 export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) => void } = {}) {
+  const { locale } = useI18n();
+  const t = (en: string) => (locale === "en" ? en : (ATLAS_ZH[en] ?? en));
   const [view, setView] = useState<"dashboard" | "scatter">("dashboard");
   const [weightsOpen, setWeightsOpen] = useState(true);
   const [search, setSearch] = useState("");
@@ -261,9 +266,9 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
           </div>
           <div className="dashboard-toolbar">
             <div className="dashboard-copy">
-              <p className="dashboard-disclaimer" role="note" aria-label="Beta disclaimer">
+              <p className="dashboard-disclaimer" role="note" aria-label={t("Beta disclaimer")}>
                 <span className="dashboard-disclaimer-line">
-                  <strong>Target Atlas is in beta.</strong> Data are sourced and reviewed using AI
+                  <strong><At en="Target Atlas is in beta." /></strong> Data are sourced and reviewed using AI
                   agents, with expert input.
                 </span>{" "}
                 <span className="dashboard-disclaimer-line">
@@ -278,8 +283,8 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                 <input
                   className="search-box"
                   id="searchBox"
-                  aria-label="Search targets or synonyms"
-                  placeholder="Search targets or synonyms..."
+                  aria-label={t("Search targets or synonyms")}
+                  placeholder={t("Search targets or synonyms...")}
                   value={search}
                   onChange={(event) => {
                     setSearch(event.target.value);
@@ -290,7 +295,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                   type="button"
                   className={`col-options-btn${weightsOpen ? " active" : ""}`}
                   id="colOptionsBtn"
-                  title="Column Weights"
+                  title={t("Column Weights")}
                   onClick={() => setWeightsOpen((open) => !open)}
                 >
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
@@ -323,7 +328,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                   <label className="filter-label" htmlFor="indicationFilter">
                     Disease:
                   </label>
-                  <select className="filter-select" id="indicationFilter" aria-label="Disease" defaultValue="AD">
+                  <select className="filter-select" id="indicationFilter" aria-label={t("Disease")} defaultValue="AD">
                     {DISEASE_GROUPS.map((group) => (
                       <optgroup key={group.label} label={group.label}>
                         {group.options.map((option) => (
@@ -339,7 +344,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                   <label className="filter-label" htmlFor="targetClassFilter">
                     Protein Class:
                   </label>
-                  <select className="filter-select" id="targetClassFilter" aria-label="Protein Class" defaultValue="">
+                  <select className="filter-select" id="targetClassFilter" aria-label={t("Protein Class")} defaultValue="">
                     {PROTEIN_CLASSES.map((option) => (
                       <option key={option} value={option === "All" ? "" : option}>
                         {option}
@@ -358,7 +363,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
               <tr id="headerRow">
                 <th className="sortable">
                   <div className="target-header-label">
-                    <span className="col-label">Target</span>
+                    <span className="col-label"><At en="Target" /></span>
                     <span className={`sort-icon${sort.key === "target" ? (sort.dir === "asc" ? " asc" : " desc") : ""}`}>
                       <span className="arrow arrow-up">▲</span>
                       <span className="arrow arrow-down">▼</span>
@@ -377,7 +382,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                   }
                 >
                   <div className="col-label-wrap">
-                    <span className="col-label">Weighted avg.</span>
+                    <span className="col-label"><At en="Weighted avg." /></span>
                     <span className={`sort-icon${sort.key === "score" ? (sort.dir === "asc" ? " asc" : " desc") : " desc"}`}>
                       <span className="arrow arrow-up">▲</span>
                       <span className="arrow arrow-down">▼</span>
@@ -490,17 +495,17 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
               <button type="button" className="scatter-axis-open" onClick={() => setYAxis(yAxis === "Score" ? "Competitive Whitespace" : "Score")}>
                 {axisLabel(yAxis)}
               </button>{" "}
-              <span className="scatter-vs">vs</span>{" "}
+              <span className="scatter-vs"><At en="vs" /></span>{" "}
               <button type="button" className="scatter-axis-open" onClick={() => setXAxis(xAxis === "Score" ? "Competitive Whitespace" : "Score")}>
                 {axisLabel(xAxis)}
               </button>
             </div>
-            <div className="scatter-axis-pickers" aria-label="2×2 plot axes">
+            <div className="scatter-axis-pickers" aria-label={t("2×2 plot axes")}>
               <label className="scatter-axis-picker">
                 Y axis
                 <select
                   id="scatterYAxis"
-                  aria-label="Choose the vertical axis"
+                  aria-label={t("Choose the vertical axis")}
                   value={yAxis}
                   onChange={(event) => setYAxis(event.target.value)}
                 >
@@ -519,7 +524,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                 X axis
                 <select
                   id="scatterXAxis"
-                  aria-label="Choose the horizontal axis"
+                  aria-label={t("Choose the horizontal axis")}
                   value={xAxis}
                   onChange={(event) => setXAxis(event.target.value)}
                 >
@@ -538,7 +543,7 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                 type="button"
                 className="scatter-swap"
                 id="scatterSwap"
-                title="Swap the two axes"
+                title={t("Swap the two axes")}
                 onClick={() => {
                   setYAxis(xAxis);
                   setXAxis(yAxis);
@@ -547,8 +552,8 @@ export function AtlasSurface({ onBreadcrumb }: { onBreadcrumb?: (value: string) 
                 Swap axes
               </button>
             </div>
-            <div className="scatter-color-key" id="scatterColorKey" role="list" aria-label="Point colour key">
-              <span className="scatter-color-key-label">Point colour — therapeutic direction:</span>
+            <div className="scatter-color-key" id="scatterColorKey" role="list" aria-label={t("Point colour key")}>
+              <span className="scatter-color-key-label"><At en="Point colour — therapeutic direction:" /></span>
               {ATLAS.colorKey.map((item) => (
                 <span key={item.label} className="scatter-color-key-item" role="listitem">
                   <span className="scatter-color-key-dot" style={{ background: item.color }} />
@@ -637,6 +642,8 @@ function AtlasColumnWeights({
   reset: () => void;
   equalWeights: () => void;
 }) {
+  const { locale } = useI18n();
+  const t = (en: string) => (locale === "en" ? en : (ATLAS_ZH[en] ?? en));
   const visibilityShown = ATLAS_PANEL.visibility.reduce(
     (sum, group) => sum + group.items.filter((item) => checked[item.label] !== false).length,
     0,
@@ -652,8 +659,8 @@ function AtlasColumnWeights({
       aria-hidden={!open}
     >
       <div className="col-options-header">
-        <h3 id="columnWeightsTitle">Column Weights</h3>
-        <button className="col-options-close" id="colOptionsClose" aria-label="Close column weights" onClick={onClose}>
+        <h3 id="columnWeightsTitle"><At en="Column Weights" /></h3>
+        <button className="col-options-close" id="colOptionsClose" aria-label={t("Close column weights")} onClick={onClose}>
           ×
         </button>
       </div>
@@ -661,7 +668,7 @@ function AtlasColumnWeights({
         <button className="primary" id="colOptionsReset" onClick={reset}>
           Reset to defaults
         </button>
-        <button id="colOptionsEqual" title="Set every column weight to 1.00 and every pillar multiplier to ×1.00" onClick={equalWeights}>
+        <button id="colOptionsEqual" title={t("Set every column weight to 1.00 and every pillar multiplier to ×1.00")} onClick={equalWeights}>
           Equal weights
         </button>
         <button id="colOptionsSelectAll" onClick={() => setAllColumns(true)}>
@@ -676,13 +683,13 @@ function AtlasColumnWeights({
       </div>
       <div className="col-options-list" id="colOptionsList">
         <div className="weight-normalization">
-          <p>Min–max scaling puts each number on a 0–1 scale using its own column’s bounds.</p>
+          <p><At en="Min–max scaling puts each number on a 0–1 scale using its own column’s bounds." /></p>
           <details>
-            <summary>How normalization and weights work</summary>
+            <summary><At en="How normalization and weights work" /></summary>
             <div
               className="normalization-equation"
               role="math"
-              aria-label="Normalized value s equals x minus minimum L, divided by maximum U minus minimum L. Limited to zero through one."
+              aria-label={t("Normalized value s equals x minus minimum L, divided by maximum U minus minimum L. Limited to zero through one.")}
             >
               <span aria-hidden="true">
                 <i>s</i> =
@@ -712,26 +719,26 @@ function AtlasColumnWeights({
             </ul>
             <p className="normalization-limit">Results below 0 become 0; above 1 become 1.</p>
             <p>
-              <strong>Minimum (L) is 0</strong> for every scored column in this release. The
+              <strong><At en="Minimum (L) is 0" /></strong> for every scored column in this release. The
               numerator subtracts this minimum; the denominator is the maximum minus the minimum.
             </p>
             <p>
-              <strong>Each column has its own maximum:</strong> 2 for a literature tier, 12 for AD
+              <strong><At en="Each column has its own maximum:" /></strong> 2 for a literature tier, 12 for AD
               Atlas DEG Support, and 1 for most other scored columns. For example, a literature value
               of 1 becomes (1 − 0) ÷ (2 − 0) = 0.5.
             </p>
             <p>
-              <strong>Across columns:</strong> Values from different columns are never pooled to
+              <strong><At en="Across columns:" /></strong> Values from different columns are never pooled to
               calculate these scales.
             </p>
             <p>
-              <strong>Across diseases:</strong> The same column uses the same scale in every disease.
+              <strong><At en="Across diseases:" /></strong> The same column uses the same scale in every disease.
               RNA DE’s maximum was chosen from that column’s values across diseases, then fixed for
               the release.
             </p>
-            <p>Switching diseases or filtering targets does not recalculate these scales.</p>
+            <p><At en="Switching diseases or filtering targets does not recalculate these scales." /></p>
             <p>
-              <strong>Weights:</strong> Column weights set importance within a pillar (such as
+              <strong><At en="Weights:" /></strong> Column weights set importance within a pillar (such as
               Genetics). Pillar multipliers adjust that pillar’s influence on the Score.
             </p>
           </details>
@@ -759,7 +766,7 @@ function AtlasColumnWeights({
               <span className="pillar-total" title={`Effective weight: budget ${pillar.baseTotal.toFixed(1)} × ${pillar.mult.toFixed(2)}`}>
                 {pillarShares[pillarIndex].total.toFixed(1)}
               </span>
-              <span className="pillar-share" title="Share of the active pillar weight">
+              <span className="pillar-share" title={t("Share of the active pillar weight")}>
                 {Math.round(pillarShares[pillarIndex].share)}%
               </span>
             </div>
@@ -808,7 +815,7 @@ function AtlasColumnWeights({
                         );
                       }}
                     />
-                    <span className="weight-val" title="Column weight within its pillar (0–2)">
+                    <span className="weight-val" title={t("Column weight within its pillar (0–2)")}>
                       {column.weight.toFixed(2)}
                     </span>
                   </div>

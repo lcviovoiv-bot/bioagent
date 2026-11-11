@@ -6,18 +6,20 @@ import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { cn } from "@/lib/utils";
 import { readLocale } from "@/lib/i18n/server";
-import { PRO_FREE_DAILY_USAGE_POINT_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatDailyUsagePoints } from "@/lib/billing/subscription-policy";
 
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await readLocale()) === "en";
   return publicPageMetadata({
     title: en ? "Pricing" : "定价",
     description: en
-      ? `BioAgent (${PRODUCT_NAME_EN}): Free plans can be created now; Pro subscriptions and daily usage points are not open yet; prepaid balance can be topped up on the billing page.`
-      : `智生云算（${PRODUCT_NAME_EN}）Free 可注册使用，Pro 订阅与每日用量积分尚未开放；预付额度可在账单页充值。`,
+      ? `BioAgent (${PRODUCT_NAME_EN}): start free, upgrade to Pro for ¥100/month or ¥1,000/year, and top up prepaid balance on the billing page.`
+      : `智生云算（${PRODUCT_NAME_EN}）Free 可注册使用，Pro ¥100/月或 ¥1,000/年，预付额度可在账单页充值。`,
     path: "/pricing",
   });
 }
+
+/** Team seats have no self-serve checkout; the sales CTA goes to the sales mailbox. */
+const SALES_MAILTO = "mailto:bioagent@mail.grokbot.com";
 
 type Tier = {
   name: string;
@@ -34,7 +36,7 @@ type Tier = {
 const TIERS: Tier[] = [
   {
     name: "免费",
-    price: "$0",
+    price: "¥0",
     period: "",
     tagline: "注册后开始使用 BioAgent。",
     cta: "免费开始",
@@ -48,14 +50,14 @@ const TIERS: Tier[] = [
   },
   {
     name: "Pro",
-    price: "$100",
+    price: "¥100",
     period: "/月",
     tagline: "面向高强度研究工作的个人计划。",
-    cta: "立即开始",
-    ctaHref: "/register?plan=pro",
+    cta: "升级到 Pro",
+    ctaHref: "/upgrade",
     primary: true,
     features: [
-      "学术价格：$50/月（符合条件者）",
+      "学术价格：¥50/月（符合条件者）",
       "每日额度为 Free 的 10 倍",
       "更高的并发与后台任务能力",
       "独立研究工作区",
@@ -64,14 +66,14 @@ const TIERS: Tier[] = [
   },
   {
     name: "团队",
-    price: "$100",
+    price: "¥100",
     period: "/席位/月",
     tagline: "为实验室和研发团队提供集中管理。",
     cta: "联系销售",
-    ctaHref: "/about",
+    ctaHref: SALES_MAILTO,
     features: [
-      "年付：$83.34/席位/月，$1,000/席位/年（省 2 个月）",
-      "学术席位：$50/席位/月",
+      "年付：¥83.34/席位/月，¥1,000/席位/年（省 2 个月）",
+      "学术席位：¥50/席位/月",
       "集中管理、管理员控制、团队协作",
       "共享项目、云盘与权限",
     ],
@@ -81,7 +83,7 @@ const TIERS: Tier[] = [
 const TIERS_EN: Tier[] = [
   {
     name: "Free",
-    price: "$0",
+    price: "¥0",
     period: "",
     tagline: "Start using BioAgent at no cost.",
     cta: "Get started",
@@ -95,14 +97,14 @@ const TIERS_EN: Tier[] = [
   },
   {
     name: "Pro",
-    price: "$100",
+    price: "¥100",
     period: "/month",
     tagline: "For individual researchers running intensive work.",
-    cta: "Get started",
-    ctaHref: "/register?plan=pro",
+    cta: "Upgrade to Pro",
+    ctaHref: "/upgrade",
     primary: true,
     features: [
-      "Academic price: $50/month for eligible researchers",
+      "Academic price: ¥50/month for eligible researchers",
       "10x the Free plan's daily allowance",
       "Higher concurrency and background work",
       "A dedicated research workspace",
@@ -111,14 +113,14 @@ const TIERS_EN: Tier[] = [
   },
   {
     name: "Team",
-    price: "$100",
+    price: "¥100",
     period: "/seat/month",
     tagline: "Centralized management for labs and R&D teams.",
     cta: "Contact sales",
-    ctaHref: "/about",
+    ctaHref: SALES_MAILTO,
     features: [
-      "Annual: $83.34/seat/month, $1,000/seat/year (2 months free)",
-      "Academic seat: $50/seat/month",
+      "Annual: ¥83.34/seat/month, ¥1,000/seat/year (2 months free)",
+      "Academic seat: ¥50/seat/month",
       "Centralized administration and team collaboration",
       "Shared projects, drive and permissions",
     ],
@@ -172,9 +174,6 @@ export default async function PricingPage() {
                 </li>
               ))}
             </ul>
-            {index === 1 ? (
-              <span className="mt-6 inline-flex items-center justify-center rounded-lg border border-input px-4 py-2.5 text-sm text-muted-foreground">{en ? "Subscription not yet available" : "订阅尚未开放"}</span>
-            ) : (
             <Link
               href={tier.ctaHref}
               className={cn(
@@ -186,7 +185,6 @@ export default async function PricingPage() {
             >
               {tier.cta}
             </Link>
-            )}
           </section>
         ))}
       </div>
@@ -209,7 +207,7 @@ export default async function PricingPage() {
           {en ? "pricing FAQ" : "定价常见问题"}
         </a>
         {en ? ", or contact " : "，或联系"}{" "}
-        <a href="mailto:bioagent@mail.grokbot.com" className="font-medium underline underline-offset-4 hover:text-foreground">
+        <a href={SALES_MAILTO} className="font-medium underline underline-offset-4 hover:text-foreground">
           bioagent@mail.grokbot.com
         </a>
         。

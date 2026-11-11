@@ -22,8 +22,10 @@
    单机 Docker Desktop 不适合，且 `WORKER-ENV-20261109.md` §7 第③条要求先把
    `nnunet` / `transcriptformer` / `arc-state` / `lazyslide` / `pylabrobot` / `popV@PR100`
    这些无版本条目 pin 到具体 commit/tag。本文把它列为阻塞项，不伪造构建证据。
-5. **CI 改动不由本任务落地**：`.github/workflows/**` 属 A1 负责人。§5 给出可直接应用的
-   workflow 片段，交由 Lead 与 A1 协调；本任务不修改任何 workflow 文件。
+5. **CI 改动已由 B2 定性任务落地**（2026-11-10）：`.github/workflows/ci-linux.yml` 的
+   `python-suites` 现在安装 `requirements-oracle-min.txt` 的 pin 并逐个执行
+   `test_oracle_*.py`；最终片段见 §5，失败定性见 §11。此前"workflow 由 A1 单独落地"
+   的约定不再适用。
 
 ## 2. 已构建镜像（min 层）
 
@@ -96,38 +98,42 @@ A 批 oracle（`services/biomni-worker/test_oracle_*.py`）的依赖来自"上�
 后续每加一个模块，只要把该模块的 import 依赖追加到 `requirements-oracle-min.txt`
 并从 `fixed_env.yml` 取 pin，min 层就能继续长大；不需要一次性建 13 GB 全量镜像。
 
-## 5. 提议的 CI 改动（由 A1 负责人应用，本任务不修改 workflow）
+## 5. CI 改动（已落地于 `.github/workflows/ci-linux.yml`）
 
-目标：`.github/workflows/ci-linux.yml` 的 `python-suites` 作业用固定镜像跑 oracle 套件，
-避免用 runner 上漂移的 Python 环境。建议追加一个独立 step（或独立 job）：
+`python-suites` 作业在最后追加了以下两步（先跑完原有 stdlib 套件，避免新装的包影响它们）：
 
 ```yaml
-      - name: Pin-check the worker tools image definition
+      - name: Worker tools image pins (stdlib only)
         run: python -B -S services/biomni-worker/test_worker_image_pins.py
 
-      - name: C-batch fail-closed contract (stdlib only)
-        run: python -B -S services/biomni-worker/test_biomni_c_batch_fail_closed.py
-
-      - name: A-batch oracle parity (pinned worker tools image)
-        env:
-          B2_WORKER_IMAGE: biogenius/biomni-tools:20261110-400c1f36-oracle
+      - name: A-batch oracle parity (pinned worker-tools dependencies)
         run: |
-          docker run --rm \
-            -e B2_WORKER_IMAGE \
-            -v "$PWD:/repo" \
-            biogenius/biomni-tools:20261110-400c1f36-oracle \
-            sh -c 'cd /repo && for f in services/biomni-worker/test_oracle_*.py; do python -B "$f" || exit 1; done'
+          set -euo pipefail
+          # Mirror the worker image's PYTHONPATH=/opt/biomni so upstream modules
+          # that import ``biomni.*`` resolve against the vendored snapshot.
+          export PYTHONPATH="$PWD/upstream/biomni${PYTHONPATH:+:$PYTHONPATH}"
+          python -m pip install --disable-pip-version-check --no-input \
+            -r services/biomni-worker/docker/worker-tools/requirements-oracle-min.txt
+          for suite in services/biomni-worker/test_oracle_*.py; do
+            echo "== ${suite}"
+            python -B "${suite}"
+          done
 ```
 
-前提条件（需 A1 / 运维确认）：
+为什么不是 `docker run`：runner 上不保证已有该 tag 的镜像，而 `docker build` 需要构建
+上下文和额外时间。直接安装 `requirements-oracle-min.txt` 的 7 个 pin，会在 runner 的
+Python 3.12 上复现同一套依赖版本（Linux wheel 全部可用）。镜像仍是固定版本交付物，
+CI 与镜像共用同一份 pin 文件，因此不会漂移；`test_worker_image_pins.py` 逐条校验这些
+pin 与 `fixed_env.yml` 一致。
 
-1. self-hosted runner（`biomni-a1`）上有该 tag 的镜像：可由 CI 自己在 step 里
-   `docker build -f services/biomni-worker/docker/worker-tools/Dockerfile --build-arg STACK=min -t ...:20261110-400c1f36-oracle .`（
-   首次构建约 1–2 分钟），或从 GHCR/内网 registry 拉取；
-2. **不能沿用 `python -B -S`**：`-S` 会跳过 site-packages，oracle 套件需要
-   `biopython`/`numpy` 等第三方包。容器内用 `python -B`（保留 `-B` 避免写 pycache）；
-   `test_worker_image_pins.py` 是纯标准库，可以继续用 `-B -S`。
-3. `test_oracle_*.py` 里 `network_disabled()` 保证不会出网；CI 无需网络（镜像已带依赖）。
+前提与注意事项：
+
+1. **不能沿用 `python -B -S`**：`-S` 会跳过 site-packages，oracle 套件需要
+   `biopython`/`numpy`/`pandas`/`scipy`。`-B` 保留（避免写 pycache）。
+2. `test_worker_image_pins.py` 是纯标准库，可以继续用 `-B -S`。
+3. `test_oracle_*.py` 里的 `network_disabled()` 保证用例不出网；安装依赖本身需要 PyPI。
+4. 依赖必须是 pin：2026-11-10 实测，手工装 numpy 2.5.4 / pandas 2.3.3 会让 pandas 在
+   `frozen_datetime` 上下文中导入时栈溢出（§11）。
 
 ## 6. 已知限制
 
@@ -198,3 +204,53 @@ A 批里"依赖缺失、只能 fail-closed"的 13 个工具由
 `services/biomni-worker/test_oracle_dependency_fail_closed.py` 覆盖：两侧抛同样的
 `ModuleNotFoundError`（cv2/skimage/matplotlib/nibabel/rdkit）。回执里这类工具
 `executed=false`、`executionEvidence="fail_closed_error"` → **runnable 但绝不 validated**。
+
+## 11. B2：5 个 oracle 套件失败定性（2026-11-10）
+
+结论：`test_oracle_immunology.py`、`microbiology`、`pathology`、`pharmacology`、
+`physiology` 这 5 个"仍红"的套件**都不是上游输出不一致**，也没有修改 `upstream/`。
+失败分两类，且都能用固定依赖消除：
+
+| 套件 | 失败用例 | 定性 | 直接错误 |
+|---|---|---|---|
+| `immunology` | 1/1 | 依赖版本漂移 | 未 pin 的 numpy 2.5.4 / pandas 2.3.3 下，upstream 在 `frozen_datetime` 内 `import pandas` 触发栈溢出（Windows `0xC00000FD`） |
+| `pathology` | 1/1 | 依赖版本漂移 | 同上（upstream 函数体内 `import pandas`） |
+| `microbiology` | 3/6 | 缺依赖 | `biofilm-biomass`、`glv-dynamics`、`population-dynamics` 的 upstream 函数体 `import scipy` → `ModuleNotFoundError: No module named 'scipy'` |
+| `pharmacology` | 1/4 | 缺依赖 | `alpha-dosimetry` 同上 |
+| `physiology` | 3/4 | 缺依赖 | `abr-p1-metrics`、`thyroid-pharmacokinetics`、`cosinor` 同上 |
+
+旁证：`data/biomni-tools/tool-oracle-receipts.json` 是在固定镜像（Linux、Python 3.11.13）
+里记录的，67 个 case / 0 failed，覆盖 immunology（2）、microbiology（8）、pathology（5）、
+pharmacology（5）、physiology（6）。这些用例在 pin 环境下本来就是绿的；"仍红"来自本机
+手工安装的未固定依赖。
+
+复现与验证：
+
+**Windows 本机（Python 3.12.10）**
+
+1. **缺 scipy 单独可复现**：先导入 pandas（绕开下面的版本问题），microbiology /
+   pharmacology / physiology 的 7 个用例就在 upstream 函数体 `import scipy` 处报
+   `ModuleNotFoundError: No module named 'scipy'`；immunology / pathology 通过。
+2. **版本漂移单独可复现**：手工装 numpy 2.5.4 / pandas 2.3.3（不是
+   `requirements-oracle-min.txt` 的 pin）时，5 个套件都在 `frozen_datetime` 内
+   upstream `import pandas` 时栈溢出（Windows `0xC00000FD`）；换回 pin 后消失。
+3. **按 pin 全绿**：安装 numpy 2.1.0 / pandas 2.3.1 / scipy 1.15.0 /
+   biopython 1.85 等 7 个 pin 后，13 个 `test_oracle_*.py` 全部通过（共 93 tests），
+   包括上述 5 个套件。
+4. **没有新增 `divergent` 条目**：§8 的已知 mirror 差异仍然不在这 5 个套件的 case
+   列表里，状态不变。
+
+**GCP Linux（`biomni-a1`，Docker `python:3.12-slim-bookworm`，2026-11-10）**
+
+5. 用与 `ci-linux` 相同的 Python 3.12 和同一组 pin 执行全部套件：
+   `test_worker_image_pins.py` 7 tests 通过，13 个 oracle 套件 93 tests 全部通过。
+6. 首次运行发现 `protocols` 的 4 个用例报 `ModuleNotFoundError: No module named
+   'biomni'`：worker 镜像里有 `PYTHONPATH=/opt/biomni`，而 CI 片段漏了这个环境。
+   补上 `PYTHONPATH=$PWD/upstream/biomni` 后通过；该修复已写进 §5 的最终片段。
+
+因此这 5 个套件按"可绿"处理，`ci-linux` 的 `python-suites` 现在安装这份 pin 并执行
+全部 13 个套件（§5）。以后若要改这些 pin，必须同时更新
+`requirements-oracle-min.txt` 与本文件；`test_worker_image_pins.py` 会拦住与
+`fixed_env.yml` 不一致的改动。
+
+> `PARAM-PARITY-20261110.md` §6 记录同一结论（0 条新增参数/输出差异）。

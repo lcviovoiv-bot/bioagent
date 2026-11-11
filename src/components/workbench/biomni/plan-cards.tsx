@@ -28,10 +28,10 @@ export function PlanCards({
   className?: string;
 }) {
   const { t } = useI18n();
-  const monthly = "$100";
-  const annualMonthly = "$83.34";
-  const annualTotal = "$1,000";
-  const academic = "$50";
+  const monthly = "¥100";
+  const annualMonthly = "¥83.34";
+  const annualTotal = "¥1,000";
+  const academic = "¥50";
 
   const options: Array<{
     cycle: BillingCycle;

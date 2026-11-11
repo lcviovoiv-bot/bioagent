@@ -4,6 +4,27 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* 黄色 → 蓝色。
+   提醒/待确认用的 amber 阶梯整体换成蓝色，11 档蓝按 L*(感知明度)与原来的黄逐档对齐
+   （差值 ≤0.2），所以「浅底 / 中强调 / 深字」的层级不变，组件里的 amber-* 写法不用改。
+   搜索高亮用的 yellow-200 一并换成浅蓝。 */
+@theme {
+  --color-amber-50: #f8fbff;
+  --color-amber-100: #edf3fe;
+  --color-amber-200: #dbe7fe;
+  --color-amber-300: #c7d7ff;
+  --color-amber-400: #b5c7fe;
+  --color-amber-500: #88b1ff;
+  --color-amber-600: #5b8bfe;
+  --color-amber-700: #466cc1;
+  --color-amber-800: #38569b;
+  --color-amber-900: #2e4780;
+  --color-amber-950: #1f2737;
+  --color-yellow-100: #edf3fe;
+  --color-yellow-200: #dbe7fe;
+  --color-yellow-300: #c7d7ff;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -52,103 +73,102 @@
 
 :root {
   color-scheme: light;
-  /* Biomni 1:1 light theme: lime accent on parchment surfaces.
-     Values taken from the captured Biomni stylesheet (/_next/static/css/*.css):
-     --background:48 24% 96% --primary:62 74% 67% --foreground:30 10% 15%
-     --card:48 24% 96% --ring:62 74% 55% --muted:48 15% 93% …
-     Only the page background stays BioAgent #fff. */
+  /* DeepSeek Harness 配色：纯白画布 + 冷灰侧栏（#F9FAFB）+ 单一蓝色强调（#4176E6）。
+     原先 Biomni 的米黄纸面与 lime 强调全部换成 DSH 的 bluish neutral + 蓝，
+     版式、字号、衬线标题不动，只换颜色。 */
   --background: #ffffff;
-  --foreground: hsl(30 10% 15%);
-  --card: hsl(48 24% 96%);
-  --card-foreground: hsl(30 10% 15%);
-  --popover: hsl(48 24% 96%);
-  --popover-foreground: hsl(30 10% 15%);
-  --primary: hsl(62 74% 67%);
-  --primary-foreground: hsl(0 0% 0%);
-  --secondary: hsl(48 12% 94%);
-  --secondary-foreground: hsl(30 10% 20%);
-  --muted: hsl(48 15% 93%);
-  --muted-foreground: hsl(30 10% 35%);
-  --accent: hsl(62 50% 88%);
-  --accent-foreground: hsl(30 10% 20%);
+  --foreground: #0f1115;
+  --card: #f9fafb;
+  --card-foreground: #0f1115;
+  --popover: #ffffff;
+  --popover-foreground: #0f1115;
+  --primary: #4176e6;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f6f7;
+  --secondary-foreground: #0f1115;
+  --muted: #f1f3f5;
+  --muted-foreground: #61666b;
+  --accent: #ebeef2;
+  --accent-foreground: #0f1115;
   --destructive: hsl(0 84% 60%);
   --destructive-foreground: hsl(0 0% 98%);
-  --border: hsl(40 10% 85%);
-  --input: hsl(48 15% 88%);
-  --ring: hsl(62 74% 55%);
-  --chart-1: hsl(62 74% 67%);
-  --chart-2: hsl(48 40% 70%);
-  --chart-3: hsl(30 30% 60%);
-  --chart-4: hsl(180 25% 50%);
-  --chart-5: hsl(220 30% 55%);
+  --border: #0000001a;
+  --input: #e1e5ee;
+  --ring: #4176e6;
+  /* 图表：同一蓝色阶由深到浅，替代 lime/米/棕 */
+  --chart-1: #283142;
+  --chart-2: #4176e6;
+  --chart-3: #5686fe;
+  --chart-4: #7aaaff;
+  --chart-5: #b7c8fe;
   --radius: 0.5rem;
-  --sidebar: hsl(48 20% 92%);
-  --rail: hsl(48 20% 92%);
-  --sidebar-foreground: hsl(30 10% 20%);
-  --sidebar-primary: hsl(62 74% 67%);
-  --sidebar-primary-foreground: hsl(30 10% 15%);
-  --sidebar-accent: hsl(48 18% 88%);
-  --sidebar-accent-foreground: hsl(30 10% 20%);
-  --sidebar-border: hsl(48 15% 82%);
-  --sidebar-ring: hsl(62 74% 60%);
-  --apple-blue: hsl(55 65% 38%);
-  --apple-gray: #686e73;
+  --sidebar: #f9fafb;
+  --rail: #f5f6f7;
+  --sidebar-foreground: #0f1115;
+  --sidebar-primary: #4176e6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebeef2;
+  --sidebar-accent-foreground: #0f1115;
+  --sidebar-border: #0000001a;
+  --sidebar-ring: #4176e6;
+  --apple-blue: #4176e6;
+  --apple-gray: #61666b;
   --apple-bg: #ffffff;
-  --apple-sep: #e4e8ea;
-  --accent-hover: hsl(62 74% 84%);
-  --surface: hsl(0 0% 100%);
-  --surface-foreground: hsl(30 10% 15%);
-  /* Links use the darker Biomni lime so they stay readable on parchment. */
-  --link: hsl(55 65% 38%);
-  --link-hover: hsl(55 65% 30%);
-  --primary-text: hsl(55 65% 38%);
+  --apple-sep: #0000001a;
+  --accent-hover: #d3e2ff;
+  --surface: #ffffff;
+  --surface-foreground: #0f1115;
+  /* 链接取深一档蓝（deepseek-600），白底 4.9:1 */
+  --link: #4868b2;
+  --link-hover: #2f4c8f;
+  --primary-text: #4868b2;
 }
 
 .dark {
   color-scheme: dark;
-  /* 暗态四级：canvas(4.5%) < sidebar(6.5%) < muted(11%) < card(8%) < accent(14%) */
-  --background: hsl(160 30% 4.5%);
-  --foreground: hsl(150 16% 94%);
-  --card: hsl(160 22% 8%);
-  --card-foreground: hsl(150 16% 94%);
-  --popover: hsl(160 22% 9%);
-  --popover-foreground: hsl(150 16% 94%);
-  --primary: hsl(158 64% 52%);
-  --primary-foreground: hsl(160 40% 8%);
-  --secondary: hsl(160 18% 13%);
-  --secondary-foreground: hsl(150 16% 94%);
-  --muted: hsl(160 20% 11%);
-  --muted-foreground: hsl(150 10% 62%);
-  --accent: hsl(160 20% 14%);
-  --accent-foreground: hsl(150 16% 94%);
+  /* 暗态四级：canvas(#151517) < sidebar(#1B1B1C) < muted(#232324) < accent(#2C2C2E) */
+  --background: #151517;
+  --foreground: #f9fafb;
+  --card: #1b1b1c;
+  --card-foreground: #f9fafb;
+  --popover: #232324;
+  --popover-foreground: #f9fafb;
+  --primary: #7aaaff;
+  --primary-foreground: #0b1220;
+  --secondary: #2c2c2e;
+  --secondary-foreground: #f9fafb;
+  --muted: #232324;
+  --muted-foreground: #adb2b8;
+  --accent: #2c2c2e;
+  --accent-foreground: #f9fafb;
   --destructive: #fb7185;
-  --border: hsl(150 18% 90% / 0.13);
-  --input: hsl(160 18% 16%);
-  --ring: hsl(158 64% 52%);
-  --chart-1: hsl(158 64% 52%);
-  --chart-2: hsl(173 55% 52%);
-  --chart-3: hsl(38 90% 60%);
-  --chart-4: hsl(210 80% 66%);
-  --chart-5: hsl(38 90% 60%);
-  --sidebar: hsl(160 28% 6.5%);
-  --rail: hsl(160 28% 6.5%);
-  --sidebar-foreground: hsl(150 16% 92%);
-  --sidebar-primary: hsl(158 64% 52%);
-  --sidebar-primary-foreground: hsl(160 40% 8%);
-  --sidebar-accent: hsl(160 20% 12%);
-  --sidebar-accent-foreground: hsl(150 16% 94%);
-  --sidebar-border: hsl(160 16% 17%);
-  --sidebar-ring: hsl(158 64% 52%);
-  --apple-blue: hsl(158 64% 52%);
-  --apple-gray: hsl(150 10% 62%);
-  --apple-bg: hsl(160 30% 4.5%);
-  --apple-sep: hsl(150 18% 90% / 0.16);
-  --accent-hover: hsl(160 22% 18%);
-  --surface: hsl(160 22% 8%);
-  --surface-foreground: hsl(150 16% 94%);
-  --link: hsl(158 70% 62%);
-  --link-hover: hsl(158 75% 72%);
-  --primary-text: hsl(158 70% 62%);
+  --border: #ffffff1f;
+  --input: #2c2c2e;
+  --ring: #7aaaff;
+  --chart-1: #f9fafb;
+  --chart-2: #b7c8fe;
+  --chart-3: #7aaaff;
+  --chart-4: #5686fe;
+  --chart-5: #4176e6;
+  --sidebar: #1b1b1c;
+  --rail: #232324;
+  --sidebar-foreground: #f9fafb;
+  --sidebar-primary: #7aaaff;
+  --sidebar-primary-foreground: #0b1220;
+  --sidebar-accent: #2c2c2e;
+  --sidebar-accent-foreground: #f9fafb;
+  --sidebar-border: #ffffff1f;
+  --sidebar-ring: #7aaaff;
+  --apple-blue: #7aaaff;
+  --apple-gray: #adb2b8;
+  --apple-bg: #151517;
+  --apple-sep: #ffffff29;
+  --accent-hover: #2c2c2e;
+  --surface: #1b1b1c;
+  --surface-foreground: #f9fafb;
+  --link: #7aaaff;
+  --link-hover: #b7c8fe;
+  --primary-text: #7aaaff;
 }
 
 @layer base {
@@ -180,10 +200,10 @@
 /* Input placeholders sit at muted-foreground levels (slate) so they stay
    legible on white inputs; --muted itself is a near-white surface tint. */
 :root {
-  --field-placeholder: #94a3b8; /* slate-400 */
+  --field-placeholder: #adb2b8; /* DSH label-caption */
 }
 .dark {
-  --field-placeholder: #64748b; /* slate-500 */
+  --field-placeholder: #81858c; /* DSH label-tertiary */
 }
 
 .pressable {

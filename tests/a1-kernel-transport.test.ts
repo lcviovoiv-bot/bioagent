@@ -5,8 +5,11 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { runStrictA1Turn, strictA1Transport } from "../src/lib/agent/biomni/a1-turn";
 import {
   KernelA1Error,
+  formatSkippedKernelInputNotice,
   kernelA1Config,
   kernelA1Enabled,
+  kernelInputMaxBytes,
+  stageOneKernelInput,
   uploadKernelInputBytes,
 } from "../src/lib/agent/biomni/a1-kernel-transport";
 import type { A1Event, A1ExecOutcome } from "../src/lib/agent/biomni/a1-loop";
@@ -434,5 +437,99 @@ describe("A5-b kernel input staging", () => {
       () => uploadKernelInputBytes(config, "conv_chunk", "big.csv", Buffer.alloc(64 * 1024 * 1024 + 1)),
       /a1_kernel_input_too_large/,
     );
+  });
+
+  it("uses one rule for the shared input-size env", () => {
+    const env = (value: string | undefined) => ({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: value }) as NodeJS.ProcessEnv;
+    assert.equal(kernelInputMaxBytes(env(undefined)), 64 * 1024 * 1024);
+    for (const raw of ["", "0", "-5", "abc", "1e3", "1.5", "0x100", "  ", "64MiB"]) {
+      assert.equal(kernelInputMaxBytes(env(raw)), 64 * 1024 * 1024, raw);
+    }
+    assert.equal(kernelInputMaxBytes(env("4194304")), 4 * 1024 * 1024);
+    assert.equal(kernelInputMaxBytes(env(String(64 * 1024 * 1024 + 1))), 64 * 1024 * 1024);
+  });
+
+  it("skips only the file whose upload failed instead of dropping the turn", async () => {
+    const bytes = Buffer.from("a,b\n1,2\n");
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    let calls = 0;
+    const okFetch = (async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ complete: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const failFetch = (async () => {
+      calls += 1;
+      return new Response("nope", { status: 500 });
+    }) as unknown as typeof fetch;
+    const config = { baseUrl: "http://127.0.0.1:1", token: "k".repeat(32), timeoutMs: 1_000 };
+
+    const ok = await stageOneKernelInput(
+      config,
+      "conv_p1",
+      { name: "ok.csv", size: bytes.byteLength, sha256 },
+      async () => bytes,
+      { fetchImpl: okFetch },
+    );
+    assert.deepEqual(ok, { status: "staged", name: "ok.csv" });
+    const failed = await stageOneKernelInput(
+      config,
+      "conv_p1",
+      { name: "bad.csv", size: bytes.byteLength, sha256 },
+      async () => bytes,
+      { fetchImpl: failFetch },
+    );
+    assert.deepEqual(failed, { status: "skipped", reason: "upload_failed" });
+    assert.equal(calls, 2);
+  });
+
+  it("reports unreadable, mismatched and unnameable inputs instead of throwing", async () => {
+    const bytes = Buffer.from("x");
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    const config = { baseUrl: "http://127.0.0.1:1", token: "k".repeat(32), timeoutMs: 1_000 };
+    const never = (async () => {
+      throw new Error("should not upload");
+    }) as unknown as typeof fetch;
+    assert.deepEqual(
+      await stageOneKernelInput(
+        config,
+        "conv_p1",
+        { name: "gone.csv", size: 1, sha256 },
+        async () => {
+          throw new Error("ENOENT");
+        },
+        { fetchImpl: never },
+      ),
+      { status: "skipped", reason: "upload_failed" },
+    );
+    assert.deepEqual(
+      await stageOneKernelInput(
+        config,
+        "conv_p1",
+        { name: "stale.csv", size: 1, sha256: "0".repeat(64) },
+        async () => bytes,
+        { fetchImpl: never },
+      ),
+      { status: "skipped", reason: "verify_failed" },
+    );
+    assert.deepEqual(
+      await stageOneKernelInput(
+        config,
+        "conv_p1",
+        { name: ".hidden", size: 1, sha256 },
+        async () => bytes,
+        { fetchImpl: never },
+      ),
+      { status: "skipped", reason: "invalid_name" },
+    );
+  });
+
+  it("tells the user when a transfer failed", () => {
+    const notice = formatSkippedKernelInputNotice(
+      [{ name: "bad.csv", size: 2048, reason: "upload_failed" }],
+      64 * 1024 * 1024,
+    );
+    assert.match(notice, /bad\.csv：传输失败，未载入执行环境/);
+    assert.match(notice, /可重试/);
+    assert.doesNotMatch(notice, /文件过大/);
   });
 });

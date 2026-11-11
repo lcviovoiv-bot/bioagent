@@ -66,7 +66,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
     if (item.section) {
       if (pathname === "/settings") return querySection === item.section;
       return pathname === item.href ||
-        (item.section === "billing" && pathname === "/workbench/settings") ||
+        (item.section === "billing" && pathname === "/settings") ||
         pathname === `/workbench/settings/${item.section}`;
     }
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -245,7 +245,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex gap-1.5 rounded-lg bg-[#F5F4F0] p-1">
+    <div className="flex gap-1.5 rounded-lg bg-[#F9FAFB] p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (

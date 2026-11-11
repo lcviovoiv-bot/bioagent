@@ -10,7 +10,7 @@ upstream snapshot:
 * the image labels carry the date + upstream commit ``400c1f36``;
 * no ``latest`` tag is used anywhere;
 * the documentation keeps the honest "full layer not built" statement and the
-  exact proposed CI change.
+  landed CI wiring (``ci-linux`` installs the pins and runs the oracle suites).
 
 Run (no third-party package needed, works under ``python -B -S``):
 
@@ -31,6 +31,7 @@ FULL_PINS = DOCKER_DIR / "requirements-oracle-a-batch.txt"
 FIXED_ENV = REPO / "upstream" / "biomni" / "biomni_env" / "fixed_env.yml"
 WORKER_ENV_DOC = REPO / "docs" / "biomni-tools" / "WORKER-ENV-20261109.md"
 IMAGE_DOC = REPO / "docs" / "biomni-tools" / "WORKER-IMAGE-20261110.md"
+CI_LINUX = REPO / ".github" / "workflows" / "ci-linux.yml"
 
 UPSTREAM_COMMIT = "400c1f366b96a35ca253e13c9b06c5076af41d65"
 PINNED_PYTHON = "3.11.13"
@@ -134,15 +135,25 @@ class WorkerImagePinsTests(unittest.TestCase):
         for path in (DOCKERFILE, IMAGE_DOC):
             self.assertNotRegex(read(path), r"biomni-tools:latest", f"{path.name} must not use :latest")
 
-    def test_documentation_keeps_ci_proposal_and_honest_scope(self):
+    def test_documentation_keeps_landed_ci_wiring_and_honest_scope(self):
         doc = read(IMAGE_DOC)
         self.assertIn(IMAGE_TAG, doc)
         self.assertIn(UPSTREAM_COMMIT[:12], doc)
-        self.assertIn("python-suites", doc, "CI proposal must name the affected job")
-        self.assertIn(".github/workflows", doc, "CI proposal must name the file to change (owned by A1)")
+        self.assertIn("python-suites", doc, "CI wiring must name the affected job")
+        self.assertIn(".github/workflows", doc, "CI wiring must name the workflow file")
         # The doc must not claim a build that did not happen for the full layer.
         self.assertNotIn("full E1 image built", doc.lower())
         self.assertIn("requirements-oracle-min.txt", doc)
+
+    def test_ci_linux_installs_the_pins_and_runs_every_oracle_suite(self):
+        text = read(CI_LINUX)
+        self.assertIn("python-suites:", text)
+        self.assertIn('python -m venv "$oracle_env"', text)
+        self.assertIn('"$oracle_env/bin/python" -m pip install', text)
+        self.assertIn("requirements-oracle-min.txt", text)
+        self.assertIn('export PYTHONPATH="$PWD/upstream/biomni"\n', text)
+        self.assertIn("for suite in services/biomni-worker/test_oracle_*.py; do", text)
+        self.assertIn('"$oracle_env/bin/python" -B "${suite}"', text)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

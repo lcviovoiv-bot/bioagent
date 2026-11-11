@@ -41,6 +41,7 @@ import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
+import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 import { attachPlanRun, createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
 import { extractPdfText } from "@/lib/literature/pdf";
 import {
@@ -603,7 +604,15 @@ export async function runZhisheng(input: {
             query: q,
             attachmentIds: input.attachmentIds,
             conversationId: conv.id,
-          }).catch(() => ({ staged: [], skipped: [], maxBytes: kernelInputMaxBytes() }));
+          }).catch((error) => {
+            // Per-file failures are reported through `skipped`; reaching this
+            // catch means the selection/staging itself broke. Keep the turn
+            // alive, but never lose the only evidence of why it had no inputs.
+            console.error("a1_kernel_staging_failed", {
+              code: error instanceof Error ? error.name + ":" + error.message.slice(0, 120) : typeof error,
+            });
+            return { staged: [], skipped: [], maxBytes: kernelInputMaxBytes() };
+          });
           stagedInputs = staging.staged;
           skippedInputs = staging.skipped;
           kernelInputLimit = staging.maxBytes;
@@ -1302,7 +1311,7 @@ export async function runZhisheng(input: {
     ? { cardId: clarificationCard.id, status: "pending" }
     : undefined;
 
-  await prisma.message.create({
+  const assistantMessage = await prisma.message.create({
     data: {
       conversationId: conv.id,
       role: "assistant",
@@ -1363,6 +1372,22 @@ export async function runZhisheng(input: {
       }),
     },
   });
+
+  // Chat without an active job bill is metered directly from this turn's LLM
+  // token cost. When a job bill exists the same token cost is already part of
+  // the job's terminal settlement, so counting it here would double charge.
+  if (!conv.jobId && tokenFen > 0) {
+    try {
+      await recordSubscriptionUsage({
+        userId: input.userId,
+        kind: "chat",
+        refId: assistantMessage.id,
+        fenEquivalent: tokenFen,
+      });
+    } catch (error) {
+      console.error("[subscription-usage] chat meter failed", assistantMessage.id, error);
+    }
+  }
 
   // One live card per conversation: a new card, or a turn that moved to another
   // topic, invalidates the older pending one (it can no longer be submitted).

@@ -41,7 +41,7 @@ export default async function BlogPage() {
   const copy = COPY[lang];
 
   return (
-    <div className="min-h-screen bg-[#FAF9F3] text-[#111111]" data-ui-lang={lang}>
+    <div className="min-h-screen bg-[#FFFFFF] text-[#0F1115]" data-ui-lang={lang}>
       <header className="border-b border-black/10">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5">
           <Link href="/" className="inline-flex items-center gap-2">
@@ -51,7 +51,7 @@ export default async function BlogPage() {
           <nav className="ml-auto flex items-center gap-6 text-sm text-black/60">
             <Link href="/docs" className="hover:text-black">{copy.docs}</Link>
             <Link href="/blog" className="text-black">{copy.blog}</Link>
-            <Link href="/workbench" className="rounded-md bg-[#5b661d] px-3 py-1.5 text-white hover:bg-[#4c5618]">{copy.open}</Link>
+            <Link href="/new" className="rounded-md bg-[#4176E6] px-3 py-1.5 text-white hover:bg-[#2F4C8F]">{copy.open}</Link>
           </nav>
         </div>
       </header>
@@ -64,7 +64,7 @@ export default async function BlogPage() {
         <div className="mt-14 grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {BLOG_POSTS.map((post) => (
             <Link key={post.slug} href={`/blog/${post.slug}`} className="group block" data-testid="blog-post-card">
-              <div className="relative aspect-square overflow-hidden rounded-[4px] border-[1.5px] border-black bg-[#e9e5d8]">
+              <div className="relative aspect-square overflow-hidden rounded-[4px] border-[1.5px] border-black bg-[#E9ECF2]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={post.image}

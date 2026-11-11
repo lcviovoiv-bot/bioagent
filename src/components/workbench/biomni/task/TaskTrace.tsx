@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import type { A1StreamEvent } from "@/lib/agent/stream-client";
 import { planTraceSummary } from "@/lib/agent/biomni/a1-event-groups";
 import { pickTraceEvents, type SessionDetailSource } from "@/lib/agent/biomni/trace-source";
+import { normalizeSubagentTraceView } from "@/lib/agent/subagent";
 import { TraceTimeline, type TraceEvent } from "@/components/workbench/biomni/overlays";
 import { T } from "@/lib/i18n";
 import type { ChatMessage } from "./ChatColumn";
@@ -83,6 +84,16 @@ export function normalizeTraceMessage(message: ChatMessage, source: SessionDetai
         text: traceText(raw.text ?? raw.output ?? raw.result),
         isError: raw.isError === true || raw.error === true,
       });
+    } else if (type === "subagent" || type === "subagent_trace" || type === "subagent_call") {
+      // WP7-d/B6-1: the child row carries its own nested trace; the renderer
+      // decides whether SHOW_SUBAGENT_TRACE expands it. A malformed row keeps
+      // the old single "subagent" step instead of inventing children.
+      const subagent = normalizeSubagentTraceView(raw);
+      if (subagent) {
+        push({ kind: "subagent", round, subagent });
+      } else {
+        push({ kind: "step", round, label: type, text: traceText(raw.text ?? raw.message) || undefined });
+      }
     } else if (type === "plan") {
       const status = raw.status === "approved" || raw.status === "pending" || raw.status === "rejected" || raw.status === "draft" ? raw.status : "pending";
       const steps = Array.isArray(raw.steps)

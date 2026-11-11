@@ -13,11 +13,13 @@ import type { ClarificationState, ClarificationSubmission } from "@/lib/agent/cl
 import { CLARIFICATION_DISABLED_MESSAGE } from "@/lib/agent/a1/clarification-mode";
 import { ChatTopbar, type AnchorBox } from "@/components/workbench/biomni/shell";
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
+import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
 import {
   LAYOUT_PANELS,
   LayoutMenu,
   ModelPicker,
   ShareDialog,
+  TraceDisplayProvider,
   TraceTimeline,
   type LayoutPanelKey,
   type ModelTier,
@@ -59,6 +61,7 @@ export function ChatView({
   sessionDetailSource = "trace",
   drawMolecule = false,
   autoModeAvailable = true,
+  showSubagentTrace = false,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -75,20 +78,24 @@ export function ChatView({
   drawMolecule?: boolean;
   /** WP7-e: whether the Auto Mode toggle is available at all. */
   autoModeAvailable?: boolean;
+  /** WP7-d/B6-1: expand subagent rows into their own nested trace. */
+  showSubagentTrace?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
-    <ChatSession
-      key={conversationId}
-      conversationId={conversationId}
-      taskTitle={taskTitle}
-      topbarSkill={topbarSkill}
-      capturedSession={capturedSession}
-      biomniGate={biomniGate}
-      sessionDetailSource={sessionDetailSource}
-      drawMolecule={drawMolecule}
-      autoModeAvailable={autoModeAvailable}
-    />
+    <TraceDisplayProvider showSubagentTrace={showSubagentTrace}>
+      <ChatSession
+        key={conversationId}
+        conversationId={conversationId}
+        taskTitle={taskTitle}
+        topbarSkill={topbarSkill}
+        capturedSession={capturedSession}
+        biomniGate={biomniGate}
+        sessionDetailSource={sessionDetailSource}
+        drawMolecule={drawMolecule}
+        autoModeAvailable={autoModeAvailable}
+      />
+    </TraceDisplayProvider>
   );
 }
 
@@ -420,6 +427,16 @@ function ChatSession({
     return () => window.clearTimeout(timer);
   }, [loadFiles, conversationId]);
 
+  /**
+   * 上传成功后的刷新：右栏结果区按会话过滤，左侧云盘是另一份数据（全项目），
+   * 只听 `bioagent:files-changed` 事件。少了这一步，从任务页输入框传的文件
+   * 只有右侧看得到，左下角的云盘要等换页才出现。
+   */
+  const notifyFilesChanged = useCallback(() => {
+    void loadFiles();
+    window.dispatchEvent(new Event("bioagent:files-changed"));
+  }, [loadFiles]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => void loadCompute(), 0);
     return () => window.clearTimeout(timer);
@@ -606,7 +623,7 @@ function ChatSession({
       />
 
       <div className="relative flex min-h-0 flex-1">
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="relative flex min-w-0 flex-1 flex-col" style={{ minWidth: BIOMNI_LAYOUT.taskChatMinPx }}>
           {/* 默认单列（Biomni Lab）；只有点开某轮的计划/轨迹卡才切到两列 + 执行器。 */}
           <div
             className={cn(
@@ -619,7 +636,7 @@ function ChatSession({
               ref={scrollRef}
               className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
             >
-            <div className="mx-auto w-full max-w-[740px] lg:-translate-x-[10px] space-y-4 px-4 p-4 pt-6 lg:px-6">
+            <div className="space-y-4 p-4 px-8 pt-6">
               {messages.length === 0 && !sending ? (
                 <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
                   <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
@@ -685,7 +702,7 @@ function ChatSession({
               modelTier={modelTier}
               onModelChange={setModelAnchor}
               tipIndex={tipIndex}
-              onFilesChanged={loadFiles}
+              onFilesChanged={notifyFilesChanged}
               onFilesUploaded={handleFilesUploaded}
               drawMolecule={drawMolecule}
               autoModeAvailable={autoModeAvailable}
@@ -729,7 +746,10 @@ function ChatSession({
         ) : null}
 
         {(!detectedApp || appPanelClosed) && openPanels.length > 0 && (
-          <div className="hidden w-[488px] min-w-[250px] shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex">
+          <div
+            className="hidden shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex"
+            style={{ width: BIOMNI_LAYOUT.taskDockWidth, minWidth: BIOMNI_LAYOUT.taskDockMinPx }}
+          >
             {openPanels.map((p, i) => (
               <DockPanel
                 key={p.key}
@@ -741,8 +761,10 @@ function ChatSession({
                 conversationId={conversationId}
                 todoState={messagesLoad}
                 todoItems={todoItems}
-                defaultCollapsed={captured ? (captured.collapsed ?? ["compute", "notes"]).includes(p.key) : false}
-                equalSplit={Boolean(captured) && (p.key === "todo" || p.key === "results")}
+                defaultCollapsed={(
+                  (captured?.collapsed ?? BIOMNI_LAYOUT.dockDefaultCollapsed) as readonly LayoutPanelKey[]
+                ).includes(p.key)}
+                equalSplit={(BIOMNI_LAYOUT.dockEqualSplit as readonly LayoutPanelKey[]).includes(p.key)}
                 resultsState={filesLoad}
                 computeState={computeLoad}
                 jobs={computeJobs}
@@ -776,7 +798,7 @@ function ChatSession({
           value={modelTier}
           onChange={setModelTier}
           onClose={() => setModelAnchor(null)}
-          onOpenSettings={() => router.push("/workbench/settings")}
+          onOpenSettings={() => router.push("/settings")}
         />
       )}
     </>

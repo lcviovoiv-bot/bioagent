@@ -215,7 +215,7 @@ export default function InvoicesPage() {
         <Link href="/" aria-label={`${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`} className="inline-flex shrink-0">
           <BrandMark size={28} />
         </Link>
-        <Link href="/workbench" className="text-primary transition-colors hover:opacity-80">
+        <Link href="/new" className="text-primary transition-colors hover:opacity-80">
           ← 工作台
         </Link>
         <Link href="/wallet" className="text-muted-foreground transition-colors hover:text-foreground">
@@ -303,7 +303,9 @@ export default function InvoicesPage() {
 
       <section className="mt-8 rounded-xl border border-border bg-card p-4">
         <h2 className="text-lg font-medium text-card-foreground">2. 开票信息管理</h2>
-        <p className="mt-1 text-xs text-muted-foreground">维护发票抬头、税号与接收邮箱，申请开票时可直接选用。</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          维护发票抬头、税号与接收邮箱，申请开票时可直接选用。带 <span className="text-destructive">*</span> 的为必填项，其余选填。
+        </p>
         <ul className="mt-3 space-y-2 text-sm">
           {profiles.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
@@ -313,7 +315,8 @@ export default function InvoicesPage() {
                   {p.isDefault ? <span className="ml-2 text-xs text-primary">默认</span> : null}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {INVOICE_TYPE_LABEL[p.invoiceType as InvoiceType] || p.invoiceType} · {p.email}
+                  {INVOICE_TYPE_LABEL[p.invoiceType as InvoiceType] || p.invoiceType}
+                  {p.email ? ` · ${p.email}` : ""}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -333,42 +336,43 @@ export default function InvoicesPage() {
         </button>
         <form onSubmit={saveProfile} className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-xs text-muted-foreground">
-            发票类型
+            发票类型 <span className="text-destructive">*</span>
             <select
               className={`${fieldClass} mt-1`}
               value={form.invoiceType}
               onChange={(e) => setForm({ ...form, invoiceType: e.target.value as InvoiceType })}
+              required
             >
               <option value="vat_normal">增值税普通发票</option>
               <option value="vat_special">增值税专用发票</option>
             </select>
           </label>
           <label className="text-xs text-muted-foreground">
-            发票抬头
+            发票抬头 <span className="text-destructive">*</span>
             <input className={`${fieldClass} mt-1`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
           </label>
           <label className="text-xs text-muted-foreground">
-            纳税人识别号 / 税号
+            纳税人识别号 / 税号 <span className="text-destructive">*</span>
             <input className={`${fieldClass} mt-1`} value={form.taxId} onChange={(e) => setForm({ ...form, taxId: e.target.value })} required />
           </label>
           <label className="text-xs text-muted-foreground">
-            接收电子发票邮箱
+            接收电子发票邮箱 <span className="text-destructive">*</span>
             <input type="email" className={`${fieldClass} mt-1`} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           </label>
           <label className="text-xs text-muted-foreground">
-            单位地址{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            单位地址（选填）
             <input className={`${fieldClass} mt-1`} value={form.companyAddress} onChange={(e) => setForm({ ...form, companyAddress: e.target.value })} />
           </label>
           <label className="text-xs text-muted-foreground">
-            单位电话{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            单位电话（选填）
             <input className={`${fieldClass} mt-1`} value={form.companyPhone} onChange={(e) => setForm({ ...form, companyPhone: e.target.value })} />
           </label>
           <label className="text-xs text-muted-foreground">
-            开户银行{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            开户银行（选填）
             <input className={`${fieldClass} mt-1`} value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} />
           </label>
           <label className="text-xs text-muted-foreground">
-            银行账号{form.invoiceType === "vat_special" ? "（专用发票必填）" : ""}
+            银行账号（选填）
             <input className={`${fieldClass} mt-1`} value={form.bankAccount} onChange={(e) => setForm({ ...form, bankAccount: e.target.value })} />
           </label>
           <label className="flex items-center gap-2 text-sm text-foreground md:col-span-2">

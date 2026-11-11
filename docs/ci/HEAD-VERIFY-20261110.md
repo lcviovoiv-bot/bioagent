@@ -1,4 +1,6 @@
-# main HEAD 构建与测试验证（A2，2026-11-10）
+# 2026-11-10 A2 历史构建与 CI 记录
+
+> **记录范围。** #559 的本地 Linux 验证覆盖 `d40ff4de6` 至 `79a215bf3`，其中起点没有单独报告。§12 补记 `f2adc18b6` 和 `f27708192` 的远端结果。后续 `513d1b86` 与当前 `main` 未在本记录验收。A2 的远端条件在指定历史提交上已满足，全量测试与该提交的本地复跑当时仍未完成。
 
 对应任务：`docs/biomni-1to1-next-phase-20261109.md` §3 A2（原文档写的是 `c9e62991`，
 `main` 已前进到本记录覆盖的 SHA）。环境要求：Linux，不用 Windows 本机结果做验收。
@@ -65,7 +67,7 @@ Docker VM 内存）。容器内全新 `git clone`（不是复用宿主机工作�
 | `79a215bf3` | 2026-11-09T18:00Z 的 `main`（#547）。本机容器验证（最终 SHA 的首选） | §3.2、§4.2 |
 | `f2adc18b6` | 2026-11-09T23:25Z 的 `main`（#565）。**远端 `ci-gcp` success**，本机容器复跑被 Docker 故障阻塞 | §12 |
 | `f27708192` | 2026-11-10 的 `main`（#566）。远端 `ci-gcp` success，但 **agent-guards failure** | §12 |
-| `2d833e34` | 写本文时最新的 `main`，全部 workflow 仍 pending | §12 |
+| `2d833e34` | 当时的 `main`，全部 workflow 仍 pending | §12 |
 
 `git rev-parse HEAD`（容器内）见 `run/checked-out-sha.txt`、`run/final-node-sha.txt`、
 `run/final-py-sha.txt`；远端 SHA 见 §8、§12 的 run 列表。
@@ -344,7 +346,7 @@ cross-env NODE_ENV=test BIOGENIUS_TEST_MODE=1 \
 | `f27708192` | **agent-guards** | 42723621552 | completed **failure** ❌（详见 §12.4） |
 | `f27708192` | ci-linux / ci / public-brand / biomni-integration | 42723621200 / 42723621793 / 42723621682 / 42723621607 | completed **cancelled**（被下一次 main 推送挤掉） |
 | `f27708192` | sku-matrix | 42723621251 | queued |
-| `2d833e34`（最新 main） | ci-gcp / ci / ci-linux / public-brand / biomni-integration / sku-matrix | 42724558527 / 42724558474 / 42724558446 / 42724558461 / 42724558457 / 42724558466 | pending |
+| `2d833e34`（当时的 main） | ci-gcp / ci / ci-linux / public-brand / biomni-integration / sku-matrix | 42724558527 / 42724558474 / 42724558446 / 42724558461 / 42724558457 / 42724558466 | pending |
 
 runner 情况：3 台 Windows runner 仍 offline；唯一 Linux runner `biomni-a1`
 （`[self-hosted, Linux, X64, gcp-build]`）online 且 busy。
@@ -426,14 +428,14 @@ docker exec a2node bash -c 'cd /work/repo && cp -n .env.example .env && \
 | `d635de229` | #546 manifest 修复、#548 [security] A1 内核 B4 接线 | 未等到结论（被后续推送挤掉） |
 | `f2adc18b6` | #565 UI 拆分 | **ci-gcp 42720339524 success**、sku-matrix 42720339771 success；ci-linux 等 4 个 queued |
 | `f27708192` | #566 biomni-tools | ci-gcp 42723621153 success，**agent-guards 42723621552 failure** |
-| `2d833e34` | 最新 main | 全部 pending |
+| `2d833e34` | 当时的 main | 记录时全部 pending |
 
 自 `79a215bf3` 之后合入的 PR：#546、#548 [security]、#549、#551、#552、#553、#554、
 #555、#556、#557、#559（本文件）、#565、#566。
 
 ### 12.2 远端 A2 验收（满足）
 
-`ci-gcp` run `42720339524`，SHA `f2adc18b64eecbe2ba4c411ea195a9571a6d2f9a`，
+`ci-gcp` run [42720339524](https://github.com/lcviovoiv-bot/BioGenius/actions/runs/42720339524)，SHA `f2adc18b64eecbe2ba4c411ea195a9571a6d2f9a`，
 job `release gate (biomni-a1)` → **success**；`gh api .../jobs` 的 step 级结果：
 
 | step | conclusion |
@@ -464,7 +466,7 @@ job `release gate (biomni-a1)` → **success**；`gh api .../jobs` 的 step 级�
 
 ### 12.4 远端反证：`*_schema_not_ready` 家族是真实历史遗留失败
 
-`f27708192` 上 agent-guards run `42723621552`（job `129523533991`）失败，失败 step 是
+`f27708192` 上 agent-guards run [42723621552](https://github.com/lcviovoiv-bot/BioGenius/actions/runs/42723621552)（job `129523533991`）失败，失败 step 是
 `Biomni runtime, billing, recovery, administration and references`（退出码 1）。该 step 跑
 `tests/agent-runtime.test.ts`、`tests/agent-runtime-billing.test.ts` 等 10 个套件；job 日志里
 `agent-runtime-billing` 的 11 个子测试全部报 `close_schema_not_ready`（如
@@ -473,16 +475,15 @@ job `release gate (biomni-a1)` → **success**；`gh api .../jobs` 的 step 级�
 
 结论：本文件 §6.3 里 `close_schema_not_ready` / `prestart_fence_schema_not_ready` /
 `provenance_schema_not_ready` 这一组**不是本机容器环境问题**，而是在 GCP Linux runner
-上同样复现的真实失败。该失败当前直接卡住 `main` 的 agent-guards，属于 A2 之后必须处理的
-测试债。
+上同样复现的真实失败。该失败当时阻塞了所记录提交的 agent-guards。
 
 ### 12.5 A1 状态（未完成）
 
 - `main` 上「7 个 workflow 同一 SHA 全部 completed success」**没有任何 SHA 满足**：
   `f27708192` 上 ci-gcp success 但 agent-guards failure、4 个 workflow cancelled、
   sku-matrix queued；`f2adc18b6` 上只有 ci-gcp 与 sku-matrix success，其余 4 个 queued；
-  最新 `2d833e34` 全部 pending。
-- 原因仍是方案 §1.2 的单 runner 容量：只有 `biomni-a1` 一台 Linux runner，merge 速度
+  当时 `2d833e34` 的工作流全部 pending。
+- 记录将当时的积压归因于方案 §1.2 所述的单 runner 容量：只有 `biomni-a1` 一台 Linux runner，merge 速度
   远高于 runner 吞吐（O1：需要再加至少 2 台 `self-hosted, Linux, X64, gcp-build`）。
 - A1 的验收（同一 SHA 7/7 success）**未达成**。
 
@@ -498,4 +499,4 @@ job `release gate (biomni-a1)` → **success**；`gh api .../jobs` 的 step 级�
 **判定：A2 的远端验收条件已满足（PASS），但带两条限定**：(a) 最终 SHA 的本机容器复跑
 因宿主机 Docker 故障未完成，最终 SHA 的 python-suites 只有更早 SHA 的本机证据；
 (b) 全量 `npm test` 不绿是既有测试债，不是本 SHA 引入，其中 `*_schema_not_ready` 家族已
-被远端 CI 证实会卡住 `main`，应在 A2 之后继续修。
+曾导致 `f27708192` 的 agent-guards 失败。

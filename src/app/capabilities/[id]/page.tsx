@@ -53,7 +53,7 @@ export default async function CapabilityDetailPage({ params }: Props) {
         {sku.capped ? <>{" · "}<T>{"有输入规模上限"}</T></> : ""}
       </p>
       <Link
-        href="/workbench"
+        href="/new"
         className="mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
       >
         <T>{"发起该能力任务"}</T></Link>

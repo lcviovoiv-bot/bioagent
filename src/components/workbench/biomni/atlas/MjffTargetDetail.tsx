@@ -17,13 +17,14 @@ import {
   type MjffSectionRow,
   type MjffSource,
 } from "./mjff-detail";
+import { At } from "./At";
 
 function SourceChips({ source }: { source: MjffSource }) {
   if (source === "both") {
     return (
       <>
         <span className="tdp-chip tdp-chip-t2t">T2T</span>
-        <span className="tdp-chip tdp-chip-bioagent">BioAgent</span>
+        <span className="tdp-chip tdp-chip-bioagent"><At en="BioAgent" /></span>
       </>
     );
   }
@@ -136,7 +137,7 @@ function AxisCard({ gene, axisValue, axis }: { gene: string; axisValue: string; 
         </p>
       ) : (
         <p>
-          <span className="tdp-chip tdp-chip-below">No value</span> for this target on this axis.
+          <span className="tdp-chip tdp-chip-below"><At en="No value" /></span> for this target on this axis.
         </p>
       )}
       <p className="tdp-desc">{meta?.description ?? ""}</p>
@@ -211,7 +212,7 @@ export function MjffTargetDetailPanel({
       >
         <div className="tdp-header">
           <div>
-            <div className="tdp-kicker">Target details</div>
+            <div className="tdp-kicker"><At en="Target details" /></div>
             <h3>{gene}</h3>
           </div>
           <button type="button" className="tdp-close" aria-label="Close details panel" onClick={onClose}>
@@ -233,7 +234,7 @@ export function MjffTargetDetailPanel({
               </a>
             </p>
             <details className="tdp-section" open>
-              <summary>Selected 2×2 scoring</summary>
+              <summary><At en="Selected 2×2 scoring" /></summary>
               <div className="tdp-section-content">
                 <AxisCard gene={gene} axisValue={yAxis} axis="Y axis" />
                 <AxisCard gene={gene} axisValue={xAxis} axis="X axis" />
@@ -268,7 +269,7 @@ function ProfileMeta({ gene }: { gene: string }) {
         </div>
       ))}
       <div className="tp-meta-item">
-        <dt>Direction</dt>
+        <dt><At en="Direction" /></dt>
         <dd>{evidence.direction || "—"}</dd>
       </div>
     </dl>
@@ -286,7 +287,7 @@ export function MjffTargetProfile({ gene, onBack }: { gene: string; onBack: () =
         <button type="button" className="tp-back" onClick={onBack}>
           ← Back to dashboard
         </button>
-        <span className="tp-kicker">Target profile</span>
+        <span className="tp-kicker"><At en="Target profile" /></span>
       </div>
       <header className="tp-hero">
         <div className="tp-hero-head">

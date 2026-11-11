@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_ORIGIN } from "@/lib/geo/facts";
 
-const PATHS = ["/", "/about", "/pricing", "/faq", "/capabilities"] as const;
+const PATHS = ["/", "/docs/introduction", "/pricing", "/faq", "/capabilities"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-10-09");

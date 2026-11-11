@@ -39,8 +39,9 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n, T } from "@/lib/i18n";
-import { uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
+import { BIOMNI_LAYOUT } from "./layout-spec";
 
 /* ------------------------------------------------------------------ *
  * 纵向图标栏 · w-[60px]
@@ -77,9 +78,12 @@ export function Rail({
 }) {
   const { t } = useI18n();
   return (
-    <div className="relative z-10 flex h-screen w-[100px] flex-col items-center border-r bg-sidebar py-3">
+    <div
+      className="relative z-10 flex h-screen flex-col items-center border-r bg-sidebar py-3"
+      style={{ width: BIOMNI_LAYOUT.railWidthPx }}
+    >
       <div className="mb-6 mt-2 flex flex-col items-center">
-        <Link href="/workbench" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
+        <Link href="/new" className="cursor-pointer transition-opacity hover:opacity-80" aria-label="BioAgent">
           {logoSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoSrc} alt="BioAgent" className="h-9 w-9 rounded-lg object-contain" />
@@ -424,21 +428,29 @@ export function DriveFileRow({
   time,
   onPreview,
   active = false,
+  fileId,
+  highlighted = false,
 }: {
   name: string;
   time: string;
   onPreview?: () => void;
   /** 当前正在 /files 预览的文件：高亮该行，让云盘栏和右侧文件详情保持同步 */
   active?: boolean;
+  /** 记录 id：内容去重命中后按它定位并滚动到这一行。 */
+  fileId?: string;
+  /** 刚被顶到云盘最前的那一行：短暂描边，说明「东西在这儿，不是没上传」。 */
+  highlighted?: boolean;
 }) {
   const { t } = useI18n();
   return (
     <div
       className={cn(
-        "group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 hover:bg-accent/50",
+        "group ml-2 flex cursor-grab items-center gap-2 rounded-md px-3 py-1.5 transition-colors hover:bg-accent/50",
         active && "bg-accent/60",
+        highlighted && "bg-accent/70 ring-1 ring-primary",
       )}
       data-active={active ? "true" : undefined}
+      data-file-id={fileId}
     >
       {fileIconFor(name)}
       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
@@ -505,7 +517,7 @@ export function ChatTopbar({
           {taskTitle}
         </span>
         {skill ? (
-          <span className="ml-1 inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#f3f59a] px-2 py-0.5 text-[11px] font-medium text-[#3c4418]">
+          <span className="ml-1 inline-flex max-w-[16rem] shrink-0 items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] font-medium text-[#2F4C8F]">
             <Sparkles className="h-3 w-3 shrink-0" />
             <span className="truncate">{skill}</span>
           </span>
@@ -632,6 +644,8 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  /** 内容与云盘已有文件相同：说明「没有新增条目」，否则看起来像没上传。 */
+  const [uploadNotice, setUploadNotice] = useState("");
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
@@ -645,10 +659,12 @@ export function Composer({
       }
       setUploading(true);
       setUploadError("");
+      setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) {
           setUploadError("");
+          setUploadNotice(describeDuplicates(result.uploaded));
           onFilesUploaded?.(result.uploaded);
           await onFilesChanged?.();
         }
@@ -798,6 +814,11 @@ export function Composer({
                         {uploadError}
                       </span>
                     )}
+                    {uploadNotice && (
+                      <span className="truncate text-xs text-muted-foreground" title={uploadNotice} role="status">
+                        {uploadNotice}
+                      </span>
+                    )}
                     {autoModeAvailable ? (
                       <>
                     <button
@@ -851,7 +872,7 @@ export function Composer({
                       onClick={sending ? onStop : onSend}
                       className={cn(
                         "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                        sending ? "bg-[#f3f59a] text-[#3c4418] hover:bg-[#e9ee77]" : "bg-primary text-primary-foreground hover:bg-primary/90",
+                        sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
                       )}
                     >
                       {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[3]" />}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { authHeaders } from "@/lib/client-auth";
 import { atlasApp } from "@/lib/atlas/catalog";
 import { defaultWeights, publishedAtlas, scoreAtlas, type AtlasWeights, type ScoredTarget } from "@/lib/atlas/scoring";
@@ -8,9 +8,10 @@ import type { AtlasDimension } from "@/lib/atlas/evidence-contract";
 import type { AtlasPayload } from "@/lib/atlas/serve";
 import { AppChatColumn } from "./atlas/AppChatColumn";
 import { AppPanelChrome } from "./atlas/AppPanelChrome";
-import { APP_META, isAppId, type AppId } from "./atlas/app-meta";
+import { APP_COPY_ZH, APP_META, isAppId, type AppId } from "./atlas/app-meta";
 import { attachAppBridge } from "./atlas/app-bridge";
-import { T } from "@/lib/i18n";
+import { applyFrameLocalization } from "./atlas/localize-frame";
+import { T, useI18n } from "@/lib/i18n";
 
 export type AtlasLoad =
   | { status: "available"; payload: AtlasPayload }
@@ -48,11 +49,19 @@ function isPayload(value: Record<string, unknown>): boolean {
  */
 export function AtlasAppPage({ appId }: { appId: AppId }) {
   const meta = APP_META[appId];
+  const { locale } = useI18n();
+  const copy = locale === "en" ? { welcome: meta.welcome, bullets: meta.bullets, hint: meta.hint } : APP_COPY_ZH[appId];
   const [breadcrumb, setBreadcrumb] = useState(meta.breadcrumb);
   // The bundle queries the parent as soon as it boots; load it only after the bridge
   // is listening, otherwise the first app.query is lost and the app paints its
   // "Phylo app request timed out" error state.
   const [frameSrc, setFrameSrc] = useState<string | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+
+  // 语言切换时对嵌入的复刻应用重新套用本地化（不重载 iframe）。
+  useEffect(() => {
+    applyFrameLocalization(frameRef.current, locale);
+  }, [locale, frameSrc]);
 
   // The captured app bundles are the only faithful implementation of the app surface.
   // Mirror their document title into the breadcrumb (e.g. "APP | Target Atlas") so
@@ -69,11 +78,13 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
           38.5% of the app area and the app panel takes the rest, so the panel keeps its
           proportion at 1440px instead of collapsing behind a fixed-width chat. */}
       <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 38.5%", minWidth: 360 }}>
-        <AppChatColumn welcome={meta.welcome} bullets={meta.bullets} hint={meta.hint} />
+        <AppChatColumn welcome={copy.welcome} bullets={copy.bullets} hint={copy.hint} />
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
           <iframe
+            ref={frameRef}
+            onLoad={() => applyFrameLocalization(frameRef.current, locale)}
             title={meta.tabTitle}
             src={frameSrc ?? undefined}
             data-app-src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}

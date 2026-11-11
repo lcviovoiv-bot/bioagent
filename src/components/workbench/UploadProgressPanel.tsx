@@ -91,7 +91,7 @@ export function UploadProgressPanel() {
               </div>
               {item.phase !== "done" && item.phase !== "error" ? (
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-[#d4d93f] transition-[width]" style={{ width: `${Math.max(2, item.percent)}%` }} />
+                  <div className="h-full rounded-full bg-[#88B1FF] transition-[width]" style={{ width: `${Math.max(2, item.percent)}%` }} />
                 </div>
               ) : null}
               {item.error ? <p className="mt-1 text-xs text-rose-600">{item.error}</p> : null}

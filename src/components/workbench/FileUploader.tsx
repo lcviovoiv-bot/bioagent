@@ -8,7 +8,7 @@ import {
   OK_UPLOAD_EXTS,
   type UploadMethod,
 } from "@/lib/uploads/strategy";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { T } from "@/lib/i18n";
 
 export type ListedFile = {
@@ -141,8 +141,10 @@ export function FileUploader({
       for (const f of result.uploaded) if (f.profileSummary) summaries.push(f.profileSummary);
       const ok = result.uploaded.length;
       if (ok) {
+        // 命中去重时「已上传 N 个文件」是谎话：没有新增条目，只有一句说明。
+        const duplicateNotice = describeDuplicates(result.uploaded);
         setInfo(
-          `已上传 ${ok} 个文件${lastStrategy ? ` · ${METHOD_LABEL[lastStrategy]}` : ""}${result.failed.length ? `（${result.failed.length} 个失败）` : ""}`,
+          `${duplicateNotice || `已上传 ${ok} 个文件${lastStrategy ? ` · ${METHOD_LABEL[lastStrategy]}` : ""}`}${result.failed.length ? `（${result.failed.length} 个失败）` : ""}`,
         );
       }
       if (result.failed.length) setError(result.failed.slice(0, 3).map((f) => f.error).join("；"));

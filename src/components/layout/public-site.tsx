@@ -7,7 +7,7 @@ import { T } from "@/lib/i18n";
 
 const LINKS = [
   { href: "/docs", id: "docs", label: "文档" },
-  { href: "/about", id: "about", label: "关于" },
+  { href: "/docs/introduction", id: "about", label: "关于" },
   { href: "/pricing", id: "pricing", label: "定价" },
   { href: "/capabilities", id: "capabilities", label: "能力目录" },
   { href: "https://bioagent.cloud/docs/faq", id: "faq", label: "常见问题" },
@@ -52,7 +52,7 @@ export function PublicSite({
                 </Link>
               );
             })}
-            <Link href="/workbench" className="text-muted-foreground hover:text-foreground">
+            <Link href="/new" className="text-muted-foreground hover:text-foreground">
               <T>{"工作台"}</T></Link>
             {/* 登录态由客户端组件读取 localStorage 决定：已登录显示「进入工作台」，
                 未登录显示「登录 / 注册试用」，避免已登录用户仍在营销页看到注册入口。 */}

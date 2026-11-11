@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -17,8 +18,7 @@ import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
 import { useI18n, T } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
-import { PRO_FREE_DAILY_USAGE_POINT_RATIO, SUBSCRIPTION_POLICY, formatCnyFen, formatDailyUsagePoints } from "@/lib/billing/subscription-policy";
-import { PlanCards, type BillingCycle } from "@/components/workbench/biomni/plan-cards";
+import { ProUpgradeDialog } from "@/components/workbench/biomni/pro-upgrade-dialog";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
 import { DEFAULT_RESEARCH_AREA, RESEARCH_AREAS, RESEARCH_AREA_LABELS } from "@/lib/settings/research-areas";
 import {
@@ -547,7 +547,13 @@ type ConnectorsView = {
   customConnectors: CustomConnectorView[];
 };
 
-export function ConnectorsPanel() {
+export function ConnectorsPanel({
+  enterpriseExternalIntegrations = false,
+}: {
+  /** B6-6: render the enterprise integration entry only when the switch is on. */
+  enterpriseExternalIntegrations?: boolean;
+}) {
+  const { locale } = useI18n();
   const [view, setView] = useState<ConnectorsView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -612,8 +618,8 @@ export function ConnectorsPanel() {
     <div className="space-y-6">
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <SettingsCard
-        title="Connected Cloud Storage"
-        description="Connect your cloud storage accounts to import files directly without downloading them first."
+        title={locale === "en" ? "Connected Cloud Storage" : "已连接的云存储"}
+        description={locale === "en" ? "Connect your cloud storage accounts to import files directly without downloading them first." : "连接你的云存储账号，直接导入文件，不用先下载到本地。"}
         icon={<Cloud className="h-5 w-5" />}
       >
         {loading ? (
@@ -641,8 +647,8 @@ export function ConnectorsPanel() {
       </SettingsCard>
 
       <SettingsCard
-        title="MCP Connectors"
-        description="Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf during a session."
+        title={locale === "en" ? "MCP Connectors" : "MCP 连接器"}
+        description={locale === "en" ? "Enable the MCP servers your organization can use, then connect your account so the agent can use their tools on your behalf during a session." : "启用组织允许的 MCP 服务，再连接你的账号，智能体就能在会话中替你调用这些工具。"}
       >
         {loading ? (
           <p role="status" className="text-sm text-muted-foreground"><T>{"加载连接器…"}</T></p>
@@ -729,6 +735,27 @@ export function ConnectorsPanel() {
           </div>
         )}
       </SettingsCard>
+
+      {enterpriseExternalIntegrations && (
+        <SettingsCard
+          title={locale === "en" ? "Enterprise External Integrations" : "企业外部集成"}
+          description={locale === "en" ? "This deployment exposes the enterprise integration entry. Connections are provisioned by your administrator; self-service setup is not included in this build." : "本次部署开放了企业集成入口。连接由管理员统一开通，当前版本不包含自助配置。"}
+          icon={<Database className="h-5 w-5" />}
+        >
+          <div
+            data-testid="enterprise-external-integrations"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2"
+          >
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">{locale === "en" ? "Enterprise integrations" : "企业集成"}</p>
+              <p className="text-xs text-muted-foreground">Not configured · managed by your administrator</p>
+            </div>
+            <Link href="/settings?section=integrations" className={cn(outlineBtnCls, "px-2.5 py-1 text-xs")}>
+              Manage external integrations
+            </Link>
+          </div>
+        </SettingsCard>
+      )}
 
       <CustomConnectorDialog
         open={dialogOpen}
@@ -1114,6 +1141,14 @@ export function PrivacyPanel() {
   );
 }
 
+type ProStatusView = {
+  plan: "free" | "pro";
+  active: boolean;
+  subscription: { cycle: "monthly" | "annual"; endsAt: string } | null;
+  limits: { dailyUsagePoints: number; pendingQueueCapacity: number; concurrentSessionLimit: number };
+  usage: { points: number; limitPoints: number; percent: number; resetsAt: string };
+};
+
 /* ---------------------------------------------------------------- *
  * 用量与账单 /settings
  * ---------------------------------------------------------------- */
@@ -1126,6 +1161,24 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
   const [couponOpen, setCouponOpen] = useState(false);
   const [coupon, setCoupon] = useState("");
   const [billing, setBilling] = useState<{ name: string; email: string } | null>(null);
+  const [pro, setPro] = useState<ProStatusView | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/pro/subscription", { headers: authHeaders(), cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as ProStatusView;
+        if (alive) setPro(data);
+      } catch {
+        /* 订阅状态缺失时保留免费版展示 */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof walletFen === "number") return;
@@ -1176,7 +1229,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             className={cn(primaryBtnCls, "px-3 py-1.5 text-sm")}
           >
             <Rocket className="mr-1 h-3.5 w-3.5" />
-            <T>{"升级到 Pro · $100/月"}</T></button>
+            <T>{pro?.plan === "pro" ? "管理 Pro 订阅" : "升级到 Pro · ¥100/月"}</T></button>
         }
       >
         <div className="space-y-4">
@@ -1192,18 +1245,36 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
             <div className="text-sm">
               <div className="flex justify-between py-2">
                 <span className="text-muted-foreground"><T>{"计划"}</T></span>
-                <span className="font-medium"><T>{"免费"}</T></span>
+                <span className="font-medium">{pro?.plan === "pro" ? "Pro" : <T>{"免费"}</T>}</span>
               </div>
+              {pro?.subscription ? (
+                <div className="flex justify-between py-2">
+                  <span className="text-muted-foreground">{locale === "en" ? "Renews / expires" : "有效期至"}</span>
+                  <span className="font-medium tabular-nums">
+                    {new Date(pro.subscription.endsAt).toLocaleDateString(locale === "en" ? "en-US" : "zh-CN")}
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             <div className="space-y-2 pt-4">
               <div className="border-t border-border/30 pt-4" />
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground"><T>{"每日用量"}</T></span>
-                <span className="font-medium">0%</span>
+                <span className="font-medium tabular-nums">
+                  {pro ? `${pro.usage.percent}%` : "0%"}
+                  {pro ? (
+                    <span className="ml-1 font-normal text-muted-foreground">
+                      {pro.usage.points}/{pro.usage.limitPoints}
+                    </span>
+                  ) : null}
+                </span>
               </div>
               <div role="progressbar" className="relative h-2 w-full overflow-hidden rounded-full bg-secondary">
-                <div className="h-full flex-1 bg-primary transition-all" style={{ width: "0%" }} />
+                <div
+                  className="h-full flex-1 bg-primary transition-all"
+                  style={{ width: `${Math.max(pro?.usage.percent ?? 0, 2)}%` }}
+                />
               </div>
               <p className="text-sm text-muted-foreground">{resetText}</p>
             </div>
@@ -1213,7 +1284,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
           <div className="text-sm">
             <div className="flex items-center justify-between gap-6 py-2">
               <div className="min-w-0">
-                <p className="text-muted-foreground">Billing details</p>
+                <p className="text-muted-foreground">{locale === "en" ? "Billing details" : "账单信息"}</p>
                 <div className="mt-0.5">
                   <p className="font-medium">{billing?.name || "—"}</p>
                   <p className="text-muted-foreground">{billing?.email || "—"}</p>
@@ -1223,13 +1294,10 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
                 type="button"
                 onClick={() => router.push("/settings?section=profile")}
                 className="shrink-0 rounded-md border border-border/60 px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
-              >
-                Update billing details
-              </button>
+              >{locale === "en" ? "Update billing details" : "更新账单信息"}</button>
             </div>
             <p className="text-xs text-muted-foreground/70">
-              Changes apply to invoices issued from now on. Invoices already issued keep the details
-              they were created with and cannot be reissued.
+              {locale === "en" ? "Changes apply to invoices issued from now on. Invoices already issued keep the details they were created with and cannot be reissued." : "修改只对之后开具的发票生效；已开具的发票沿用当时的信息，不能重开。"}
             </p>
           </div>
 
@@ -1263,68 +1331,12 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
         </div>
       </SettingsCard>
 
-      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+      <ProUpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        activeUntil={pro?.subscription?.endsAt ?? null}
+      />
     </>
-  );
-}
-
-/* ---------------------------------------------------------------- *
- * Pro 订阅说明
- * ---------------------------------------------------------------- */
-
-function UpgradeDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}) {
-  const { locale, t } = useI18n();
-  const en = locale === "en";
-  const [cycle, setCycle] = useState<BillingCycle>("monthly");
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{en ? "Pro subscription is not yet available" : "Pro 订阅尚未开放"}</DialogTitle>
-        </DialogHeader>
-
-        <p className="text-sm text-muted-foreground">{en ? "Pro subscription purchase is not yet available. The values below are proposed defaults and are not enforced." : "Pro 订阅目前尚未开放购买。以下为拟议默认值，尚未执行。"}</p>
-        <PlanCards value={cycle} onChange={setCycle} idPrefix="upgrade-plan" />
-        <p className="text-xs text-muted-foreground">{t("settings.proNotOpen")}</p>
-        <div className="rounded-lg border border-border/60 p-4">
-          <p className="text-sm text-muted-foreground">{en
-            ? `Daily allowance ${SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints} subscription usage points (${PRO_FREE_DAILY_USAGE_POINT_RATIO}x Free); up to ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} queued tasks and ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} concurrent sessions. Five points equal one fen-equivalent of usage. Resets at ${SUBSCRIPTION_POLICY.resetAt} ${SUBSCRIPTION_POLICY.resetTimeZone}. These points are not wallet credits.`
-            : `每日额度 ${formatDailyUsagePoints(SUBSCRIPTION_POLICY.plans.pro.dailyUsagePoints)}（Free 的 ${PRO_FREE_DAILY_USAGE_POINT_RATIO} 倍）；最多 ${SUBSCRIPTION_POLICY.plans.pro.pendingQueueCapacity} 个排队任务和 ${SUBSCRIPTION_POLICY.plans.pro.concurrentSessionLimit} 个并发会话。每 1 分等值用量计 5 个订阅积分。每天 ${SUBSCRIPTION_POLICY.resetAt}（${SUBSCRIPTION_POLICY.resetTimeZone}）重置；订阅积分不是钱包积分。`}</p>
-        </div>
-
-        <ul className="space-y-2 text-sm">
-          {(en
-            ? ["LLM and compute share the daily budget.", "If the pending queue is full, new tasks wait until the next daily reset."]
-            : ["LLM 与算力共用每日预算。", "排队名额满后，新任务等到次日重置。"]
-          ).map((perk) => (
-            <li key={perk} className="flex items-start gap-2">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span className="text-muted-foreground">{perk}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className={cn(outlineBtnCls, "px-3 py-1.5 text-sm")}
-          >
-            {en ? "Close" : "关闭"}
-          </button>
-          <button type="button" disabled className={cn(primaryBtnCls, "px-3 py-1.5 text-sm cursor-not-allowed opacity-60")}>
-            {en ? "Subscription unavailable" : "订阅尚未开放"}
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 

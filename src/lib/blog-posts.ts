@@ -31,7 +31,7 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
-    slug: "biomni-lab-api",
+    slug: "bioagent-lab-api",
     title: "Introducing BioAgent API: Programmatic access to agentic science",
     titleZh: "BioAgent API 发布：用代码调用智能体科研能力",
     summary: "Run BioAgent agents from your own code: the BioAgent API is now in beta for Pro users.",
@@ -91,7 +91,7 @@ export const BLOG_POSTS: BlogPost[] = [
     image: "https://cdn.sanity.io/images/68oocy6x/production/a49deb7bafac2a40cf00da9a110c629cdc26698a-1508x1886.png",
   },
   {
-    slug: "biomni-tuso",
+    slug: "bioagent-tuso",
     title: "Building state-of-the-art biology AI models autonomously",
     titleZh: "自主构建前沿生物学 AI 模型",
     summary: "BioAgent x TusoAI builds state-of-the-art biology models — genetic perturbation prediction and enhancer–gene linking — from one natural-language sentence.",
@@ -127,7 +127,7 @@ export const BLOG_POSTS: BlogPost[] = [
     image: "https://cdn.sanity.io/images/68oocy6x/production/7f8d9c4cc5ac223cd79a7a815767fc429f926d92-2000x2000.jpg",
   },
   {
-    slug: "biomni-everywhere",
+    slug: "bioagent-everywhere",
     title: "Announcing BioAgent Everywhere",
     titleZh: "BioAgent Everywhere 发布：把实验室带到桌面、手机与常用智能体",
     summary: "BioAgent Everywhere brings the lab to desktop, mobile and your agent of choice, with Slack and Microsoft Teams next.",
@@ -211,7 +211,7 @@ export const BLOG_POSTS: BlogPost[] = [
     image: "https://cdn.sanity.io/images/68oocy6x/production/02ac038f05c9789900ddc0cff1c9f0bfdcb15921-2000x2000.jpg",
   },
   {
-    slug: "biomni-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base",
+    slug: "bioagent-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base",
     title: "BioAgent x GeneCards: Grounded biomedical agentic queries powered by comprehensive integrated biomedical knowledge base",
     titleZh: "BioAgent × GeneCards：基于整合知识库的可靠生物医学查询",
     summary: "BioAgent integrates GeneCards to ground biomedical queries in genomic, proteomic, clinical and functional data from 200+ sources.",
@@ -259,7 +259,7 @@ export const BLOG_POSTS: BlogPost[] = [
     image: "https://cdn.sanity.io/images/68oocy6x/production/37df38067226f4d62a2e0bc7724a44cc2f6e84e4-2000x2000.jpg",
   },
   {
-    slug: "how-the-biomni-agent-uses-high-performance-computing-for-biology",
+    slug: "how-the-bioagent-agent-uses-high-performance-computing-for-biology",
     title: "How the BioAgent agent uses high-performance computing for biology",
     titleZh: "BioAgent 智能体如何把高性能计算用于生物学",
     summary: "How the BioAgent agent gets access to high-performance computing, giving it thousands of times a laptop's compute.",
@@ -307,7 +307,7 @@ export const BLOG_POSTS: BlogPost[] = [
     image: "https://cdn.sanity.io/images/68oocy6x/production/3327f6464777553221b2e59874956c096a3a266e-1080x1080.jpg",
   },
   {
-    slug: "ginkgo-biomni-lab-biomni-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data",
+    slug: "ginkgo-bioagent-lab-bioagent-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data",
     title: "Ginkgo × BioAgent: BioAgent Democratizes Rapid Interpretation of Complex Transcriptomic and Cell Painting Data",
     titleZh: "Ginkgo × BioAgent：让复杂转录组与细胞成像数据快速可读",
     summary: "BioAgent and Ginkgo Datapoints partner to make complex transcriptomic and cell-painting data rapidly interpretable.",

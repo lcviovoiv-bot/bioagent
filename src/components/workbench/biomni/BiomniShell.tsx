@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
-import { uploadFiles } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
 import {
   DriveFileRow,
@@ -28,6 +28,7 @@ import {
   useDragHeight,
   useDragWidth,
 } from "@/components/workbench/biomni/shell";
+import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
 import {
   AccountMenu,
   CommandPalette,
@@ -81,9 +82,9 @@ export function relativeTime(iso?: string): string {
 }
 
 const RAIL_HREF: Record<RailKey, string> = {
-  projects: "/workbench",
-  skills: "/workbench/skills",
-  pipelines: "/workbench/pipelines",
+  projects: "/new",
+  skills: "/skills",
+  pipelines: "/pipelines",
 };
 
 /** 侧栏折叠状态存本地，刷新 / 换页后保持用户上次的选择 */
@@ -108,7 +109,7 @@ export function BioAgentShell({
   capturedFiles,
   capturedProjectName,
   capturedDoneCollapsed,
-  initialSidebarWidth = 470,
+  initialSidebarWidth = BIOMNI_LAYOUT.sidebarWidthPx,
   capturedFlatTasks = false,
 }: {
   activeRail: RailKey;
@@ -134,7 +135,7 @@ export function BioAgentShell({
   const searchParams = useSearchParams();
   /** /files?previewFile=xxx 正在展示的文件：云盘栏同步高亮，避免左右两边各说各话 */
   const activePreviewFile = searchParams.get("previewFile");
-  const { t, formatRelative } = useI18n();
+  const { t, formatRelative, locale } = useI18n();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   /** 桌面侧栏是否收起：收起后只留 44px 窄条，点里面的按钮再展开 */
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => sidebarCollapsedCache ?? false);
@@ -156,7 +157,12 @@ export function BioAgentShell({
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  /** 上一次上传的内容云盘里已有：解释为什么列表没有新增条目，并高亮被顶到前面的那一行。 */
+  const [uploadNotice, setUploadNotice] = useState("");
+  const [highlightFileId, setHighlightFileId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  /** 云盘列表的滚动容器：命中去重后把对应行滚进可视区。 */
+  const driveListRef = useRef<HTMLDivElement>(null);
 
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [pickerAnchor, setPickerAnchor] = useState<AnchorRect | null>(null);
@@ -169,7 +175,7 @@ export function BioAgentShell({
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
 
-  const sidebar = useDragWidth(initialSidebarWidth, 220, 480);
+  const sidebar = useDragWidth(initialSidebarWidth, BIOMNI_LAYOUT.sidebarMinPx, BIOMNI_LAYOUT.sidebarMaxPx);
   /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
   const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
 
@@ -258,7 +264,7 @@ export function BioAgentShell({
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const projectLabel =
-    variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? "Quick Tasks" : (project?.name ?? t("sidebar.quickTask")));
+    variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? (locale === "en" ? "Quick Tasks" : "快捷任务") : (project?.name ?? t("sidebar.quickTask")));
 
   // 「等待输入」只留真在等用户的会话；答完的进「已完成」（默认折叠）。
   const awaitingTasks = capturedFlatTasks ? tasks : tasks.filter((task) => !task.done);
@@ -304,7 +310,7 @@ export function BioAgentShell({
             strokeWidth="0"
             className={cn(
               "h-2.5 w-2.5",
-              task.done ? "text-muted-foreground/70" : "text-[hsl(var(--chart-5))]",
+              task.done ? "text-muted-foreground/70" : "text-[var(--chart-5)]",
             )}
             aria-hidden="true"
           >
@@ -368,7 +374,7 @@ export function BioAgentShell({
         method: "DELETE",
         headers: authHeaders(),
       });
-      if (task.conversationId === activeConversationId) router.push("/workbench");
+      if (task.conversationId === activeConversationId) router.push("/new");
       await load();
     },
     [activeConversationId, load, router],
@@ -411,7 +417,7 @@ export function BioAgentShell({
       headers: authHeaders(),
     });
     setProjectDialog(null);
-    router.push("/workbench");
+    router.push("/new");
     await load();
   }, [project?.id, load, router]);
 
@@ -433,9 +439,23 @@ export function BioAgentShell({
       }
       setUploading(true);
       setUploadError("");
+      setUploadNotice("");
       try {
         const result = await uploadFiles(candidates);
         if (result.uploaded.length) await load();
+        // 内容去重命中时服务端不会新增条目，只会把原记录顶到最前：这里把话说清楚，
+        // 并把那一行滚进可视区，免得「上传成功但列表没变」被当成失败。
+        const notice = describeDuplicates(result.uploaded);
+        setUploadNotice(notice);
+        const bumpedId = result.uploaded.find((file) => file.duplicate && file.id)?.id;
+        if (notice && bumpedId) {
+          setHighlightFileId(bumpedId);
+          window.setTimeout(() => {
+            // 列表刚刷新完，等 React 提交这一帧再找行。
+            const row = driveListRef.current?.querySelector(`[data-file-id="${bumpedId}"]`);
+            row?.scrollIntoView({ block: "nearest" });
+          }, 80);
+        }
         if (result.failed.length) {
           setUploadError(result.failed.slice(0, 3).map((f) => `${f.name}：${f.error}`).join("；"));
         }
@@ -446,6 +466,19 @@ export function BioAgentShell({
     },
     [load],
   );
+
+  // 提示和高亮都不该长期占位：看到就够了，随后自己让开。
+  useEffect(() => {
+    if (!uploadNotice) return;
+    const timer = window.setTimeout(() => setUploadNotice(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [uploadNotice]);
+
+  useEffect(() => {
+    if (!highlightFileId) return;
+    const timer = window.setTimeout(() => setHighlightFileId(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [highlightFileId]);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
@@ -484,7 +517,7 @@ export function BioAgentShell({
           // 手机端有独立抽屉的页面：抽屉关闭时整块隐藏，打开时浮在内容上方。
           hideSidebar ? "hidden" : compactSidebarOnMobile && !mobileSidebarOpen ? "hidden md:block" : "block",
           compactSidebarOnMobile && mobileSidebarOpen
-            ? "absolute left-[100px] top-0 z-40 md:relative md:left-auto"
+            ? "absolute left-[60px] top-0 z-40 md:relative md:left-auto"
             : undefined,
         )}
         style={{
@@ -563,11 +596,11 @@ export function BioAgentShell({
             aria-label={t("sidebar.searchShortcutLabel")}
             aria-keyshortcuts="Control+K"
             onClick={() => setCmdkOpen(true)}
-            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-input pl-2.5 pr-1.5 text-sm text-muted-foreground transition-colors hover:bg-[hsl(47_16%_84%)] hover:text-foreground focus-visible:bg-[hsl(47_16%_84%)] focus-visible:text-foreground focus-visible:outline-none"
+            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-input pl-2.5 pr-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground focus-visible:outline-none"
           >
             <Search className="h-[15px] w-[15px] shrink-0" />
             <span className="min-w-0 flex-1 truncate text-left">{t("sidebar.search")}</span>
-            <kbd className="pointer-events-none flex h-[22px] items-center gap-0.5 rounded-[5px] border border-[hsl(46_15%_78%)] bg-muted px-1.5 font-sans text-xs text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <kbd className="pointer-events-none flex h-[22px] items-center gap-0.5 rounded-[5px] border border-border bg-muted px-1.5 font-sans text-xs text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               Ctrl+K
             </kbd>
           </button>
@@ -586,14 +619,14 @@ export function BioAgentShell({
                   <button
                     type="button"
                     title={t("sidebar.newTask")}
-                    onClick={() => router.push("/workbench/new")}
+                    onClick={() => router.push("/new")}
                     className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{t("sidebar.newTask")}</span>
                   </button>
                 )}
-                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/workbench")}>
+                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/new")}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -737,11 +770,19 @@ export function BioAgentShell({
                 </div>
               )}
 
-              <div className="min-h-0 flex-1 overflow-y-auto pb-1">
+              <div ref={driveListRef} className="min-h-0 flex-1 overflow-y-auto pb-1">
                 <div className="pointer-events-none sticky top-0 z-20 h-3 shrink-0 bg-gradient-to-b from-sidebar to-transparent" />
                 {uploadError && (
                   <div className="mx-2 mb-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-600">
                     {uploadError}
+                  </div>
+                )}
+                {uploadNotice && (
+                  <div
+                    role="status"
+                    className="mx-2 mb-1 rounded-md border border-border bg-accent px-2 py-1.5 text-xs text-accent-foreground"
+                  >
+                    {uploadNotice}
                   </div>
                 )}
                 <div className="mx-2 space-y-0.5">
@@ -758,6 +799,8 @@ export function BioAgentShell({
                       <DriveFileRow
                         key={f.id ?? f.name}
                         name={f.name}
+                        fileId={f.id}
+                        highlighted={Boolean(f.id && f.id === highlightFileId)}
                         time={formatRelative(f.createdAt)}
                         active={activePreviewFile === f.name}
                         onPreview={() => {
@@ -838,7 +881,7 @@ export function BioAgentShell({
           onClose={() => setAccountAnchor(null)}
           onSettings={() => {
             setAccountAnchor(null);
-            router.push("/workbench/settings");
+            router.push("/settings");
           }}
           onSignOut={() => {
             setAccountAnchor(null);

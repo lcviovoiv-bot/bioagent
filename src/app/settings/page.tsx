@@ -25,11 +25,14 @@ export default async function SettingsPage({
   searchParams: Promise<{ section?: string }>;
 }) {
   const { section = "billing" } = await searchParams;
+  const capabilities = readCapabilities();
   const panel =
-    section === "scheduled" ? <ScheduledTasksPanel enabled={readCapabilities().cronJobs} /> :
+    section === "scheduled" ? <ScheduledTasksPanel enabled={capabilities.cronJobs} /> :
     section === "personalization" ? <PersonalizationPanel /> :
     section === "team" ? <OrganizationTeamPanel /> :
-    section === "connectors" ? <ConnectorsPanel /> :
+    section === "connectors" ? (
+      <ConnectorsPanel enterpriseExternalIntegrations={capabilities.enterpriseExternalIntegrations} />
+    ) :
     section === "integrations" ? <IntegrationsPanel /> :
     section === "privacy" ? <PrivacyPanel /> :
     section === "billing" ? <BillingPanel /> :

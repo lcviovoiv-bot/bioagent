@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/geo/json-ld";
 import { Toaster } from "@/components/ui/sonner";
 import { MaintenanceBanner } from "@/components/runtime/maintenance-banner";
 import { EnterpriseNoticeBanner } from "@/components/runtime/enterprise-notice-banner";
+import { EuAiActNotice } from "@/components/runtime/eu-ai-act-notice";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LocaleProvider } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n/server";
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-full bg-background text-foreground antialiased">
         <MaintenanceBanner />
         <EnterpriseNoticeBanner />
+        <EuAiActNotice />
         <JsonLd data={siteJsonLd()} />
         <ThemeProvider>
           <LocaleProvider initialLocale={locale}>

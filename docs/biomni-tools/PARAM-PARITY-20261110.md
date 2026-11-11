@@ -82,3 +82,19 @@ npx tsx --test --test-concurrency=1 tests/biomni-tool-matrix.test.ts
 - 本文件**没有**改任何 native/routed 的实际参数处理；如果将来要让调用方控制
   `max_results` / `endpoint` 等，需要单独 PR 改实现并加契约测试（不在 B2-6 范围）。
 - `tsc --noEmit` 全仓 typecheck 未在本任务运行；改动的 2 个 TS 文件已被 `tsx` 实际执行验证。
+
+## 6. Oracle 套件失败定性（B2，2026-11-10）
+
+B2 的 5 个 `test_oracle_*.py`（immunology / microbiology / pathology / pharmacology /
+physiology）在"装齐 numpy/pandas"后仍红，逐条定性如下：
+
+- **不是参数差异**：这些套件比较同输入下的返回值，不涉及 TS schema 的上游参数名；
+  §3 的 17 条 `intentional-simplification` 与它们无关。
+- **不是上游输出不一致**：按 `requirements-oracle-min.txt` 的 pin 安装
+  numpy 2.1.0 / pandas 2.3.1 / scipy 1.15.0 / biopython 1.85 后，13 个套件全部通过。
+- 直接原因只有两类：① 缺 scipy（7 个用例在 upstream 函数体 `import scipy` 处
+  `ModuleNotFoundError`）；② 未固定的 numpy 2.5.4 / pandas 2.3.3 组合让 upstream 在
+  `frozen_datetime` 内导入 pandas 时栈溢出。
+
+**新增 `divergent` 条目：0 条。** `upstream/` 未修改。§3 的 17 条参数差异结论不变；
+B2 的已知 mirror 输出差异仍以 `WORKER-IMAGE-20261110.md` §8 为准，CI 接入见该文件 §5/§11。

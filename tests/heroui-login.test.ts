@@ -27,7 +27,7 @@ describe("login UI after HeroUI removal", () => {
     const tw = css.indexOf('@import "tailwindcss"');
     assert.ok(tw >= 0);
     assert.equal(css.indexOf("@heroui/styles"), -1);
-    assert.match(css, /--accent:\s*#edf0f0/); // Accepted Codex neutral surface token.
+    assert.match(css, /--accent:\s*#ebeef2/); // DeepSeek Harness neutral surface.
     assert.match(css, /--background:\s*#ffffff/);
   });
 
@@ -36,14 +36,16 @@ describe("login UI after HeroUI removal", () => {
     assert.match(route, /LoginPanel/);
     const page = read("src/components/auth/login-panel.tsx");
     assert.doesNotMatch(page, /from "@heroui\/react"/);
-    assert.match(page, /PRODUCT_NAME_ZH|SLOGAN_ZH/);
-    assert.match(page, /from "@\/lib\/brand"/);
+    assert.match(page, /<AuthShell>\{card\}<\/AuthShell>/);
+    const shell = read("src/components/auth/auth-shell.tsx");
+    assert.match(shell, /from "@\/components\/brand\/brand-mark"/);
+    assert.match(shell, /<BrandLogo\b/);
     assert.doesNotMatch(page, /from "@\/components\/ui/);
     assert.match(page, /\/api\/auth\/login/);
     assert.match(page, /saveSession/);
   });
 
-  it("keeps the SMS policy probe, and shows the code field only on the SMS login tab", () => {
+  it("keeps the SMS policy endpoint and shows code fields after requesting a login SMS", () => {
     const route = read("src/app/api/auth/sms/route.ts");
     assert.match(route, /export async function GET/);
     assert.match(route, /export async function POST/);
@@ -53,9 +55,8 @@ describe("login UI after HeroUI removal", () => {
     const page = read("src/components/auth/login-panel.tsx");
     assert.doesNotMatch(page, /smsRequiredForLogin/);
     assert.doesNotMatch(page, /\/api\/auth\/sms\?purpose=login/);
-    assert.match(page, /showSmsRow\s*=\s*mode === "sms"/);
-    assert.match(page, /\{showSmsRow && \(/);
-    assert.match(page, /账号密码登录/);
-    assert.match(page, /验证码登录/);
+    assert.match(page, /if \(!res\.ok\)[\s\S]*?return;[\s\S]*?setStep\("code"\)/);
+    assert.match(page, /\{step === "phone" \? \([\s\S]*?id="login-phone"[\s\S]*?\) : \([\s\S]*?autoComplete=\{index === 0 \? "one-time-code" : "off"\}/);
+    assert.match(page, /href="\/login\/password"/);
   });
 });

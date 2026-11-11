@@ -93,7 +93,7 @@ export function WhatsNewView() {
             </p>
           </div>
           <Link
-            href="/workbench"
+            href="/new"
             aria-label="Close"
             className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
@@ -152,7 +152,7 @@ export function WhatsNewView() {
             </button>
           ) : (
             <Link
-              href="/workbench"
+              href="/new"
               className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
             >
               Got it <ChevronRight className="h-4 w-4" />
