@@ -41,7 +41,10 @@ let invoiceRequestId = "";
 let sequence = 0;
 
 before(async () => {
-  // Fresh mkdtemp directory: `db push` creates the schema from nothing.
+  const { DatabaseSync } = await import("node:sqlite");
+  const fixtureDb = new DatabaseSync(databasePath);
+  fixtureDb.exec("PRAGMA user_version=0");
+  fixtureDb.close();
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
     env: process.env,
     stdio: "pipe",
