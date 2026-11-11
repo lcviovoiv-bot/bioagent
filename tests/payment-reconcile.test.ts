@@ -109,7 +109,7 @@ it("refuses unbound control orders and reports historical credits as unchecked",
   assert.deepEqual(hits, []);
 
   const historical = await prisma.paymentOrder.create({ data: {
-    userId: uid, channel: "alipay", amountFen: 3000, status: "paid",
+    id: "pay_historical_reconcile", userId: uid, channel: "alipay", amountFen: 3000, status: "paid",
     controlCreditStatus: "credited", controlLedgerId: "led_historical",
   } });
   const url = "http://localhost/api/ops/payments/reconciliation";
