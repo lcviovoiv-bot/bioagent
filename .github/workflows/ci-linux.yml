@@ -121,10 +121,13 @@ jobs:
           set -euo pipefail
           # Mirror the worker image's PYTHONPATH=/opt/biomni so upstream modules
           # that import ``biomni.*`` resolve against the vendored snapshot.
-          export PYTHONPATH="$PWD/upstream/biomni${PYTHONPATH:+:$PYTHONPATH}"
-          python -m pip install --disable-pip-version-check --no-input \
+          export PYTHONPATH="$PWD/upstream/biomni"
+          oracle_env=$(mktemp -d)
+          trap 'rm -rf -- "$oracle_env"' EXIT
+          python -m venv "$oracle_env"
+          "$oracle_env/bin/python" -m pip install --disable-pip-version-check --no-input \
             -r services/biomni-worker/docker/worker-tools/requirements-oracle-min.txt
           for suite in services/biomni-worker/test_oracle_*.py; do
             echo "== ${suite}"
-            python -B "${suite}"
+            "$oracle_env/bin/python" -B "${suite}"
           done
