@@ -9,6 +9,9 @@ calls. A repeat request for an existing owned job returns its
 current record. The job read, download, cancellation, and settlement paths
 continue to use the original owner and funding authority. Existing approvals
 and pending confirmations must be reconciled before removing their runtime.
+Reviewed upstream plans use the existing versioned runtime approval path.
+The legacy confirmation endpoint returns a dedicated error for those plans
+before creating a run or bill.
 
 Before retiring the service, run the read-only drain report against a
 consistent local SQLite backup:

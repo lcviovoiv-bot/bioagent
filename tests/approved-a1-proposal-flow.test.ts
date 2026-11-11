@@ -321,6 +321,8 @@ test("legacy plan confirmation retires new submissions and replays existing owne
       cpus: 1, memMb: 512, timeSec: 30,
     },
   });
+  // Cancelling or failing a legacy job could return the plan to draft.
+  await prisma.analysisPlan.update({ where: { id: plan.id }, data: { status: "draft" } });
   assert.equal((await confirm(request(outsider.token), ctx)).status, 404);
   const replay = await confirm(request(f.token), ctx);
   assert.equal(replay.status, 200, await replay.clone().text());
@@ -331,6 +333,23 @@ test("legacy plan confirmation retires new submissions and replays existing owne
   assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
   assert.deepEqual(await prisma.job.findUniqueOrThrow({ where: { id: historic.id } }), historic);
   assert.deepEqual(await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } }), walletBefore);
+});
+
+test("locked reviewed plans remain on the versioned runtime approval path", async () => {
+  const f = await owner();
+  const plan = await prisma.analysisPlan.create({
+    data: {
+      userId: f.user.id, projectId: f.project.id, pipelineId: "biogenius-v1", status: "locked",
+      paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool" }),
+      cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 100,
+    },
+  });
+  const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "reviewed_plan_requires_runtime_approval");
+  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
+  assert.equal(await prisma.agentRun.count({ where: { planId: plan.id } }), 0);
+  assert.equal(await prisma.taskBill.count({ where: { userId: f.user.id } }), 0);
 });
 
 test("the draft endpoint refuses legacy SKU requests before creating any records", async () => {

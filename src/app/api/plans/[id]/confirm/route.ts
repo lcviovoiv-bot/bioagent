@@ -31,9 +31,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   };
   const existing = await prisma.analysisPlan.findFirst({ where: { id, userId } });
   if (!existing) return NextResponse.json({ error: "计划不存在" }, { status: 404 });
-  if (existing.status === "draft") {
-    return NextResponse.json({ error: LOCK_REQUIRED }, { status: 409 });
-  }
   let params: Record<string, unknown>;
   try { params = JSON.parse(existing.paramsJson || "{}"); } catch { return NextResponse.json({ error: "plan_params_invalid" }, { status: 409 }); }
   if (params.execution !== "a1") {
@@ -44,10 +41,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (legacyJob) {
       return NextResponse.json({ job: legacyJob, computeTarget: legacyJob.adapter, legacyReadOnly: true });
     }
+  }
+  if (existing.status === "draft") {
+    return NextResponse.json({ error: LOCK_REQUIRED }, { status: 409 });
+  }
+  if (params.execution === "reviewed-upstream-tool") {
+    return NextResponse.json({ error: "reviewed_plan_requires_runtime_approval" }, { status: 409 });
+  }
+  if (params.execution !== "a1") {
     if (existing.status === "confirming") {
       return NextResponse.json({ error: "legacy_confirmation_pending" }, { status: 409 });
     }
-    if (params.execution !== "reviewed-upstream-tool" && await isConversationPlan(existing, params)) {
+    if (await isConversationPlan(existing, params)) {
       return NextResponse.json({ error: "旧对话计划须重新锁定为官方 A1 计划后批准。", code: "a1_plan_requires_relock" }, { status: 409 });
     }
     return NextResponse.json(
