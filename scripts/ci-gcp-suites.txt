@@ -3,6 +3,8 @@
 # Blank lines and lines starting with `#` are ignored.
 # Suites whose file does not exist are skipped and recorded in missing.txt.
 wallet-authority
+production-demo-guard
+production-legacy-sessions
 payments
 chat-turn-replay
 ops-wallet-authz

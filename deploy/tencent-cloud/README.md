@@ -120,6 +120,10 @@ journalctl -u biogenius-gateway -n 80
 | `BIOGENIUS_ALLOW_STUB_PRODUCTION=1` | 未接线的 stub/hybrid 流水线可以计费提交（tme-immune） |
 | `SMS_SANDBOX` 不是 `0`，或 `SMS_PROVIDER` 不是 `tencent` | 沙箱把验证码放进 API 响应，找回密码即可接管账号 |
 | `PAYMENT_SANDBOX=1` | 用户可以给钱包充入虚假余额 |
+| `PAYMENT_NOTIFY_SECRET` 缺少专用值、与上传密钥相同，或配置使用种子默认值 | 预检拒绝发布。回调签名必须使用独立的生产密钥 |
+| 管理员口令仍是种子默认值 | 预检拒绝发布。后台管理员会话同样经过生产校验 |
+
+上线后，生产后台浏览器和 CLI 的旧格式会话需要重新登录。旧记录没有保存签发时的凭据状态，改掉默认口令后也无法判定旧令牌来源。
 | `BIOGENIUS_GATEWAY_HOST` 不是 `127.0.0.1` | 网关 token 没有 TLS |
 | `DATABASE_URL=file:./prisma/dev.db` | 库文件落到 `prisma/prisma/dev.db` |
 
