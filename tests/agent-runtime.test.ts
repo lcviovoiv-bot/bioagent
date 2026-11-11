@@ -109,7 +109,7 @@ async function seed(params: Record<string, unknown> = {}) {
 
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
 
-it("defers Biomni settlement until the broker meter is ready, then records it once", async () => {
+it("defers Biomni settlement until the broker meter is ready, then records it once", async (t) => {
   const { createServer } = await import("node:http");
   const { workOneAgentRun } = await import("../services/biomni-worker/worker");
   const { reconcileRuntimeBilling } = await import("../src/lib/agent/runtime/billing");
@@ -264,6 +264,34 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
     assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: localRun.billingJobId } })).actualFen, 0);
     assert.ok((await db.agentRun.findUniqueOrThrow({ where: { id: localRun.id } })).billingSettledAt);
     assert.equal(closeCalls, beforeLocal);
+
+    for (const mirror of ["missing", "wrong authority"] as const) {
+      await t.test(`terminal worker leaves a ${mirror} usage mirror pending without closing the broker`, async () => {
+        const fixture = await seed({ execution: "a1" });
+        const created = await createRun(new Request("http://localhost/api/agent-runs", {
+          method: "POST", headers: { "x-auth-token": fixture.token, "content-type": "application/json" },
+          body: JSON.stringify({ projectId: fixture.projectId, planId: fixture.planId, idempotencyKey: `terminal-mirror-${mirror}` }),
+        }));
+        assert.equal(created.status, 201);
+        const { run: terminalRun } = await created.json();
+        const terminalJobId: string = terminalRun.billingJobId;
+        const billWhere = { jobId: terminalJobId };
+        const callsBeforeTerminal = closeCalls;
+        assert.equal(await workOneAgentRun(async () => {
+          // The lease and funding were validated before the injected adapter ran.
+          if (mirror === "missing") await db.taskBill.delete({ where: billWhere });
+          else await db.taskBill.update({ where: billWhere, data: { billingAuthority: "local" } });
+          return { text: "synthetic completion", artifacts: [] };
+        }), true);
+        const pending = await db.agentRun.findUniqueOrThrow({ where: { id: terminalRun.id } });
+        assert.equal(pending.status, "completed");
+        assert.equal(pending.billingSettledAt, null);
+        assert.equal(closeCalls, callsBeforeTerminal);
+        assert.equal(await db.agentRunEvent.count({
+          where: { runId: terminalRun.id, type: { in: ["model_ledger_closed", "usage_settled"] } },
+        }), 0);
+      });
+    }
   } finally {
     await db.platformConfig.deleteMany({ where: { updatedByAdminId: fixtureAdmin } });
     for (const key of keys) {

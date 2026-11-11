@@ -209,12 +209,18 @@ export async function recordModelCloseAfterTerminal(
   const config = modelCloseConfig();
   if (!config) return;
   try {
-    const run = await prisma.agentRun.findUnique({ where: { id: runId }, select: { billingJobId: true } });
-    if (run?.billingJobId) {
-      const bill = await prisma.taskBill.findUnique({ where: { jobId: run.billingJobId }, select: { billingAuthority: true } });
-      // Usage settlement commits the same observation with the bill.
-      if (bill?.billingAuthority === "usage") return;
-    }
+    const run = await prisma.agentRun.findUnique({
+      where: { id: runId }, select: { billingJobId: true, userId: true, projectId: true },
+    });
+    if (!run?.billingJobId) return;
+    const job = await prisma.job.findFirst({
+      where: { id: run.billingJobId, userId: run.userId, projectId: run.projectId, adapter: "agent-runtime" },
+      select: { workflowMetaJson: true, bill: { select: { billingAuthority: true } } },
+    });
+    if (!job) return;
+    const meta = parseWorkflowMeta(job.workflowMetaJson);
+    // The bound job owns usage settlement even if its bill mirror is missing or corrupt.
+    if (meta?.billingAuthority === "usage" || meta?.runtimeModelMeter === "broker" || job.bill?.billingAuthority === "usage") return;
     const revision = await approvedRevision(runId);
     if (revision === null) {
       await appendModelEvent(runId, "model_ledger_closed", { status, closed: false, code: "approved_revision_missing" });
