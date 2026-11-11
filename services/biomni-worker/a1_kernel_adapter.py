@@ -370,6 +370,9 @@ class PersistentPythonExecutor:
         self.cwd = str(cwd) if cwd else None
         self.namespace: dict[str, Any] = {}
 
+    def close(self) -> None:
+        self.namespace.clear()
+
     def _command(self, code: str, runtime: str):
         if runtime == "bash":
             return ["bash", "-lc", code]
