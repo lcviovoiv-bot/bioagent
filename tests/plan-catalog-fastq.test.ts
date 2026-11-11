@@ -1,9 +1,16 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "child_process";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./plan-catalog-fastq.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-plan-catalog-fastq-"));
+const dbFile = join(dbDir, "plan-catalog-fastq.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
@@ -32,10 +39,8 @@ async function draftPlan(body: Record<string, unknown>) {
 }
 
 before(async () => {
-  await import("fs/promises").then((m) =>
-    m.rm("prisma/plan-catalog-fastq.db", { force: true }).catch(() => undefined),
-  );
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  new DatabaseSync(dbFile).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
@@ -57,15 +62,14 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/plan-catalog-fastq.db").catch(() => undefined);
+  const { prisma } = await import("../src/lib/db");
+  await prisma.$disconnect();
+  await rm(dbDir, { recursive: true, force: true });
 });
 
 describe("catalog drafts are usable end to end", () => {
-  it("gives a threadless catalog draft its own conversation", async () => {
-    // The right-rail 服务目录 posts without a conversationId. Without an owned
-    // thread the plan could never be locked and 批准 stayed disabled forever.
-    const res = await draftPlan({ pipelineId: "bulk-rnaseq-fastq-v1" });
+  it("gives a threadless A1 draft its own conversation", async () => {
+    const res = await draftPlan({ pipelineId: "bulk-rnaseq-fastq-v1", params: { execution: "a1" } });
     assert.equal(res.status, 200);
     const { plan } = (await res.json()) as { plan: { id: string; conversationId?: string | null } };
     assert.ok(plan.conversationId, "catalog draft must be attached to a conversation");
@@ -131,7 +135,7 @@ describe("catalog drafts are usable end to end", () => {
     }
     await prisma.$disconnect();
 
-    const res = await draftPlan({ pipelineId: "bulk-rnaseq-fastq-v1" });
+    const res = await draftPlan({ pipelineId: "bulk-rnaseq-fastq-v1", params: { execution: "a1" } });
     assert.equal(res.status, 200);
     const { plan } = (await res.json()) as { plan: { sampleCount: number } };
     assert.equal(plan.sampleCount, 1, "_1/_2 is one sample");

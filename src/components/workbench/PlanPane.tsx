@@ -37,14 +37,12 @@ export function PlanPane({
   planId,
   planRefresh = 0,
   onSubmitted,
-  onDrafted,
   onRequestRevise,
 }: {
   planId: string;
   /** Bumped when chat lock or task-card approve changes plan status without changing the id. */
   planRefresh?: number;
   onSubmitted: () => void;
-  onDrafted: (id: string) => void;
   onRequestRevise?: () => void;
 }) {
   const [files, setFiles] = useState<ListedFile[]>([]);
@@ -108,26 +106,6 @@ export function PlanPane({
   useEffect(() => {
     void Promise.resolve().then(() => refresh());
   }, [planId, planRefresh]);
-
-  async function draftPipeline(pipelineId: string) {
-    setError("");
-    setNote("");
-    const res = await fetch("/api/plans", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ pipelineId }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      const msg = data.error || "无法起草计划";
-      setError(msg);
-      toast.error(msg);
-      return;
-    }
-    setPlan(data.plan as Plan);
-    onDrafted(data.plan.id);
-    toast.success("已起草分析计划，确认后才会扣积分");
-  }
 
   async function confirm() {
     if (!plan) return;
@@ -324,7 +302,7 @@ export function PlanPane({
           </Typography>
         )}
 
-        <PipelineCatalog onPick={(id) => void draftPipeline(id)} />
+        <PipelineCatalog />
       </div>
     </section>
   );

@@ -1,9 +1,16 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "child_process";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./workbench-tasks.db";
+const dbDir = mkdtempSync(join(tmpdir(), "biogenius-workbench-tasks-"));
+const dbFile = join(dbDir, "workbench-tasks.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
@@ -41,8 +48,8 @@ async function tasks() {
 }
 
 before(async () => {
-  await import("fs/promises").then((m) => m.rm("prisma/workbench-tasks.db", { force: true }).catch(() => undefined));
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  new DatabaseSync(dbFile).close();
+  execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
@@ -64,8 +71,9 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/workbench-tasks.db").catch(() => undefined);
+  const { prisma } = await import("../src/lib/db");
+  await prisma.$disconnect();
+  await rm(dbDir, { recursive: true, force: true });
 });
 
 describe("workbench task list keeps finished analyses", () => {
@@ -98,7 +106,7 @@ describe("workbench task list keeps finished analyses", () => {
     const { POST } = await import("../src/app/api/plans/route");
     const res = await call(POST, "http://localhost/api/plans", {
       method: "POST",
-      body: { pipelineId: "bulk-rnaseq-fastq-v1", conversationId: created.conversationId },
+      body: { pipelineId: "biogenius-v1", conversationId: created.conversationId, params: { execution: "a1" } },
     });
     assert.equal(res.status, 200);
     const plan = ((await res.json()) as { plan: { id: string } }).plan;

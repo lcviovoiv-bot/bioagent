@@ -16,7 +16,14 @@ export async function confirmA1ChatPlan(req: Request, plan: {
   const inputHash = await hashPlanInputs(plan);
   const request = (payload: unknown) => new Request(req.url, { method: "POST", headers: req.headers, body: JSON.stringify(payload), signal: req.signal });
   const { POST: createRun } = await import("@/app/api/agent-runs/route");
-  const created = await createRun(request({ projectId: plan.projectId, planId: plan.id, ...(plan.conversationId ? { conversationId: plan.conversationId } : {}), idempotencyKey: `chat-a1:${plan.id}` }));
+  const created = await createRun(request({
+    projectId: plan.projectId,
+    planId: plan.id,
+    ...(plan.conversationId ? { conversationId: plan.conversationId } : {}),
+    idempotencyKey: `chat-a1:${plan.id}`,
+    expectedInputHash: inputHash,
+    reviewedMaxCostFen: plan.estimateFen,
+  }));
   if (!created.ok) return created;
   const data = await created.json() as { run: { id: string; status: string; inputHash: string } };
   if (data.run.inputHash !== inputHash) return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });

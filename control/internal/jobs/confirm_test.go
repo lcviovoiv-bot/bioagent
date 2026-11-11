@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -217,25 +216,28 @@ func TestConfirmPlanConcurrentSingleFreeze(t *testing.T) {
 	}
 }
 
-func TestConfirmPlanHTTP(t *testing.T) {
+func TestLegacyAdmissionHTTPRetiresCreationAndKeepsHistoricalBindings(t *testing.T) {
 	pool := testPool(t)
+	ctx := context.Background()
 	uid := seedUser(t, pool, 100000)
-	broke := seedUser(t, pool, 10)
-	token, _, err := auth.CreateSession(context.Background(), pool, uid)
-	if err != nil {
-		t.Fatal(err)
+	other := seedUser(t, pool, 100000)
+	session := func(user string) string {
+		t.Helper()
+		token, _, err := auth.CreateSession(ctx, pool, user)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
 	}
-	brokeToken, _, err := auth.CreateSession(context.Background(), pool, broke)
-	if err != nil {
-		t.Fatal(err)
-	}
+	token, otherToken := session(uid), session(other)
 	h := NewHandler(pool, hpc.NewMockAdapter())
 	mux := http.NewServeMux()
 	h.Register(mux)
+	(&billing.Handler{Pool: pool}).Register(mux)
 	srv := auth.Middleware(pool)(mux)
 
-	do := func(tok, planID, body string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/v1/plans/"+planID+"/confirm", strings.NewReader(body))
+	do := func(method, path, tok, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		if tok != "" {
 			req.AddCookie(&http.Cookie{Name: auth.CookieName, Value: tok})
@@ -244,57 +246,93 @@ func TestConfirmPlanHTTP(t *testing.T) {
 		srv.ServeHTTP(rr, req)
 		return rr
 	}
-
-	anon := do("", "plan_http", `{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"timeSec":3600}`)
-	if anon.Code != http.StatusUnauthorized {
-		t.Fatalf("anon status=%d body=%s", anon.Code, anon.Body.String())
+	expect := func(rr *httptest.ResponseRecorder, status int) {
+		t.Helper()
+		if rr.Code != status {
+			t.Fatalf("status=%d want=%d body=%s", rr.Code, status, rr.Body.String())
+		}
+	}
+	const body = `{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"timeSec":3600}`
+	confirm := func(tok, planID, payload string) *httptest.ResponseRecorder {
+		return do(http.MethodPost, "/v1/plans/"+planID+"/confirm", tok, payload)
+	}
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	bad := do(token, "bad!id", `{"pipelineId":"plot-agent-v1"}`)
-	if bad.Code != http.StatusBadRequest {
-		t.Fatalf("bad id status=%d", bad.Code)
+	expect(do(http.MethodPost, "/v1/jobs", "", body), http.StatusUnauthorized)
+	expect(confirm("", "plan_http", body), http.StatusUnauthorized)
+	expect(confirm(token, "bad!id", body), http.StatusBadRequest)
+	expect(confirm(token, "plan_empty", `{}`), http.StatusBadRequest)
+	for _, denied := range []*httptest.ResponseRecorder{
+		do(http.MethodPost, "/v1/jobs", token, body),
+		confirm(token, "plan_new", body),
+	} {
+		expect(denied, http.StatusGone)
+		if !strings.Contains(denied.Body.String(), `"legacy_job_creation_retired"`) {
+			t.Fatalf("unexpected retirement response: %s", denied.Body.String())
+		}
+	}
+	exec(`INSERT INTO plan_confirms (user_id,plan_id,status) VALUES ($1,'plan_open','open')`, uid)
+	expect(confirm(token, "plan_open", body), http.StatusGone)
+	var jobs, confirms int
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM jobs WHERE user_id=$1),
+		(SELECT count(*) FROM plan_confirms WHERE user_id=$1 AND plan_id='plan_new')`, uid).Scan(&jobs, &confirms); err != nil {
+		t.Fatal(err)
+	}
+	wallet, err := billing.GetWallet(ctx, pool, uid)
+	if err != nil || jobs != 0 || confirms != 0 || wallet.Available != 100000 || wallet.Frozen != 0 {
+		t.Fatalf("retired routes wrote state: jobs=%d confirms=%d wallet=%+v err=%v", jobs, confirms, wallet, err)
 	}
 
-	ok := do(token, "plan_http", `{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"memMb":1024,"timeSec":3600,"useDemoData":true}`)
-	if ok.Code != http.StatusOK {
-		t.Fatalf("confirm status=%d body=%s", ok.Code, ok.Body.String())
+	seed := func(user, planID string) *ConfirmResult {
+		t.Helper()
+		result, err := h.Service.ConfirmPlan(ctx, user, planID, confirmInput())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
 	}
+	history := seed(uid, "plan_http")
+	foreign := seed(other, "plan_foreign")
+	expect(confirm(otherToken, "plan_http", body), http.StatusGone)
+	expect(confirm(token, "plan_http", `{"pipelineId":"different"}`), http.StatusNotFound)
+	exec(`INSERT INTO plan_confirms (user_id,plan_id,job_id,bill_id,status) VALUES
+		($1,'plan_wrong_owner',$2,$3,'confirmed'),($1,'plan_wrong_job',$4,$5,'confirmed')`,
+		uid, foreign.Job.ID, foreign.Bill.ID, history.Job.ID, history.Bill.ID)
+	expect(confirm(token, "plan_wrong_owner", body), http.StatusNotFound)
+	expect(confirm(token, "plan_wrong_job", body), http.StatusNotFound)
+	exec(`UPDATE plan_confirms SET bill_id=$2 WHERE user_id=$1 AND plan_id='plan_http'`, uid, foreign.Bill.ID)
+	expect(confirm(token, "plan_http", body), http.StatusNotFound)
+	exec(`UPDATE plan_confirms SET bill_id=$2 WHERE user_id=$1 AND plan_id='plan_http'`, uid, history.Bill.ID)
+
+	replay := confirm(token, "plan_http", body)
+	expect(replay, http.StatusOK)
 	var payload ConfirmResult
-	if err := json.Unmarshal(ok.Body.Bytes(), &payload); err != nil {
+	if err := json.Unmarshal(replay.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload.Job == nil || payload.Job.ID == "" || payload.Bill == nil || payload.Bill.FrozenFen != 62 {
-		t.Fatalf("payload=%s", ok.Body.String())
+	if payload.Job == nil || payload.Bill == nil || payload.Job.ID != history.Job.ID || payload.Bill.ID != history.Bill.ID {
+		t.Fatalf("unexpected replay: %s", replay.Body.String())
 	}
-	replay := do(token, "plan_http", `{"pipelineId":"plot-agent-v1","pipelinePriceFen":40,"cpus":1,"timeSec":3600}`)
-	var again ConfirmResult
-	if err := json.Unmarshal(replay.Body.Bytes(), &again); err != nil {
-		t.Fatal(err)
+	wallet, err = billing.GetWallet(ctx, pool, uid)
+	if err != nil || wallet.Frozen != history.Bill.FrozenFen {
+		t.Fatalf("historical replay moved funds: wallet=%+v err=%v", wallet, err)
 	}
-	if replay.Code != http.StatusOK || again.Job.ID != payload.Job.ID {
-		t.Fatalf("replay status=%d body=%s", replay.Code, replay.Body.String())
-	}
-
-	poor := do(brokeToken, "plan_poor", `{"pipelineId":"plot-agent-v1","pipelinePriceFen":100,"cpus":1,"timeSec":1}`)
-	if poor.Code != http.StatusPaymentRequired {
-		t.Fatalf("402 status=%d body=%s", poor.Code, poor.Body.String())
-	}
-	var errBody struct {
-		Error        string `json:"error"`
-		NeedFen      int64  `json:"needFen"`
-		AvailableFen int64  `json:"availableFen"`
-	}
-	if err := json.Unmarshal(poor.Body.Bytes(), &errBody); err != nil {
-		t.Fatal(err)
-	}
-	if errBody.NeedFen != 117 || errBody.AvailableFen != 10 || errBody.Error != "余额不足：需要 117 分，可用 10 分" {
-		t.Fatalf("402 body=%s", poor.Body.String())
-	}
-
-	missing := do(token, "plan_empty", `{}`)
-	if missing.Code != http.StatusBadRequest {
-		body, _ := io.ReadAll(missing.Body)
-		t.Fatalf("empty status=%d body=%s", missing.Code, body)
+	expect(do(http.MethodGet, "/v1/jobs", token, ""), http.StatusOK)
+	path := "/v1/jobs/" + history.Job.ID
+	expect(do(http.MethodGet, path, token, ""), http.StatusOK)
+	expect(do(http.MethodGet, path, otherToken, ""), http.StatusNotFound)
+	expect(do(http.MethodPost, path+"/cancel", token, ""), http.StatusOK)
+	expect(confirm(token, "plan_http", body), http.StatusOK)
+	settled := seed(uid, "plan_settle")
+	expect(do(http.MethodPost, "/v1/wallet/settle", token, `{"jobId":"`+settled.Job.ID+`","actualFen":5}`), http.StatusOK)
+	bill, err := billing.GetBillByJobID(ctx, pool, uid, settled.Job.ID)
+	if err != nil || bill.Status != "settled" || bill.ActualFen == nil || *bill.ActualFen != 5 {
+		t.Fatalf("historical settlement did not close bill: %+v err=%v", bill, err)
 	}
 }
 
