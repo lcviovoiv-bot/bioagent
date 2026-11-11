@@ -371,10 +371,15 @@ func seedDemoUser(ctx context.Context, tx pgx.Tx) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `
+	inserted, err := tx.Exec(ctx, `
 INSERT INTO users(id, phone, password_hash, display_name)
-VALUES ($1, $2, $3, $4)`, userID, DemoPhone, string(hash), DemoDisplayName); err != nil {
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (phone) DO NOTHING`, userID, DemoPhone, string(hash), DemoDisplayName)
+	if err != nil {
 		return fmt.Errorf("seed user: %w", err)
+	}
+	if inserted.RowsAffected() == 0 {
+		return nil
 	}
 	// Explicit migration may precede the separately installed isolation schema.
 	// Once installed, even operator seed writes obey the account fence.
