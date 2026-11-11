@@ -1415,3 +1415,173 @@ model JobPriority {
 
   @@index([priority])
 }
+
+// ---------------------------------------------------------------------------
+// Phylo / Biomni product entities (additive, 2026-11-10).
+//
+// Authoritative shape: Phylo API V1 in
+// docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json
+// (Project, Task, Message, File, ResultFile). These rows sit beside Project /
+// Conversation / Message and do not reference User, wallet, or AnalysisPlan.
+// Apply with prisma/sql/20261110_biomni_entities.sql. Do not DROP legacy tables.
+// The reference data lake stays on the filesystem; it has no table here.
+// ---------------------------------------------------------------------------
+
+/// Phylo Project. `id` is the existing Project.id. `title` is Project.name.
+/// `updatedAt` stays null until a write sets it (legacy Project has no updatedAt).
+model BiomniProject {
+  id              String    @id
+  legacyProjectId String    @unique
+  userId          String
+  title           String
+  description     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime?
+  tasks           BiomniTask[]
+  files           BiomniFile[]
+
+  @@index([userId, createdAt])
+}
+
+/// Phylo Task. One row per Conversation. Status lives here, not in
+/// Conversation.context. `model` is standard | fast | max, or empty when the
+/// legacy thread never recorded a tier.
+model BiomniTask {
+  id                   String    @id
+  legacyConversationId String    @unique
+  userId               String
+  projectId            String?
+  project              BiomniProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title                String?
+  /// idle | running | completed | cancelled | failed
+  status               String    @default("idle")
+  /// JSON TaskError. Empty means no error object.
+  errorJson            String    @default("")
+  /// api | mcp | web | desktop | mobile
+  platform             String    @default("web")
+  /// standard | fast | max, or empty when unknown.
+  model                String    @default("")
+  planMode             Boolean   @default(false)
+  autoMode             Boolean   @default(false)
+  /// CreateTaskRequest field, stored so a create is not lossy.
+  disableFallbacks     Boolean   @default(false)
+  /// JSON array of TaskScientificReview.
+  reviewsJson          String    @default("[]")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  messages             BiomniMessage[]
+  files                BiomniFile[]
+  results              BiomniResultFile[]
+
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([status])
+}
+
+/// Phylo Message. `contentJson` is the content-block array
+/// (text / tool_use / tool_result). `inputJson` holds `{file_ids, ...}`.
+model BiomniMessage {
+  id              String    @id
+  legacyMessageId String    @unique
+  taskId          String
+  task            BiomniTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  /// user | assistant | system
+  role            String
+  content         String    @default("")
+  contentJson     String    @default("[]")
+  /// pending | running | completed | cancelling | cancelled | failed
+  status          String    @default("completed")
+  finishReason    String    @default("")
+  stopReason      String    @default("")
+  error           String    @default("")
+  platform        String    @default("web")
+  inputJson       String    @default("{}")
+  outputJson      String    @default("{}")
+  aiDisclosure    String    @default("")
+  /// Copy of the legacy Message.payload so tool events survive the copy.
+  payloadJson     String    @default("{}")
+  messageIndex    Int       @default(0)
+  createdAt       DateTime  @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+  toolCalls       BiomniToolCall[]
+
+  @@index([taskId, messageIndex])
+  @@index([taskId, createdAt])
+}
+
+/// Lookup rows for tool_use / tool_result blocks. The block array on
+/// BiomniMessage is the contract; these rows mirror it for queries.
+model BiomniToolCall {
+  id         String @id
+  taskId     String
+  messageId  String
+  message    BiomniMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  callId     String
+  name       String
+  /// tool_use | tool_result
+  kind       String
+  status     String @default("")
+  inputJson  String @default("{}")
+  outputText String @default("")
+  ordinal    Int    @default(0)
+
+  @@unique([messageId, ordinal])
+  @@index([taskId, ordinal])
+  @@index([callId])
+}
+
+/// Phylo File. purpose is input or output. `publicId` is the id clients already
+/// know (DatasetObject.id or ProjectFile.id).
+model BiomniFile {
+  id         String   @id
+  publicId   String
+  sourceKind String
+  legacyId   String
+  projectId  String
+  project    BiomniProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId     String?
+  task       BiomniTask?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  userId     String
+  filename   String
+  mimeType   String?
+  sizeBytes  BigInt   @default(0)
+  sha256     String   @default("")
+  /// input | output
+  purpose    String
+  relPath    String   @default("")
+  platform   String   @default("web")
+  createdAt  DateTime @default(now())
+
+  @@unique([sourceKind, legacyId])
+  @@unique([projectId, publicId])
+  @@index([projectId, createdAt])
+  @@index([taskId])
+  @@index([userId, createdAt])
+}
+
+/// Phylo ResultFile. Separate from File. `publicResultId` keeps
+/// `<messageId>:<index>` for artifacts that the download route already serves.
+model BiomniResultFile {
+  id             String   @id
+  sourceKind     String
+  legacyId       String
+  publicResultId String
+  taskId         String
+  task           BiomniTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  projectId      String   @default("")
+  userId         String
+  messageId      String?
+  name           String
+  mimeType       String?
+  sizeBytes      BigInt?
+  sha256         String   @default("")
+  relPath        String   @default("")
+  downloadPath   String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@unique([sourceKind, legacyId])
+  @@index([taskId, createdAt])
+  @@index([publicResultId])
+  @@index([projectId])
+}
