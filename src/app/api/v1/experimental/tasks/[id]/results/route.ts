@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { apiError, apiJson, apiRateLimited, authenticateApiKey } from "@/lib/api-keys/auth";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
-import { resultFilesForMessage, resultsList } from "@/lib/api-keys/results";
+import { enrichRegisteredResultFiles, resultFilesForMessage, resultsList } from "@/lib/api-keys/results";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -27,10 +27,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const identity = await authenticateApiKey(req);
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
-  const limited = apiRateLimited(publicApiLimiter(identity.keyId, "read"));
-  if (limited) return limited;
+  const quota = publicApiLimiter(identity.keyId, "read");
+  if (!quota.allowed) return apiRateLimited(quota);
 
-  const task = await prisma.conversation.findFirst({ where: { id, userId: identity.userId }, select: { id: true } });
+  const task = await prisma.conversation.findFirst({
+    where: { id, userId: identity.userId },
+    select: { id: true, userId: true, projectId: true },
+  });
   if (!task) return apiError("task_not_found", 404);
   const limit = parseLimit(new URL(req.url).searchParams.get("limit"));
   if (limit === null) return apiError("invalid_limit", 400);
@@ -45,5 +48,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     resultFilesForMessage(message).map((file) => ({ ...file, ai_disclosure: file.ai_disclosure && { ...file.ai_disclosure, task_id: id } })),
   );
   const hasMore = files.length > limit;
-  return apiJson(resultsList(hasMore ? files.slice(0, limit) : files, hasMore));
+  const page = hasMore ? files.slice(0, limit) : files;
+  return apiJson(resultsList(await enrichRegisteredResultFiles(prisma, task, messages, page), hasMore));
 }

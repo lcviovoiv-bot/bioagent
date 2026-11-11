@@ -7,6 +7,7 @@ import { mkdir, open, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
+import { generateApiKey } from "../src/lib/api-keys/key";
 
 const repoRoot = process.cwd();
 const tempParent = realpathSync(tmpdir());
@@ -35,6 +36,70 @@ before(async () => {
   ({ createUserSession, SESSION_COOKIE } = await import("../src/lib/auth"));
   ({ GET } = await import("../src/app/api/files/[...path]/route"));
   process.chdir(temp);
+});
+
+it("projects result metadata only from the owned project and exact task output", async () => {
+  const user = await owner();
+  const other = await owner();
+  const extraProject = await prisma.project.create({ data: { userId: user.id, name: "other project" } });
+  const task = await prisma.conversation.create({ data: { userId: user.id, projectId: user.projectId } });
+  const otherTask = await prisma.conversation.create({ data: { userId: user.id, projectId: user.projectId } });
+  const apiKey = async (userId: string, scopes = "tasks:read") => {
+    const { prefix, keyHash, plaintext } = generateApiKey();
+    const { id } = await prisma.apiKey.create({ data: { userId, name: "fixture", prefix, keyHash, scopes } });
+    return { id, plaintext };
+  };
+  const [key, otherKey, projectOnlyKey] = await Promise.all([apiKey(user.id), apiKey(other.id), apiKey(user.id, "projects:read")]);
+  const goodPath = [user.id, user.projectId, "out", task.id, "result 42.txt"];
+  const otherTaskPath = [user.id, user.projectId, "out", otherTask.id, goodPath.at(-1)!];
+  const bytes = Buffer.from("42");
+  const [good, wrongUser, wrongProject, wrongTask] = await Promise.all([
+    register(user.projectId, goodPath, bytes),
+    register(other.projectId, goodPath, bytes),
+    register(extraProject.id, goodPath, bytes),
+    register(user.projectId, otherTaskPath, bytes),
+  ]);
+  const href = (path: string[]) => `/api/files/${path.map(encodeURIComponent).join("/")}`;
+  const artifacts = [
+    { fileId: good.id, name: good.name, href: href(goodPath) },
+    { fileId: wrongUser.id, name: wrongUser.name, href: href(goodPath) },
+    { fileId: wrongProject.id, name: wrongProject.name, href: href(goodPath) },
+    { fileId: wrongTask.id, name: wrongTask.name, href: href(otherTaskPath) },
+    { fileId: good.id, name: good.name, href: href(otherTaskPath) },
+  ];
+  const message = await prisma.message.create({ data: {
+    conversationId: task.id, role: "assistant", content: "42", payload: JSON.stringify({ artifacts }),
+  } });
+  const { GET: list } = await import("../src/app/api/v1/experimental/tasks/[id]/results/route");
+  const { GET: resultDownload } = await import("../src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route");
+  const request = (token: string) => new Request("http://localhost/api/v1/experimental/tasks/fixture/results", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const params = { params: Promise.resolve({ id: task.id }) };
+  const response = await list(request(key.plaintext), params);
+  assert.equal(response.status, 200);
+  const { data } = await response.json();
+  assert.deepEqual(data.map((row: { result_id: string }) => row.result_id), artifacts.map((_, index) => `${message.id}:${index}`));
+  assert.deepEqual(data.map((row: { size_bytes: number | null; mime_type: string | null }) => [row.size_bytes, row.mime_type]), [
+    [2, "application/octet-stream"], [null, null], [null, null], [null, null], [null, null],
+  ]);
+  assert.equal((await list(request(otherKey.plaintext), params)).status, 404);
+  assert.equal((await list(request(projectOnlyKey.plaintext), params)).status, 403);
+  const downloadParams = { params: Promise.resolve({ id: task.id, resultId: `${message.id}:0` }) };
+  const url = await resultDownload(request(key.plaintext), downloadParams);
+  assert.equal(url.status, 200);
+  assert.equal((await url.json()).download_url, href(goodPath));
+  assert.equal((await resultDownload(request(otherKey.plaintext), downloadParams)).status, 404);
+  assert.equal((await resultDownload(request(projectOnlyKey.plaintext), downloadParams)).status, 403);
+
+  const { PUBLIC_RATE_LIMITS, publicApiLimiter } = await import("../src/lib/api-keys/limit");
+  for (const rateClass of ["read", "download"] as const) {
+    for (let i = 1; i < PUBLIC_RATE_LIMITS[rateClass]; i++) assert.equal(publicApiLimiter(key.id, rateClass).allowed, true);
+  }
+  for (const denied of [await list(request(key.plaintext), params), await resultDownload(request(key.plaintext), downloadParams)]) {
+    assert.equal(denied.status, 429);
+    assert.match(denied.headers.get("retry-after") ?? "", /^[1-9]\d*$/);
+  }
 });
 
 after(async () => {
