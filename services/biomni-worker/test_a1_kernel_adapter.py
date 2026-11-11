@@ -302,6 +302,66 @@ class A1KernelAdapterTest(unittest.TestCase):
         self.assertEqual(result.llm_trace[0]["messageCount"], 2)
         self.assertEqual(result.llm_trace[1]["messageCount"], 4)
 
+    def test_protocol_errors_separated_by_execute_do_not_stop_the_turn(self):
+        for malformed_rounds in ((2, 5, 7), (2, 6, 8)):
+            with self.subTest(malformed_rounds=malformed_rounds):
+                executor = ConstantExecutor("arithmetic fixture")
+                responses = [
+                    "untagged fixture response" if round_index in malformed_rounds
+                    else "<execute>print(6 * 7)</execute>"
+                    for round_index in range(malformed_rounds[-1] + 1)
+                ]
+                responses.append("<solution>42</solution>")
+                result = self.run_turn(responses, executor=executor)
+                self.assertEqual(
+                    [event["round"] for event in result.events if event["type"] == "parse_error"],
+                    list(malformed_rounds),
+                )
+                self.assertEqual(len(executor.calls), len(responses) - len(malformed_rounds) - 1)
+                self.assertEqual(result.events[-1]["type"], "solution")
+                self.assertEqual(result.answer, "42")
+
+    def test_three_consecutive_protocol_errors_stop_before_a_fourth_model_call(self):
+        executor = ConstantExecutor("arithmetic fixture")
+        result = self.run_turn(
+            ["untagged one", "untagged two", "untagged three", "<solution>42</solution>"],
+            executor=executor,
+        )
+        self.assertEqual([event["type"] for event in result.events], ["parse_error"] * 3)
+        self.assertEqual(len(result.llm_trace), 3)
+        self.assertEqual(executor.calls, [])
+
+    def test_think_only_response_does_not_reset_protocol_error_streak(self):
+        executor = ConstantExecutor("arithmetic fixture")
+        result = self.run_turn(
+            ["untagged one", "<think>arithmetic fixture</think>", "untagged two",
+             "<think>arithmetic fixture</think>", "untagged three", "<solution>42</solution>"],
+            executor=executor,
+        )
+        self.assertEqual(
+            [event["type"] for event in result.events],
+            ["parse_error", "think", "parse_error", "think", "parse_error"],
+        )
+        self.assertEqual(len(result.llm_trace), 5)
+        self.assertEqual(executor.calls, [])
+
+    def test_execute_routing_without_a_callback_does_not_reset_protocol_error_streak(self):
+        executor = ConstantExecutor("arithmetic fixture")
+        result = self.run_turn(
+            ["untagged one", "```python\nprint(6 * 7)\n```", "untagged two",
+             "<EXECUTE>print(6 * 7)</EXECUTE>", "untagged three", "<solution>42</solution>"],
+            executor=executor,
+        )
+        self.assertEqual([event["type"] for event in result.events], ["parse_error"] * 3)
+        self.assertEqual(len(result.llm_trace), 5)
+        self.assertEqual(executor.calls, [])
+
+    def test_valid_execute_rounds_still_hit_the_default_round_cap(self):
+        executor = ConstantExecutor("arithmetic fixture")
+        with self.assertRaisesRegex(RuntimeError, "^a1_kernel_max_rounds:50$"):
+            self.run_turn(["<execute>print(6 * 7)</execute>"] * 51, executor=executor)
+        self.assertEqual(len(executor.calls), 50)
+
     def test_upstream_execute_handler_truncates_output_at_10k(self):
         executor = ConstantExecutor("x" * 10_050)
         result = self.run_turn(
