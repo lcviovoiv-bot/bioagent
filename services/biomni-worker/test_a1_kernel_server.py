@@ -425,6 +425,10 @@ class KernelServerBoundaryTest(unittest.TestCase):
             status, payload = fixture.request("GET", "/healthz", token=None)
             self.assertEqual(status, 200)
             self.assertEqual(payload["mode"], "biomni-a1-kernel")
+            status, payload = fixture.request("GET", "/health", token=None)
+            self.assertEqual(status, 200)
+            self.assertEqual(payload["status"], "ok")
+            self.assertEqual(payload["mode"], "biomni-a1-kernel")
 
         with ServerFixture(runner, enabled=False) as fixture:
             status, payload = fixture.request("POST", "/v1/chat/a1/kernel/turn", {"query": "x"})

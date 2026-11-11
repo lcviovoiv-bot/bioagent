@@ -1315,7 +1315,7 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
 
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
-            if path == "/healthz":
+            if path in {"/healthz", "/health"}:
                 self._send(200, {"status": "ok"})
                 return
             auth = self.headers.get("Authorization", "")
