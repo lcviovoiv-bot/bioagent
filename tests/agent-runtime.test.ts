@@ -387,28 +387,23 @@ describe("persistent Agent runtime API and worker", () => {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-worker-00001" }),
     }));
-    const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
-    const approved = await approvePlan(new Request("http://localhost/approve", {
-      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
-    }), ctx(run.id));
-    assert.equal(approved.status, 200);
+    assert.equal(response.status, 201, await response.clone().text());
+    const { run } = await response.json() as { run: { id: string; status: string } };
+    assert.equal(run.status, "queued");
     assert.equal(await runAgentWorker({ once: true }), true);
     const row = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
     assert.equal(row.status, "failed");
     assert.equal(row.errorCode, "a1_adapter_unconfigured");
     const events = await db.agentRunEvent.findMany({ where: { runId: run.id }, orderBy: { seq: "asc" } });
-    // Execution remains failed; a later financial observation must neither
-    // replace that terminal outcome nor claim successful settlement.
     const terminalEvents = events.filter(event => ["failed", "completed", "cancelled"].includes(event.type));
     assert.equal(terminalEvents.length, 1);
     assert.equal(terminalEvents[0].type, "failed");
-    const pendingEvents = events.filter(event => event.type === "billing_close_pending");
-    assert.equal(pendingEvents.length, 1);
-    assert.ok(pendingEvents[0].seq > terminalEvents[0].seq);
-    assert.equal(row.billingSettledAt, null);
-    const bill = await db.taskBill.findUniqueOrThrow({where:{jobId:row.billingJobId!}});
-    assert.equal(bill.status, "running");
+    assert.equal(events.some(event => event.type === "billing_close_pending"), false);
+    assert.ok(row.billingSettledAt);
+    const bill = await db.taskBill.findUniqueOrThrow({ where: { jobId: row.billingJobId! } });
+    assert.equal(bill.status, "settled");
+    assert.equal(bill.billingAuthority, "usage");
+    assert.equal(bill.actualFen, 0);
     assert.equal(await db.walletLedger.count({where:{billId:bill.id,kind:{in:["settle","forfeit"]}}}), 0);
     assert.equal(events.some((event) => event.type === "completed"), false);
     if (prevUrl !== undefined) process.env.BIOGENIUS_A1_WORKER_URL = prevUrl;
