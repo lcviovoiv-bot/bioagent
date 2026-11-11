@@ -185,6 +185,40 @@ describe("sidebar conversation deletion with agent runtime accounting", () => {
     }
   });
 
+  it("guards standalone active runs before either legacy deletion path", async () => {
+    const project = await prisma.project.create({ data: { userId: OWNER, name: "standalone run" } });
+    for (const binding of ["conversation", "conversation-plan", "orphan-plan"]) {
+      const conv = binding === "orphan-plan" ? null : await prisma.conversation.create({
+        data: { userId: OWNER, projectId: project.id, title: binding },
+      });
+      const plan = binding === "conversation" ? null : await prisma.analysisPlan.create({
+        data: { userId: OWNER, projectId: project.id, conversationId: conv?.id, pipelineId: "fixture" },
+      });
+      const run = await prisma.agentRun.create({ data: {
+        userId: OWNER, projectId: project.id, conversationId: plan ? null : conv?.id, planId: plan?.id,
+        status: "execution_unknown", engineVersion: "fixture", idempotencyKey: binding, inputHash: "fixture",
+      } });
+      const response = await deleteConversation(conv?.id ?? `plan:${plan!.id}`);
+      assert.equal(response.status, 409);
+      assert.match((await response.json()).error, /执行结果待确认/);
+      if (conv) assert.equal(await prisma.conversation.count({ where: { id: conv.id } }), 1);
+      if (plan) assert.equal(await prisma.analysisPlan.count({ where: { id: plan.id } }), 1);
+      assert.equal(await prisma.agentRun.count({ where: { id: run.id, billingJobId: null } }), 1);
+    }
+  });
+
+  it("still deletes an ordinary blank thread and an orphan draft plan", async () => {
+    const project = await prisma.project.create({ data: { userId: OWNER, name: "legacy deletion" } });
+    const conv = await prisma.conversation.create({ data: { userId: OWNER, projectId: project.id, title: "blank" } });
+    const plan = await prisma.analysisPlan.create({
+      data: { userId: OWNER, projectId: project.id, pipelineId: "fixture" },
+    });
+    assert.deepEqual(await (await deleteConversation(conv.id)).json(), { ok: true, deletedPlans: 0 });
+    assert.deepEqual(await (await deleteConversation(`plan:${plan.id}`)).json(), { ok: true, deletedPlans: 1 });
+    assert.equal(await prisma.conversation.count({ where: { id: conv.id } }), 0);
+    assert.equal(await prisma.analysisPlan.count({ where: { id: plan.id } }), 0);
+  });
+
   it("keeps unknown, unsettled, mismatched, and actively leased tasks intact", async () => {
     for (const input of [
       { jobStatus: "running", runStatus: "execution_unknown", settled: false },
