@@ -144,8 +144,55 @@ test("production retires old admin sessions even if the default password was alr
     assert.equal(await auth.resolveOpsCliAdmin(request(newCli)), null);
 
     await db.adminUser.update({ where: { id: ordinary.id }, data: { passwordHash: auth.hashPassword(auth.DEMO_ADMIN_PASSWORD) } });
-    assert.equal(await db.$transaction((tx) => auth.reauthorizeSuperAdmin(tx, current)), false);
-    assert.equal(await auth.resolveAdminToken(newBrowser), null);
+    assert.equal(await db.$transaction((tx) => auth.reauthorizeSuperAdmin(tx, current)), true);
+    assert.equal((await auth.resolveAdminToken(newBrowser))?.id, ordinary.id);
+  } finally {
+    process.env.BIOAGENT_ENV = "development";
+  }
+});
+
+test("production admin login accepts the stored password and preserves account and session checks", async () => {
+  const admin = await db.adminUser.create({ data: {
+    username: "existing-production-admin", passwordHash: auth.hashPassword(auth.DEMO_ADMIN_PASSWORD),
+    role: auth.SUPER_ADMIN_ROLE, active: true,
+  } });
+  const browserLogin = (await import("../src/app/api/ops/login/route")).POST;
+  const cliLogin = (await import("../src/app/api/ops/ai/login/route")).POST;
+  const login = (password: string) => new Request("http://isolated.test", {
+    method: "POST", body: JSON.stringify({ username: admin.username, password }),
+  });
+  process.env.BIOAGENT_ENV = "production";
+  try {
+    for (const handler of [browserLogin, cliLogin]) {
+      assert.equal((await handler(login("incorrect-password"))).status, 401);
+    }
+    assert.equal(await db.adminSession.count({ where: { adminUserId: admin.id } }), 0);
+    assert.equal(await db.opsSession.count({ where: { adminUserId: admin.id } }), 0);
+    const browserResponse = await browserLogin(login(auth.DEMO_ADMIN_PASSWORD));
+    const cliResponse = await cliLogin(login(auth.DEMO_ADMIN_PASSWORD));
+    assert.equal(browserResponse.status, 200);
+    assert.equal(cliResponse.status, 200);
+    const cookie = browserResponse.headers.get("set-cookie") ?? "";
+    assert.match(cookie, /; Secure/);
+    const token = cookie.match(/zs_ops=([^;]+)/)?.[1] ?? "";
+    const { token: cli } = await cliResponse.json() as { token: string };
+    const cliRequest = () => new Request("http://isolated.test", { headers: { [auth.OPS_CLI_TOKEN_HEADER]: cli } });
+    assert.equal((await auth.resolveAdminToken(token))?.id, admin.id);
+    assert.equal((await auth.resolveOpsCliAdmin(cliRequest()))?.id, admin.id);
+    await db.adminUser.update({ where: { id: admin.id }, data: { active: false } });
+    for (const handler of [browserLogin, cliLogin]) {
+      assert.equal((await handler(login(auth.DEMO_ADMIN_PASSWORD))).status, 401);
+    }
+    assert.equal(await auth.resolveAdminToken(token), null);
+    assert.equal(await auth.resolveOpsCliAdmin(cliRequest()), null);
+    await db.adminUser.update({ where: { id: admin.id }, data: { active: true, role: "viewer" } });
+    assert.equal((await cliLogin(login(auth.DEMO_ADMIN_PASSWORD))).status, 403);
+    const credential = { kind: "browser" as const, adminId: admin.id, tokenHash: auth.hashOpsSessionToken(token) };
+    assert.equal(await db.$transaction((tx) => auth.reauthorizeSuperAdmin(tx, credential)), false);
+    await db.adminSession.updateMany({ where: { adminUserId: admin.id }, data: { expiresAt: new Date(0) } });
+    await auth.revokeOpsCliSessionToken(cli);
+    assert.equal(await auth.resolveAdminToken(token), null);
+    assert.equal(await auth.resolveOpsCliAdmin(cliRequest()), null);
   } finally {
     process.env.BIOAGENT_ENV = "development";
   }

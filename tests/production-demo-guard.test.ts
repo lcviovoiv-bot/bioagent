@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { DEMO_LOGIN_PASSWORD, hashPassword, productionDefaultAdminPassword } from "../src/lib/auth";
+import { DEMO_LOGIN_PASSWORD, hashPassword, verifyPassword } from "../src/lib/auth";
 import { DEV_PAY_NOTIFY_SECRET, notifySecret } from "../src/lib/payments/notify";
 
 const preflight = join(process.cwd(), "deploy/tencent-cloud/preflight-env.sh");
@@ -46,14 +46,11 @@ function runPreflight(body: string, force = "production") {
   }
 }
 
-test("production refuses the default admin password", () => {
-  const production = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
-  const testEnv = { NODE_ENV: "test" } as NodeJS.ProcessEnv;
+test("admin credentials still require the stored password", () => {
   const hash = hashPassword("admin123");
-  assert.equal(productionDefaultAdminPassword("someone-else", hash, production), true);
-  assert.equal(productionDefaultAdminPassword("admin123", hashPassword("a-real-password"), production), true);
-  assert.equal(productionDefaultAdminPassword("a-real-password", hashPassword("a-real-password"), production), false);
-  assert.equal(productionDefaultAdminPassword("admin123", hash, testEnv), false);
+  assert.equal(verifyPassword("someone-else", hash), false);
+  assert.equal(verifyPassword("admin123", hashPassword("a-real-password")), false);
+  assert.equal(verifyPassword("admin123", hash), true);
 });
 
 test("notifySecret requires a dedicated production key even if test mode is set", () => {
@@ -127,7 +124,7 @@ test("preflight refuses fallback, default, shared and missing production keys", 
   assert.match(`${missing.stdout}\n${missing.stderr}`, /PAYMENT_NOTIFY_SECRET 未设置/);
 });
 
-test("preflight allows existing demo users and rejects a default admin password without writing to the database", { skip: skipShell }, (t) => {
+test("preflight preserves existing user and admin credentials without imposing a password policy", { skip: skipShell }, (t) => {
   const dir = mkdtempSync(join(tmpdir(), "preflight-db-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const db = join(dir, "prisma", "dev.db");
@@ -155,9 +152,8 @@ test("preflight allows existing demo users and rejects a default admin password 
   } finally {
     update.close();
   }
-  const beforeDenied = readFileSync(db);
-  const denied = runPreflight(env);
-  assert.notEqual(denied.status, 0);
-  assert.match(`${denied.stdout}\n${denied.stderr}`, /管理员 admin/);
-  assert.deepEqual(readFileSync(db), beforeDenied);
+  const beforeDefault = readFileSync(db);
+  const existingAdmin = runPreflight(env);
+  assert.equal(existingAdmin.status, 0, `${existingAdmin.stdout}\n${existingAdmin.stderr}`);
+  assert.deepEqual(readFileSync(db), beforeDefault);
 });
