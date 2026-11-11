@@ -5,6 +5,7 @@ import { requirePlanUser } from "@/lib/control/session-user";
 import { safeJobId } from "@/lib/control/handlers";
 import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
+import { assertLegacyHpcDoesNotSubmitNextflow } from "@/lib/references/nextflow/hpc-gate";
 import { isConversationPlan } from "@/lib/agent/runtime/a1-proposal";
 
 const LOCK_REQUIRED = "请先在对话中锁定计划。锁定不会提交天河；批准后才会进入执行。";
@@ -49,6 +50,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: "reviewed_plan_requires_runtime_approval" }, { status: 409 });
   }
   if (params.execution !== "a1") {
+    try {
+      assertLegacyHpcDoesNotSubmitNextflow(params);
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "nextflow_hpc_submission_unsupported") {
+        return NextResponse.json({ error: error.message, code: error.code }, { status: 400 });
+      }
+      throw error;
+    }
     if (existing.status === "confirming") {
       return NextResponse.json({ error: "legacy_confirmation_pending" }, { status: 409 });
     }
