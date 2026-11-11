@@ -2,6 +2,7 @@ import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import React from "react";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 
 /**
  * W0 — the shared Biomni shell controls that every captured page carries:
@@ -100,9 +101,11 @@ async function mountShell() {
   await act(async () => {
     root.render(
       <nav.AppRouterContext.Provider value={ROUTER as never}>
-        <BioAgentShell activeRail="projects">
-          <div>main</div>
-        </BioAgentShell>
+        <SearchParamsContext.Provider value={new URLSearchParams(dom.window.location.search)}>
+          <BioAgentShell activeRail="projects">
+            <div>main</div>
+          </BioAgentShell>
+        </SearchParamsContext.Provider>
       </nav.AppRouterContext.Provider>,
     );
   });
