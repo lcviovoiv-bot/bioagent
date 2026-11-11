@@ -2,6 +2,7 @@
 
 Use a consistent SQLite backup taken from the legacy database. This step can
 run with Python 3.10+ and SQLite 3.38+ and needs no application environment.
+Keep the copy in a private directory with access limited to the operator.
 
 ```bash
 python3 scripts/biomni-schema-backfill.py /path/to/backup-copy.db

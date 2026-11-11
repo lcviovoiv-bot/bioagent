@@ -65,6 +65,12 @@ def backfill(db: sqlite3.Connection, *, apply: bool) -> dict[str, int]:
         if apply:
             # executescript starts with no pending transaction. BEGIN precedes all DDL.
             db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8"))
+            # Release project/public ID slots held by stale files before the upsert.
+            file_source = SOURCES["BiomniFile"]
+            db.execute(
+                "DELETE FROM BiomniFile WHERE (id, projectId) NOT IN "
+                f"(SELECT id, projectId FROM ({file_source}))"
+            )
         else:
             db.execute("BEGIN")
 
@@ -85,7 +91,8 @@ def backfill(db: sqlite3.Connection, *, apply: bool) -> dict[str, int]:
 
         if apply:
             for table, source in reversed(SOURCES.items()):
-                db.execute(f"DELETE FROM {table} WHERE id NOT IN (SELECT id FROM ({source}))")
+                if table != "BiomniFile":
+                    db.execute(f"DELETE FROM {table} WHERE id NOT IN (SELECT id FROM ({source}))")
                 actual = db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                 if actual != counts[table]:
                     raise RuntimeError(f"Snapshot count mismatch for {table}")
@@ -111,7 +118,7 @@ def main() -> None:
     args = parser.parse_args()
     path = args.database.resolve(strict=True)
     mode = "rw" if args.apply else "ro"
-    with closing(sqlite3.connect(f"{path.as_uri()}?mode={mode}")) as db:
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode={mode}", uri=True)) as db:
         counts = backfill(db, apply=args.apply)
     print(json.dumps({"dry_run": not args.apply, "counts": counts}, indent=2))
 

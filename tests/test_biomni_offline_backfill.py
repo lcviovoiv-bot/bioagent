@@ -1,6 +1,10 @@
 import importlib.util
+import json
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
+import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/biomni-schema-backfill.py"
@@ -76,6 +80,56 @@ class BiomniBackfillTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             BACKFILL.backfill(self.db, apply=True)
         self.assertEqual(self.rows("SELECT title FROM BiomniProject WHERE id='p1'"), [("one",)])
+
+    def test_cli_opens_disk_copy_and_reconciles_files_atomically(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "legacy copy #1.sqlite"
+            disk = sqlite3.connect(path)
+            try:
+                self.db.backup(disk)
+                self.assertEqual(
+                    json.loads(self.run_cli(path, apply=False)),
+                    {"dry_run": True, "counts": BACKFILL.backfill(self.db, apply=False)},
+                )
+                self.assertEqual(
+                    disk.execute("SELECT name FROM sqlite_master WHERE name LIKE 'Biomni%'").fetchall(),
+                    [],
+                )
+                first_apply = json.loads(self.run_cli(path, apply=True))
+                self.assertEqual(first_apply, json.loads(self.run_cli(path, apply=True)))
+                self.assertFalse(first_apply["dry_run"])
+
+                with disk:
+                    disk.execute("DELETE FROM ProjectFile WHERE id='f1'")
+                    disk.execute("INSERT INTO DatasetObject VALUES ('f1','d1','replacement',1,'','2026-01-01')")
+                self.run_cli(path, apply=True)
+                file_rows = "SELECT id FROM BiomniFile WHERE publicId='f1'"
+                self.assertEqual(disk.execute(file_rows).fetchall(), [("dataset_object:f1",)])
+
+                with disk:
+                    disk.execute("UPDATE Project SET name='legacy update' WHERE id='p1'")
+                    disk.execute("INSERT INTO ProjectFile VALUES ('f1','p1','collision','text/plain',1,'','direct','2026-01-01')")
+                    disk.execute("DELETE FROM DatasetObject WHERE id='o1'")
+                failed = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPT), str(path), "--apply"],
+                    capture_output=True, text=True,
+                )
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn("UNIQUE constraint failed: BiomniFile.projectId, BiomniFile.publicId", failed.stderr)
+                self.assertEqual(disk.execute(file_rows).fetchall(), [("dataset_object:f1",)])
+                self.assertEqual(disk.execute("SELECT id FROM BiomniFile WHERE publicId='o1'").fetchall(),
+                                 [("dataset_object:o1",)])
+                self.assertEqual(disk.execute("SELECT title FROM BiomniProject WHERE id='p1'").fetchall(), [("one",)])
+            finally:
+                disk.close()
+
+    def run_cli(self, path, *, apply):
+        command = [sys.executable, "-B", str(SCRIPT), str(path)]
+        if apply:
+            command.append("--apply")
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
 
 
 if __name__ == "__main__":
