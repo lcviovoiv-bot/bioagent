@@ -10,6 +10,8 @@ import {
 import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import {
+  A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE,
+  KernelA1Error,
   describeKernelInputs,
   describeSkippedKernelInputs,
   formatSkippedKernelInputNotice,
@@ -764,9 +766,12 @@ export async function runZhisheng(input: {
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
       const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
+      const balanceFailure = error instanceof KernelA1Error && error.code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE;
       const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
+      const diagnosticCode = balanceFailure ? A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE
+        : error instanceof AgentModelHttpError ? error.code : traceCode;
       console.error("a1_turn_failed", {
-        code: error instanceof AgentModelHttpError ? error.code : traceCode,
+        code: diagnosticCode,
         transport: a1Transport,
         events: a1Events.length,
       });
