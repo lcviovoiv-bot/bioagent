@@ -24,7 +24,7 @@ npm run dev
 - 腾讯云上由 `biogenius-gateway.service` 拉起，只监听 `127.0.0.1:43128`（unit 写死，不要改成 `0.0.0.0`）。`BIOGENIUS_WORK_DIR_ROOTS` 必须是 `/opt/biogenius/app/blobs`，Windows 路径会让所有作业失败。见 [`deploy/tencent-cloud/README.md`](deploy/tencent-cloud/README.md)
 - `biogenius-v1` 确认前必须先 `/plan`。`useDemoData=true` 时用 Class-1 template PLAN（无 LLM）；生产路径仍需 `DEEPSEEK_API_KEY` / `LLM_API_KEY`
 
-未确认计划不会扣费。结算只从已冻结金额里扣，收费不超过冻结额（实际费用与冻结额取较小值），没用完的冻结退回可用余额，超出冻结的部分不再从可用余额补扣。短路径在适配器进入终态时经 `closeJobBill` 结算。复杂编排函数本身不动钱包；任务变成完成、失败或取消后，由 `syncJob` 调用 `finalizeTerminalJob`，再走同一条不超过冻结额的结算。欠费熔断同样只动冻结额，不会把可用余额清零。
+在旧审批路径中，计划确认前不会冻结积分。旧冻结账单的结算额为实际费用与冻结额的较小值，剩余冻结退回可用余额。短路径在适配器进入终态时经 `closeJobBill` 结算。复杂编排作业进入完成、失败或取消状态后，由 `syncJob` 调用 `finalizeTerminalJob` 再进入同一结算路径。欠费熔断也只结算冻结额。Biomni 用量门按用量结算。
 
 ## Go 控制面
 

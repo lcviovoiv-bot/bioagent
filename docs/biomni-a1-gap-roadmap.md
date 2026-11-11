@@ -1,8 +1,9 @@
 # Strict A1 gap roadmap (2026-11-05)
 
-> 2026-11-05 snapshot. The adapter later landed on main, but
-> `strictA1Transport()` still defaults to `off`
-> (`src/lib/agent/biomni/a1-turn.ts`) unless `BIOGENIUS_A1_KERNEL` is set.
+> 2026-11-05 snapshot. The adapter later landed on main. `strictA1Transport()`
+> gives the explicitly enabled kernel priority, then selects the TS loop when
+> `BIOGENIUS_AGENT_PROTOCOL=biomni-a1`. The default is `off`
+> (`src/lib/agent/biomni/a1-turn.ts`).
 > `deploy/a1-kernel/` is an uninstalled draft; see that directory's README.
 > “Current production: VERSION 36fe08bb” below is not current HEAD.
 
