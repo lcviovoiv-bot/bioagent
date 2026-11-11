@@ -135,6 +135,7 @@ describe("upstream A1 kernel transport selection", () => {
     assert.equal(kernelA1Enabled({}), false);
     assert.equal(kernelA1Enabled({ BIOGENIUS_A1_KERNEL: "0" }), false);
     assert.equal(strictA1Transport({}), "off");
+    assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "typo" }), "off");
     assert.equal(strictA1Transport({ BIOGENIUS_AGENT_PROTOCOL: "biomni-a1" }), "loop");
     assert.equal(strictA1Transport({ BIOGENIUS_A1_KERNEL: "upstream" }), "kernel");
     assert.equal(
