@@ -29,13 +29,18 @@ import base64
 import hashlib
 import re
 import json
+import multiprocessing
 import os
+import queue
+import signal
 import sys
 import threading
+import time
 import traceback
 import uuid
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from multiprocessing.connection import Connection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol
@@ -292,7 +297,7 @@ class TurnRunner(Protocol):
         conversation_id: str,
         input_files: list[str],
         work_dir: str,
-    ) -> kernel.KernelTurnResult:
+    ) -> kernel.KernelTurnResult | IsolatedTurnReply:
         ...
 
 
@@ -352,12 +357,212 @@ class ProviderKernelRunner:
                 print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
 
 
-def provider_model_from_env(
+@dataclass(frozen=True)
+class IsolatedTurnReply:
+    answer: str
+    rounds: int
+
+
+# Match the HTTP admission cap with extra room for private metadata. Apply a
+# separate bounded cap to each emitted message, not to the total transcript.
+_MAX_TURN_REQUEST = 2_000_000
+_MAX_TURN_FRAME = 2_000_000
+_TURN_HEARTBEAT = 1.0
+
+
+def _send_turn_frame(channel: Connection, kind: str, value: Any) -> None:
+    raw = json.dumps({"kind": kind, "value": value}, ensure_ascii=False).encode("utf-8")
+    if len(raw) > _MAX_TURN_FRAME:
+        raise ValueError("kernel_turn_frame_too_large")
+    channel.send_bytes(raw)
+
+
+def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
+    try:
+        if os.name == "posix":
+            os.setsid()
+        _send_turn_frame(channel, "ready", None)
+        request = json.loads(raw_request)
+        source = os.environ
+        upstream_root = request["upstreamRoot"]
+        defaults = kernel.UpstreamConfigDefaults.load(upstream_root)
+        llm = provider_model_from_env(source, upstream_defaults=defaults, config_sources={})
+        factory = _provider_executor_factory(source)
+        # Parent owns the HTTP session ID and closes it after the child exits,
+        # including on cancellation or a process crash.
+        executor = factory(request["workerSession"]) if isinstance(factory, HttpExecutorFactory) else factory()
+        try:
+            result = kernel.run_turn(
+                request["query"], executor=executor, llm=llm, upstream_root=upstream_root,
+                work_dir=request["workDir"], enabled=True, timeout_seconds=request["timeoutSeconds"],
+                history=request["history"], options=kernel.KernelAgentOptions(**request["options"]),
+                input_files=request["inputFiles"], on_event=lambda event: _send_turn_frame(channel, "event", event),
+            )
+        finally:
+            if isinstance(executor, kernel.PersistentPythonExecutor):
+                executor.close()
+        _send_turn_frame(channel, "result", {"answer": result.answer, "rounds": result.rounds})
+    except Exception:
+        # Avoid exception details: credentials and model data belong in the
+        # owning process and the HTTP API already has a generic error envelope.
+        try:
+            _send_turn_frame(channel, "failure", None)
+        except (OSError, ValueError):
+            pass
+    finally:
+        channel.close()
+
+
+def _run_isolated_turn(
+    target: Callable[[Connection, bytes], None],
+    request: dict[str, Any],
+    on_event: Callable[[dict[str, Any]], None],
+    cancel_event: threading.Event,
+    timeout_seconds: int,
+) -> IsolatedTurnReply:
+    if cancel_event.is_set():
+        raise kernel.KernelCancelledError("cancelled")
+    raw = json.dumps(request, ensure_ascii=False).encode("utf-8")
+    if len(raw) > _MAX_TURN_REQUEST:
+        raise ValueError("kernel_turn_request_too_large")
+    ctx = multiprocessing.get_context("spawn")
+    incoming, outgoing = ctx.Pipe(duplex=False)
+    child = ctx.Process(target=target, args=(outgoing, raw))
+    frames: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=4)
+    stop = threading.Event()
+    reader: threading.Thread | None = None
+    ready = False
+    deadline = time.monotonic() + timeout_seconds
+    heartbeat_at = time.monotonic() + _TURN_HEARTBEAT
+    result: IsolatedTurnReply | None = None
+
+    def read_frames() -> None:
+        while not stop.is_set():
+            try:
+                frame = json.loads(incoming.recv_bytes(maxlength=_MAX_TURN_FRAME))
+                if not isinstance(frame, dict) or set(frame) != {"kind", "value"}:
+                    raise ValueError("kernel_turn_frame_invalid")
+                item = (frame["kind"], frame["value"])
+            except EOFError:
+                item = ("eof", None)
+            except (OSError, ValueError):
+                item = ("failure", None)
+            while not stop.is_set():
+                try:
+                    frames.put(item, timeout=0.05)
+                    break
+                except queue.Full:
+                    continue
+            if item[0] in ("eof", "failure"):
+                break
+
+    try:
+        child.start()
+        outgoing.close()
+        reader = threading.Thread(target=read_frames, name="a1-turn-ipc", daemon=True)
+        reader.start()
+        while True:
+            if cancel_event.is_set():
+                raise kernel.KernelCancelledError("cancelled")
+            now = time.monotonic()
+            if now >= deadline:
+                raise kernel.KernelCancelledError("timeout")
+            if now >= heartbeat_at:
+                on_event({"type": "_kernel_heartbeat"})
+                heartbeat_at = now + _TURN_HEARTBEAT
+            try:
+                kind, value = frames.get(timeout=0.05)
+            except queue.Empty:
+                continue
+            if kind == "eof":
+                if result is None:
+                    raise RuntimeError("kernel_turn_child_failed")
+                while child.is_alive():
+                    if cancel_event.is_set():
+                        raise kernel.KernelCancelledError("cancelled")
+                    if time.monotonic() >= deadline:
+                        raise kernel.KernelCancelledError("timeout")
+                    child.join(timeout=0.05)
+                if child.exitcode != 0:
+                    raise RuntimeError("kernel_turn_child_failed")
+                return result
+            if kind == "ready" and not ready and value is None:
+                ready = True
+            elif not ready or result is not None:
+                raise ValueError("kernel_turn_frame_invalid")
+            elif kind == "event" and isinstance(value, dict) and value.get("type") != "_kernel_heartbeat":
+                on_event(value)
+            elif kind == "result" and isinstance(value, dict) and set(value) == {"answer", "rounds"} and (
+                isinstance(value["answer"], str) and type(value["rounds"]) is int and 0 <= value["rounds"] <= 50
+            ):
+                result = IsolatedTurnReply(value["answer"], value["rounds"])
+            else:
+                raise RuntimeError("kernel_turn_child_failed")
+    finally:
+        stop.set()
+        outgoing.close()
+        if child.pid is not None:
+            if child.is_alive():
+                try:
+                    if os.name == "posix" and os.getpgid(child.pid) == child.pid:
+                        os.killpg(child.pid, signal.SIGKILL)
+                    else:
+                        child.kill()
+                except ProcessLookupError:
+                    pass
+            child.join(timeout=1)
+        incoming.close()
+        if reader is not None:
+            reader.join(timeout=1)
+        if child.pid is not None and child.exitcode is not None:
+            child.close()
+
+
+class IsolatedProviderKernelRunner:
+    """Supervise each configured provider turn in a fresh interpreter."""
+
+    def __init__(
+        self,
+        executor_factory: Callable[[], kernel.SandboxExecutor],
+        upstream_root: str | None,
+        options: kernel.KernelAgentOptions,
+    ):
+        self.executor_factory = executor_factory
+        self.upstream_root = upstream_root
+        self.options = options
+
+    def __call__(
+        self, query: str, *, history: list[dict[str, str]],
+        on_event: Callable[[dict[str, Any]], None], cancel_event: threading.Event,
+        timeout_seconds: int, conversation_id: str, input_files: list[str], work_dir: str,
+    ) -> IsolatedTurnReply:
+        executor = self.executor_factory() if isinstance(self.executor_factory, HttpExecutorFactory) else None
+        try:
+            return _run_isolated_turn(
+                _provider_turn_child,
+                {
+                    "query": query, "history": history, "timeoutSeconds": timeout_seconds,
+                    "inputFiles": input_files, "workDir": work_dir, "upstreamRoot": self.upstream_root,
+                    "options": asdict(self.options), "workerSession": executor.session_id if executor else None,
+                },
+                on_event, cancel_event, timeout_seconds,
+            )
+        finally:
+            if executor:
+                try:
+                    closed = executor.close(force=True)
+                except Exception:
+                    closed = False
+                if not closed:
+                    print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
+
+
+def _provider_model_settings(
     env: Mapping[str, str],
     *,
     upstream_defaults: kernel.UpstreamConfigDefaults,
     config_sources: dict[str, str],
-) -> Any:
+) -> dict[str, Any]:
     """Resolve the selected provider profile without implicit provider changes."""
     provider = (env.get("BIOMNI_A1_KERNEL_PROVIDER") or "").strip().lower()
     if provider not in {"deepseek", "openai-compatible"}:
@@ -379,19 +584,34 @@ def provider_model_from_env(
             env.get("BIOMNI_A1_KERNEL_TEMPERATURE") or env.get("BIOMNI_TEMPERATURE") or ""
         ).strip() else "upstream",
     })
+    return {
+        "model": model,
+        "api_key": api_key,
+        "base_url": base_url,
+        "temperature": kernel.kernel_temperature(env, upstream_defaults=upstream_defaults),
+        "max_tokens": int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
+        "timeout": float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
+        "max_retries": 1,
+    }
+
+
+def _provider_model_type() -> Any:
     try:
         from langchain_openai import ChatOpenAI
     except Exception as error:  # pragma: no cover - deployment dependency guard
         raise KernelServerDisabled("a1_kernel_provider_dependency_missing") from error
-    return ChatOpenAI(
-        model=model,
-        api_key=api_key,
-        base_url=base_url,
-        temperature=kernel.kernel_temperature(env, upstream_defaults=upstream_defaults),
-        max_tokens=int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
-        timeout=float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
-        max_retries=1,
-    )
+    return ChatOpenAI
+
+
+def provider_model_from_env(
+    env: Mapping[str, str],
+    *,
+    upstream_defaults: kernel.UpstreamConfigDefaults,
+    config_sources: dict[str, str],
+) -> Any:
+    settings = _provider_model_settings(env, upstream_defaults=upstream_defaults, config_sources=config_sources)
+    return _provider_model_type()(**settings)
+
 
 
 class HttpExecutorFactory:
@@ -403,11 +623,11 @@ class HttpExecutorFactory:
         if not self.url or len(self.token) < 16:
             raise KernelServerDisabled("a1_kernel_http_executor_configuration_missing")
 
-    def __call__(self) -> kernel.SandboxExecutor:
+    def __call__(self, session_id: str | None = None) -> kernel.HttpChatSandboxExecutor:
         return kernel.HttpChatSandboxExecutor(
             self.url,
             self.token,
-            "kernel-" + uuid.uuid4().hex[:16],
+            session_id or "kernel-" + uuid.uuid4().hex[:16],
         )
 
 
@@ -865,13 +1085,17 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                 return
 
             def on_event(raw: Mapping[str, Any]) -> None:
-                mapped = contract.map_kernel_event(raw)
-                if mapped is None:
-                    return
-                record.events.append(mapped)
-                record.rounds = max(record.rounds, mapped["round"] + 1)
-                store.update(record)
                 try:
+                    if raw.get("type") == "_kernel_heartbeat":
+                        self.wfile.write(b": kernel turn active\n\n")
+                        self.wfile.flush()
+                        return
+                    mapped = contract.map_kernel_event(raw)
+                    if mapped is None:
+                        return
+                    record.events.append(mapped)
+                    record.rounds = max(record.rounds, mapped["round"] + 1)
+                    store.update(record)
                     self._sse("a1", mapped)
                 except (BrokenPipeError, ConnectionResetError, OSError):
                     control.cancel("disconnected")
@@ -889,8 +1113,8 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     input_files=list(prepared["inputs"]),
                     work_dir=str(prepared["workDir"]),
                 )
-            except kernel.KernelCancelledError:
-                reason = control.reason or "cancelled"
+            except kernel.KernelCancelledError as error:
+                reason = control.reason or ("timeout" if str(error) == "timeout" else "cancelled")
                 if reason == "timeout":
                     status, code = "timeout", "turn_timeout"
                     message, retryable = "The turn exceeded its deadline.", True
@@ -1028,8 +1252,9 @@ def main(argv: list[str] | None = None) -> int:
             executor_factory = _provider_executor_factory(env)
             defaults = config.upstream_defaults
             assert defaults is not None
-            runner: TurnRunner = ProviderKernelRunner(
-                provider_model_from_env(env, upstream_defaults=defaults, config_sources=config.config_sources),
+            _provider_model_settings(env, upstream_defaults=defaults, config_sources=config.config_sources)
+            _provider_model_type()
+            runner: TurnRunner = IsolatedProviderKernelRunner(
                 executor_factory,
                 upstream_root=config.upstream_root,
                 options=config.agent_options,

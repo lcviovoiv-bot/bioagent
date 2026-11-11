@@ -590,9 +590,9 @@ class HttpChatSandboxExecutor:
             "timedOut": False,
         }
 
-    def close(self) -> bool:
-        """Ask the worker to discard a session even if the execution reply was lost."""
-        if not self._session_may_exist:
+    def close(self, *, force: bool = False) -> bool:
+        """Discard a session after local execution or execution by a supervised child."""
+        if not force and not self._session_may_exist:
             return True
         request = urllib.request.Request(
             self.base_url + "/v1/chat/a1/session/" + self.session_id,

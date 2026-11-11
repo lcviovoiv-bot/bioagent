@@ -10,13 +10,17 @@ runner so the route's control-plane contract is deterministic.
 """
 from __future__ import annotations
 
+import concurrent.futures
 import http.client
 import json
 import os
+import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
@@ -30,6 +34,218 @@ import a1_kernel_server as server
 
 UPSTREAM_A1_PRESENT = (UPSTREAM / "biomni" / "agent" / "a1.py").is_file()
 TOKEN = "k" * 32
+
+
+def _synthetic_turn(channel, raw_request):
+    request = json.loads(raw_request)
+    try:
+        if os.name == "posix":
+            os.setsid()
+        server._send_turn_frame(channel, "ready", None)
+        server._send_turn_frame(channel, "event", {"type": "think", "round": 0, "text": str(os.getpid())})
+        os.chdir(request["directory"])
+        Path("value.txt").write_text(str(request["value"]), encoding="utf-8")
+        Path(request["ready"]).touch()
+        peer = Path(request["peer"])
+        deadline = time.monotonic() + 5
+        while not peer.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        if not peer.exists():
+            raise RuntimeError("fixture did not overlap")
+        answer = str(int(Path("value.txt").read_text(encoding="utf-8")) + 1)
+        server._send_turn_frame(channel, "result", {"answer": answer, "rounds": 1})
+    finally:
+        channel.close()
+
+
+def _waiting_turn(channel, raw_request):
+    request = json.loads(raw_request)
+    if os.name == "posix":
+        os.setsid()
+    server._send_turn_frame(channel, "ready", None)
+    Path(request["pid"]).write_text(str(os.getpid()), encoding="utf-8")
+    time.sleep(30)
+
+
+def _invalid_turn(channel, _request):
+    server._send_turn_frame(channel, "ready", None)
+    channel.send_bytes(b"{")
+
+
+def _oversized_turn(channel, _request):
+    server._send_turn_frame(channel, "ready", None)
+    channel.send_bytes(b"x" * (server._MAX_TURN_FRAME + 1))
+
+
+def _crashed_turn(channel, _request):
+    server._send_turn_frame(channel, "ready", None)
+    os._exit(7)
+
+
+class IsolatedTurnProcessTest(unittest.TestCase):
+    def test_concurrent_turns_have_independent_cwd_and_event_streams(self):
+        original_cwd = Path.cwd()
+        with tempfile.TemporaryDirectory() as root, concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            base = Path(root)
+            dirs = [base / "first", base / "second"]
+            for directory in dirs:
+                directory.mkdir()
+            events = [[], []]
+            futures = [
+                pool.submit(
+                    server._run_isolated_turn, _synthetic_turn,
+                    {"directory": str(directory), "value": index * 10,
+                     "ready": str(base / f"ready-{index}"), "peer": str(base / f"ready-{1-index}")},
+                    events[index].append, threading.Event(), 8,
+                )
+                for index, directory in enumerate(dirs)
+            ]
+            self.assertEqual([future.result().answer for future in futures], ["1", "11"])
+            pids = [stream[0]["text"] for stream in events]
+            self.assertNotEqual(pids[0], pids[1])
+            self.assertNotIn(str(os.getpid()), pids)
+            self.assertEqual([directory.joinpath("value.txt").read_text() for directory in dirs], ["0", "10"])
+        self.assertEqual(Path.cwd(), original_cwd)
+
+    def test_cancel_before_first_model_event_reaps_child(self):
+        event = threading.Event()
+        with tempfile.TemporaryDirectory() as root, concurrent.futures.ThreadPoolExecutor() as pool:
+            marker = Path(root) / "pid"
+            future = pool.submit(server._run_isolated_turn, _waiting_turn, {"pid": str(marker)}, lambda _: None, event, 15)
+            deadline = time.monotonic() + 5
+            while not marker.exists() and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertTrue(marker.exists())
+            event.set()
+            with self.assertRaisesRegex(adapter.KernelCancelledError, "cancelled"):
+                future.result(timeout=4)
+            self.assertNotIn(int(marker.read_text()), [child.pid for child in server.multiprocessing.active_children()])
+
+    def test_deadline_and_bad_frames_fail_without_hanging(self):
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(adapter.KernelCancelledError, "timeout"):
+                server._run_isolated_turn(_waiting_turn, {"pid": str(Path(root) / "pid")}, lambda _: None, threading.Event(), 1)
+        for target in (_invalid_turn, _oversized_turn, _crashed_turn):
+            with self.subTest(target=target.__name__):
+                with self.assertRaisesRegex(RuntimeError, "kernel_turn_child_failed"):
+                    server._run_isolated_turn(target, {}, lambda _: None, threading.Event(), 4)
+
+    def test_idle_disconnect_cancels_and_reaps_before_any_model_event(self):
+        with tempfile.TemporaryDirectory() as root:
+            marker = Path(root) / "pid"
+
+            def runner(_query, *, on_event, cancel_event, timeout_seconds, **_kwargs):
+                return server._run_isolated_turn(
+                    _waiting_turn, {"pid": str(marker)}, on_event, cancel_event, timeout_seconds,
+                )
+
+            with ServerFixture(runner) as fixture:
+                connection, response = fixture.open_turn({
+                    "query": "7 + 1", "conversationId": "fixture",
+                    "turnId": "turn-idle-abort", "timeoutSeconds": 8,
+                })
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.readline(), b": kernel turn active\n")
+                self.assertEqual(response.readline(), b"\n")
+                self.assertTrue(marker.exists())
+                response.fp.raw._sock.shutdown(socket.SHUT_RDWR)
+                response.close()
+                connection.close()
+                deadline = time.monotonic() + 5
+                while fixture.store.get("turn-idle-abort")["status"] not in {"cancelled", "failed"} and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                record = fixture.store.get("turn-idle-abort")
+                self.assertEqual(record["status"], "cancelled")
+                self.assertEqual(record["events"], [])
+                self.assertNotIn(int(marker.read_text()), [child.pid for child in server.multiprocessing.active_children()])
+
+    def test_parent_closes_exact_http_session_after_child_cancellation(self):
+        factory = server.HttpExecutorFactory({
+            "BIOGENIUS_A1_KERNEL_HTTP_URL": "http://127.0.0.1:1",
+            "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+        })
+        runner = server.IsolatedProviderKernelRunner(factory, None, adapter.KernelAgentOptions())
+        with (
+            mock.patch.object(server, "_run_isolated_turn", side_effect=adapter.KernelCancelledError("cancelled")) as run,
+            mock.patch.object(adapter.HttpChatSandboxExecutor, "close", autospec=True, return_value=True) as close,
+        ):
+            with self.assertRaises(adapter.KernelCancelledError):
+                runner("7 + 1", history=[], on_event=lambda _: None, cancel_event=threading.Event(),
+                       timeout_seconds=5, conversation_id="fixture", input_files=[], work_dir=".")
+            self.assertEqual(run.call_args.args[1]["workerSession"], close.call_args.args[0].session_id)
+            close.assert_called_once()
+            self.assertTrue(close.call_args.kwargs["force"])
+
+@unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream source is not present")
+class IsolatedProviderIntegrationTest(unittest.TestCase):
+    def test_pinned_graph_streams_using_the_existing_loopback_worker_protocol(self):
+        try:
+            import langchain_openai  # noqa: F401
+            import langgraph  # noqa: F401
+        except ImportError as error:
+            self.skipTest(str(error))
+
+        calls = []
+
+        class Loopback(BaseHTTPRequestHandler):
+            def reply(self, data):
+                encoded = json.dumps(data).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(encoded)))
+                self.end_headers()
+                self.wfile.write(encoded)
+
+            def do_POST(self):
+                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                calls.append((self.path, payload))
+                if self.path == "/v1/chat/completions":
+                    completed = any(item[0] == "/v1/chat/a1/exec" for item in calls)
+                    reply = "<solution>8</solution>" if completed else "<execute>print(7 + 1)</execute>"
+                    self.reply({"id": "fixture", "object": "chat.completion", "model": "fixture-model",
+                                "choices": [{"index": 0, "finish_reason": "stop",
+                                             "message": {"role": "assistant", "content": reply}}]})
+                elif self.path == "/v1/chat/a1/exec":
+                    self.reply({"ok": True, "exitCode": 0, "stdout": "8", "stderr": ""})
+                else:
+                    self.send_error(404)
+
+            def do_DELETE(self):
+                calls.append((self.path, {}))
+                self.reply({"closed": True})
+
+            def log_message(self, *_args):
+                pass
+
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), Loopback)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            endpoint = f"http://127.0.0.1:{httpd.server_address[1]}"
+            env = {"BIOMNI_A1_KERNEL_PROVIDER": "openai-compatible", "DEEPSEEK_BASE_URL": endpoint + "/v1",
+                   "DEEPSEEK_API_KEY": TOKEN, "DEEPSEEK_MODEL": "fixture-model",
+                   "BIOGENIUS_A1_KERNEL_EXECUTOR": "http", "BIOGENIUS_A1_KERNEL_HTTP_URL": endpoint,
+                   "BIOMNI_CHAT_A1_TOKEN": TOKEN, "NO_PROXY": "127.0.0.1",
+                   "HTTP_PROXY": "", "HTTPS_PROXY": "", "ALL_PROXY": ""}
+            runner = server.IsolatedProviderKernelRunner(
+                server.HttpExecutorFactory(env), str(UPSTREAM),
+                adapter.KernelAgentOptions(use_tool_retriever=False),
+            )
+            with mock.patch.dict(os.environ, env), tempfile.TemporaryDirectory() as root:
+                events = []
+                result = runner("Add seven and one.", history=[], on_event=events.append, cancel_event=threading.Event(),
+                                timeout_seconds=15, conversation_id="fixture", input_files=[], work_dir=root)
+            self.assertEqual(result.answer, "8")
+            self.assertIn("execute", [event["type"] for event in events])
+            self.assertIn("observation", [event["type"] for event in events])
+            executions = [payload for path, payload in calls if path == "/v1/chat/a1/exec"]
+            self.assertEqual(len(executions), 1)
+            self.assertEqual(executions[0]["code"], "print(7 + 1)")
+            self.assertEqual(calls[-1][0], "/v1/chat/a1/session/" + executions[0]["sessionId"])
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=2)
 
 
 class ProviderPersistentLifecycleTest(unittest.TestCase):
