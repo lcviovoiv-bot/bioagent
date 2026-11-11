@@ -323,6 +323,11 @@ def main() -> int:
         if os.name != "nt":
             with (datadir / "postgresql.conf").open("a", encoding="utf-8") as conf:
                 conf.write(f"\nunix_socket_directories = '{workdir}'\n")
+        server_options = f"-p {port} -h 127.0.0.1"
+        if sys.platform.startswith("linux"):
+            # Host IPC cleanup can unlink a live cluster's POSIX DSM object.
+            # File-backed DSM stays under this disposable cluster's PGDATA.
+            server_options += " -c dynamic_shared_memory_type=mmap"
         logfile = workdir / "postgres.log"
         _run(
             [
@@ -332,7 +337,7 @@ def main() -> int:
                 "-l",
                 str(logfile),
                 "-o",
-                f"-p {port} -h 127.0.0.1",
+                server_options,
                 "start",
             ],
             check=True,
