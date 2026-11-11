@@ -23,6 +23,7 @@ before(async () => {
   await db.organizationMember.create({ data: { organizationId: "org-usage-legacy", userId: "owner", role: "owner" } });
   await db.organizationEntitlement.create({ data: { organizationId: "org-usage-legacy", dailyLimitFen: 100, maxConcurrent: 2 } });
   await db.organizationUsageWindow.create({ data: { organizationId: "org-usage-legacy", windowKey: "1970-01-01", timezone: "Asia/Shanghai", reservedFen: 10, activeCount: 1 } });
+  await job("legacy-null", "owner", 1, 512);
   await db.organizationUsageReservation.create({ data: { organizationId: "org-usage-legacy", userId: "owner", jobId: "legacy-null", windowKey: "1970-01-01", timezone: "Asia/Shanghai", reservedFen: 10 } });
   // WB-03R2: deployment order is db push (columns) then the SQL migration (triggers).
   execFileSync("python", [resolve("scripts/apply-biomni-schema.py"), path, "--apply"], { stdio: "pipe" });
