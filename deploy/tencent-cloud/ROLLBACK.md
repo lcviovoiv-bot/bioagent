@@ -50,7 +50,7 @@ SQLite、`blobs`、系统服务单元和网关 Python 环境保留各自路径�
 sudo BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY=1 bash /opt/biogenius/app/deploy/tencent-cloud/rollback-release.sh
 ```
 
-仅 Web 回滚要求上一版留有 `web-only` 服务记录。发布成功后，当前模式记录在 `/opt/biogenius/releases/service-mode`，后续发版仍须显式传入同一个退役开关。
+首次切换会在 `/opt/biogenius/releases/service-mode` 写入 `web-only`，后续仅 Web 发布和回滚都要求这条当前记录。回滚还要求上一版有自己的 `web-only` 记录。
 
 ## 健康检查
 

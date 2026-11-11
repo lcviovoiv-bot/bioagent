@@ -31,6 +31,7 @@ flock -x 9
 [[ "$(stat -c %d "${APP_DIR}")" == "$(stat -c %d "${REL}")" ]] || die "应用和发布目录必须在同一个文件系统"
 [[ -d "${LIVE}" && -d "${DEPS}" && ! -L "${LIVE}" && ! -L "${DEPS}" && ! -L "${PREV}" ]] || die "缺少当前完整发布或发布目录是软链"
 [[ ! -L "${LIVE_MODE}" && ( ! -e "${LIVE_MODE}" || -f "${LIVE_MODE}" ) ]] || die "当前服务模式记录无效"
+recorded_mode=dual
 if [[ -f "${LIVE_MODE}" ]]; then
   recorded_mode="$(cat "${LIVE_MODE}")"
   case "${recorded_mode}" in
@@ -38,6 +39,9 @@ if [[ -f "${LIVE_MODE}" ]]; then
     dual) ;;
     *) die "当前服务模式记录无效" ;;
   esac
+fi
+if [[ "${RETIRE_GATEWAY}" == 1 && "${recorded_mode}" != web-only ]]; then
+  die "当前发布缺少已验证的仅 Web 服务记录；请先完成首次切换"
 fi
 
 WORK="$(mktemp -d "${REL}/.activate.XXXXXXXX")"
@@ -207,9 +211,7 @@ if [[ "${RETIRE_GATEWAY}" == 1 ]]; then
   sqlite_identity="$(stat -c '%d:%i' "${SQLITE_DB}")"
   require_gateway_drained
 fi
-old_mode=dual
-if [[ "${RETIRE_GATEWAY}" == 1 && "${old_gateway_state}" != active ]]; then old_mode=web-only; fi
-printf '%s\n' "${old_mode}" > "${WORK}/live/service-mode"
+printf '%s\n' "${recorded_mode}" > "${WORK}/live/service-mode"
 
 case "${MODE}" in
   ship)
