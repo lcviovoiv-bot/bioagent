@@ -245,6 +245,11 @@ before(async () => {
   process.env.BIOGENIUS_A1_KERNEL_TOKEN = KERNEL_TOKEN;
   process.env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES = String(INPUT_LIMIT);
 
+  const { DatabaseSync } = await import("node:sqlite");
+  const fixtureDb = new DatabaseSync(dbPath);
+  fixtureDb.exec("PRAGMA user_version=0");
+  fixtureDb.close();
+
   execFileSync(
     process.execPath,
     [
