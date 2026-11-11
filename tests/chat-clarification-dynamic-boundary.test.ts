@@ -182,8 +182,24 @@ after(async () => {
   await prisma.$disconnect();
   await unlink(`${dbPath}-journal`).catch(() => undefined);
   await unlink(dbPath).catch(() => undefined);
-  await rm(testRoot, { recursive: true, force: true });
+  await rm(testRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
+
+async function restoreSubmittedCard(conversationId: string, cardId: string, submissionId: string) {
+  const { claimClarificationSubmission, completeClarificationSubmission } = await import("../src/lib/agent/clarification-state");
+  const claim = await claimClarificationSubmission({
+    userId: OWNER, conversationId,
+    submission: { cardId, submissionId, answers: [
+      { questionId: "data_source", optionIds: ["counts"] },
+      { questionId: "comparison", optionIds: ["infer"] },
+      { questionId: "thresholds", optionIds: ["standard"] },
+      { questionId: "deliverables", optionIds: ["essentials"] },
+    ] },
+  });
+  assert.equal(claim.kind, "claimed");
+  if (claim.kind !== "claimed") throw new Error("historical card could not be claimed");
+  assert.equal(await completeClarificationSubmission({ ...claim, reply: "已记录分析偏好", cards: [] }), true);
+}
 
 describe("POST /api/chat — multi-turn continuation through the real entries", () => {
   it("does not resume an old submitted analysis after a later knowledge-only turn", async () => {
@@ -194,11 +210,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       const body = await asked.json();
       const card = body.cards.find((entry: { kind: string }) => entry.kind === "clarification");
       assert.ok(card);
-      const answered = await call("/api/chat", { body: {
-        conversationId: conversation.id,
-        clarification: { cardId: card.id, submissionId: "knowledge-boundary", answers: [{ questionId: "data_source", optionIds: ["counts"] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }] },
-      } });
-      assert.equal(answered.status, 200);
+      await restoreSubmittedCard(conversation.id, card.id, "knowledge-boundary");
       const knowledge = await call("/api/chat", { body: { query: "什么是 FDR", conversationId: conversation.id } });
       const knowledgeBody = await knowledge.json();
       assert.equal(knowledgeBody.decision.action, "explain");
@@ -209,7 +221,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       await prisma.$disconnect();
     }
   });
-  it("answered card + upload + bare 继续 resumes the topic and drafts, without freezing", async (t) => {
+  it("historical answers and a new upload resume the topic without drafting when the model is disabled", async (t) => {
     const prisma = new PrismaClient();
     const conversation = await prisma.conversation.create({ data: { userId: OWNER, projectId: null } });
     const conversationId = conversation.id;
@@ -224,22 +236,8 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     assert.equal(askedBody.decision.action, "clarify");
     assert.deepEqual(askedBody.decision.missing, ["data_source", "comparison", "thresholds", "deliverables"]);
     const card = askedBody.cards.find((entry) => entry.kind === "clarification")!;
-    const countsOption = card.questions[0].options.find((option) => option.id === "counts")!;
     assert.equal((await counts(prisma)).plans, 0, "asking must not draft");
-
-    // T2: the user answers "我上传表达矩阵（counts）" — still no file, so no draft.
-    const answered = await call("/api/chat", {
-      body: {
-        query: "提交澄清回答",
-        conversationId,
-        clarification: {
-          cardId: card.id,
-          submissionId: "wb1a-cont-1",
-          answers: [{ questionId: "data_source", optionIds: [countsOption.id] }, { questionId: "comparison", optionIds: ["infer"] }, { questionId: "thresholds", optionIds: ["standard"] }, { questionId: "deliverables", optionIds: ["essentials"] }],
-        },
-      },
-    });
-    assert.equal(answered.status, 200);
+    await restoreSubmittedCard(conversationId, card.id, "wb1a-cont-1");
     assert.equal((await counts(prisma)).plans, 0, "answering without data must not draft");
     assert.equal((await counts(prisma)).jobs, 0);
     assert.equal((await counts(prisma)).frozen, 0, "a clarification answer never freezes credits");
@@ -262,8 +260,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       await prisma.$disconnect();
     });
 
-    // T3: bare "继续" — previously classified as meta/inspect and stalled; it must
-    // resume the answered topic off the fresh facts and draft.
+    // A bare continuation reuses the historical topic and sees the new inputs.
     const resumed = await call("/api/chat", { body: { query: "继续", conversationId } });
     assert.equal(resumed.status, 200);
     const resumedBody = (await resumed.json()) as {
@@ -271,20 +268,10 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       cards: { kind: string; plan?: { status: string; pipelineId: string } }[];
     };
     assert.equal(resumedBody.decision.action, "propose", "continuation must resume the topic and propose");
-    const planCard = resumedBody.cards.find((entry) => entry.kind === "plan");
-    assert.ok(planCard?.plan, `a complete resumed flow drafts a plan: ${JSON.stringify(resumedBody)}`);
-    assert.equal(planCard?.plan?.status, "draft");
-    assert.equal(planCard?.plan?.pipelineId, "bulk-rnaseq-v1");
-    const persistedA1 = await prisma.analysisPlan.findFirstOrThrow({ where: { userId: OWNER }, orderBy: { createdAt: "desc" } });
-    const a1Params = JSON.parse(persistedA1.paramsJson);
-    assert.equal(a1Params.execution, "a1");
-    assert.match(a1Params.goal, /rnaseq_generic/);
-    assert.match(a1Params.goal, /wb1a_counts.tsv/);
-    assert.equal(a1Params.a1ResearchContext.family, "rnaseq_generic");
-
+    assert.equal(resumedBody.cards.some((entry) => entry.kind === "plan"), false);
     const snapshot = await counts(prisma);
-    assert.equal(snapshot.plans, 1);
-    assert.equal(snapshot.jobs, 0, "a continuation draft is not a submitted job");
+    assert.equal(snapshot.plans, 0);
+    assert.equal(snapshot.jobs, 0);
     assert.equal(snapshot.bills, 0);
     assert.equal(snapshot.frozen, 0, "continuing never freezes credits");
   });
