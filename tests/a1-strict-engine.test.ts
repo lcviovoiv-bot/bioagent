@@ -322,7 +322,7 @@ describe("explicit A1 transport with missing connection settings", () => {
 });
 
 describe("kernel provider balance errors", () => {
-  it("preserves the stable code and localizes only the known provider balance failure", async () => {
+  it("keeps the provider balance diagnosis out of the user response and trace", async () => {
     const previousFetch = globalThis.fetch;
     const previousError = console.error;
     const savedKernel = {
@@ -352,9 +352,16 @@ describe("kernel provider balance errors", () => {
     console.error = (...args) => { logs.push(args); };
     try {
       const exact = await runZhisheng({ query: "请帮我计算七加一。", userId: USER });
-      assert.match(exact.reply, /科研模型服务额度不足/);
-      assert.ok(exact.traceEvents?.some((event) => event.type === "error" && event.code === code));
-      assert.doesNotMatch(JSON.stringify(exact), new RegExp(sensitive));
+      assert.match(exact.reply, /科研模型暂时不可用/);
+      assert.ok(exact.cards.some((card) => card.kind === "notice" && card.text === exact.reply));
+      assert.ok(exact.traceEvents?.some((event) => event.type === "error" && event.code === "scientific_model_unavailable"));
+      const stored = await client.message.findFirstOrThrow({
+        where: { conversationId: exact.conversationId, role: "assistant" },
+        orderBy: { createdAt: "desc" },
+      });
+      assert.doesNotMatch(JSON.stringify({ exact, stored }),
+        /额度不足|余额不足|insufficient.balance|fixture-secret-provider-response/i);
+      assert.match(JSON.stringify(logs), /a1_kernel_provider_insufficient_balance/);
       code = "a1_kernel_turn_failed";
       const ordinary = await runZhisheng({ query: "请帮我计算七加一。", userId: USER });
       assert.match(ordinary.reply, /科研模型暂时不可用/);
