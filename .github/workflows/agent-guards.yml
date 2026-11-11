@@ -167,14 +167,50 @@ jobs:
     - name: WB6S owned-PostgreSQL launcher safety tests (stdlib only)
       run: python -B -m unittest discover -s tests -p test_ci_owned_postgres.py -v
     - name: WB6S browser-evidence suitability fixture
+      shell: bash
       env:
+        WB6S_LIBRARY_ROOT: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/libraries
         PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/browsers
         BIOGENIUS_EVIDENCE_OUT: ${{ runner.temp }}/biogenius-wb6s-${{ github.run_id }}-${{ github.run_attempt }}/evidence
         BIOGENIUS_CHROME: ""
         BIOGENIUS_PLAYWRIGHT_DIR: ""
       run: |
+        set -euo pipefail
         node node_modules/playwright-core/cli.js install --only-shell chromium
-        node scripts/ci-browser-owned-fixture.mjs
+        chrome_shell="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell -print -quit)"
+        if [[ -z "$chrome_shell" ]]; then
+          echo "::error::Playwright Chromium headless shell was not found under PLAYWRIGHT_BROWSERS_PATH"
+          exit 1
+        fi
+
+        # Use the runner's configured apt repositories and their package hashes.
+        # Download and unpack in runner.temp, without installing on the runner.
+        mkdir -p "$WB6S_LIBRARY_ROOT/packages" "$WB6S_LIBRARY_ROOT/extracted"
+        (
+          cd "$WB6S_LIBRARY_ROOT/packages"
+          if ! apt-get download libgbm1; then
+            echo "::error::Cannot download libgbm1 from the runner's configured apt repositories. Check the distro package index and mirror availability."
+            exit 1
+          fi
+          dpkg-deb --extract libgbm1_*.deb "$WB6S_LIBRARY_ROOT/extracted"
+        )
+        gbm="$(find "$WB6S_LIBRARY_ROOT/extracted/usr/lib" -name libgbm.so.1 -print -quit)"
+        if [[ -z "$gbm" || ! -f "$gbm" ]]; then
+          echo "::error::The runner's libgbm1 package did not contain a usable libgbm.so.1"
+          exit 1
+        fi
+        library_dir="$(dirname "$gbm")"
+        if ! links="$(LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$chrome_shell" 2>&1)"; then
+          printf '%s\n' "$links"
+          echo "::error::ldd could not inspect Playwright Chromium; check runner architecture and dynamic loader"
+          exit 1
+        fi
+        if missing="$(printf '%s\n' "$links" | awk '/=> not found/ {print $1}')"; [[ -n "$missing" ]]; then
+          printf 'Missing Chromium libraries:\n%s\n' "$missing"
+          echo "::error::Chromium still has unresolved libraries. Add the corresponding distro packages to the job-local extraction step."
+          exit 1
+        fi
+        BIOGENIUS_CHROME_LIBRARY_DIR="$library_dir" node scripts/ci-browser-owned-fixture.mjs
     - name: Official Biomni source projection tests
       run: python -B -m unittest discover -s tests -p test_official_source_projection.py -v
     - name: Local replay and approved input regressions
