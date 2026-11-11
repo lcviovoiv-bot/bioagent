@@ -30,6 +30,7 @@ async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
     setTimeout(() => run({ didTimeout: false, timeRemaining: () => 0 }), 0));
   setGlobal("cancelIdleCallback", clearTimeout);
   const requests: { query: string; attachmentIds: string[] }[] = [];
+  const upload = Promise.withResolvers<Response>();
   setGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url === "/api/projects") {
       return Response.json({ files: [
@@ -37,6 +38,7 @@ async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
         { id: "file-selected", name: "input.csv", kind: "data" },
       ] });
     }
+    if (url === "/api/files") return upload.promise;
     if (url === "/api/chat" && init?.body) requests.push(JSON.parse(String(init.body)));
     return Response.json({ conversationId: "created" });
   });
@@ -89,17 +91,27 @@ async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
       assert.ok(add);
       add.click();
     });
+    const uploadInput = document.querySelector<HTMLInputElement>('[data-testid="composer-file-input"]')!;
+    Object.defineProperty(uploadInput, "files", { value: [new File(["test"], "delayed.csv")] });
+    await act(async () => uploadInput.dispatchEvent(new dom.window.Event("change", { bubbles: true })));
+    assert.match(document.body.textContent ?? "", /上传中…/);
     const field = document.querySelector("textarea")!;
     field.value = "  用表格总结结果  ";
     const enter = (isComposing: boolean) => field.dispatchEvent(new dom.window.KeyboardEvent("keydown", {
       key: "Enter", bubbles: true, cancelable: true, isComposing,
     }));
+    await act(async () => { enter(false); });
+    assert.deepEqual(requests, [], "Enter must wait for pending upload IDs");
+    await act(async () => {
+      upload.resolve(Response.json({ file: { id: "file-delayed", name: "delayed.csv" } }));
+    });
+    field.value = "  用表格总结结果  ";
     await act(async () => { enter(true); });
     assert.deepEqual(requests, []);
     await act(async () => { enter(false); });
     assert.equal(requests.length, 1);
     assert.match(requests[0].query, /用表格总结结果$/);
-    assert.deepEqual(requests[0].attachmentIds, ["file-selected"]);
+    assert.deepEqual(requests[0].attachmentIds, ["file-selected", "file-delayed"]);
     assert.deepEqual(navigations, ["/workbench/t/created"]);
   } finally {
     await act(async () => root.unmount());

@@ -238,6 +238,13 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [value, setValue] = useState("");
   const [autoMode, setAutoMode] = useState(true);
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const uploadInFlight = useRef(false);
+
+  function onUploadingChange(active: boolean) {
+    uploadInFlight.current = active;
+    setUploading(active);
+  }
   const [query, setQuery] = useState("");
   const [appRowOpen, setAppRowOpen] = useState(!appsCollapsed);
   const [capOpen, setCapOpen] = useState(showCapabilities);
@@ -308,7 +315,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
   const send = useCallback(async () => {
     const typed = (areaRef.current?.value ?? value).trim();
-    if (!typed || sending) return;
+    if (!typed || sending || uploadInFlight.current) return;
     const q = [
       selectedSkill ? `[技能] ${selectedSkill.id}` : "",
       attachedFiles.length ? `[已上传文件] ${attachedFiles.map((file) => file.name).join("、")}` : "",
@@ -453,11 +460,13 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <ComposerAddMenu
                     onAttachFileRecords={addAttachedFiles}
+                    onUploadingChange={onUploadingChange}
                     onAttachSkill={(skill) => setSelectedSkill(skill)}
                     onNavigate={goTo}
                     size="sm"
                     disabled={sending}
                   />
+                  {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -520,7 +529,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <button
                     type="button"
                     aria-label="发送"
-                    disabled={sending || !value.trim()}
+                    disabled={sending || uploading || !value.trim()}
                     onClick={() => void send()}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >

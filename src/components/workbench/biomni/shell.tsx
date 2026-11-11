@@ -37,7 +37,7 @@ import {
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { useI18n, T } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import type { UploadedFile } from "@/lib/uploads/client";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
@@ -613,6 +613,8 @@ export function Composer({
   tip,
   onFilesChanged,
   onFilesUploaded,
+  uploading = false,
+  onUploadingChange,
   onNavigate,
   onAttachSkill,
   attachments = [],
@@ -640,6 +642,8 @@ export function Composer({
    * 内核只加载用户真正附加给这条消息的文件。
    */
   onFilesUploaded?: (files: UploadedFile[]) => void;
+  uploading?: boolean;
+  onUploadingChange?: (pending: boolean) => void;
   onNavigate?: (href: string) => void;
   onAttachSkill?: (skill: { id: string; name: string }) => void;
   attachments?: Array<{ id?: string; name: string }>;
@@ -750,7 +754,7 @@ export function Composer({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                         e.preventDefault();
-                        onSend(e.currentTarget.value);
+                        if (!uploading) onSend(e.currentTarget.value);
                       }
                     }}
                     className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
@@ -766,9 +770,11 @@ export function Composer({
                       disabled={sending}
                       onAttachFileRecords={onFilesUploaded}
                       onFilesChanged={onFilesChanged}
+                      onUploadingChange={onUploadingChange}
                       onAttachSkill={onAttachSkill}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
+                    {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                     {drawMolecule ? (
                       <button
                         type="button"
@@ -832,7 +838,7 @@ export function Composer({
                     <button
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
-                      disabled={sending ? false : disabled}
+                      disabled={sending ? false : disabled || uploading}
                       onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
                       className={cn(
                         "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",

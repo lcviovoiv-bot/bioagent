@@ -77,8 +77,22 @@ test("composer menu attaches existing files by ID and opens supported settings",
       </AppRouterContext.Provider>,
     ));
     assert.equal(trigger().ariaLabel, "Add to message");
+    Object.defineProperty(window, "innerWidth", { value: 380, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 420, configurable: true });
+    trigger().parentElement!.getBoundingClientRect = () => new dom.window.DOMRect(350, 320, 28, 28);
     await click(trigger());
-    assert.equal(document.querySelector('[data-testid="composer-add-menu"]')?.querySelectorAll("button").length, 9);
+    const menu = document.querySelector<HTMLElement>('[data-testid="composer-add-menu"]')!;
+    assert.equal(menu.parentElement, document.body);
+    assert.equal(menu.style.left, "132px");
+    assert.equal(menu.style.bottom, "108px");
+    assert.equal(menu.style.maxHeight, "304px");
+    const labels = () => Array.from(
+      document.querySelectorAll('[data-testid="composer-add-menu"] button'), (item) => item.textContent?.trim(),
+    );
+    assert.deepEqual(labels(), [
+      "Upload files", "Upload folder", "Select from uploaded files", "Import from cloud storage",
+      "ResourcesType@", "SkillsType+", "Connectors", "External integrations", "Alerts",
+    ]);
     await click(button("Select from uploaded files"));
     assert.equal(document.querySelector('input[aria-label="output.csv"]'), null);
     await click(document.querySelector<HTMLInputElement>('input[aria-label="sample.csv"]')!);
@@ -119,6 +133,20 @@ test("composer menu attaches existing files by ID and opens supported settings",
     assert.deepEqual(records.slice(2).map(({ id, name, method }) => ({ id, name, method })), [
       { id: "uploaded-upload.csv", name: "upload.csv", method: "direct" },
       { id: "uploaded-nested.csv", name: "nested.csv", method: "direct" },
+    ]);
+
+    await act(async () => root.render(
+      <AppRouterContext.Provider value={router}>
+        <LocaleProvider key="zh" initialLocale="zh">
+          <ComposerAddMenu onNavigate={() => {}} />
+        </LocaleProvider>
+      </AppRouterContext.Provider>,
+    ));
+    assert.equal(trigger().ariaLabel, "添加到消息");
+    await click(trigger());
+    assert.deepEqual(labels(), [
+      "上传文件", "上传文件夹", "从已上传文件选择", "从云存储导入",
+      "资源输入@", "技能输入+", "连接器", "外部集成", "提醒",
     ]);
   } finally {
     await act(async () => root.unmount());

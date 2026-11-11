@@ -17,7 +17,7 @@ import {
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
-import { attachUploadedFilesToConversation } from "@/lib/uploads/composer-events";
+import { attachUploadedFilesToConversation, setConversationUploadPending } from "@/lib/uploads/composer-events";
 import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
 import {
   DriveFileRow,
@@ -457,6 +457,8 @@ export function BioAgentShell({
       setUploading(true);
       setUploadError("");
       setUploadNotice("");
+      const uploadId = crypto.randomUUID();
+      if (activeConversationId) setConversationUploadPending(activeConversationId, uploadId, true);
       try {
         const result = await uploadFiles(candidates);
         if (activeConversationId) attachUploadedFilesToConversation(activeConversationId, result.uploaded);
@@ -478,6 +480,7 @@ export function BioAgentShell({
           setUploadError(result.failed.slice(0, 3).map((f) => `${f.name}：${f.error}`).join("；"));
         }
       } finally {
+        if (activeConversationId) setConversationUploadPending(activeConversationId, uploadId, false);
         setUploading(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
       }

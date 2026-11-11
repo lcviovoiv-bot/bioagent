@@ -27,6 +27,8 @@ export function TaskComposer({
   onModelChange,
   onFilesChanged,
   onFilesUploaded,
+  uploading,
+  onUploadingChange,
   onNavigate,
   onAttachSkill,
   attachments,
@@ -48,6 +50,8 @@ export function TaskComposer({
   | "onModelChange"
   | "onFilesChanged"
   | "onFilesUploaded"
+  | "uploading"
+  | "onUploadingChange"
   | "onNavigate"
   | "onAttachSkill"
   | "attachments"
@@ -79,6 +83,8 @@ export function TaskComposer({
       tip={t(TIPS[tipIndex])}
       onFilesChanged={onFilesChanged}
       onFilesUploaded={onFilesUploaded}
+      uploading={uploading}
+      onUploadingChange={onUploadingChange}
       onNavigate={onNavigate}
       onAttachSkill={onAttachSkill}
       attachments={attachments}

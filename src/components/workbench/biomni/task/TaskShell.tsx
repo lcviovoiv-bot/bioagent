@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UploadedFile } from "@/lib/uploads/client";
-import { COMPOSER_ATTACH_FILES, type ComposerAttachmentEvent } from "@/lib/uploads/composer-events";
+import { COMPOSER_ATTACH_FILES, COMPOSER_UPLOAD_STATE, type ComposerAttachmentEvent, type ComposerUploadStateEvent } from "@/lib/uploads/composer-events";
 import { authHeaders } from "@/lib/client-auth";
 import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/agent/stream-client";
 import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
@@ -128,6 +128,13 @@ function ChatSession({
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
   const sendInFlight = useRef(false);
+  const pendingUploads = useRef(new Set<string>());
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const setUploadPending = useCallback((key: string, pending: boolean) => {
+    if (pending) pendingUploads.current.add(key);
+    else pendingUploads.current.delete(key);
+    setUploadBusy(pendingUploads.current.size > 0);
+  }, []);
   /**
    * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
    * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
@@ -475,12 +482,20 @@ function ChatSession({
       if (detail?.conversationId === conversationId && Array.isArray(detail.files)) handleFilesUploaded(detail.files);
     };
     window.addEventListener(COMPOSER_ATTACH_FILES, attach);
-    return () => window.removeEventListener(COMPOSER_ATTACH_FILES, attach);
-  }, [conversationId, handleFilesUploaded]);
+    const uploadState = (event: Event) => {
+      const detail = (event as ComposerUploadStateEvent).detail;
+      if (detail?.conversationId === conversationId) setUploadPending(detail.uploadId, detail.pending);
+    };
+    window.addEventListener(COMPOSER_UPLOAD_STATE, uploadState);
+    return () => {
+      window.removeEventListener(COMPOSER_ATTACH_FILES, attach);
+      window.removeEventListener(COMPOSER_UPLOAD_STATE, uploadState);
+    };
+  }, [conversationId, handleFilesUploaded, setUploadPending]);
 
   const send = useCallback((text: string) => {
     const query = text.trim();
-    if (!query || sending || sendInFlight.current) return;
+    if (!query || sending || sendInFlight.current || pendingUploads.current.size > 0) return;
     sendInFlight.current = true;
     const target = conversationId;
     // Q1: the uploads made for this composer turn ride along with the message.
@@ -720,6 +735,8 @@ function ChatSession({
               tipIndex={tipIndex}
               onFilesChanged={notifyFilesChanged}
               onFilesUploaded={handleFilesUploaded}
+              uploading={uploadBusy}
+              onUploadingChange={(pending) => setUploadPending("composer", pending)}
               onNavigate={(href) => router.push(href)}
               onAttachSkill={setSelectedSkill}
               attachments={pendingAttachments}

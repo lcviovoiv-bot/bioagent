@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import {
   AppWindow,
   Bell,
@@ -44,6 +45,7 @@ type Props = {
   disabled?: boolean;
   /** Attach a skill chip; when omitted, Skills navigates to the Skill Hub. */
   onAttachSkill?: (skill: { id: string; name: string }) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   onFilesChanged?: () => void | Promise<void>;
   onNavigate: (href: string) => void;
   /** Which way the menu opens. The existing-task composer sits at the bottom. */
@@ -66,6 +68,7 @@ export function ComposerAddMenu({
   disabled = false,
   onAttachSkill,
   onFilesChanged,
+  onUploadingChange,
   onNavigate,
   side = "down",
   size = "md",
@@ -86,6 +89,11 @@ export function ComposerAddMenu({
   const [skillQuery, setSkillQuery] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const connectorRef = useRef<HTMLDivElement | null>(null);
+  const uploadInFlight = useRef(false);
+  const [menuPosition, setMenuPosition] = useState<CSSProperties>({});
+  const [connectorPosition, setConnectorPosition] = useState<CSSProperties>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -110,10 +118,47 @@ export function ComposerAddMenu({
     folderInputRef.current?.setAttribute("directory", "");
   }, []);
 
+  const positionMenu = useCallback(() => {
+    const anchor = rootRef.current?.getBoundingClientRect();
+    if (!anchor) return;
+    const padding = 8;
+    const width = Math.min(240, window.innerWidth - padding * 2);
+    const above = anchor.top - padding * 2;
+    const below = window.innerHeight - anchor.bottom - padding * 2;
+    const preferred = side === "up" ? above : below;
+    const alternative = side === "up" ? below : above;
+    const opensUp = preferred >= 315 || preferred >= alternative ? side === "up" : side !== "up";
+    setMenuPosition({
+      left: Math.max(padding, Math.min(anchor.left, window.innerWidth - width - padding)),
+      width,
+      maxHeight: Math.max(0, opensUp ? above : below),
+      ...(opensUp ? { bottom: window.innerHeight - anchor.top + padding } : { top: anchor.bottom + padding }),
+    });
+  }, [side]);
+
+  const positionConnectors = useCallback(() => {
+    const anchor = connectorRef.current?.getBoundingClientRect();
+    if (!anchor) return;
+    const padding = 8;
+    const width = Math.min(280, window.innerWidth - padding * 2);
+    const maxHeight = Math.min(240, window.innerHeight - padding * 2);
+    const right = anchor.right;
+    const left = anchor.left - width;
+    const sidePosition = right + width <= window.innerWidth - padding ? right : left;
+    const overlaps = sidePosition < padding;
+    setConnectorPosition({
+      left: overlaps ? Math.max(padding, Math.min(anchor.left, window.innerWidth - width - padding)) : sidePosition,
+      top: Math.max(padding, Math.min(overlaps ? anchor.bottom : anchor.top, window.innerHeight - maxHeight - padding)),
+      width,
+      maxHeight,
+    });
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) {
         setOpen(false);
         setConnectorsOpen(false);
       }
@@ -124,13 +169,21 @@ export function ComposerAddMenu({
         setConnectorsOpen(false);
       }
     };
+    const reposition = () => {
+      positionMenu();
+      if (connectorsOpen) positionConnectors();
+    };
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [connectorsOpen, open, positionConnectors, positionMenu]);
 
   const attachFiles = useCallback((records: UploadedFile[]) => {
     if (onAttachFileRecords) onAttachFileRecords(records);
@@ -147,6 +200,7 @@ export function ComposerAddMenu({
 
   const showConnectors = () => {
     if (connectorsOpen) return;
+    positionConnectors();
     setConnectorsOpen(true);
     void fetch("/api/settings/connectors", { headers: authHeaders(), cache: "no-store" })
       .then(async (response) => {
@@ -160,8 +214,10 @@ export function ComposerAddMenu({
   const upload = useCallback(
     async (list: FileList | File[]) => {
       const candidates = Array.from(list).filter((f) => f.size > 0 && !f.name.startsWith("."));
-      if (disabled || uploading || !candidates.length) return;
+      if (disabled || uploadInFlight.current || !candidates.length) return;
+      uploadInFlight.current = true;
       setUploading(true);
+      onUploadingChange?.(true);
       const toastId = toast.loading(english ? `Uploading ${candidates.length} file(s)…` : `正在上传 ${candidates.length} 个文件…`);
       try {
         const result = await uploadFiles(candidates);
@@ -185,12 +241,14 @@ export function ComposerAddMenu({
       } catch (e) {
         toast.error(e instanceof Error ? e.message : english ? "Upload failed" : "上传失败", { id: toastId });
       } finally {
+        uploadInFlight.current = false;
         setUploading(false);
+        onUploadingChange?.(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
         if (folderInputRef.current) folderInputRef.current.value = "";
       }
     },
-    [attachFiles, disabled, english, onFilesChanged, uploading],
+    [attachFiles, disabled, english, onFilesChanged, onUploadingChange],
   );
 
   const go = useCallback(
@@ -211,8 +269,9 @@ export function ComposerAddMenu({
         disabled={disabled}
         data-testid="composer-add-trigger"
         onClick={() => {
-          setOpen(!open);
           if (open) setConnectorsOpen(false);
+          else positionMenu();
+          setOpen(!open);
         }}
         className={cn(
           "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[open=true]:bg-accent data-[open=true]:text-foreground",
@@ -224,13 +283,12 @@ export function ComposerAddMenu({
         <Plus className="h-4 w-4" />
       </button>
 
-      {open && !disabled ? (
+      {open && !disabled ? createPortal(
         <div
+          ref={menuRef}
           data-testid="composer-add-menu"
-          className={cn(
-            "absolute left-0 z-50 min-w-[240px] overflow-visible rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl",
-            side === "up" ? "bottom-full mb-2" : "top-full mt-2",
-          )}
+          style={menuPosition}
+          className="fixed z-50 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
         >
           <button
             type="button"
@@ -307,9 +365,12 @@ export function ComposerAddMenu({
           </button>
           <div className="my-1 h-px bg-border" />
           <div
+            ref={connectorRef}
             className="relative"
             onMouseEnter={showConnectors}
-            onMouseLeave={() => setConnectorsOpen(false)}
+            onMouseLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setConnectorsOpen(false);
+            }}
           >
             <button
               type="button"
@@ -336,7 +397,8 @@ export function ComposerAddMenu({
                 role="menu"
                 aria-label={english ? "Connectors" : "连接器"}
                 data-testid="composer-connectors-menu"
-                className="absolute left-0 top-full z-50 min-w-[280px] sm:left-full sm:top-0 overflow-hidden rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+                style={connectorPosition}
+                className="fixed z-50 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
               >
                 <button
                   type="button"
@@ -385,7 +447,8 @@ export function ComposerAddMenu({
             <Bell className="h-4 w-4" />
             {english ? "Alerts" : "提醒"}
           </button>
-        </div>
+        </div>,
+        document.body,
       ) : null}
 
       <input

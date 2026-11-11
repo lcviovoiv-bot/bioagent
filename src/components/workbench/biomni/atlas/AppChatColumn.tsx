@@ -35,11 +35,18 @@ export function AppChatColumn({
   const [files, setFiles] = useState<Pick<ListedFile, "id" | "name">[]>([]);
   const [skill, setSkill] = useState<{ id: string; name: string } | null>(null);
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const uploadInFlight = useRef(false);
+
+  function onUploadingChange(active: boolean) {
+    uploadInFlight.current = active;
+    setUploading(active);
+  }
   const [failed, setFailed] = useState(false);
 
   async function submit() {
     const query = (textarea.current?.value ?? value).trim();
-    if (!query || submitting.current) return;
+    if (!query || submitting.current || uploadInFlight.current) return;
     submitting.current = true;
     setSending(true);
     setFailed(false);
@@ -168,11 +175,13 @@ export function AppChatColumn({
                     ).values()));
                   }}
                   onAttachSkill={setSkill}
+                  onUploadingChange={onUploadingChange}
                   onNavigate={(href) => router.push(href)}
                   side="up"
                   size="xs"
                   disabled={sending}
                 />
+                {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                 <button
                   type="button"
                   role="switch"
@@ -203,7 +212,7 @@ export function AppChatColumn({
                 <button
                   type="button"
                   aria-label="发送"
-                  disabled={!value.trim() || sending}
+                  disabled={!value.trim() || sending || uploading}
                   onClick={() => void submit()}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >

@@ -63,7 +63,7 @@ test("task composer sends the current input once and recovers after failure, sto
     await act(async () => render("one"));
     // A sidebar upload must be scoped to its original conversation and reach the
     // real stream request, including deduplicated uploads that reuse the same ID.
-    const { attachUploadedFilesToConversation } = await import("../src/lib/uploads/composer-events");
+    const { attachUploadedFilesToConversation, setConversationUploadPending } = await import("../src/lib/uploads/composer-events");
     await act(async () => {
       attachUploadedFilesToConversation("foreign", [{ id: "wrong", name: "foreign.csv", method: "direct" }]);
       attachUploadedFilesToConversation("one", [{ id: "file-a", name: "input.csv", method: "direct" }]);
@@ -75,6 +75,10 @@ test("task composer sends the current input once and recovers after failure, sto
     assert.ok(document.querySelector('[data-testid="composer-add-menu"]'));
     assert.match(document.querySelector('[data-testid="composer-add-menu"]')!.textContent!, /上传文件夹/);
     await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await act(async () => setConversationUploadPending("one", "pending-test", true));
+    await act(async () => { textarea().value = "wait for upload"; enter(textarea()); });
+    assert.equal(streams.length, 0, "cannot start a model turn before its files finish uploading");
+    await act(async () => setConversationUploadPending("one", "pending-test", false));
     await act(async () => {
       const field = textarea();
       field.value = "  总结结果  ";
