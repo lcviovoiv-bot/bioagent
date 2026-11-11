@@ -351,14 +351,14 @@ it("default CLI dry-run leaves an older SQLite file byte-for-byte unchanged", ()
   assert.deepEqual(readFileSync(oldDbPath), beforeBytes);
 });
 
-it("closes the organization reservation with the wallet or rolls both back", async () => {
+it("validates the reservation owner and closes it atomically with a legacy wallet bill", async () => {
   const userId = "u-quotax";
   const jobId = "job-quotax";
   const organizationId = "org-freeze-test";
   const windowKey = "2026-01-01";
   const timezone = "UTC";
   await seedJob({ userId, jobId, status: "completed", frozenFen: 100, availableFen: 10, computeFen: 20,
-    workflowMetaJson: JSON.stringify({ organizationId }) });
+    workflowMetaJson: JSON.stringify({ organizationId: "org-mismatch" }) });
   const db = new PrismaClient();
   try {
     await db.organizationUsageWindow.create({ data: { organizationId, windowKey, timezone, reservedFen: 100, activeCount: 1 } });
@@ -367,20 +367,38 @@ it("closes the organization reservation with the wallet or rolls both back", asy
     const candidate = (await planStuckFreezeRelease()).candidates.find((row) => row.jobId === jobId);
     assert.ok(candidate);
 
+    const assertStillFrozen = async () => {
+      assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId } })).status, "running");
+      const wallet = await db.userWallet.findUniqueOrThrow({ where: { userId } });
+      assert.equal(wallet.frozenFen, 100);
+      assert.equal(wallet.availableFen, 10);
+      assert.equal(await db.walletLedger.count({ where: { billId: candidate.billId } }), 0);
+      const reservation = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
+      assert.equal(reservation.status, "reserved");
+      assert.equal(reservation.consumedFen, 0);
+      const window = await db.organizationUsageWindow.findUniqueOrThrow({ where: { organizationId_windowKey: { organizationId, windowKey } } });
+      assert.deepEqual([window.reservedFen, window.activeCount, window.consumedFen], [100, 1, 0]);
+    };
+    const mismatch = await applyStuckFreezeRelease([candidate]);
+    assert.equal(mismatch.applied.length, 0);
+    assert.equal(mismatch.failed[0]?.error, "release_stuck_freezes_organization_reservation_mismatch");
+    await assertStillFrozen();
+
+    await db.job.update({ where: { id: jobId }, data: { workflowMetaJson: "{}" } });
     await db.$executeRawUnsafe(`CREATE TRIGGER fail_quota_close BEFORE UPDATE ON OrganizationUsageReservation
       WHEN NEW.jobId = 'job-quotax' BEGIN SELECT RAISE(ABORT, 'fixture_quota_failure'); END`);
     try {
       const failed = await applyStuckFreezeRelease([candidate]);
       assert.equal(failed.applied.length, 0);
       assert.equal(failed.failed.length, 1);
-      assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId } })).status, "running");
-      assert.equal((await db.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, 100);
-      assert.equal(await db.walletLedger.count({ where: { billId: candidate.billId } }), 0);
+      await assertStillFrozen();
     } finally {
       await db.$executeRawUnsafe("DROP TRIGGER fail_quota_close");
     }
     const success = await applyStuckFreezeRelease([candidate]);
     assert.equal(success.applied.length, 1);
+    const wallet = await db.userWallet.findUniqueOrThrow({ where: { userId } });
+    assert.deepEqual([wallet.availableFen, wallet.frozenFen], [90, 0]);
     const reservation = await db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } });
     assert.equal(reservation.status, "closed");
     assert.equal(reservation.consumedFen, 20);

@@ -301,9 +301,18 @@ export async function closeLocalJobBillInTx(tx: Prisma.TransactionClient, input:
     || ownsControlFreeze({ ...bill, workflowMetaJson: bill.job.workflowMetaJson })) {
     throw new Error("release_stuck_freezes_bill_not_local");
   }
+  const organizationId = parseWorkflowMeta(bill.job.workflowMetaJson)?.organizationId;
+  const reservation = await tx.organizationUsageReservation.findUnique({
+    where: { jobId: bill.jobId },
+    select: { userId: true, organizationId: true },
+  });
+  if (reservation && (reservation.userId !== bill.userId || !reservation.organizationId
+    || (organizationId != null && organizationId !== reservation.organizationId))) {
+    throw new Error("release_stuck_freezes_organization_reservation_mismatch");
+  }
   const close = input.mode === "forfeit" ? forfeitBillInTx : settleBillInTx;
   const result = await close(tx, input);
-  if (parseWorkflowMeta(bill.job.workflowMetaJson)?.organizationId) {
+  if (reservation) {
     await closeOrganizationUsageInTx(tx, input.jobId, input.runtime ? input.actualFen : result.bill.actualFen);
   }
   return result.bill;
