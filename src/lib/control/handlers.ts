@@ -130,13 +130,6 @@ export async function proxyJobsList(req: Request) {
   return jsonWithSetCookies(http.status, asJobsEnvelope(http.json), http.setCookies);
 }
 
-export async function proxyJobsCreate(req: Request) {
-  const up = await callControl(req, "/v1/jobs", { method: "POST" });
-  const http = httpOk(up);
-  if (http instanceof NextResponse) return http;
-  return jsonWithSetCookies(http.status, asJobEnvelope(http.json), http.setCookies);
-}
-
 async function proxyJobPost(req: Request, id: string, action: "sync" | "cancel") {
   const safe = safeJobId(id);
   if (!safe) return NextResponse.json({ error: "invalid id" }, { status: 400 });
