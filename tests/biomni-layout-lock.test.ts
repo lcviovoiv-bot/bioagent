@@ -58,8 +58,8 @@ test("frame components read the spec instead of hard-coding widths", () => {
 
 test("pages do not override the frame", () => {
   const frame = [
-    "src/app/workbench/page.tsx",
-    "src/app/workbench/new/page.tsx",
+    "src/app/projects/[id]/tasks/[session]/page.tsx",
+    "src/app/new/page.tsx",
     "src/app/workbench/t/[id]/page.tsx",
     "src/components/workbench/biomni/shell.tsx",
     "src/components/workbench/biomni/BiomniShell.tsx",
