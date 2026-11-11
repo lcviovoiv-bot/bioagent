@@ -1374,7 +1374,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         upstream_root = args.upstream_root or os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT")
         defaults = UpstreamConfigDefaults.load(upstream_root)
-        timeout_seconds = defaults.timeout_seconds if args.timeout_seconds is None else args.timeout_seconds
+        timeout_override = os.environ.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or os.environ.get("BIOMNI_TIMEOUT_SECONDS")
+        try:
+            timeout_seconds = args.timeout_seconds
+            if timeout_seconds is None:
+                timeout_seconds = int(timeout_override) if timeout_override else defaults.timeout_seconds
+        except ValueError:
+            raise ValueError("a1_kernel_timeout_invalid") from None
+        if not 1 <= timeout_seconds <= 3600:
+            raise ValueError("a1_kernel_timeout_invalid")
         env_options = KernelAgentOptions.from_env(upstream_defaults=defaults)
         options = KernelAgentOptions(
             use_tool_retriever=True if args.use_tool_retriever else env_options.use_tool_retriever,

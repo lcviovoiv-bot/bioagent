@@ -639,6 +639,10 @@ def _provider_model_settings(
         base_url = "https://api.deepseek.com"
     model_override = (env.get("DEEPSEEK_MODEL") or env.get("BIOMNI_LLM") or env.get("BIOMNI_LLM_MODEL") or "").strip()
     model = model_override or ("deepseek-chat" if provider == "deepseek" else upstream_defaults.llm)
+    try:
+        temperature = kernel.kernel_temperature(env, upstream_defaults=upstream_defaults)
+    except ValueError:
+        raise KernelServerDisabled("a1_kernel_temperature_invalid") from None
     config_sources.update({
         "provider": "deployment",
         "model": "deployment" if model_override else "provider-profile" if provider == "deepseek" else "upstream",
@@ -650,7 +654,7 @@ def _provider_model_settings(
         "model": model,
         "api_key": api_key,
         "base_url": base_url,
-        "temperature": kernel.kernel_temperature(env, upstream_defaults=upstream_defaults),
+        "temperature": temperature,
         "max_tokens": int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         "timeout": float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
         "max_retries": 1,
