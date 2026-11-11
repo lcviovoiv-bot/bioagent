@@ -472,6 +472,7 @@ class HttpChatSandboxExecutor:
         self.token = token
         self.session_id = session_id
         self.timeout_seconds = timeout_seconds
+        self._session_may_exist = False
 
     def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
         # The worker config is a cap: upstream passes its own timeout (600 by
@@ -489,6 +490,7 @@ class HttpChatSandboxExecutor:
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.token}"},
             method="POST",
         )
+        self._session_may_exist = True
         try:
             with urllib.request.urlopen(request, timeout=max(5, effective_timeout + 5)) as response:
                 raw = response.read().decode("utf-8", "replace")
@@ -542,6 +544,25 @@ class HttpChatSandboxExecutor:
             "exitCode": 0,
             "timedOut": False,
         }
+
+    def close(self) -> bool:
+        """Ask the worker to discard a session even if the execution reply was lost."""
+        if not self._session_may_exist:
+            return True
+        request = urllib.request.Request(
+            self.base_url + "/v1/chat/a1/session/" + self.session_id,
+            headers={"Authorization": f"Bearer {self.token}"},
+            method="DELETE",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                result = json.loads(response.read(1024))
+        except (ValueError, OSError):
+            return False
+        if not isinstance(result, dict) or type(result.get("closed")) is not bool:
+            return False
+        self._session_may_exist = False
+        return True
 
 
 @contextlib.contextmanager

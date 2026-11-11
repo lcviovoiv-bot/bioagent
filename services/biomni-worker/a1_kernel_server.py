@@ -311,20 +311,25 @@ class ProviderKernelRunner:
         input_files: list[str],
         work_dir: str,
     ) -> kernel.KernelTurnResult:
-        return kernel.run_turn(
-            query,
-            executor=self.executor_factory(),
-            llm=self.llm,
-            upstream_root=self.upstream_root,
-            work_dir=work_dir,
-            enabled=True,
-            timeout_seconds=timeout_seconds,
-            history=history,
-            on_event=on_event,
-            cancel_event=cancel_event,
-            options=self.options,
-            input_files=input_files,
-        )
+        executor = self.executor_factory()
+        try:
+            return kernel.run_turn(
+                query,
+                executor=executor,
+                llm=self.llm,
+                upstream_root=self.upstream_root,
+                work_dir=work_dir,
+                enabled=True,
+                timeout_seconds=timeout_seconds,
+                history=history,
+                on_event=on_event,
+                cancel_event=cancel_event,
+                options=self.options,
+                input_files=input_files,
+            )
+        finally:
+            if isinstance(executor, kernel.HttpChatSandboxExecutor) and not executor.close():
+                print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
 
 
 def provider_model_from_env(env: Mapping[str, str]) -> Any:

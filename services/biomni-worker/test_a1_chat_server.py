@@ -8,9 +8,12 @@ import threading
 import time
 import unittest
 from http.server import ThreadingHTTPServer
+from unittest.mock import patch
 
 from a1_chat_server import _MAX_BODY, ChatConfig, ChatRuntime, close_sessions, make_handler
 from a1_chat_sessions import ChatSessionError, ChatSessions
+from a1_kernel_adapter import KernelCancelledError
+from a1_kernel_server import HttpExecutorFactory, ProviderKernelRunner
 
 TOKEN = "k" * 32
 VALID = {"sessionId": "c1", "language": "python", "code": "print(1)", "timeoutSeconds": 600}
@@ -109,6 +112,51 @@ class ChatHttpTest(unittest.TestCase):
             connection.close()
 
     # -- routing / auth ---------------------------------------------------
+
+    def test_provider_turn_closes_worker_session_on_every_exit(self) -> None:
+        factory = HttpExecutorFactory({
+            "BIOGENIUS_A1_KERNEL_HTTP_URL": f"http://{self.host}:{self.port}",
+            "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+        })
+        runner = ProviderKernelRunner(None, factory)
+        outcome = object()
+
+        for failure in (None, RuntimeError, KernelCancelledError, TimeoutError):
+            with self.subTest(failure=failure):
+                def run(_query, *, executor, **_kwargs):
+                    self.assertTrue(executor.execute("print(6 * 7)")["ok"])
+                    self.assertEqual(self.sessions.size, 1)
+                    if failure is not None:
+                        raise failure("fixture")
+                    return outcome
+
+                with patch("a1_kernel_server.kernel.run_turn", side_effect=run):
+                    kwargs = dict(history=[], on_event=lambda event: None, cancel_event=threading.Event(),
+                                  timeout_seconds=1, conversation_id="fixture", input_files=[], work_dir=".")
+                    if failure is None:
+                        self.assertIs(runner("fixture", **kwargs), outcome)
+                    else:
+                        with self.assertRaisesRegex(failure, "fixture"):
+                            runner("fixture", **kwargs)
+                self.assertTrue(self.created[-1].closed)
+                self.assertEqual(self.sessions.size, 0)
+        self.assertEqual(len({session.session_id for session in self.created}), 4)
+
+    def test_provider_turn_reports_unconfirmed_cleanup_without_replacing_error(self) -> None:
+        factory = HttpExecutorFactory({
+            "BIOGENIUS_A1_KERNEL_HTTP_URL": f"http://{self.host}:{self.port}",
+            "BIOMNI_CHAT_A1_TOKEN": TOKEN,
+        })
+        runner = ProviderKernelRunner(None, factory)
+        with (
+            patch("a1_kernel_server.kernel.run_turn", side_effect=TimeoutError("fixture")),
+            patch("a1_kernel_server.kernel.HttpChatSandboxExecutor.close", return_value=False),
+            patch("sys.stderr") as stderr,
+            self.assertRaisesRegex(TimeoutError, "fixture"),
+        ):
+            runner("fixture", history=[], on_event=lambda event: None, cancel_event=threading.Event(),
+                   timeout_seconds=1, conversation_id="fixture", input_files=[], work_dir=".")
+        stderr.write.assert_any_call("a1_kernel_worker_session_close_unconfirmed")
 
     def test_healthz_and_unknown_routes(self) -> None:
         status, headers, payload = self.request("GET", "/healthz", token=None)
