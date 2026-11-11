@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { attachOpsCookie, createAdminSession, unauthorized, verifyPassword } from "@/lib/auth";
+import { attachOpsCookie, createAdminSession, productionDefaultAdminPassword, unauthorized, verifyPassword } from "@/lib/auth";
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { username?: string; password?: string };
@@ -12,7 +12,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "username_required" }, { status: 400 });
   }
   const row = await prisma.adminUser.findUnique({ where: { username } });
-  if (!row?.active || !verifyPassword(body.password || "", row.passwordHash)) {
+  const password = body.password || "";
+  if (!row?.active || !verifyPassword(password, row.passwordHash) || productionDefaultAdminPassword(password, row.passwordHash)) {
     return unauthorized("管理员账号或密码错误");
   }
   const token = await createAdminSession(row.id);

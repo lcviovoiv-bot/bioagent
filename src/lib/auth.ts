@@ -2,6 +2,9 @@ import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { productionRuntime } from "@/lib/runtime-env";
+
+export { productionRuntime } from "@/lib/runtime-env";
 
 export const SESSION_USER_HEADER = "x-user-id";
 export const SESSION_TOKEN_HEADER = "x-auth-token";
@@ -17,6 +20,28 @@ export const DEMO_ADMIN_USER = "admin";
 export const DEMO_ADMIN_PASSWORD = "admin123";
 export const SUPER_ADMIN_ROLE = "super";
 
+// A changed password has a new hash. Cache only the expensive comparison, not
+// the account state that each authorization query must read again.
+const defaultAdminPasswordHashes = new Map<string, boolean>();
+
+function isDefaultAdminPasswordHash(passwordHash: string): boolean {
+  const cached = defaultAdminPasswordHashes.get(passwordHash);
+  if (cached !== undefined) return cached;
+  const matches = verifyPassword(DEMO_ADMIN_PASSWORD, passwordHash);
+  if (defaultAdminPasswordHashes.size >= 128) defaultAdminPasswordHashes.clear();
+  defaultAdminPasswordHashes.set(passwordHash, matches);
+  return matches;
+}
+
+/** True when a production ops login must be refused because the password is the seeded default. */
+export function productionDefaultAdminPassword(
+  password: string,
+  passwordHash: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return productionRuntime(env) && (password === DEMO_ADMIN_PASSWORD || isDefaultAdminPasswordHash(passwordHash));
+}
+
 const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7;
 const ADMIN_SESSION_TTL_SEC = 60 * 60 * 12;
 /** AI-ops CLI sessions: shorter than browser ops. */
@@ -24,6 +49,8 @@ export const OPS_CLI_SESSION_TTL_SEC = 60 * 60 * 2;
 
 /** Prefix for HMAC-signed browser sessions backed by durable session records. */
 const SIGNED_SESSION_PREFIX = "zs1.";
+// Legacy ops rows do not record whether the original password was a default.
+const OPS_SESSION_PREFIX = "ops2.";
 
 function sessionSigningSecret(): string {
   const fromEnv = (process.env.SESSION_SECRET || process.env.AUTH_SECRET || "").trim();
@@ -99,6 +126,15 @@ export function hashSessionToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+export function hashOpsSessionToken(token: string): string {
+  const hash = hashSessionToken(token);
+  return token.startsWith(OPS_SESSION_PREFIX) ? `${OPS_SESSION_PREFIX}${hash}` : hash;
+}
+
+function acceptedOpsSession(tokenHash: string, passwordHash: string): boolean {
+  return !productionRuntime() || (tokenHash.startsWith(OPS_SESSION_PREFIX) && !isDefaultAdminPasswordHash(passwordHash));
+}
+
 function newOpaqueToken(): string {
   return randomBytes(32).toString("hex");
 }
@@ -125,7 +161,7 @@ function headerValue(req: Request, name: string) {
 }
 
 function cookiePair(name: string, value: string, maxAge: number) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = productionRuntime() ? "; Secure" : "";
   return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
 
@@ -174,19 +210,19 @@ export async function createUserSession(userId: string): Promise<string> {
 }
 
 export async function createAdminSession(adminUserId: string): Promise<string> {
-  const token = newOpaqueToken();
+  const token = (productionRuntime() ? OPS_SESSION_PREFIX : "") + newOpaqueToken();
   const expiresAt = new Date(Date.now() + ADMIN_SESSION_TTL_SEC * 1000);
   await prisma.adminSession.create({
-    data: { adminUserId, tokenHash: hashSessionToken(token), expiresAt },
+    data: { adminUserId, tokenHash: hashOpsSessionToken(token), expiresAt },
   });
   return token;
 }
 
 export async function createOpsCliSession(adminUserId: string): Promise<{ token: string; expiresAt: Date }> {
-  const token = newOpaqueToken();
+  const token = (productionRuntime() ? OPS_SESSION_PREFIX : "") + newOpaqueToken();
   const expiresAt = new Date(Date.now() + OPS_CLI_SESSION_TTL_SEC * 1000);
   await prisma.opsSession.create({
-    data: { adminUserId, tokenHash: hashSessionToken(token), expiresAt, label: "ai-ops-cli" },
+    data: { adminUserId, tokenHash: hashOpsSessionToken(token), expiresAt, label: "ai-ops-cli" },
   });
   return { token, expiresAt };
 }
@@ -202,7 +238,7 @@ export async function revokeUserSessionToken(token: string | null | undefined) {
 export async function revokeAdminSessionToken(token: string | null | undefined) {
   if (!token) return;
   await prisma.adminSession.updateMany({
-    where: { tokenHash: hashSessionToken(token), revokedAt: null },
+    where: { tokenHash: hashOpsSessionToken(token), revokedAt: null },
     data: { revokedAt: new Date() },
   });
 }
@@ -210,7 +246,7 @@ export async function revokeAdminSessionToken(token: string | null | undefined) 
 export async function revokeOpsCliSessionToken(token: string | null | undefined) {
   if (!token) return;
   await prisma.opsSession.updateMany({
-    where: { tokenHash: hashSessionToken(token), revokedAt: null },
+    where: { tokenHash: hashOpsSessionToken(token), revokedAt: null },
     data: { revokedAt: new Date() },
   });
 }
@@ -286,11 +322,15 @@ export async function resolveAdminToken(
   const value = (token || "").trim();
   if (!value) return null;
   const row = await prisma.adminSession.findUnique({
-    where: { tokenHash: hashSessionToken(value) },
+    where: { tokenHash: hashOpsSessionToken(value) },
     include: { admin: true },
   });
   if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
   if (!row.admin.active) return null;
+  if (!acceptedOpsSession(row.tokenHash, row.admin.passwordHash)) {
+    await revokeAdminSessionToken(value).catch(() => undefined);
+    return null;
+  }
   return { id: row.admin.id, username: row.admin.username, role: row.admin.role };
 }
 
@@ -317,11 +357,15 @@ export async function resolveOpsCliAdmin(
   const token = headerValue(req, OPS_CLI_TOKEN_HEADER);
   if (!token) return null;
   const row = await prisma.opsSession.findUnique({
-    where: { tokenHash: hashSessionToken(token) },
+    where: { tokenHash: hashOpsSessionToken(token) },
     include: { admin: true },
   });
   if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
   if (!row.admin.active) return null;
+  if (!acceptedOpsSession(row.tokenHash, row.admin.passwordHash)) {
+    await revokeOpsCliSessionToken(token).catch(() => undefined);
+    return null;
+  }
   return {
     id: row.admin.id,
     username: row.admin.username,
@@ -350,7 +394,7 @@ export async function requireSuperAdminCredential(req: Request): Promise<
     const cli = await resolveOpsCliAdmin(req);
     if (cli) {
       if (cli.role !== SUPER_ADMIN_ROLE) return forbidden("ops_cli_requires_super");
-      return { admin: cli, credential: { kind: "cli", tokenHash: hashSessionToken(cliToken), adminId: cli.id } };
+      return { admin: cli, credential: { kind: "cli", tokenHash: hashOpsSessionToken(cliToken), adminId: cli.id } };
     }
   }
   const browserToken = parseCookies(req)[OPS_COOKIE] || headerValue(req, "x-ops-token");
@@ -358,7 +402,7 @@ export async function requireSuperAdminCredential(req: Request): Promise<
     const browser = await resolveAdmin(req);
     if (browser) {
       if (browser.role !== SUPER_ADMIN_ROLE) return forbidden("ops_requires_super");
-      return { admin: browser, credential: { kind: "browser", tokenHash: hashSessionToken(browserToken), adminId: browser.id } };
+      return { admin: browser, credential: { kind: "browser", tokenHash: hashOpsSessionToken(browserToken), adminId: browser.id } };
     }
   }
   const userId = await requireUserId(req);
@@ -392,7 +436,8 @@ export async function reauthorizeSuperAdmin(
     && !row.revokedAt
     && row.expiresAt.getTime() > Date.now()
     && row.admin.active
-    && row.admin.role === SUPER_ADMIN_ROLE;
+    && row.admin.role === SUPER_ADMIN_ROLE
+    && acceptedOpsSession(row.tokenHash, row.admin.passwordHash);
 }
 
 /** Prefer CLI token; fall back to browser super for review UI. */

@@ -261,6 +261,16 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
   const plan = (await lockResponse.json() as { plan: { id: string; status: string } }).plan;
   assert.equal(plan.status, "locked");
 
+  const { POST: confirmPlan } = await import("../src/app/api/plans/[id]/confirm/route");
+  const legacyConfirm = await confirmPlan(new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
+    method: "POST",
+    headers: { "x-auth-token": token, "content-type": "application/json" },
+    body: "{}",
+  }), { params: Promise.resolve({ id: plan.id }) });
+  assert.equal(legacyConfirm.status, 409);
+  assert.equal((await legacyConfirm.json()).error, "reviewed_plan_requires_runtime_approval");
+  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
+
   const created = await createRun(new Request("http://localhost/api/agent-runs", {
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },

@@ -105,11 +105,11 @@ async function seed() {
 
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
 
-function createRequest(input: { token: string; projectId: string; planId: string; idempotencyKey: string }) {
+function createRequest(input: { token: string; projectId: string; planId: string; idempotencyKey: string }, review?: { expectedInputHash: string; reviewedMaxCostFen: number }) {
   return new Request("http://localhost/api/agent-runs", {
     method: "POST",
     headers: { "x-auth-token": input.token, "content-type": "application/json" },
-    body: JSON.stringify({ projectId: input.projectId, planId: input.planId, idempotencyKey: input.idempotencyKey }),
+    body: JSON.stringify({ projectId: input.projectId, planId: input.planId, idempotencyKey: input.idempotencyKey, ...review }),
   });
 }
 
@@ -136,6 +136,52 @@ async function withGate<T>(mode: "biomni" | "frozen", fn: () => Promise<T>): Pro
 }
 
 describe("biomni gate: create -> dispatch without a plan card (P1)", () => {
+  it("checks reviewed inputs and cost before any write, and keeps review-bound retries unapproved", async () => {
+    await withGate("biomni", async () => {
+      const { db, userId, projectId, planId, token } = await seed();
+      try {
+        const { hashPlanInputs } = await import("../src/lib/agent/runtime/store");
+        const { runtimeCostCeiling } = await import("../src/lib/agent/runtime/billing");
+        const plan = await db.analysisPlan.findUniqueOrThrow({ where: { id: planId } });
+        const review = { expectedInputHash: await hashPlanInputs(plan), reviewedMaxCostFen: runtimeCostCeiling(plan) };
+        const input = { token, projectId, planId, idempotencyKey: "review-binding-0001" };
+        const walletBefore = await db.userWallet.findUniqueOrThrow({ where: { userId } });
+        const badReviews = [
+          { request: { ...review, expectedInputHash: "0".repeat(64) }, error: "plan_inputs_changed" },
+          { request: { ...review, reviewedMaxCostFen: review.reviewedMaxCostFen - 1 }, error: "a1_budget_requires_new_review" },
+        ];
+        for (const { request, error } of badReviews) {
+          const denied = await createRun(createRequest(input, request));
+          assert.equal(denied.status, 409);
+          assert.equal((await denied.json()).error, error);
+        }
+        assert.equal(await db.agentRun.count({ where: { planId } }), 0);
+
+        const created = await createRun(createRequest(input, review));
+        assert.equal(created.status, 201, await created.clone().text());
+        const { run } = await created.json() as CreateBody;
+        assert.equal(run.status, "waiting_for_approval");
+        const matchingReplay = await createRun(createRequest(input, review));
+        assert.equal(matchingReplay.status, 200);
+        assert.equal((await matchingReplay.json() as CreateBody).run.id, run.id);
+
+        for (const { request, error } of badReviews) {
+          const denied = await createRun(createRequest(input, request));
+          assert.equal(denied.status, 409);
+          assert.equal((await denied.json()).error, error);
+        }
+        const unboundReplay = await createRun(createRequest(input));
+        assert.equal(unboundReplay.status, 409);
+        assert.equal((await unboundReplay.json()).error, "a1_review_requires_explicit_approval");
+        assert.equal(await db.agentRun.count({ where: { planId } }), 1);
+        assert.equal(await db.job.count({ where: { planId } }), 0);
+        assert.equal(await db.taskBill.count({ where: { userId } }), 0);
+        assert.equal(await db.agentRunEvent.count({ where: { runId: run.id, type: { in: ["approval_evidence", "plan_approved", "queued"] } } }), 0);
+        assert.deepEqual(await db.userWallet.findUniqueOrThrow({ where: { userId } }), walletBefore);
+      } finally { await db.$disconnect(); }
+    });
+  });
+
   it("queues the run in the same request and freezes the executor tool-call ceiling", async () => {
     await withGate("biomni", async () => {
       const { db, projectId, planId, token } = await seed();

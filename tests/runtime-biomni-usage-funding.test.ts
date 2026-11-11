@@ -127,7 +127,7 @@ async function seed(options: {
         id: jobId, userId, projectId, planId: plan.id, pipelineId: "biogenius-v1",
         adapter: runtime ? "agent-runtime" : "mock", externalId: runtime ? `agent-runtime:${runId}` : "",
         status: "queued", cpus: 1, memMb: 512, timeSec: 1,
-        workflowMetaJson: JSON.stringify(runtime ? { agentRuntimeRunId: runId } : {}),
+        workflowMetaJson: JSON.stringify(runtime ? { agentRuntimeRunId: runId, billingAuthority: "usage" } : {}),
       },
     });
   }
@@ -179,6 +179,18 @@ test("biomni + runtime binding returns usage without any Go freeze or wallet mov
     assert.equal(calls, 0);
   } finally {
     globalThis.fetch = oldFetch;
+  }
+});
+
+test("biomni cannot convert historical or control-owned runtime jobs to usage", async () => {
+  process.env.BIOGENIUS_A1_GATE = "biomni";
+  for (const metadata of [{}, { billingAuthority: "local" }, { billingAuthority: "control" }, { billingAuthority: "usage", controlBillId: "prior-control" }]) {
+    const f = await seed();
+    await db.job.update({ where: { id: f.jobId }, data: { workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.runId, ...metadata }) } });
+    const walletBefore = await walletOf(f.userId);
+    await assert.rejects(() => planFreeze.freezeForPlanConfirm(inputOf(f), { request: req() }), /usage_bill_conflict/);
+    assert.equal(await db.taskBill.count({ where: { jobId: f.jobId } }), 0);
+    assert.deepEqual(await walletOf(f.userId), walletBefore);
   }
 });
 

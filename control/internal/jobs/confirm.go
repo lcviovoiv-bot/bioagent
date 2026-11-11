@@ -3,10 +3,12 @@ package jobs
 import (
 	"context"
 	"errors"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
+	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
 )
 
 // ConfirmInput is the billing payload for plan confirm. Resource fields are
@@ -25,6 +27,50 @@ type ConfirmInput struct {
 type ConfirmResult struct {
 	Job  *Job              `json:"job"`
 	Bill *billing.TaskBill `json:"bill"`
+}
+
+var errLegacyAdmissionRetired = errors.New("legacy_job_creation_retired")
+
+// replayConfirmedPlan returns only a complete, owned historical binding.
+// A read-only snapshot keeps concurrent settlement from mixing job and bill views.
+func (s *Service) replayConfirmedPlan(ctx context.Context, userID, planID, pipelineID string) (*ConfirmResult, error) {
+	tx, err := s.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	var jobID, billID *string
+	err = tx.QueryRow(ctx, `
+SELECT job_id, bill_id FROM plan_confirms
+WHERE user_id=$1 AND plan_id=$2 AND status='confirmed'`, userID, planID).Scan(&jobID, &billID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errLegacyAdmissionRetired
+	}
+	if err != nil {
+		return nil, err
+	}
+	if jobID == nil || *jobID == "" || billID == nil || *billID == "" {
+		return nil, ErrJobNotFound
+	}
+	job, err := getJobQ(ctx, tx, *jobID)
+	if err != nil {
+		return nil, err
+	}
+	if job.UserID != userID || job.PlanID != planID || job.PipelineID != pipelineID || job.BillID == nil || *job.BillID != *billID {
+		return nil, ErrJobNotFound
+	}
+	bill, err := billing.QueryBill(ctx, tx, userID, job.ID)
+	if errors.Is(err, billing.ErrBillNotFound) {
+		return nil, ErrJobNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if bill.ID != *billID {
+		return nil, ErrJobNotFound
+	}
+	return &ConfirmResult{Job: job, Bill: bill}, tx.Commit(ctx)
 }
 
 // ConfirmPlan freezes credits for a plan and records planId/jobId/billId.

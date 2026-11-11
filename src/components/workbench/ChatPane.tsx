@@ -49,12 +49,6 @@ type PipelineItem = {
   domain?: BioAgentDomain;
 };
 
-function pipelinePickable(item: PipelineItem) {
-  if (item.comingSoon) return false;
-  if (item.runnable === false || item.billable === false) return false;
-  return true;
-}
-
 type DataQaItem = {
   name: string;
   detectedKind?: string;
@@ -236,13 +230,7 @@ function ChevronDown({ className = "" }: { className?: string }) {
  * summary row — otherwise one 「有哪些分析项目」 question buries the rest of the
  * conversation. The count keeps the folded row informative.
  */
-function PipelineCards({
-  items,
-  onPick,
-}: {
-  items: PipelineItem[];
-  onPick: (item: PipelineItem) => void;
-}) {
+function PipelineCards({ items }: { items: PipelineItem[] }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2 rounded-lg border border-border bg-background">
@@ -273,26 +261,17 @@ function PipelineCards({
                 {g.label}
               </Typography>
               <div className="space-y-1">
-                {g.items.map((item) => {
-                  const pickable = pipelinePickable(item);
-                  return (
-                  <button
+                {g.items.map((item) => (
+                  <div
                     key={item.id}
-                    type="button"
-                    onClick={() => onPick(item)}
-                    className={
-                      pickable
-                        ? "block w-full rounded-lg border border-border bg-background px-2 py-2 text-left text-foreground hover:border-sky-500"
-                        : "block w-full cursor-not-allowed rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
-                    }
+                    className="block w-full rounded-lg border border-border bg-muted/40 px-2 py-2 text-left text-muted-foreground"
                   >
                     <Typography type="body-xs">{item.name}</Typography>
                     <Typography type="body-xs" color="muted" className="mt-0.5">
-                      {item.priceCopy || item.name}
+                      {item.description || item.name}
                     </Typography>
-                  </button>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
             </div>
           ))}
@@ -617,52 +596,6 @@ export function ChatPane({
     setLoading(false);
   }
 
-  async function pickPipeline(item: PipelineItem) {
-    if (!pipelinePickable(item)) {
-      toast.message("暂未开放", {
-        description: `${item.name} 尚未接入真实计算。请选用 Plot Agent、Bulk RNA-Seq 或 BioAgent 多智能体。`,
-      });
-      return;
-    }
-    const res = await fetch("/api/plans", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ pipelineId: item.id, conversationId: cid || undefined }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      toast.error(data.error || "无法起草计划");
-      return;
-    }
-    onPlan(data.plan.id);
-    setActivePlan({ id: data.plan.id, status: "draft" });
-    toast.success(`已起草「${item.name}」`);
-  }
-
-  async function upgradeDraft(card: Card) {
-    if (!card.pipelineId) return;
-    const res = await fetch("/api/plans", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({
-        pipelineId: card.pipelineId,
-        sampleCount: card.sampleCount,
-        params: card.params,
-        conversationId: cid || undefined,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      toast.error(data.error || "无法升级为草案");
-      return;
-    }
-    onPlan(data.plan.id);
-    setActivePlan({ id: data.plan.id, status: "draft" });
-    // Starting is the default outcome: a draft the user just asked for should
-    // not wait for a second click.
-    await startPlan(data.plan.id);
-  }
-
   /**
    * Start a plan from the conversation: lock (idempotent) then submit.
    * Same endpoints as the right dock, so there is one billing path.
@@ -935,17 +868,15 @@ export function ChatPane({
                 }
                 if (c.kind === "upgrade_draft" && c.pipelineId) {
                   return (
-                    <button
+                    <div
                       key={i}
-                      type="button"
                       className="mt-2 block w-full rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-2 text-left text-xs text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-950/40 dark:text-emerald-100"
-                      onClick={() => void upgradeDraft(c)}
                     >
-                      <T>{"升级为草案 ·"}</T>{c.name || "分析计划"}
+                      {c.name || "分析计划"}
                       <Typography type="body-xs" className="mt-0.5 opacity-80">
                         {c.reason}
                       </Typography>
-                    </button>
+                    </div>
                   );
                 }
                 if (c.kind === "data_qa") {
@@ -1023,7 +954,6 @@ export function ChatPane({
                     <PipelineCards
                       key={i}
                       items={catalogItems}
-                      onPick={(item) => void pickPipeline(item)}
                     />
                   );
                 }

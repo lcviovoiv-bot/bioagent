@@ -283,6 +283,44 @@ describe("strict A1 SSE route contract", () => {
   });
 });
 
+describe("explicit A1 transport with missing connection settings", () => {
+  for (const transport of ["kernel", "loop"] as const) {
+    it(`preserves the message and reports ${transport} configuration before dispatch`, async () => {
+      const env = { ...process.env };
+      const wallet = await client.userWallet.findUniqueOrThrow({ where: { userId: USER } });
+      const requestCount = worker.requests.length;
+      setScript([]);
+      try {
+        delete process.env.BIOGENIUS_A1_CHAT_TOKEN;
+        process.env.BIOGENIUS_A1_KERNEL = transport === "kernel" ? "upstream" : "off";
+        const query = `What is 6 × 7? Check ${transport} configuration.`;
+        const result = await runZhisheng({ query, userId: USER });
+        assert.match(result.reply, transport === "kernel" ? /A1 kernel connection/ : /A1 worker connection/);
+        assert.equal(llmRequests.length, 0);
+        assert.equal(worker.requests.length, requestCount);
+        assert.ok(result.cards.every(card => card.kind === "notice"));
+
+        const messages = await client.message.findMany({ where: { conversationId: result.conversationId } });
+        assert.equal(messages.length, 2);
+        const user = messages.find(message => message.role === "user");
+        const assistant = messages.find(message => message.role === "assistant");
+        assert.equal(user?.content, query);
+        assert.ok(user && assistant);
+        assert.equal(JSON.parse(user.payload).dialogueModelSnapshot, undefined);
+        const { messageTraceEvents } = await import("../src/lib/agent/chat-message-view");
+        assert.ok(messageTraceEvents(assistant.payload).some(event =>
+          event.type === "error" && event.code === "a1_configuration_unavailable"));
+        assert.equal(await client.analysisPlan.count({ where: { conversationId: result.conversationId } }), 0);
+        assert.equal(await client.job.count({ where: { userId: USER } }), 0);
+        assert.equal(await client.agentRun.count({ where: { userId: USER } }), 0);
+        assert.deepEqual(await client.userWallet.findUnique({ where: { userId: USER } }), wallet);
+      } finally {
+        process.env = env;
+      }
+    });
+  }
+});
+
 describe("kernel provider balance errors", () => {
   it("preserves the stable code and localizes only the known provider balance failure", async () => {
     const previousFetch = globalThis.fetch;
