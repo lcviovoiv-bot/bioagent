@@ -188,11 +188,12 @@ jobs:
         mkdir -p "$WB6S_LIBRARY_ROOT/packages" "$WB6S_LIBRARY_ROOT/extracted"
         (
           cd "$WB6S_LIBRARY_ROOT/packages"
-          if ! apt-get download libgbm1; then
-            echo "::error::Cannot download libgbm1 from the runner's configured apt repositories. Check the distro package index and mirror availability."
+          if ! apt-get download libgbm1 libwayland-server0; then
+            echo "::error::Cannot download libgbm1 and libwayland-server0 from the runner's configured apt repositories. Check the distro package index and mirror availability."
             exit 1
           fi
           dpkg-deb --extract libgbm1_*.deb "$WB6S_LIBRARY_ROOT/extracted"
+          dpkg-deb --extract libwayland-server0_*.deb "$WB6S_LIBRARY_ROOT/extracted"
         )
         gbm="$(find "$WB6S_LIBRARY_ROOT/extracted/usr/lib" -name libgbm.so.1 -print -quit)"
         if [[ -z "$gbm" || ! -f "$gbm" ]]; then
