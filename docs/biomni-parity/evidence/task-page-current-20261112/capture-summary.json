@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/capture.mjs",
-  "startedAt": "2026-11-12T03:17:31.867Z",
-  "finishedAt": "2026-11-12T03:17:37.608Z",
+  "startedAt": "2026-11-12T03:29:14.877Z",
+  "finishedAt": "2026-11-12T03:29:20.682Z",
   "endpoint": "http://127.0.0.1:9222",
   "browser": {
     "endpoint": "http://127.0.0.1:9222",
@@ -47,7 +47,7 @@
       "ok": true,
       "warnings": [],
       "timings": {
-        "totalMs": 5740
+        "totalMs": 5804
       }
     }
   ],

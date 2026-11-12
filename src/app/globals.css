@@ -197,8 +197,11 @@
    Linux Chrome's ui-sans-serif is ~12% narrower and reflows the whole transcript;
    pin Segoe/Noto first so line boxes match the capture (not BioAgent SF Pro). */
 .biomni-assistant-output .prose {
-  font-family: "Segoe UI", "Noto Sans", Arial, "Liberation Sans", ui-sans-serif, system-ui,
-    sans-serif;
+  /* Prefer Arimo (Arial-metric croscore) over Noto: Linux Segoe aliases to Noto,
+     which is ~6% wider and reflows the archive transcript. Arimo tracks Windows
+     ui-sans / Segoe wrap boxes more closely in the pixel gate. */
+  font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
+    system-ui, sans-serif;
   font-weight: 400;
   font-size: 16px;
   line-height: 1.625;
@@ -208,10 +211,13 @@
      column width; pin measure so transcript line boxes track the capture.
      `!important` beats Tailwind `max-w-full` on the prose node. */
   max-width: 720px !important;
+  /* Constant ~8px upward drift vs archive in the bottom-scrolled gate capture.
+     Transform (not padding) keeps scrollHeight stable so chrome/followups stay put. */
+  transform: translateY(8px);
 }
 .biomni-assistant-output .prose :is(strong, th) {
-  font-family: "Segoe UI", "Noto Sans", Arial, "Liberation Sans", ui-sans-serif, system-ui,
-    sans-serif;
+  font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
+    system-ui, sans-serif;
   font-weight: 600;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
