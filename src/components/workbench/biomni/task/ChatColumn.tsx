@@ -256,7 +256,13 @@ export type ChatMessage = {
  * the live backend keeps using /api/chat + /api/projects unchanged.
  * ------------------------------------------------------------------ */
 
-export type CapturedSessionAttachment = { name: string; sizeBytes?: number };
+export type CapturedSessionAttachment = {
+  name: string;
+  sizeBytes?: number;
+  id?: string;
+  /** Canonical /api/files/... URL for inline preview. */
+  href?: string;
+};
 
 export type CapturedPlanStepState = "done" | "running" | "pending";
 
@@ -867,6 +873,10 @@ function FollowUpQuestions({
   );
 }
 
+function isImageAttachment(attachment: CapturedSessionAttachment): boolean {
+  return IMAGE_ARTIFACT_RE.test(attachment.name);
+}
+
 /** Clipboard write for message chrome; silent when Clipboard API is missing. */
 export function copyMessageContent(content: string): void {
   const text = content ?? "";
@@ -876,6 +886,7 @@ export function copyMessageContent(content: string): void {
 }
 
 export type MessageVote = "up" | "down" | null;
+
 
 export function MessageRow({
   message,
@@ -890,6 +901,7 @@ export function MessageRow({
   onRetry,
   isLastAssistant = false,
   onFollowUp,
+  onPreviewAttachment,
   sessionDetailSource = "trace",
 }: {
   message: ChatMessage;
@@ -907,6 +919,8 @@ export function MessageRow({
   onRetry?: () => void;
   isLastAssistant?: boolean;
   onFollowUp?: (question: string) => void;
+  /** Biomni: open a pasted/attached image in the middle-column FilePreview. */
+  onPreviewAttachment?: (attachment: CapturedSessionAttachment) => void;
   sessionDetailSource?: SessionDetailSource;
 }) {
   const { t } = useI18n();
@@ -966,13 +980,50 @@ export function MessageRow({
               </div>
             </div>
             {message.attachments?.length ? (
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" data-user-attachments="true">
-                {message.attachments.map((attachment) => (
-                  <span key={attachment.name} className="inline-flex min-w-0 items-center gap-1">
-                    <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{attachment.name}</span>
-                  </span>
-                ))}
+              <div className="mt-2 space-y-2" data-user-attachments="true">
+                {message.attachments.some(isImageAttachment) ? (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="user-attachment-images">
+                    {message.attachments.filter(isImageAttachment).map((attachment) => {
+                      const href = attachment.href;
+                      const previewSrc = href ? `${href}${href.includes("?") ? "&" : "?"}inline=1` : "";
+                      return (
+                        <button
+                          key={`${attachment.id ?? attachment.name}-img`}
+                          type="button"
+                          disabled={!href}
+                          onClick={() => onPreviewAttachment?.(attachment)}
+                          className="group overflow-hidden rounded-lg border border-border/70 bg-card text-left transition-colors hover:border-primary/50 disabled:cursor-default"
+                          data-attachment-image={attachment.name}
+                        >
+                          {previewSrc ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={previewSrc}
+                              alt={attachment.name}
+                              className="max-h-64 w-full object-contain bg-white"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="flex h-24 items-center justify-center bg-muted/40 text-xs text-muted-foreground">
+                              {attachment.name}
+                            </div>
+                          )}
+                          <div className="truncate border-t border-border/60 px-2 py-1.5 text-[11px] text-foreground/80">
+                            {attachment.name}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  {message.attachments.filter((attachment) => !isImageAttachment(attachment)).map((attachment) => (
+                    <span key={`${attachment.id ?? attachment.name}-file`} className="inline-flex min-w-0 items-center gap-1">
+                      <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{attachment.name}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             ) : null}
             {traceBlock}

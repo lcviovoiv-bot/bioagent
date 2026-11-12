@@ -6,6 +6,7 @@ import { normalizeAiDisclosure } from "@/lib/agent/ai-disclosure";
 import { projectConversationRunEvents } from "@/lib/agent/run-event-projection";
 import { mergeRunEvents } from "@/lib/agent/run-event-format";
 import type { ProjectedRunEvent } from "@/lib/agent/run-event-format";
+import { apiFilesHref } from "@/lib/workbench/run-results";
 
 /**
  * One read model for a conversation transcript.
@@ -16,6 +17,14 @@ import type { ProjectedRunEvent } from "@/lib/agent/run-event-format";
  * timeline. Ownership is enforced here, once.
  */
 
+export type ShapedAttachment = {
+  id?: string;
+  name: string;
+  sizeBytes?: number;
+  /** Canonical /api/files/... preview URL when relPath is known. */
+  href?: string;
+};
+
 export type ShapedMessage = {
   id: string;
   role: string;
@@ -25,6 +34,8 @@ export type ShapedMessage = {
   a1Events: unknown[];
   traceEvents: TraceEvent[];
   artifacts: unknown[];
+  /** User-turn uploads (Biomni paste / attach chips). */
+  attachments: ShapedAttachment[];
   createdAt: string;
   clarificationState?: ClarificationState;
   /** WP7-h: marker on assistant turns ("" / absent for legacy rows). */
@@ -74,6 +85,31 @@ export function messageArtifacts(payload: string | null): unknown[] {
   });
 }
 
+/** Uploads the researcher attached to this user turn (paste / + menu). */
+export function messageAttachments(payload: string | null, userId?: string): ShapedAttachment[] {
+  const raw = payloadObject(payload).attachments;
+  if (!Array.isArray(raw)) return [];
+  const out: ShapedAttachment[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const record = entry as { id?: unknown; name?: unknown; sizeBytes?: unknown; relPath?: unknown; href?: unknown };
+    if (typeof record.name !== "string" || !record.name.trim()) continue;
+    const attachment: ShapedAttachment = { name: record.name.trim() };
+    if (typeof record.id === "string" && record.id) attachment.id = record.id;
+    if (typeof record.sizeBytes === "number" && Number.isFinite(record.sizeBytes) && record.sizeBytes >= 0) {
+      attachment.sizeBytes = record.sizeBytes;
+    }
+    if (typeof record.href === "string" && record.href.startsWith("/api/files/")) {
+      attachment.href = record.href;
+    } else if (typeof record.relPath === "string" && record.relPath && userId) {
+      const href = apiFilesHref(userId, record.relPath);
+      if (href) attachment.href = href;
+    }
+    out.push(attachment);
+  }
+  return out;
+}
+
 /** Parse the normalized timeline; legacy rows return [] (never invented). */
 export function messageTraceEvents(payload: string | null): TraceEvent[] {
   return traceEventsFromPayload(payload);
@@ -83,6 +119,7 @@ export function messageTraceEvents(payload: string | null): TraceEvent[] {
 export function shapeMessage(
   message: { id: string; role: string; content: string; payload: string; createdAt: Date; aiDisclosure?: string | null },
   state?: ClarificationState,
+  options?: { userId?: string },
 ): ShapedMessage {
   return {
     id: message.id,
@@ -93,6 +130,7 @@ export function shapeMessage(
     a1Events: messageA1Events(message.payload),
     traceEvents: messageTraceEvents(message.payload),
     artifacts: messageArtifacts(message.payload),
+    attachments: messageAttachments(message.payload, options?.userId),
     createdAt: message.createdAt.toISOString(),
     ...(state ? { clarificationState: state } : {}),
     ...(normalizeAiDisclosure(message.aiDisclosure) ? { aiDisclosure: normalizeAiDisclosure(message.aiDisclosure) } : {}),
@@ -138,7 +176,7 @@ export async function loadConversationView(input: {
   records.forEach((record, index) => {
     states.set(record.messageId, toClarificationState(record, records.slice(index + 1)));
   });
-  const shaped = rows.map((row) => shapeMessage(row, states.get(row.id)));
+  const shaped = rows.map((row) => shapeMessage(row, states.get(row.id), { userId: input.userId }));
   // Run logs are projected into the transcript on read: the same lines the live
   // SSE showed, placed after the turn that started the run. Nothing is written
   // to Message, so model history and card lifecycles stay untouched.

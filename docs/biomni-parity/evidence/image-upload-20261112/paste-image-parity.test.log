@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: pasted-image naming matches Biomni pasted-image-YYYY-MM-DD_HH-mm-ss-SSS.png
+ok 1 - pasted-image naming matches Biomni pasted-image-YYYY-MM-DD_HH-mm-ss-SSS.png
+  ---
+  duration_ms: 1.728581
+  type: 'test'
+  ...
+# Subtest: clipboard extraction renames png/jpeg and ignores non-images
+ok 2 - clipboard extraction renames png/jpeg and ignores non-images
+  ---
+  duration_ms: 0.651833
+  type: 'test'
+  ...
+# Subtest: messageAttachments + shapeMessage expose image preview href
+ok 3 - messageAttachments + shapeMessage expose image preview href
+  ---
+  duration_ms: 0.540681
+  type: 'test'
+  ...
+# Subtest: visionUserContent builds OpenAI image_url parts
+ok 4 - visionUserContent builds OpenAI image_url parts
+  ---
+  duration_ms: 0.574753
+  type: 'test'
+  ...
+# Subtest: buildLlmRequestBody wires contentParts as OpenAI multimodal content
+ok 5 - buildLlmRequestBody wires contentParts as OpenAI multimodal content
+  ---
+  duration_ms: 0.324682
+  type: 'test'
+  ...
+# Subtest: upload client keeps relPath and emits mid-flight progress for direct paste
+ok 6 - upload client keeps relPath and emits mid-flight progress for direct paste
+  ---
+  duration_ms: 1.063894
+  type: 'test'
+  ...
+# Subtest: composer shell wires paste upload and attachment chip markers
+ok 7 - composer shell wires paste upload and attachment chip markers
+  ---
+  duration_ms: 0.423826
+  type: 'test'
+  ...
+# Subtest: UploadProgressPanel uses primary progress bar and image icon path
+ok 8 - UploadProgressPanel uses primary progress bar and image icon path
+  ---
+  duration_ms: 0.151553
+  type: 'test'
+  ...
+# Subtest: kernel input facts mention staged images for vision parsing
+ok 9 - kernel input facts mention staged images for vision parsing
+  ---
+  duration_ms: 0.385771
+  type: 'test'
+  ...
+# Subtest: chat message row renders openable image thumbnails into FilePreview
+ok 10 - chat message row renders openable image thumbnails into FilePreview
+  ---
+  duration_ms: 0.713865
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 178.792985

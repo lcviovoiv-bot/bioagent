@@ -167,17 +167,17 @@ export async function POST(req: Request) {
         { signal: req.signal },
       );
     }
-  } else if (!body.query?.trim()) {
+  } else if (!(body.query ?? "").trim() && !attachmentIds.length) {
     return jsonError("query required", 400);
   }
 
   const conversationId = body.conversationId;
-  const query = body.query ?? "";
+  const query = (body.query ?? "").trim() || (attachmentIds.length ? "请查看附件中的图片。" : "");
 
   // A retried turn (the client lost the stream after the server finished) must
   // replay the stored answer instead of drafting a second plan, run and freeze.
   if (!isClarification && conversationId && query.trim()) {
-    const replay = await findReplayableTurn({ userId, conversationId, query });
+    const replay = await findReplayableTurn({ userId, conversationId, query, attachmentIds });
     if (replay) {
       return sseResponse(
         async (send) => {
