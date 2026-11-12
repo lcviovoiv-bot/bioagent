@@ -56,23 +56,35 @@ async function mount(t: import("node:test").TestContext) {
     assert.ok(found, `button ${label} exists`);
     return found;
   };
-  const click = async (label: string) => {
+  /** Catalog option radios (Biomni intake rows), matched by visible label text. */
+  const option = (label: string) => {
+    const found = [...container.querySelectorAll('input[type="radio"]')].find((entry) => {
+      const host = entry.closest("label");
+      return host?.textContent?.replace(/\s+/g, " ").trim().startsWith(label);
+    }) as HTMLInputElement | undefined;
+    assert.ok(found, `option ${label} exists`);
+    return found;
+  };
+  const clickOption = async (label: string) => {
+    await act(async () => option(label).dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })));
+  };
+  const clickButton = async (label: string) => {
     await act(async () => button(label).dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })));
   };
-  return { container, render, button, click, submissions };
+  return { container, render, button, option, clickOption, clickButton, submissions };
 }
 
 it("changing card identity clears answers and creates a new submission identity", async (t) => {
   const view = await mount(t);
   await view.render(card("card-a"));
-  await view.click("Counts");
-  await view.click("提交");
+  await view.clickOption("Counts");
+  await view.clickButton("提交");
   assert.equal(view.submissions.length, 1);
   await view.render(card("card-b"));
-  assert.equal(view.button("Counts").getAttribute("aria-pressed"), "false");
+  assert.equal(view.option("Counts").checked, false);
   assert.equal(view.button("提交").disabled, true);
-  await view.click("FASTQ");
-  await view.click("提交");
+  await view.clickOption("FASTQ");
+  await view.clickButton("提交");
   assert.equal(view.submissions[1]?.cardId, "card-b");
   assert.notEqual(view.submissions[1]?.submissionId, view.submissions[0]?.submissionId);
   assert.deepEqual(view.submissions[1]?.answers, [{ questionId: "source", optionIds: ["fastq"] }]);
@@ -82,11 +94,11 @@ it("retrying the same card after failure retains its draft and submission identi
   const view = await mount(t);
   const definition = card("card-retry");
   await view.render(definition, { cardId: definition.id, status: "pending" });
-  await view.click("Counts");
-  await view.click("提交");
+  await view.clickOption("Counts");
+  await view.clickButton("提交");
   await view.render(definition, { cardId: definition.id, status: "pending" }, "Request failed");
-  assert.equal(view.button("Counts").getAttribute("aria-pressed"), "true");
-  await view.click("提交");
+  assert.equal(view.option("Counts").checked, true);
+  await view.clickButton("提交");
   assert.equal(view.submissions.length, 2);
   assert.deepEqual(view.submissions[1], view.submissions[0]);
 });
@@ -95,25 +107,26 @@ it("incoming processing state displays the validated server snapshot and disable
   const view = await mount(t);
   const definition = card("card-processing");
   await view.render(definition, { cardId: definition.id, status: "pending" });
-  await view.click("Counts");
+  await view.clickOption("Counts");
   const retrySubmission = { cardId: definition.id, submissionId: "server-attempt",
     answers: [{ questionId: "source", optionIds: ["fastq"] }] };
   await view.render(definition, { cardId: definition.id, status: "processing", submissionId: retrySubmission.submissionId,
     retrySubmission });
-  assert.equal(view.button("Counts").getAttribute("aria-pressed"), "false");
-  assert.equal(view.button("FASTQ").getAttribute("aria-pressed"), "true");
+  assert.equal(view.option("Counts").checked, false);
+  assert.equal(view.option("FASTQ").checked, true);
   const retryButton = view.button("重试处理");
   assert.equal(retryButton.disabled, false);
   assert.ok([...view.container.querySelectorAll("button")].every((button) => button === retryButton || button.disabled));
+  assert.ok([...view.container.querySelectorAll('input[type="radio"]')].every((input) => input.disabled));
   assert.equal(view.container.querySelector('[data-clarification-status]')?.getAttribute("data-clarification-status"), "processing");
-  await view.click("Counts");
+  await view.clickOption("Counts");
   assert.equal(view.submissions.length, 0);
-  await view.click("重试处理");
+  await view.clickButton("重试处理");
   assert.deepEqual(view.submissions, [retrySubmission]);
 
   await view.render(definition, { cardId: definition.id, status: "processing", submissionId: retrySubmission.submissionId });
   assert.ok([...view.container.querySelectorAll("button")].every((button) => button.disabled));
-  assert.equal(view.button("FASTQ").getAttribute("aria-pressed"), "false");
+  assert.equal(view.option("FASTQ").checked, false);
 });
 
 it("mismatched card metadata cannot expose another card's answers or allow submission", async (t) => {
@@ -121,8 +134,9 @@ it("mismatched card metadata cannot expose another card's answers or allow submi
   const definition = card("current-card");
   await view.render(definition, { cardId: "other-card", status: "submitted",
     answers: [{ questionId: "source", optionIds: ["counts"] }] });
-  assert.equal(view.button("Counts").getAttribute("aria-pressed"), "false");
+  assert.equal(view.option("Counts").checked, false);
   assert.ok([...view.container.querySelectorAll("button")].every((button) => button.disabled));
+  assert.ok([...view.container.querySelectorAll('input[type="radio"]')].every((input) => input.disabled));
   assert.equal(view.container.querySelector('[data-clarification-status]')?.getAttribute("data-clarification-status"), "superseded");
   await view.render(definition, { cardId: "other-card", status: "pending" });
   assert.ok([...view.container.querySelectorAll("button")].every((button) => button.disabled));
@@ -135,7 +149,7 @@ it("remounting a processing card preserves read-only answers and the validated r
   const submissionId = "already-claimed";
   await view.render(definition, { cardId: definition.id, status: "processing", submissionId,
     retrySubmission: { cardId: definition.id, submissionId, answers: [{ questionId: "source", optionIds: ["counts"] }] } });
-  assert.equal(view.button("Counts").getAttribute("aria-pressed"), "true");
+  assert.equal(view.option("Counts").checked, true);
   const retryButton = view.button("重试处理");
   assert.equal(retryButton.disabled, false);
   assert.ok([...view.container.querySelectorAll("button")].every((button) => button === retryButton || button.disabled));

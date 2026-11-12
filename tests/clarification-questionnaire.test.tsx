@@ -29,8 +29,18 @@ const CARD: ClarificationCard = {
       required: true,
       allowCustomAnswer: false,
       options: [
-        { id: "counts", label: "counts 矩阵" },
-        { id: "fastq", label: "FASTQ", recommended: true },
+        { id: "counts", label: "counts 矩阵", description: "已整理的表达矩阵" },
+        { id: "fastq", label: "FASTQ", recommended: true, description: "原始测序读段" },
+      ],
+    },
+    {
+      id: "goal",
+      title: "分析目标",
+      type: "single",
+      required: false,
+      allowCustomAnswer: true,
+      options: [
+        { id: "de", label: "差异表达", description: "比较两组差异基因" },
       ],
     },
     {
@@ -69,6 +79,19 @@ test("pending 卡片渲染题目、选项、必填星号与推荐标签", () => 
   assert.match(html, /\*/); // 必填星号
   assert.match(html, /推荐/); // recommended 标签
   assert.match(html, /提交/); // 提交按钮
+});
+
+test("pending 卡片按顺序编号并渲染 option.description 与 Submit 标签", () => {
+  const html = render(CARD);
+  assert.match(html, /1\.\s*数据来源/);
+  assert.match(html, /2\.\s*分析目标/);
+  assert.match(html, /3\.\s*补充说明/);
+  assert.match(html, /已整理的表达矩阵/);
+  assert.match(html, /原始测序读段/);
+  assert.match(html, /比较两组差异基因/);
+  assert.match(html, /其他/);
+  assert.match(html, /aria-label="Submit"/);
+  assert.match(html, />提交</);
 });
 
 test("text 问题渲染 textarea", () => {
