@@ -1080,8 +1080,9 @@ export function MessageRow({
         <div className="flex items-start justify-end">
           <div className="p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]">
             <div className="min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground" data-testid="user-message">
-              <div className="biomni-assistant-output prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words">
-                <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">
+              {/* User bubble is not assistant prose — do not apply biomni-assistant-output. */}
+              <div className="text-[15px] leading-relaxed break-words [overflow-wrap:anywhere]">
+                <p className="mb-3 last:mb-0 break-words [overflow-wrap:anywhere]">
                   {message.content}
                 </p>
               </div>

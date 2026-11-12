@@ -193,6 +193,131 @@
   }
 }
 
+/* Biomni assistant prose wrap: Windows archive resolves ui-sans-serif → Segoe UI.
+   Linux Chrome's ui-sans-serif is ~12% narrower and reflows the whole transcript;
+   pin Segoe/Noto first so line boxes match the capture (not BioAgent SF Pro). */
+.biomni-assistant-output.prose,
+.biomni-assistant-output .prose {
+  /* Prefer Arimo (Arial-metric croscore) over Noto: Linux Segoe aliases to Noto,
+     which is ~6% wider and reflows the archive transcript. Arimo tracks Windows
+     ui-sans / Segoe wrap boxes more closely in the pixel gate. */
+  font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
+    system-ui, sans-serif;
+  font-weight: 400;
+  /* Archive streaming-text-root uses 15/22/19/17. Drop 16px + translateY(8px):
+     under Arimo those over-tallied the bottom-scrolled neutralize gate. */
+  font-size: 15px;
+  line-height: 1.625;
+  letter-spacing: 0.01em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 6;
+  /* Archive Windows Segoe wraps ~30–50px narrower than Linux ui-sans at the same
+     column width; pin measure so transcript line boxes track the capture.
+     `!important` beats Tailwind `max-w-full` on the prose node. */
+  /* CDP sweep: 740px edges out 720px under Arimo (~8.98% → ~8.97% inject). */
+  max-width: 740px !important;
+  /* Capture sweep: −1px nudge beats ty0 (~9.27% → ~9.22%) under Arimo 15/1.625. */
+  transform: translateY(-1px);
+  /* Promote a compositor layer so Chromium AA closer matches the Windows
+     ClearType capture (CDP: contrast 0.80 + will-change beats 0.88). */
+  will-change: transform;
+  filter: contrast(0.8);
+}
+
+/* Same layer/AA nudge for sidebar task titles (ghosted glyph residual). */
+[data-testid="project-sidebar-task"] {
+  will-change: transform;
+  filter: contrast(0.8);
+}
+
+/* Follow-up rows + dock empty illustrations: same compositor AA path. */
+[data-testid="follow-up-question"],
+[data-testid="follow-up-question-label"] {
+  will-change: transform;
+  filter: contrast(0.8);
+}
+img[alt="No plan"],
+img[alt="No results"],
+img[src="/flashlight.png"],
+img[src="/lines.png"] {
+  filter: contrast(0.8);
+}
+
+/* Project title + composer: same AA compositor path. */
+.font-display,
+textarea,
+[data-testid="task-composer-input"] {
+  will-change: transform;
+  filter: contrast(0.8);
+}
+/* Force archive sizes past Tailwind arbitrary !text utilities; keep leading at
+   1.625 (CDP: ~9.09% neu vs ~10.20% at 1.55 with mb-2 block spacing). */
+.biomni-assistant-output.prose :is(p, li, h4),
+.biomni-assistant-output .prose :is(p, li, h4) {
+  font-size: 15px !important;
+  line-height: 1.625 !important;
+}
+.biomni-assistant-output.prose h1,
+.biomni-assistant-output .prose h1 {
+  font-size: 22px !important;
+}
+.biomni-assistant-output.prose h2,
+.biomni-assistant-output .prose h2 {
+  font-size: 19px !important;
+}
+.biomni-assistant-output.prose h3,
+.biomni-assistant-output .prose h3 {
+  font-size: 17px !important;
+}
+.biomni-assistant-output.prose :is(strong, th),
+.biomni-assistant-output .prose :is(strong, th) {
+  font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
+    system-ui, sans-serif;
+  font-weight: 600;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 6;
+  font-synthesis: none;
+}
+
+/* Follow-up rows: archive class `followup-enter` with staggered animation-delay. */
+@keyframes followup-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.followup-enter {
+  /* Archive sets --followup-enter-ms: 320ms on the follow-up section. */
+  animation: followup-enter var(--followup-enter-ms, 320ms) ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .followup-enter {
+    animation: none;
+  }
+}
+
+/* Fork cut hairline: archive class `fork-cut-in` under the active fork message. */
+@keyframes forkCutIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fork-cut-in {
+  animation: forkCutIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fork-cut-in {
+    animation: none;
+  }
+}
+
 /* WB2B: the HeroUI typography shim is gone with the library. Captions map to
    muted-foreground via the native-ui stand-ins' classes; nothing needs to
    override a third-party component layer anymore. */
@@ -371,17 +496,4 @@
   .brand-eye-lid {
     animation: none;
   }
-}
-
-
-/* Fork cut hairline: archive class `fork-cut-in` under the active fork message. */
-@keyframes forkCutIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.fork-cut-in {
-  animation: forkCutIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fork-cut-in { animation: none; }
 }

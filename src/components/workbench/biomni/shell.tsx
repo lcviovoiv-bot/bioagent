@@ -777,13 +777,15 @@ export function Composer({
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
+  // `disabled` from TaskShell means "send is unavailable" (empty draft), not
+  // "input is locked". Archive keeps contenteditable="true" on an empty composer.
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
     value,
     onChange,
     inputRef: ref,
     onAttachSkill,
     onNavigate: onNavigate ?? ((href) => window.location.assign(href)),
-    disabled: sending || disabled,
+    disabled: sending,
     side: "up",
   });
 
@@ -968,12 +970,12 @@ export function Composer({
                   {/* Biomni archive composer: contenteditable textbox (not <textarea>). */}
                   <div
                     ref={ref}
-                    contentEditable={!(sending || disabled)}
+                    contentEditable={!sending}
                     suppressContentEditableWarning
                     role="textbox"
                     aria-multiline="true"
                     aria-placeholder={t("composer.placeholder")}
-                    aria-disabled={sending || disabled || undefined}
+                    aria-disabled={sending || undefined}
                     data-empty={value ? "false" : "true"}
                     data-testid="task-composer-input"
                     tabIndex={0}
