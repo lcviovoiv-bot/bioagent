@@ -56,6 +56,7 @@ import {
 } from "./TaskDock";
 import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { TIPS, TaskComposer } from "./TaskComposer";
+import { NpsSurvey } from "./NpsSurvey";
 
 /** Composer tip text pinned for what-can capture replay (archive English). */
 const WHAT_CAN_CAPTURED_COMPOSER_TIP =
@@ -815,6 +816,7 @@ function ChatSession({
                 style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
               />
             </div>
+            {!capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
             <div className="pb-0.5">
             <TaskComposer
               value={input}

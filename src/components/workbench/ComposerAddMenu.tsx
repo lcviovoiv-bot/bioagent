@@ -298,7 +298,7 @@ export function ComposerAddMenu({
     <div ref={rootRef} className={cn("relative shrink-0", className)}>
       <button
         type="button"
-        aria-label={english ? "Add to message" : "添加到消息"}
+        aria-label={english ? "Add to your message" : "添加到消息"}
         aria-expanded={open && !disabled}
         disabled={disabled}
         data-testid="composer-add-trigger"

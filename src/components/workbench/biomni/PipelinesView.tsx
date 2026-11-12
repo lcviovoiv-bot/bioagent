@@ -25,7 +25,7 @@ const COPY = {
     live: "可用", configured: "已配置", demo: "演示", stub: "模板", coming_soon: "尚未开放",
     notRunnable: "当前不在可提交的用户流程中", runnable: "可在任务工作台选择",
     moduleTitle: "模块参考", moduleIntro: "模块条目来自上游资料；BioAgent 的模块库尚未开放执行。",
-    moduleSource: "查看 nf-core 模块文档", previous: "上一页", next: "下一页", page: "页",
+    previous: "上一页", next: "下一页", page: "页",
     moduleSearch: "搜索名称、标签或描述", sectionTitle: "组件如何组合", sectionBody: "模块封装单个工具或分析步骤。子工作流将多个模块连接成更大的工作流。将这些组件组合成一个流水线，为自己的分析步骤添加本地模块，并在 HPC 运行前选择验证级别。", moduleAll: "所有组件", moduleKindLabel: "组件类型", kindModule: "模块", kindSubworkflow: "子工作流", moduleEmpty: "没有匹配的模块。", moduleCount: "共 {n} 条",
   },
   en: {
@@ -40,7 +40,7 @@ const COPY = {
     live: "Available", configured: "Configured", demo: "Demonstration", stub: "Template", coming_soon: "Not available",
     notRunnable: "Not currently in the user-submittable workflows", runnable: "Selectable in the task workbench",
     moduleTitle: "Module references", moduleIntro: "Module entries come from upstream material; execution from the BioAgent module library is not available.",
-    moduleSource: "View nf-core module documentation", previous: "Previous", next: "Next", page: "Page",
+    previous: "Previous", next: "Next", page: "Page",
     moduleSearch: "Search name, tag or description", sectionTitle: "How components combine", sectionBody: "A module wraps a single tool or analysis step. A subworkflow chains modules into a larger workflow. Compose these components into a pipeline, add local modules for your own steps, and choose the validation level before an HPC run.", moduleAll: "All components", moduleKindLabel: "Component type", kindModule: "Module", kindSubworkflow: "Subworkflow", moduleEmpty: "No matching modules.", moduleCount: "{n} entries",
   },
 } as const;
@@ -176,7 +176,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                             <p className="mt-3 text-sm leading-6 text-muted-foreground">{module.description}</p>
                           )}
                         </details>
-                        <a href={module.url} target="_blank" rel="noopener noreferrer" aria-label={t.moduleSource} title={t.moduleSource} className="shrink-0 text-muted-foreground hover:text-foreground">
+                        <a href={module.url} target="_blank" rel="noopener noreferrer" aria-label={locale === "zh" ? `模块文档: ${module.name}` : `Module documentation: ${module.name}`} title={locale === "zh" ? `模块文档: ${module.name}` : `Module documentation: ${module.name}`} className="shrink-0 text-muted-foreground hover:text-foreground">
                           <ExternalLink aria-hidden="true" className="h-4 w-4" />
                         </a>
                       </div>
@@ -232,11 +232,12 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                       key={pipeline.id}
                       type="button"
                       aria-pressed={selected === pipeline.id}
+                      aria-label={`${pipeline.id} ${pipeline.description}`}
                       onClick={() => setSelected(pipeline.id)}
                       className={`rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected === pipeline.id ? "border-primary bg-primary/10" : "bg-card"}`}
                     >
                       <span className="text-sm font-medium">{pipeline.id}</span>
-                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{locale === "en" ? pipeline.description : pipeline.zh}</span>
+                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{pipeline.description}</span>
                     </button>
                   ))}
                 </nav>
