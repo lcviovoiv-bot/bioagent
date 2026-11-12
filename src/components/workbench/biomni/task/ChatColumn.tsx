@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -836,9 +837,11 @@ function FollowUpQuestions({
   questions?: string[];
   onPick?: (question: string) => void;
 }) {
+  const router = useRouter();
   const fixtureKey = fixtureQuestions?.join("\u0000") ?? "";
   const [questions, setQuestions] = useState<string[]>(() => (fixtureQuestions?.length ? fixtureQuestions : []));
   const [open, setOpen] = useState(true);
+  const [copyingQuestion, setCopyingQuestion] = useState<string | null>(null);
   useEffect(() => {
     if (fixtureKey) {
       setQuestions(fixtureKey.split("\u0000"));
@@ -857,6 +860,18 @@ function FollowUpQuestions({
       .catch(() => undefined);
     return () => { alive = false; controller.abort(); };
   }, [answer, fixtureKey]);
+
+  const askInNewTask = async (question: string) => {
+    if (copyingQuestion) return;
+    setCopyingQuestion(question);
+    try {
+      const write = navigator.clipboard?.writeText(question);
+      if (write) await write.catch(() => undefined);
+    } finally {
+      router.push(`/new?prompt=${encodeURIComponent(question)}`);
+    }
+  };
+
   if (!questions.length) return null;
   return (
     <div className="mt-4 border-t border-border/50 pt-4">
@@ -874,45 +889,64 @@ function FollowUpQuestions({
       {open ? (
         <div className="mt-2">
           <div className="relative max-h-64 overflow-y-auto pr-2">
-            {questions.map((question, index) => (
+            {questions.map((question, index) => {
+              const copying = copyingQuestion === question;
+              const dimmed = Boolean(copyingQuestion) && !copying;
+              return (
               <div
                 key={question}
                 data-testid="follow-up-question"
-                className="followup-enter group relative flex items-center gap-1 border-b border-border/20 bg-primary/5 transition-opacity last:border-b-0 hover:bg-muted/30 motion-reduce:transition-none"
+                aria-busy={copying || undefined}
+                className={cn(
+                  "followup-enter group relative flex items-center gap-1 border-b border-border/20 bg-primary/5 transition-opacity last:border-b-0 hover:bg-muted/30 motion-reduce:transition-none",
+                  dimmed && "pointer-events-none opacity-35",
+                )}
                 style={{ animationDelay: `${60 + index * 70}ms` }}
               >
                 <button
                   type="button"
                   data-testid="follow-up-question-label"
                   onClick={() => onPick?.(question)}
+                  disabled={Boolean(copyingQuestion)}
                   className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-[15px] font-medium tracking-[0.01em] text-foreground"
                 >
                   <CornerDownRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
                   <span className="min-w-0 truncate">{question}</span>
                 </button>
-                {/* Archive reserves two trailing hover controls (fork + dismiss). */}
-                <button
-                  type="button"
-                  data-testid="fork-follow-up"
-                  aria-label="在新任务中提问"
-                  className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100 [&_svg]:size-3.5"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 12h5" />
-                    <path d="M8 12c4 0 4-6 8-6h5" />
-                    <path d="M8 12c4 0 4 6 8 6h5" />
-                    <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
-                  </svg>
-                </button>
+                {/* Archive: Ask in new task copies the prompt then opens /new?prompt=. */}
+                {copying ? (
+                  <span data-testid="fork-follow-up-copying" className="flex-shrink-0 px-2 text-xs text-muted-foreground">
+                    <T>{"正在复制…"}</T>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="fork-follow-up"
+                    aria-label="在新任务中提问"
+                    disabled={Boolean(copyingQuestion)}
+                    onClick={() => void askInNewTask(question)}
+                    className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100 [&_svg]:size-3.5"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 12h5" />
+                      <path d="M8 12c4 0 4-6 8-6h5" />
+                      <path d="M8 12c4 0 4 6 8 6h5" />
+                      <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
+                    </svg>
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label="Dismiss follow-up question"
+                  disabled={Boolean(copyingQuestion)}
+                  onClick={() => setQuestions((prev) => prev.filter((entry) => entry !== question))}
                   className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : null}
