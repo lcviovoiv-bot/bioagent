@@ -111,12 +111,19 @@ test("a permanent close fence rejects local freeze retries before wallet movemen
  }
 });
 test("runtime control funding remains disabled before an outbound freeze",async()=>{
+ // Pin frozen: biomni gate funds runtime as usage and would throw usage_bill_conflict first.
+ const previousGate=process.env.BIOGENIUS_A1_GATE;
+ process.env.BIOGENIUS_A1_GATE='frozen';
  const f=await seed({authority:'control'}),proxy=process.env.BIOGENIUS_CONTROL_PROXY,old=globalThis.fetch;let calls=0;
  process.env.BIOGENIUS_CONTROL_PROXY='1';globalThis.fetch=async()=>{calls++;throw Error('unexpected network');};
  try {
   await assert.rejects(billing.freezeForPlanConfirm({userId:f.user,jobId:f.jobId,pipelinePriceFen:0,cpus:1,timeSec:1},{request:new Request('http://localhost/test')}),/runtime_control_funding_adapter_required/);
   assert.equal(calls,0);await assertFrozen(f);
- } finally {if(proxy===undefined)delete process.env.BIOGENIUS_CONTROL_PROXY;else process.env.BIOGENIUS_CONTROL_PROXY=proxy;globalThis.fetch=old;}
+ } finally {
+  if(proxy===undefined)delete process.env.BIOGENIUS_CONTROL_PROXY;else process.env.BIOGENIUS_CONTROL_PROXY=proxy;
+  globalThis.fetch=old;
+  if(previousGate===undefined)delete process.env.BIOGENIUS_A1_GATE;else process.env.BIOGENIUS_A1_GATE=previousGate;
+ }
 });
 test("first freeze cannot debit another owner's wallet",async()=>{
  const owner=await seed(),other=await seed();
@@ -131,6 +138,9 @@ test("first freeze cannot debit another owner's wallet",async()=>{
 });
 
 test("local freeze rejects runtime control or unknown authority before wallet movement",async()=>{
+ // Pin frozen: biomni gate takes the usage-funding path before local authority checks.
+ const previousGate=process.env.BIOGENIUS_A1_GATE;
+ process.env.BIOGENIUS_A1_GATE='frozen';
  const oldProxy=process.env.BIOGENIUS_CONTROL_PROXY;
  process.env.BIOGENIUS_CONTROL_PROXY='0';
  try {
@@ -149,7 +159,10 @@ test("local freeze rejects runtime control or unknown authority before wallet mo
   const before=await financialSnapshot(f);
   await assert.rejects(wallet.freezeForJob({userId:f.user,jobId:f.jobId,pipelinePriceFen:10,cpus:1,timeSec:1}),/runtime_local_funding_authority_required/);
   assert.deepEqual(await financialSnapshot(f),before);
- } finally {if(oldProxy===undefined)delete process.env.BIOGENIUS_CONTROL_PROXY;else process.env.BIOGENIUS_CONTROL_PROXY=oldProxy;}
+ } finally {
+  if(oldProxy===undefined)delete process.env.BIOGENIUS_CONTROL_PROXY;else process.env.BIOGENIUS_CONTROL_PROXY=oldProxy;
+  if(previousGate===undefined)delete process.env.BIOGENIUS_A1_GATE;else process.env.BIOGENIUS_A1_GATE=previousGate;
+ }
 });
 
 test("first runtime freeze requires an uncancelled approval and remains idempotent",async()=>{
