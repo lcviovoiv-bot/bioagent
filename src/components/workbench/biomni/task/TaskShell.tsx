@@ -671,10 +671,17 @@ function ChatSession({
             <div className="flex min-h-0 flex-1 flex-col">
             <div
               ref={scrollRef}
-              className="flex-1 overflow-y-auto min-h-0 [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-400 dark:[&::-webkit-scrollbar-thumb]:hover:bg-gray-500"
+              className="flex-1 overflow-y-scroll min-h-0 [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-400 dark:[&::-webkit-scrollbar-thumb]:hover:bg-gray-500"
               style={{ scrollbarGutter: "stable" }}
             >
             <div className="p-4 pt-6 space-y-4 px-8">
+              <div
+                data-history-page-boundary={
+                  captured ? `history-page-${captured.conversationId}-0` : "history-page-live-0"
+                }
+                className="h-0 !mt-0"
+                aria-hidden="true"
+              />
               {messages.length === 0 && !sending ? (
                 <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
                   <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">

@@ -48,8 +48,8 @@ node scripts/pixel-diff/pixel-diff.mjs \
 |---|---|
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
-| Raw pixel diff vs archive PNG | **31.79%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.46%** (FAIL vs 2%; chat body ~22% density, composer ~13.3%, sidebar ~10.4%, dock ~3.4%) |
+| Raw pixel diff vs archive PNG | **31.87%** (FAIL vs 2%) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.10%** (FAIL vs 2%; chat ~22.6%, composer ~13.4%, sidebar ~7.3%, dock ~3.4%) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -71,6 +71,7 @@ Artifacts:
 - Re-captured 2026-11-12 (Asia/Shanghai): raw **34.84%**, neutralized **11.80%** after assistant prose shell / opsz / scrollbar+padding class order / ui-sans stack.
 - Structure pass 3: sidebar tasks/drive **50%/50%** (archive `height: 50%` panels, not flex-1 + 260px); follow-up rows all `bg-primary/5` + staggered `followup-enter` delays. Re-captured: raw **31.79%**, neutralized **11.46%**.
 - Font pin: assistant prose prefers `"Segoe UI", "Noto Sans"` over Linux `ui-sans-serif` (canvas measure ~12% narrower). Re-capture score unchanged at **11.46%** — residual still dominated by AA/subpixel + remaining chrome drift.
+- Structure pass 4 (hotspot agents): restore archive awaiting|done **h-px+chevron** divider (stop flatTasks flatten); expand done rows; composer `+` h-9 + Auto `h-5 w-9`; chat `overflow-y-scroll` + history boundary; list class order; RotateCw prompt-actions. Neutralized **11.46% → 11.10%**, sidebar density **10.4% → 7.3%**.
 
 ## Residual gaps (structural, after brand neutralize)
 
@@ -90,10 +91,10 @@ Artifacts:
 
 | Zone | Approx bounds | Changed density |
 |---|---|---|
-| Chat body | x 380–1110, y 56–720 | ~21.8% |
-| Composer tip+card | x 380–1110, y 720–1050 | ~13.3% |
-| Sidebar | x 60–380 | ~10.4% |
+| Chat body | x 380–1110, y 56–720 | ~22.6% |
+| Composer tip+card | x 380–1110, y 720–1050 | ~13.4% |
+| Sidebar | x 60–380 | ~7.3% |
 | Topbar | y 0–56 | ~7.1% |
 | Dock | x 1110–1680 | ~3.4% |
 
-Chat still dominates residual pixels. Sidebar drive Y now matches archive (~596). Remaining chat residual is largely font-metric/AA (Linux Chrome vs Windows archive ui-sans), not missing chrome.
+Chat still dominates residual pixels. Sidebar divider + drive Y now match archive. Remaining chat residual is largely font-metric/AA (Linux Chrome vs Windows archive ui-sans), not missing chrome.

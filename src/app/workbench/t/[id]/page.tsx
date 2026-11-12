@@ -33,6 +33,7 @@ export default async function TaskPage({
       capturedTasks={capturedSidebar?.tasks}
       capturedFiles={capturedSidebar?.files}
       capturedFlatTasks={capturedSidebar?.flatTasks}
+      capturedDoneCollapsed={capturedSidebar?.doneCollapsed}
     >
       <ChatView
         conversationId={conversationId}

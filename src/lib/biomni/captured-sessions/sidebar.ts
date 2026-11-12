@@ -13,6 +13,8 @@ export type CapturedShellSidebar = {
   tasks: SidebarTask[];
   files: ListedFile[];
   flatTasks: boolean;
+  /** Archive what-can keeps completed rows expanded under the h-px divider. */
+  doneCollapsed?: boolean;
 };
 
 export const AIRWAY_CAPTURED_SIDEBAR: CapturedShellSidebar = {
@@ -103,5 +105,5 @@ export const AIRWAY_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       "createdAt": "2026-11-09T01:20:00.000Z"
     }
   ],
-  "flatTasks": true
+  "flatTasks": false
 };

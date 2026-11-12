@@ -867,7 +867,6 @@ export function Composer({
                   <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <ComposerAddMenu
                       side="up"
-                      size="xs"
                       disabled={sending}
                       onAttachFileRecords={onFilesUploaded}
                       onFilesChanged={onFilesChanged}
@@ -891,7 +890,7 @@ export function Composer({
                       </button>
                     ) : null}
                     {autoModeAvailable ? (
-                      <>
+                      <div className="flex items-center gap-2 px-3 py-1.5">
                     <button
                       type="button"
                       role="switch"
@@ -899,14 +898,14 @@ export function Composer({
                       aria-label={t("composer.auto")}
                       onClick={() => onAutoModeChange(!autoMode)}
                       className={cn(
-                        "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
                         autoMode ? "bg-primary" : "bg-input",
                       )}
                     >
                       <span
                         className={cn(
-                          "pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform",
-                          autoMode ? "translate-x-3" : "translate-x-0",
+                          "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-sm ring-0 transition-transform",
+                          autoMode ? "translate-x-4" : "translate-x-0",
                         )}
                       />
                     </button>
@@ -921,7 +920,7 @@ export function Composer({
                         <path d="M12 17h.01" strokeLinecap="round" />
                       </svg>
                     </span>
-                      </>
+                      </div>
                     ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

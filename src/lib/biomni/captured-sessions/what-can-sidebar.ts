@@ -9,7 +9,9 @@ import type { CapturedShellSidebar } from "./sidebar";
 export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
   /** Sidebar title on Biomni zh Lab is `快速任务`; breadcrumb stays English elsewhere. */
   projectName: "快速任务",
-  flatTasks: true,
+  /** Archive splits awaiting vs done with an h-px+chevron divider — not a flat list. */
+  flatTasks: false,
+  doneCollapsed: false,
   tasks: [
     {
       id: "captured-task-analyze-geo",

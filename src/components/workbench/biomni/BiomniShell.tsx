@@ -278,10 +278,11 @@ export function BioAgentShell({
   const projectLabel =
     variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? (locale === "en" ? "Quick Tasks" : "快速任务") : (project?.name ?? t("sidebar.quickTask")));
 
-  // 「等待输入」只留真在等用户的会话；答完的进「已完成」（默认折叠）。
-  const awaitingTasks = capturedFlatTasks ? tasks : tasks.filter((task) => !task.done);
-  const doneTasks = capturedFlatTasks ? [] : tasks.filter((task) => task.done);
-  const awaitingCount = tasks.filter((task) => !task.done).length;
+  // 「等待输入」只留真在等用户的会话；答完的进下方分隔条区域（存档用 h-px+chevron，不是「已完成」标题）。
+  // flatTasks 曾把全部任务塞进 awaiting，丢掉分隔条并造成 active 行 ~25px 上移——像素门禁止。
+  const awaitingTasks = tasks.filter((task) => !task.done);
+  const doneTasks = tasks.filter((task) => task.done);
+  const awaitingCount = awaitingTasks.length;
 
   const renderTask = (task: SidebarTask) => {
     const active = task.conversationId === activeConversationId;
@@ -701,35 +702,27 @@ export function BioAgentShell({
                 </div>
 
                 {doneTasks.length > 0 && (
-                  <>
-                    <div className="mb-1 mt-2 border-t border-border/60 pt-1" data-testid="project-sidebar-done-section">
-                      <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
-                        <button
-                          type="button"
-                          onClick={() => setDoneCollapsed((v) => !v)}
-                          aria-expanded={!doneCollapsed}
-                          aria-controls="sidebar-done-tasks"
-                          className="flex items-center"
-                        >
-                          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", doneCollapsed && "-rotate-90")} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDoneCollapsed((v) => !v)}
-                          className="flex-1 cursor-pointer text-left font-semibold"
-                        >
-                          <T>{"已完成"}</T></button>
-                        <span className="text-xs font-normal text-muted-foreground/70">
-                          {doneTasks.length}
-                        </span>
-                      </div>
+                  <div className="transition-colors rounded-md" data-testid="project-sidebar-done-section">
+                    <div className="my-2 flex items-center gap-2 px-2">
+                      <div className="h-px flex-1 bg-border" />
+                      <button
+                        type="button"
+                        onClick={() => setDoneCollapsed((v) => !v)}
+                        aria-expanded={!doneCollapsed}
+                        aria-controls="sidebar-done-tasks"
+                        aria-label={locale === "en" ? "Toggle completed tasks" : "折叠已完成任务"}
+                        className="flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+                      >
+                        <ChevronDown className={cn("h-3 w-3 transition-transform", doneCollapsed && "-rotate-90")} />
+                      </button>
+                      <div className="h-px flex-1 bg-border" />
                     </div>
                     {!doneCollapsed && (
                       <div id="sidebar-done-tasks" className="space-y-0.5">
                         {doneTasks.map((task) => renderTask(task))}
                       </div>
                     )}
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -794,8 +787,8 @@ export function BioAgentShell({
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "uploads"
-                        ? "bg-input font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-accent",
+                        ? "bg-input font-medium text-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
                     {t("sidebar.uploads")}
@@ -805,8 +798,8 @@ export function BioAgentShell({
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "results"
-                        ? "bg-input font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-accent",
+                        ? "bg-input font-medium text-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
                     {t("sidebar.publishedResults")}

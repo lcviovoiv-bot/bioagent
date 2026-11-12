@@ -12,7 +12,7 @@ import {
   Copy,
   Lightbulb,
   Paperclip,
-  RefreshCw,
+  RotateCw,
   Send,
   Microscope,
   ShieldCheck,
@@ -69,16 +69,16 @@ export const mdComponents: Components = {
   ),
   h3: ({ children }) => <h3 className="mb-2 mt-4 break-words text-base font-semibold">{children}</h3>,
   p: ({ children }) => (
-    <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere text-[15px]">{children}</p>
+    <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">{children}</p>
   ),
   ul: ({ children }) => (
-    <ul className="mb-3 ml-5 list-outside list-disc space-y-1 last:mb-0">{children}</ul>
+    <ul className="list-disc list-outside ml-5 mb-3 last:mb-0 space-y-1">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-3 ml-5 list-outside list-decimal space-y-1 last:mb-0">{children}</ol>
+    <ol className="list-decimal list-outside ml-5 mb-3 last:mb-0 space-y-1">{children}</ol>
   ),
   li: ({ children }) => (
-    <li className="leading-normal break-words overflow-wrap-anywhere text-[15px]">{children}</li>
+    <li className="leading-normal break-words overflow-wrap-anywhere">{children}</li>
   ),
   strong: ({ children }) => <strong className="break-words font-semibold">{children}</strong>,
   code: ({ className, children }) => {
@@ -931,7 +931,7 @@ export function MessageRow({
         <div className="flex items-start justify-end">
           <div className="p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]">
             <div className="min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground" data-testid="user-message">
-              <div className="prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words">
+              <div className="biomni-assistant-output prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words">
                 <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">
                   {message.content}
                 </p>
@@ -950,13 +950,16 @@ export function MessageRow({
             {traceBlock}
           </div>
         </div>
-        <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div
+          data-testid="prompt-actions"
+          className="mt-1 flex max-md:opacity-100 items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+        >
           <button
             type="button"
             aria-label={t("message.retry")}
             className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RotateCw className="h-3.5 w-3.5" />
           </button>
           <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
             <Copy className="h-3 w-3 text-muted-foreground" />
