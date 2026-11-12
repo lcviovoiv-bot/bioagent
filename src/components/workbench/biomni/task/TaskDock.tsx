@@ -1337,12 +1337,17 @@ export function DockPanel({
                   </ul>
                 </div>
               ) : (
-                <PanelStateView
-                  state="empty"
-                  title={t(empty.titleKey)}
-                  hint={t(empty.hintKey)}
-                  image={panelKey === "todo" ? "/flashlight.png" : undefined}
-                />
+                // Archive Todo empty: relative shell + absolute inset-0 … p-4 + flashlight.
+                <div className="relative min-h-0 flex-1 animate-in fade-in duration-200">
+                  <PanelStateView
+                    state="empty"
+                    title={t(empty.titleKey)}
+                    hint={t(empty.hintKey)}
+                    image="/flashlight.png"
+                    imageAlt="No plan"
+                    className="absolute inset-0"
+                  />
+                </div>
               )
             ) : resultsState.status === "loading" && files.length === 0 ? (
               <PanelStateView state="loading" title={t("panel.loading")} hint={t("panel.loadingHint")} />
@@ -1356,12 +1361,16 @@ export function DockPanel({
                 onRetry={onRetryResults}
               />
             ) : shown.length === 0 ? (
-              <PanelStateView
-                state="empty"
-                title={files.length === 0 ? t(empty.titleKey) : t("panel.noMatchFiles")}
-                hint={files.length === 0 ? t(empty.hintKey) : undefined}
-                image={files.length === 0 ? "/lines.png" : undefined}
-              />
+              // Archive Results empty: flex-1 flex-col shell; PanelStateView supplies p-4 + lines.png.
+              <div className="flex min-h-0 flex-1 flex-col animate-in fade-in duration-200">
+                <PanelStateView
+                  state="empty"
+                  title={files.length === 0 ? t(empty.titleKey) : t("panel.noMatchFiles")}
+                  hint={files.length === 0 ? t(empty.hintKey) : undefined}
+                  image={files.length === 0 ? "/lines.png" : undefined}
+                  imageAlt="No results"
+                />
+              </div>
             ) : view === "columns" ? (
               <ResultsColumns
                 files={shown}
