@@ -439,6 +439,7 @@ export const KERNEL_FACTS_NO_VALUES_SENTENCE = "执行代码读取之前，不�
 
 /** Extensions whose bytes are readable text; anything else gets no facts block. */
 const KERNEL_FACTS_TEXT_EXTENSIONS = /\.(csv|tsv|txt|json|md)$/i;
+const KERNEL_FACTS_IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i;
 
 /** Truncate one source line for the facts block (code points counted, ellipsis added). */
 export function truncateFactLine(line: string, maxChars = KERNEL_FACTS_LINE_MAX_CHARS): string {
@@ -470,10 +471,17 @@ export async function describeKernelInputs(projectId: string, names: string[]): 
   const maxBytes = KERNEL_INLINE_INPUT_MAX_BYTES;
   const seen = new Set<string>();
   const lines: string[] = [];
+  const imageLines: string[] = [];
   for (const row of rows) {
     if (seen.has(row.name)) continue;
     seen.add(row.name);
     const size = Number(row.size);
+    if (KERNEL_FACTS_IMAGE_EXTENSIONS.test(row.name) && size > 0) {
+      imageLines.push(
+        `- ${row.name}：已挂载到本轮内核工作区的图片附件（${size} 字节）。请直接打开并视觉解读图中内容（坐标轴、聚类、颜色、图例、数值标注），不要只复述文件名。`,
+      );
+      continue;
+    }
     if (!KERNEL_FACTS_TEXT_EXTENSIONS.test(row.name) || size <= 0 || size > maxBytes) continue;
     let text: string;
     try {
@@ -502,13 +510,21 @@ export async function describeKernelInputs(projectId: string, names: string[]): 
       ].join("\n"),
     );
   }
-  if (!lines.length) return "";
-  return [
-    "【服务器实测的输入文件事实（列名与行数以此为准，不要猜测）】",
-    ...lines,
-    `${KERNEL_FACTS_NO_VALUES_SENTENCE}。`,
-    "说明文件格式时：列名、行数按上述事实；不要断言用户原始文件的分隔符（平台上传时会规范化存储副本）；不要输出服务器内部路径或目录名。",
-  ].join("\n");
+  const sections: string[] = [];
+  if (lines.length) {
+    sections.push(
+      [
+        "【服务器实测的输入文件事实（列名与行数以此为准，不要猜测）】",
+        ...lines,
+        `${KERNEL_FACTS_NO_VALUES_SENTENCE}。`,
+        "说明文件格式时：列名、行数按上述事实；不要断言用户原始文件的分隔符（平台上传时会规范化存储副本）；不要输出服务器内部路径或目录名。",
+      ].join("\n"),
+    );
+  }
+  if (imageLines.length) {
+    sections.push(["【本轮挂载的图片附件（请视觉解析）】", ...imageLines].join("\n"));
+  }
+  return sections.join("\n\n");
 }
 
 function turnIdFor(conversationId: string): string {

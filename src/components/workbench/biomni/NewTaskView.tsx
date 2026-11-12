@@ -19,12 +19,15 @@ import {
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
 import type { ListedFile } from "@/components/workbench/FileUploader";
 import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
 import { T, useI18n } from "@/lib/i18n";
-import type { UploadedFile } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
+import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
@@ -256,6 +259,18 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [model, setModel] = useState<"standard" | "max">("standard");
   const [modelOpen, setModelOpen] = useState(false);
+  const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
+    value,
+    onChange: setValue,
+    textareaRef: areaRef,
+    onAttachSkill: setSelectedSkill,
+    onNavigate: (href) => router.push(href),
+    disabled: sending,
+    side: "up",
+  });
+  const [moleculeOpen, setMoleculeOpen] = useState(false);
+  const [moleculeValue, setMoleculeValue] = useState("");
+  const [moleculeError, setMoleculeError] = useState("");
 
   useEffect(() => {
     const prompt = searchParams.get("prompt");
@@ -300,11 +315,44 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   }, []);
 
   const addAttachedFiles = useCallback((files: UploadedFile[]) => {
-    const records = files.flatMap(({ id, name }) => id ? [{ id, name }] : []);
+    const records = files.flatMap(({ id, name: fileName, storedName }) => id ? [{ id, name: storedName || fileName }] : []);
     if (!records.length) return;
     setAttachedFiles((prev) => Array.from(new Map([...prev, ...records].map((file) => [file.id, file])).values()));
     requestAnimationFrame(() => areaRef.current?.focus());
   }, []);
+
+  const pasteImages = useCallback(
+    async (clipboardData: DataTransfer | null) => {
+      const images = extractClipboardImageFiles(clipboardData);
+      if (!images.length || sending || uploadInFlight.current) return false;
+      onUploadingChange(true);
+      const toastId = toast.loading(locale === "en" ? `Uploading ${images.length} image(s)…` : `正在上传 ${images.length} 张图片…`);
+      try {
+        const result = await uploadFiles(images);
+        if (result.uploaded.length) {
+          addAttachedFiles(result.uploaded);
+          toast.success(
+            locale === "en" ? `Uploaded ${result.uploaded.length} image(s)` : `已上传 ${result.uploaded.length} 张图片`,
+            { id: toastId },
+          );
+          const dup = describeDuplicates(result.uploaded);
+          if (dup) toast.info(dup);
+          // Same cloud-drive refresh signal as the task composer paste path.
+          window.dispatchEvent(new Event("bioagent:files-changed"));
+        }
+        if (result.failed.length) {
+          toast.error(result.failed.slice(0, 3).map((file) => file.error).join(locale === "en" ? "; " : "；"), { id: toastId });
+        }
+        if (!result.uploaded.length && !result.failed.length) toast.dismiss(toastId);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : locale === "en" ? "Upload failed" : "上传失败", { id: toastId });
+      } finally {
+        onUploadingChange(false);
+      }
+      return true;
+    },
+    [addAttachedFiles, locale, sending],
+  );
 
   const goTo = useCallback(
     (href: string) => {
@@ -315,11 +363,14 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
   const send = useCallback(async () => {
     const typed = (areaRef.current?.value ?? value).trim();
-    if (!typed || sending || uploadInFlight.current) return;
+    if (sending || uploadInFlight.current) return;
+    if (!typed && !attachedFiles.length) return;
+    const prompt = typed || (isImageAttachmentName(attachedFiles[0]?.name || "") ? "请查看附件中的图片。" : "请查看附件。");
+    if (!prompt) return;
     const q = [
       selectedSkill ? `[技能] ${selectedSkill.id}` : "",
       attachedFiles.length ? `[已上传文件] ${attachedFiles.map((file) => file.name).join("、")}` : "",
-      typed,
+      prompt,
     ].filter(Boolean).join("\n");
     setSending(true);
     try {
@@ -398,6 +449,66 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
             {/* 输入卡 */}
             <div className="relative overflow-visible rounded-2xl border border-border/60 bg-background shadow-lg">
+              {moleculeOpen ? (
+                <div className="mx-4 mt-3 rounded-md border border-border bg-muted/40 p-2" data-molecule-input="true">
+                  <div className="mb-1 text-[11px] font-medium text-foreground/80">{locale === "en" ? "Molecule SMILES" : "分子 SMILES"}</div>
+                  <textarea
+                    value={moleculeValue}
+                    onChange={(event) => {
+                      setMoleculeValue(event.target.value);
+                      setMoleculeError("");
+                    }}
+                    rows={2}
+                    maxLength={MAX_SMILES_LENGTH}
+                    aria-label="SMILES"
+                    placeholder={locale === "en" ? "e.g. CCO or c1ccccc1" : "例如 CCO 或 c1ccccc1"}
+                    className="w-full resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-ring"
+                  />
+                  {moleculeError ? <p className="mt-1 text-[11px] text-destructive">{moleculeError}</p> : null}
+                  <div className="mt-1 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoleculeOpen(false);
+                        setMoleculeError("");
+                      }}
+                      className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
+                    >
+                      {locale === "en" ? "Cancel" : "取消"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const parsed = sanitizeSmiles(moleculeValue);
+                        if (!parsed.ok) {
+                          setMoleculeError(
+                            locale === "en"
+                              ? parsed.error === "empty"
+                                ? "Enter a SMILES string"
+                                : parsed.error === "too_long"
+                                  ? "SMILES is too long"
+                                  : "SMILES has invalid characters"
+                              : parsed.error === "empty"
+                                ? "请输入 SMILES"
+                                : parsed.error === "too_long"
+                                  ? "SMILES 过长"
+                                  : "SMILES 含非法字符",
+                          );
+                          return;
+                        }
+                        const block = moleculePromptBlock(parsed.smiles);
+                        setValue((current) => (current.trim() ? `${current.replace(/\s+$/, "")}\n\n${block}` : block));
+                        setMoleculeOpen(false);
+                        setMoleculeValue("");
+                        setMoleculeError("");
+                      }}
+                      className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+                    >
+                      {locale === "en" ? "Insert" : "插入"}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
                   <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] text-[#2F4C8F]">
@@ -437,6 +548,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 </div>
               ) : null}
               <div className="relative w-full">
+                <ComposerTypeahead {...typeaheadProps} />
                 {!value && (
                   <div className="pointer-events-none absolute left-4 top-4 text-base text-muted-foreground">
                     <T>{"今天我能帮您处理什么生物医学任务？"}</T></div>
@@ -444,8 +556,21 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 <textarea
                   ref={areaRef}
                   value={value}
-                  onChange={(e) => setValue(e.target.value)}
+                  onChange={(e) => {
+                    setValue(e.target.value);
+                    syncCaret(e.target.selectionStart ?? e.target.value.length);
+                  }}
+                  onPaste={(e) => {
+                    const images = extractClipboardImageFiles(e.clipboardData);
+                    if (!images.length) return;
+                    e.preventDefault();
+                    void pasteImages(e.clipboardData);
+                  }}
+                  onClick={() => syncCaret()}
+                  onKeyUp={() => syncCaret()}
+                  onSelect={() => syncCaret()}
                   onKeyDown={(e) => {
+                    if (onTextareaKeyDown(e)) return;
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       void send();
@@ -462,6 +587,11 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     onAttachFileRecords={addAttachedFiles}
                     onUploadingChange={onUploadingChange}
                     onAttachSkill={(skill) => setSelectedSkill(skill)}
+                    onComposerTrigger={focusComposerTrigger}
+                    onDrawMolecule={() => {
+                      setMoleculeOpen(true);
+                      setMoleculeError("");
+                    }}
                     onNavigate={goTo}
                     size="sm"
                     disabled={sending}
@@ -529,7 +659,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <button
                     type="button"
                     aria-label="发送"
-                    disabled={sending || uploading || !value.trim()}
+                    disabled={sending || uploading || (!value.trim() && attachedFiles.length === 0)}
                     onClick={() => void send()}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >

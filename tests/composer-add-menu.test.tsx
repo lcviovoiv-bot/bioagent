@@ -91,7 +91,7 @@ test("composer menu attaches existing files by ID and opens supported settings",
     );
     assert.deepEqual(labels(), [
       "Upload files", "Upload folder", "Select from uploaded files", "Import from cloud storage",
-      "ResourcesType@", "SkillsType+", "Connectors", "External integrations", "Alerts",
+      "Draw molecule", "ResourcesType#", "SkillsType+", "Connectors", "External integrations", "Alerts",
     ]);
     await click(button("Select from uploaded files"));
     assert.equal(document.querySelector('input[aria-label="output.csv"]'), null);
@@ -116,6 +116,8 @@ test("composer menu attaches existing files by ID and opens supported settings",
     await click(button("External integrations"));
     await click(trigger());
     await click(button("Alerts"));
+    assert.ok(document.querySelector('[data-testid="composer-alerts-menu"]'));
+    await click(button("Manage alerts"));
     assert.deepEqual(nav, ["/settings?section=connectors", "/settings?section=integrations", "/settings?section=scheduled"]);
 
     for (const [item, input, filename] of [
@@ -146,7 +148,7 @@ test("composer menu attaches existing files by ID and opens supported settings",
     await click(trigger());
     assert.deepEqual(labels(), [
       "上传文件", "上传文件夹", "从已上传文件选择", "从云存储导入",
-      "资源输入@", "技能输入+", "连接器", "外部集成", "提醒",
+      "绘制分子", "资源输入#", "技能输入+", "连接器", "外部集成", "提醒",
     ]);
   } finally {
     await act(async () => root.unmount());

@@ -379,3 +379,66 @@ describe("kernel provider balance errors", () => {
     }
   });
 });
+
+describe("kernel transport through runZhisheng", () => {
+  it("returns the upstream kernel's solution and events with no plan, no local model call and no loop worker", async () => {
+    const previousFetch = globalThis.fetch;
+    const savedKernel = {
+      BIOGENIUS_A1_KERNEL: process.env.BIOGENIUS_A1_KERNEL,
+      BIOGENIUS_A1_KERNEL_URL: process.env.BIOGENIUS_A1_KERNEL_URL,
+      BIOGENIUS_A1_KERNEL_TOKEN: process.env.BIOGENIUS_A1_KERNEL_TOKEN,
+    };
+    Object.assign(process.env, {
+      BIOGENIUS_A1_KERNEL: "upstream",
+      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:9912",
+      BIOGENIUS_A1_KERNEL_TOKEN: TOKEN,
+    });
+    const kernelEvents = [
+      { type: "thinking", round: 0, text: "Compute the sum." },
+      { type: "execute", round: 0, code: "print(40 + 2)" },
+      { type: "observation", round: 0, text: "42\n" },
+      { type: "thinking", round: 1, text: "The observation shows 42." },
+      { type: "solution", round: 1, text: "The kernel says 42." },
+    ];
+    const posted: Array<Record<string, unknown>> = [];
+    const llmBefore = llmRequests.length;
+    const workerBefore = worker.requests.length;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      if (url.port !== "9912") return previousFetch(input, init);
+      if (url.pathname.endsWith("/files")) return Response.json({ files: [] });
+      if (init?.method === "DELETE") return Response.json({ cancelled: true });
+      assert.equal(url.pathname, "/v1/chat/a1/kernel/turn");
+      posted.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      const frames = [
+        ...kernelEvents.map((event) => `event: a1\ndata: ${JSON.stringify(event)}\n\n`),
+        `event: reply\ndata: ${JSON.stringify({ reply: "The kernel says 42." })}\n\n`,
+        `event: done\ndata: ${JSON.stringify({ mode: "biomni-a1-kernel", rounds: 2, reply: "The kernel says 42." })}\n\n`,
+      ].join("");
+      return new Response(frames, { headers: { "content-type": "text/event-stream" } });
+    };
+    try {
+      const result = await runZhisheng({ query: "What is 40 + 2? Use the kernel.", userId: USER });
+      assert.equal(result.reply, "The kernel says 42.");
+      assert.deepEqual(result.cards, []);
+      assert.deepEqual(eventTypes(result.a1Events ?? []), ["thinking", "execute", "observation", "thinking", "solution"]);
+      assert.equal(posted.length, 1);
+      assert.equal(posted[0].query, "What is 40 + 2? Use the kernel.");
+      assert.equal(llmRequests.length, llmBefore, "the kernel owns the model call; the web process makes none");
+      assert.equal(worker.requests.length, workerBefore, "kernel mode never touches the loop worker");
+      assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+      const stored = await client.message.findFirstOrThrow({
+        where: { conversationId: result.conversationId, role: "assistant" },
+        orderBy: { createdAt: "desc" },
+      });
+      const payload = JSON.parse(stored.payload) as { a1Events?: unknown[] };
+      assert.equal(payload.a1Events?.length, 5);
+    } finally {
+      globalThis.fetch = previousFetch;
+      for (const [key, value] of Object.entries(savedKernel)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+});

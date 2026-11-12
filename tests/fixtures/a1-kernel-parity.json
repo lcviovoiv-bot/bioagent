@@ -1,0 +1,70 @@
+{
+  "description": "Same scripted model responses and the same executor output, run once through the upstream A1 kernel (services/biomni-worker/a1_kernel_adapter.py, events mapped by a1_kernel_contract.map_kernel_event) and once through the local TypeScript loop (src/lib/agent/biomni/a1-loop.ts). Each side asserts its own [type, round] event order exactly. A case with divergence = null must also match across sides; every other case records the observed difference.",
+  "executorStdout": "42",
+  "cases": [
+    {
+      "name": "execute-then-solution",
+      "responses": [
+        "<think>a</think><execute>print(1)</execute>",
+        "<think>b</think><solution>done</solution>"
+      ],
+      "kernel": [["thinking", 0], ["execute", 0], ["observation", 0], ["thinking", 1], ["solution", 1]],
+      "loop": [["thinking", 0], ["execute", 0], ["observation", 0], ["thinking", 1], ["solution", 1]],
+      "answer": "done",
+      "divergence": null
+    },
+    {
+      "name": "two-execute-rounds",
+      "responses": [
+        "<think>a</think><execute>print(1)</execute>",
+        "<think>b</think><execute>print(2)</execute>",
+        "<think>c</think><solution>done</solution>"
+      ],
+      "kernel": [["thinking", 0], ["execute", 0], ["observation", 0], ["thinking", 1], ["execute", 1], ["observation", 1], ["thinking", 2], ["solution", 2]],
+      "loop": [["thinking", 0], ["execute", 0], ["observation", 0], ["thinking", 1], ["execute", 1], ["observation", 1], ["thinking", 2], ["solution", 2]],
+      "answer": "done",
+      "divergence": null
+    },
+    {
+      "name": "think-only-continues",
+      "responses": [
+        "<think>a</think>",
+        "<think>b</think><solution>done</solution>"
+      ],
+      "kernel": [["thinking", 0], ["thinking", 1], ["solution", 1]],
+      "loop": [["thinking", 0], ["thinking", 1], ["solution", 1]],
+      "answer": "done",
+      "divergence": null
+    },
+    {
+      "name": "solution-in-first-round",
+      "responses": [
+        "<think>a</think><solution>done</solution>"
+      ],
+      "kernel": [["thinking", 0], ["solution", 0]],
+      "loop": [["thinking", 0], ["solution", 0]],
+      "answer": "done",
+      "divergence": null
+    },
+    {
+      "name": "untagged-response-is-corrected",
+      "responses": [
+        "plain",
+        "<think>a</think><execute>print(1)</execute>",
+        "<think>b</think><solution>done</solution>"
+      ],
+      "kernel": [["parse_error", 0], ["thinking", 1], ["execute", 1], ["observation", 1], ["thinking", 2], ["solution", 2]],
+      "loop": [["thinking", 0], ["parse_error", 0], ["thinking", 1], ["execute", 1], ["observation", 1], ["thinking", 2], ["solution", 2]],
+      "answer": "done",
+      "divergence": "The TypeScript loop streams the untagged raw text as a thinking event before parse_error. The upstream kernel emits only parse_error. The rest of the order and the answer are identical."
+    },
+    {
+      "name": "repeated-malformed-responses",
+      "responses": ["x", "y", "z"],
+      "kernel": [["parse_error", 0], ["parse_error", 1], ["parse_error", 2]],
+      "loop": [["thinking", 0], ["parse_error", 0], ["thinking", 1], ["parse_error", 1]],
+      "answer": null,
+      "divergence": "The upstream kernel ends the turn after three consecutive protocol errors. The TypeScript loop ends it after two (a1_parse_error). Both end without an execute event and without a solution event."
+    }
+  ]
+}

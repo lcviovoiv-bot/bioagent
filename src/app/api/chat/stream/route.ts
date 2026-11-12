@@ -67,10 +67,12 @@ export async function POST(req: Request) {
   } catch {
     return jsonError("invalid json", 400);
   }
-  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
+  // Validate shape before property reads: JSON `null`/`[]`/primitives must be
+  // 400s, never TypeError from `body.autoStart` (or later field access).
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonError("invalid body", 400);
   }
+  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   // Validate before `.trim()` / Prisma: wrong types answer 400 JSON, never an
   // unhandled TypeError. The SSE stream is still opened only for a valid body.
   if (body.query !== undefined && typeof body.query !== "string") {
@@ -165,17 +167,17 @@ export async function POST(req: Request) {
         { signal: req.signal },
       );
     }
-  } else if (!body.query?.trim()) {
+  } else if (!(body.query ?? "").trim() && !attachmentIds.length) {
     return jsonError("query required", 400);
   }
 
   const conversationId = body.conversationId;
-  const query = body.query ?? "";
+  const query = (body.query ?? "").trim() || (attachmentIds.length ? "请查看附件中的图片。" : "");
 
   // A retried turn (the client lost the stream after the server finished) must
   // replay the stored answer instead of drafting a second plan, run and freeze.
   if (!isClarification && conversationId && query.trim()) {
-    const replay = await findReplayableTurn({ userId, conversationId, query });
+    const replay = await findReplayableTurn({ userId, conversationId, query, attachmentIds });
     if (replay) {
       return sseResponse(
         async (send) => {

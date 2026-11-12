@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, type ReactNode, type ReactEventHandler } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   AlertTriangle,
@@ -9,7 +9,9 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleDot,
+  Clock,
   Code2,
+  CodeXml,
   Eye,
   Link2,
   Wrench,
@@ -41,11 +43,14 @@ export type TraceEvent =
       kind: "tool";
       round: number;
       name: string;
+      /** Human-readable row title when the backend/provider supplied one. */
+      title?: string;
       args?: string;
       status?: "running" | "done" | "error";
       text?: string;
+      durationMs?: number;
     }
-  | { kind: "tool_result"; round: number; name?: string; text: string; isError?: boolean }
+  | { kind: "tool_result"; round: number; name?: string; text: string; isError?: boolean; durationMs?: number }
   | { kind: "execute"; round: number; text: string }
   | { kind: "observation"; round: number; text: string }
   | { kind: "answer"; round: number; text: string }
@@ -419,6 +424,7 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
     );
   }
   if (event.kind === "tool") {
+    const title = event.title?.trim() || toolStepTitle(event.name, locale);
     return (
       <TraceStep
         round={event.round}
@@ -426,24 +432,32 @@ function TraceRow({ event, showSubagentTrace }: { event: TraceEvent; showSubagen
         icon={<Wrench className="h-2.5 w-2.5" aria-hidden="true" />}
         label={locale === "en" ? "Tool" : "工具"}
         meta={
-          <span className="shrink-0 rounded border border-border/70 bg-muted/50 px-1 py-0.5 font-mono text-[10px] text-foreground">
-            {event.name}
+          <span className="min-w-0 truncate text-[11px] font-medium text-foreground" title={event.name}>
+            {title}
           </span>
         }
         summaryExtra={
-          event.status ? (
-            <span
-              className={cn(
-                "h-1.5 w-1.5 shrink-0 rounded-full",
-                event.status === "running"
-                  ? "animate-pulse bg-primary"
-                  : event.status === "error"
-                    ? "bg-destructive"
-                    : "bg-muted-foreground/50",
-              )}
-              aria-label={event.status}
-            />
-          ) : null
+          <>
+            {typeof event.durationMs === "number" ? (
+              <span className="flex shrink-0 items-center gap-1 text-[10px] tabular-nums text-muted-foreground">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                {formatDurationMs(event.durationMs)}
+              </span>
+            ) : null}
+            {event.status ? (
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 shrink-0 rounded-full",
+                  event.status === "running"
+                    ? "animate-pulse bg-primary"
+                    : event.status === "error"
+                      ? "bg-destructive"
+                      : "bg-muted-foreground/50",
+                )}
+                aria-label={event.status}
+              />
+            ) : null}
+          </>
         }
       >
         {event.args ? (
@@ -607,5 +621,260 @@ export function TraceTimeline({
         <TraceRow key={event.kind + "-" + event.round + "-" + index} event={event} showSubagentTrace={nested} />
       ))}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Chat-column Biomni Lab step list
+ *
+ * The task chat shows a short thinking note plus compact tool rows
+ * ("Check for user-uploaded data files · 307ms") before clarification /
+ * the final answer. This reuses the same TraceEvent stream as TraceTimeline
+ * — it only changes presentation, it does not invent steps.
+ * ------------------------------------------------------------------ */
+
+const TOOL_STEP_TITLES: Record<string, { en: string; zh: string }> = {
+  list_uploaded_files: {
+    en: "Check for user-uploaded data files",
+    zh: "检查用户上传的数据文件",
+  },
+  read_uploaded_table: { en: "Read uploaded table", zh: "读取上传的表格" },
+  read_uploaded_pdf: { en: "Read uploaded PDF", zh: "读取上传的 PDF" },
+  read_uploaded_document: { en: "Read uploaded document", zh: "读取上传的文档" },
+  search_research_resources: { en: "Search research resources", zh: "检索研究资源" },
+  read_research_skill: { en: "Read research skill", zh: "阅读研究技能说明" },
+};
+
+/** Biomni-style human title for a tool name; never invents a different tool. */
+export function toolStepTitle(name: string, locale: "en" | "zh" = "en"): string {
+  const known = TOOL_STEP_TITLES[name];
+  if (known) return locale === "zh" ? known.zh : known.en;
+  const spaced = name.replace(/[_-]+/g, " ").trim();
+  if (!spaced) return name || (locale === "zh" ? "工具" : "Tool");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export function formatDurationMs(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return "0ms";
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 10_000) return `${(ms / 1000).toFixed(1).replace(/\.0$/, "")}s`;
+  return `${Math.round(ms / 1000)}s`;
+}
+
+type ChatTraceStep =
+  | { kind: "thinking"; round: number; text: string }
+  | {
+      kind: "tool";
+      round: number;
+      name: string;
+      title?: string;
+      args?: string;
+      text?: string;
+      status?: "running" | "done" | "error";
+      durationMs?: number;
+    };
+
+/**
+ * Collapse tool_call + tool_result pairs into one chat row and keep thinking
+ * notes. Answer/plan/etc. stay on the message body / executor, not here.
+ */
+export function compactChatTraceSteps(events: readonly TraceEvent[]): ChatTraceStep[] {
+  const out: ChatTraceStep[] = [];
+  const openTools = new Map<string, number>();
+  for (const event of events) {
+    if (event.kind === "thinking") {
+      const text = event.text.replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      out.push({ kind: "thinking", round: event.round, text });
+      continue;
+    }
+    if (event.kind === "tool") {
+      const key = `${event.round}:${event.name}`;
+      openTools.set(key, out.length);
+      out.push({
+        kind: "tool",
+        round: event.round,
+        name: event.name,
+        ...(event.title ? { title: event.title } : {}),
+        ...(event.args ? { args: event.args } : {}),
+        ...(event.text ? { text: event.text } : {}),
+        status: event.status ?? "running",
+        ...(typeof event.durationMs === "number" ? { durationMs: event.durationMs } : {}),
+      });
+      continue;
+    }
+    if (event.kind === "tool_result") {
+      const name = event.name || "tool";
+      const key = `${event.round}:${name}`;
+      const index = openTools.get(key);
+      const row = index !== undefined ? out[index] : undefined;
+      if (row && row.kind === "tool") {
+        row.status = event.isError ? "error" : "done";
+        if (event.text) row.text = event.text;
+        if (typeof event.durationMs === "number") row.durationMs = event.durationMs;
+        openTools.delete(key);
+      } else {
+        out.push({
+          kind: "tool",
+          round: event.round,
+          name,
+          text: event.text,
+          status: event.isError ? "error" : "done",
+          ...(typeof event.durationMs === "number" ? { durationMs: event.durationMs } : {}),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function ChatToolRow({
+  step,
+  locale,
+}: {
+  step: Extract<ChatTraceStep, { kind: "tool" }>;
+  locale: "en" | "zh";
+}) {
+  const title = step.title?.trim() || toolStepTitle(step.name, locale);
+  const hasBody = Boolean(step.args || step.text);
+  const duration = typeof step.durationMs === "number" ? formatDurationMs(step.durationMs) : null;
+  const header = (
+    <div className="flex w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {step.name.includes("run") || step.name.includes("exec") || step.name.includes("code") ? (
+          <CodeXml className="h-4 w-4 shrink-0 translate-y-px text-muted-foreground" aria-hidden="true" />
+        ) : (
+          <Wrench className="h-4 w-4 shrink-0 translate-y-px text-muted-foreground" aria-hidden="true" />
+        )}
+        <span className="block min-w-0 truncate text-xs font-medium text-foreground" title={step.name}>
+          {title}
+        </span>
+        {step.status === "running" ? (
+          <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-primary" aria-label="running" />
+        ) : null}
+      </div>
+      <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
+        {duration ? (
+          <span className="flex items-center gap-1 text-[10px] font-mono tabular-nums">
+            <Clock className="h-3 w-3" aria-hidden="true" />
+            {duration}
+          </span>
+        ) : null}
+        {hasBody ? <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" aria-hidden="true" /> : null}
+      </div>
+    </div>
+  );
+
+  if (!hasBody) {
+    return (
+      <div
+        className="w-full min-w-0 overflow-hidden rounded-lg border border-border/70 bg-card"
+        data-trace-step="tool"
+        data-tool-name={step.name}
+      >
+        {header}
+      </div>
+    );
+  }
+
+  return (
+    <details
+      className="group w-full min-w-0 overflow-hidden rounded-lg border border-border/70 bg-card"
+      data-trace-step="tool"
+      data-tool-name={step.name}
+    >
+      <summary className="cursor-pointer list-none hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+        {header}
+      </summary>
+      {step.args ? (
+        <pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 bg-muted/20 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
+          {step.args}
+        </pre>
+      ) : null}
+      {step.text ? (
+        <pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words border-t border-border/60 bg-muted/20 p-2 font-mono text-[11px] leading-relaxed text-foreground/80">
+          {step.text}
+        </pre>
+      ) : null}
+    </details>
+  );
+}
+
+/**
+ * Biomni Lab chat step list: left-bordered collapsible with visible thinking
+ * notes and tool rows (title · duration). Default open so steps stay visible
+ * before clarification / answer content.
+ */
+export function ChatTraceSteps({
+  events,
+  className,
+  defaultOpen = true,
+  thoughtSeconds,
+  footer,
+}: {
+  events: TraceEvent[];
+  className?: string;
+  defaultOpen?: boolean;
+  /** Captured "Thought for Ns" chip when the fixture carries it. */
+  thoughtSeconds?: number;
+  footer?: ReactNode;
+}) {
+  const { locale } = useI18n();
+  const [open, setOpen] = useState(defaultOpen);
+  const steps = compactChatTraceSteps(events);
+  if (!steps.length && thoughtSeconds === undefined && !footer) return null;
+
+  const thinkingNotes = steps.filter((step): step is Extract<ChatTraceStep, { kind: "thinking" }> => step.kind === "thinking");
+  const toolSteps = steps.filter((step): step is Extract<ChatTraceStep, { kind: "tool" }> => step.kind === "tool");
+  const summaryLabel = thoughtSeconds === undefined
+    ? (locale === "en" ? (open ? "Hide traces" : "Show traces") : (open ? "隐藏轨迹" : "显示轨迹"))
+    : (locale === "en"
+      ? `Thought for ${thoughtSeconds}s · ${open ? "Hide traces" : "Show traces"}`
+      : `思考了 ${thoughtSeconds} 秒 · ${open ? "隐藏轨迹" : "显示轨迹"}`);
+
+  const onToggle: ReactEventHandler<HTMLDetailsElement> = (event) => {
+    setOpen(event.currentTarget.open);
+  };
+
+  return (
+    <details
+      className={cn(
+        "group/trace scroll-mt-24 rounded-r-lg border-l-2 border-border pl-3 outline-none",
+        className,
+      )}
+      data-chat-trace-steps="true"
+      data-trace-toggle="true"
+      open={open}
+      onToggle={onToggle}
+    >
+      <summary className="mb-2 flex cursor-pointer list-none items-center gap-1.5 text-[15px] text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 transition-transform group-open/trace:rotate-90" aria-hidden="true" />
+        <span>{summaryLabel}</span>
+      </summary>
+
+      <div className="relative max-h-[300px] space-y-2 overflow-y-auto px-1 -mx-1">
+        {thinkingNotes.map((note, index) => (
+          <p
+            key={`thinking-${note.round}-${index}`}
+            className="whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground"
+            data-trace-step="thinking"
+          >
+            {note.text}
+          </p>
+        ))}
+
+        {toolSteps.map((step, index) => (
+          <ChatToolRow key={`tool-${step.round}-${step.name}-${index}`} step={step} locale={locale} />
+        ))}
+
+        {!thinkingNotes.length && !toolSteps.length ? (
+          <p className="text-[11px] text-muted-foreground/70">
+            {locale === "en" ? "This turn has no persisted trace steps." : "本轮没有已保存的轨迹步骤。"}
+          </p>
+        ) : null}
+
+        {footer}
+      </div>
+    </details>
   );
 }
