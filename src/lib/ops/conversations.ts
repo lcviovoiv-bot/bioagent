@@ -107,7 +107,9 @@ export async function getOpsConversation(id: string) {
     include: {
       user: { select: USER_SELECT },
       messages: {
-        orderBy: { createdAt: "asc" },
+        // Same tie-break as the list preview: turns written in one transaction
+        // share a createdAt millisecond, and cuid order is the insert order.
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { id: true, role: true, content: true, payload: true, createdAt: true },
       },
     },

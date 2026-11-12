@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, MessagesSquare, Search } from "lucide-react";
+import { ConversationMessages, type OpsTranscript } from "@/components/admin/conversation-transcript";
 import { adminFetch, readJson } from "@/lib/admin/client";
 import {
+  AdminCard,
   AdminPageHeader,
   BTN_GHOST,
   BTN_PRIMARY,
@@ -46,6 +48,11 @@ export default function AdminConversationsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [transcript, setTranscript] = useState<OpsTranscript | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async (query: string, offset: number) => {
     setLoading(true);
@@ -74,6 +81,47 @@ export default function AdminConversationsPage() {
     void load(q, skip);
   }, [load, q, skip]);
 
+  useEffect(() => {
+    if (!openId) {
+      setTranscript(null);
+      setDetailError("");
+      setDetailLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setDetailLoading(true);
+    setDetailError("");
+    setTranscript(null);
+    adminFetch(`/api/ops/conversations/${encodeURIComponent(openId)}`, { signal: controller.signal })
+      .then(async (response) => {
+        const body = await readJson<{ conversation?: OpsTranscript; error?: string }>(response);
+        if (controller.signal.aborted) return;
+        if (!response.ok || !body.conversation) {
+          setDetailError(body.error ?? "会话加载失败。");
+          return;
+        }
+        setTranscript(body.conversation);
+      })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+        setDetailError("暂时无法连接会话服务。");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDetailLoading(false);
+      });
+    return () => controller.abort();
+  }, [openId]);
+
+  useEffect(() => {
+    if (!openId) return;
+    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [openId, transcript]);
+
+  function toggle(id: string) {
+    setOpenId((current) => (current === id ? null : id));
+  }
+
   function search(event: React.FormEvent) {
     event.preventDefault();
     setSkip(0);
@@ -85,7 +133,7 @@ export default function AdminConversationsPage() {
       <AdminPageHeader
         eyebrow="Operations"
         title="用户交互"
-        description="用户与智生的完整对话，只读。按发言人昵称、单位或对话内容搜索，用来发现真实需求与下一处要修的问题。"
+        description="列表只显示每个会话的最后一句。点击一行，或点「全文」，在下方展开从早到晚的完整记录。"
         actions={
           <Link href="/admin/query-analytics" className={BTN_GHOST}>
             使用分析 →
@@ -133,37 +181,55 @@ export default function AdminConversationsPage() {
               <th className={TH}>消息</th>
               <th className={TH}>最后一句</th>
               <th className={TH}>最后活动</th>
+              <th className={TH} />
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="transition-colors hover:bg-accent/40">
-                <td className={TD}>
-                  <Link
-                    href={`/admin/conversations/${encodeURIComponent(row.id)}`}
-                    className="font-medium text-foreground underline-offset-2 hover:underline"
-                  >
-                    {row.user.nickname || "—"}
-                  </Link>
-                  <div className="text-[10px] text-muted-foreground">{row.user.phone}</div>
-                </td>
-                <td className={`${TD} text-muted-foreground`}>{row.user.orgName || "—"}</td>
-                <td className={`${TD} tabular-nums`}>{row.messageCount}</td>
-                <td className={`${TD} max-w-md`}>
-                  {row.lastRole ? (
-                    <span className="mr-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                      {roleLabel(row.lastRole)}
-                    </span>
-                  ) : null}
-                  <span className="text-[11px] text-muted-foreground">{row.lastPreview || "—"}</span>
-                </td>
-                <td className={`${TD} whitespace-nowrap text-[11px] text-muted-foreground`}>
-                  {formatDateTime(row.lastMessageAt)}
-                </td>
-              </tr>
-            ))}
+            {rows.map((row) => {
+              const open = openId === row.id;
+              const name = row.user.nickname || row.user.phone || "未命名";
+              return (
+                <tr
+                  key={row.id}
+                  className={open ? "cursor-pointer bg-accent/50" : "cursor-pointer transition-colors hover:bg-accent/40"}
+                  onClick={() => toggle(row.id)}
+                >
+                  <td className={TD}>
+                    <div className="font-medium text-primary">{name}</div>
+                    <div className="text-[10px] text-muted-foreground">{row.user.phone}</div>
+                  </td>
+                  <td className={`${TD} text-muted-foreground`}>{row.user.orgName || "—"}</td>
+                  <td className={`${TD} tabular-nums`}>{row.messageCount}</td>
+                  <td className={`${TD} max-w-md`}>
+                    {row.lastRole ? (
+                      <span className="mr-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        {roleLabel(row.lastRole)}
+                      </span>
+                    ) : null}
+                    <span className="text-[11px] text-muted-foreground">{row.lastPreview || "—"}</span>
+                  </td>
+                  <td className={`${TD} whitespace-nowrap text-[11px] text-muted-foreground`}>
+                    {formatDateTime(row.lastMessageAt)}
+                  </td>
+                  <td className={`${TD} text-right`}>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-label={`${open ? "收起" : "查看"}${name}的完整对话`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        toggle(row.id);
+                      }}
+                      className="whitespace-nowrap text-[11px] text-primary hover:underline"
+                    >
+                      {open ? "收起" : "全文"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
             {!loading && rows.length === 0 ? (
-              <EmptyRow colSpan={5}>{q ? "没有匹配的会话。" : "暂无会话记录。"}</EmptyRow>
+              <EmptyRow colSpan={6}>{q ? "没有匹配的会话。" : "暂无会话记录。"}</EmptyRow>
             ) : null}
           </tbody>
         </table>
@@ -191,6 +257,39 @@ export default function AdminConversationsPage() {
           </div>
         </div>
       </div>
+
+      {openId ? (
+        <div ref={panelRef} className="mt-4">
+          <AdminCard
+            title={transcript ? transcript.user.nickname || transcript.user.phone || "完整对话" : "完整对话"}
+            description={
+              transcript
+                ? `${transcript.messages.length} 条消息，从早到晚`
+                : detailLoading
+                  ? "正在读取全部发言…"
+                  : "只读会话记录"
+            }
+            actions={
+              <>
+                <Link href={`/admin/conversations/${encodeURIComponent(openId)}`} className={BTN_GHOST}>
+                  单独打开
+                </Link>
+                <button type="button" className={BTN_GHOST} onClick={() => setOpenId(null)}>
+                  关闭
+                </button>
+              </>
+            }
+          >
+            <div className="px-5 py-4">
+              {detailError ? <Notice kind="error">{detailError}</Notice> : null}
+              {!transcript && !detailError && detailLoading ? (
+                <p className="text-xs text-muted-foreground">加载中…</p>
+              ) : null}
+              {transcript ? <ConversationMessages conversation={transcript} /> : null}
+            </div>
+          </AdminCard>
+        </div>
+      ) : null}
     </>
   );
 }
