@@ -680,12 +680,12 @@ export function Composer({
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <span className="transition-opacity duration-300">
           {/Type @ in the chat/.test(tip) ? (
-            <>
-              Type <AtSign className="inline h-3.5 w-3.5 -mt-0.5" aria-hidden="true" /> in
+            <span>
+              Type <AtSign className="inline -mt-0.5 h-3.5 w-3.5" aria-hidden="true" /> in
               the chat to mention databases, files, tools, or skill
-            </>
+            </span>
           ) : (
-            tip
+            <span>{tip}</span>
           )}
         </span>
       </div>
