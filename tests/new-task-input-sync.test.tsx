@@ -29,7 +29,7 @@ async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
   setGlobal("requestIdleCallback", (run: (deadline: { didTimeout: boolean; timeRemaining: () => number }) => void) =>
     setTimeout(() => run({ didTimeout: false, timeRemaining: () => 0 }), 0));
   setGlobal("cancelIdleCallback", clearTimeout);
-  const requests: { query: string; attachmentIds: string[] }[] = [];
+  const requests: { query: string; attachmentIds: string[]; autoStart?: boolean }[] = [];
   const upload = Promise.withResolvers<Response>();
   setGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url === "/api/projects") {
@@ -112,6 +112,8 @@ async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
     assert.equal(requests.length, 1);
     assert.match(requests[0].query, /用表格总结结果$/);
     assert.deepEqual(requests[0].attachmentIds, ["file-selected", "file-delayed"]);
+    // AppChatColumn mirrors TaskShell: Auto defaults on when available → autoStart true.
+    if (surface === "Atlas") assert.equal(requests[0].autoStart, true);
     assert.deepEqual(navigations, ["/workbench/t/created"]);
   } finally {
     await act(async () => root.unmount());
@@ -123,3 +125,89 @@ test("quick task sends the live textarea text and selected file ID after composi
 
 test("Atlas sends the selected file ID and opens the new task", (t) =>
   verifyComposer("Atlas", t));
+
+test("Atlas AppChatColumn wires Auto toggle to autoStart and respects autoModeAvailable", async (t) => {
+  const dom = new JSDOM("<div id='root'></div>", {
+    url: "http://localhost/workbench/apps/target-atlas",
+    pretendToBeVisual: true,
+  });
+  const oldGlobals = new Map<string, PropertyDescriptor | undefined>();
+  function setGlobal(name: string, value: unknown) {
+    oldGlobals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  }
+  setGlobal("window", dom.window);
+  setGlobal("document", dom.window.document);
+  for (const name of ["Node", "Element", "HTMLElement", "CustomEvent", "MutationObserver"] as const) {
+    setGlobal(name, dom.window[name]);
+  }
+  setGlobal("getComputedStyle", dom.window.getComputedStyle.bind(dom.window));
+  setGlobal("navigator", dom.window.navigator);
+  setGlobal("localStorage", dom.window.localStorage);
+  setGlobal("self", globalThis);
+  setGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  setGlobal("requestAnimationFrame", dom.window.requestAnimationFrame.bind(dom.window));
+  setGlobal("cancelAnimationFrame", dom.window.cancelAnimationFrame.bind(dom.window));
+  const requests: { query: string; autoStart?: boolean }[] = [];
+  setGlobal("fetch", async (_url: string, init?: RequestInit) => {
+    if (init?.body) requests.push(JSON.parse(String(init.body)));
+    return Response.json({ conversationId: "created" });
+  });
+  t.after(() => {
+    for (const [name, descriptor] of oldGlobals) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+    dom.window.close();
+  });
+
+  const [{ createRoot }, { AppChatColumn }] = await Promise.all([
+    import("react-dom/client"),
+    import("../src/components/workbench/biomni/atlas/AppChatColumn"),
+  ]);
+  const router = {
+    push() {},
+    prefetch() {},
+  } as NonNullable<React.ContextType<typeof AppRouterContext>>;
+  const root = createRoot(document.querySelector("#root")!);
+  const mount = (autoModeAvailable: boolean) => root.render(
+    <AppRouterContext.Provider value={router}>
+      <SearchParamsContext.Provider value={new URLSearchParams()}>
+        {/* key forces a fresh composer so a prior successful submit cannot leave submitting stuck. */}
+        <AppChatColumn key={String(autoModeAvailable)} welcome="Welcome" bullets={[]} hint="Hint" autoModeAvailable={autoModeAvailable} />
+      </SearchParamsContext.Provider>
+    </AppRouterContext.Provider>,
+  );
+  const send = async (text: string) => {
+    const field = document.querySelector("textarea")!;
+    // Mirror the sibling composer test: submit() reads the live textarea DOM value.
+    field.value = text;
+    await act(async () => {
+      field.dispatchEvent(new dom.window.KeyboardEvent("keydown", {
+        key: "Enter", bubbles: true, cancelable: true,
+      }));
+    });
+  };
+
+  try {
+    await act(async () => mount(true));
+    const autoSwitch = document.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="自动"]');
+    assert.ok(autoSwitch);
+    assert.equal(autoSwitch.getAttribute("aria-checked"), "true");
+    await act(async () => { autoSwitch.click(); });
+    assert.equal(autoSwitch.getAttribute("aria-checked"), "false");
+    await send("with auto off");
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].autoStart, false);
+
+    requests.length = 0;
+    await act(async () => mount(false));
+    assert.equal(document.querySelector('button[role="switch"][aria-label="自动"]'), null);
+    await send("capability off");
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].autoStart, false);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
