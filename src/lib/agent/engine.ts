@@ -673,10 +673,13 @@ export async function runZhisheng(input: {
         });
       };
       let scientific: ScientificTurn | undefined;
-      // Biomni Lab clarify-first: on a fresh analysis turn, run scientific
-      // dialogue before A1. If it returns a questionnaire (or already drafted a
-      // plan), skip execute this turn; otherwise fall through to kernel/loop.
-      if (
+      // Biomni Lab sequence: clarify → propose plan → (autoStart or push) run.
+      // 1) Fresh analysis turn: scientific dialogue first (questionnaire / plan).
+      // 2) Questionnaire Submit: dialogue again to draft the plan — never jump
+      //    straight into kernel execute (that skipped the plan card).
+      if (a1Transport !== "off" && input.clarification) {
+        scientific = await runDialogue();
+      } else if (
         a1Transport !== "off" &&
         !input.clarification &&
         !decideInput.fromClarification &&
@@ -699,9 +702,11 @@ export async function runZhisheng(input: {
       }
       // Soft skip: a successful clarify-first dialogue (even reply-only, with
       // no clarification/plan card) owns this turn — do not also run A1.
+      // Intake Submit always skips A1 this turn so the plan can be proposed.
       const skipA1ThisTurn = shouldSkipA1AfterClarifyFirst({
         scientific,
         hasPlanCard: cards.some((card) => card.kind === "plan"),
+        clarificationSubmitted: Boolean(input.clarification),
       });
       if (a1Transport !== "off" && !skipA1ThisTurn) {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
