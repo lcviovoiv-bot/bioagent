@@ -502,19 +502,39 @@ function clarificationDraftOf(card: ClarificationCard, state?: ClarificationStat
   return [];
 }
 
+/** UI-only sentinel for the Biomni-style “Other” free-text choice; never sent on the wire. */
+const CLARIFICATION_OTHER_ID = "__clarification_other__";
+
 function ClarificationQuestionControl({
   question,
   answer,
   disabled,
   onChange,
+  sectionIndex,
 }: {
   question: ClarificationQuestion;
   answer?: ClarificationAnswer;
   disabled?: boolean;
   onChange: (answer: ClarificationAnswer) => void;
+  /** 1-based index from `card.questions` order (Biomni numbered sections). */
+  sectionIndex: number;
 }) {
   const optionIds = answer?.optionIds ?? [];
   const text = answer?.text ?? "";
+  const showOther = question.allowCustomAnswer && question.type !== "text";
+  // Restore “Other” when the draft is custom text without a catalog option (single),
+  // or whenever custom text is present (multiple can coexist with options).
+  const [otherOpen, setOtherOpen] = useState(() => {
+    if (!showOther) return false;
+    const hasText = Boolean(text.trim());
+    if (question.type === "single") return hasText && optionIds.length === 0;
+    return hasText;
+  });
+  const otherActive =
+    showOther &&
+    (otherOpen ||
+      (question.type === "single" && optionIds.length === 0 && Boolean(text.trim())) ||
+      (question.type === "multiple" && Boolean(text.trim())));
 
   const emit = (nextOptionIds: string[], nextText: string) => {
     const trimmed = nextText.trim();
@@ -525,47 +545,111 @@ function ClarificationQuestionControl({
     });
   };
 
-  const toggleOption = (id: string) => {
+  const selectCatalogOption = (id: string) => {
     if (question.type === "single") {
-      emit(optionIds.includes(id) ? [] : [id], text);
-    } else {
-      emit(
-        optionIds.includes(id) ? optionIds.filter((v) => v !== id) : [...optionIds, id],
-        text,
-      );
+      setOtherOpen(false);
+      // Picking a catalog option clears free-text (Other is mutually exclusive).
+      emit(optionIds.includes(id) ? [] : [id], "");
+      return;
     }
+    emit(
+      optionIds.includes(id) ? optionIds.filter((v) => v !== id) : [...optionIds, id],
+      text,
+    );
   };
 
+  const selectOther = () => {
+    if (!showOther) return;
+    if (question.type === "single") {
+      const next = !otherActive;
+      setOtherOpen(next);
+      emit([], next ? text : "");
+      return;
+    }
+    const next = !otherActive;
+    setOtherOpen(next);
+    emit(optionIds, next ? text : "");
+  };
+
+  const inputType = question.type === "single" ? "radio" : "checkbox";
+
   return (
-    <div className="space-y-1.5">
-      <p className="text-sm font-medium leading-snug text-foreground">
-        {question.title}
+    <fieldset className="min-w-0 space-y-2" disabled={disabled}>
+      <legend className="text-sm font-medium leading-snug text-foreground">
+        {sectionIndex}. {question.title}
         {question.required && <span className="ml-0.5 text-muted-foreground">*</span>}
-      </p>
+      </legend>
 
       {question.type !== "text" && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="space-y-1" role="group" aria-label={question.title}>
           {question.options.map((option) => {
             const active = optionIds.includes(option.id);
             return (
-              <button
+              <label
                 key={option.id}
-                type="button"
-                disabled={disabled}
-                aria-pressed={active}
-                onClick={() => toggleOption(option.id)}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-sm transition-colors",
-                  active
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-foreground hover:bg-accent",
+                  "flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1.5 transition-colors hover:bg-muted/60",
                   disabled && "cursor-not-allowed opacity-60",
                 )}
               >
-                {option.label}
-              </button>
+                <input
+                  type={inputType}
+                  name={`clarify-${question.id}`}
+                  checked={active}
+                  disabled={disabled}
+                  onChange={() => selectCatalogOption(option.id)}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                />
+                <span className="min-w-0">
+                  <span className={cn("block text-sm text-foreground", option.recommended && "font-medium")}>
+                    {option.label}
+                    {option.recommended ? (
+                      <span className="ml-1.5 rounded bg-primary/10 px-1 py-px text-[10px] font-medium text-primary">
+                        <T>{"推荐"}</T>
+                      </span>
+                    ) : null}
+                  </span>
+                  {option.description ? (
+                    <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                      {option.description}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
             );
           })}
+
+          {showOther && (
+            <div className="space-y-1.5">
+              <label
+                className={cn(
+                  "flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1.5 transition-colors hover:bg-muted/60",
+                  disabled && "cursor-not-allowed opacity-60",
+                )}
+              >
+                <input
+                  type={inputType}
+                  name={`clarify-${question.id}`}
+                  checked={otherActive}
+                  disabled={disabled}
+                  onChange={selectOther}
+                  value={CLARIFICATION_OTHER_ID}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                />
+                <span className="text-sm text-foreground"><T>{"其他"}</T></span>
+              </label>
+              {otherActive && (
+                <input
+                  value={text}
+                  disabled={disabled}
+                  onChange={(e) => emit(question.type === "single" ? [] : optionIds, e.target.value)}
+                  placeholder="请输入自定义回答…"
+                  aria-label={`${question.title}（其他）`}
+                  className="ml-6 w-[calc(100%-1.5rem)] rounded-md border border-border bg-background px-3 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -576,20 +660,10 @@ function ClarificationQuestionControl({
           rows={2}
           onChange={(e) => emit([], e.target.value)}
           placeholder="请输入…"
-          className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-sm leading-normal outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm leading-normal outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
         />
       )}
-
-      {question.allowCustomAnswer && question.type !== "text" && (
-        <input
-          value={text}
-          disabled={disabled}
-          onChange={(e) => emit(optionIds, e.target.value)}
-          placeholder="或输入自定义回答…"
-          className="w-full rounded-md border border-border bg-muted/50 px-3 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-        />
-      )}
-    </div>
+    </fieldset>
   );
 }
 
@@ -700,23 +774,25 @@ function ClarificationCardForm({
           <T>{"历史澄清卡为只读记录；当前 BioAgent 执行模式不再接受新的澄清提交。"}</T>
         </div>
       ) : (
-        <div className="space-y-3">
-          {card.questions.map((question) => (
+        <div className="space-y-4">
+          {card.questions.map((question, index) => (
             <ClarificationQuestionControl
               key={question.id}
               question={question}
               answer={displayedAnswers.find((entry) => entry.questionId === question.id)}
               disabled={controlsDisabled}
               onChange={setAnswer}
+              sectionIndex={index + 1}
             />
           ))}
 
           {interactive && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 disabled={!canSubmit}
                 onClick={submit}
+                aria-label="Submit"
                 className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5 stroke-[3]" />
