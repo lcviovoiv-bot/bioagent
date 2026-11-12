@@ -113,7 +113,7 @@ const zh = {
   "layout.notes": "笔记",
 
   /* ---------------- 输入卡 ---------------- */
-  "composer.placeholder": "输入 @ 附加资源，或输入 + 使用技能…",
+  "composer.placeholder": "问我任何问题...",
   "composer.send": "发送",
   "composer.modelStandard": "标准",
   "composer.modelMax": "Max",
@@ -227,13 +227,13 @@ const zh = {
   "compute.statusPaused": "已暂停",
 
   /* ---------------- 消息操作 ---------------- */
-  "message.review": "评审",
+  "message.review": "审查",
   "message.regenerate": "重新生成",
   "message.copy": "复制",
   "message.retry": "重试",
   "message.like": "赞",
   "message.dislike": "踩",
-  "message.newTaskFromHere": "从这里新建任务",
+  "message.newTaskFromHere": "从此处新建任务",
 
   /* ---------------- 账户菜单 ---------------- */
   "account.settings": "设置",
@@ -416,7 +416,7 @@ const en: Record<MessageKey, string> = {
   "layout.compute": "计算",
   "layout.notes": "笔记",
 
-  "composer.placeholder": "输入 @ 附加资源，或输入 + 使用技能…",
+  "composer.placeholder": "问我任何问题...",
   "composer.send": "发送",
   "composer.modelStandard": "标准",
   "composer.modelMax": "Max",
@@ -529,13 +529,13 @@ const en: Record<MessageKey, string> = {
   "compute.statusCancelled": "已取消",
   "compute.statusPaused": "已暂停",
 
-  "message.review": "评审",
+  "message.review": "审查",
   "message.regenerate": "重新生成",
   "message.copy": "复制",
   "message.retry": "重试",
   "message.like": "赞",
   "message.dislike": "踩",
-  "message.newTaskFromHere": "从这里新建任务",
+  "message.newTaskFromHere": "从此处新建任务",
 
   "account.settings": "设置",
   "account.signOut": "退出登录",

@@ -848,7 +848,7 @@ export function Composer({
                       disabled={sending ? false : disabled || uploading}
                       onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
                       className={cn(
-                        "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                        "inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
                       )}
                     >

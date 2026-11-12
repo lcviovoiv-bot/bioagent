@@ -59,9 +59,16 @@ Artifacts:
 - `docs/biomni-parity/evidence/task-page-diff-20261112.png`
 - `docs/biomni-parity/evidence/task-page-diff-neutral-20261112.png`
 
+## Fixture + copy fixes (2026-11-12, this branch)
+
+- What-can captured sidebar: Analyze / Explore awaiting (`done: false`), current task completed; task/file ages pinned near archive `2d` / `1d` via `formatRelative`.
+- What-can transcript: four follow-ups only (Hub extra removed); no `traces` cards (topbar still `runtimeLabel` `6s`).
+- Task replay: Auto mode off; breadcrumb `Quick Tasks`; archive English composer tip; zh strings `问我任何问题...` / `审查` / `从此处新建任务`; follow-up row borders; Microscope review icon; send `h-8` circle; todo empty `/flashlight.png`.
+- Re-capture required before re-scoring neutralized diff (do not claim ≤2% from prior numbers).
+
 ## Residual gaps (structural, after brand neutralize)
 
-1. **~12% remaining** — chat transcript scroll/wrap, follow-up block placement, sidebar relative timestamps / file ages, topbar chrome, and Windows-archive vs Linux Chrome glyph edges (known floor from earlier pipelines reports).
+1. **~12% remaining (pre fixture wave)** — chat transcript scroll/wrap, follow-up block placement, sidebar relative timestamps / file ages, topbar chrome, and Windows-archive vs Linux Chrome glyph edges (known floor from earlier pipelines reports).
 2. **Live Biomni route** — still needs off-repo `auth.json` for `capture.mjs --base-url https://biomni.phylo.bio`.
 3. **DOM text hash 1:1** — needs paired runtime metrics on the Biomni side; archive HTML alone is approximate.
 

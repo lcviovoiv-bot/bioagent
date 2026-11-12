@@ -15,6 +15,7 @@ import {
   Paperclip,
   RefreshCw,
   Send,
+  Microscope,
   ShieldCheck,
   Sparkles,
   ThumbsDown,
@@ -778,8 +779,8 @@ function FollowUpQuestions({
         <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" /><T>{"后续问题"}</T></span>
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
       </button>
-      {open ? <div className="mt-2 max-h-64 space-y-1 overflow-y-auto pr-2">{questions.map((question) => (
-        <button key={question} type="button" onClick={() => onPick?.(question)} className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+      {open ? <div className="mt-2 max-h-64 overflow-y-auto pr-2">{questions.map((question) => (
+        <button key={question} type="button" onClick={() => onPick?.(question)} className="flex w-full items-start gap-2 border-b border-border/20 px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors last:border-b-0 hover:bg-accent hover:text-foreground">
           <CornerDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 break-words">{question}</span>
         </button>
@@ -981,7 +982,7 @@ export function MessageRow({
                 onClick={() => onReview?.(message.id)}
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                <Microscope className="h-3.5 w-3.5 shrink-0" />
                 {t("message.review")}
               </button>
               <div className="mx-1.5 h-4 w-px bg-border/50" />

@@ -51,7 +51,12 @@ import {
   type ComputeJob,
   type PanelLoadState,
 } from "./TaskDock";
+import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { TIPS, TaskComposer } from "./TaskComposer";
+
+/** Composer tip text pinned for what-can capture replay (archive English). */
+const WHAT_CAN_CAPTURED_COMPOSER_TIP =
+  "Type @ in the chat to mention databases, files, tools, or skill";
 
 export function ChatView({
   conversationId,
@@ -150,7 +155,7 @@ function ChatSession({
   /** task-8: extra trace frames from the SSE (tool/plan/answer/citations/...). */
   const [liveTraceEvents, setLiveTraceEvents] = useState<unknown[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
-  const [autoMode, setAutoMode] = useState(autoModeAvailable);
+  const [autoMode, setAutoMode] = useState(captured ? false : autoModeAvailable);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
@@ -645,7 +650,7 @@ function ChatSession({
   return (
     <>
       <ChatTopbar
-        projectName={t("sidebar.quickTask")}
+        projectName={getCapturedSidebar(conversationId)?.projectName ?? t("sidebar.quickTask")}
         taskTitle={title || t("chat.task")}
         skill={displaySkill}
         runtimeLabel={displayRuntime}
@@ -733,6 +738,7 @@ function ChatSession({
               modelTier={modelTier}
               onModelChange={setModelAnchor}
               tipIndex={tipIndex}
+              tipOverride={captured ? WHAT_CAN_CAPTURED_COMPOSER_TIP : undefined}
               onFilesChanged={notifyFilesChanged}
               onFilesUploaded={handleFilesUploaded}
               uploading={uploadBusy}

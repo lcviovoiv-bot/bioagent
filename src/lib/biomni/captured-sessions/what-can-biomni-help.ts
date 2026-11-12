@@ -42,7 +42,6 @@ export const WHAT_CAN_CAPTURED_SESSION: CapturedBiomniSession = {
       role: "user",
       content: "I'm a researcher working in genomics. What can you help me with?",
       createdAt: "2026-10-20T01:03:51.960000",
-      cards: [{ kind: "traces" }],
     },
     {
       id: "msg_what_can_assistant",
@@ -50,7 +49,6 @@ export const WHAT_CAN_CAPTURED_SESSION: CapturedBiomniSession = {
       content: ASSISTANT_REPLY,
       createdAt: "2026-10-20T01:03:58.831000",
       cards: [
-        { kind: "traces", seconds: 6 },
         {
           kind: "followups",
           questions: [
@@ -58,7 +56,6 @@ export const WHAT_CAN_CAPTURED_SESSION: CapturedBiomniSession = {
             "Walk through the typical workflow for one of these areas, e.g. bulk RNA-seq from FASTQ to DE results",
             "Show how you handle data I upload, including QC and reproducibility",
             "Identify which public databases you can pull data from directly",
-            "Visit the Hub to discover and install verified skills curated by Biomni",
           ],
         },
       ],

@@ -1336,7 +1336,7 @@ export function DockPanel({
                   state="empty"
                   title={t(empty.titleKey)}
                   hint={t(empty.hintKey)}
-                  image={panelKey === "todo" ? "/todo-empty.png" : undefined}
+                  image={panelKey === "todo" ? "/flashlight.png" : undefined}
                 />
               )
             ) : resultsState.status === "loading" && files.length === 0 ? (

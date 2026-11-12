@@ -36,8 +36,15 @@ test("authoritative capture paths and replay route resolve", () => {
   assert.equal(session?.title, "What can Biomni help me with?");
   const sidebar = getCapturedSidebar(TASK_PAGE_CAPTURE.conversationId);
   assert.equal(sidebar?.projectName, "Quick Tasks");
-  assert.equal(sidebar?.tasks.filter((task) => !task.done).length, 1);
-  assert.equal(sidebar?.tasks.find((task) => !task.done)?.title, "What can Biomni help me with?");
+  assert.equal(sidebar?.tasks.filter((task) => !task.done).length, 2);
+  assert.deepEqual(
+    sidebar?.tasks.filter((task) => !task.done).map((task) => task.title).sort(),
+    ["Analyze gene expression data", "Explore a GEO dataset"],
+  );
+  assert.equal(
+    sidebar?.tasks.find((task) => task.conversationId === TASK_PAGE_CAPTURE.conversationId)?.done,
+    true,
+  );
 });
 
 test("dock empty-state copy matches archived Biomni task-page HTML", () => {
@@ -75,6 +82,8 @@ test("captured what-can transcript carries follow-ups from capture", () => {
   const followups = (assistant.cards ?? []).find((card) => card.kind === "followups") as
     | { questions: string[] }
     | undefined;
-  assert.equal(followups?.questions.length, 5);
+  assert.equal(followups?.questions.length, 4);
+  assert.ok(!followups?.questions.some((q) => /Hub/i.test(q)));
+  assert.ok(!(assistant.cards ?? []).some((card) => card.kind === "traces"));
   assert.ok(followups?.questions[0].includes("Describe your current project"));
 });
