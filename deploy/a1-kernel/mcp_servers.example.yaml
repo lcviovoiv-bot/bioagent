@@ -19,7 +19,7 @@
 mcp_servers:
   # A local Python MCP server shipped with upstream Biomni. The kernel venv must
   # contain the `mcp` package (requirement pinned in
-  # services/biomni-worker/requirements-a1-kernel-prototype.txt).
+  # services/biomni-worker/requirements-a1-kernel.txt).
   local_pubmed:
     enabled: false
     description: "Upstream example PubMed MCP server (stdio)"

@@ -3464,8 +3464,8 @@
    "reference": "plain Python, #!BASH, #!CLI, #!R dispatch",
    "bioagentFile": "src/lib/agent/biomni/a1-worker-executor.ts",
    "status": "full",
-   "test": "services/biomni-worker/test_a1_kernel_runtimes.py",
-   "notes": "all four markers execute through the chat worker; #!CLI wires as bash; persistent R session via fake Tianhe transport; fail-closed when R is unconfigured; live cluster remains kernel.r"
+   "test": "tests/a1-worker-executor.test.ts",
+   "notes": "all four markers dispatch on the loop path (a1-worker-executor, #!CLI sent as bash) and on the upstream kernel path (services/biomni-worker/test_a1_kernel_runtimes.py: real bash/python through the chat handler and sandbox payload). Two #!R blocks share variables through the Tianhe persistent session, proven against an in-memory transport; without a configured R runtime #!R fails closed as a failed observation. A live yhbatch R session is tracked by kernel.r, not here"
   },
   {
    "id": "kernel.a1.loop-generate-execute",
@@ -3556,7 +3556,7 @@
    "bioagentFile": "services/biomni-worker/a1_kernel_adapter.py",
    "status": "full",
    "test": "services/biomni-worker/test_a1_kernel_parity.py",
-   "notes": "BIOGENIUS_A1_KERNEL=upstream selects production SSE transport (a1-turn → a1_kernel_server → adapter); same-prompt event-order fixture vs TS loop (tests/fixtures/a1-kernel-parity.json); go_stream bypass retained as documented G8 divergence"
+   "notes": "BIOGENIUS_A1_KERNEL=upstream selects the production SSE transport (engine -> a1-turn -> a1-kernel-transport -> a1_kernel_server -> adapter -> upstream A1), fail-closed without URL/token (tests/a1-strict-engine.test.ts, tests/a1-kernel-transport.test.ts). Same scripted prompts on upstream A1 and the local loop: tests/fixtures/a1-kernel-parity.json, 4 of 6 cases identical, 2 documented divergences (untagged text streams as thinking on the loop; loop stops after 2 protocol errors, upstream after 3). go_stream bypass kept as documented G8. Formal systemd unit under deploy/a1-kernel is still an uninstalled draft"
   },
   {
    "id": "kernel.r.marker",
