@@ -3,7 +3,7 @@
 生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。
 
 - 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（1710 行，generatedFor 2026-11-09）
-- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1756 行，generatedFor 2026-11-10）
+- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1758 行，generatedFor 2026-11-10）
 - 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）
 
 ## 0. A4 目标域前后对比（本 PR 的核心数字）
@@ -28,11 +28,11 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 123 | +1 |
-| partial | 897 | 980 | +83 |
-| missing | 554 | 516 | -38 |
+| partial | 897 | 1085 | +188 |
+| missing | 554 | 413 | -141 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
-| **total** | **1710** | **1756** | **+46** |
+| **total** | **1710** | **1758** | **+48** |
 
 > 基线文件（11-09 manifest）生成于早于本分支 base 的 checkout：API 路由等行数差异来自 11-09 之后合入 main 的提交，不是本次 A4 改动。A4 只改 `api.public` / `flags.*` / `billing.trigger` 三段的判定与生成文件。
 
@@ -41,7 +41,7 @@
 | domain | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | api.public | 24 | 24 | +0 |
-| api.route | 170 | 215 | +45 |
+| api.route | 170 | 217 | +47 |
 | api.sse | 13 | 13 | +0 |
 | apps.query | 6 | 6 | +0 |
 | billing.trigger | 4 | 4 | +0 |
@@ -65,7 +65,7 @@
 
 新增域行数: api.public=24, apps.query=6, billing.trigger=4, flags.billing=1, flags.capability=16, flags.compliance=2, flags.enterprise=6, flags.observability=5, flags.ops=5, followups=4, science-review=2, trace=4。
 
-## 4. 新增 id（46）
+## 4. 新增 id（48）
 
 ```text
 api.route.DELETE.api-scheduled-tasks-id
@@ -78,6 +78,7 @@ api.route.GET.api-health
 api.route.GET.api-ops-biomni-token-usage
 api.route.GET.api-organizations-active
 api.route.GET.api-organizations-active-usage
+api.route.GET.api-pro-subscription
 api.route.GET.api-scheduled-tasks
 api.route.GET.api-settings-api-keys
 api.route.GET.api-settings-model-profiles
@@ -99,6 +100,7 @@ api.route.PATCH.api-settings-model-profiles-id
 api.route.PATCH.api-subagents-id
 api.route.POST.api-agent-runs-id-subagents
 api.route.POST.api-organizations-active
+api.route.POST.api-pro-checkout
 api.route.POST.api-scheduled-tasks
 api.route.POST.api-settings-api-keys
 api.route.POST.api-settings-model-profiles
@@ -120,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（38）
+## 6. 状态变化 id（161）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -162,6 +164,129 @@ kernel.a1.solution-display-last-block
 | flags.ops.maintenance-end-time | missing | partial |
 | flags.ops.maintenance-message | missing | partial |
 | flags.ops.maintenance-mode | missing | partial |
+| ui.control.a.模块文档-aardvark-compare-2b6799 | missing | partial |
+| ui.control.a.模块文档-aardvark-merge-3fe489 | missing | partial |
+| ui.control.a.模块文档-abacas-ce5af6 | missing | partial |
+| ui.control.a.模块文档-abra2-29bf24 | missing | partial |
+| ui.control.a.模块文档-abricate-run-cfda6f | missing | partial |
+| ui.control.a.模块文档-abricate-summary-71729f | missing | partial |
+| ui.control.a.模块文档-abritamr-run-09ac69 | missing | partial |
+| ui.control.a.模块文档-abyss-abysspe-1c9689 | missing | partial |
+| ui.control.a.模块文档-adapterremoval-295fa0 | missing | partial |
+| ui.control.a.模块文档-adapterremovalfixprefix-eb603e | missing | partial |
+| ui.control.a.模块文档-admixture-2c6995 | missing | partial |
+| ui.control.a.模块文档-affy-justrma-a15add | missing | partial |
+| ui.control.a.模块文档-agat-convertbed2gff-4c7149 | missing | partial |
+| ui.control.a.模块文档-agat-convertgff2bed-435056 | missing | partial |
+| ui.control.a.模块文档-agat-convertspgff2gtf-39c709 | missing | partial |
+| ui.control.a.模块文档-agat-convertspgff2tsv-ce0e92 | missing | partial |
+| ui.control.a.模块文档-agat-convertspgxf2gxf-38f8d1 | missing | partial |
+| ui.control.a.模块文档-agat-spaddintrons-e9e7d6 | missing | partial |
+| ui.control.a.模块文档-agat-spextractsequences-998d4c | missing | partial |
+| ui.control.a.模块文档-agat-spfilterbyorfsize-93fe15 | missing | partial |
+| ui.control.a.模块文档-agat-spfilterfeaturefromkilllist-17612e | missing | partial |
+| ui.control.a.模块文档-agat-spflagshortintrons-0b87a7 | missing | partial |
+| ui.control.a.模块文档-agat-spkeeplongestisoform-4f37e2 | missing | partial |
+| ui.control.a.模块文档-agat-spmergeannotations-6bc998 | missing | partial |
+| ui.control.a.模块文档-agat-spstatistics-363840 | missing | partial |
+| ui.control.a.模块文档-agat-sqstatbasic-9c641f | missing | partial |
+| ui.control.a.模块文档-agrvate-a4a800 | missing | partial |
+| ui.control.a.模块文档-ale-61dcc6 | missing | partial |
+| ui.control.a.模块文档-alignoth-34fe9f | missing | partial |
+| ui.control.a.模块文档-allelecounter-d726c1 | missing | partial |
+| ui.control.a.模块文档-ampcombi-f48afc | missing | partial |
+| ui.control.a.模块文档-ampcombi2-cluster-4c23b6 | missing | partial |
+| ui.control.a.模块文档-ampcombi2-complete-10f586 | missing | partial |
+| ui.control.a.模块文档-ampcombi2-parsetables-98dde5 | missing | partial |
+| ui.control.a.模块文档-ampir-f3140d | missing | partial |
+| ui.control.a.模块文档-amplify-predict-c36556 | missing | partial |
+| ui.control.a.模块文档-amps-28100d | missing | partial |
+| ui.control.a.模块文档-amrfinderplus-run-7c1c14 | missing | partial |
+| ui.control.a.模块文档-amrfinderplus-update-672dcf | missing | partial |
+| ui.control.a.模块文档-amulety-antiberta2-78f803 | missing | partial |
+| ui.control.a.模块文档-amulety-antiberty-ffb2a8 | missing | partial |
+| ui.control.a.模块文档-amulety-balmpaired-02f66b | missing | partial |
+| ui.control.a.模块文档-amulety-embed-a6d5ba | missing | partial |
+| ui.control.a.模块文档-amulety-esm2-bcdc6e | missing | partial |
+| ui.control.a.模块文档-amulety-translate-3822d8 | missing | partial |
+| ui.control.a.模块文档-anarcii-7961bd | missing | partial |
+| ui.control.a.模块文档-angsd-contamination-c5ca8d | missing | partial |
+| ui.control.a.模块文档-angsd-docounts-59528c | missing | partial |
+| ui.control.a.模块文档-angsd-dosaf-6f9ec0 | missing | partial |
+| ui.control.a.模块文档-angsd-gl-839235 | missing | partial |
+| ui.control.a.模块文档-angsd-realsfs-85bb47 | missing | partial |
+| ui.control.a.模块文档-angsd-soapsnpcalibration-6fb80c | missing | partial |
+| ui.control.a.模块文档-anndata-barcodes-005724 | missing | partial |
+| ui.control.a.模块文档-anndata-convert-d90f6e | missing | partial |
+| ui.control.a.模块文档-anndata-getsize-7c18cb | missing | partial |
+| ui.control.a.模块文档-annosine-5e9811 | missing | partial |
+| ui.control.a.模块文档-annotsv-annotsv-96c78b | missing | partial |
+| ui.control.a.模块文档-annotsv-installannotations-9a0630 | missing | partial |
+| ui.control.a.模块文档-anota2seq-anota2seqrun-9a8c34 | missing | partial |
+| ui.control.a.模块文档-antismash-antismash-d601b2 | missing | partial |
+| ui.control.button.close-preview-1ab2b1 | partial | missing |
+| ui.control.button.fit-view-1054a4 | missing | partial |
+| ui.control.button.list-view-40840c | partial | missing |
+| ui.control.button.remove-skill-430e13 | missing | partial |
+| ui.control.button.show-boltz-api-key-a7b617 | missing | partial |
+| ui.control.button.user-uploads-a4fdd8 | partial | missing |
+| ui.control.button.zoom-in-c13c86 | missing | partial |
+| ui.control.button.zoom-out-b4480a | missing | partial |
+| ui.control.button.从此处新建任务-9be087 | partial | missing |
+| ui.control.button.升级到-pro-100-月-b1a406 | partial | missing |
+| ui.control.button.折叠面板-e11fa3 | partial | missing |
+| ui.control.button.添加付款方式-b5d3cd | missing | partial |
+| ui.control.button.添加文件-b16b6d | partial | missing |
+| ui.control.input.ad-atlas-deg-weight-e119cd | missing | partial |
+| ui.control.input.add-new-entry-f38720 | partial | missing |
+| ui.control.input.clinical-multiplier-081a9c | missing | partial |
+| ui.control.input.clinvar-weight-3341ce | missing | partial |
+| ui.control.input.expression-multiplier-b2d6f8 | missing | partial |
+| ui.control.input.filter-files-bfac31 | partial | missing |
+| ui.control.input.gene-burden-weight-4430ec | missing | partial |
+| ui.control.input.genetics-multiplier-178ee7 | missing | partial |
+| ui.control.input.gwas-weight-e964fc | missing | partial |
+| ui.control.input.lit-in-vitro-weight-35124c | missing | partial |
+| ui.control.input.lit-in-vivo-weight-462afd | missing | partial |
+| ui.control.input.lit-patients-weight-500696 | missing | partial |
+| ui.control.input.literature-multiplier-72011b | missing | partial |
+| ui.control.input.mendelian-weight-953854 | missing | partial |
+| ui.control.input.rna-de-weight-f6674f | missing | partial |
+| ui.control.input.show-ad-astro-b14135 | missing | partial |
+| ui.control.input.show-ad-atlas-ct-388299 | missing | partial |
+| ui.control.input.show-ad-atlas-deg-4535fd | missing | partial |
+| ui.control.input.show-ad-atlas-eff-64e36b | missing | partial |
+| ui.control.input.show-ad-atlas-mic-df3c0d | missing | partial |
+| ui.control.input.show-ad-atlas-neur-74072f | missing | partial |
+| ui.control.input.show-ad-bulk-a80e2d | missing | partial |
+| ui.control.input.show-ad-direct-640430 | missing | partial |
+| ui.control.input.show-ad-microglia-5b17dd | missing | partial |
+| ui.control.input.show-ad-neuron-037a8e | missing | partial |
+| ui.control.input.show-ad-oligo-887acd | missing | partial |
+| ui.control.input.show-clinvar-9c8495 | missing | partial |
+| ui.control.input.show-ct-gov-programs-0ecb6d | missing | partial |
+| ui.control.input.show-gene-burden-dca36c | missing | partial |
+| ui.control.input.show-gwas-1a95af | missing | partial |
+| ui.control.input.show-landscape-a58f7c | missing | partial |
+| ui.control.input.show-lit-in-vitro-b3b2a3 | missing | partial |
+| ui.control.input.show-lit-in-vivo-a6ed20 | missing | partial |
+| ui.control.input.show-lit-patients-9e18c7 | missing | partial |
+| ui.control.input.show-loeuf-85e548 | missing | partial |
+| ui.control.input.show-mendelian-016fde | missing | partial |
+| ui.control.input.show-mouse-fb6fb1 | missing | partial |
+| ui.control.input.show-non-ess-327135 | missing | partial |
+| ui.control.input.show-reactome-8d2187 | missing | partial |
+| ui.control.input.show-rna-de-ceb8f7 | missing | partial |
+| ui.control.input.show-sm-tract-2f4476 | missing | partial |
+| ui.control.input.show-stage-ad-0fda47 | missing | partial |
+| ui.control.input.show-stage-any-dis-54eeca | missing | partial |
+| ui.control.input.show-surface-bb7db9 | missing | partial |
+| ui.control.input.show-surface-ms-3daec3 | missing | partial |
+| ui.control.input.show-tissue-sp-b24486 | missing | partial |
+| ui.control.input.stage-ad-weight-e978fd | missing | partial |
+| ui.control.input.stage-any-dis-weight-4ac33c | missing | partial |
+| ui.control.select.组件类型-db5fd5 | missing | partial |
+| ui.page.projects__new | partial | missing |
 
 ## 7. 缺口（本脚本不覆盖 / 没证据）
 

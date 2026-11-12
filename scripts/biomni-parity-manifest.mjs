@@ -111,7 +111,44 @@ const index = readJson("_ui_capture/pages/index.json");
 const pages = index.pages;
 
 const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n));
-const srcText = srcFiles.map((f) => readFileSync(f, "utf8")).join("\n");
+const srcTexts = srcFiles.map((f) => ({ file: rel(f), text: readFileSync(f, "utf8") }));
+const srcText = srcTexts.map((f) => f.text).join("\n");
+const srcDataText = walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => readFileSync(f, "utf8")).join("\n");
+const dataCorpus = srcText + "\n" + srcDataText;
+
+// A control label that a component builds at render time (`Show ${column.label}`)
+// never appears in src as a literal. It counts as present only when src holds
+// a template literal whose fixed text matches the label and whose
+// interpolated parts are strings that exist in src code or its JSON data. Only
+// JSX accessible-name attributes (aria-label / title / placeholder / alt) in
+// .tsx files count: a template anywhere else says nothing about a control.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const templateMatchers = [];
+for (const f of srcTexts) {
+  if (!f.file.endsWith(".tsx")) continue;
+  for (const attrExpr of f.text.matchAll(/\b(?:aria-label|title|placeholder|alt)=\{([^\n]*)/g)) {
+    for (const m of attrExpr[1].matchAll(/`((?:[^`\\$]|\\.|\$(?!\{)|\$\{[^{}]*\})*)`/g)) {
+      const body = m[1];
+      if (!body.includes("${")) continue;
+      const parts = body.split(/\$\{[^{}]*\}/);
+      const fixed = parts.join("").replace(/\s+/g, "");
+      if (fixed.length < 2) continue;
+      templateMatchers.push({
+        file: f.file,
+        re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$"),
+      });
+    }
+  }
+}
+function controlEvidence(name) {
+  const literal = srcTexts.find((f) => f.text.includes(name));
+  if (literal) return { file: literal.file, kind: "literal" };
+  for (const t of templateMatchers) {
+    const hit = t.re.exec(name);
+    if (hit && hit.slice(1).every((x) => dataCorpus.includes(x))) return { file: t.file, kind: "template" };
+  }
+  return undefined;
+}
 
 const pageFiles = walk(join(ROOT, "src", "app"), [], (n) => n === "page.tsx");
 const pageRoutes = pageFiles.map((p) => {
@@ -206,18 +243,19 @@ for (const p of pages) {
   }
 }
 for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b.tag + b.name))) {
-  const present = srcText.includes(c.name);
+  const evidence = controlEvidence(c.name);
+  const present = Boolean(evidence);
   const first = c.pages[0];
   const seen = c.pages.length === 1 ? first : c.pages.slice(0, 3).join(", ") + (c.pages.length > 3 ? ", ..." : "");
   rows.push({
     id: "ui.control." + c.tag + "." + slugify(c.name) + "-" + sha(c.tag + "|" + c.name + "|" + c.state),
     domain: "ui.control",
     reference: "_ui_capture/pages/" + first + ".html",
-    bioagentFile: "",
+    bioagentFile: evidence ? evidence.file : "",
     status: present ? "partial" : "missing",
     test: "",
     state: c.state,
-    notes: (present ? "label present in src" : "label absent from src") + "; seen in " + c.pages.length + " capture(s): " + seen,
+    notes: (present ? (evidence.kind === "template" ? "label built from a src template + src data" : "label present in src") : "label absent from src") + "; seen in " + c.pages.length + " capture(s): " + seen,
   });
 }
 

@@ -197,8 +197,8 @@ export function PipelineTopology() {
         <div className="absolute bottom-3 left-3 flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
           <button
             type="button"
-            aria-label={en ? "Zoom in" : "放大"}
-            title={en ? "Zoom in" : "放大"}
+            aria-label="Zoom In"
+            title="Zoom In"
             onClick={(e) => {
               e.stopPropagation();
               zoomBy(1.2);
@@ -209,8 +209,8 @@ export function PipelineTopology() {
           </button>
           <button
             type="button"
-            aria-label={en ? "Zoom out" : "缩小"}
-            title={en ? "Zoom out" : "缩小"}
+            aria-label="Zoom Out"
+            title="Zoom Out"
             onClick={(e) => {
               e.stopPropagation();
               zoomBy(1 / 1.2);
@@ -221,8 +221,8 @@ export function PipelineTopology() {
           </button>
           <button
             type="button"
-            aria-label={en ? "Fit to view" : "居中"}
-            title={en ? "Fit to view" : "居中"}
+            aria-label="Fit View"
+            title="Fit View"
             onClick={(e) => {
               e.stopPropagation();
               fitCenter();
