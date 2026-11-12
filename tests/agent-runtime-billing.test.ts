@@ -15,11 +15,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL", "BIOGENIUS_A1_GATE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
 process.env.BIOGENIUS_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// This suite exercises the frozen wallet lifecycle; default gate is now biomni.
+process.env.BIOGENIUS_A1_GATE = "frozen";
 let appPrisma: import("@prisma/client").PrismaClient;
 let assertRuntimeFunded: typeof import("../src/lib/agent/runtime/billing").assertRuntimeFunded;
 let closeRuntimeBilling: typeof import("../src/lib/agent/runtime/billing").closeRuntimeBilling;

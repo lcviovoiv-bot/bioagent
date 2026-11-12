@@ -2,8 +2,9 @@
  * Which execution gate an A1 run passes through.
  *
  * Upstream Biomni has no approval and no wallet pre-freeze: a request runs.
- * This switch lets the rebuilt runtime behave that way (`biomni`) while the
- * current frozen path stays the default until staging proves the new one.
+ * The rebuilt runtime now behaves that way by default (`biomni`), matching
+ * decision D1 (remove approval). `BIOGENIUS_A1_GATE=frozen` stays as the
+ * explicit rollback switch for one release cycle.
  *
  * `unsandboxedExecutionAllowed` is the second switch: running model-authored
  * Python without bwrap gives the process the host user's full reach, so it must
@@ -14,7 +15,7 @@ export type A1GateMode = "frozen" | "biomni";
 export const UNSANDBOXED_ENV = "BIOGENIUS_A1_UNSANDBOXED";
 
 export function a1GateMode(env: NodeJS.ProcessEnv = process.env): A1GateMode {
-  return env.BIOGENIUS_A1_GATE === "biomni" ? "biomni" : "frozen";
+  return env.BIOGENIUS_A1_GATE === "frozen" ? "frozen" : "biomni";
 }
 
 /**

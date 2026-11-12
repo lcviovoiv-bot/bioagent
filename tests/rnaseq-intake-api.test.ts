@@ -17,6 +17,8 @@ before(async () => {
   process.env.DATABASE_URL = `file:${dbPath.replace(/\\/g, "/")}`;
   process.env.BIOGENIUS_CHAT_LLM = "0";
   process.env.HPC_ADAPTER = "mock";
+  // Default A1 gate is biomni (D1); this suite exercises clarification intake.
+  process.env.BIOGENIUS_A1_GATE = "frozen";
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], { stdio: "pipe", timeout: 30000 });
   const { prisma } = await import("../src/lib/db");
   await prisma.user.create({ data: { id: owner, nickname: owner, orgName: "test", phone: "13900009991", wallet: { create: { availableFen: 50000 } } } });

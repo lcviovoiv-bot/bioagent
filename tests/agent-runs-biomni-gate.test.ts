@@ -128,7 +128,7 @@ type CreateBody = {
 
 async function withGate<T>(mode: "biomni" | "frozen", fn: () => Promise<T>): Promise<T> {
   if (mode === "biomni") process.env.BIOGENIUS_A1_GATE = "biomni";
-  else delete process.env.BIOGENIUS_A1_GATE;
+  else process.env.BIOGENIUS_A1_GATE = "frozen";
   try { return await fn(); } finally {
     if (originalFixtureEnv.BIOGENIUS_A1_GATE === undefined) delete process.env.BIOGENIUS_A1_GATE;
     else process.env.BIOGENIUS_A1_GATE = originalFixtureEnv.BIOGENIUS_A1_GATE;
@@ -318,7 +318,7 @@ describe("biomni gate: chat autostart recovery", () => {
     try {
       // The run is created under the frozen gate so it is still unapproved when
       // the confirmed flag appears; the next turn runs under the biomni gate.
-      delete process.env.BIOGENIUS_A1_GATE;
+      process.env.BIOGENIUS_A1_GATE = "frozen";
       const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "biomni-chat-recover-0001" }));
       const body = await created.json() as CreateBody;
       assert.equal(body.run.status, "waiting_for_approval");
