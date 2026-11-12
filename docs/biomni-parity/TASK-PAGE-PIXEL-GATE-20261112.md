@@ -123,3 +123,5 @@ Chat still dominates residual pixels. Pass 10 cut dock residual via archive head
 - Structure pass 19 (2026-11-12 Asia/Shanghai): empty-draft no longer forces `contenteditable=false` (archive keeps `true`); user bubble drops mistaken `biomni-assistant-output`; CSS matches `.biomni-assistant-output.prose` too. Re-capture neutralized **9.0625%** (composer dens ~11.5%, chat ~16.8%, dock ~3.0%). Contenteditable attribute verified `true` via CDP.
 
 - Structure pass 20: restore archive user-bubble `prose` classes (without `biomni-assistant-output`). Neutralized holds **9.06%**; chat dens ~16.8% still AA-dominated.
+
+- Structure pass 21 (2026-11-12 Asia/Shanghai): merged `main` ship-set into this branch (no further UI edits). Re-capture after sync: neutralized **9.06%**, raw **~29–30%** — unchanged vs pass 20; residual still AA/ClearType + composer chrome. Evidence refreshed under `docs/biomni-parity/evidence/task-page-current-20261112/` and `task-page-diff-neutral-20261112.*`.
