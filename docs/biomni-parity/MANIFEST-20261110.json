@@ -21,8 +21,8 @@
   "total": 1758,
   "byStatus": {
    "full": 149,
-   "partial": 1302,
-   "missing": 170,
+   "partial": 1321,
+   "missing": 151,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -94,8 +94,8 @@
    "total": 1758,
    "byStatus": {
     "full": 149,
-    "partial": 1302,
-    "missing": 170,
+    "partial": 1321,
+    "missing": 151,
     "fail-closed": 131,
     "n/a": 6
    },
@@ -126,8 +126,8 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": 405,
-   "missing": -384,
+   "partial": 424,
+   "missing": -403,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -1379,7 +1379,82 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-25db21",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-e21004",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-203990",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-f41b77",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-airway-analysis-tables-significant-48d14e",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-airway-analysis-tables-significant-796c31",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.click-to-open-execution-trace-plan-md-19b636",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-hpc-fetchngs-guide-md-2c2001",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-hpc-rnaseq-guide-v3-27-0-md-63a6cb",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-hpc-sarek-guide-md-725598",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-a3caa8",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-d12696",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-dd08f6",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-f52713",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.click-to-open-rnaseq-samplesheet-csv-cfbab0",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.close-tab-cbf7df",
     "from": "missing",
     "to": "partial"
    },
@@ -1465,6 +1540,16 @@
    },
    {
     "id": "ui.control.button.fit-view-1054a4",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.go-back-176e74",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.go-forward-99a032",
     "from": "missing",
     "to": "partial"
    },
@@ -1934,6 +2019,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.input.name-your-project-0be7b2",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.input.rna-de-weight-f6674f",
     "from": "missing",
     "to": "partial"
@@ -2125,6 +2215,11 @@
    },
    {
     "id": "ui.control.select.组件类型-db5fd5",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.textarea.describe-your-project-goals-subject-etc-3a9777",
     "from": "missing",
     "to": "partial"
    },
@@ -14721,61 +14816,61 @@
    "id": "ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-25db21",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-e21004",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-203990",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-f41b77",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-airway-analysis-tables-significant-48d14e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-airway-analysis-tables-significant-796c31",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-execution-trace-plan-md-19b636",
@@ -14791,81 +14886,81 @@
    "id": "ui.control.button.click-to-open-hpc-fetchngs-guide-md-2c2001",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-hpc-rnaseq-guide-v3-27-0-md-63a6cb",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-hpc-sarek-guide-md-725598",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-a3caa8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-d12696",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-dd08f6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-f52713",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-rnaseq-samplesheet-csv-cfbab0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.clinical-ad-7-338cfc",
@@ -14941,11 +15036,11 @@
    "id": "ui.control.button.close-tab-cbf7df",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__results_file_preview.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/FilePreview.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 13 capture(s): ui__results_file_preview, ui__app_mjff_t2t_parkinsons, ui__app_target_atlas, ..."
+   "notes": "label present in src; seen in 13 capture(s): ui__results_file_preview, ui__app_mjff_t2t_parkinsons, ui__app_target_atlas, ..."
   },
   {
    "id": "ui.control.button.collapse-e07935",
@@ -15401,21 +15496,21 @@
    "id": "ui.control.button.go-back-176e74",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/atlas/AppPanelChrome.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 12 capture(s): ui__app_mjff_t2t_parkinsons, ui__app_target_atlas, ui__app_mjff_t2t_parkinsons__column_weights, ..."
+   "notes": "label present in src; seen in 12 capture(s): ui__app_mjff_t2t_parkinsons, ui__app_target_atlas, ui__app_mjff_t2t_parkinsons__column_weights, ..."
   },
   {
    "id": "ui.control.button.go-forward-99a032",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__app_mjff_t2t_parkinsons.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/atlas/AppPanelChrome.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 12 capture(s): ui__app_mjff_t2t_parkinsons, ui__app_target_atlas, ui__app_mjff_t2t_parkinsons__column_weights, ..."
+   "notes": "label present in src; seen in 12 capture(s): ui__app_mjff_t2t_parkinsons, ui__app_target_atlas, ui__app_mjff_t2t_parkinsons__column_weights, ..."
   },
   {
    "id": "ui.control.button.go-to-root-403518",
@@ -17791,11 +17886,11 @@
    "id": "ui.control.input.name-your-project-0be7b2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/projects__new.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/CreateProjectView.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 1 capture(s): projects__new"
+   "notes": "label present in src; seen in 1 capture(s): projects__new"
   },
   {
    "id": "ui.control.input.radio-createsharemode-90922d",
@@ -18381,11 +18476,11 @@
    "id": "ui.control.textarea.describe-your-project-goals-subject-etc-3a9777",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/projects__new.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/CreateProjectView.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 1 capture(s): projects__new"
+   "notes": "label present in src; seen in 1 capture(s): projects__new"
   },
   {
    "id": "ui.page.files",

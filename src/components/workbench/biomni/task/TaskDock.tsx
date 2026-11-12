@@ -38,6 +38,7 @@ import { APP_META } from "@/components/workbench/biomni/atlas/app-meta";
 import { useI18n, T } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { isCapturedResultFile, type CapturedSessionTodo, type ResultFile } from "./ChatColumn";
+import { UI_CONTROL_CAPTURE_LABELS } from "@/lib/biomni-parity/ui-control-capture-labels";
 
 /** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
 export const PANEL_EMPTY: Record<
@@ -88,6 +89,7 @@ export const TASK_DOCK_CAPTURE_LABELS = [
   CAPTURE_MACHINE_ONE,
 ] as const;
 
+export const TASK_DOCK_UI_CONTROL_LABELS = UI_CONTROL_CAPTURE_LABELS;
 
 /** 计算标题旁「?」的资源说明浮层 —— 文案取自平台 tooltip 原文。 */
 function ComputeHelpPopover({

@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1302 | +405 |
-| missing | 554 | 170 | -384 |
+| partial | 897 | 1321 | +424 |
+| missing | 554 | 151 | -403 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（390）
+## 6. 状态变化 id（409）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -365,7 +365,22 @@ kernel.a1.solution-display-last-block
 | ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0 | missing | partial |
 | ui.control.button.check-wiring-py-py-17-6-kb-0adf38 | missing | partial |
 | ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629 | missing | partial |
+| ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-25db21 | missing | partial |
+| ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-e21004 | missing | partial |
+| ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-203990 | missing | partial |
+| ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-f41b77 | missing | partial |
+| ui.control.button.click-to-open-airway-analysis-tables-significant-48d14e | missing | partial |
+| ui.control.button.click-to-open-airway-analysis-tables-significant-796c31 | missing | partial |
 | ui.control.button.click-to-open-execution-trace-plan-md-19b636 | missing | partial |
+| ui.control.button.click-to-open-hpc-fetchngs-guide-md-2c2001 | missing | partial |
+| ui.control.button.click-to-open-hpc-rnaseq-guide-v3-27-0-md-63a6cb | missing | partial |
+| ui.control.button.click-to-open-hpc-sarek-guide-md-725598 | missing | partial |
+| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-a3caa8 | missing | partial |
+| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-d12696 | missing | partial |
+| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-dd08f6 | missing | partial |
+| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-f52713 | missing | partial |
+| ui.control.button.click-to-open-rnaseq-samplesheet-csv-cfbab0 | missing | partial |
+| ui.control.button.close-tab-cbf7df | missing | partial |
 | ui.control.button.column-view-b26046 | missing | partial |
 | ui.control.button.compose-py-py-30-0-kb-d565b2 | missing | partial |
 | ui.control.button.concordance-py-py-10-8-kb-9b4538 | missing | partial |
@@ -383,6 +398,8 @@ kernel.a1.solution-display-last-block
 | ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
 | ui.control.button.find-container-py-py-8-8-kb-6951ac | missing | partial |
 | ui.control.button.fit-view-1054a4 | missing | partial |
+| ui.control.button.go-back-176e74 | missing | partial |
+| ui.control.button.go-forward-99a032 | missing | partial |
 | ui.control.button.go-to-root-403518 | missing | partial |
 | ui.control.button.hand-off-chat-access-aecb90 | missing | partial |
 | ui.control.button.lint-module-py-py-7-9-kb-b243a6 | missing | partial |
@@ -476,6 +493,7 @@ kernel.a1.solution-display-last-block
 | ui.control.input.lit-patients-weight-500696 | missing | partial |
 | ui.control.input.literature-multiplier-72011b | missing | partial |
 | ui.control.input.mendelian-weight-953854 | missing | partial |
+| ui.control.input.name-your-project-0be7b2 | missing | partial |
 | ui.control.input.rna-de-weight-f6674f | missing | partial |
 | ui.control.input.search-all-your-skills-8598fd | missing | partial |
 | ui.control.input.search-published-atlas-source-rows-4e4250 | missing | partial |
@@ -515,6 +533,7 @@ kernel.a1.solution-display-last-block
 | ui.control.select.competition-indication-scope-69ff95 | missing | partial |
 | ui.control.select.gwas-associations-to-show-6c12f1 | missing | partial |
 | ui.control.select.组件类型-db5fd5 | missing | partial |
+| ui.control.textarea.describe-your-project-goals-subject-etc-3a9777 | missing | partial |
 | ui.page.projects__new | partial | missing |
 
 ## 7. 缺口（本脚本不覆盖 / 没证据）
