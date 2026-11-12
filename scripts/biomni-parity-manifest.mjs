@@ -632,7 +632,7 @@ addNew({
   status: "partial",
   test: "",
   confidence: "captured",
-  notes: "Ask in new task: fork-follow-up copies the question (fork-follow-up-copying) and opens /new?prompt=; Branch new task remains message fork-from-here via /api/conversations/[id]/fork.",
+  notes: "Ask in new task: fork-follow-up copies the question (fork-follow-up-copying) and opens /new?prompt=; Branch new task: fork-from-here shows fork-from-here-copying + fork-cut-marker while POST /api/conversations/[id]/fork runs.",
 });
 requireFile("_ui_capture/pages/ui__branch_new_task.html", "followups.actions");
 

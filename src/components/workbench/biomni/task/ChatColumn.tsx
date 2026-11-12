@@ -837,11 +837,8 @@ function FollowUpQuestions({
   questions?: string[];
   onPick?: (question: string) => void;
 }) {
-  const router = useRouter();
   const fixtureKey = fixtureQuestions?.join("\u0000") ?? "";
   const [questions, setQuestions] = useState<string[]>(() => (fixtureQuestions?.length ? fixtureQuestions : []));
-  const [open, setOpen] = useState(true);
-  const [copyingQuestion, setCopyingQuestion] = useState<string | null>(null);
   useEffect(() => {
     if (fixtureKey) {
       setQuestions(fixtureKey.split("\u0000"));
@@ -861,6 +858,31 @@ function FollowUpQuestions({
     return () => { alive = false; controller.abort(); };
   }, [answer, fixtureKey]);
 
+  // Keep useRouter out of the empty state so MessageRow chrome tests can mount
+  // isLastAssistant without an App Router provider.
+  if (!questions.length) return null;
+  return (
+    <FollowUpQuestionsPanel
+      questions={questions}
+      onPick={onPick}
+      onDismiss={(question) => setQuestions((prev) => prev.filter((entry) => entry !== question))}
+    />
+  );
+}
+
+function FollowUpQuestionsPanel({
+  questions,
+  onPick,
+  onDismiss,
+}: {
+  questions: string[];
+  onPick?: (question: string) => void;
+  onDismiss: (question: string) => void;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(true);
+  const [copyingQuestion, setCopyingQuestion] = useState<string | null>(null);
+
   const askInNewTask = async (question: string) => {
     if (copyingQuestion) return;
     setCopyingQuestion(question);
@@ -872,7 +894,6 @@ function FollowUpQuestions({
     }
   };
 
-  if (!questions.length) return null;
   return (
     <div className="mt-4 border-t border-border/50 pt-4">
       <button
@@ -939,7 +960,7 @@ function FollowUpQuestions({
                   type="button"
                   aria-label="Dismiss follow-up question"
                   disabled={Boolean(copyingQuestion)}
-                  onClick={() => setQuestions((prev) => prev.filter((entry) => entry !== question))}
+                  onClick={() => onDismiss(question)}
                   className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -978,6 +999,7 @@ export function MessageRow({
   executorOpen = false,
   onToggleExecutor,
   onFork,
+  forkingMessageId = null,
   onReview,
   onRetry,
   isLastAssistant = false,
@@ -994,7 +1016,9 @@ export function MessageRow({
   /** The executor split is open for this turn (only one turn at a time). */
   executorOpen?: boolean;
   onToggleExecutor?: (messageId: string) => void;
-  onFork?: (messageId: string) => void;
+  onFork?: (messageId: string) => void | Promise<void>;
+  /** Active fork target; other rows disable fork while this is set. */
+  forkingMessageId?: string | null;
   onReview?: (messageId: string) => void;
   /** Resend / regenerate: TaskShell resends the last user message. */
   onRetry?: () => void;
@@ -1015,6 +1039,8 @@ export function MessageRow({
   const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
   // No product thumbs API yet — keep vote local so the chrome is not a fake server success.
   const [vote, setVote] = useState<MessageVote>(null);
+  const forkingThis = forkingMessageId === message.id;
+  const forkBusy = Boolean(forkingMessageId);
   const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
   const tracesCard = capturedCardOf(message, "traces");
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
@@ -1204,6 +1230,7 @@ export function MessageRow({
           )}
 
           {isLastAssistant ? (
+          <>
           <div className="mt-2 flex items-center justify-end followup-enter">
             {sourceCount > 0 ? (
               <div className="mr-auto">
@@ -1262,25 +1289,52 @@ export function MessageRow({
               </button>
             </div>
             <div className="mx-1.5 h-4 w-px bg-border/50" />
-            <span className="inline-flex" data-state="closed">
-              <button
-                type="button"
-                data-testid="fork-from-here"
-                aria-label="从此处新建任务"
-                onClick={() => onFork?.(message.id)}
-                className="flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            {forkingThis ? (
+              <span
+                data-testid="fork-from-here-copying"
+                aria-busy="true"
+                className="inline-flex h-7 items-center px-2 text-xs text-muted-foreground"
               >
-                {/* Biomni archive fork glyph (not lucide-git-fork). */}
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 12h5" />
-                  <path d="M8 12c4 0 4-6 8-6h5" />
-                  <path d="M8 12c4 0 4 6 8 6h5" />
-                  <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
-                </svg>
-                从此处新建任务
-              </button>
-            </span>
+                正在复制…
+              </span>
+            ) : (
+              <span className="inline-flex" data-state="closed">
+                <button
+                  type="button"
+                  data-testid="fork-from-here"
+                  aria-label="从此处新建任务"
+                  disabled={forkBusy}
+                  onClick={() => {
+                    if (forkBusy || !onFork) return;
+                    void onFork(message.id);
+                  }}
+                  className={cn(
+                    "flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                    forkBusy && "pointer-events-none",
+                  )}
+                >
+                  {/* Biomni archive fork glyph (not lucide-git-fork). */}
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12h5" />
+                    <path d="M8 12c4 0 4-6 8-6h5" />
+                    <path d="M8 12c4 0 4 6 8 6h5" />
+                    <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
+                  </svg>
+                  从此处新建任务
+                </button>
+              </span>
+            )}
           </div>
+          {forkingThis ? (
+            <div
+              aria-hidden="true"
+              data-testid="fork-cut-marker"
+              className="fork-cut-in pointer-events-none relative -mx-3 h-0"
+            >
+              <div data-testid="fork-cut-hairline" className="absolute inset-x-0 top-1 h-px bg-border" />
+            </div>
+          ) : null}
+          </>
           ) : null}
           {followUpCard?.questions?.length ? (
             <FollowUpQuestions answer={message.content} questions={followUpCard.questions} onPick={onFollowUp} />
