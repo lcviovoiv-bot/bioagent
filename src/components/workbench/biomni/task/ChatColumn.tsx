@@ -8,9 +8,8 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
-  CornerDownLeft,
+  CornerDownRight,
   Copy,
-  GitFork,
   Lightbulb,
   Paperclip,
   RefreshCw,
@@ -777,14 +776,32 @@ function FollowUpQuestions({
     <div className="mt-4 border-t border-border/50 pt-4">
       <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground">
         <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" /><T>{"后续问题"}</T></span>
-        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+        <ChevronDown className={cn("h-4 w-4 flex-shrink-0 transition-transform", open && "rotate-180")} />
       </button>
-      {open ? <div className="mt-2 max-h-64 overflow-y-auto pr-2">{questions.map((question) => (
-        <button key={question} type="button" onClick={() => onPick?.(question)} className="flex w-full items-start gap-2 border-b border-border/20 px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors last:border-b-0 hover:bg-accent hover:text-foreground">
-          <CornerDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 break-words">{question}</span>
-        </button>
-      ))}</div> : null}
+      {open ? (
+        <div className="relative mt-2 max-h-64 overflow-y-auto pr-2">
+          {questions.map((question, index) => (
+            <div
+              key={question}
+              data-testid="follow-up-question"
+              className={cn(
+                "group relative flex items-center gap-1 border-b border-border/20 transition-opacity last:border-b-0 hover:bg-muted/30",
+                index === 0 && "bg-primary/5",
+              )}
+            >
+              <button
+                type="button"
+                data-testid="follow-up-question-label"
+                onClick={() => onPick?.(question)}
+                className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-sm font-medium text-foreground"
+              >
+                <CornerDownRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                <span className="min-w-0 truncate">{question}</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -970,25 +987,26 @@ export function MessageRow({
           )}
 
           {isLastAssistant ? (
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+          <div className="followup-enter mt-2 flex items-center justify-end">
             {sourceCount > 0 ? (
               <div className="mr-auto">
                 <SourceBadge count={sourceCount} label={sourcesCard?.label} />
               </div>
             ) : null}
-            <div className="flex flex-wrap items-center justify-end gap-1">
-              <button
-                type="button"
-                onClick={() => onReview?.(message.id)}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <Microscope className="h-3.5 w-3.5 shrink-0" />
-                {t("message.review")}
-              </button>
-              <div className="mx-1.5 h-4 w-px bg-border/50" />
+            <button
+              type="button"
+              onClick={() => onReview?.(message.id)}
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <Microscope className="h-3.5 w-3.5 shrink-0" />
+              {t("message.review")}
+            </button>
+            <div className="mx-1.5 h-4 w-px bg-border/50" />
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 aria-label={t("message.like")}
+                title={t("message.like")}
                 className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
               >
                 <ThumbsUp className="h-3.5 w-3.5" />
@@ -996,6 +1014,7 @@ export function MessageRow({
               <button
                 type="button"
                 aria-label={t("message.dislike")}
+                title={t("message.dislike")}
                 className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
@@ -1012,16 +1031,23 @@ export function MessageRow({
               >
                 <Copy className="h-3 w-3 text-muted-foreground" />
               </button>
-              <div className="mx-1.5 h-4 w-px bg-border/50" />
-              <button
-                type="button"
-                onClick={() => onFork?.(message.id)}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <GitFork className="h-3.5 w-3.5 shrink-0" />
-                {t("message.newTaskFromHere")}
-              </button>
             </div>
+            <div className="mx-1.5 h-4 w-px bg-border/50" />
+            <button
+              type="button"
+              data-testid="fork-from-here"
+              onClick={() => onFork?.(message.id)}
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              {/* Biomni archive fork glyph (not lucide-git-fork). */}
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 12h5" />
+                <path d="M8 12c4 0 4-6 8-6h5" />
+                <path d="M8 12c4 0 4 6 8 6h5" />
+                <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
+              </svg>
+              {t("message.newTaskFromHere")}
+            </button>
           </div>
           ) : null}
           {followUpCard?.questions?.length ? (

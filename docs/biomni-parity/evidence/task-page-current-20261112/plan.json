@@ -17,7 +17,6 @@
       "waitMs": 2500,
       "maskSelectors": [
         "[data-testid='task-runtime-readout']",
-        "[data-testid='rotating-tip']",
         "time",
         "[datetime]"
       ],
