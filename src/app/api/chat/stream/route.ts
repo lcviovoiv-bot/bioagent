@@ -67,10 +67,12 @@ export async function POST(req: Request) {
   } catch {
     return jsonError("invalid json", 400);
   }
-  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
+  // Validate shape before property reads: JSON `null`/`[]`/primitives must be
+  // 400s, never TypeError from `body.autoStart` (or later field access).
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonError("invalid body", 400);
   }
+  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   // Validate before `.trim()` / Prisma: wrong types answer 400 JSON, never an
   // unhandled TypeError. The SSE stream is still opened only for a valid body.
   if (body.query !== undefined && typeof body.query !== "string") {
