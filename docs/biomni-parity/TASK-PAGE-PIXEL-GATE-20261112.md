@@ -116,3 +116,5 @@ Chat still dominates residual pixels. Pass 10 cut dock residual via archive head
 - Structure pass 15: retune AA contrast 0.88 → 0.80. Neutralized **8.59% → 8.53%**.
 
 - Structure pass 16: AA nudge on `.font-display` + composer textarea. Neutralized holds **8.53%**.
+- Structure pass 17 (2026-11-12 Asia/Shanghai): CDP inject sweep of max-width / letter-spacing / font-size / translateY / contrast / scaleX / follow-up compact / tip offset. Best remains **~8.52%** (740px / 0.01em / 15px / −1px / contrast 0.80). Injected real Segoe UI via `@font-face` only moved **8.52% → 8.46%** — metrics nearly match Arimo on the wrap probe string; residual is Windows ClearType AA + residual chrome, not a missing font family. **Do not vendor Segoe TTFs into the repo.**
+
