@@ -49,7 +49,7 @@ node scripts/pixel-diff/pixel-diff.mjs \
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
 | Raw pixel diff vs archive PNG | **29.74%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.20%** (FAIL vs 2%; chat still dominant; follow-up/action chrome pass) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.19%** (FAIL vs 2%; chat still dominant; follow-up/action chrome pass) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
