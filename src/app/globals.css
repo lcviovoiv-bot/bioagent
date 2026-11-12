@@ -203,7 +203,9 @@
   font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
     system-ui, sans-serif;
   font-weight: 400;
-  font-size: 16px;
+  /* Archive streaming-text-root uses 15/22/19/17. Drop 16px + translateY(8px):
+     under Arimo those over-tallied the bottom-scrolled neutralize gate. */
+  font-size: 15px;
   line-height: 1.625;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
@@ -211,9 +213,21 @@
      column width; pin measure so transcript line boxes track the capture.
      `!important` beats Tailwind `max-w-full` on the prose node. */
   max-width: 720px !important;
-  /* Constant ~8px upward drift vs archive in the bottom-scrolled gate capture.
-     Transform (not padding) keeps scrollHeight stable so chrome/followups stay put. */
-  transform: translateY(8px);
+}
+/* Force archive sizes past Tailwind arbitrary !text utilities; keep leading at
+   1.625 (CDP: ~9.09% neu vs ~10.20% at 1.55 with mb-2 block spacing). */
+.biomni-assistant-output .prose :is(p, li, h4) {
+  font-size: 15px !important;
+  line-height: 1.625 !important;
+}
+.biomni-assistant-output .prose h1 {
+  font-size: 22px !important;
+}
+.biomni-assistant-output .prose h2 {
+  font-size: 19px !important;
+}
+.biomni-assistant-output .prose h3 {
+  font-size: 17px !important;
 }
 .biomni-assistant-output .prose :is(strong, th) {
   font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,

@@ -48,8 +48,8 @@ node scripts/pixel-diff/pixel-diff.mjs \
 |---|---|
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
-| Raw pixel diff vs archive PNG | **31.82%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.08%** (FAIL vs 2%; chat ~22.8%, composer ~13.4%, sidebar ~7.3%, dock ~3.2%) |
+| Raw pixel diff vs archive PNG | **29.84%** (FAIL vs 2%) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.32%** (FAIL vs 2%; chat ~16.5%, composer ~13.3%, sidebar ~7.3%, dock ~3.1%) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -73,10 +73,11 @@ Artifacts:
 - Font pin: assistant prose prefers `"Segoe UI", "Noto Sans"` over Linux `ui-sans-serif` (canvas measure ~12% narrower). Re-capture score unchanged at **11.46%** — residual still dominated by AA/subpixel + remaining chrome drift.
 - Structure pass 4 (hotspot agents): restore archive awaiting|done **h-px+chevron** divider (stop flatTasks flatten); expand done rows; composer `+` h-9 + Auto `h-5 w-9`; chat `overflow-y-scroll` + history boundary; list class order; RotateCw prompt-actions. Neutralized **11.46% → 11.10%**, sidebar density **10.4% → 7.3%**.
 - Structure pass 5: empty Todo/Results archive wrappers + muted stack; assistant prose `max-width: 720px !important` (beats `max-w-full`); capture plan scrolls chat to bottom and clears drive percent. Neutralized **11.10% → 11.08%**, dock **3.4% → 3.2%**.
+- Structure pass 6 (typography): restore archive **15/22/19/17** prose sizes; Arimo + `line-height: 1.625 !important` on p/li; drop `translateY(8px)`; tighten markdown `mb-3→mb-2` on p/ul/ol; composer tip back to Sparkles+AtSign SVGs. Neutralized **10.47% → 9.32%**, chat density **~20.5% → ~16.5%**.
 
 ## Residual gaps (structural, after brand neutralize)
 
-1. **~11.5% remaining** — chat transcript wrap/scroll vs archive (Linux Chrome vs Windows ui-sans metrics), composer tip AA.
+1. **~9.3% remaining** — chat transcript wrap/AA vs Windows archive (still dominant), composer tip/card chrome ~13%, sidebar ~7.3%.
 2. **Live Biomni route** — still needs off-repo `auth.json` for `capture.mjs --base-url https://biomni.phylo.bio`.
 3. **DOM text hash 1:1** — needs paired runtime metrics on the Biomni side; archive HTML alone is approximate.
 
@@ -92,10 +93,10 @@ Artifacts:
 
 | Zone | Approx bounds | Changed density |
 |---|---|---|
-| Chat body | x 380–1110, y 56–720 | ~22.6% |
-| Composer tip+card | x 380–1110, y 720–1050 | ~13.4% |
+| Chat body | x 380–1110, y 56–720 | ~16.5% |
+| Composer tip+card | x 380–1110, y 720–1050 | ~13.3% |
 | Sidebar | x 60–380 | ~7.3% |
 | Topbar | y 0–56 | ~7.1% |
-| Dock | x 1110–1680 | ~3.4% |
+| Dock | x 1110–1680 | ~3.1% |
 
-Chat still dominates residual pixels. Sidebar divider + drive Y now match archive. Remaining chat residual is largely font-metric/AA (Linux Chrome vs Windows archive ui-sans), not missing chrome.
+Chat still dominates residual pixels. Pass 6 cut chat density by tightening Arimo 15px/1.625 metrics and block margins; composer/sidebar unchanged. Remaining gap is still largely glyph AA + wrap vs Windows archive, plus composer chrome.

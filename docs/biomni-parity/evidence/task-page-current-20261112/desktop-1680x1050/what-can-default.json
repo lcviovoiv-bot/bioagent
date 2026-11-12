@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/capture.mjs",
-  "capturedAt": "2026-11-12T03:29:20.681Z",
+  "capturedAt": "2026-11-12T03:55:03.003Z",
   "browser": {
     "endpoint": "http://127.0.0.1:9222",
     "browser": "Chrome/157.0.8103.50",
@@ -62,8 +62,8 @@
     "pausedCount": 0
   },
   "metrics": {
-    "textHash": "c5bbfd79cb47facc",
-    "textLength": 2955,
+    "textHash": "448600535b88a8d1",
+    "textLength": 2951,
     "controls": {
       "buttons": 56,
       "links": 1,
@@ -85,7 +85,7 @@
       "iframes": 0
     },
     "formValuesHash": "e3b0c44298fc1c14",
-    "selectorCount": 629,
+    "selectorCount": 636,
     "env": {
       "url": "http://127.0.0.1:3000/workbench/t/captured-what-can-biomni-help",
       "title": "任务",
@@ -96,11 +96,12 @@
       "innerHeight": 1050,
       "bodyFontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"Helvetica Neue\", system-ui, sans-serif",
       "cjkFontAvailable": true
-    }
+    },
+    "text": "项目\n技能\n流水线\n帮助\nCL\nPROJECT\n快速任务\n搜索\nCtrl+K\n任务\n新建任务\n等待输入\n2\nAnalyze gene expression data\n2d ago\nExplore a GEO dataset\n2d ago\nREA private pkg dump\n1d ago\nData Analysis Complete Pipeline\n2d ago\nWhat can Biomni help me with?\n2d ago\n云盘\n上传\nUser uploads\nPublished results\nNew\nairway_metadata.csv\n2d ago\nairway_rawcounts.csv\n2d ago\nQuick Tasks\n/\nWhat can Biomni help me with?\n分享\nTransfer\n布局\n\nI'm a researcher working in genomics. What can you help me with?\n\nAs a genomics researcher, here's where I can be most useful:\n\nData analysis (end-to-end)\n\nBulk RNA-seq: raw FASTQ → counts (STAR/Salmon) → DESeq2 differential expression → pathway enrichment and GSEA\nSingle-cell: full Scanpy or Seurat workflows — QC, normalization, integration, clustering, annotation; trajectories and RNA velocity; Perturb-seq/CRISPR screen analysis; cell-cell communication (CellChat)\nVariant work: SNV/indel calling from FASTQ/BAM (Germline short- and long-read), structural variant calling (Sniffles2), annotation with clinical significance (ClinVar/CIViC), fine-mapping GWAS loci with SuSiE\nEpigenomics: ChIP-seq/ATAC-seq differential binding/accessibility, peak enrichment against public datasets\nMulti-omics: MOFA+ integration, deconvolution of bulk data with single-cell references, spatial transcriptomics (Visium/Xenium)\n\nDrug discovery & target research\n\nTarget identification and prioritization (Open Targets, knowledge-graph reasoning, genetic constraint/LOEUF gating)\nDepMap essentiality interpretation, direction-of-effect (inhibit vs. activate)\nSmall-molecule work: ChEMBL bioactivity profiling, SAR triage, docking/virtual screening, ADMET and property prediction, de novo generation\nAntibody/nanobody design, humanization, developability assessment; CAR design\n\nLiterature & evidence\n\nSystematic literature reviews with citation-grounded synthesis, preclinical evidence extraction, meta-analysis, clinical trial landscape mapping, Mendelian randomization\n\nExperiment design & infrastructure\n\nPower/sample-size calculations, microplate layout design, primer design\nHPC compute for heavy jobs (alignment, assembly, structure prediction with AlphaFold2/Boltz-2/Chai-1, protein design with RFdiffusion/ProteinMPNN)\nTurning analyses into reproducible Nextflow pipelines\n\nPractical notes: I work in Python and R, keep a reproducible notebook of everything I run, and save figures/tables to a results folder you can access. I'll ask clarifying questions before making methodological choices that affect interpretation.\n\n审查\n从此处新建任务\n后续问题\nDescribe your current project so I can suggest the most relevant analyses\nWalk through the typical workflow for one of these areas, e.g. bulk RNA-seq from FASTQ to DE results\nShow how you handle data I upload, including QC and reproducibility\nIdentify which public databases you can pull data from directly\nType in the chat to mention databases, files, tools, or skill\n问我任何问题...\n自动\nStandard\n待办\n\n暂无待办列表\n\n多步骤任务会显示待办项\n\n结果\n\n暂无结果\n\n文件将显示在此处\n\n计算\n笔记"
   },
   "warnings": [],
   "timings": {
-    "totalMs": 5804
+    "totalMs": 5830
   },
   "screenshot": "desktop-1680x1050/what-can-default.png"
 }

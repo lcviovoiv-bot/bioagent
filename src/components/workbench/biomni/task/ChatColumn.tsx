@@ -69,13 +69,13 @@ export const mdComponents: Components = {
   ),
   h3: ({ children }) => <h3 className="mb-2 mt-4 break-words text-base font-semibold">{children}</h3>,
   p: ({ children }) => (
-    <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">{children}</p>
+    <p className="mb-2 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">{children}</p>
   ),
   ul: ({ children }) => (
-    <ul className="list-disc list-outside ml-5 mb-3 last:mb-0 space-y-1">{children}</ul>
+    <ul className="list-disc list-outside ml-5 mb-2 last:mb-0 space-y-1">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="list-decimal list-outside ml-5 mb-3 last:mb-0 space-y-1">{children}</ol>
+    <ol className="list-decimal list-outside ml-5 mb-2 last:mb-0 space-y-1">{children}</ol>
   ),
   li: ({ children }) => (
     <li className="leading-normal break-words overflow-wrap-anywhere">{children}</li>
@@ -931,8 +931,8 @@ export function MessageRow({
         <div className="flex items-start justify-end">
           <div className="p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]">
             <div className="min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground" data-testid="user-message">
-              <div className="biomni-assistant-output prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:text-[16px] [&_li]:!text-[16px] [&_h1]:!text-[23px] [&_h2]:!text-[20px] [&_h3]:!text-[18px] [&_h4]:!text-[16px] [&_*]:break-words">
-                <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">
+              <div className="biomni-assistant-output prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words">
+                <p className="mb-2 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">
                   {message.content}
                 </p>
               </div>
@@ -976,7 +976,7 @@ export function MessageRow({
           <div className="biomni-assistant-output min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground">
             <div
               data-testid="streaming-text-root"
-              className="prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:!text-[16px] [&_li]:!text-[16px] [&_h1]:!text-[23px] [&_h2]:!text-[20px] [&_h3]:!text-[18px] [&_h4]:!text-[16px] [&_*]:break-words"
+              className="prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:!text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words"
             >
               <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
                 {message.content}

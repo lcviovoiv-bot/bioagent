@@ -30,6 +30,7 @@ import {
   Settings2,
   Share2,
   Sparkles,
+  AtSign,
   Trash2,
   X,
   Zap,
@@ -761,13 +762,15 @@ export function Composer({
         className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground"
         data-testid="rotating-tip"
       >
-        {/* Archive tip uses the sparkle emoji + literal @, not lucide glyphs. */}
-        <span className="mt-0.5 flex-shrink-0 leading-none" aria-hidden="true">
-          {"✨"}
-        </span>
+        {/* Archive tip: lucide Sparkles + inline AtSign glyph (not emoji / literal @). */}
+        <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
         <span className="transition-opacity duration-300">
           {/Type @ in the chat/.test(tip) ? (
-            <span>{"Type @ in the chat to mention databases, files, tools, or skill"}</span>
+            <span>
+              {"Type "}
+              <AtSign className="inline h-3.5 w-3.5 -mt-0.5" aria-hidden="true" />
+              {" in the chat to mention databases, files, tools, or skill"}
+            </span>
           ) : (
             <span>{tip}</span>
           )}
