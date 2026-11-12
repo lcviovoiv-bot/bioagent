@@ -56,6 +56,8 @@ type Props = {
   /** Trigger size; the landing page composer uses the smaller control. */
   size?: "xs" | "sm" | "md";
   className?: string;
+  /** Insert `@` / `+` in the composer instead of navigating away (Biomni typeahead). */
+  onComposerTrigger?: (trigger: "@" | "+") => void;
 };
 
 /**
@@ -77,6 +79,7 @@ export function ComposerAddMenu({
   side = "down",
   size = "md",
   className,
+  onComposerTrigger,
 }: Props) {
   const { locale } = useI18n();
   const english = locale === "en";
@@ -380,7 +383,14 @@ export function ComposerAddMenu({
           <div className="my-1 h-px bg-border" />
           <button
             type="button"
-            onClick={() => go("/capabilities")}
+            onClick={() => {
+              if (onComposerTrigger) {
+                setOpen(false);
+                onComposerTrigger("@");
+              } else {
+                go("/capabilities");
+              }
+            }}
             className={itemClass}
           >
             <Atom className="h-4 w-4" />
@@ -393,7 +403,10 @@ export function ComposerAddMenu({
           <button
             type="button"
             onClick={() => {
-              if (onAttachSkill) {
+              if (onComposerTrigger && onAttachSkill) {
+                setOpen(false);
+                onComposerTrigger("+");
+              } else if (onAttachSkill) {
                 setOpen(false);
                 setSkillQuery("");
                 setSkillOpen(true);
