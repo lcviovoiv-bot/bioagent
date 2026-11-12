@@ -117,7 +117,7 @@ export function SkillsView() {
                   <input
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    placeholder={locale === "en" ? "Search all your skills..." : "搜索技能名称、描述或分类…"}
+                    placeholder={locale === "en" ? "Search all your skills…" : "搜索技能名称、描述或分类…"}
                     aria-label={locale === "en" ? "Search skills" : "搜索技能"}
                     className="w-full rounded-full border border-border bg-background py-2.5 pl-12 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground"
                   />

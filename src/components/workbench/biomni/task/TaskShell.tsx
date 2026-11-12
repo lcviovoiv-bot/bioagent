@@ -55,6 +55,7 @@ import {
   type PanelLoadState,
 } from "./TaskDock";
 import { TIPS, TaskComposer } from "./TaskComposer";
+import { NpsSurvey } from "./NpsSurvey";
 
 export function ChatView({
   conversationId,
@@ -795,6 +796,7 @@ function ChatSession({
             </div>
             </div>
 
+            {!capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
             <TaskComposer
               value={input}
               onChange={setInput}
