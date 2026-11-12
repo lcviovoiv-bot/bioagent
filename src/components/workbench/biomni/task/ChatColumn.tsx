@@ -863,12 +863,39 @@ function FollowUpQuestions({
         <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" /><T>{"后续问题"}</T></span>
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
       </button>
-      {open ? <div className="mt-2 max-h-64 space-y-1 overflow-y-auto pr-2">{questions.map((question) => (
-        <button key={question} type="button" onClick={() => onPick?.(question)} className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-          <CornerDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 break-words">{question}</span>
-        </button>
-      ))}</div> : null}
+      {open ? (
+        <div className="mt-2 max-h-64 overflow-y-auto pr-2">
+          {questions.map((question, index) => (
+            <div
+              key={question}
+              data-testid="follow-up-question"
+              className="group relative flex items-center gap-1 border-b border-border/20 bg-primary/5 transition-opacity last:border-b-0 hover:bg-muted/30"
+              style={{ animationDelay: `${60 + index * 70}ms` }}
+            >
+              <button
+                type="button"
+                data-testid="follow-up-question-label"
+                onClick={() => onPick?.(question)}
+                className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <CornerDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span className="min-w-0 break-words">{question}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="fork-follow-up"
+                aria-label="在新任务中提问"
+                className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+              />
+              <button
+                type="button"
+                aria-label="Dismiss follow-up question"
+                className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+              />
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1169,6 +1196,8 @@ export function MessageRow({
               <div className="mx-1.5 h-4 w-px bg-border/50" />
               <button
                 type="button"
+                data-testid="fork-from-here"
+                aria-label="从此处新建任务"
                 onClick={() => onFork?.(message.id)}
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >

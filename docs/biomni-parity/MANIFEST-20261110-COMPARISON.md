@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1279 | +382 |
-| missing | 554 | 193 | -361 |
+| partial | 897 | 1302 | +405 |
+| missing | 554 | 170 | -384 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（373）
+## 6. 状态变化 id（390）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -277,6 +277,7 @@ kernel.a1.solution-display-last-block
 | ui.control.a.nct04623242-cc9bed | missing | partial |
 | ui.control.a.nct05256134-def085 | missing | partial |
 | ui.control.a.open-targets-26-09-curated-mechanisms-and-clinic-6a7816 | missing | partial |
+| ui.control.a.personalization-settings-3cdafa | missing | partial |
 | ui.control.a.pmid-34493870-581084 | missing | partial |
 | ui.control.a.pmid-35379992-a46280 | missing | partial |
 | ui.control.a.pmid-37198259-19cba3 | missing | partial |
@@ -364,20 +365,26 @@ kernel.a1.solution-display-last-block
 | ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0 | missing | partial |
 | ui.control.button.check-wiring-py-py-17-6-kb-0adf38 | missing | partial |
 | ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629 | missing | partial |
+| ui.control.button.click-to-open-execution-trace-plan-md-19b636 | missing | partial |
 | ui.control.button.column-view-b26046 | missing | partial |
 | ui.control.button.compose-py-py-30-0-kb-d565b2 | missing | partial |
 | ui.control.button.concordance-py-py-10-8-kb-9b4538 | missing | partial |
+| ui.control.button.delete-file-f56436 | missing | partial |
 | ui.control.button.dependency-metadata-py-py-557-b-647dd8 | missing | partial |
+| ui.control.button.dismiss-follow-up-question-5078b5 | missing | partial |
 | ui.control.button.enable-github-565db7 | missing | partial |
 | ui.control.button.enable-linear-1a1bd8 | missing | partial |
 | ui.control.button.enlarge-7d2c4f | missing | partial |
 | ui.control.button.enlarge-infographic-12df6b | missing | partial |
 | ui.control.button.environment-yml-yml-69-b-574e4d | missing | partial |
+| ui.control.button.expand-for-multiline-c58085 | missing | partial |
+| ui.control.button.expand-traces-64fc35 | missing | partial |
 | ui.control.button.extract-trace-py-py-21-2-kb-3b91ff | missing | partial |
 | ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
 | ui.control.button.find-container-py-py-8-8-kb-6951ac | missing | partial |
 | ui.control.button.fit-view-1054a4 | missing | partial |
 | ui.control.button.go-to-root-403518 | missing | partial |
+| ui.control.button.hand-off-chat-access-aecb90 | missing | partial |
 | ui.control.button.lint-module-py-py-7-9-kb-b243a6 | missing | partial |
 | ui.control.button.main-nf-nf-195-b-16cfe1 | missing | partial |
 | ui.control.button.main-nf-nf-715-b-6e676f | missing | partial |
@@ -400,12 +407,15 @@ kernel.a1.solution-display-last-block
 | ui.control.button.oncoanalyser-a-comprehensive-cancer-dna-rna-anal-156de3 | missing | partial |
 | ui.control.button.pipeline-nf-nf-821-b-3457f0 | missing | partial |
 | ui.control.button.preflight-py-py-11-9-kb-fa5f8f | missing | partial |
+| ui.control.button.preview-file-389641 | missing | partial |
 | ui.control.button.previous-5-rows-2ba4ea | missing | partial |
 | ui.control.button.previous-clinical-stage-competition-5-rows-fb2d21 | missing | partial |
 | ui.control.button.previous-gwas-associations-5-rows-8f267d | missing | partial |
 | ui.control.button.previous-preclinical-competition-5-rows-919c29 | missing | partial |
 | ui.control.button.previous-rare-and-clinical-variants-5-rows-ff30d6 | missing | partial |
+| ui.control.button.published-results-new-be8417 | missing | partial |
 | ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c | missing | partial |
+| ui.control.button.refresh-results-from-storage-d44044 | missing | partial |
 | ui.control.button.registry-py-py-4-9-kb-27ba97 | missing | partial |
 | ui.control.button.remove-skill-430e13 | missing | partial |
 | ui.control.button.render-configs-py-py-8-1-kb-3b7c16 | missing | partial |
@@ -413,6 +423,9 @@ kernel.a1.solution-display-last-block
 | ui.control.button.sarek-an-open-source-analysis-pipeline-to-detect-9de93c | missing | partial |
 | ui.control.button.scaffold-local-module-py-py-9-4-kb-b064ac | missing | partial |
 | ui.control.button.scrnaseq-pipeline-for-processing-10x-genomics-si-9e35d4 | missing | partial |
+| ui.control.button.scroll-to-bottom-bcd0be | missing | partial |
+| ui.control.button.select-file-78325a | missing | partial |
+| ui.control.button.select-folder-f2935a | missing | partial |
 | ui.control.button.show-adaptyv-api-key-6e3cd9 | missing | partial |
 | ui.control.button.show-boltz-api-key-a7b617 | missing | partial |
 | ui.control.button.show-disgenet-api-key-d9c3c6 | missing | partial |
@@ -420,22 +433,26 @@ kernel.a1.solution-display-last-block
 | ui.control.button.show-nvidia-nim-api-key-27328e | missing | partial |
 | ui.control.button.show-oncokb-api-key-1b50da | missing | partial |
 | ui.control.button.show-synapse-api-key-1eca01 | missing | partial |
+| ui.control.button.skill-actions-6dac34 | missing | partial |
 | ui.control.button.skill-md-md-14-2-kb-ea8fc0 | missing | partial |
 | ui.control.button.skill-md-md-15-4-kb-66d0cd | missing | partial |
 | ui.control.button.smoke-local-module-py-py-4-7-kb-150639 | missing | partial |
 | ui.control.button.step-mapping-md-md-11-9-kb-f9efea | missing | partial |
+| ui.control.button.structure-columns-88bc91 | missing | partial |
 | ui.control.button.submission-py-py-7-6-kb-418c6e | missing | partial |
 | ui.control.button.timings-py-py-4-5-kb-5ed145 | missing | partial |
 | ui.control.button.validate-local-scripts-py-py-15-9-kb-085491 | missing | partial |
 | ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5 | missing | partial |
+| ui.control.button.view-source-in-trace-1e07a6 | missing | partial |
 | ui.control.button.zoom-in-c13c86 | missing | partial |
 | ui.control.button.zoom-out-b4480a | missing | partial |
-| ui.control.button.从此处新建任务-9be087 | partial | missing |
 | ui.control.button.关闭问卷-4c8f9c | missing | partial |
 | ui.control.button.升级到-pro-100-月-b1a406 | partial | missing |
-| ui.control.button.折叠面板-e11fa3 | partial | missing |
+| ui.control.button.在新任务中提问-3e9d21 | missing | partial |
+| ui.control.button.机器-1-231a94 | missing | partial |
+| ui.control.button.查看日志-97b191 | missing | partial |
+| ui.control.button.查看进度-0409d0 | missing | partial |
 | ui.control.button.添加付款方式-b5d3cd | missing | partial |
-| ui.control.button.添加文件-b16b6d | partial | missing |
 | ui.control.button.评分-0-5f01c1 | missing | partial |
 | ui.control.button.评分-1-ee5518 | missing | partial |
 | ui.control.button.评分-10-2bb71f | missing | partial |

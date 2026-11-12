@@ -21,8 +21,8 @@
   "total": 1758,
   "byStatus": {
    "full": 149,
-   "partial": 1279,
-   "missing": 193,
+   "partial": 1302,
+   "missing": 170,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -94,8 +94,8 @@
    "total": 1758,
    "byStatus": {
     "full": 149,
-    "partial": 1279,
-    "missing": 193,
+    "partial": 1302,
+    "missing": 170,
     "fail-closed": 131,
     "n/a": 6
    },
@@ -126,8 +126,8 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": 382,
-   "missing": -361,
+   "partial": 405,
+   "missing": -384,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -939,6 +939,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.a.personalization-settings-3cdafa",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.a.pmid-34493870-581084",
     "from": "missing",
     "to": "partial"
@@ -1374,6 +1379,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.click-to-open-execution-trace-plan-md-19b636",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.column-view-b26046",
     "from": "missing",
     "to": "partial"
@@ -1389,7 +1399,17 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.delete-file-f56436",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.dependency-metadata-py-py-557-b-647dd8",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.dismiss-follow-up-question-5078b5",
     "from": "missing",
     "to": "partial"
    },
@@ -1419,6 +1439,16 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.expand-for-multiline-c58085",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.expand-traces-64fc35",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.extract-trace-py-py-21-2-kb-3b91ff",
     "from": "missing",
     "to": "partial"
@@ -1440,6 +1470,11 @@
    },
    {
     "id": "ui.control.button.go-to-root-403518",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.hand-off-chat-access-aecb90",
     "from": "missing",
     "to": "partial"
    },
@@ -1554,6 +1589,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.preview-file-389641",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.previous-5-rows-2ba4ea",
     "from": "missing",
     "to": "partial"
@@ -1579,7 +1619,17 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.published-results-new-be8417",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.refresh-results-from-storage-d44044",
     "from": "missing",
     "to": "partial"
    },
@@ -1619,6 +1669,21 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.scroll-to-bottom-bcd0be",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.select-file-78325a",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.select-folder-f2935a",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.show-adaptyv-api-key-6e3cd9",
     "from": "missing",
     "to": "partial"
@@ -1654,6 +1719,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.skill-actions-6dac34",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.skill-md-md-14-2-kb-ea8fc0",
     "from": "missing",
     "to": "partial"
@@ -1670,6 +1740,11 @@
    },
    {
     "id": "ui.control.button.step-mapping-md-md-11-9-kb-f9efea",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.structure-columns-88bc91",
     "from": "missing",
     "to": "partial"
    },
@@ -1694,6 +1769,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.view-source-in-trace-1e07a6",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.zoom-in-c13c86",
     "from": "missing",
     "to": "partial"
@@ -1702,11 +1782,6 @@
     "id": "ui.control.button.zoom-out-b4480a",
     "from": "missing",
     "to": "partial"
-   },
-   {
-    "id": "ui.control.button.从此处新建任务-9be087",
-    "from": "partial",
-    "to": "missing"
    },
    {
     "id": "ui.control.button.关闭问卷-4c8f9c",
@@ -1719,19 +1794,29 @@
     "to": "missing"
    },
    {
-    "id": "ui.control.button.折叠面板-e11fa3",
-    "from": "partial",
-    "to": "missing"
+    "id": "ui.control.button.在新任务中提问-3e9d21",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.机器-1-231a94",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.查看日志-97b191",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.查看进度-0409d0",
+    "from": "missing",
+    "to": "partial"
    },
    {
     "id": "ui.control.button.添加付款方式-b5d3cd",
     "from": "missing",
     "to": "partial"
-   },
-   {
-    "id": "ui.control.button.添加文件-b16b6d",
-    "from": "partial",
-    "to": "missing"
    },
    {
     "id": "ui.control.button.评分-0-5f01c1",
@@ -12046,11 +12131,11 @@
    "id": "ui.control.a.personalization-settings-3cdafa",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__ask_in_new_task.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): ui__ask_in_new_task"
+   "notes": "label present in src; seen in 1 capture(s): ui__ask_in_new_task"
   },
   {
    "id": "ui.control.a.phylo-inc-3dd91a",
@@ -14696,11 +14781,11 @@
    "id": "ui.control.button.click-to-open-execution-trace-plan-md-19b636",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label built from a src template + src data; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.click-to-open-hpc-fetchngs-guide-md-2c2001",
@@ -15016,11 +15101,11 @@
    "id": "ui.control.button.delete-file-f56436",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.dependency-metadata-py-py-557-b-647dd8",
@@ -15056,11 +15141,11 @@
    "id": "ui.control.button.dismiss-follow-up-question-5078b5",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/ChatColumn.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.download-64797c",
@@ -15176,21 +15261,21 @@
    "id": "ui.control.button.expand-for-multiline-c58085",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 1 capture(s): settings__personalization"
+   "notes": "label present in src; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.button.expand-traces-64fc35",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.explain-more-about-the-observable-hpc-submission-5521fe",
@@ -15366,11 +15451,11 @@
    "id": "ui.control.button.hand-off-chat-access-aecb90",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__cmdk.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 42 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
+   "notes": "label present in src; seen in 42 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
   },
   {
    "id": "ui.control.button.have-a-coupon-code-d49679",
@@ -15906,11 +15991,11 @@
    "id": "ui.control.button.preview-file-389641",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label present in src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.previous-5-rows-2ba4ea",
@@ -15996,11 +16081,11 @@
    "id": "ui.control.button.published-results-new-be8417",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label present in src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.python-ea9380",
@@ -16056,11 +16141,11 @@
    "id": "ui.control.button.refresh-results-from-storage-d44044",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__cmdk.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 30 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
+   "notes": "label present in src; seen in 30 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
   },
   {
    "id": "ui.control.button.registry-py-py-4-9-kb-27ba97",
@@ -16176,11 +16261,11 @@
    "id": "ui.control.button.scroll-to-bottom-bcd0be",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__results_refresh.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): ui__results_refresh"
+   "notes": "label present in src; seen in 1 capture(s): ui__results_refresh"
   },
   {
    "id": "ui.control.button.select-all-53833f",
@@ -16196,21 +16281,21 @@
    "id": "ui.control.button.select-file-78325a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.select-folder-f2935a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.send-03786d",
@@ -16326,11 +16411,11 @@
    "id": "ui.control.button.skill-actions-6dac34",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/skills__skill_30b65ae0dee54a929017fbc760aefe01.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 12 capture(s): skills__skill_30b65ae0dee54a929017fbc760aefe01, skills__skill_7e75edebba727a083edbcd1a1f58de11, skills__skill_b65a07539d1b4f5e8955b98c7aaca5fe, ..."
+   "notes": "label present in src; seen in 12 capture(s): skills__skill_30b65ae0dee54a929017fbc760aefe01, skills__skill_7e75edebba727a083edbcd1a1f58de11, skills__skill_b65a07539d1b4f5e8955b98c7aaca5fe, ..."
   },
   {
    "id": "ui.control.button.skill-md-md-14-2-kb-ea8fc0",
@@ -16406,11 +16491,11 @@
    "id": "ui.control.button.structure-columns-88bc91",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__help_again.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): ui__help_again"
+   "notes": "label present in src; seen in 1 capture(s): ui__help_again"
   },
   {
    "id": "ui.control.button.submission-py-py-7-6-kb-418c6e",
@@ -16716,11 +16801,11 @@
    "id": "ui.control.button.view-source-in-trace-1e07a6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__results_view_list.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 1 capture(s): ui__results_view_list"
+   "notes": "label present in src; seen in 1 capture(s): ui__results_view_list"
   },
   {
    "id": "ui.control.button.weighted-average-score-0fd8b5",
@@ -16826,11 +16911,11 @@
    "id": "ui.control.button.从此处新建任务-9be087",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/ChatColumn.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.任务-1-5c8e02",
@@ -16986,11 +17071,11 @@
    "id": "ui.control.button.在新任务中提问-3e9d21",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/ChatColumn.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.外部集成-e591d7",
@@ -17056,11 +17141,11 @@
    "id": "ui.control.button.折叠面板-e11fa3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label present in src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.按月-100-月-按月计费-98fcf1",
@@ -17136,11 +17221,11 @@
    "id": "ui.control.button.机器-1-231a94",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 14 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 14 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.机器-8822ee",
@@ -17166,21 +17251,21 @@
    "id": "ui.control.button.查看日志-97b191",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_background.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 1 capture(s): ui__compute_background"
+   "notes": "label present in src; seen in 1 capture(s): ui__compute_background"
   },
   {
    "id": "ui.control.button.查看进度-0409d0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 12 capture(s): ui__compute_machines, ui__compute_runs, ui__results_list, ..."
+   "notes": "label present in src; seen in 12 capture(s): ui__compute_machines, ui__compute_runs, ui__results_list, ..."
   },
   {
    "id": "ui.control.button.模块-5034e9",
@@ -17226,11 +17311,11 @@
    "id": "ui.control.button.添加文件-b16b6d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label present in src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.现代-柔和灰色边框-更轻盈的外观-1f8744",
