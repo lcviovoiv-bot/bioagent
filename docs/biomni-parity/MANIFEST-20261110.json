@@ -21,8 +21,8 @@
   "total": 1758,
   "byStatus": {
    "full": 149,
-   "partial": 1334,
-   "missing": 138,
+   "partial": 1337,
+   "missing": 135,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -94,8 +94,8 @@
    "total": 1758,
    "byStatus": {
     "full": 149,
-    "partial": 1334,
-    "missing": 138,
+    "partial": 1337,
+    "missing": 135,
     "fail-closed": 131,
     "n/a": 6
    },
@@ -126,8 +126,8 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": 437,
-   "missing": -416,
+   "partial": 440,
+   "missing": -419,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -1005,6 +1005,21 @@
    },
    {
     "id": "ui.control.a.walsh-et-al-1997-d19806",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.a.为-hpc-验证-在-hpc-运行前检查流水线-打开技能-c5c889",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.a.从分析开始-从这里开始-将分析或笔记本转换为流水线-打开技能-4a09d4",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.a.创建可复用模块-将工具或分析步骤封装为可复用模块-打开技能-6c2147",
     "from": "missing",
     "to": "partial"
    },
@@ -13841,31 +13856,31 @@
    "id": "ui.control.a.为-hpc-验证-在-hpc-运行前检查流水线-打开技能-c5c889",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label present in src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.从分析开始-从这里开始-将分析或笔记本转换为流水线-打开技能-4a09d4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label present in src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.创建可复用模块-将工具或分析步骤封装为可复用模块-打开技能-6c2147",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label present in src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.a.更新信息-cc1816",
@@ -15331,7 +15346,7 @@
    "id": "ui.control.button.drug-discovery-14b9de",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "src/components/workbench/biomni/atlas/app-data.ts",
+   "bioagentFile": "src/components/workbench/biomni/NewTaskView.tsx",
    "status": "partial",
    "test": "",
    "state": "default",

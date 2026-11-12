@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1334 | +437 |
-| missing | 554 | 138 | -416 |
+| partial | 897 | 1337 | +440 |
+| missing | 554 | 135 | -419 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（422）
+## 6. 状态变化 id（425）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -291,6 +291,9 @@ kernel.a1.solution-display-last-block
 | ui.control.a.vassar-et-al-1999-25b8b0 | missing | partial |
 | ui.control.a.view-the-therapeutic-direction-conclusion-2b2f16 | missing | partial |
 | ui.control.a.walsh-et-al-1997-d19806 | missing | partial |
+| ui.control.a.为-hpc-验证-在-hpc-运行前检查流水线-打开技能-c5c889 | missing | partial |
+| ui.control.a.从分析开始-从这里开始-将分析或笔记本转换为流水线-打开技能-4a09d4 | missing | partial |
+| ui.control.a.创建可复用模块-将工具或分析步骤封装为可复用模块-打开技能-6c2147 | missing | partial |
 | ui.control.a.模块文档-aardvark-compare-2b6799 | missing | partial |
 | ui.control.a.模块文档-aardvark-merge-3fe489 | missing | partial |
 | ui.control.a.模块文档-abacas-ce5af6 | missing | partial |

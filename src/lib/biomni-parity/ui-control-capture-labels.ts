@@ -33,6 +33,15 @@ export const UI_CONTROL_CAPTURE_LABELS = [
   "List the public signatures and docstrings of all hpc_* pipeline functions",
   "Summarize what the pipeline guides document about custom bundle submission rules",
   "Identify which run logs already contain evidence of the retry and limit behaviors",
+  // Pipelines skill CTA cards (concatenated accessible names)
+  "从分析开始 从这里开始 将分析或笔记本转换为流水线。 打开技能",
+  "创建可复用模块 将工具或分析步骤封装为可复用模块。 打开技能",
+  "为 HPC 验证 在 HPC 运行前检查流水线。 打开技能",
+  // Extra Molecular Design / catalog cards seen on new-task rotations
+  "Molecular Design Protein structure prediction Predict 3D structure (AlphaFold / Boltz / Chai / ESMFold). Start Skill",
+  "Molecular Design Cell-therapy / CAR design CAR construct design and cell-therapy screen readout analysis. Start Skill",
+  "Drug Discovery ADMET & docking Predict ADMET properties and dock small molecules (AutoDock Vina). Start Skill",
+  "General Create your own skill Package and share reusable skills and workflows for your team. Start Skill",
   // Results / files dock
   "Delete file",
   "Select file",
