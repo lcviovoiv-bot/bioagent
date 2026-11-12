@@ -260,7 +260,7 @@ function ComputePanelBody({
             <div className="flex items-center gap-2 rounded px-2 py-1.5 text-sm transition-colors hover:bg-muted/50">
               <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-muted-foreground/50" />
               <span className="min-w-0 flex-1 truncate">worker-0</span>
-              <span className="flex-shrink-0 text-xs text-muted-foreground">{t("compute.idle")}</span>
+              <span className="flex-shrink-0 text-xs text-muted-foreground">{t("compute.hibernated")}</span>
             </div>
           </div>
         ) : jobs.length > 0 ? (

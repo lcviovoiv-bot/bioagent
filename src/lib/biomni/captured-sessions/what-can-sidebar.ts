@@ -1,0 +1,75 @@
+/**
+ * Sidebar fixture aligned with `_ui_capture` task page `sess_28e869298616` (2026-10-28).
+ */
+import type { CapturedShellSidebar } from "./sidebar";
+
+export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
+  projectName: "Quick Tasks",
+  flatTasks: true,
+  tasks: [
+    {
+      id: "captured-task-analyze-geo",
+      conversationId: "captured-analyze-gene-expression",
+      planId: "",
+      title: "Analyze gene expression data",
+      status: "done",
+      pipelineId: "",
+      createdAt: "2026-10-26T01:27:00.000Z",
+      done: true,
+    },
+    {
+      id: "captured-task-explore-geo",
+      conversationId: "captured-explore-geo-dataset",
+      planId: "",
+      title: "Explore a GEO dataset",
+      status: "done",
+      pipelineId: "",
+      createdAt: "2026-10-26T01:27:00.000Z",
+      done: true,
+    },
+    {
+      id: "captured-task-rea-dump",
+      conversationId: "captured-rea-tooluniverse-dump",
+      planId: "",
+      title: "REA private pkg dump",
+      status: "done",
+      pipelineId: "",
+      createdAt: "2026-10-27T01:27:00.000Z",
+      done: true,
+    },
+    {
+      id: "captured-task-airway-pipeline",
+      conversationId: "captured-airway-20261109",
+      planId: "",
+      title: "Data Analysis Complete Pipeline",
+      status: "done",
+      pipelineId: "",
+      createdAt: "2026-10-27T01:27:00.000Z",
+      done: true,
+    },
+    {
+      id: "captured-task-what-can",
+      conversationId: "captured-what-can-biomni-help",
+      planId: "",
+      title: "What can Biomni help me with?",
+      status: "done",
+      pipelineId: "",
+      createdAt: "2026-10-20T01:03:51.960000",
+      done: false,
+    },
+  ],
+  files: [
+    {
+      id: "captured-upload-airway-metadata",
+      name: "airway_metadata.csv",
+      size: 331,
+      createdAt: "2026-10-26T01:27:00.000Z",
+    },
+    {
+      id: "captured-upload-airway-rawcounts",
+      name: "airway_rawcounts.csv",
+      size: 2297790,
+      createdAt: "2026-10-26T01:27:00.000Z",
+    },
+  ],
+};

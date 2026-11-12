@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "task-page-pixel-gate-local",
+  "baseUrl": "http://127.0.0.1:3000",
+  "viewports": [
+    {
+      "name": "desktop-1680x1050",
+      "width": 1680,
+      "height": 1050,
+      "mobile": false
+    }
+  ],
+  "states": [
+    {
+      "name": "what-can-default",
+      "path": "/workbench/t/captured-what-can-biomni-help",
+      "waitMs": 4000,
+      "maskSelectors": [],
+      "actions": []
+    }
+  ]
+}

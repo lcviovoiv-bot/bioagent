@@ -82,7 +82,7 @@ export const AIRWAY_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       "id": "captured-task-what-can",
       "conversationId": "captured-what-can-biomni-help",
       "planId": "",
-      "title": "What can BioAgent help me with?",
+      "title": "What can Biomni help me with?",
       "status": "done",
       "pipelineId": "",
       "createdAt": "2026-10-26T01:27:00.000Z",
