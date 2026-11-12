@@ -167,7 +167,9 @@ describe("chat turn replay", () => {
   it("the JSON chat route uses the same guard", async () => {
     const { readFileSync } = await import("node:fs");
     const route = readFileSync(new URL("../src/app/api/chat/route.ts", import.meta.url), "utf8");
-    const guard = route.indexOf("findReplayableTurn({ userId, conversationId: body.conversationId, query: body.query })");
+    // Image-only turns normalize to queryText (attachment fallback) before the
+    // replay guard — still the same call site shape as stream, before runZhisheng.
+    const guard = route.indexOf("findReplayableTurn({ userId, conversationId: body.conversationId, query: queryText })");
     const run = route.indexOf("await runZhisheng({");
     assert.ok(guard > 0 && run > 0 && guard < run, "guard must run before the turn executes");
   });
