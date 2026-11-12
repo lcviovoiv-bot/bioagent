@@ -4953,7 +4953,7 @@
    "status": "partial",
    "test": "tests/subagent.test.ts",
    "confidence": "inferred",
-   "notes": "subagent.ts/subagent-executor.ts implement the subagent runtime and /api/agent-runs/[id]/subagents exposes it; the nested trace UI is B6-1."
+   "notes": "subagent.ts/subagent-executor.ts implement the subagent runtime and /api/agent-runs/[id]/subagents exposes it; nested trace UI is wired via SHOW_SUBAGENT_TRACE (see trace.subagent-nested)."
   },
   {
    "id": "flags.capability.enable-mcp-connectors",
@@ -5006,14 +5006,14 @@
    "reference": "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv#NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
    "flag": "NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
    "group": "capability",
-   "bioagentImpl": "none",
-   "evidence": "none",
+   "bioagentImpl": "src/lib/runtime/capabilities.ts",
+   "evidence": "tests/subagent-trace.test.tsx",
    "decision": "replicate",
-   "bioagentFile": "",
-   "status": "missing",
-   "test": "",
-   "confidence": "source-insufficient",
-   "notes": "No nested subagent trace (RunTimeline has no subagent level); subagent rows exist in the trace domain only as a missing B6-1 item."
+   "bioagentFile": "src/components/workbench/biomni/trace-timeline.tsx",
+   "status": "partial",
+   "test": "tests/subagent-trace.test.tsx",
+   "confidence": "inferred",
+   "notes": "NEXT_PUBLIC_SHOW_SUBAGENT_TRACE / SHOW_SUBAGENT_TRACE → capabilities.subagentTrace; TaskShell TraceDisplayProvider + TraceTimeline nested expand (tests/subagent-trace.test.tsx, tests/runtime-capabilities.test.ts)."
   },
   {
    "id": "flags.capability.use-hpc-pipelines",
@@ -8616,11 +8616,11 @@
    "id": "trace.subagent-nested",
    "domain": "trace",
    "reference": "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv#NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
-   "bioagentFile": "",
-   "status": "missing",
-   "test": "",
-   "confidence": "source-insufficient",
-   "notes": "WP7-d nested subagent trace: only the build-flag name was captured (bundle), no subagent runtime and no UI capture (U1 paid account not decided)."
+   "bioagentFile": "src/components/workbench/biomni/trace-timeline.tsx",
+   "status": "partial",
+   "test": "tests/subagent-trace.test.tsx",
+   "confidence": "inferred",
+   "notes": "B6-1/WP7-d: TraceTimeline SubagentTraceCard expands nested child steps when SHOW_SUBAGENT_TRACE/capabilities.subagentTrace is on; covered by tests/subagent-trace.test.tsx. No upstream UI capture yet."
   },
   {
    "id": "ui.control.a.10x-quality-score-and-control-definitions-2d14fa",
