@@ -207,6 +207,7 @@
      under Arimo those over-tallied the bottom-scrolled neutralize gate. */
   font-size: 15px;
   line-height: 1.625;
+  letter-spacing: 0.01em;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
   /* Archive Windows Segoe wraps ~30–50px narrower than Linux ui-sans at the same

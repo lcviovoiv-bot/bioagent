@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/capture.mjs",
-  "capturedAt": "2026-11-12T03:55:03.003Z",
+  "capturedAt": "2026-11-12T03:56:38.374Z",
   "browser": {
     "endpoint": "http://127.0.0.1:9222",
     "browser": "Chrome/157.0.8103.50",
@@ -101,7 +101,7 @@
   },
   "warnings": [],
   "timings": {
-    "totalMs": 5830
+    "totalMs": 5825
   },
   "screenshot": "desktop-1680x1050/what-can-default.png"
 }

@@ -49,7 +49,7 @@ node scripts/pixel-diff/pixel-diff.mjs \
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
 | Raw pixel diff vs archive PNG | **29.84%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.32%** (FAIL vs 2%; chat ~16.5%, composer ~13.3%, sidebar ~7.3%, dock ~3.1%) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.27%** (FAIL vs 2%; chat ~70% of residual, prose still dominant) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -74,6 +74,7 @@ Artifacts:
 - Structure pass 4 (hotspot agents): restore archive awaiting|done **h-px+chevron** divider (stop flatTasks flatten); expand done rows; composer `+` h-9 + Auto `h-5 w-9`; chat `overflow-y-scroll` + history boundary; list class order; RotateCw prompt-actions. Neutralized **11.46% → 11.10%**, sidebar density **10.4% → 7.3%**.
 - Structure pass 5: empty Todo/Results archive wrappers + muted stack; assistant prose `max-width: 720px !important` (beats `max-w-full`); capture plan scrolls chat to bottom and clears drive percent. Neutralized **11.10% → 11.08%**, dock **3.4% → 3.2%**.
 - Structure pass 6 (typography): restore archive **15/22/19/17** prose sizes; Arimo + `line-height: 1.625 !important` on p/li; drop `translateY(8px)`; tighten markdown `mb-3→mb-2` on p/ul/ol; composer tip back to Sparkles+AtSign SVGs. Neutralized **10.47% → 9.32%**, chat density **~20.5% → ~16.5%**.
+- Structure pass 7: `letter-spacing: 0.01em` on assistant prose. Neutralized **9.32% → 9.27%**.
 
 ## Residual gaps (structural, after brand neutralize)
 
