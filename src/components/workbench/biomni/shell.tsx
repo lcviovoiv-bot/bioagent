@@ -40,6 +40,7 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n } from "@/lib/i18n";
 import type { UploadedFile } from "@/lib/uploads/client";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
 
@@ -660,6 +661,15 @@ export function Composer({
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
+  const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
+    value,
+    onChange,
+    textareaRef: ref,
+    onAttachSkill,
+    onNavigate: onNavigate ?? ((href) => window.location.assign(href)),
+    disabled: sending || disabled,
+    side: "up",
+  });
 
   useEffect(() => {
     const el = ref.current;
@@ -741,6 +751,7 @@ export function Composer({
                   </span>}
                 </div>}
                 <div className="relative w-full">
+                  <ComposerTypeahead {...typeaheadProps} />
                   {!value && (
                     <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
                       {t("composer.placeholder")}
@@ -750,8 +761,15 @@ export function Composer({
                     ref={ref}
                     value={value}
                     rows={1}
-                    onChange={(e) => onChange(e.target.value)}
+                    onChange={(e) => {
+                      onChange(e.target.value);
+                      syncCaret(e.target.selectionStart ?? e.target.value.length);
+                    }}
+                    onClick={() => syncCaret()}
+                    onKeyUp={() => syncCaret()}
+                    onSelect={() => syncCaret()}
                     onKeyDown={(e) => {
+                      if (onTextareaKeyDown(e)) return;
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                         e.preventDefault();
                         if (!uploading) onSend(e.currentTarget.value);
@@ -772,6 +790,7 @@ export function Composer({
                       onFilesChanged={onFilesChanged}
                       onUploadingChange={onUploadingChange}
                       onAttachSkill={onAttachSkill}
+                      onComposerTrigger={focusComposerTrigger}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
