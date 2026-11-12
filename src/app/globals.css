@@ -293,6 +293,24 @@ textarea {
   }
 }
 
+/* Fork cut hairline: archive class `fork-cut-in` under the active fork message. */
+@keyframes forkCutIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fork-cut-in {
+  animation: forkCutIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fork-cut-in {
+    animation: none;
+  }
+}
+
 /* WB2B: the HeroUI typography shim is gone with the library. Captions map to
    muted-foreground via the native-ui stand-ins' classes; nothing needs to
    override a third-party component layer anymore. */
