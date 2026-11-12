@@ -237,6 +237,8 @@ const zh = {
   "message.like": "赞",
   "message.dislike": "踩",
   "message.newTaskFromHere": "从此处新建任务",
+  "message.newTaskFromHereTooltip": "将上方的对话及其文件复制到新任务",
+  "message.newTaskFromHereCopying": "正在复制…",
 
   /* ---------------- 账户菜单 ---------------- */
   "account.settings": "设置",
@@ -529,6 +531,8 @@ const en: Record<MessageKey, string> = {
   "message.like": "Like",
   "message.dislike": "Dislike",
   "message.newTaskFromHere": "New task from here",
+  "message.newTaskFromHereTooltip": "Copy the conversation above and its files into a new task",
+  "message.newTaskFromHereCopying": "Copying…",
   "account.settings": "Settings",
   "account.signOut": "Sign out",
   "help.docs": "Docs",
