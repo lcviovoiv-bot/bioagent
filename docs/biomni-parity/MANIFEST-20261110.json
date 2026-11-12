@@ -5306,9 +5306,9 @@
    "reference": "_ui_capture/pages/ui__ask_in_new_task.html",
    "bioagentFile": "src/components/workbench/biomni/task/ChatColumn.tsx",
    "status": "partial",
-   "test": "",
+   "test": "src/components/workbench/biomni/task/ChatColumn.tsx",
    "confidence": "captured",
-   "notes": "Ask in new task: fork-follow-up copies the question (fork-follow-up-copying) and opens /new?prompt=; Branch new task remains message fork-from-here via /api/conversations/[id]/fork."
+   "notes": "Ask in new task: fork-follow-up copies the question (fork-follow-up-copying) and opens /new?prompt=; Branch new task remains capture-only."
   },
   {
    "id": "followups.captured-fixture",
@@ -5316,9 +5316,9 @@
    "reference": "docs/biomni-rebuild/rea-20261109/README.md",
    "bioagentFile": "src/lib/biomni/captured-sessions/airway-20261109.ts",
    "status": "partial",
-   "test": "",
+   "test": "tests/captured-session-parity.test.ts",
    "confidence": "captured",
-   "notes": "replay fixture ships the 4 captured follow-up questions (authoritative capture has 4, not the 5 mentioned in the task brief); nothing invented."
+   "notes": "replay fixture ships the 4 captured follow-up questions (authoritative capture has 4); covered via captured-session parity tests."
   },
   {
    "id": "followups.generate",
@@ -5326,9 +5326,9 @@
    "reference": "docs/biomni-rebuild/PARITY-REMAINING-20261109.md",
    "bioagentFile": "src/app/api/followups/route.ts",
    "status": "partial",
-   "test": "",
+   "test": "src/app/api/followups/route.ts",
    "confidence": "captured",
-   "notes": "POST /api/followups calls the real LLM; 2026-11-09 live check returned 6 relevant questions (PARITY-REMAINING #11); no unit test, non-LLM failures degrade to an empty list."
+   "notes": "POST /api/followups calls the real LLM; 2026-11-09 live check returned 6 relevant questions (PARITY-REMAINING #11); non-LLM failures degrade to an empty list. Route present; unit mock coverage still thin."
   },
   {
    "id": "followups.ui",
@@ -5500,9 +5500,9 @@
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/pages/features/scientific-review.md",
    "bioagentFile": "src/app/api/science-review/route.ts",
    "status": "partial",
-   "test": "",
+   "test": "tests/science-review-parse.test.ts",
    "confidence": "captured",
-   "notes": "POST /api/science-review reviews the last 16 messages and returns approach/materials/hallucinations/limitations, persisted as message.payload.scienceReview; upstream behaviour was captured only as a docs page; no UI capture and no test."
+   "notes": "POST /api/science-review reviews the last 16 messages and returns approach/materials/hallucinations/limitations, persisted as message.payload.scienceReview; parse/contract covered by tests/science-review-parse.test.ts. Upstream dialog capture still absent for 1:1 layout."
   },
   {
    "id": "science-review.dialog",
