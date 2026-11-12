@@ -653,6 +653,21 @@ export async function runZhisheng(input: {
             : "";
           kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
           kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
+        } else if (turnAttachments.some((file) => /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name))) {
+          // Loop transport has no kernel staging: still name the images and demand
+          // visual reading so a paste is not silently ignored (Biomni vision parity).
+          const imageLines = turnAttachments
+            .filter((file) => /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name))
+            .map(
+              (file) =>
+                `- ${file.name}（${file.sizeBytes} 字节，路径 ${file.relPath}）：请打开并视觉解读图中内容（坐标轴、聚类、颜色、图例、数值标注），不要只复述文件名。`,
+            );
+          kernelQuery = [
+            q,
+            ["【本轮图片附件（请视觉解析）】", ...imageLines].join("\n"),
+          ]
+            .filter(Boolean)
+            .join("\n\n");
         }
         const strictTurn = await runStrictA1Turn({
           query: kernelQuery,

@@ -323,6 +323,8 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
           );
           const dup = describeDuplicates(result.uploaded);
           if (dup) toast.info(dup);
+          // Same cloud-drive refresh signal as the task composer paste path.
+          window.dispatchEvent(new Event("bioagent:files-changed"));
         }
         if (result.failed.length) {
           toast.error(result.failed.slice(0, 3).map((file) => file.error).join(locale === "en" ? "; " : "；"), { id: toastId });

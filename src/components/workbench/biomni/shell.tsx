@@ -680,10 +680,17 @@ export function Composer({
       pasteBusy.current = true;
       onUploadingChange?.(true);
       const toastId = toast.loading(locale === "en" ? `Uploading ${images.length} image(s)…` : `正在上传 ${images.length} 张图片…`);
+      // Local thumbnails for chips while the upload finishes (Biomni shows the image).
+      const previews = new Map(images.map((image) => [image.name, URL.createObjectURL(image)]));
       try {
         const result = await uploadFiles(images);
         if (result.uploaded.length) {
-          onFilesUploaded?.(result.uploaded);
+          onFilesUploaded?.(
+            result.uploaded.map((file) => ({
+              ...file,
+              previewUrl: file.previewUrl || previews.get(file.name) || previews.get(file.storedName || "") || undefined,
+            })),
+          );
           toast.success(
             locale === "en" ? `Uploaded ${result.uploaded.length} image(s)` : `已上传 ${result.uploaded.length} 张图片`,
             { id: toastId },
@@ -696,7 +703,14 @@ export function Composer({
           toast.error(result.failed.slice(0, 3).map((f) => f.error).join(locale === "en" ? "; " : "；"), { id: toastId });
         }
         if (!result.uploaded.length && !result.failed.length) toast.dismiss(toastId);
+        // Revoke unused object URLs (kept ones stay for chip thumbnails until send).
+        for (const [name, url] of previews) {
+          if (!result.uploaded.some((file) => file.name === name || file.storedName === name)) {
+            URL.revokeObjectURL(url);
+          }
+        }
       } catch (error) {
+        for (const url of previews.values()) URL.revokeObjectURL(url);
         toast.error(error instanceof Error ? error.message : locale === "en" ? "Upload failed" : "上传失败", { id: toastId });
       } finally {
         pasteBusy.current = false;
@@ -706,7 +720,6 @@ export function Composer({
     },
     [locale, onFilesChanged, onFilesUploaded, onUploadingChange, sending],
   );
-
   return (
     <div className="px-4 sm:px-8">
       <div className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground">

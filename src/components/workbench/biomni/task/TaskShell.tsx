@@ -142,7 +142,7 @@ function ChatSession({
    * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
    * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
    */
-  const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string; previewUrl?: string; href?: string }>>([]);
+  const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const [sending, setSending] = useState(false);
@@ -479,23 +479,37 @@ function ChatSession({
       ...files.filter((file) => typeof file.id === "string" && file.id.length > 0).map((file) => {
         const name = file.storedName || file.name;
         const matched = projectFiles.find((entry) => entry.id === file.id || entry.name === name);
+        // Pasted images live under …/in/… and never appear in conversation-scoped
+        // results — prefer the upload response relPath so chips/preview work live.
+        const relPath = file.relPath || matched?.relPath;
+        const href =
+          matched?.href
+          || (relPath ? apiFilesHref(userId, relPath) : undefined)
+          || file.previewUrl;
         return {
           id: file.id,
           name,
-          href: matched?.href || (matched ? apiFilesHref(userId, matched.relPath || matched.name) : undefined),
+          href,
+          previewUrl: file.previewUrl,
+          relPath,
         };
       }),
     ].map((file) => [file.id || file.name, file])).values()]);
   }, [projectFiles, userId]);
 
-  const previewAttachment = useCallback((attachment: CapturedSessionAttachment) => {
+  const previewAttachment = useCallback((attachment: CapturedSessionAttachment & { relPath?: string }) => {
     const matched = projectFiles.find((file) => file.id === attachment.id || file.name === attachment.name);
-    const href = attachment.href || matched?.href || (matched ? apiFilesHref(userId, matched.relPath || matched.name) : undefined);
+    const relPath = attachment.relPath || matched?.relPath || (attachment.href ? undefined : attachment.name);
+    const href =
+      attachment.href
+      || matched?.href
+      || (matched ? apiFilesHref(userId, matched.relPath || matched.name) : undefined)
+      || (attachment.relPath ? apiFilesHref(userId, attachment.relPath) : undefined);
     if (!matched && !href) return;
     setPreviewFile({
       id: attachment.id || matched?.id || attachment.name,
       name: attachment.name,
-      relPath: matched?.relPath || attachment.name,
+      relPath: relPath || matched?.relPath || attachment.name,
       time: matched?.time || "",
       href,
     });
@@ -533,10 +547,15 @@ function ChatSession({
     const target = conversationId;
     const optimisticAttachments: CapturedSessionAttachment[] = pendingAttachments.map((attachment) => {
       const matched = projectFiles.find((file) => file.id === attachment.id || file.name === attachment.name);
+      const relPath = attachment.relPath || matched?.relPath;
       return {
         id: attachment.id,
         name: attachment.name,
-        href: attachment.href || matched?.href || (matched ? apiFilesHref(userId, matched.relPath || matched.name) : undefined),
+        href:
+          attachment.href
+          || matched?.href
+          || (relPath ? apiFilesHref(userId, relPath) : undefined)
+          || (matched ? apiFilesHref(userId, matched.relPath || matched.name) : undefined),
       };
     });
     setInput("");

@@ -129,6 +129,22 @@ test("buildLlmRequestBody wires contentParts as OpenAI multimodal content", () =
   assert.deepEqual(body.messages, [{ role: "user", content: parts }]);
 });
 
+test("upload client keeps relPath and emits mid-flight progress for direct paste", () => {
+  const client = readFileSync(join(process.cwd(), "src/lib/uploads/client.ts"), "utf8");
+  assert.match(client, /relPath\?: string/);
+  assert.match(client, /percent: 12/);
+  assert.match(client, /percent: 90/);
+  const shell = readFileSync(join(process.cwd(), "src/components/workbench/biomni/task/TaskShell.tsx"), "utf8");
+  assert.match(shell, /file\.relPath/);
+  assert.match(shell, /apiFilesHref\(userId, relPath\)/);
+  const newTask = readFileSync(join(process.cwd(), "src/components/workbench/biomni/NewTaskView.tsx"), "utf8");
+  assert.match(newTask, /bioagent:files-changed/);
+  const engine = readFileSync(join(process.cwd(), "src/lib/agent/engine.ts"), "utf8");
+  assert.match(engine, /本轮图片附件（请视觉解析）/);
+  const replay = readFileSync(join(process.cwd(), "src/lib/agent/chat-turn-replay.ts"), "utf8");
+  assert.match(replay, /attachmentIds/);
+});
+
 test("composer shell wires paste upload and attachment chip markers", () => {
   const source = readFileSync(join(process.cwd(), "src/components/workbench/biomni/shell.tsx"), "utf8");
   assert.match(source, /extractClipboardImageFiles/);

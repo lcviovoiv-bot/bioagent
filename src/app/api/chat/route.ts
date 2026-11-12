@@ -138,7 +138,12 @@ export async function POST(req: Request) {
   // Same retry guard as the SSE route: a turn that already answered must not be
   // executed (and charged) a second time.
   if (body.conversationId) {
-    const replay = await findReplayableTurn({ userId, conversationId: body.conversationId, query: queryText });
+    const replay = await findReplayableTurn({
+      userId,
+      conversationId: body.conversationId,
+      query: queryText,
+      attachmentIds,
+    });
     if (replay) {
       return NextResponse.json({
         reply: replay.reply,

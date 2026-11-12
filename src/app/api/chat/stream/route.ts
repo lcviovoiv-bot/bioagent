@@ -175,7 +175,7 @@ export async function POST(req: Request) {
   // A retried turn (the client lost the stream after the server finished) must
   // replay the stored answer instead of drafting a second plan, run and freeze.
   if (!isClarification && conversationId && query.trim()) {
-    const replay = await findReplayableTurn({ userId, conversationId, query });
+    const replay = await findReplayableTurn({ userId, conversationId, query, attachmentIds });
     if (replay) {
       return sseResponse(
         async (send) => {
