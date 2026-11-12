@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/capture.mjs",
-  "capturedAt": "2026-11-12T02:49:25.075Z",
+  "capturedAt": "2026-11-12T02:56:02.028Z",
   "browser": {
     "endpoint": "http://127.0.0.1:9222",
     "browser": "Chrome/157.0.8103.50",
@@ -27,7 +27,7 @@
     "actions": [
       {
         "type": "evaluate",
-        "script": "(() => { document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light'; try { localStorage.setItem('theme', 'light'); } catch (_) {} const scroller = document.querySelector('[class*=\\\"overflow-y-auto\\\"]'); if (scroller) scroller.scrollTop = 0; window.scrollTo(0, 0); return true; })()"
+        "script": "(() => { document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light'; try { localStorage.setItem('theme', 'light'); localStorage.removeItem('bioagent.sidebar.driveHeight'); localStorage.removeItem('bioagent.sidebar.drivePercent'); } catch (_) {} const scrollers = [...document.querySelectorAll('[class*=\\\"overflow-y-auto\\\"], [class*=\\\"overflow-y-scroll\\\"]')]; for (const el of scrollers) { const r = el.getBoundingClientRect(); if (r.width >= 500 && r.height >= 200) { el.scrollTop = el.scrollHeight; } else if (r.width < 500) { el.scrollTop = 0; } } window.scrollTo(0, 0); return true; })()"
       },
       {
         "type": "scroll",
@@ -85,7 +85,7 @@
       "iframes": 0
     },
     "formValuesHash": "e3b0c44298fc1c14",
-    "selectorCount": 632,
+    "selectorCount": 636,
     "env": {
       "url": "http://127.0.0.1:3000/workbench/t/captured-what-can-biomni-help",
       "title": "任务",
@@ -101,7 +101,7 @@
   },
   "warnings": [],
   "timings": {
-    "totalMs": 4769
+    "totalMs": 5316
   },
   "screenshot": "desktop-1680x1050/what-can-default.png"
 }

@@ -1031,7 +1031,7 @@ export function MessageRow({
             <button
               type="button"
               onClick={() => onReview?.(message.id)}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <Microscope className="h-3.5 w-3.5 shrink-0" />
               {t("message.review")}
@@ -1072,7 +1072,7 @@ export function MessageRow({
               type="button"
               data-testid="fork-from-here"
               onClick={() => onFork?.(message.id)}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               {/* Biomni archive fork glyph (not lucide-git-fork). */}
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

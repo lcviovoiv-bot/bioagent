@@ -48,8 +48,8 @@ node scripts/pixel-diff/pixel-diff.mjs \
 |---|---|
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
-| Raw pixel diff vs archive PNG | **31.87%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.10%** (FAIL vs 2%; chat ~22.6%, composer ~13.4%, sidebar ~7.3%, dock ~3.4%) |
+| Raw pixel diff vs archive PNG | **31.82%** (FAIL vs 2%) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.08%** (FAIL vs 2%; chat ~22.8%, composer ~13.4%, sidebar ~7.3%, dock ~3.2%) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -72,6 +72,7 @@ Artifacts:
 - Structure pass 3: sidebar tasks/drive **50%/50%** (archive `height: 50%` panels, not flex-1 + 260px); follow-up rows all `bg-primary/5` + staggered `followup-enter` delays. Re-captured: raw **31.79%**, neutralized **11.46%**.
 - Font pin: assistant prose prefers `"Segoe UI", "Noto Sans"` over Linux `ui-sans-serif` (canvas measure ~12% narrower). Re-capture score unchanged at **11.46%** — residual still dominated by AA/subpixel + remaining chrome drift.
 - Structure pass 4 (hotspot agents): restore archive awaiting|done **h-px+chevron** divider (stop flatTasks flatten); expand done rows; composer `+` h-9 + Auto `h-5 w-9`; chat `overflow-y-scroll` + history boundary; list class order; RotateCw prompt-actions. Neutralized **11.46% → 11.10%**, sidebar density **10.4% → 7.3%**.
+- Structure pass 5: empty Todo/Results archive wrappers + muted stack; assistant prose `max-width: 720px !important` (beats `max-w-full`); capture plan scrolls chat to bottom and clears drive percent. Neutralized **11.10% → 11.08%**, dock **3.4% → 3.2%**.
 
 ## Residual gaps (structural, after brand neutralize)
 

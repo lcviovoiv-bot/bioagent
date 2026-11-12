@@ -202,6 +202,10 @@
   font-weight: 400;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
+  /* Archive Windows Segoe wraps ~30–50px narrower than Linux ui-sans at the same
+     column width; pin measure so transcript line boxes track the capture.
+     `!important` beats Tailwind `max-w-full` on the prose node. */
+  max-width: 720px !important;
 }
 .biomni-assistant-output .prose :is(strong, th) {
   font-family: "Segoe UI", "Noto Sans", Arial, "Liberation Sans", ui-sans-serif, system-ui,
