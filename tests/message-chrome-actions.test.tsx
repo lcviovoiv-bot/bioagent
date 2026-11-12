@@ -1,6 +1,7 @@
-import React, { act } from "react";
-import { after, before, describe, it } from "node:test";
+import React, { act, createElement as h } from "react";
+import { after, before, describe, it, test } from "node:test";
 import assert from "node:assert/strict";
+import { renderToStaticMarkup } from "react-dom/server";
 
 /**
  * Message chrome: Copy / Retry / Like / Dislike handlers on MessageRow.
@@ -193,5 +194,47 @@ describe("MessageRow chrome — user Retry/Copy", () => {
     assert.ok(retry);
     assert.equal(retry.disabled, true);
     unmount();
+  });
+});
+
+describe("MessageRow chrome — SSR static markup", () => {
+  test("last assistant row exposes feedback chrome with default aria-pressed=false", () => {
+    const html = renderToStaticMarkup(
+      h(MessageRow, {
+        message: { id: "a-ssr", role: "assistant", content: "markdown body" },
+        isLastAssistant: true,
+      }),
+    );
+    assert.match(html, /data-message-action="like"/);
+    assert.match(html, /data-message-action="dislike"/);
+    assert.match(html, /data-message-action="copy"/);
+    assert.match(html, /aria-pressed="false"/);
+    assert.match(html, /aria-label="赞"/);
+    assert.match(html, /aria-label="踩"/);
+  });
+
+  test("user row exposes retry disabled without handler and copy action", () => {
+    const html = renderToStaticMarkup(
+      h(MessageRow, {
+        message: { id: "u-ssr", role: "user", content: "question" },
+      }),
+    );
+    assert.match(html, /data-message-action="retry"/);
+    assert.match(html, /data-message-action="copy"/);
+    assert.match(html, /\bdisabled=""/);
+    assert.match(html, /aria-label="重试"/);
+    assert.match(html, /aria-label="复制"/);
+  });
+
+  test("non-last assistant omits like/dislike/copy markers in SSR output", () => {
+    const html = renderToStaticMarkup(
+      h(MessageRow, {
+        message: { id: "a-old", role: "assistant", content: "older turn" },
+        isLastAssistant: false,
+      }),
+    );
+    assert.doesNotMatch(html, /data-message-action="like"/);
+    assert.doesNotMatch(html, /data-message-action="dislike"/);
+    assert.doesNotMatch(html, /data-message-action="copy"/);
   });
 });
