@@ -895,7 +895,9 @@ export function Composer({
                       />
                     </button>
                     <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">{t("composer.auto")}</span>
-                    <span
+                    <button
+                      type="button"
+                      aria-label="自动回答澄清问题并批准计划审核。"
                       title={t("composer.autoHint")}
                       className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
                     >
@@ -904,7 +906,7 @@ export function Composer({
                         <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
                         <path d="M12 17h.01" strokeLinecap="round" />
                       </svg>
-                    </span>
+                    </button>
                       </>
                     ) : null}
                   </div>
