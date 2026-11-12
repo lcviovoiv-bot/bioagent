@@ -29,6 +29,7 @@ import {
   Settings2,
   Share2,
   Sparkles,
+  AtSign,
   Trash2,
   X,
   Zap,
@@ -41,7 +42,12 @@ import type { UploadedFile } from "@/lib/uploads/client";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
-import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
+import {
+  ComposerTypeahead,
+  getComposerFieldCaret,
+  setComposerFieldCaret,
+  useComposerTypeahead,
+} from "@/components/workbench/ComposerTypeahead";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
 import { toast } from "sonner";
@@ -176,6 +182,7 @@ export function Rail({
 
 export function SectionBar({
   title,
+  titleExtra,
   right,
   collapsed,
   onToggle,
@@ -183,6 +190,8 @@ export function SectionBar({
   topBorder,
 }: {
   title: string;
+  /** Archive compute: CircleHelp sits beside the title, not in the right action cluster. */
+  titleExtra?: ReactNode;
   right?: ReactNode;
   collapsed?: boolean;
   onToggle?: () => void;
@@ -211,7 +220,8 @@ export function SectionBar({
             className={cn("h-3.5 w-3.5 transition-transform", collapsed && "-rotate-90")}
           />
         </button>
-        <span className="text-sm font-medium">{title}</span>
+        <span className="truncate text-sm font-medium">{title}</span>
+        {titleExtra}
       </div>
       <div className="flex items-center gap-1">{right}</div>
     </div>
@@ -382,17 +392,108 @@ export function useDragHeight(
   return { height, active, onPointerDown, onKeyDown };
 }
 
+/**
+ * Sidebar tasks/drive vertical split as percentages — Biomni Lab archive uses
+ * two `height: 50%` panels with a 1px row-resize between them (not flex-1 + fixed px).
+ */
+export function useDragSplitPercent(
+  initialPercent: number,
+  minPercent: number,
+  maxPercent: number,
+  storageKey?: string,
+) {
+  const [percent, setPercent] = useState(initialPercent);
+  const dragging = useRef(false);
+  const startY = useRef(0);
+  const startPct = useRef(initialPercent);
+  const parentH = useRef(1);
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    const raw = window.localStorage.getItem(storageKey);
+    const n = raw ? Number.parseFloat(raw) : Number.NaN;
+    if (Number.isFinite(n)) setPercent(Math.min(maxPercent, Math.max(minPercent, n)));
+  }, [storageKey, minPercent, maxPercent]);
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      dragging.current = true;
+      setActive(true);
+      startY.current = e.clientY;
+      startPct.current = percent;
+      const parent = e.currentTarget.parentElement;
+      parentH.current = Math.max(1, parent?.clientHeight ?? 1);
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    },
+    [percent],
+  );
+
+  useEffect(() => {
+    function move(e: PointerEvent) {
+      if (!dragging.current) return;
+      const deltaPct = ((startY.current - e.clientY) / parentH.current) * 100;
+      setPercent(Math.min(maxPercent, Math.max(minPercent, startPct.current + deltaPct)));
+    }
+    function up() {
+      if (!dragging.current) return;
+      dragging.current = false;
+      setActive(false);
+      setPercent((p) => {
+        const next = Math.round(p * 10) / 10;
+        if (storageKey) window.localStorage.setItem(storageKey, String(next));
+        return next;
+      });
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, [maxPercent, minPercent, storageKey]);
+
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const step = e.shiftKey ? 8 : 2;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const delta = e.key === "ArrowUp" ? step : -step;
+        setPercent((p) => {
+          const next = Math.min(maxPercent, Math.max(minPercent, p + delta));
+          if (storageKey) window.localStorage.setItem(storageKey, String(next));
+          return next;
+        });
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setPercent(initialPercent);
+        if (storageKey) window.localStorage.setItem(storageKey, String(initialPercent));
+      }
+    },
+    [initialPercent, maxPercent, minPercent, storageKey],
+  );
+
+  return { percent, active, onPointerDown, onKeyDown };
+}
+
 /** 横向分隔条本体：1px 静止，hover/拖拽时加粗并高亮。 */
 export function HResizer({
   label,
   dragging,
   onPointerDown,
   onKeyDown,
+  tone = "rule",
 }: {
   label: string;
   dragging?: boolean;
   onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  /**
+   * `rule` — sidebar tasks/drive (archive `h-px bg-black`).
+   * `gap` — dock todo/results (archive `h-1` with no fill until hover).
+   */
+  tone?: "rule" | "gap";
 }) {
   return (
     <div
@@ -403,12 +504,20 @@ export function HResizer({
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative h-px flex-shrink-0 cursor-row-resize bg-black outline-none transition-all",
-        "hover:h-1 hover:bg-primary/30 focus-visible:h-1 focus-visible:bg-primary",
-        dragging && "h-1 bg-primary/30",
+        "relative flex-shrink-0 cursor-row-resize outline-none transition-all",
+        tone === "gap"
+          ? cn(
+              "h-1 hover:bg-primary/30 focus-visible:bg-primary",
+              dragging && "bg-primary/30",
+            )
+          : cn(
+              "h-px bg-black",
+              "hover:h-1 hover:bg-primary/30 focus-visible:h-1 focus-visible:bg-primary",
+              dragging && "h-1 bg-primary/30",
+            ),
       )}
     >
-      {/* 命中区放大到 7px，视觉上仍是 1px */}
+      {/* 命中区放大到 7px，视觉上仍是 1px / 4px */}
       <span className="absolute inset-x-0 -top-[3px] -bottom-[3px]" />
     </div>
   );
@@ -512,7 +621,7 @@ export function ChatTopbar({
       <div className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
         <button
           type="button"
-          className="min-w-0 max-w-[clamp(5rem,20vw,12rem)] truncate font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="font-medium hover:text-foreground text-muted-foreground transition-colors truncate min-w-0 max-w-[clamp(5rem,28vw,24rem)] shrink"
         >
           {projectName}
         </button>
@@ -530,6 +639,7 @@ export function ChatTopbar({
         <div className="ml-1 flex shrink-0 items-center gap-1.5">
           <button
             type="button"
+            aria-label="分享此会话"
             onClick={onShare}
             className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
           >
@@ -586,6 +696,8 @@ export function ChatTopbar({
 
       <div className="ml-auto flex flex-shrink-0 items-center pl-3">
         <span
+          data-testid="task-runtime-readout"
+          data-state="idle"
           aria-label={`Agent runtime ${runtimeLabel ?? "0s"}`}
           className="flex flex-shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
         >
@@ -659,27 +771,39 @@ export function Composer({
   /** WP7-e: hide the Auto Mode switch when the capability is off. */
   autoModeAvailable?: boolean;
 }) {
-  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const ref = useRef<HTMLDivElement | null>(null);
   const pasteBusy = useRef(false);
   const { t, locale } = useI18n();
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
+  // `disabled` from TaskShell means "send is unavailable" (empty draft), not
+  // "input is locked". Archive keeps contenteditable="true" on an empty composer.
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
     value,
     onChange,
-    textareaRef: ref,
+    inputRef: ref,
     onAttachSkill,
     onNavigate: onNavigate ?? ((href) => window.location.assign(href)),
-    disabled: sending || disabled,
+    disabled: sending,
     side: "up",
   });
 
+  // Keep contenteditable text in sync when the parent rewrites `value`
+  // (send clear, typeahead insert, molecule block) without fighting keystrokes.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const current = (el.innerText ?? "").replace(/\n$/, "");
+    if (current !== value) {
+      // Empty→value (mount / clear→restore) puts the caret at the end so
+      // typeahead can see the active token; otherwise preserve the live caret.
+      const caret = current.length === 0 && value.length > 0 ? value.length : getComposerFieldCaret(el);
+      el.textContent = value;
+      setComposerFieldCaret(el, Math.min(caret, value.length));
+    }
     el.style.height = "auto";
-    el.style.height = `${Math.min(220, el.scrollHeight)}px`;
+    el.style.height = `${Math.min(240, Math.max(44, el.scrollHeight))}px`;
   }, [value]);
 
   const pasteImages = useCallback(
@@ -730,15 +854,29 @@ export function Composer({
     [locale, onFilesChanged, onFilesUploaded, onUploadingChange, sending],
   );
   return (
-    <div className="px-4 sm:px-8">
-      <div className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground">
-        <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-        <span className="transition-opacity duration-300">{tip}</span>
+    <div className="px-8" data-testid="composer-stack-region">
+      <div
+        className="flex items-start gap-2 text-[13px] text-muted-foreground pb-1.5 px-4"
+        data-testid="rotating-tip"
+      >
+        {/* Archive tip: lucide Sparkles + inline AtSign glyph (not emoji / literal @). */}
+        <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+        <span className="transition-opacity duration-300">
+          {/Type @ in the chat/.test(tip) ? (
+            <span>
+              {"Type "}
+              <AtSign className="inline h-3.5 w-3.5 -mt-0.5" aria-hidden="true" />
+              {" in the chat to mention databases, files, tools, or skill"}
+            </span>
+          ) : (
+            <span>{tip}</span>
+          )}
+        </span>
       </div>
 
       <div className="pb-4 space-y-2">
         <div className="relative">
-          <div className="rounded-lg border border-border bg-card text-card-foreground shadow-lg">
+          <div className="rounded-lg bg-card text-card-foreground shadow-lg border">
             <div className="p-2">
               <div className="flex flex-col gap-0">
                 {moleculeOpen ? (
@@ -822,44 +960,65 @@ export function Composer({
                 <div className="relative w-full">
                   <ComposerTypeahead {...typeaheadProps} />
                   {!value && (
-                    <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground"
+                    >
                       {t("composer.placeholder")}
                     </div>
                   )}
-                  <textarea
+                  {/* Biomni archive composer: contenteditable textbox (not <textarea>). */}
+                  <div
                     ref={ref}
-                    value={value}
-                    rows={1}
-                    onChange={(e) => {
-                      onChange(e.target.value);
-                      syncCaret(e.target.selectionStart ?? e.target.value.length);
+                    contentEditable={!sending}
+                    suppressContentEditableWarning
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-placeholder={t("composer.placeholder")}
+                    aria-disabled={sending || undefined}
+                    data-empty={value ? "false" : "true"}
+                    data-testid="task-composer-input"
+                    tabIndex={0}
+                    onInput={(e) => {
+                      const text = (e.currentTarget.innerText ?? "").replace(/\n$/, "");
+                      onChange(text);
+                      syncCaret();
                     }}
                     onPaste={(e) => {
                       const images = extractClipboardImageFiles(e.clipboardData);
-                      if (!images.length) return;
+                      if (images.length) {
+                        e.preventDefault();
+                        void pasteImages(e.clipboardData);
+                        return;
+                      }
+                      // Plain text only — match archive (no rich HTML into the prompt).
                       e.preventDefault();
-                      void pasteImages(e.clipboardData);
+                      const plain = e.clipboardData?.getData("text/plain") ?? "";
+                      if (!plain) return;
+                      document.execCommand("insertText", false, plain);
                     }}
                     onClick={() => syncCaret()}
                     onKeyUp={() => syncCaret()}
-                    onSelect={() => syncCaret()}
                     onKeyDown={(e) => {
                       if (onTextareaKeyDown(e)) return;
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                         e.preventDefault();
-                        if (!uploading) onSend(e.currentTarget.value);
+                        if (!uploading) {
+                          const text = (e.currentTarget.innerText ?? "").replace(/\n$/, "");
+                          onSend(text || value);
+                        }
                       }
                     }}
-                    className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
+                    className="w-full !pb-0 !pt-2 overflow-y-auto break-words whitespace-pre-wrap px-4 pb-2 pt-4 text-base leading-normal outline-none"
+                    style={{ minHeight: 44, maxHeight: 240 }}
                   />
                 </div>
 
                 {/* 单行工具栏：左「+ / 自动 / ?」，右「模型 / 发送」 */}
-                <div className="flex items-center justify-between gap-1.5 px-2 py-1 sm:gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <ComposerAddMenu
                       side="up"
-                      size="xs"
                       disabled={sending}
                       onAttachFileRecords={onFilesUploaded}
                       onFilesChanged={onFilesChanged}
@@ -874,7 +1033,7 @@ export function Composer({
                     />
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                     {autoModeAvailable ? (
-                      <>
+                      <div className="flex items-center gap-2 px-3 py-1.5">
                     <button
                       type="button"
                       role="switch"
@@ -882,19 +1041,21 @@ export function Composer({
                       aria-label={t("composer.auto")}
                       onClick={() => onAutoModeChange(!autoMode)}
                       className={cn(
-                        "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
                         autoMode ? "bg-primary" : "bg-input",
                       )}
                     >
                       <span
                         className={cn(
-                          "pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform",
-                          autoMode ? "translate-x-3" : "translate-x-0",
+                          "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-sm ring-0 transition-transform",
+                          autoMode ? "translate-x-4" : "translate-x-0",
                         )}
                       />
                     </button>
                     <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">{t("composer.auto")}</span>
-                    <span
+                    <button
+                      type="button"
+                      aria-label="自动回答澄清问题并批准计划审核。"
                       title={t("composer.autoHint")}
                       className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
                     >
@@ -903,13 +1064,14 @@ export function Composer({
                         <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
                         <path d="M12 17h.01" strokeLinecap="round" />
                       </svg>
-                    </span>
-                      </>
+                    </button>
+                      </div>
                     ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
+                      data-testid="model-profile-selector"
                       onClick={(e) => {
                         const r = e.currentTarget.getBoundingClientRect();
                         onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
@@ -922,10 +1084,18 @@ export function Composer({
                     <button
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
+                      data-testid="task-composer-send"
                       disabled={sending ? false : disabled || uploading}
-                      onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
+                      onClick={
+                        sending
+                          ? onStop
+                          : () => {
+                              const text = (ref.current?.innerText ?? "").replace(/\n$/, "");
+                              onSend(text || value);
+                            }
+                      }
                       className={cn(
-                        "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                        "inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-foreground p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
                       )}
                     >

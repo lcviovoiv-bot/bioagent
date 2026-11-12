@@ -131,7 +131,8 @@ export function FilePreview({
           <button
             type="button"
             onClick={onClose}
-            aria-label={t("panel.closePreview")}
+            aria-label="Close tab"
+            title="Close tab"
             className="ml-1 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <X className="h-3 w-3" />

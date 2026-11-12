@@ -223,18 +223,27 @@ function ChatSession({
   const toggleExecutor = useCallback((messageId: string) => {
     setExecutorTurnId((current) => (current === messageId ? null : messageId));
   }, []);
+  const [forkingMessageId, setForkingMessageId] = useState<string | null>(null);
   const forkFrom = useCallback(
     async (messageId: string) => {
-      if (!conversationId) return;
-      const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/fork`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ messageId }),
-      });
-      const body = (await res.json().catch(() => ({}))) as { id?: string };
-      if (res.ok && body.id) router.push(`/workbench/t/${encodeURIComponent(body.id)}`);
+      if (!conversationId || forkingMessageId) return;
+      setForkingMessageId(messageId);
+      try {
+        const res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/fork`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ messageId }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { id?: string };
+        if (res.ok && body.id) {
+          router.push(`/workbench/t/${encodeURIComponent(body.id)}`);
+          return;
+        }
+      } finally {
+        setForkingMessageId(null);
+      }
     },
-    [conversationId, router],
+    [conversationId, forkingMessageId, router],
   );
   /** 结果区点文件 → 中间列的文件预览面板 */
   const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
@@ -749,6 +758,7 @@ function ChatSession({
                     sessionDetailSource={sessionDetailSource}
                     onToggleExecutor={toggleExecutor}
                     onFork={forkFrom}
+                    forkingMessageId={forkingMessageId}
                     onReview={setReviewMessageId}
                     onRetry={
                       m.role === "user" && m.id === lastUserMessageId && !sending

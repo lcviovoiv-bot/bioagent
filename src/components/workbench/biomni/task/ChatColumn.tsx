@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ChevronDown,
   Code2,
-  CornerDownLeft,
+  CornerDownRight,
   Copy,
-  GitFork,
   Lightbulb,
   Paperclip,
-  RefreshCw,
+  RotateCw,
   Send,
+  Microscope,
   ShieldCheck,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
@@ -68,18 +70,18 @@ export const mdComponents: Components = {
   ),
   h3: ({ children }) => <h3 className="mb-2 mt-4 break-words text-base font-semibold">{children}</h3>,
   p: ({ children }) => (
-    <p className="mb-3 break-words leading-relaxed last:mb-0 [overflow-wrap:anywhere]">{children}</p>
+    <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">{children}</p>
   ),
   ul: ({ children }) => (
-    <ul className="mb-3 ml-5 list-outside list-disc space-y-1 last:mb-0">{children}</ul>
+    <ul className="list-disc list-outside ml-5 mb-3 last:mb-0 space-y-1">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-3 ml-5 list-outside list-decimal space-y-1 last:mb-0">{children}</ol>
+    <ol className="list-decimal list-outside ml-5 mb-3 last:mb-0 space-y-1">{children}</ol>
   ),
   li: ({ children }) => (
-    <li className="break-words leading-normal [overflow-wrap:anywhere]">{children}</li>
+    <li className="leading-normal break-words overflow-wrap-anywhere">{children}</li>
   ),
-  strong: ({ children }) => <strong className="break-words font-semibold">{children}</strong>,
+  strong: ({ children }) => <strong className="font-semibold break-words">{children}</strong>,
   code: ({ className, children }) => {
     const isBlock = typeof className === "string" && className.includes("language-");
     if (isBlock) {
@@ -835,7 +837,6 @@ function FollowUpQuestions({
 }) {
   const fixtureKey = fixtureQuestions?.join("\u0000") ?? "";
   const [questions, setQuestions] = useState<string[]>(() => (fixtureQuestions?.length ? fixtureQuestions : []));
-  const [open, setOpen] = useState(true);
   useEffect(() => {
     if (fixtureKey) {
       setQuestions(fixtureKey.split("\u0000"));
@@ -854,19 +855,120 @@ function FollowUpQuestions({
       .catch(() => undefined);
     return () => { alive = false; controller.abort(); };
   }, [answer, fixtureKey]);
+
+  // Keep useRouter out of the empty state so MessageRow chrome tests can mount
+  // isLastAssistant without an App Router provider.
   if (!questions.length) return null;
   return (
+    <FollowUpQuestionsPanel
+      questions={questions}
+      onPick={onPick}
+      onDismiss={(question) => setQuestions((prev) => prev.filter((entry) => entry !== question))}
+    />
+  );
+}
+
+function FollowUpQuestionsPanel({
+  questions,
+  onPick,
+  onDismiss,
+}: {
+  questions: string[];
+  onPick?: (question: string) => void;
+  onDismiss: (question: string) => void;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(true);
+  const [copyingQuestion, setCopyingQuestion] = useState<string | null>(null);
+
+  const askInNewTask = async (question: string) => {
+    if (copyingQuestion) return;
+    setCopyingQuestion(question);
+    try {
+      const write = navigator.clipboard?.writeText(question);
+      if (write) await write.catch(() => undefined);
+    } finally {
+      router.push(`/new?prompt=${encodeURIComponent(question)}`);
+    }
+  };
+
+  return (
     <div className="mt-4 border-t border-border/50 pt-4">
-      <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground">
-        <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" /><T>{"后续问题"}</T></span>
-        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="followup-enter flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <Lightbulb className="h-4 w-4 flex-shrink-0" />
+          <span className="text-[15px] font-medium"><T>{"后续问题"}</T></span>
+        </div>
+        <ChevronDown className={cn("h-4 w-4 flex-shrink-0 transition-transform", open && "rotate-180")} />
       </button>
-      {open ? <div className="mt-2 max-h-64 space-y-1 overflow-y-auto pr-2">{questions.map((question) => (
-        <button key={question} type="button" onClick={() => onPick?.(question)} className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-          <CornerDownLeft className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 break-words">{question}</span>
-        </button>
-      ))}</div> : null}
+      {open ? (
+        <div className="mt-2">
+          <div className="relative max-h-64 overflow-y-auto pr-2">
+            {questions.map((question, index) => {
+              const copying = copyingQuestion === question;
+              const dimmed = Boolean(copyingQuestion) && !copying;
+              return (
+              <div
+                key={question}
+                data-testid="follow-up-question"
+                aria-busy={copying || undefined}
+                className={cn(
+                  "followup-enter group relative flex items-center gap-1 border-b border-border/20 bg-primary/5 transition-opacity last:border-b-0 hover:bg-muted/30 motion-reduce:transition-none",
+                  dimmed && "pointer-events-none opacity-35",
+                )}
+                style={{ animationDelay: `${60 + index * 70}ms` }}
+              >
+                <button
+                  type="button"
+                  data-testid="follow-up-question-label"
+                  onClick={() => onPick?.(question)}
+                  disabled={Boolean(copyingQuestion)}
+                  className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-[15px] font-medium tracking-[0.01em] text-foreground"
+                >
+                  <CornerDownRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                  <span className="min-w-0 truncate">{question}</span>
+                </button>
+                {/* Archive: Ask in new task copies the prompt then opens /new?prompt=. */}
+                {copying ? (
+                  <span data-testid="fork-follow-up-copying" className="flex-shrink-0 px-2 text-xs text-muted-foreground">
+                    <T>{"正在复制…"}</T>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="fork-follow-up"
+                    aria-label="在新任务中提问"
+                    disabled={Boolean(copyingQuestion)}
+                    onClick={() => void askInNewTask(question)}
+                    className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100 [&_svg]:size-3.5"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 12h5" />
+                      <path d="M8 12c4 0 4-6 8-6h5" />
+                      <path d="M8 12c4 0 4 6 8 6h5" />
+                      <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
+                    </svg>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Dismiss follow-up question"
+                  disabled={Boolean(copyingQuestion)}
+                  onClick={() => onDismiss(question)}
+                  className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -895,6 +997,7 @@ export function MessageRow({
   executorOpen = false,
   onToggleExecutor,
   onFork,
+  forkingMessageId = null,
   onReview,
   onRetry,
   isLastAssistant = false,
@@ -911,7 +1014,9 @@ export function MessageRow({
   /** The executor split is open for this turn (only one turn at a time). */
   executorOpen?: boolean;
   onToggleExecutor?: (messageId: string) => void;
-  onFork?: (messageId: string) => void;
+  onFork?: (messageId: string) => void | Promise<void>;
+  /** Active fork target; other rows disable fork while this is set. */
+  forkingMessageId?: string | null;
   onReview?: (messageId: string) => void;
   /** Resend / regenerate: TaskShell resends the last user message. */
   onRetry?: () => void;
@@ -932,6 +1037,8 @@ export function MessageRow({
   const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
   // No product thumbs API yet — keep vote local so the chrome is not a fake server success.
   const [vote, setVote] = useState<MessageVote>(null);
+  const forkingThis = forkingMessageId === message.id;
+  const forkBusy = Boolean(forkingMessageId);
   const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
   const tracesCard = capturedCardOf(message, "traces");
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
@@ -969,10 +1076,11 @@ export function MessageRow({
     return (
       <div className="group w-full">
         <div className="flex items-start justify-end">
-          <div className="max-w-[70%] rounded-lg bg-sidebar p-3 text-foreground">
-            <div className="min-w-0 break-words text-foreground [word-break:break-word]">
-              <div className="max-w-full break-words">
-                <p className="mb-3 whitespace-pre-wrap leading-relaxed last:mb-0 [overflow-wrap:anywhere]">
+          <div className="p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]">
+            <div className="min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground" data-testid="user-message">
+              {/* Archive user bubble uses prose sizes but not biomni-assistant-output. */}
+              <div className="prose prose-base max-w-full min-w-0 break-words overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words">
+                <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">
                   {message.content}
                 </p>
               </div>
@@ -1027,7 +1135,10 @@ export function MessageRow({
             {traceBlock}
           </div>
         </div>
-        <div className="mt-1 flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div
+          data-testid="prompt-actions"
+          className="mt-1 flex max-md:opacity-100 items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+        >
           <button
             type="button"
             aria-label={t("message.retry")}
@@ -1041,7 +1152,7 @@ export function MessageRow({
                 : "cursor-default opacity-40",
             )}
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RotateCw className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
@@ -1065,8 +1176,16 @@ export function MessageRow({
           {traceBlock}
 
           {message.content?.trim() ? (
-            <div className={cn("min-w-0 break-words text-foreground [word-break:break-word]", traceBlock && "mt-2")}>
-              <div className="max-w-full break-words [overflow-wrap:anywhere]">
+            <div
+              className={cn(
+                "biomni-assistant-output min-w-0 break-words text-foreground [word-break:break-word] [&_hr:last-child]:hidden",
+                traceBlock && "mt-2",
+              )}
+            >
+              <div
+                data-testid="streaming-text-root"
+                className="prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:!text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words"
+              >
                 <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
                   {message.content}
                 </ReactMarkdown>
@@ -1110,25 +1229,27 @@ export function MessageRow({
           )}
 
           {isLastAssistant ? (
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+          <>
+          <div className="mt-2 flex items-center justify-end followup-enter">
             {sourceCount > 0 ? (
               <div className="mr-auto">
                 <SourceBadge count={sourceCount} label={sourcesCard?.label} />
               </div>
             ) : null}
-            <div className="flex flex-wrap items-center justify-end gap-1">
-              <button
-                type="button"
-                onClick={() => onReview?.(message.id)}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                {t("message.review")}
-              </button>
-              <div className="mx-1.5 h-4 w-px bg-border/50" />
+            <button
+              type="button"
+              onClick={() => onReview?.(message.id)}
+              className="flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <Microscope className="h-3.5 w-3.5" />
+              {t("message.review")}
+            </button>
+            <div className="mx-1.5 h-4 w-px bg-border/50" />
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 aria-label={t("message.like")}
+                title={t("message.like")}
                 aria-pressed={vote === "up"}
                 data-message-action="like"
                 data-active={vote === "up" ? "true" : "false"}
@@ -1143,6 +1264,7 @@ export function MessageRow({
               <button
                 type="button"
                 aria-label={t("message.dislike")}
+                title={t("message.dislike")}
                 aria-pressed={vote === "down"}
                 data-message-action="dislike"
                 data-active={vote === "down" ? "true" : "false"}
@@ -1164,17 +1286,55 @@ export function MessageRow({
               >
                 <Copy className="h-3 w-3 text-muted-foreground" />
               </button>
-              <div className="mx-1.5 h-4 w-px bg-border/50" />
-              <button
-                type="button"
-                onClick={() => onFork?.(message.id)}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <GitFork className="h-3.5 w-3.5 shrink-0" />
-                {t("message.newTaskFromHere")}
-              </button>
             </div>
+            <div className="mx-1.5 h-4 w-px bg-border/50" />
+            {forkingThis ? (
+              <span
+                data-testid="fork-from-here-copying"
+                aria-busy="true"
+                className="inline-flex h-7 items-center px-2 text-xs text-muted-foreground"
+              >
+                {t("message.newTaskFromHereCopying")}
+              </span>
+            ) : (
+              <span className="inline-flex" data-state="closed">
+                <button
+                  type="button"
+                  data-testid="fork-from-here"
+                  aria-label={t("message.newTaskFromHere")}
+                  title={t("message.newTaskFromHereTooltip")}
+                  disabled={forkBusy}
+                  onClick={() => {
+                    if (forkBusy || !onFork) return;
+                    void onFork(message.id);
+                  }}
+                  className={cn(
+                    "flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                    forkBusy && "pointer-events-none",
+                  )}
+                >
+                  {/* Biomni archive fork glyph (not lucide-git-fork). */}
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12h5" />
+                    <path d="M8 12c4 0 4-6 8-6h5" />
+                    <path d="M8 12c4 0 4 6 8 6h5" />
+                    <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
+                  </svg>
+                  {t("message.newTaskFromHere")}
+                </button>
+              </span>
+            )}
           </div>
+          {forkingThis ? (
+            <div
+              aria-hidden="true"
+              data-testid="fork-cut-marker"
+              className="fork-cut-in pointer-events-none relative -mx-3 h-0"
+            >
+              <div data-testid="fork-cut-hairline" className="absolute inset-x-0 top-1 h-px bg-border" />
+            </div>
+          ) : null}
+          </>
           ) : null}
           {followUpCard?.questions?.length ? (
             <FollowUpQuestions answer={message.content} questions={followUpCard.questions} onPick={onFollowUp} />

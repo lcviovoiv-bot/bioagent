@@ -74,10 +74,10 @@ export function AppPanelChrome({
         )}
       </div>
       <div className="flex h-[38px] shrink-0 items-center gap-1 border-b border-[#DCDAD1] bg-[#F5F4F0] px-3 text-[12.5px] text-[#59544A]">
-        <button type="button" aria-label="后退" disabled className="rounded p-1 opacity-40">
+        <button type="button" aria-label="Go back" title="Go back" disabled className="rounded p-1 opacity-40">
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <button type="button" aria-label="前进" disabled className="rounded p-1 opacity-40">
+        <button type="button" aria-label="Go forward" title="Go forward" disabled className="rounded p-1 opacity-40">
           <ChevronRight className="h-4 w-4" />
         </button>
         <span className="ml-1 truncate">{breadcrumb}</span>

@@ -147,6 +147,24 @@ describe("MessageRow chrome — last assistant Like/Dislike/Copy", () => {
     assert.equal(host.querySelector('[data-message-action="copy"]'), null);
     unmount();
   });
+
+  it("shows fork-from-here-copying and cut marker while forking", () => {
+    const { host, unmount } = mount(
+      <MessageRow
+        message={{ id: "a1", role: "assistant", content: "assistant answer" }}
+        isLastAssistant
+        forkingMessageId="a1"
+      />,
+    );
+    const copying = host.querySelector('[data-testid="fork-from-here-copying"]');
+    const cut = host.querySelector('[data-testid="fork-cut-marker"]');
+    assert.ok(copying);
+    assert.equal(copying?.getAttribute("aria-busy"), "true");
+    assert.match(copying?.textContent ?? "", /正在复制/);
+    assert.ok(cut);
+    assert.equal(host.querySelector('[data-testid="fork-from-here"]'), null);
+    unmount();
+  });
 });
 
 describe("MessageRow chrome — user Retry/Copy", () => {
