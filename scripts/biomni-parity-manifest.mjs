@@ -41,6 +41,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110.json");
@@ -135,7 +136,7 @@ function importedDataLines(file) {
 // never appears in src as a literal. It counts as present only when src holds
 // a template literal whose fixed text matches the label and whose
 // interpolated parts are strings that exist in src code or its JSON data. Only
-// JSX accessible-name attributes (aria-label / title / placeholder / alt) in
+// JSX accessible-name attributes (aria-label / title / placeholder / alt / label) in
 // .tsx files count: a template anywhere else says nothing about a control.
 // A template with no fixed text (`${n.name} ${n.ext}`) is accepted only when
 // every part is a member access on row data and every captured part is a whole
@@ -144,28 +145,83 @@ function importedDataLines(file) {
 // count.
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const templateMatchers = [];
+const NAME_ATTRS = new Set(["aria-label", "title", "placeholder", "alt", "label"]);
+const templateParts = (node) => [node.head.text, ...node.templateSpans.map((span) => span.literal.text)];
+function templatesIn(node, out) {
+  if (ts.isTemplateExpression(node)) out.push(node);
+  ts.forEachChild(node, (child) => {
+    templatesIn(child, out);
+  });
+  return out;
+}
 for (const f of srcTexts) {
   if (!f.file.endsWith(".tsx")) continue;
-  for (const attrExpr of f.text.matchAll(/\b(?:aria-label|title|placeholder|alt)=\{([^\n]*)/g)) {
-    for (const m of attrExpr[1].matchAll(/`((?:[^`\\$]|\\.|\$(?!\{)|\$\{[^{}]*\})*)`/g)) {
-      const body = m[1];
-      if (!body.includes("${")) continue;
-      const parts = body.split(/\$\{[^{}]*\}/);
+  const source = ts.createSourceFile(f.file, f.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const visit = (node) => {
+    if (ts.isJsxAttribute(node) && NAME_ATTRS.has(node.name.getText(source)) && node.initializer) {
+      for (const tpl of templatesIn(node.initializer, [])) {
+        const parts = templateParts(tpl);
+        const fixed = parts.join("").replace(/\s+/g, "");
+        const exprs = tpl.templateSpans.map((span) => span.expression.getText(source).trim());
+        const bareData = fixed.length < 2 && exprs.length >= 2 && exprs.every((e) => /^\w+(?:\??\.\w+)+$/.test(e));
+        if (fixed.length < 2 && !bareData) continue;
+        templateMatchers.push({ file: f.file, bareData, re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$") });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+// The Target Atlas / MJFF apps ship as archived upstream bundles under
+// public/bioagent-apps and render their rows from archived query snapshots.
+// A control captured inside one of those iframes is present when the shipped
+// bundle or its snapshot holds the label.
+const appBundles = walk(join(ROOT, "public", "bioagent-apps"), [], (n) => /\.(js|json|html)$/.test(n)).map((f) => ({
+  file: rel(f),
+  text: readFileSync(f, "utf8"),
+}));
+// Template literals in the bundle's JS that name a control: accessible-name
+// keys, or text with enough fixed words (6+ characters) to be unambiguous, such
+// as the `First publication: ${date}` tooltip. Captured parts must be bundle or
+// snapshot strings, or the date tokens that bundle's date formatter produces.
+const bundleCorpus = appBundles.map((f) => f.text).join("\n");
+const bundleTemplates = [];
+for (const f of appBundles) {
+  if (!f.file.endsWith(".js")) continue;
+  const source = ts.createSourceFile(f.file, f.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  const visit = (node) => {
+    if (ts.isTemplateExpression(node)) {
+      const parts = templateParts(node);
       const fixed = parts.join("").replace(/\s+/g, "");
-      const exprs = [...body.matchAll(/\$\{([^{}]*)\}/g)].map((e) => e[1].trim());
-      const bareData = fixed.length < 2 && exprs.length >= 2 && exprs.every((e) => /^\w+(?:\??\.\w+)+$/.test(e));
-      if (fixed.length < 2 && !bareData) continue;
-      templateMatchers.push({
-        file: f.file,
-        bareData,
-        re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$"),
-      });
+      const key = ts.isPropertyAssignment(node.parent) ? node.parent.name.getText(source).replace(/["']/g, "") : "";
+      if (fixed.length >= (NAME_ATTRS.has(key) ? 2 : 6)) {
+        bundleTemplates.push({ file: f.file, re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$") });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+const DATE_TOKEN = /^(?:\d{4}(?:-\d{2}){0,2}(?: \(day unknown\))?|unknown|not recorded)$/;
+function bundleTemplateEvidence(name) {
+  for (const segment of name.split(" · ").length > 1 ? [name, ...name.split(" · ")] : [name]) {
+    for (const t of bundleTemplates) {
+      const hit = t.re.exec(segment);
+      if (!hit) continue;
+      if (hit.slice(1).every((x) => bundleCorpus.includes(x) || DATE_TOKEN.test(x))) return { file: t.file, kind: "app-bundle" };
     }
   }
+  return undefined;
 }
-function controlEvidence(name) {
+function controlEvidence(name, slug) {
   const literal = srcTexts.find((f) => f.text.includes(name));
   if (literal) return { file: literal.file, kind: "literal" };
+  if (slug.includes("__iframe")) {
+    const bundled = appBundles.find((f) => f.text.includes(name));
+    if (bundled) return { file: bundled.file, kind: "app-bundle" };
+    const templated = bundleTemplateEvidence(name);
+    if (templated) return templated;
+  }
   for (const t of templateMatchers) {
     const hit = t.re.exec(name);
     if (!hit) continue;
@@ -271,7 +327,7 @@ for (const p of pages) {
   }
 }
 for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b.tag + b.name))) {
-  const evidence = controlEvidence(c.name);
+  const evidence = c.pages.map((slug) => controlEvidence(c.name, slug)).find(Boolean);
   const present = Boolean(evidence);
   const first = c.pages[0];
   const seen = c.pages.length === 1 ? first : c.pages.slice(0, 3).join(", ") + (c.pages.length > 3 ? ", ..." : "");
@@ -283,7 +339,7 @@ for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b
     status: present ? "partial" : "missing",
     test: "",
     state: c.state,
-    notes: (present ? (evidence.kind === "template" ? "label built from a src template + src data" : "label present in src") : "label absent from src") + "; seen in " + c.pages.length + " capture(s): " + seen,
+    notes: (present ? (evidence.kind === "template" ? "label built from a src template + src data" : evidence.kind === "app-bundle" ? "label present in the shipped app bundle / query snapshot" : "label present in src") : "label absent from src") + "; seen in " + c.pages.length + " capture(s): " + seen,
   });
 }
 

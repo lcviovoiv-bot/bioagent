@@ -76,7 +76,7 @@ test("composer menu attaches existing files by ID and opens supported settings",
         </LocaleProvider>
       </AppRouterContext.Provider>,
     ));
-    assert.equal(trigger().ariaLabel, "Add to message");
+    assert.equal(trigger().ariaLabel, "Add to your message");
     Object.defineProperty(window, "innerWidth", { value: 380, configurable: true });
     Object.defineProperty(window, "innerHeight", { value: 420, configurable: true });
     trigger().parentElement!.getBoundingClientRect = () => new dom.window.DOMRect(350, 320, 28, 28);
