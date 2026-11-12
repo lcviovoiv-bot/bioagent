@@ -804,7 +804,10 @@ export function BioAgentShell({
                     )}
                   >
                     {t("sidebar.publishedResults")}
-                    <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
+                    <span
+                      aria-hidden="true"
+                      className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground"
+                    >
                       {t("common.new")}
                     </span>
                   </button>
