@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/capture.mjs",
-  "capturedAt": "2026-11-12T02:56:02.028Z",
+  "capturedAt": "2026-11-12T03:08:10.961Z",
   "browser": {
     "endpoint": "http://127.0.0.1:9222",
     "browser": "Chrome/157.0.8103.50",
@@ -27,7 +27,7 @@
     "actions": [
       {
         "type": "evaluate",
-        "script": "(() => { document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light'; try { localStorage.setItem('theme', 'light'); localStorage.removeItem('bioagent.sidebar.driveHeight'); localStorage.removeItem('bioagent.sidebar.drivePercent'); } catch (_) {} const scrollers = [...document.querySelectorAll('[class*=\\\"overflow-y-auto\\\"], [class*=\\\"overflow-y-scroll\\\"]')]; for (const el of scrollers) { const r = el.getBoundingClientRect(); if (r.width >= 500 && r.height >= 200) { el.scrollTop = el.scrollHeight; } else if (r.width < 500) { el.scrollTop = 0; } } window.scrollTo(0, 0); return true; })()"
+        "script": "(() => { document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light'; try { localStorage.setItem('theme', 'light'); localStorage.removeItem('bioagent.sidebar.driveHeight'); localStorage.removeItem('bioagent.sidebar.drivePercent'); } catch (_) {} for (const el of [...document.querySelectorAll('style[id^=\\\"px-\\\"]')]) el.remove(); const scrollers = [...document.querySelectorAll('[class*=\\\"overflow-y-auto\\\"], [class*=\\\"overflow-y-scroll\\\"]')]; for (const el of scrollers) { const r = el.getBoundingClientRect(); if (r.width >= 500 && r.height >= 200) { el.scrollTop = el.scrollHeight; } else if (r.width < 500) { el.scrollTop = 0; } } window.scrollTo(0, 0); return true; })()"
       },
       {
         "type": "scroll",
@@ -45,7 +45,7 @@
       "[datetime]"
     ],
     "waitMs": 2500,
-    "settleMs": 3000
+    "settleMs": 4000
   },
   "envExpectations": {
     "timezone": "Asia/Shanghai",
@@ -101,7 +101,7 @@
   },
   "warnings": [],
   "timings": {
-    "totalMs": 5316
+    "totalMs": 5875
   },
   "screenshot": "desktop-1680x1050/what-can-default.png"
 }

@@ -15,6 +15,7 @@
       "name": "what-can-default",
       "path": "/workbench/t/captured-what-can-biomni-help",
       "waitMs": 2500,
+      "settleMs": 4000,
       "maskSelectors": [
         "[data-testid='task-runtime-readout']",
         "time",
@@ -23,7 +24,7 @@
       "actions": [
         {
           "type": "evaluate",
-          "script": "(() => { document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light'; try { localStorage.setItem('theme', 'light'); localStorage.removeItem('bioagent.sidebar.driveHeight'); localStorage.removeItem('bioagent.sidebar.drivePercent'); } catch (_) {} const scrollers = [...document.querySelectorAll('[class*=\\\"overflow-y-auto\\\"], [class*=\\\"overflow-y-scroll\\\"]')]; for (const el of scrollers) { const r = el.getBoundingClientRect(); if (r.width >= 500 && r.height >= 200) { el.scrollTop = el.scrollHeight; } else if (r.width < 500) { el.scrollTop = 0; } } window.scrollTo(0, 0); return true; })()"
+          "script": "(() => { document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light'; try { localStorage.setItem('theme', 'light'); localStorage.removeItem('bioagent.sidebar.driveHeight'); localStorage.removeItem('bioagent.sidebar.drivePercent'); } catch (_) {} for (const el of [...document.querySelectorAll('style[id^=\\\"px-\\\"]')]) el.remove(); const scrollers = [...document.querySelectorAll('[class*=\\\"overflow-y-auto\\\"], [class*=\\\"overflow-y-scroll\\\"]')]; for (const el of scrollers) { const r = el.getBoundingClientRect(); if (r.width >= 500 && r.height >= 200) { el.scrollTop = el.scrollHeight; } else if (r.width < 500) { el.scrollTop = 0; } } window.scrollTo(0, 0); return true; })()"
         },
         {
           "type": "scroll",
