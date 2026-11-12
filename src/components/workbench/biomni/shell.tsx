@@ -509,7 +509,7 @@ export function ChatTopbar({
       <div className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
         <button
           type="button"
-          className="min-w-0 max-w-[clamp(5rem,20vw,12rem)] truncate font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="font-medium hover:text-foreground text-muted-foreground transition-colors truncate min-w-0 max-w-[clamp(5rem,28vw,24rem)] shrink"
         >
           {projectName}
         </button>
@@ -681,7 +681,7 @@ export function Composer({
         <span className="transition-opacity duration-300">
           {/Type @ in the chat/.test(tip) ? (
             <span>
-              Type <AtSign className="inline -mt-0.5 h-3.5 w-3.5" aria-hidden="true" /> in
+              Type <AtSign className="inline h-3.5 w-3.5 -mt-0.5" aria-hidden="true" /> in
               the chat to mention databases, files, tools, or skill
             </span>
           ) : (
@@ -692,7 +692,7 @@ export function Composer({
 
       <div className="pb-4 space-y-2">
         <div className="relative">
-          <div className="rounded-lg border border-border bg-card text-card-foreground shadow-lg">
+          <div className="rounded-lg bg-card text-card-foreground shadow-lg border">
             <div className="p-2">
               <div className="flex flex-col gap-0">
                 {moleculeOpen ? (

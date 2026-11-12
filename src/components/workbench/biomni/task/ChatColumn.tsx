@@ -69,7 +69,7 @@ export const mdComponents: Components = {
   ),
   h3: ({ children }) => <h3 className="mb-2 mt-4 break-words text-base font-semibold">{children}</h3>,
   p: ({ children }) => (
-    <p className="mb-3 break-words text-[15px] leading-relaxed last:mb-0 [overflow-wrap:anywhere]">{children}</p>
+    <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere text-[15px]">{children}</p>
   ),
   ul: ({ children }) => (
     <ul className="mb-3 ml-5 list-outside list-disc space-y-1 last:mb-0">{children}</ul>
@@ -78,7 +78,7 @@ export const mdComponents: Components = {
     <ol className="mb-3 ml-5 list-outside list-decimal space-y-1 last:mb-0">{children}</ol>
   ),
   li: ({ children }) => (
-    <li className="break-words text-[15px] leading-normal [overflow-wrap:anywhere]">{children}</li>
+    <li className="leading-normal break-words overflow-wrap-anywhere text-[15px]">{children}</li>
   ),
   strong: ({ children }) => <strong className="break-words font-semibold">{children}</strong>,
   code: ({ className, children }) => {
@@ -781,7 +781,7 @@ function FollowUpQuestions({
         className="followup-enter flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <Lightbulb className="h-4 w-4" />
+          <Lightbulb className="h-4 w-4 flex-shrink-0" />
           <span className="text-sm font-medium"><T>{"后续问题"}</T></span>
         </div>
         <ChevronDown className={cn("h-4 w-4 flex-shrink-0 transition-transform", open && "rotate-180")} />
@@ -931,10 +931,10 @@ export function MessageRow({
     return (
       <div className="group w-full">
         <div className="flex items-start justify-end">
-          <div className="max-w-[70%] rounded-lg bg-sidebar p-3 text-foreground">
-            <div className="min-w-0 break-words text-foreground [word-break:break-word]">
-              <div className="max-w-full break-words">
-                <p className="mb-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed last:mb-0 [overflow-wrap:anywhere]">
+          <div className="p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]">
+            <div className="min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground" data-testid="user-message">
+              <div className="prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:!text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words">
+                <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">
                   {message.content}
                 </p>
               </div>
@@ -971,9 +971,12 @@ export function MessageRow({
   return (
     <div className="w-full">
       <div className="flex items-start justify-start">
-        <div className="w-full rounded-lg p-3">
-          <div className="min-w-0 break-words text-foreground [word-break:break-word]">
-            <div className="max-w-full min-w-0 break-words [overflow-wrap:anywhere] [&_p]:!text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px]">
+        <div className="p-3 rounded-lg w-full">
+          <div className="biomni-assistant-output min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground">
+            <div
+              data-testid="streaming-text-root"
+              className="prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:!text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words"
+            >
               <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
                 {message.content}
               </ReactMarkdown>

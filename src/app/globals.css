@@ -193,6 +193,24 @@
   }
 }
 
+/* Biomni assistant prose wrap: archive forces opsz 6 / optical-sizing none so
+   line boxes match the capture. Keep the BioAgent SF Pro stack (no Inter). */
+.biomni-assistant-output .prose {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", system-ui, sans-serif;
+  font-weight: 400;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 6;
+}
+.biomni-assistant-output .prose :is(strong, th) {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", system-ui, sans-serif;
+  font-weight: 600;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 6;
+  font-synthesis: none;
+}
+
 /* WB2B: the HeroUI typography shim is gone with the library. Captions map to
    muted-foreground via the native-ui stand-ins' classes; nothing needs to
    override a third-party component layer anymore. */

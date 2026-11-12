@@ -728,6 +728,12 @@ function ChatSession({
             </div>
             </div>
 
+            <div className="pointer-events-none relative" aria-hidden="true">
+              <div
+                className="absolute inset-x-0 -top-16 h-16"
+                style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
+              />
+            </div>
             <div className="pb-0.5">
             <TaskComposer
               value={input}
