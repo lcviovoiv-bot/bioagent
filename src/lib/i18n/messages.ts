@@ -66,9 +66,11 @@ const zh = {
   "rail.help": "帮助",
 
   /* ---------------- 侧栏 ---------------- */
-  "sidebar.project": "项目",
+  /** Biomni Lab zh eyebrow stays English `Project`. */
+  "sidebar.project": "Project",
   "sidebar.selectProject": "选择项目",
-  "sidebar.quickTask": "快捷任务",
+  /** Mixed-language Lab chrome: default project label stays English. */
+  "sidebar.quickTask": "Quick Tasks",
   "sidebar.search": "搜索",
   /** 搜索入口的读屏名称：可见文案 + 快捷键，与抓取页 Ctrl+K 提示一致 */
   "sidebar.searchShortcutLabel": "搜索 Ctrl+K",
@@ -375,9 +377,9 @@ const en: Record<MessageKey, string> = {
   "rail.pipelines": "流水线",
   "rail.help": "帮助",
 
-  "sidebar.project": "项目",
+  "sidebar.project": "Project",
   "sidebar.selectProject": "选择项目",
-  "sidebar.quickTask": "快捷任务",
+  "sidebar.quickTask": "Quick Tasks",
   "sidebar.search": "搜索",
   "sidebar.searchShortcutLabel": "搜索 Ctrl+K",
   "sidebar.tasks": "任务",

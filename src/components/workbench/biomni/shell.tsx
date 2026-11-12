@@ -29,6 +29,7 @@ import {
   Settings,
   Settings2,
   Share2,
+  AtSign,
   Sparkles,
   Trash2,
   X,
@@ -677,7 +678,16 @@ export function Composer({
         data-testid="rotating-tip"
       >
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-        <span className="transition-opacity duration-300">{tip}</span>
+        <span className="transition-opacity duration-300">
+          {/Type @ in the chat/.test(tip) ? (
+            <>
+              Type <AtSign className="inline h-3.5 w-3.5 -mt-0.5" aria-hidden="true" /> in
+              the chat to mention databases, files, tools, or skill
+            </>
+          ) : (
+            tip
+          )}
+        </span>
       </div>
 
       <div className="pb-4 space-y-2">

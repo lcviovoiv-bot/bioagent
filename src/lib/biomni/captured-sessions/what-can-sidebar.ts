@@ -7,7 +7,8 @@
 import type { CapturedShellSidebar } from "./sidebar";
 
 export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
-  projectName: "Quick Tasks",
+  /** Sidebar title on Biomni zh Lab is `快速任务`; breadcrumb stays English elsewhere. */
+  projectName: "快速任务",
   flatTasks: true,
   tasks: [
     {

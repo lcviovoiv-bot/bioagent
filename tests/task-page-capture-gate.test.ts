@@ -35,7 +35,7 @@ test("authoritative capture paths and replay route resolve", () => {
   assert.equal(session?.conversationId, WHAT_CAN_CAPTURED_SESSION.conversationId);
   assert.equal(session?.title, "What can Biomni help me with?");
   const sidebar = getCapturedSidebar(TASK_PAGE_CAPTURE.conversationId);
-  assert.equal(sidebar?.projectName, "Quick Tasks");
+  assert.equal(sidebar?.projectName, "快速任务");
   assert.equal(sidebar?.tasks.filter((task) => !task.done).length, 2);
   assert.deepEqual(
     sidebar?.tasks.filter((task) => !task.done).map((task) => task.title).sort(),

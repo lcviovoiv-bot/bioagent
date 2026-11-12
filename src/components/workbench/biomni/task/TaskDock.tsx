@@ -1149,74 +1149,79 @@ export function DockPanel({
                   >
                     <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
                   </button>
-                  <div className="flex items-center rounded-md bg-muted p-0.5">
-                    {(["list", "columns", "grid"] as const).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        title={t(mode === "list" ? "panel.listView" : mode === "columns" ? "panel.columnsView" : "panel.gridView")}
-                        aria-label={t(mode === "list" ? "panel.listView" : mode === "columns" ? "panel.columnsView" : "panel.gridView")}
-                        aria-pressed={view === mode}
-                        onClick={() => setView(mode)}
-                        className={cn(
-                          "inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-                          view === mode && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
-                        )}
-                      >
-                        {mode === "list" ? (
-                          <List className="h-3.5 w-3.5" />
-                        ) : mode === "columns" ? (
-                          <Columns2 className="h-3.5 w-3.5" />
-                        ) : (
-                          <LayoutGrid className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setSortOpen((v) => !v)}
-                      aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
-                      aria-expanded={sortOpen}
-                      className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    >
-                      <ArrowUpDown className="h-3 w-3" />
-                      {sortKey === "time" ? t("panel.time") : sortKey === "size" ? t("panel.size") : t("panel.name")}
-                    </button>
-                    {sortOpen ? (
-                      <div role="menu" className="absolute right-0 top-7 z-50 w-32 rounded-lg border border-border bg-popover p-1 text-xs shadow-lg">
-                        {(["time", "size", "name"] as const).map((key) => (
+                  {/* Biomni empty Results chrome: refresh + close only (no view/sort/download). */}
+                  {files.length > 0 ? (
+                    <>
+                      <div className="flex items-center rounded-md bg-muted p-0.5">
+                        {(["list", "columns", "grid"] as const).map((mode) => (
                           <button
-                            key={key}
+                            key={mode}
                             type="button"
-                            role="menuitemradio"
-                            aria-checked={sortKey === key}
-                            onClick={() => {
-                              setSortKey(key);
-                              setSortOpen(false);
-                            }}
-                            className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-accent"
+                            title={t(mode === "list" ? "panel.listView" : mode === "columns" ? "panel.columnsView" : "panel.gridView")}
+                            aria-label={t(mode === "list" ? "panel.listView" : mode === "columns" ? "panel.columnsView" : "panel.gridView")}
+                            aria-pressed={view === mode}
+                            onClick={() => setView(mode)}
+                            className={cn(
+                              "inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                              view === mode && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
+                            )}
                           >
-                            <span>{key === "time" ? t("panel.time") : key === "size" ? t("panel.size") : t("panel.name")}</span>
-                            {sortKey === key ? <Check className="h-3 w-3" /> : null}
+                            {mode === "list" ? (
+                              <List className="h-3.5 w-3.5" />
+                            ) : mode === "columns" ? (
+                              <Columns2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <LayoutGrid className="h-3.5 w-3.5" />
+                            )}
                           </button>
                         ))}
+                      </div>
+                      <div className="relative">
                         <button
                           type="button"
-                          onClick={() => {
-                            setSortAsc((v) => !v);
-                            setSortOpen(false);
-                          }}
-                          className="mt-0.5 flex w-full items-center gap-1 rounded border-t border-border px-2 py-1.5 text-left text-muted-foreground hover:bg-accent"
+                          onClick={() => setSortOpen((v) => !v)}
+                          aria-label={sortAsc ? t("panel.sortDesc") : t("panel.sortAsc")}
+                          aria-expanded={sortOpen}
+                          className="inline-flex h-6 items-center gap-1 rounded px-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                         >
                           <ArrowUpDown className="h-3 w-3" />
-                          {sortAsc ? t("panel.sortAsc") : t("panel.sortDesc")}
+                          {sortKey === "time" ? t("panel.time") : sortKey === "size" ? t("panel.size") : t("panel.name")}
                         </button>
+                        {sortOpen ? (
+                          <div role="menu" className="absolute right-0 top-7 z-50 w-32 rounded-lg border border-border bg-popover p-1 text-xs shadow-lg">
+                            {(["time", "size", "name"] as const).map((key) => (
+                              <button
+                                key={key}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={sortKey === key}
+                                onClick={() => {
+                                  setSortKey(key);
+                                  setSortOpen(false);
+                                }}
+                                className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left hover:bg-accent"
+                              >
+                                <span>{key === "time" ? t("panel.time") : key === "size" ? t("panel.size") : t("panel.name")}</span>
+                                {sortKey === key ? <Check className="h-3 w-3" /> : null}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSortAsc((v) => !v);
+                                setSortOpen(false);
+                              }}
+                              className="mt-0.5 flex w-full items-center gap-1 rounded border-t border-border px-2 py-1.5 text-left text-muted-foreground hover:bg-accent"
+                            >
+                              <ArrowUpDown className="h-3 w-3" />
+                              {sortAsc ? t("panel.sortAsc") : t("panel.sortDesc")}
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
-                    ) : null}
-                  </div>
-                  <DownloadAllMenu files={shown.filter((file) => !isCapturedResultFile(file))} />
+                      <DownloadAllMenu files={shown.filter((file) => !isCapturedResultFile(file))} />
+                    </>
+                  ) : null}
                 </>
               )}
               {panelKey === "compute" && (
@@ -1258,13 +1263,13 @@ export function DockPanel({
         />
         {!collapsed && (
           <>
-            {isResults && (
+            {isResults && files.length > 0 ? (
               <ResultsFilter
                 filter={filter}
                 onFilter={setFilter}
                 count={shown.length}
               />
-            )}
+            ) : null}
             {isResults && resultsState.status === "error" && files.length > 0 ? (
               <div
                 role="alert"

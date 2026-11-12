@@ -649,8 +649,9 @@ function ChatSession({
 
   return (
     <>
+      {/* Archive breadcrumb stays English Quick Tasks even when sidebar title is 快速任务. */}
       <ChatTopbar
-        projectName={getCapturedSidebar(conversationId)?.projectName ?? t("sidebar.quickTask")}
+        projectName={t("sidebar.quickTask")}
         taskTitle={title || t("chat.task")}
         skill={displaySkill}
         runtimeLabel={displayRuntime}
@@ -670,7 +671,8 @@ function ChatSession({
             <div className="flex min-h-0 flex-1 flex-col">
             <div
               ref={scrollRef}
-              className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
+              className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 hover:[&::-webkit-scrollbar-thumb]:bg-gray-400 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600 dark:hover:[&::-webkit-scrollbar-thumb]:bg-gray-500"
+              style={{ scrollbarGutter: "stable" }}
             >
             <div className="space-y-4 p-4 px-8 pt-6">
               {messages.length === 0 && !sending ? (
