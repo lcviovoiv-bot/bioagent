@@ -105,6 +105,52 @@ test("compactChatTraceSteps merges tool_call + tool_result into one row", () => 
   }
 });
 
+test("compactChatTraceSteps keeps kernel execute + observation in the chat process list", () => {
+  const steps = compactChatTraceSteps([
+    { kind: "thinking", round: 0, text: "先看矩阵形状" },
+    { kind: "execute", round: 0, text: "import pandas as pd\ndf = pd.read_csv('airway_rawcounts.csv')\nprint(df.shape)" },
+    { kind: "observation", round: 0, text: "(1410, 8)" },
+    { kind: "execute", round: 1, text: "#!R\ndim(counts)" },
+  ]);
+  assert.equal(steps.length, 3);
+  assert.deepEqual(steps[0], { kind: "thinking", round: 0, text: "先看矩阵形状" });
+  assert.equal(steps[1].kind, "tool");
+  if (steps[1].kind === "tool") {
+    assert.equal(steps[1].name, "execute");
+    assert.equal(steps[1].title, "PYTHON");
+    assert.equal(steps[1].status, "done");
+    assert.match(steps[1].args ?? "", /read_csv/);
+    assert.equal(steps[1].text, "(1410, 8)");
+  }
+  assert.equal(steps[2].kind, "tool");
+  if (steps[2].kind === "tool") {
+    assert.equal(steps[2].name, "execute");
+    assert.equal(steps[2].title, "R");
+    assert.equal(steps[2].status, "running");
+  }
+
+  const router = {} as NonNullable<React.ContextType<typeof AppRouterContext>>;
+  const html = renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      <LocaleProvider initialLocale="zh">
+        <ChatTraceSteps
+          events={[
+            { kind: "thinking", round: 0, text: "先看矩阵形状" },
+            { kind: "execute", round: 0, text: "print(1)" },
+            { kind: "observation", round: 0, text: "1" },
+          ]}
+          defaultOpen
+        />
+      </LocaleProvider>
+    </AppRouterContext.Provider>,
+  );
+  assert.match(html, /data-chat-trace-steps="true"/);
+  assert.match(html, /先看矩阵形状/);
+  assert.match(html, /data-tool-name="execute"/);
+  assert.match(html, /PYTHON/);
+  assert.match(html, />1</);
+});
+
 test("ChatTraceSteps renders open thinking notes and tool rows by default", () => {
   const router = {} as NonNullable<React.ContextType<typeof AppRouterContext>>;
   const html = renderToStaticMarkup(
