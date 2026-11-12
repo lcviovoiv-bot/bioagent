@@ -582,6 +582,8 @@ export function ChatTopbar({
 
       <div className="ml-auto flex flex-shrink-0 items-center pl-3">
         <span
+          data-testid="task-runtime-readout"
+          data-state="idle"
           aria-label={`Agent runtime ${runtimeLabel ?? "0s"}`}
           className="flex flex-shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
         >
@@ -669,8 +671,11 @@ export function Composer({
   }, [value]);
 
   return (
-    <div className="px-4 sm:px-8">
-      <div className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground">
+    <div className="px-4 sm:px-8" data-testid="composer-stack-region">
+      <div
+        className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground"
+        data-testid="rotating-tip"
+      >
         <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
         <span className="transition-opacity duration-300">{tip}</span>
       </div>
@@ -826,6 +831,7 @@ export function Composer({
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
+                      data-testid="model-profile-selector"
                       onClick={(e) => {
                         const r = e.currentTarget.getBoundingClientRect();
                         onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
@@ -838,6 +844,7 @@ export function Composer({
                     <button
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
+                      data-testid="task-composer-send"
                       disabled={sending ? false : disabled || uploading}
                       onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
                       className={cn(
