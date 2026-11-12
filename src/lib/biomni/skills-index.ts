@@ -20,6 +20,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to size, power, simulate, or compare two-arm confirmatory clinical trials with survival, binary, or continuous endpoints. Supports fixed and adaptive designs, interim monitoring, futility, enrichment, sample-size re-estimation, and validation of power, type-I error/FWER, duration, and expected sample size.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "70b5de4b518cd101e23530cd587523c4",
   },
   {
     id: "clinicaltrials-landscape",
@@ -37,6 +38,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to audit, train, evaluate, save, and apply supervised single-endpoint small-molecule in-vitro ADME models from labeled assay tables. Covers solubility, permeability, clearance, binding, transporter, CYP, hERG, or BBB endpoints; leakage-resistant temporal/scaffold evaluation, censored values, calibrated uncertainty, applicability domains, and model-bundle scoring.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "9fd3e0632ea54e148757bb2469292ab8",
   },
   {
     id: "antibody-developability-humanization",
@@ -46,14 +48,16 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to assess or humanize existing mAb, IgG, Fv, scFv, VHH, or nanobody sequences. Covers sequence liabilities and developability, MHC-II/HLA-DR immunogenicity, CDR grafting onto human germlines, framework back-mutations, and humanness scoring.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "1428c3775e3d807bc46446cc90c2a6a0",
   },
   {
     id: "binder-antibody-design",
     name: "binder-antibody-design",
     category: "Molecular Design",
-    description: "Use to design new protein or peptide binders, mini-binders, antibodies, nanobodies, scFv, or VHH against a target from a PDB structure or UniProt ID. Covers RFdiffusion/RFantibody backbone generation, ProteinMPNN sequence design, co-fold validation, interface scoring, on-target epitope recovery, and candidate ranking.",
+    description: "Use to assess or humanize existing mAb, IgG, Fv, scFv, VHH, or nanobody sequences. Covers sequence liabilities and developability, MHC-II/HLA-DR immunogenicity, CDR grafting onto human germlines, framework back-mutations, and humanness scoring.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "af98a09aa8536dce4a7157f8f270a880",
   },
   {
     id: "binding-affinity-ml-model",
@@ -62,6 +66,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to train and honestly benchmark target-specific small-molecule affinity or potency models from ChEMBL IC50, Ki, or Kd data, including QSAR, fingerprint, GNN, or DeepPurpose models, then screen or repurpose external compounds for novel target-active scaffolds with scaffold-split and applicability-domain checks.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "5b530f17e1aaedd0139286faf1950c3c",
   },
   {
     id: "biomol-structure-prep",
@@ -71,6 +76,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "ecfd93fed75ef0dd731cba9a5bab2812",
   },
   {
     id: "bulk-omics-clustering",
@@ -88,6 +94,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to run DESeq2 differential expression on bulk RNA-seq raw gene-count matrices, including normalization, contrasts, and DE result export.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "019caa158c8a4011b19285967639a364",
   },
   {
     id: "cancer-cohort-genomics",
@@ -96,6 +103,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to quantify mutation, amplification, deletion, or combined somatic alteration frequencies for genes across cancer types or cohorts. Covers cBioPortal, TCGA, MSK-IMPACT, pan-cancer comparisons, mutation hotspots, allele distributions, and matched cross-cohort analyses.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "861901b9194211e7a334b4f005209808",
   },
   {
     id: "cell-cell-communication",
@@ -104,6 +112,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to infer and visualize ligand-receptor signaling and cell-cell communication networks from scRNA-seq data with CellChat v2.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "4fd6fa5f7294443f987c36586080b69f",
   },
   {
     id: "cell-surface-antigen-discovery",
@@ -112,6 +121,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to discover and rank tumor-selective, antibody-accessible cell-surface antigens for ADC, CAR-T, bispecific/T-cell engager, or radioligand programs. Integrates single-cell tumor expression, surface topology, normal-tissue HPA safety, tractability, and known-antigen controls.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "37c83b1a2ba2ef32921254e95c376919",
   },
   {
     id: "cell-therapy-car-design",
@@ -120,6 +130,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for end-to-end scFv-based CAR design coupled to reanalysis of pooled loss-of-function CRISPR-KO proliferation or fitness screens in T cells. Covers MAGeCK hit nomination, DepMap checks, second-generation CAR architecture, codon-optimized ORFs, and lentiviral GenBank cassettes from a validated scFv.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "1a2d4c938cf0cd29657bf065517bca3a",
   },
   {
     id: "cell-therapy-qc-scorecard",
@@ -128,6 +139,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to QC, release-test, or compare scRNA-seq lots of cell-therapy products such as CAR-T, CAR-NK, iPSC-derived, or primary-cell products. Scores identity/purity, residual pluripotency, off-target lineages, maturity, and technical quality as GREEN/AMBER/RED.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "30aae8fada7b78e30f7275374cebbe68",
   },
   {
     id: "chembl-hit-series-sar-docking",
@@ -136,6 +148,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Triage the known ChEMBL hits for any protein target: score by potency and efficiency, cluster into chemical series, run within-series SAR (MCS, R-groups), dock representative ligands with Vina, emit a PDF report plus an interactive HTML data appendix. Starts from experimental ChEMBL bioactivity, not a compound library and not an assay-interference screen. Triggers: hit triage, hit expansion, screening hits, chemical series, SAR, target-based triage.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "4bc5d18f9f1e5aa889f0edec9df4346c",
   },
   {
     id: "chip-atlas-diff-analysis",
@@ -144,6 +157,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to compare groups of ChIP-seq, ATAC-seq, DNase-seq, or bisulfite-seq experiments and identify differential peak regions or differentially methylated regions through ChIP-Atlas.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "7f4da97222334fba9984eab5b78eb392",
   },
   {
     id: "chip-atlas-peak-enrichment",
@@ -152,6 +166,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to test enrichment of genomic regions against public ChIP-seq peak sets from ChIP-Atlas.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "dd3e525ed3e84cb9a73aa45781117110",
   },
   {
     id: "chip-atlas-target-genes",
@@ -160,6 +175,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to retrieve ChIP-Atlas precomputed target genes for a transcription factor from public ChIP-seq experiments.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "aaafb560ba89480dbb01b2979f49630d",
   },
   {
     id: "clinical-variant-allelic-series",
@@ -168,6 +184,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to build a gene-level clinical allelic series or per-variant/per-residue actionability map. Integrates ClinVar and CIViC to answer which mutations are pathogenic, actionable, or targetable and produces mutation landscapes, lollipop plots, evidence tiers, and therapy matrices.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "71ac25ccb32e00a971a5e49bcae1bfe2",
   },
   {
     id: "coexpression-network",
@@ -176,6 +193,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to build gene co-expression networks from RNA-seq data and identify modules, module-trait relationships, and hub genes.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "4aec92a664ad4b63baaf2b4981daa277",
   },
   {
     id: "consensus-disease-signature",
@@ -184,6 +202,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to derive a cross-study consensus disease expression signature from multiple bulk RNA-seq or microarray cohorts. Combines cohort-level differential expression with random-effects meta-analysis, direction consistency, control-group sensitivity checks, pathway enrichment, and core up/down gene sets.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "ba99051fddd1d71feb9c6b74443592be",
   },
   {
     id: "deconvolution-bulk-rnaseq",
@@ -192,6 +211,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to estimate cell-type proportions in bulk RNA-seq from an annotated single-cell reference and test composition differences between groups or time points. Supports BayesPrism, DWLS, and optional MuSiC/Bisque with cross-method concordance.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "9220a3a4f3fd3052b91800e13683d7cf",
   },
   {
     id: "direction-of-effect-concordance",
@@ -200,6 +220,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to decide whether a therapeutic target should be inhibited or activated. Integrates human genetics, CRISPR/functional screens, drug mechanisms, and mouse phenotypes into an activate-vs-inhibit consensus with confidence and discordance flags; triggers on agonist/antagonist, LoF protective/harmful, or target directionality questions.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "967e65dbbeb85ee774732a6211f1000c",
   },
   {
     id: "disease-progression-longitudinal",
@@ -208,6 +229,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to reconstruct disease progression trajectories, temporal states, and patient heterogeneity from longitudinal multi-omics or repeated-measure omics data.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "26fd7b7e1ad64ad89d97bb183182d4f0",
   },
   {
     id: "drug-bioactivity-chembl",
@@ -216,6 +238,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to profile a compound's potency, binding affinity, and target selectivity from ChEMBL, or rank compounds for one target. Accepts compound names, ChEMBL IDs, or SMILES; covers IC50/Ki/Kd assay curation, on-target vs off-target activity, selectivity windows, and target-family profiles.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "b14b08ae68081bbdaa898cc98affac2a",
   },
   {
     id: "drug-repurposing-indication-expansion",
@@ -224,6 +247,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to nominate approved or clinical drugs for a new disease indication by reversing a disease expression signature with LINCS L1000/Connectivity Map (CMap). Can start from a disease name, up/down genes, or DE table and emphasizes indication expansion, Repurposing Hub annotations, controls, and ranked clinically annotated candidates.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "9406c66f225cadbbb3cf0c85b95a7e5a",
   },
   {
     id: "drug-seq-analysis",
@@ -233,6 +257,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "aa18f2a9298f5f99ec446cd95f1a0e33",
   },
   {
     id: "elastic-net-biomarker-panel",
@@ -241,6 +266,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to select compact predictive biomarker panels with elastic-net or pure-LASSO logistic regression, nested cross-validation, stability selection, and independent-cohort validation.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "024b2165ef874c1aa509a07168b27d98",
   },
   {
     id: "evidence-synthesis-meta-analysis",
@@ -249,6 +275,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to systematically synthesize and pool effect estimates across studies or trials. Supports continuous, binary, and time-to-event outcomes with random-effects meta-analysis, forest plots, heterogeneity/I-squared, PRISMA-style evidence review, and uploaded effect-size tables.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "c8c810255403eb169f5a580f37c919fb",
   },
   {
     id: "experimental-design-statistics",
@@ -257,6 +284,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to design genomics or omics experiments with power and sample-size calculations, batch and covariate planning, replication, and multiple-testing correction.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "40063c54fad9439a9acd36c76a25983f",
   },
   {
     id: "fine-mapping-susie",
@@ -265,6 +293,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to fine-map one GWAS locus with SuSiE, identify likely causal variants, and compute PIPs and 95% credible sets. Requires ancestry-matched LD, runs LD-mismatch diagnostics, accepts GWAS summary statistics or accessions, and annotates variants with GTEx/eQTL Catalogue eQTLs and ENCODE cCREs.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "f55142b5be96e79ec64484a53f8087a4",
   },
   {
     id: "flow-cytometry-analysis",
@@ -283,6 +312,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "1a8778953dd0983960538d806c807ee9",
   },
   {
     id: "functional-enrichment-from-degs",
@@ -291,14 +321,16 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to run clusterProfiler functional enrichment on differential-expression results, including over-representation analysis and GSEA with exportable results and plots.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "eb2ad58c6e5a40fa9328874443eef99d",
   },
   {
     id: "generative-molecule-design",
     name: "generative-molecule-design",
     category: "Molecular Design",
-    description: "Use for goal-directed de novo small-molecule generation, lead generation, or scaffold hopping against a target. Runs graph-based generation with configurable activity, drug-likeness, synthesizability, novelty, and makeability objectives, then proposes retrosynthetic routes; activity may use an oracle, QSAR surrogate, or docking.",
+    description: "Use for ligand-based small-molecule generation, analog exploration, scaffold decoration or hopping, and linker ideation. Choose REINVENT4 on HPC, a local graph GA, or lightweight STONED/SELFIES; balance exploration with synthesis constraints and recommend a gentle final assessment through med-chem-filters. Retrosynthesis is a separate workflow.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "0008d582238d9a1f65a2322b3bf71728",
   },
   {
     id: "genetic-constraint-gating",
@@ -307,6 +339,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to triage gene lists by gnomAD loss-of-function constraint and interpret target safety or knockout tolerance. Retrieves LOEUF, pLI, observed/expected, LoF Z, and missense constraint; resolves aliases; flags LoF-intolerant, haploinsufficient, or dosage-sensitive genes and suggests modality implications.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "70fa3fe61a8d4640c4a520641092cfcd",
   },
   {
     id: "genetic-variant-annotation",
@@ -315,6 +348,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to annotate VCF variants with gene and functional consequences, clinical significance, population evidence, and pathogenicity predictions.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "caf61714cb394d14b2d099387baec0b0",
   },
   {
     id: "grn-pyscenic",
@@ -323,6 +357,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to infer transcription-factor gene-regulatory networks and cell-level regulon activity from scRNA-seq data with pySCENIC.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "35e45ff33cb141a981a3fc5711c4760f",
   },
   {
     id: "gwas-to-function-twas",
@@ -340,6 +375,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to analyze TCR-seq or BCR-seq immune repertoires from 10x V(D)J, immunoSEQ, MiXCR, or AIRR-C data. Covers clonotypes, clonal expansion, diversity, CDR3 sharing/public clones, V/J usage, rarefaction, and repertoire overlap for single-cell or bulk AIRR data.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "d1c7d4c4273d38f002903e8199b4085c",
   },
   {
     id: "knowledge-graph-target-reasoning",
@@ -348,6 +384,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to discover and rank therapeutic targets for a disease through multi-hop biomedical knowledge-graph reasoning. Applies PrimeKG network propagation/RWR with optional TxGNN drug-target evidence and returns ranked genes/proteins with interpretable evidence paths; triggers on disease target nomination or network-based prioritization.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "66117a119805611838ba0a0cdde6edb2",
   },
   {
     id: "large-scale-virtual-screening",
@@ -356,6 +393,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for structure-based docking or virtual screening of compound libraries against a protein structure with AutoDock Vina. Covers receptor/library preparation, native-ligand redocking, hit ranking, scaffold clustering, prospective screens, and actives-vs-decoys benchmarks such as ROC-AUC, EF, and BEDROC.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "b1cf4aefacef741d340cf8a7d522ab0b",
   },
   {
     id: "library-design-enumeration",
@@ -365,6 +403,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "8a4e17d4cd9d5e28bda846b64d4ca902",
   },
   {
     id: "ligand-binding-mode-analysis",
@@ -373,6 +412,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to analyze how a ligand binds in a protein-ligand co-crystal from a PDB ID, uploaded PDB/CIF, or target-ligand pair resolved through RCSB. Identifies pocket residues, heavy-atom contacts, hydrogen bonds, ionic/hydrophobic/pi/halogen interactions, and confidence tiers with PLIP or geometry fallback.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "56f6a5b3514ba76baf5bca5c0c83d704",
   },
   {
     id: "literature-deep-review",
@@ -381,6 +421,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for audit-ready biomedical reviews that require exact quotations, stable sentence or figure locators, claim-evidence tables, contradiction checks, or verifiable figure evidence. Retrieves full text, independently verifies anchors and reuse permissions, and delivers Markdown, machine-readable evidence, and a verified PDF; not for ordinary narrative overviews.",
     updated: "Last updated 2026年11月8日",
     enabled: true,
+    detailId: "bed70a7f98864bd48324eb9295c4fdd0",
   },
   {
     id: "literature-preclinical",
@@ -394,9 +435,10 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     id: "literature-review",
     name: "literature-review",
     category: "General",
-    description: "Use for any scientific or biomedical question that requires finding and synthesizing evidence across multiple papers, including general scientific literature reviews, key-paper searches, state-of-the-art summaries, and evidence synthesis on any topic. Searches peer-reviewed records, grounds claims in retrieved abstracts or open full text, and returns a cited narrative, structured evidence table, and PDF report.",
+    description: "Use for any scientific or biomedical question that requires finding and synthesizing evidence across multiple papers, including general scientific literature reviews, key-paper searches, state-of-the-art summaries, preclinical (in vitro / in vivo) evidence for a target-disease pair, and evidence synthesis on any topic. Searches peer-reviewed records, grounds claims in retrieved abstracts or open full text, and returns a cited narrative, structured evidence table, and PDF report.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "9b0361e33e5541bbb2b43f671dc0d5a5",
   },
   {
     id: "long-read-assembly",
@@ -406,6 +448,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "766a6b49ed5b3c59f192151a23a46400",
   },
   {
     id: "long-read-structural-variants",
@@ -415,6 +458,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "3c74126c13f23c21c90c86e80818ba16",
   },
   {
     id: "matched-molecular-pairs",
@@ -424,6 +468,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "907fb984a34e5e38b4497a8966da9ff6",
   },
   {
     id: "med-chem-filters",
@@ -433,6 +478,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "9a8b4beff5684acd83e423d019d4ead1",
   },
   {
     id: "mendelian-randomization-twosamplemr",
@@ -441,6 +487,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to test causal relationships between exposures and outcomes from GWAS summary statistics and genetic instruments with two-sample Mendelian randomization.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "6655c68c5e9249eba44e6519b7c0b11e",
   },
   {
     id: "methods-landscape-review",
@@ -449,6 +496,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to compare computational methods, tools, algorithms, or analytical approaches and recommend which to use from published benchmarks. Produces a comparison matrix, performance scorecard, benchmark catalog, and regime-specific guidance; also supports citation-verified narrative scientific evidence synthesis with an evidence table.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "685b09d4f2d509ab9198bf01121d7c7d",
   },
   {
     id: "microbiome-analysis",
@@ -457,6 +505,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for two-group 16S rRNA amplicon analysis from processed ASV/OTU feature tables. Covers alpha/beta diversity, consensus differential abundance with ANCOM-BC2/ALDEx2/MaAsLin2, PICRUSt2 function prediction, and inferred SCFA, bile-acid, or tryptophan-metabolite capacity.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "fd517e4fafbb82ec7030a849e0ea0c23",
   },
   {
     id: "microplate-layout-design",
@@ -465,6 +514,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to design randomized and balanced microplate layouts with controls, replicates, edge-effect mitigation, and covariate-aware well assignment.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "717f11d1af7c4ae2b8c2a7771c0a19d0",
   },
   {
     id: "molecular-property-admet",
@@ -473,6 +523,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to predict and compare SMILES-based small-molecule physicochemical properties, drug-likeness, and ADMET. Covers Lipinski/Veber/QED, PAINS and toxicophore alerts, CYP inhibition, hERG, AMES, DILI, compound standardization, and hit triage.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "c30c5d550c6b897400e363e8d1664a3c",
   },
   {
     id: "molecule-clustering",
@@ -482,6 +533,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "07ba09ea0abd44ffb709ee4b6af33668",
   },
   {
     id: "multi-omics-integration",
@@ -490,6 +542,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to integrate two or more omics layers with MOFA+, identify shared and view-specific latent factors, decompose variance, and interpret cross-omics drivers.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "b022f7a4010244ac8956c13d9dd60967",
   },
   {
     id: "off-target-safety-pharmacology",
@@ -498,6 +551,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to predict and benchmark off-target or secondary-pharmacology liabilities for a small molecule supplied by name, SMILES, InChIKey, or ChEMBL ID. Builds a Bowes-style safety panel, combines orthogonal predictors with ADMET, separates the intended target from off-targets, and gates validation claims against measured ChEMBL data sufficiency.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "8c4bbb8b8155ca559167852f77ba44d1",
   },
   {
     id: "omics-dataset-retrieval",
@@ -506,6 +560,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to find, retrieve, catalog, and relevance-audit public omics datasets across GEO, SRA, ArrayExpress, CELLxGENE, and other repositories. Also use when curating a data atlas or assembling a comprehensive multi-study omics cohort, even when the user does not name a specific dataset or repository.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "b12e61063fd8475896b26186626f2426",
   },
   {
     id: "open-targets",
@@ -514,6 +569,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Rank disease-associated targets by overall association score from the Open Targets Platform API Retrieve bounded evidence rows with discriminated datasource and datatype semantics Paginate API results within configurable budgets with completeness labels Generate a provider-styled canonical PDF report with deterministic figures and a GenerateImage infographic Use when prioritizing therapeutic targets for a disease using the Open Targets Platform GraphQL API.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "032628bba2f145cfba0f7c5acb46ee45",
   },
   {
     id: "pcr-primer-design",
@@ -522,6 +578,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to design and validate primers or probes for PCR, qPCR, TaqMan assays, genotyping, cloning, or sequencing applications.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "62f7fe9a2d3e475983cadecafd0547e3",
   },
   {
     id: "pharmacovigilance-ae-signal-detection",
@@ -530,14 +587,16 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to detect post-market adverse-event signals for a drug, class, or target from FDA FAERS/OpenFDA. Computes ROR, PRR, chi-square, and FDR disproportionality, maps MedDRA classes, filters reporting artifacts, and compares signals with FDA label warnings; triggers on pharmacovigilance, side effects, or labeled-vs-unlabeled events.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "fb055d3413196f5e948f5159c1207321",
   },
   {
     id: "phylo-create-skill",
     name: "phylo-create-skill",
     category: "General",
-    description: "Use to create or revise reusable BioAgent skills, including flexible scientific workflows and strictly executed file-in analyses.",
+    description: "Use to create or revise reusable Phylo BioAgent skills, including flexible scientific workflows and strictly executed file-in analyses.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "80991743e52842abb92207cd7ff8c29e",
   },
   {
     id: "pipeline-from-analysis",
@@ -553,7 +612,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     id: "pipeline-hpc-validate",
     name: "pipeline-hpc-validate",
     category: "Data Analysis",
-    description: "Use to validate a Nextflow pipeline repo on BioAgent HPC before handing it over: local preflight (bundle rules, platform-owned config keys, config layers), one hpcrunpipeline run with bounded debugging, and a factual concordance report against a session's outputs. Called by pipeline-from-analysis; also usable on any custom pipeline repo.",
+    description: "Use to validate a Nextflow pipeline repo on BioAgent HPC before handing it over: local preflight (bundle rules, platform-owned config keys, config layers), one hpc_run_pipeline run with bounded debugging, and a factual concordance report against a session's outputs. Called by pipeline-from-analysis; also usable on any custom pipeline repo.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
@@ -576,6 +635,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to fit population PK or PK/PD models from NONMEM-style concentration-time data with nlmixr2/rxode2. Covers compartmental absorption/clearance models, Emax/effect-compartment/indirect response, covariates, VPCs, multi-dose simulation, exposure-response, and methodologic dose selection gated by a sourced target window.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "1c6f8253c75e4fca5754cfe885207a35",
   },
   {
     id: "polygenic-risk-score-prs-catalog",
@@ -584,6 +644,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to calculate polygenic risk scores from PGS Catalog weights for one or more traits, including allele harmonization and population-level score comparisons.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "7ef1858e91dd4b7fbe5daddf31e5002a",
   },
   {
     id: "pooled-crispr-screens",
@@ -592,6 +653,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to analyze pooled CRISPR screens with single-cell RNA-seq readouts such as Perturb-seq or CROP-seq, linking guides to transcriptional phenotypes.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "d3fa7c2c0f2b43ffb679e44ad7a3eafe",
   },
   {
     id: "positional-analog-scanning",
@@ -601,6 +663,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "027f1b2b3b7545b0a8612b42568ae761",
   },
   {
     id: "protein-structure-prediction",
@@ -609,6 +672,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to predict a protein or complex 3D structure from sequence, FASTA, gene name, or UniProt accession with AlphaFold2, Boltz-2, Chai-1, or ESMCFold2. Returns PDB/CIF, per-residue pLDDT, pTM, confidence-band and UniProt-domain summaries, and supports explicitly requested cross-method comparisons.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "6e83f49077c908119c713fef84e79b6f",
   },
   {
     id: "proteomics-diff-exp",
@@ -617,6 +681,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to test differential protein abundance in mass-spectrometry proteomics data with limma and DEqMS, including PSM-aware variance estimation.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "08c0e01956d643148a85f5334cfd7abd",
   },
   {
     id: "r-group-decomposition",
@@ -626,6 +691,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "22386fd18cc3c926fa4840dbd38742ad",
   },
   {
     id: "rare-disease-case-prioritization",
@@ -635,6 +701,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "a86551f8ba061bff32412a7d3c56f283",
   },
   {
     id: "real-world-evidence",
@@ -643,14 +710,16 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to run a configurable real-world evidence cohort study on structured EHR or claims data. Covers diagnosis-code cohort construction, Table 1, treatment patterns, Kaplan-Meier/landmark survival, EPV-gated Cox models, and adaptation from MIMIC-IV to other diseases or datasets.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "ea1afce75ae2b4fc030bbe787188145e",
   },
   {
     id: "regvelo",
     name: "regvelo",
     category: "Transcriptomics",
-    description: "Run RegVelo regulatory RNA velocity, cell-fate, transcription-factor perturbation, and Markov simulation analyses through the BioAgent HPC RegVelo tool using bundled workflow scripts, pre-trained murine and zebrafish models, example datasets, tutorials, and references. Use when the user asks for RegVelo, regulatory RNA velocity, a bundled pre-trained RegVelo model without retraining, gene-regulatory-informed single-cell dynamics, prior-GRN integration, CellRank fate probabilities, in silico TF knockout, perturbation screening, or RegVelo example data on full-length scRNA-seq AnnData with spliced/unspliced layers.",
+    description: "Run RegVelo regulatory RNA velocity, cell-fate, transcription-factor perturbation, and Markov simulation analyses through the Phylo/BioAgent HPC RegVelo tool using bundled workflow scripts, pre-trained murine and zebrafish models, example datasets, tutorials, and references. Use when the user asks for RegVelo, regulatory RNA velocity, a bundled pre-trained RegVelo model without retraining, gene-regulatory-informed single-cell dynamics, prior-GRN integration, CellRank fate probabilities, in silico TF knockout, perturbation screening, or RegVelo example data on full-length scRNA-seq AnnData with spliced/unspliced layers.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "eebe5b67f0b5490b8bb805e175b1b98f",
   },
   {
     id: "rnaseq-fastq-to-counts",
@@ -659,6 +728,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to turn raw bulk RNA-seq FASTQ or SRA/ENA/GEO accessions into a DE-ready gene-count matrix with STAR or Salmon/tximport. Covers read QC, reference indexing, strandedness, per-sample and merged counts, and local or HPC execution.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "b6b5b3b7da495f7833229bedd699bc7a",
   },
   {
     id: "scaffold-and-ring-systems-analysis",
@@ -668,6 +738,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "888cc4fbe319900c19e5feb09c7853f7",
   },
   {
     id: "scatac-multiome-analysis",
@@ -676,6 +747,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for scATAC-seq, snATAC-seq, or 10x Multiome chromatin accessibility from fragments or Cell Ranger ATAC/ARC output: fragments-first QC, LSI clustering, MACS3 peak recalling, gene activity, and differential accessibility. For paired RNA+ATAC Multiome it adds a pairing and genome-identity gate, a WNN joint embedding with modality weights, integration metrics, and replicate-aware differential abundance. Unpaired/diagonal RNA+ATAC or CITE-seq is routed to a multimodal-integration skill.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "206b4bf7080d00a289bb97143936de68",
   },
   {
     id: "scrna-disease-drug-discovery",
@@ -684,6 +756,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for end-to-end disease-focused scRNA-seq analysis that integrates cell states, differential expression, and human genetic evidence to prioritize therapeutic targets.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "d7c1ec9d98a54a4eb7ae69a23c8314fe",
   },
   {
     id: "scrna-trajectory-inference",
@@ -692,6 +765,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use to infer differentiation or disease trajectories from scRNA-seq, including pseudotime, branch structure, RNA velocity, terminal states, and cell-fate probabilities.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "9971a7d3e3134ee9acc25ba3d0e1fdae",
   },
   {
     id: "scrnaseq-scanpy-core-analysis",
@@ -709,6 +783,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for complete scRNA-seq analysis in R with Seurat, from raw counts and QC through normalization, integration, clustering, marker detection, cell-type annotation, and visualization.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "97fe00d84ed84cb784c5c4dc3e0478ab",
   },
   {
     id: "sgrna-design",
@@ -750,7 +825,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     id: "single-cell-multimodal-integration",
     name: "single-cell-multimodal-integration",
     category: "Integration",
-    description: "Integrate paired CITE-seq (RNA + antibody-derived tags) with modality-specific QC, dsb or CLR ADT normalization, Seurat WNN, optional totalVI, clustering, annotation, and replicate-aware differential abundance. Route paired RNA+ATAC to scatac-multiome-analysis; stop unsupported unpaired or mosaic designs.",
+    description: "Integrate paired CITE-seq (RNA + antibody-derived tags) with modality-specific QC, dsb or CLR ADT normalization, Seurat WNN, optional totalVI, clustering, annotation, and replicate-aware differential abundance. Route paired RNA+ATAC to `scatac-multiome-analysis`; stop unsupported unpaired or mosaic designs.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
@@ -764,6 +839,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "026594560e74406e95ae04d293b2c798",
   },
   {
     id: "spatial-transcriptomics",
@@ -791,6 +867,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     updated: "Last updated 2026年11月7日",
     enabled: true,
     beta: true,
+    detailId: "98d5a20fab765363919abaf4e7a58f8b",
   },
   {
     id: "target-tractability-druggability",
