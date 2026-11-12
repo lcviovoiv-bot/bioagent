@@ -885,7 +885,7 @@ function FollowUpQuestions({
                   type="button"
                   data-testid="follow-up-question-label"
                   onClick={() => onPick?.(question)}
-                  className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-[15px] font-medium text-foreground"
+                  className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-[15px] font-medium tracking-[0.01em] text-foreground"
                 >
                   <CornerDownRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
                   <span className="min-w-0 truncate">{question}</span>

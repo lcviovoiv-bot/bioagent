@@ -343,7 +343,7 @@ export function BioAgentShell({
         >
           <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
-        <span className="flex-shrink-0 text-xs text-muted-foreground">
+        <span className="flex-shrink-0 text-[10.5px] leading-4 text-muted-foreground">
           {task.ageLabel || formatRelative(task.createdAt)}
         </span>
       </div>
