@@ -788,6 +788,16 @@ function FollowUpQuestions({
   );
 }
 
+/** Clipboard write for message chrome; silent when Clipboard API is missing. */
+export function copyMessageContent(content: string): void {
+  const text = content ?? "";
+  if (!text) return;
+  const write = navigator.clipboard?.writeText(text);
+  if (write) void write.catch(() => undefined);
+}
+
+export type MessageVote = "up" | "down" | null;
+
 export function MessageRow({
   message,
   clarificationSubmitting = false,
@@ -798,6 +808,7 @@ export function MessageRow({
   onToggleExecutor,
   onFork,
   onReview,
+  onRetry,
   isLastAssistant = false,
   onFollowUp,
   sessionDetailSource = "trace",
@@ -813,6 +824,8 @@ export function MessageRow({
   onToggleExecutor?: (messageId: string) => void;
   onFork?: (messageId: string) => void;
   onReview?: (messageId: string) => void;
+  /** Resend / regenerate: TaskShell resends the last user message. */
+  onRetry?: () => void;
   isLastAssistant?: boolean;
   onFollowUp?: (question: string) => void;
   sessionDetailSource?: SessionDetailSource;
@@ -826,6 +839,8 @@ export function MessageRow({
       ? clarificationError
       : null;
   const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
+  // No product thumbs API yet — keep vote local so the chrome is not a fake server success.
+  const [vote, setVote] = useState<MessageVote>(null);
   const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
   const tracesCard = capturedCardOf(message, "traces");
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
@@ -907,11 +922,25 @@ export function MessageRow({
           <button
             type="button"
             aria-label={t("message.retry")}
-            className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            data-message-action="retry"
+            disabled={!onRetry}
+            onClick={() => onRetry?.()}
+            className={cn(
+              "rounded p-1 text-muted-foreground transition-colors",
+              onRetry
+                ? "cursor-pointer hover:bg-muted/50 hover:text-foreground"
+                : "cursor-default opacity-40",
+            )}
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
-          <button type="button" aria-label={t("message.copy")} className="rounded p-1 transition-colors hover:bg-muted/50">
+          <button
+            type="button"
+            aria-label={t("message.copy")}
+            data-message-action="copy"
+            onClick={() => copyMessageContent(message.content)}
+            className="rounded p-1 transition-colors hover:bg-muted/50"
+          >
             <Copy className="h-3 w-3 text-muted-foreground" />
           </button>
         </div>
@@ -988,14 +1017,28 @@ export function MessageRow({
               <button
                 type="button"
                 aria-label={t("message.like")}
-                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
+                aria-pressed={vote === "up"}
+                data-message-action="like"
+                data-active={vote === "up" ? "true" : "false"}
+                onClick={() => setVote((current) => (current === "up" ? null : "up"))}
+                className={cn(
+                  "cursor-pointer rounded p-1 transition-colors hover:bg-accent",
+                  vote === "up" ? "text-primary" : "text-muted-foreground",
+                )}
               >
                 <ThumbsUp className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
                 aria-label={t("message.dislike")}
-                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
+                aria-pressed={vote === "down"}
+                data-message-action="dislike"
+                data-active={vote === "down" ? "true" : "false"}
+                onClick={() => setVote((current) => (current === "down" ? null : "down"))}
+                className={cn(
+                  "cursor-pointer rounded p-1 transition-colors hover:bg-accent",
+                  vote === "down" ? "text-primary" : "text-muted-foreground",
+                )}
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
               </button>
@@ -1003,10 +1046,8 @@ export function MessageRow({
                 type="button"
                 aria-label={t("message.copy")}
                 title={t("message.copy")}
-                onClick={() => {
-                  const copied = navigator.clipboard?.writeText(message.content);
-                  if (copied) void copied.catch(() => undefined);
-                }}
+                data-message-action="copy"
+                onClick={() => copyMessageContent(message.content)}
                 className="rounded p-1 transition-colors hover:bg-muted/50"
               >
                 <Copy className="h-3 w-3 text-muted-foreground" />
