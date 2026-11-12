@@ -48,8 +48,8 @@ node scripts/pixel-diff/pixel-diff.mjs \
 |---|---|
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **65** (down from 68 after removing invented 思考/轨迹 chrome; archive also lacks those) |
-| Raw pixel diff vs archive PNG | **34.75%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.79%** (FAIL vs 2%; follow-up/action chrome aligned; tip mask removed) |
+| Raw pixel diff vs archive PNG | **34.16%** (FAIL vs 2%) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.26%** (FAIL vs 2%; English Lab chrome + 15px prose) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -65,7 +65,8 @@ Artifacts:
 - What-can transcript: four follow-ups only (Hub extra removed); no `traces` cards (topbar still `runtimeLabel` `6s`).
 - Task replay: Auto mode off; breadcrumb `Quick Tasks`; archive English composer tip; zh strings `问我任何问题...` / `审查` / `从此处新建任务`; follow-up row borders; Microscope review icon; send `h-8` circle; todo empty `/flashlight.png`.
 - Follow-ups: `CornerDownRight` + single-line truncate + archive row chrome; message actions `h-7` + Biomni fork glyph; tip mask removed once tip copy matches.
-- Re-captured 2026-11-12 (Asia/Shanghai): raw **34.75%**, neutralized **11.79%**.
+- Biomni Lab zh chrome English: `Standard` / `Transfer` / `User uploads` / `Published results` / `New`; assistant prose `text-[15px]`.
+- Re-captured 2026-11-12 (Asia/Shanghai): raw **34.16%**, neutralized **11.26%**.
 
 ## Residual gaps (structural, after brand neutralize)
 

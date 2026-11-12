@@ -68,7 +68,7 @@ export const mdComponents: Components = {
   ),
   h3: ({ children }) => <h3 className="mb-2 mt-4 break-words text-base font-semibold">{children}</h3>,
   p: ({ children }) => (
-    <p className="mb-3 break-words leading-relaxed last:mb-0 [overflow-wrap:anywhere]">{children}</p>
+    <p className="mb-3 break-words text-[15px] leading-relaxed last:mb-0 [overflow-wrap:anywhere]">{children}</p>
   ),
   ul: ({ children }) => (
     <ul className="mb-3 ml-5 list-outside list-disc space-y-1 last:mb-0">{children}</ul>
@@ -77,7 +77,7 @@ export const mdComponents: Components = {
     <ol className="mb-3 ml-5 list-outside list-decimal space-y-1 last:mb-0">{children}</ol>
   ),
   li: ({ children }) => (
-    <li className="break-words leading-normal [overflow-wrap:anywhere]">{children}</li>
+    <li className="break-words text-[15px] leading-normal [overflow-wrap:anywhere]">{children}</li>
   ),
   strong: ({ children }) => <strong className="break-words font-semibold">{children}</strong>,
   code: ({ className, children }) => {
