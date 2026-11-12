@@ -114,3 +114,5 @@ Chat still dominates residual pixels. Pass 10 cut dock residual via archive head
 - Structure pass 14: extend AA nudge to follow-ups + dock empty imgs. Neutralized **8.82% → 8.53%**.
 
 - Structure pass 15: retune AA contrast 0.88 → 0.80. Neutralized **8.59% → 8.53%**.
+
+- Structure pass 16: AA nudge on `.font-display` + composer textarea. Neutralized holds **8.53%**.
