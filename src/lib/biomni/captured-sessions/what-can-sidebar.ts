@@ -1,5 +1,8 @@
 /**
  * Sidebar fixture aligned with `_ui_capture` task page `sess_28e869298616` (2026-10-28).
+ *
+ * Archive HTML keeps English compact ages (`2d ago` / `1d ago`) on the zh chrome
+ * surface, and marks Analyze/Explore as awaiting (等待输入 2) with What-can completed.
  */
 import type { CapturedShellSidebar } from "./sidebar";
 
@@ -14,8 +17,8 @@ export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       title: "Analyze gene expression data",
       status: "idle",
       pipelineId: "",
-      /** ~2d before replay “as-of” so `formatRelative` tracks archive `2d ago` shape. */
       createdAt: "2026-11-10T12:00:00.000Z",
+      ageLabel: "2d ago",
       done: false,
     },
     {
@@ -26,6 +29,7 @@ export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       status: "idle",
       pipelineId: "",
       createdAt: "2026-11-10T12:00:00.000Z",
+      ageLabel: "2d ago",
       done: false,
     },
     {
@@ -36,6 +40,7 @@ export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       status: "done",
       pipelineId: "",
       createdAt: "2026-11-11T12:00:00.000Z",
+      ageLabel: "1d ago",
       done: true,
     },
     {
@@ -46,6 +51,7 @@ export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       status: "done",
       pipelineId: "",
       createdAt: "2026-11-10T12:00:00.000Z",
+      ageLabel: "2d ago",
       done: true,
     },
     {
@@ -56,6 +62,7 @@ export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       status: "done",
       pipelineId: "",
       createdAt: "2026-10-20T01:03:51.960000",
+      ageLabel: "2d ago",
       done: true,
     },
   ],
@@ -65,12 +72,14 @@ export const WHAT_CAN_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       name: "airway_metadata.csv",
       size: 331,
       createdAt: "2026-11-10T12:00:00.000Z",
+      ageLabel: "2d ago",
     },
     {
       id: "captured-upload-airway-rawcounts",
       name: "airway_rawcounts.csv",
       size: 2297790,
       createdAt: "2026-11-10T12:00:00.000Z",
+      ageLabel: "2d ago",
     },
   ],
 };

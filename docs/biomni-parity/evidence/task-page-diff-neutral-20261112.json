@@ -4,9 +4,9 @@
   "width": 1680,
   "height": 1050,
   "totalPixels": 1764000,
-  "changedPixels": 212613,
-  "diffPct": 12.0529,
-  "meanAbsDiff": 12.866,
+  "changedPixels": 204744,
+  "diffPct": 11.6068,
+  "meanAbsDiff": 12.381,
   "maxDiff": 765,
   "threshold": 30,
   "channelMode": "sum",
@@ -18,5 +18,6 @@
     "y": 0,
     "width": 1668,
     "height": 1050
-  }
+  },
+  "diffImage": "docs/biomni-parity/evidence/task-page-diff-neutral-20261112.png"
 }

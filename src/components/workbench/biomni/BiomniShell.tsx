@@ -60,6 +60,11 @@ export type SidebarTask = {
   createdAt: string;
   /** 本轮已答完且没有仍在执行的任务：归到「已完成」，不再占「等待输入」。 */
   done?: boolean;
+  /**
+   * Captured Biomni Lab archives keep English compact ages (`2d ago`) even on
+   * the zh chrome surface. When set, prefer this over live formatRelative.
+   */
+  ageLabel?: string;
 };
 
 export type ListedFile = {
@@ -67,6 +72,8 @@ export type ListedFile = {
   name: string;
   size?: number;
   createdAt?: string;
+  /** See SidebarTask.ageLabel. */
+  ageLabel?: string;
 };
 
 export function relativeTime(iso?: string): string {
@@ -337,7 +344,7 @@ export function BioAgentShell({
           <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
         <span className="flex-shrink-0 text-xs text-muted-foreground">
-          {formatRelative(task.createdAt)}
+          {task.ageLabel || formatRelative(task.createdAt)}
         </span>
       </div>
     );
@@ -827,7 +834,7 @@ export function BioAgentShell({
                         name={f.name}
                         fileId={f.id}
                         highlighted={Boolean(f.id && f.id === highlightFileId)}
-                        time={formatRelative(f.createdAt)}
+                        time={f.ageLabel || formatRelative(f.createdAt)}
                         active={activePreviewFile === f.name}
                         onPreview={() => {
                           // 云盘栏的小眼睛：有外部处理器时交给它，否则按 Biomni 的深链方式
