@@ -3464,8 +3464,8 @@
    "reference": "plain Python, #!BASH, #!CLI, #!R dispatch",
    "bioagentFile": "src/lib/agent/biomni/a1-worker-executor.ts",
    "status": "full",
-   "test": "tests/a1-worker-executor.test.ts",
-   "notes": "all four markers dispatch to the worker; #!CLI wires as bash; live R cluster session remains kernel.r (fail-closed when Tianhe is off)"
+   "test": "services/biomni-worker/test_a1_kernel_runtimes.py",
+   "notes": "all four markers execute through the chat worker; #!CLI wires as bash; persistent R session via fake Tianhe transport; fail-closed when R is unconfigured; live cluster remains kernel.r"
   },
   {
    "id": "kernel.a1.loop-generate-execute",
