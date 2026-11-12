@@ -120,6 +120,25 @@ function sha256File(path: string): string | null {
 }
 
 /**
+ * Tools whose offline mirror is documented as `matrix_coverage: "partial"` must
+ * never lift `validated` — exact oracle cases on a subset/heuristic path are not
+ * full upstream parity (WORKER-IMAGE-20261110 §8 / offline_tools.py notes).
+ */
+function loadPartialOfflineToolKeys(): Set<string> {
+  const text = readFileSync(OFFLINE_TOOLS_PATH, "utf8");
+  const keys = new Set<string>();
+  // Registry dicts keep a fixed key order; avoid [\s\S]* so we never spill into
+  // the next entry when matrix_coverage is empty.
+  const blocks = text.matchAll(
+    /\{\s*"name":\s*"([^"]+)",\s*"upstream_module":\s*"biomni\.tool\.([^"]+)",\s*"parity":\s*"[^"]*",\s*"matrix_coverage":\s*"([^"]*)"/g,
+  );
+  for (const match of blocks) {
+    if (match[3] === "partial") keys.add(`${match[2]}.${match[1]}`);
+  }
+  return keys;
+}
+
+/**
  * A-batch oracle execution evidence (B2-2): `record_oracle_receipts.py` runs the
  * upstream-vs-BioAgent parity cases and records source hashes. A receipt only
  * counts when both hashes still match the working tree, so an edited mirror or
@@ -301,16 +320,20 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
 
   // 3) A-batch oracle execution evidence (B2-2). A receipt only lifts
   //    `runnable`/`validated` while its recorded source hashes still match.
+  //    Partial offline mirrors never validate, even with a passing exact receipt.
   const oracleReceipts = loadOracleReceipts();
+  const partialOffline = loadPartialOfflineToolKeys();
   for (const row of matrix) {
     const evidence = oracleEvidenceFor(row.module, row.name, oracleReceipts);
     if (!evidence) continue;
-    row.oracleReceipt = evidence;
+    const partial = partialOffline.has(`${row.module}.${row.name}`);
+    row.oracleReceipt = partial ? { ...evidence, validated: false } : evidence;
     if (evidence.status === "pass" && !evidence.stale) {
       row.runnable = true;
       // `validated` is decided by the receipt recorder (real executed exact
       // comparison); the matrix must not re-derive it from loose parity modes.
-      row.validated = evidence.validated;
+      // Partial mirrors stay unvalidated regardless of receipt.validated.
+      row.validated = evidence.validated && !partial;
     }
   }
 
@@ -356,7 +379,7 @@ function main(): void {
       planDraftable: "routed registry entry has a pipeline; this does not prove execution",
       runnable: "true requires execution evidence; null means unverified native runtime; false means no direct runtime route",
       validated:
-        "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree",
+        "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree. Tools with offline_tools.py matrix_coverage=partial never validate",
       oracleReceipt:
         "A-batch oracle parity evidence (upstream function vs services/biomni-worker/offline_tools.py) recorded by services/biomni-worker/record_oracle_receipts.py",
       testReferenced: "literal text match in a test file; may include comments, error tests or mocks",

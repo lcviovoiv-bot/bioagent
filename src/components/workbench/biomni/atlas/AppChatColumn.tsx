@@ -58,7 +58,7 @@ export function AppChatColumn({
           query,
           attachmentIds: files.map((file) => file.id),
           ...(skill ? { skills: [skill.id] } : {}),
-          autoStart: false,
+          autoStart: autoMode,
         }),
       });
       if (!response.ok) throw new Error("chat_request_failed");

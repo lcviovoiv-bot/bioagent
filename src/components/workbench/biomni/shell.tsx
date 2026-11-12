@@ -16,7 +16,6 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
-  FlaskConical,
   FolderOpen,
   House,
   LayoutGrid,
@@ -791,23 +790,13 @@ export function Composer({
                       onUploadingChange={onUploadingChange}
                       onAttachSkill={onAttachSkill}
                       onComposerTrigger={focusComposerTrigger}
+                      onDrawMolecule={() => {
+                        setMoleculeOpen(true);
+                        setMoleculeError("");
+                      }}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
-                    {drawMolecule ? (
-                      <button
-                        type="button"
-                        aria-label="Draw molecule"
-                        title="分子 SMILES"
-                        onClick={() => {
-                          setMoleculeOpen((open) => !open);
-                          setMoleculeError("");
-                        }}
-                        className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                      >
-                        <FlaskConical className="h-4 w-4" />
-                      </button>
-                    ) : null}
                     {autoModeAvailable ? (
                       <>
                     <button

@@ -3,22 +3,23 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  AppWindow,
+  Atom,
   Bell,
   Check,
   ChevronRight,
   Cloud,
-  FilePlus2,
-  FileUp,
-  FolderUp,
-  Globe2,
+  File,
+  Files,
+  Folder,
+  Hexagon,
+  LayoutGrid,
   Loader2,
   Paperclip,
   Plug,
   Plus,
   Search,
   Sparkles,
-  Wand2,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
@@ -45,6 +46,8 @@ type Props = {
   disabled?: boolean;
   /** Attach a skill chip; when omitted, Skills navigates to the Skill Hub. */
   onAttachSkill?: (skill: { id: string; name: string }) => void;
+  /** Open the molecule / SMILES composer; when omitted, Draw molecule toasts. */
+  onDrawMolecule?: () => void;
   onUploadingChange?: (uploading: boolean) => void;
   onFilesChanged?: () => void | Promise<void>;
   onNavigate: (href: string) => void;
@@ -69,6 +72,7 @@ export function ComposerAddMenu({
   onAttachFileRecords,
   disabled = false,
   onAttachSkill,
+  onDrawMolecule,
   onFilesChanged,
   onUploadingChange,
   onNavigate,
@@ -80,8 +84,9 @@ export function ComposerAddMenu({
   const { locale } = useI18n();
   const english = locale === "en";
   const [open, setOpen] = useState(false);
-  /** Connectors opens a submenu, mirroring the captured Biomni "+" menu. */
+  /** Connectors / Alerts open submenus, mirroring the captured Biomni "+" menu. */
   const [connectorsOpen, setConnectorsOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [connectors, setConnectors] = useState<Array<{ key: string; name: string; enabled: boolean; connected: boolean }>>([]);
   const [uploading, setUploading] = useState(false);
   const [files, setFiles] = useState<ListedFile[]>([]);
@@ -94,9 +99,11 @@ export function ComposerAddMenu({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const connectorRef = useRef<HTMLDivElement | null>(null);
+  const alertsRef = useRef<HTMLDivElement | null>(null);
   const uploadInFlight = useRef(false);
   const [menuPosition, setMenuPosition] = useState<CSSProperties>({});
   const [connectorPosition, setConnectorPosition] = useState<CSSProperties>({});
+  const [alertsPosition, setAlertsPosition] = useState<CSSProperties>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -139,8 +146,8 @@ export function ComposerAddMenu({
     });
   }, [side]);
 
-  const positionConnectors = useCallback(() => {
-    const anchor = connectorRef.current?.getBoundingClientRect();
+  const positionFlyout = useCallback((anchorEl: HTMLElement | null, setPosition: (style: CSSProperties) => void) => {
+    const anchor = anchorEl?.getBoundingClientRect();
     if (!anchor) return;
     const padding = 8;
     const width = Math.min(280, window.innerWidth - padding * 2);
@@ -149,13 +156,21 @@ export function ComposerAddMenu({
     const left = anchor.left - width;
     const sidePosition = right + width <= window.innerWidth - padding ? right : left;
     const overlaps = sidePosition < padding;
-    setConnectorPosition({
+    setPosition({
       left: overlaps ? Math.max(padding, Math.min(anchor.left, window.innerWidth - width - padding)) : sidePosition,
       top: Math.max(padding, Math.min(overlaps ? anchor.bottom : anchor.top, window.innerHeight - maxHeight - padding)),
       width,
       maxHeight,
     });
   }, []);
+
+  const positionConnectors = useCallback(() => {
+    positionFlyout(connectorRef.current, setConnectorPosition);
+  }, [positionFlyout]);
+
+  const positionAlerts = useCallback(() => {
+    positionFlyout(alertsRef.current, setAlertsPosition);
+  }, [positionFlyout]);
 
   useEffect(() => {
     if (!open) return;
@@ -164,17 +179,20 @@ export function ComposerAddMenu({
       if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) {
         setOpen(false);
         setConnectorsOpen(false);
+        setAlertsOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
         setConnectorsOpen(false);
+        setAlertsOpen(false);
       }
     };
     const reposition = () => {
       positionMenu();
       if (connectorsOpen) positionConnectors();
+      if (alertsOpen) positionAlerts();
     };
     window.addEventListener("resize", reposition);
     window.addEventListener("scroll", reposition, true);
@@ -186,7 +204,7 @@ export function ComposerAddMenu({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [connectorsOpen, open, positionConnectors, positionMenu]);
+  }, [alertsOpen, connectorsOpen, open, positionAlerts, positionConnectors, positionMenu]);
 
   const attachFiles = useCallback((records: UploadedFile[]) => {
     if (onAttachFileRecords) onAttachFileRecords(records);
@@ -196,12 +214,14 @@ export function ComposerAddMenu({
   const showPicker = (source: "uploaded" | "cloud") => {
     setOpen(false);
     setConnectorsOpen(false);
+    setAlertsOpen(false);
     setPicked(new Set());
     setPicker(source);
     void loadFiles();
   };
 
   const showConnectors = () => {
+    setAlertsOpen(false);
     if (connectorsOpen) return;
     positionConnectors();
     setConnectorsOpen(true);
@@ -212,6 +232,13 @@ export function ComposerAddMenu({
         setConnectors(data.mcpServers ?? []);
       })
       .catch(() => {});
+  };
+
+  const showAlerts = () => {
+    setConnectorsOpen(false);
+    if (alertsOpen) return;
+    positionAlerts();
+    setAlertsOpen(true);
   };
 
   const upload = useCallback(
@@ -258,10 +285,14 @@ export function ComposerAddMenu({
     (href: string) => {
       setOpen(false);
       setConnectorsOpen(false);
+      setAlertsOpen(false);
       onNavigate(href);
     },
     [onNavigate],
   );
+
+  const itemClass = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent";
+  const menuSurface = "fixed z-50 overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-md";
 
   return (
     <div ref={rootRef} className={cn("relative shrink-0", className)}>
@@ -272,12 +303,14 @@ export function ComposerAddMenu({
         disabled={disabled}
         data-testid="composer-add-trigger"
         onClick={() => {
-          if (open) setConnectorsOpen(false);
-          else positionMenu();
+          if (open) {
+            setConnectorsOpen(false);
+            setAlertsOpen(false);
+          } else positionMenu();
           setOpen(!open);
         }}
         className={cn(
-          "inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[open=true]:bg-accent data-[open=true]:text-foreground",
+          "inline-flex items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[open=true]:bg-accent data-[open=true]:text-foreground",
           size === "xs" ? "h-7 w-7" : size === "sm" ? "h-8 w-8" : "h-9 w-9",
           "disabled:pointer-events-none disabled:opacity-50",
         )}
@@ -291,7 +324,7 @@ export function ComposerAddMenu({
           ref={menuRef}
           data-testid="composer-add-menu"
           style={menuPosition}
-          className="fixed z-50 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+          className={menuSurface}
         >
           <button
             type="button"
@@ -300,9 +333,9 @@ export function ComposerAddMenu({
               setOpen(false);
               fileInputRef.current?.click();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
+            className={cn(itemClass, "disabled:opacity-50")}
           >
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <File className="h-4 w-4" />}
             {english ? "Upload files" : "上传文件"}
           </button>
           <button
@@ -312,26 +345,40 @@ export function ComposerAddMenu({
               setOpen(false);
               folderInputRef.current?.click();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
+            className={cn(itemClass, "disabled:opacity-50")}
           >
-            <FolderUp className="h-4 w-4" />
+            <Folder className="h-4 w-4" />
             {english ? "Upload folder" : "上传文件夹"}
           </button>
           <button
             type="button"
             onClick={() => showPicker("uploaded")}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+            className={itemClass}
           >
-            <FilePlus2 className="h-4 w-4" />
+            <Files className="h-4 w-4" />
             {english ? "Select from uploaded files" : "从已上传文件选择"}
           </button>
           <button
             type="button"
             onClick={() => showPicker("cloud")}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+            className={itemClass}
           >
             <Cloud className="h-4 w-4" />
             {english ? "Import from cloud storage" : "从云存储导入"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setConnectorsOpen(false);
+              setAlertsOpen(false);
+              if (onDrawMolecule) onDrawMolecule();
+              else toast.message(english ? "Molecule drawing is not available here." : "此处暂不支持绘制分子");
+            }}
+            className={itemClass}
+          >
+            <Hexagon className="h-4 w-4" />
+            {english ? "Draw molecule" : "绘制分子"}
           </button>
           <div className="my-1 h-px bg-border" />
           <button
@@ -344,13 +391,13 @@ export function ComposerAddMenu({
                 go("/capabilities");
               }
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+            className={itemClass}
           >
-            <Globe2 className="h-4 w-4" />
+            <Atom className="h-4 w-4" />
             <span className="flex-1">{english ? "Resources" : "资源"}</span>
             <span className="flex items-center gap-1 text-[11px] tracking-normal text-muted-foreground">
               {english ? "Type" : "输入"}
-              <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">@</kbd>
+              <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">#</kbd>
             </span>
           </button>
           <button
@@ -367,9 +414,9 @@ export function ComposerAddMenu({
                 go("/skills");
               }
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+            className={itemClass}
           >
-            <Wand2 className="h-4 w-4" />
+            <Zap className="h-4 w-4" />
             <span className="flex-1">{english ? "Skills" : "技能"}</span>
             <span className="flex items-center gap-1 text-[11px] tracking-normal text-muted-foreground">
               {english ? "Type" : "输入"}
@@ -398,7 +445,7 @@ export function ComposerAddMenu({
                 }
                 if (e.key === "ArrowLeft") setConnectorsOpen(false);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent data-[open=true]:bg-accent"
+              className={cn(itemClass, "data-[open=true]:bg-accent")}
               data-open={connectorsOpen}
             >
               <Plug className="h-4 w-4" />
@@ -411,13 +458,13 @@ export function ComposerAddMenu({
                 aria-label={english ? "Connectors" : "连接器"}
                 data-testid="composer-connectors-menu"
                 style={connectorPosition}
-                className="fixed z-50 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+                className={menuSurface}
               >
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => go("/settings?section=connectors")}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  className={itemClass}
                 >
                   <Plug className="h-4 w-4" />
                   {english ? "Manage connectors" : "管理连接器"}
@@ -429,7 +476,7 @@ export function ComposerAddMenu({
                     type="button"
                     role="menuitem"
                     onClick={() => go("/settings?section=connectors")}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                    className={itemClass}
                   >
                     <span className="flex-1">{connector.name}</span>
                     <span className="text-[10px] text-muted-foreground">
@@ -447,19 +494,60 @@ export function ComposerAddMenu({
           <button
             type="button"
             onClick={() => go("/settings?section=integrations")}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+            className={itemClass}
           >
-            <AppWindow className="h-4 w-4" />
+            <LayoutGrid className="h-4 w-4" />
             {english ? "External integrations" : "外部集成"}
           </button>
-          <button
-            type="button"
-            onClick={() => go("/settings?section=scheduled")}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+          <div className="my-1 h-px bg-border" />
+          <div
+            ref={alertsRef}
+            className="relative"
+            onMouseEnter={showAlerts}
+            onMouseLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setAlertsOpen(false);
+            }}
           >
-            <Bell className="h-4 w-4" />
-            {english ? "Alerts" : "提醒"}
-          </button>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={alertsOpen}
+              data-testid="composer-alerts-trigger"
+              onClick={showAlerts}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  showAlerts();
+                }
+                if (e.key === "ArrowLeft") setAlertsOpen(false);
+              }}
+              className={cn(itemClass, "data-[open=true]:bg-accent")}
+              data-open={alertsOpen}
+            >
+              <Bell className="h-4 w-4" />
+              <span className="flex-1">{english ? "Alerts" : "提醒"}</span>
+              <ChevronRight className="h-3 w-3 text-muted-foreground" />
+            </button>
+            {alertsOpen ? (
+              <div
+                role="menu"
+                aria-label={english ? "Alerts" : "提醒"}
+                data-testid="composer-alerts-menu"
+                style={alertsPosition}
+                className={menuSurface}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => go("/settings?section=scheduled")}
+                  className={itemClass}
+                >
+                  <Bell className="h-4 w-4" />
+                  {english ? "Manage alerts" : "管理提醒"}
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>,
         document.body,
       ) : null}

@@ -224,7 +224,7 @@ class RegistryTests(unittest.TestCase):
             "predict_admet_properties",
             "predict_binding_affinity_protein_1d_sequence",
         }
-        self.assertEqual(len(names), 113)
+        self.assertEqual(len(names), 123)
         self.assertTrue(core <= names)
         self.assertTrue(module_import <= names)
         self.assertTrue(function_import <= names)
@@ -1357,7 +1357,7 @@ class Batch7FailClosedTests(unittest.TestCase):
 
     def test_registry_names_every_batch7_entry(self):
         names = {entry["name"] for entry in offline.FAIL_CLOSED_TOOLS}
-        self.assertEqual(len(names), 113)
+        self.assertEqual(len(names), 123)
         for name in self.MODULE_ERRORS:
             self.assertIn(name, names)
         for name in self.NETWORK_NAMES | self.DATA_LAKE_NAMES:
