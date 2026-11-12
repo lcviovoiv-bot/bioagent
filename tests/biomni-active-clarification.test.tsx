@@ -40,8 +40,8 @@ const SAMPLE_CARD: ClarificationCard = {
       required: true,
       allowCustomAnswer: true,
       options: [
-        { id: "counts", label: "Counts 矩阵" },
-        { id: "fastq", label: "FASTQ 原始数据" },
+        { id: "counts", label: "Counts 矩阵", description: "已对齐的表达计数表" },
+        { id: "fastq", label: "FASTQ 原始数据", description: "测序原始读段" },
       ],
     },
     {
@@ -51,7 +51,7 @@ const SAMPLE_CARD: ClarificationCard = {
       required: true,
       allowCustomAnswer: false,
       options: [
-        { id: "tissue", label: "tissue" },
+        { id: "tissue", label: "tissue", description: "组织类型列" },
         { id: "age", label: "age" },
       ],
     },
@@ -218,6 +218,20 @@ describe("ClarificationCardView — SSR 状态渲染", () => {
     assert.doesNotMatch(html, /正在处理/);
     // 必答未答 → 提交按钮 disabled
     assert.match(html, /disabled=""/);
+  });
+
+  it("pending：按 questions 顺序编号，渲染 option.description，并暴露 Submit 标签", () => {
+    const html = render(SAMPLE_CARD, { cardId: "cl_sample", status: "pending" });
+    assert.match(html, /1\.\s*数据来源/);
+    assert.match(html, /2\.\s*样本分组列/);
+    assert.match(html, /3\.\s*备注/);
+    assert.match(html, /已对齐的表达计数表/);
+    assert.match(html, /测序原始读段/);
+    assert.match(html, /组织类型列/);
+    assert.match(html, /type="radio"/);
+    assert.match(html, /其他/);
+    assert.match(html, /aria-label="Submit"/);
+    assert.match(html, />提交</);
   });
 
   it("processing：保持禁用、不显示已提交、明确「处理中」", () => {

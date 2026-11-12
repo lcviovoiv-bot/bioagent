@@ -58,10 +58,12 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }
-  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
+  // Validate shape before property reads: JSON `null`/`[]`/primitives must be
+  // 400s, never TypeError from `body.autoStart` (or later field access).
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
+  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   // Validate before touching string methods / Prisma: wrong types are 400s,
   // never TypeError or Prisma validation 500s.
   if (body.query !== undefined && typeof body.query !== "string") {

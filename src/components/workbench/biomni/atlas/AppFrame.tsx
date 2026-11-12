@@ -51,10 +51,14 @@ export function AppFrame({
   }, [appId, initialBreadcrumb]);
 
   useEffect(() => {
-    const cleanup = attachAppBridge(appId, {
-      onReady: () => setLoading(false),
-      onPageTitle: (title) => setBreadcrumb(title),
-    });
+    const cleanup = attachAppBridge(
+      appId,
+      {
+        onReady: () => setLoading(false),
+        onPageTitle: (title) => setBreadcrumb(title),
+      },
+      iframeRef.current,
+    );
     // Attach the bridge before the bundle boots so its first app.query is answered.
     setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
     return cleanup;
