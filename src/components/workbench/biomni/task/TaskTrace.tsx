@@ -75,14 +75,26 @@ export function normalizeTraceMessage(message: ChatMessage, source: SessionDetai
     } else if (type === "tool_call" || type === "tool_use_start" || type === "tool_use") {
       const name = String(raw.name ?? raw.tool ?? raw.tool_name ?? "tool");
       const status = raw.status === "done" || raw.status === "error" ? raw.status : "running";
-      push({ kind: "tool", round, name, args: traceStringifyArgs(raw.args ?? raw.arguments ?? raw.input), status });
+      const title = typeof raw.title === "string" ? raw.title : typeof raw.label === "string" ? raw.label : undefined;
+      const durationMs = typeof raw.durationMs === "number" && Number.isFinite(raw.durationMs) ? Math.max(0, Math.floor(raw.durationMs)) : undefined;
+      push({
+        kind: "tool",
+        round,
+        name,
+        ...(title ? { title } : {}),
+        args: traceStringifyArgs(raw.args ?? raw.arguments ?? raw.input),
+        status,
+        ...(durationMs !== undefined ? { durationMs } : {}),
+      });
     } else if (type === "tool_result" || type === "tool_results" || type === "tool_output") {
+      const durationMs = typeof raw.durationMs === "number" && Number.isFinite(raw.durationMs) ? Math.max(0, Math.floor(raw.durationMs)) : undefined;
       push({
         kind: "tool_result",
         round,
         name: typeof raw.name === "string" ? raw.name : typeof raw.tool === "string" ? raw.tool : undefined,
         text: traceText(raw.text ?? raw.output ?? raw.result),
         isError: raw.isError === true || raw.error === true,
+        ...(durationMs !== undefined ? { durationMs } : {}),
       });
     } else if (type === "subagent" || type === "subagent_trace" || type === "subagent_call") {
       // WP7-d/B6-1: the child row carries its own nested trace; the renderer

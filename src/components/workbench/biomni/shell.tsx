@@ -16,7 +16,6 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
-  FlaskConical,
   FolderOpen,
   House,
   LayoutGrid,
@@ -39,9 +38,14 @@ import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n } from "@/lib/i18n";
 import type { UploadedFile } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
+import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
+import { toast } from "sonner";
+import { Image as ImageIcon } from "lucide-react";
 
 /* ------------------------------------------------------------------ *
  * 纵向图标栏 · w-[60px]
@@ -646,7 +650,7 @@ export function Composer({
   onUploadingChange?: (pending: boolean) => void;
   onNavigate?: (href: string) => void;
   onAttachSkill?: (skill: { id: string; name: string }) => void;
-  attachments?: Array<{ id?: string; name: string }>;
+  attachments?: Array<{ id?: string; name: string; previewUrl?: string }>;
   onRemoveAttachment?: (index: number) => void;
   selectedSkill?: { id: string; name: string } | null;
   onRemoveSkill?: () => void;
@@ -656,10 +660,20 @@ export function Composer({
   autoModeAvailable?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement | null>(null);
+  const pasteBusy = useRef(false);
   const { t, locale } = useI18n();
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
+  const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
+    value,
+    onChange,
+    textareaRef: ref,
+    onAttachSkill,
+    onNavigate: onNavigate ?? ((href) => window.location.assign(href)),
+    disabled: sending || disabled,
+    side: "up",
+  });
 
   useEffect(() => {
     const el = ref.current;
@@ -668,6 +682,53 @@ export function Composer({
     el.style.height = `${Math.min(220, el.scrollHeight)}px`;
   }, [value]);
 
+  const pasteImages = useCallback(
+    async (clipboardData: DataTransfer | null) => {
+      const images = extractClipboardImageFiles(clipboardData);
+      if (!images.length || sending || pasteBusy.current) return false;
+      pasteBusy.current = true;
+      onUploadingChange?.(true);
+      const toastId = toast.loading(locale === "en" ? `Uploading ${images.length} image(s)…` : `正在上传 ${images.length} 张图片…`);
+      // Local thumbnails for chips while the upload finishes (Biomni shows the image).
+      const previews = new Map(images.map((image) => [image.name, URL.createObjectURL(image)]));
+      try {
+        const result = await uploadFiles(images);
+        if (result.uploaded.length) {
+          onFilesUploaded?.(
+            result.uploaded.map((file) => ({
+              ...file,
+              previewUrl: file.previewUrl || previews.get(file.name) || previews.get(file.storedName || "") || undefined,
+            })),
+          );
+          toast.success(
+            locale === "en" ? `Uploaded ${result.uploaded.length} image(s)` : `已上传 ${result.uploaded.length} 张图片`,
+            { id: toastId },
+          );
+          const dup = describeDuplicates(result.uploaded);
+          if (dup) toast.info(dup);
+          await onFilesChanged?.();
+        }
+        if (result.failed.length) {
+          toast.error(result.failed.slice(0, 3).map((f) => f.error).join(locale === "en" ? "; " : "；"), { id: toastId });
+        }
+        if (!result.uploaded.length && !result.failed.length) toast.dismiss(toastId);
+        // Revoke unused object URLs (kept ones stay for chip thumbnails until send).
+        for (const [name, url] of previews) {
+          if (!result.uploaded.some((file) => file.name === name || file.storedName === name)) {
+            URL.revokeObjectURL(url);
+          }
+        }
+      } catch (error) {
+        for (const url of previews.values()) URL.revokeObjectURL(url);
+        toast.error(error instanceof Error ? error.message : locale === "en" ? "Upload failed" : "上传失败", { id: toastId });
+      } finally {
+        pasteBusy.current = false;
+        onUploadingChange?.(false);
+      }
+      return true;
+    },
+    [locale, onFilesChanged, onFilesUploaded, onUploadingChange, sending],
+  );
   return (
     <div className="px-4 sm:px-8">
       <div className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground">
@@ -730,17 +791,36 @@ export function Composer({
                     </div>
                   </div>
                 ) : null}
-                {(attachments.length > 0 || selectedSkill) && <div className="flex flex-wrap gap-1.5 px-4 pt-2" aria-label={locale === "en" ? "Attached to this message" : "本轮附件与技能"}>
-                  {attachments.map((file, index) => <span key={`${file.id ?? file.name}-${index}`} className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-2 py-1 text-xs">
-                    <FileText className="h-3 w-3 shrink-0" /><span className="truncate">{file.name}</span>
-                    <button type="button" disabled={sending} aria-label={locale === "en" ? `Remove ${file.name}` : `移除 ${file.name}`} onClick={() => onRemoveAttachment?.(index)}><X className="h-3 w-3" /></button>
-                  </span>)}
+                {(attachments.length > 0 || selectedSkill) && <div className="flex flex-wrap gap-1.5 px-4 pt-2" aria-label={locale === "en" ? "Attached to this message" : "本轮附件与技能"} data-testid="composer-attachments">
+                  {attachments.map((file, index) => {
+                    const isImage = isImageAttachmentName(file.name);
+                    return (
+                      <span
+                        key={`${file.id ?? file.name}-${index}`}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded border border-border bg-muted px-2 py-1 text-xs"
+                        data-attachment-chip={file.name}
+                        data-attachment-kind={isImage ? "image" : "file"}
+                      >
+                        {file.previewUrl && isImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={file.previewUrl} alt="" className="h-6 w-6 shrink-0 rounded object-cover" />
+                        ) : isImage ? (
+                          <ImageIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        ) : (
+                          <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="truncate">{file.name}</span>
+                        <button type="button" disabled={sending} aria-label={locale === "en" ? `Remove ${file.name}` : `移除 ${file.name}`} onClick={() => onRemoveAttachment?.(index)}><X className="h-3 w-3" /></button>
+                      </span>
+                    );
+                  })}
                   {selectedSkill && <span className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-2 py-1 text-xs">
                     <Sparkles className="h-3 w-3 shrink-0" /><span className="truncate">{selectedSkill.name}</span>
                     <button type="button" disabled={sending} aria-label={locale === "en" ? "Remove skill" : "移除技能"} onClick={onRemoveSkill}><X className="h-3 w-3" /></button>
                   </span>}
                 </div>}
                 <div className="relative w-full">
+                  <ComposerTypeahead {...typeaheadProps} />
                   {!value && (
                     <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
                       {t("composer.placeholder")}
@@ -750,8 +830,21 @@ export function Composer({
                     ref={ref}
                     value={value}
                     rows={1}
-                    onChange={(e) => onChange(e.target.value)}
+                    onChange={(e) => {
+                      onChange(e.target.value);
+                      syncCaret(e.target.selectionStart ?? e.target.value.length);
+                    }}
+                    onPaste={(e) => {
+                      const images = extractClipboardImageFiles(e.clipboardData);
+                      if (!images.length) return;
+                      e.preventDefault();
+                      void pasteImages(e.clipboardData);
+                    }}
+                    onClick={() => syncCaret()}
+                    onKeyUp={() => syncCaret()}
+                    onSelect={() => syncCaret()}
                     onKeyDown={(e) => {
+                      if (onTextareaKeyDown(e)) return;
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                         e.preventDefault();
                         if (!uploading) onSend(e.currentTarget.value);
@@ -772,23 +865,14 @@ export function Composer({
                       onFilesChanged={onFilesChanged}
                       onUploadingChange={onUploadingChange}
                       onAttachSkill={onAttachSkill}
+                      onComposerTrigger={focusComposerTrigger}
+                      onDrawMolecule={() => {
+                        setMoleculeOpen(true);
+                        setMoleculeError("");
+                      }}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
-                    {drawMolecule ? (
-                      <button
-                        type="button"
-                        aria-label="Draw molecule"
-                        title="分子 SMILES"
-                        onClick={() => {
-                          setMoleculeOpen((open) => !open);
-                          setMoleculeError("");
-                        }}
-                        className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                      >
-                        <FlaskConical className="h-4 w-4" />
-                      </button>
-                    ) : null}
                     {autoModeAvailable ? (
                       <>
                     <button

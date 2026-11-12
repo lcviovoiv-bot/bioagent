@@ -58,10 +58,12 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }
-  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
+  // Validate shape before property reads: JSON `null`/`[]`/primitives must be
+  // 400s, never TypeError from `body.autoStart` (or later field access).
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
+  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   // Validate before touching string methods / Prisma: wrong types are 400s,
   // never TypeError or Prisma validation 500s.
   if (body.query !== undefined && typeof body.query !== "string") {
@@ -131,12 +133,18 @@ export async function POST(req: Request) {
     }
   }
 
-  if (!body.query?.trim()) return NextResponse.json({ error: "query required" }, { status: 400 });
+  const queryText = (body.query ?? "").trim() || (attachmentIds.length ? "请查看附件中的图片。" : "");
+  if (!queryText) return NextResponse.json({ error: "query required" }, { status: 400 });
 
   // Same retry guard as the SSE route: a turn that already answered must not be
   // executed (and charged) a second time.
   if (body.conversationId) {
-    const replay = await findReplayableTurn({ userId, conversationId: body.conversationId, query: body.query });
+    const replay = await findReplayableTurn({
+      userId,
+      conversationId: body.conversationId,
+      query: queryText,
+      attachmentIds,
+    });
     if (replay) {
       return NextResponse.json({
         reply: replay.reply,
@@ -152,7 +160,7 @@ export async function POST(req: Request) {
   }
 
   const result = await runZhisheng({
-    query: body.query,
+    query: queryText,
     userId,
     conversationId: body.conversationId,
     mode,

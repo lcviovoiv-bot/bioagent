@@ -146,13 +146,16 @@ it("a successful clarification POST reload stays authoritative over an older GET
   await view.render("A");
   await view.send();
   await view.resolve(1, snapshot("answer this card").body);
-  const click = async (label: string) => {
-    const button = [...view.container.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === label);
-    assert.ok(button, `${label} button exists`);
-    await act(async () => button.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })));
-  };
-  await click("Counts");
-  await click("提交");
+  // Options are Biomni intake radios (not buttons); submit remains a button.
+  const counts = [...view.container.querySelectorAll('input[type="radio"]')].find((entry) => {
+    const label = entry.closest("label");
+    return label?.textContent?.includes("Counts");
+  });
+  assert.ok(counts, "Counts option exists (expected submit/counts affordance after pending card loads)");
+  await act(async () => counts.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })));
+  const submit = [...view.container.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "提交");
+  assert.ok(submit, "Submit button exists (expected submit/counts affordance after POST reload wins over stale GET)");
+  await act(async () => submit.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })));
   assert.equal(view.requests.length, 3, "successful clarification POST reloads messages");
   assert.equal((view.posts[1] as { conversationId: string }).conversationId, "A");
   assert.equal((view.posts[1] as { clarification: { cardId: string } }).clarification.cardId, "card-1");

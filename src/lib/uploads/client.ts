@@ -35,6 +35,14 @@ export type UploadedFile = {
   duplicate?: boolean;
   /** 服务端记录里的文件名；与本次上传的文件名不同时，说明同一份内容换了个名字。 */
   storedName?: string;
+  /**
+   * ProjectFile.relPath from the upload response. Pasted images live under
+   * `…/in/…`, which the conversation-scoped results list never returns — so
+   * the composer must keep this path to build a preview/download href.
+   */
+  relPath?: string;
+  /** Optional local object URL for an image chip thumbnail before reload. */
+  previewUrl?: string;
 };
 
 export type UploadFailure = { name: string; error: string };
@@ -46,7 +54,7 @@ export type UploadBatchResult = {
 
 /** 服务端响应里的 file.id，用于把新文件回填到列表。 */
 type DirectUploadResponse = {
-  file?: { id?: string; name?: string };
+  file?: { id?: string; name?: string; relPath?: string };
   profile?: { summary?: string };
   /** 内容与云盘里已有文件相同：未新建记录，只把原记录顶到最前。 */
   duplicate?: boolean;
@@ -65,6 +73,7 @@ async function uploadDirectFile(file: File): Promise<UploadedFile> {
     profileSummary: data.profile?.summary,
     duplicate: data.duplicate === true,
     storedName: data.file?.name,
+    relPath: typeof data.file?.relPath === "string" ? data.file.relPath : undefined,
   };
 }
 
@@ -143,14 +152,21 @@ async function uploadMultipartFile(
     return Array.isArray(data.missing) ? data.missing : [];
   }
 
-  async function complete(): Promise<{ ok: boolean; error: string; id?: string; storedName?: string; duplicate?: boolean }> {
+  async function complete(): Promise<{
+    ok: boolean;
+    error: string;
+    id?: string;
+    storedName?: string;
+    duplicate?: boolean;
+    relPath?: string;
+  }> {
     const fin = await fetch(`/api/uploads/${uploadId}/complete`, {
       method: "POST",
       headers: authHeaders(),
     });
     const finData = (await fin.json().catch(() => ({}))) as {
       error?: string;
-      file?: { id?: string; name?: string };
+      file?: { id?: string; name?: string; relPath?: string };
       duplicate?: boolean;
     };
     return {
@@ -159,6 +175,7 @@ async function uploadMultipartFile(
       id: finData.file?.id,
       storedName: finData.file?.name,
       duplicate: finData.duplicate === true,
+      relPath: typeof finData.file?.relPath === "string" ? finData.file.relPath : undefined,
     };
   }
 
@@ -182,6 +199,7 @@ async function uploadMultipartFile(
     method,
     duplicate: result.duplicate === true,
     storedName: result.storedName,
+    relPath: result.relPath,
   };
 }
 
@@ -209,9 +227,14 @@ export async function uploadFiles(
       opts.onFile?.(file, strategy.method);
       emitUploadProgress({ name: file.name, phase: "start", percent: 0 });
       if (strategy.method === "direct") {
+        // Biomni shows a mid-flight bar for pasted screenshots; emit a short
+        // ramp so Notes/Uploading UI is not a 0→100 jump on small PNG/JPEG.
+        opts.onProgress?.(0, 1);
+        emitUploadProgress({ name: file.name, phase: "progress", percent: 12 });
+        const uploaded = await uploadDirectFile(file);
+        emitUploadProgress({ name: file.name, phase: "progress", percent: 90 });
         opts.onProgress?.(1, 1);
-        emitUploadProgress({ name: file.name, phase: "progress", percent: 100 });
-        result.uploaded.push(await uploadDirectFile(file));
+        result.uploaded.push(uploaded);
       } else {
         const progress = (done: number, total: number) => {
           opts.onProgress?.(done, total);

@@ -31,6 +31,65 @@ describe("worker-backed A1 executor", () => {
     assert.equal((calls[0].init.headers as Record<string, string>).Authorization, `Bearer ${"x".repeat(32)}`);
   });
 
+  const DISPATCH: Array<{ label: string; code: string; runtime: string; wire: string; sent: string }> = [
+    { label: "plain python", code: "print(1)", runtime: "python", wire: "python", sent: "print(1)" },
+    { label: "#!BASH script", code: "#!BASH\necho hi\nls -la", runtime: "bash", wire: "bash", sent: "echo hi\nls -la" },
+    { label: "# Bash script marker", code: "# Bash script\necho hi", runtime: "bash", wire: "bash", sent: "echo hi" },
+    { label: "#!CLI as one bash command", code: "#!CLI\necho a\n  echo b", runtime: "cli", wire: "bash", sent: "echo a echo b" },
+    { label: "#!R", code: "#!R\nlibrary(stats)\nprint(1)", runtime: "r", wire: "r", sent: "library(stats)\nprint(1)" },
+    { label: "# R code marker", code: "# R code\nx <- 1", runtime: "r", wire: "r", sent: "x <- 1" },
+  ];
+  for (const { label, code, runtime, wire, sent } of DISPATCH) {
+    it(`sends ${label} to the worker as language=${wire} with the marker stripped`, async () => {
+      const bodies: Array<Record<string, unknown>> = [];
+      globalThis.fetch = (async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify({ status: "completed", text: "ok" }), { status: 200 });
+      }) as typeof fetch;
+      const out = await createA1WorkerExecutor(config).execute(code);
+      assert.equal(out.ok, true);
+      assert.equal(out.runtime, runtime);
+      assert.equal(bodies.length, 1);
+      assert.equal(bodies[0].language, wire);
+      assert.equal(bodies[0].code, sent);
+      assert.equal(bodies[0].sessionId, "conv_1");
+    });
+  }
+
+  it("keeps one worker session across two #!R blocks and reports an R refusal as a failure", async () => {
+    const seen: Array<{ sessionId: unknown; language: unknown; code: unknown }> = [];
+    let rAvailable = true;
+    const vars = new Map<string, number>();
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as { sessionId: string; language: string; code: string };
+      seen.push(body);
+      if (body.language === "r" && !rAvailable) {
+        return new Response(JSON.stringify({ code: "a1_r_runtime_unavailable" }), { status: 503 });
+      }
+      const assign = /^(\w+) <- (\d+)$/.exec(body.code);
+      if (assign) {
+        vars.set(assign[1], Number(assign[2]));
+        return new Response(JSON.stringify({ status: "completed", text: "" }), { status: 200 });
+      }
+      const cat = /^cat\((\w+) \+ (\d+)\)$/.exec(body.code);
+      const value = cat ? vars.get(cat[1]) : undefined;
+      return new Response(JSON.stringify({ status: "completed", text: String((value ?? NaN) + Number(cat?.[2])) }), { status: 200 });
+    }) as typeof fetch;
+
+    const executor = createA1WorkerExecutor(config);
+    await executor.execute("#!R\nx <- 41");
+    const second = await executor.execute("#!R\ncat(x + 1)");
+    assert.equal(second.stdout, "42");
+    assert.deepEqual(seen.map((entry) => entry.sessionId), ["conv_1", "conv_1"]);
+    assert.deepEqual(seen.map((entry) => entry.language), ["r", "r"]);
+
+    rAvailable = false;
+    const refused = await executor.execute("#!R\ncat(x + 1)");
+    assert.equal(refused.ok, false);
+    assert.equal(refused.errorCode, "a1_r_runtime_unavailable");
+    assert.equal(refused.stdout, "");
+  });
+
   it("returns a stable failure code from a worker refusal", async () => {
     globalThis.fetch = (async () => new Response(JSON.stringify({ code: "chat_code_invalid" }), { status: 422 })) as typeof fetch;
     const executor = createA1WorkerExecutor(config);

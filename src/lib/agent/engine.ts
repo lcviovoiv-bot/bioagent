@@ -46,6 +46,7 @@ import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 import { a1InputBindingEnabled } from "@/lib/agent/runtime/a1-input-binding";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
+import { loadAttachmentImages, resolveAttachmentMeta, visionUserContent } from "@/lib/agent/attachment-images";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -459,6 +460,9 @@ export async function runZhisheng(input: {
     ? previousResearchCard?.record.contextGoal || input.query : input.query;
   input.onProgress?.({ phase: "intent", label: modelDriven ? "正在理解研究目标与上下文" : "已判定本轮是回答、查看还是起草", detail: decision.reason });
 
+  const turnAttachments = input.clarification
+    ? []
+    : await resolveAttachmentMeta(project.id, input.attachmentIds).catch(() => []);
   const userMessage = await prisma.message.create({
     data: {
       conversationId: conv.id,
@@ -478,7 +482,14 @@ export async function runZhisheng(input: {
               },
             }),
           }
-        : {}),
+        : turnAttachments.length
+          ? {
+              payload: JSON.stringify({
+                attachmentIds: turnAttachments.map((file) => file.id),
+                attachments: turnAttachments,
+              }),
+            }
+          : {}),
     },
   });
 
@@ -604,10 +615,19 @@ export async function runZhisheng(input: {
         thinking?: DialogueThinking[];
         clarification?: ClarificationCard;
       };
-      const runDialogue = async (): Promise<ScientificTurn> =>
-        runScientificDialogue({
+      const runDialogue = async (): Promise<ScientificTurn> => {
+        const visionImages = await loadAttachmentImages(project.id, input.attachmentIds).catch(() => []);
+        return runScientificDialogue({
           query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
           skills: input.skills,
+          ...(visionImages.length
+            ? {
+                queryContentParts: (() => {
+                  const parts = visionUserContent(q, visionImages);
+                  return Array.isArray(parts) ? parts : undefined;
+                })(),
+              }
+            : {}),
           onThinking: (step) => {
             thinkingSteps.push(step);
             // Visible provider reasoning is part of the persisted trace. The live
@@ -637,6 +657,9 @@ export async function runZhisheng(input: {
             inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
             fastqSamples: facts.fastqSamples,
             observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
+            ...(visionImages.length
+              ? { attachedImages: visionImages.map((image) => ({ id: image.id, name: image.name, mime: image.mime, sizeBytes: image.size })) }
+              : {}),
           },
           runTool: (name, args) => dispatchAgentTool(name, args, {
             projectId: project.id, userId: input.userId, conversationId: conv.id,
@@ -648,6 +671,7 @@ export async function runZhisheng(input: {
             },
           }),
         });
+      };
       let scientific: ScientificTurn | undefined;
       // Biomni Lab clarify-first: on a fresh analysis turn, run scientific
       // dialogue before A1. If it returns a questionnaire (or already drafted a
@@ -721,6 +745,21 @@ export async function runZhisheng(input: {
             : "";
           kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
           kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
+        } else if (turnAttachments.some((file) => /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name))) {
+          // Loop transport has no kernel staging: still name the images and demand
+          // visual reading so a paste is not silently ignored (Biomni vision parity).
+          const imageLines = turnAttachments
+            .filter((file) => /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name))
+            .map(
+              (file) =>
+                `- ${file.name}（${file.sizeBytes} 字节，路径 ${file.relPath}）：请打开并视觉解读图中内容（坐标轴、聚类、颜色、图例、数值标注），不要只复述文件名。`,
+            );
+          kernelQuery = [
+            q,
+            ["【本轮图片附件（请视觉解析）】", ...imageLines].join("\n"),
+          ]
+            .filter(Boolean)
+            .join("\n\n");
         }
         const strictTurn = await runStrictA1Turn({
           query: kernelQuery,
@@ -787,6 +826,8 @@ export async function runZhisheng(input: {
           thinking: strictTurn.thinking,
         };
       } else if (!scientific) {
+        // Preserve clarify-first result when present; otherwise fall back to
+        // dialogue (with image-upload vision parity from #633).
         scientific = await runDialogue();
       }
       if (!scientific) throw new Error("scientific_turn_missing");
