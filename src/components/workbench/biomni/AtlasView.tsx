@@ -67,7 +67,7 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
   // Mirror their document title into the breadcrumb (e.g. "APP | Target Atlas") so
   // the target-profile states match the capture.
   useEffect(() => {
-    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb });
+    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb }, frameRef.current);
     setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
     return cleanup;
   }, [appId]);
