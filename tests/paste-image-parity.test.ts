@@ -166,3 +166,16 @@ test("kernel input facts mention staged images for vision parsing", () => {
   assert.match(source, /本轮挂载的图片附件/);
   assert.match(source, /视觉解读/);
 });
+
+test("chat message row renders openable image thumbnails into FilePreview", () => {
+  const chat = readFileSync(join(process.cwd(), "src/components/workbench/biomni/task/ChatColumn.tsx"), "utf8");
+  assert.match(chat, /data-testid="user-attachment-images"/);
+  assert.match(chat, /onPreviewAttachment/);
+  assert.match(chat, /\?inline=1/);
+  assert.match(chat, /data-attachment-image/);
+  const shell = readFileSync(join(process.cwd(), "src/components/workbench/biomni/task/TaskShell.tsx"), "utf8");
+  assert.match(shell, /FilePreview/);
+  assert.match(shell, /setPreviewFile/);
+  assert.match(shell, /previewAttachment/);
+  assert.match(shell, /onPreviewAttachment=\{previewAttachment\}/);
+});

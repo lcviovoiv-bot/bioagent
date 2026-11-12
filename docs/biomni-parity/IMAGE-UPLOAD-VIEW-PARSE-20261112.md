@@ -21,10 +21,10 @@ Composer chip `pasted-image-YYYY-MM-DD_HH-mm-ss-SSS.png`, floating Uploading pan
 
 ```text
 npx tsx --import ./scripts/test-env.ts --test tests/paste-image-parity.test.ts
-# 9/9 pass (2026-11-12 Asia/Shanghai)
+# 10/10 pass (2026-11-12 Asia/Shanghai)
 ```
 
-Covers: Biomni filename, clipboard extract, preview href, multimodal `contentParts`, mid-flight progress, composer paste wiring, UploadProgressPanel chrome, kernel vision facts.
+Covers: Biomni filename, clipboard extract, preview href, multimodal `contentParts`, mid-flight progress, composer paste wiring, UploadProgressPanel chrome, kernel vision facts, chat thumbnail → FilePreview open path.
 
 ## Residual
 
