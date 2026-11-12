@@ -48,8 +48,8 @@ node scripts/pixel-diff/pixel-diff.mjs \
 |---|---|
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
-| Raw pixel diff vs archive PNG | **34.85%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.81%** (FAIL vs 2%; chat wrap/AA + composer tip remain) |
+| Raw pixel diff vs archive PNG | **34.84%** (FAIL vs 2%) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.80%** (FAIL vs 2%; chat body ~22% density, composer ~14%, dock ~3.5%) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -68,7 +68,7 @@ Artifacts:
 - Biomni Lab zh chrome English: `Standard` / `Transfer` / `User uploads` / `Published results` / `New`; assistant prose `text-[15px]`.
 - Structure pass: `scrollbar-gutter: stable` + thumb on chat scroller; empty Results toolbar/filter; sidebar project title `快速任务` with English breadcrumb `Quick Tasks`; tip `AtSign` SVG; `public/flashlight.png`.
 - Structure pass 2: sidebar active `bg-primary/30` + hollow status circles; follow-up fork/dismiss hover slots; composer `px-8` / send `border-2 border-foreground` / textarea 44–240; user bubble `text-[15px]`.
-- Re-captured 2026-11-12 (Asia/Shanghai): raw **34.85%**, neutralized **11.81%**.
+- Re-captured 2026-11-12 (Asia/Shanghai): raw **34.84%**, neutralized **11.80%** after assistant prose shell / opsz / scrollbar+padding class order / ui-sans stack.
 
 ## Residual gaps (structural, after brand neutralize)
 
@@ -82,3 +82,16 @@ Artifacts:
 - Control inventory: ref extract 68; runtime 65 after dropping non-archive 思考/轨迹 toggles.
 - Brand palette: intentionally DSH; use `--neutralize-brand` for structure scores.
 - Screenshot “pass” for product review: inspect neutralized diff + live replay; do not require raw ≤2% while archive remains lime/parchment.
+
+
+## Zone density (neutralized, 2026-11-12 re-capture)
+
+| Zone | Approx bounds | Changed density |
+|---|---|---|
+| Chat body | x 380–1110, y 56–720 | ~21.8% |
+| Composer tip+card | x 380–1110, y 720–1050 | ~13.5% |
+| Sidebar | x 60–380 | ~12.3% |
+| Topbar | y 0–56 | ~7.1% |
+| Dock | x 1110–1680 | ~3.5% |
+
+Chat accounts for ~68% of all changed pixels. Remaining chat residual is largely font-metric/AA (Linux Chrome vs Windows archive ui-sans), not missing chrome.

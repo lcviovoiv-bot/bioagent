@@ -193,18 +193,18 @@
   }
 }
 
-/* Biomni assistant prose wrap: archive forces opsz 6 / optical-sizing none so
-   line boxes match the capture. Keep the BioAgent SF Pro stack (no Inter). */
+/* Biomni assistant prose wrap: archive uses Tailwind ui-sans + opsz 6 /
+   optical-sizing none so line boxes match the capture (not BioAgent SF Pro). */
 .biomni-assistant-output .prose {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Helvetica Neue", system-ui, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   font-weight: 400;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
 }
 .biomni-assistant-output .prose :is(strong, th) {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Helvetica Neue", system-ui, sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   font-weight: 600;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
