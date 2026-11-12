@@ -177,6 +177,7 @@ export function Rail({
 
 export function SectionBar({
   title,
+  titleExtra,
   right,
   collapsed,
   onToggle,
@@ -184,6 +185,8 @@ export function SectionBar({
   topBorder,
 }: {
   title: string;
+  /** Archive compute: CircleHelp sits beside the title, not in the right action cluster. */
+  titleExtra?: ReactNode;
   right?: ReactNode;
   collapsed?: boolean;
   onToggle?: () => void;
@@ -212,7 +215,8 @@ export function SectionBar({
             className={cn("h-3.5 w-3.5 transition-transform", collapsed && "-rotate-90")}
           />
         </button>
-        <span className="text-sm font-medium">{title}</span>
+        <span className="truncate text-sm font-medium">{title}</span>
+        {titleExtra}
       </div>
       <div className="flex items-center gap-1">{right}</div>
     </div>
@@ -474,11 +478,17 @@ export function HResizer({
   dragging,
   onPointerDown,
   onKeyDown,
+  tone = "rule",
 }: {
   label: string;
   dragging?: boolean;
   onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  /**
+   * `rule` — sidebar tasks/drive (archive `h-px bg-black`).
+   * `gap` — dock todo/results (archive `h-1` with no fill until hover).
+   */
+  tone?: "rule" | "gap";
 }) {
   return (
     <div
@@ -489,12 +499,20 @@ export function HResizer({
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative h-px flex-shrink-0 cursor-row-resize bg-black outline-none transition-all",
-        "hover:h-1 hover:bg-primary/30 focus-visible:h-1 focus-visible:bg-primary",
-        dragging && "h-1 bg-primary/30",
+        "relative flex-shrink-0 cursor-row-resize outline-none transition-all",
+        tone === "gap"
+          ? cn(
+              "h-1 hover:bg-primary/30 focus-visible:bg-primary",
+              dragging && "bg-primary/30",
+            )
+          : cn(
+              "h-px bg-black",
+              "hover:h-1 hover:bg-primary/30 focus-visible:h-1 focus-visible:bg-primary",
+              dragging && "h-1 bg-primary/30",
+            ),
       )}
     >
-      {/* 命中区放大到 7px，视觉上仍是 1px */}
+      {/* 命中区放大到 7px，视觉上仍是 1px / 4px */}
       <span className="absolute inset-x-0 -top-[3px] -bottom-[3px]" />
     </div>
   );

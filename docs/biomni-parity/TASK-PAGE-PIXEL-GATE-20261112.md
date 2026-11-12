@@ -49,7 +49,7 @@ node scripts/pixel-diff/pixel-diff.mjs \
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
 | Raw pixel diff vs archive PNG | **29.74%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.19%** (FAIL vs 2%; chat still dominant; follow-up/action chrome pass) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.14%** (FAIL vs 2%; chat still dominant; dock chrome tightened) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -77,10 +77,11 @@ Artifacts:
 - Structure pass 7: `letter-spacing: 0.01em` on assistant prose. Neutralized **9.32% → 9.27%**.
 - Structure pass 8: `translateY(-1px)` on assistant prose. Neutralized **9.27% → 9.22%**.
 - Structure pass 9: message action chrome back to archive `text-xs` (+ `justify-center` / `whitespace-nowrap` / fork `inline-flex` wrapper); composer `+` drops border box (`hover:bg-muted`). Keep follow-up rows at `text-[15px]` (archive `text-sm` over-shortens vs our prose Y offset). Neutralized **9.2209% → 9.2003%**.
+- Structure pass 10 (dock chrome): Results header back to archive `px-3`/`text-sm` (drop empty-state `px-2`/`text-xs` override); todo/results `HResizer` `tone=gap` (`h-1`, no black rule); non-first panels `border-t border-border`; collapsed compute/notes `bg-muted/50` + `height:auto`; compute `CircleHelp` beside title (archive; mute only when expanded); empty `PanelStateView` outer row-flex. Neutralized **9.2003% → 9.1411%**, dock **3.12% → 2.98%**.
 
 ## Residual gaps (structural, after brand neutralize)
 
-1. **~9.20% remaining** — chat transcript wrap/AA vs Windows archive (still dominant), composer tip/card chrome ~13%, sidebar ~7.3%.
+1. **~9.14% remaining** — chat transcript wrap/AA vs Windows archive (still dominant), composer tip/card chrome ~13%, sidebar ~7.3%.
 2. **Live Biomni route** — still needs off-repo `auth.json` for `capture.mjs --base-url https://biomni.phylo.bio`.
 3. **DOM text hash 1:1** — needs paired runtime metrics on the Biomni side; archive HTML alone is approximate.
 
@@ -96,10 +97,10 @@ Artifacts:
 
 | Zone | Approx bounds | Changed density |
 |---|---|---|
-| Chat body | x 380–1110, y 56–720 | ~16.1% |
+| Chat body | x 380–1110, y 56–720 | ~16.0% |
 | Composer tip+card | x 380–1110, y 720–1050 | ~13.3% |
 | Sidebar | x 60–380 | ~7.3% |
 | Topbar | y 0–56 | ~7.1% |
-| Dock | x 1110–1680 | ~3.1% |
+| Dock | x 1110–1680 | ~3.0% |
 
-Chat still dominates residual pixels. Pass 6 cut chat density by tightening Arimo 15px/1.625 metrics and block margins; composer/sidebar unchanged. Remaining gap is still largely glyph AA + wrap vs Windows archive, plus composer chrome.
+Chat still dominates residual pixels. Pass 10 cut dock residual via archive header/resizer/collapsed chrome; composer/sidebar unchanged. Remaining gap is still largely glyph AA + wrap vs Windows archive, plus composer chrome.

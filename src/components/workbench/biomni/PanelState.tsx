@@ -64,9 +64,11 @@ export function PanelStateView({
       aria-busy={state === "loading" ? true : undefined}
       data-panel-state={state}
       className={cn(
-        // Archive empty Results pad: flex items-center justify-center p-4
-        "flex min-h-0 flex-1 flex-col items-center justify-center p-4 text-center",
-        !isEmpty && "gap-1",
+        // Archive empty: outer is row flex + center + p-4; inner stack owns flex-col.
+        // (flex-col on the outer was shifting empty Todo/Results icons vs capture.)
+        isEmpty
+          ? "flex flex-1 items-center justify-center p-4 text-center"
+          : "flex min-h-0 flex-1 flex-col items-center justify-center gap-1 p-4 text-center",
         className,
       )}
     >

@@ -7,13 +7,13 @@ import {
   BellOff,
   Check,
   ChevronRight,
+  CircleHelp,
   Columns2,
   Copy,
   Download,
   FileText,
   Folder,
   House,
-  Info,
   LayoutGrid,
   List,
   RefreshCw,
@@ -1109,31 +1109,56 @@ export function DockPanel({
           dragging={drag.active}
           onPointerDown={drag.onPointerDown}
           onKeyDown={drag.onKeyDown}
+          tone={equalSplit ? "gap" : "rule"}
         />
       )}
       <div
         className={cn(
           "flex min-h-0 flex-col overflow-hidden",
+          // Archive non-first dock panels: border-t border-border; collapsed compute/notes also bg-muted/50.
+          !first && "border-t border-border",
+          collapsed &&
+            (panelKey === "compute" || panelKey === "notes") &&
+            "bg-muted/50",
           collapsed
             ? "shrink-0"
             : equalSplit || first
               ? "flex-1"
               : "shrink",
-          !collapsed && "min-h-[110px]",
+          // Archive style min-height: 80px on equal-split panels.
+          !collapsed && "min-h-[80px]",
         )}
         style={
+          // Archive collapsed compute/notes: flex 0 0 auto; height auto (header min-h-[40px]).
+          // Fixed height:40 + border-t clipped the bar and inflated dock_bottom neu.
           collapsed
-            ? { height: 40 }
+            ? { flex: "0 0 auto", height: "auto", minHeight: 0 }
             : equalSplit || first
               ? undefined
-              : { height: Math.max(drag.height, 110) }
+              : { height: Math.max(drag.height, 80) }
         }
       >
         <SectionBar
           title={label}
-          className={isResults ? "gap-1 px-2 [&>div]:shrink-0 [&>div:first-child_button]:px-0 [&>div:first-child_span]:text-xs [&>div:last-child]:gap-0" : undefined}
           collapsed={collapsed}
           onToggle={() => setCollapsed((v) => !v)}
+          titleExtra={
+            panelKey === "compute" ? (
+              <span>
+                <button
+                  type="button"
+                  aria-label={t("compute.help")}
+                  aria-describedby={helpAnchor ? "compute-help" : undefined}
+                  onMouseEnter={(e) => showHelp(e.currentTarget)}
+                  onFocus={(e) => showHelp(e.currentTarget)}
+                  onClick={(e) => showHelp(e.currentTarget)}
+                  className="inline-flex items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <CircleHelp className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            ) : undefined
+          }
           right={
             <>
               {isResults && (
@@ -1224,32 +1249,20 @@ export function DockPanel({
                   ) : null}
                 </>
               )}
-              {panelKey === "compute" && (
-                <>
-                  <button
-                    type="button"
-                    aria-label={t("compute.help")}
-                    aria-describedby={helpAnchor ? "compute-help" : undefined}
-                    onMouseEnter={(e) => showHelp(e.currentTarget)}
-                    onFocus={(e) => showHelp(e.currentTarget)}
-                    onClick={(e) => showHelp(e.currentTarget)}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                  >
-                    <Info className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!muted}
-                    aria-label={muted ? t("compute.muteOn") : t("compute.muteOff")}
-                    title={muted ? t("compute.muteOn") : t("compute.muteOff")}
-                    onClick={toggleMute}
-                    data-state={muted ? "muted" : "on"}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                  >
-                    {muted ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
-                  </button>
-                </>
-              )}
+              {/* Archive collapsed compute: CircleHelp beside title + close only (no mute). */}
+              {panelKey === "compute" && !collapsed ? (
+                <button
+                  type="button"
+                  aria-pressed={!muted}
+                  aria-label={muted ? t("compute.muteOn") : t("compute.muteOff")}
+                  title={muted ? t("compute.muteOn") : t("compute.muteOff")}
+                  onClick={toggleMute}
+                  data-state={muted ? "muted" : "on"}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {muted ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+                </button>
+              ) : null}
               <button
                 type="button"
                 aria-label={t("panel.hide", { label })}
@@ -1337,7 +1350,7 @@ export function DockPanel({
                   </ul>
                 </div>
               ) : (
-                // Archive Todo empty: relative shell + absolute inset-0 … p-4 + flashlight.
+                // Archive Todo empty: relative + absolute inset-0 flex center p-4 + flashlight stack.
                 <div className="relative min-h-0 flex-1 animate-in fade-in duration-200">
                   <PanelStateView
                     state="empty"
@@ -1345,7 +1358,7 @@ export function DockPanel({
                     hint={t(empty.hintKey)}
                     image="/flashlight.png"
                     imageAlt="No plan"
-                    className="absolute inset-0"
+                    className="absolute inset-0 flex-none"
                   />
                 </div>
               )
@@ -1361,7 +1374,7 @@ export function DockPanel({
                 onRetry={onRetryResults}
               />
             ) : shown.length === 0 ? (
-              // Archive Results empty: flex-1 flex-col shell; PanelStateView supplies p-4 + lines.png.
+              // Archive Results empty: flex-1 flex-col shell → flex-1 center p-4 + lines.png.
               <div className="flex min-h-0 flex-1 flex-col animate-in fade-in duration-200">
                 <PanelStateView
                   state="empty"
