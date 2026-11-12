@@ -92,6 +92,20 @@ test("GitHub-hosted runner 标签不满足 runner 契约", () => {
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 
+test("nightly workflow accepts schedule plus dispatch and rejects pull_request", () => {
+  const nightly = `name: agent-guards\non:\n  workflow_dispatch:\n  schedule:\n    - cron: '17 19 * * *'\njobs:\n  test:\n    runs-on: [self-hosted, Linux, X64, gcp-build]\n    steps:\n      - run: node --test tests/a.test.ts\n`;
+  const ok = parseWorkflow(nightly, { cadence: "nightly" });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.executed.has("tests/a.test.ts"), true);
+  const stillOnPr = parseWorkflow(header + "    - run: node --test tests/a.test.ts\n", { cadence: "nightly" });
+  assert.equal(stillOnPr.errors.some((error) => error.includes("must not run on pull_request")), true);
+  const missingSchedule = parseWorkflow(
+    `name: agent-guards\non:\n  workflow_dispatch:\njobs:\n  test:\n    runs-on: [self-hosted, Linux, X64]\n    steps:\n      - run: node --test tests/a.test.ts\n`,
+    { cadence: "nightly" },
+  );
+  assert.equal(missingSchedule.errors.some((error) => error.includes("schedule trigger required")), true);
+});
+
 test("解析器只抽取可执行 run 命令并识别 TSX 与 unittest discover", () => {
   const parsed = parseWorkflow(header + "    - run: node --test tests/a.test.tsx\n    - run: python -m unittest discover -s tests -p test_fixture.py\n    - if: false\n      run: node --test tests/disabled.test.ts\n");
   assert.deepEqual([...parsed.executed].sort(), ["tests/a.test.tsx", "tests/test_fixture.py"]);

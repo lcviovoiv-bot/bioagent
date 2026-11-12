@@ -1,22 +1,21 @@
 name: agent-guards
+
+# Nightly and manual only. Not a pull-request or main-push gate.
+#
+# biomni-a1 runs one job at a time. This suite used to start on pull_request
+# and push (180 minute timeout) and blocked the required ci-gcp gate behind
+# it. Dispatch it with workflow_dispatch when a change needs the full set
+# before merge. The schedule below still runs it once a day on main
+# (19:17 UTC) so the guards cannot disappear.
+#
+# Reviewed-test coverage still counts the steps in this file. It does not
+# require them to run on every pull request. See
+# scripts/check-reviewed-ci-coverage.mjs (cadence: nightly).
+
 on:
   workflow_dispatch:
-  pull_request:
-  push:
-    branches:
-    - main
-    paths:
-    - 'src/lib/agent/**'
-    - 'services/biomni-worker/**'
-    - 'prisma/**'
-    - 'tests/agent-*'
-    - 'tests/*agent*'
-    - 'scripts/agent-*'
-    - 'scripts/test-env.ts'
-    - '.github/workflows/agent-guards.yml'
   schedule:
-  # Daily full run so path filters cannot make the guards disappear entirely.
-  - cron: '17 19 * * *'
+    - cron: '17 19 * * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -25,7 +24,9 @@ concurrency:
 jobs:
   agent-guards:
     runs-on: [self-hosted, Linux, X64, gcp-build]
-    timeout-minutes: 180
+    # Was 180 while the same geo-public / production-gates prefix ran twice.
+    # One pass of that prefix plus the unique suites fits under 120.
+    timeout-minutes: 120
     steps:
     - uses: actions/checkout@v4
       with:
@@ -78,7 +79,6 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/rag-retrieval-acceptance.test.ts
     - name: BioAgent admin console and inherited database isolation
       run: python -B scripts/check-admin-console-isolation.py
-    - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts tests/org-audit.test.ts
     - name: Biomni runtime, billing, recovery, administration and references
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
     - name: Legacy frozen run cancellation and settlement proof
