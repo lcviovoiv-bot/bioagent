@@ -305,7 +305,7 @@ export function BioAgentShell({
         className={cn(
           "group ml-2 flex cursor-pointer items-center gap-2 rounded-md border-l-2 px-3 py-1.5 transition-colors duration-500",
           active
-            ? "border-l-primary bg-accent text-foreground"
+            ? "border-primary bg-primary/30 text-foreground hover:bg-primary/40"
             : "border-transparent hover:bg-accent/50",
         )}
       >
@@ -317,13 +317,10 @@ export function BioAgentShell({
         >
           <svg
             viewBox="0 0 24 24"
-            fill="currentColor"
+            fill="none"
             stroke="currentColor"
-            strokeWidth="0"
-            className={cn(
-              "h-2.5 w-2.5",
-              task.done ? "text-muted-foreground/70" : "text-[var(--chart-5)]",
-            )}
+            strokeWidth="2"
+            className="h-2.5 w-2.5 text-muted-foreground/70"
             aria-hidden="true"
           >
             <circle cx="12" cy="12" r="10" />
@@ -334,6 +331,7 @@ export function BioAgentShell({
         </span>
         <button
           type="button"
+          data-testid="project-sidebar-task-menu"
           onClick={(e) => {
             e.stopPropagation();
             setMenu({ task: task, anchor: rectOf(e.currentTarget) });

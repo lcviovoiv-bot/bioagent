@@ -728,6 +728,7 @@ function ChatSession({
             </div>
             </div>
 
+            <div className="pb-0.5">
             <TaskComposer
               value={input}
               onChange={setInput}
@@ -754,6 +755,7 @@ function ChatSession({
               drawMolecule={drawMolecule}
               autoModeAvailable={autoModeAvailable}
             />
+            </div>
             </div>
 
             {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，

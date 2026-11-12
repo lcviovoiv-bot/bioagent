@@ -668,11 +668,11 @@ export function Composer({
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(220, el.scrollHeight)}px`;
+    el.style.height = `${Math.min(240, Math.max(44, el.scrollHeight))}px`;
   }, [value]);
 
   return (
-    <div className="px-4 sm:px-8" data-testid="composer-stack-region">
+    <div className="px-8" data-testid="composer-stack-region">
       <div
         className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground"
         data-testid="rotating-tip"
@@ -773,11 +773,12 @@ export function Composer({
                       }
                     }}
                     className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
+                    style={{ minHeight: 44, maxHeight: 240 }}
                   />
                 </div>
 
                 {/* 单行工具栏：左「+ / 自动 / ?」，右「模型 / 发送」 */}
-                <div className="flex items-center justify-between gap-1.5 px-2 py-1 sm:gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <ComposerAddMenu
                       side="up"
@@ -858,7 +859,7 @@ export function Composer({
                       disabled={sending ? false : disabled || uploading}
                       onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
                       className={cn(
-                        "inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                        "inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-foreground p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
                       )}
                     >

@@ -48,8 +48,8 @@ node scripts/pixel-diff/pixel-diff.mjs \
 |---|---|
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
-| Raw pixel diff vs archive PNG | **34.00%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.19%** (FAIL vs 2%; chat wrap/scroll + dock empty glyphs remain) |
+| Raw pixel diff vs archive PNG | **34.85%** (FAIL vs 2%) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **11.81%** (FAIL vs 2%; chat wrap/AA + composer tip remain) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -67,11 +67,12 @@ Artifacts:
 - Follow-ups: `CornerDownRight` + single-line truncate + archive row chrome; message actions `h-7` + Biomni fork glyph; tip mask removed once tip copy matches.
 - Biomni Lab zh chrome English: `Standard` / `Transfer` / `User uploads` / `Published results` / `New`; assistant prose `text-[15px]`.
 - Structure pass: `scrollbar-gutter: stable` + thumb on chat scroller; empty Results toolbar/filter; sidebar project title `快速任务` with English breadcrumb `Quick Tasks`; tip `AtSign` SVG; `public/flashlight.png`.
-- Re-captured 2026-11-12 (Asia/Shanghai): raw **34.00%**, neutralized **11.19%**.
+- Structure pass 2: sidebar active `bg-primary/30` + hollow status circles; follow-up fork/dismiss hover slots; composer `px-8` / send `border-2 border-foreground` / textarea 44–240; user bubble `text-[15px]`.
+- Re-captured 2026-11-12 (Asia/Shanghai): raw **34.85%**, neutralized **11.81%**.
 
 ## Residual gaps (structural, after brand neutralize)
 
-1. **~11.2% remaining** — chat transcript wrap/scroll vs archive, follow-up row geometry, topbar chrome, dock empty glyph fidelity, Windows-archive vs Linux Chrome AA.
+1. **~11.8% remaining** — chat transcript wrap/scroll vs archive, composer tip AA, Windows-archive vs Linux Chrome AA.
 2. **Live Biomni route** — still needs off-repo `auth.json` for `capture.mjs --base-url https://biomni.phylo.bio`.
 3. **DOM text hash 1:1** — needs paired runtime metrics on the Biomni side; archive HTML alone is approximate.
 

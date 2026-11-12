@@ -19,6 +19,7 @@ import {
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
@@ -774,32 +775,62 @@ function FollowUpQuestions({
   if (!questions.length) return null;
   return (
     <div className="mt-4 border-t border-border/50 pt-4">
-      <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground">
-        <span className="flex items-center gap-2 text-sm font-medium"><Lightbulb className="h-4 w-4" /><T>{"后续问题"}</T></span>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="followup-enter flex w-full items-center justify-between gap-3 rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <Lightbulb className="h-4 w-4" />
+          <span className="text-sm font-medium"><T>{"后续问题"}</T></span>
+        </div>
         <ChevronDown className={cn("h-4 w-4 flex-shrink-0 transition-transform", open && "rotate-180")} />
       </button>
       {open ? (
-        <div className="relative mt-2 max-h-64 overflow-y-auto pr-2">
-          {questions.map((question, index) => (
-            <div
-              key={question}
-              data-testid="follow-up-question"
-              className={cn(
-                "group relative flex items-center gap-1 border-b border-border/20 transition-opacity last:border-b-0 hover:bg-muted/30",
-                index === 0 && "bg-primary/5",
-              )}
-            >
-              <button
-                type="button"
-                data-testid="follow-up-question-label"
-                onClick={() => onPick?.(question)}
-                className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-sm font-medium text-foreground"
+        <div className="mt-2">
+          <div className="relative max-h-64 overflow-y-auto pr-2">
+            {questions.map((question, index) => (
+              <div
+                key={question}
+                data-testid="follow-up-question"
+                className={cn(
+                  "group relative flex items-center gap-1 border-b border-border/20 transition-opacity last:border-b-0 hover:bg-muted/30",
+                  index === 0 && "bg-primary/5",
+                )}
               >
-                <CornerDownRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
-                <span className="min-w-0 truncate">{question}</span>
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  data-testid="follow-up-question-label"
+                  onClick={() => onPick?.(question)}
+                  className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-sm font-medium text-foreground"
+                >
+                  <CornerDownRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                  <span className="min-w-0 truncate">{question}</span>
+                </button>
+                {/* Archive reserves two trailing hover controls (fork + dismiss). */}
+                <button
+                  type="button"
+                  data-testid="fork-follow-up"
+                  aria-label="在新任务中提问"
+                  className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100 [&_svg]:size-3.5"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12h5" />
+                    <path d="M8 12c4 0 4-6 8-6h5" />
+                    <path d="M8 12c4 0 4 6 8 6h5" />
+                    <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Dismiss follow-up question"
+                  className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-accent hover:text-accent-foreground group-hover:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
@@ -903,7 +934,7 @@ export function MessageRow({
           <div className="max-w-[70%] rounded-lg bg-sidebar p-3 text-foreground">
             <div className="min-w-0 break-words text-foreground [word-break:break-word]">
               <div className="max-w-full break-words">
-                <p className="mb-3 whitespace-pre-wrap leading-relaxed last:mb-0 [overflow-wrap:anywhere]">
+                <p className="mb-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed last:mb-0 [overflow-wrap:anywhere]">
                   {message.content}
                 </p>
               </div>
@@ -942,7 +973,7 @@ export function MessageRow({
       <div className="flex items-start justify-start">
         <div className="w-full rounded-lg p-3">
           <div className="min-w-0 break-words text-foreground [word-break:break-word]">
-            <div className="max-w-full break-words [overflow-wrap:anywhere]">
+            <div className="max-w-full min-w-0 break-words [overflow-wrap:anywhere] [&_p]:!text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px]">
               <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
                 {message.content}
               </ReactMarkdown>
@@ -987,7 +1018,7 @@ export function MessageRow({
           )}
 
           {isLastAssistant ? (
-          <div className="followup-enter mt-2 flex items-center justify-end">
+          <div className="flex justify-end items-center mt-2 followup-enter">
             {sourceCount > 0 ? (
               <div className="mr-auto">
                 <SourceBadge count={sourceCount} label={sourcesCard?.label} />
