@@ -15,7 +15,9 @@ import type { TraceEvent } from "./chat-trace";
 export function wantsAnalysisClarifyFirst(query: string): boolean {
   const q = query.trim();
   if (!q || q.length > 4_000) return false;
-  return /分析|矢量化|向量化|预测|聚类|建模|注释|差异|流程|方案|工作流|跑一下|帮我做|analy[sz]e|vectoriz|embedd?ing|cluster|pipeline|workflow|\bde\b|rna-?seq|scrna|atac|gwas|fastq|counts/i.test(q);
+  // Use word boundaries for English tokens so bare filenames like
+  // `airway_rawcounts` do not trip clarify-first ahead of A1 staging.
+  return /分析|矢量化|向量化|预测|聚类|建模|注释|差异|流程|方案|工作流|跑一下|帮我做|analy[sz]e|vectoriz|embedd?ing|\bcluster|\bpipeline\b|\bworkflow\b|\bde\b|rna-?seq|\bscrna\b|\batac\b|\bgwas\b|\bfastq\b|\bcounts\b/i.test(q);
 }
 
 /** The research dialogue is domain-independent. Scientific choices belong to

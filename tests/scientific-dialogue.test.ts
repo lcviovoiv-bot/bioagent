@@ -225,4 +225,7 @@ it("wantsAnalysisClarifyFirst matches Biomni Lab analysis intake phrases", () =>
   assert.equal(wantsAnalysisClarifyFirst("hello"), false);
   assert.equal(wantsAnalysisClarifyFirst(""), false);
   assert.equal(wantsAnalysisClarifyFirst("a".repeat(4_001)), false);
+  // Kernel four-turn regression uses a bare counts filename; do not divert it.
+  assert.equal(wantsAnalysisClarifyFirst("airway_rawcounts"), false);
+  assert.equal(wantsAnalysisClarifyFirst("airway_rawcounts.csv"), false);
 });

@@ -655,7 +655,18 @@ export async function runZhisheng(input: {
         wantsAnalysisClarifyFirst(q) &&
         !isBareContinuation(q)
       ) {
-        scientific = await runDialogue();
+        try {
+          scientific = await runDialogue();
+        } catch (error) {
+          // Clarify-first is best-effort. If the scientific model is down,
+          // fall through to A1/kernel instead of aborting the whole turn
+          // (e.g. CI four-turn kernel regressions with no dialogue provider).
+          console.error("clarify_first_dialogue_failed", {
+            code: error instanceof Error ? error.name : typeof error,
+            message: error instanceof Error ? error.message.slice(0, 160) : String(error).slice(0, 160),
+          });
+          scientific = undefined;
+        }
       }
       const skipA1ThisTurn = Boolean(
         scientific?.clarification || cards.some((card) => card.kind === "plan"),
