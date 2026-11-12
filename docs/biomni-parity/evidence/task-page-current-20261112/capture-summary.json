@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/capture.mjs",
-  "startedAt": "2026-11-12T05:50:49.603Z",
-  "finishedAt": "2026-11-12T05:50:55.642Z",
+  "startedAt": "2026-11-12T06:41:58.556Z",
+  "finishedAt": "2026-11-12T06:42:04.516Z",
   "endpoint": "http://127.0.0.1:9222",
   "browser": {
     "endpoint": "http://127.0.0.1:9222",
@@ -47,14 +47,10 @@
       "ok": true,
       "warnings": [],
       "timings": {
-        "totalMs": 6039
+        "totalMs": 5960
       }
     }
   ],
   "failures": [],
-  "warnings": [],
-  "neutralizedDiffPct": 9.0772,
-  "notes": "Scroll-aligned to 后续问题 y=720; mb-3 prose margins match capture; residual ~AA/brand",
-  "viewport": "1680x1050",
-  "scrollTop": 447
+  "warnings": []
 }
