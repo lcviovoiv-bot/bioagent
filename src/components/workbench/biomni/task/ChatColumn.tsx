@@ -6,7 +6,6 @@ import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ChevronDown,
-  ChevronRight,
   Code2,
   CornerDownLeft,
   Copy,
@@ -42,9 +41,9 @@ import {
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import {
   CapabilityNote,
+  ChatTraceSteps,
   PlanApprovalCard,
   SourceBadge,
-  TraceTimeline,
   type LayoutPanelKey,
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
@@ -817,7 +816,7 @@ export function MessageRow({
   onFollowUp?: (question: string) => void;
   sessionDetailSource?: SessionDetailSource;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const isUser = message.role === "user";
   const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
   // 处理中可显示失败，并允许同一已保存回答重试；已提交/过期卡不显示错误。
@@ -825,7 +824,6 @@ export function MessageRow({
     clarificationCard && ["pending", "processing"].includes(clarificationUiStatus(message.clarificationState))
       ? clarificationError
       : null;
-  const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
   const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
   const tracesCard = capturedCardOf(message, "traces");
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
@@ -836,45 +834,26 @@ export function MessageRow({
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
   const sourceCount = sourcesCard?.count ?? sourcesFromTrace;
   const hasTrace = traceEvents.length > 0 || Boolean(tracesCard);
+  /** Biomni Lab: thinking note + tool rows stay visible before clarification/answer. */
   const traceBlock = hasTrace ? (
-    <div className="mt-2" data-trace-toggle="true">
-      <button
-        type="button"
-        onClick={() => setCapturedTracesOpen((value) => !value)}
-        aria-expanded={capturedTracesOpen}
-        className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
-      >
-        <Code2 className="h-3 w-3" aria-hidden="true" />
-        {traceSeconds === undefined
-          ? (locale === "en" ? "Thought" : "思考")
-          : (locale === "en" ? `Thought for ${traceSeconds}s` : `思考了 ${traceSeconds} 秒`)}
-        <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
-        {capturedTracesOpen
-          ? (locale === "en" ? "Hide traces" : "隐藏轨迹")
-          : (locale === "en" ? "Show traces" : "显示轨迹")}
-        <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
-      </button>
-      {capturedTracesOpen ? (
-        traceEvents.length ? (
-          <>
-            <TraceTimeline events={traceEvents} />
-            {message.a1Events?.length && onToggleExecutor ? (
-              <button
-                type="button"
-                onClick={() => onToggleExecutor(message.id)}
-                className="mt-2 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
-              >
-                <Code2 className="h-3 w-3" aria-hidden="true" />
-                {executorOpen ? "折叠执行器" : "在右侧打开执行器"}
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <p className="mt-2 text-[11px] text-muted-foreground/70">
-            {locale === "en" ? "This turn has no persisted trace steps." : "本轮没有已保存的轨迹步骤。"}
-          </p>
-        )
-      ) : null}
+    <div className="mt-2">
+      <ChatTraceSteps
+        events={traceEvents}
+        thoughtSeconds={traceSeconds}
+        defaultOpen
+        footer={
+          message.a1Events?.length && onToggleExecutor ? (
+            <button
+              type="button"
+              onClick={() => onToggleExecutor(message.id)}
+              className="mt-1 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
+            >
+              <Code2 className="h-3 w-3" aria-hidden="true" />
+              {executorOpen ? "折叠执行器" : "在右侧打开执行器"}
+            </button>
+          ) : null
+        }
+      />
     </div>
   ) : null;
 
@@ -923,13 +902,18 @@ export function MessageRow({
     <div className="w-full">
       <div className="flex items-start justify-start">
         <div className="w-full rounded-lg p-3">
-          <div className="min-w-0 break-words text-foreground [word-break:break-word]">
-            <div className="max-w-full break-words [overflow-wrap:anywhere]">
-              <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
-                {message.content}
-              </ReactMarkdown>
+          {/* Visible thinking + tool steps come first (Biomni Lab), before reply/clarification. */}
+          {traceBlock}
+
+          {message.content?.trim() ? (
+            <div className={cn("min-w-0 break-words text-foreground [word-break:break-word]", traceBlock && "mt-2")}>
+              <div className="max-w-full break-words [overflow-wrap:anywhere]">
+                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                  {message.content}
+                </ReactMarkdown>
+              </div>
             </div>
-          </div>
+          ) : null}
 
           {planCard ? (
             <PlanApprovalCard
@@ -954,8 +938,6 @@ export function MessageRow({
           ) : null}
 
           {message.artifacts?.length ? <MessageArtifacts artifacts={message.artifacts} /> : null}
-
-          {traceBlock}
 
           {clarificationCard && (!clarificationReadOnly || Boolean(message.clarificationState)) && (
             <ClarificationCardView
