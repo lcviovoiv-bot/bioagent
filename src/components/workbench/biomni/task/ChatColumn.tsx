@@ -1295,14 +1295,15 @@ export function MessageRow({
                 aria-busy="true"
                 className="inline-flex h-7 items-center px-2 text-xs text-muted-foreground"
               >
-                正在复制…
+                {t("message.newTaskFromHereCopying")}
               </span>
             ) : (
               <span className="inline-flex" data-state="closed">
                 <button
                   type="button"
                   data-testid="fork-from-here"
-                  aria-label="从此处新建任务"
+                  aria-label={t("message.newTaskFromHere")}
+                  title={t("message.newTaskFromHereTooltip")}
                   disabled={forkBusy}
                   onClick={() => {
                     if (forkBusy || !onFork) return;
@@ -1320,7 +1321,7 @@ export function MessageRow({
                     <path d="M8 12c4 0 4 6 8 6h5" />
                     <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
                   </svg>
-                  从此处新建任务
+                  {t("message.newTaskFromHere")}
                 </button>
               </span>
             )}
