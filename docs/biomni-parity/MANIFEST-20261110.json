@@ -17116,7 +17116,7 @@
    "id": "ui.control.button.从此处新建任务-9be087",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "bioagentFile": "src/components/workbench/biomni/task/ChatColumn.tsx",
    "status": "partial",
    "test": "",
    "state": "disabled",
