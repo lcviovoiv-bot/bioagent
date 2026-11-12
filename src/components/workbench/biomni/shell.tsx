@@ -379,6 +379,91 @@ export function useDragHeight(
   return { height, active, onPointerDown, onKeyDown };
 }
 
+/**
+ * Sidebar tasks/drive vertical split as percentages — Biomni Lab archive uses
+ * two `height: 50%` panels with a 1px row-resize between them (not flex-1 + fixed px).
+ */
+export function useDragSplitPercent(
+  initialPercent: number,
+  minPercent: number,
+  maxPercent: number,
+  storageKey?: string,
+) {
+  const [percent, setPercent] = useState(initialPercent);
+  const dragging = useRef(false);
+  const startY = useRef(0);
+  const startPct = useRef(initialPercent);
+  const parentH = useRef(1);
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    const raw = window.localStorage.getItem(storageKey);
+    const n = raw ? Number.parseFloat(raw) : Number.NaN;
+    if (Number.isFinite(n)) setPercent(Math.min(maxPercent, Math.max(minPercent, n)));
+  }, [storageKey, minPercent, maxPercent]);
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      dragging.current = true;
+      setActive(true);
+      startY.current = e.clientY;
+      startPct.current = percent;
+      const parent = e.currentTarget.parentElement;
+      parentH.current = Math.max(1, parent?.clientHeight ?? 1);
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    },
+    [percent],
+  );
+
+  useEffect(() => {
+    function move(e: PointerEvent) {
+      if (!dragging.current) return;
+      const deltaPct = ((startY.current - e.clientY) / parentH.current) * 100;
+      setPercent(Math.min(maxPercent, Math.max(minPercent, startPct.current + deltaPct)));
+    }
+    function up() {
+      if (!dragging.current) return;
+      dragging.current = false;
+      setActive(false);
+      setPercent((p) => {
+        const next = Math.round(p * 10) / 10;
+        if (storageKey) window.localStorage.setItem(storageKey, String(next));
+        return next;
+      });
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, [maxPercent, minPercent, storageKey]);
+
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const step = e.shiftKey ? 8 : 2;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const delta = e.key === "ArrowUp" ? step : -step;
+        setPercent((p) => {
+          const next = Math.min(maxPercent, Math.max(minPercent, p + delta));
+          if (storageKey) window.localStorage.setItem(storageKey, String(next));
+          return next;
+        });
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setPercent(initialPercent);
+        if (storageKey) window.localStorage.setItem(storageKey, String(initialPercent));
+      }
+    },
+    [initialPercent, maxPercent, minPercent, storageKey],
+  );
+
+  return { percent, active, onPointerDown, onKeyDown };
+}
+
 /** 横向分隔条本体：1px 静止，hover/拖拽时加粗并高亮。 */
 export function HResizer({
   label,

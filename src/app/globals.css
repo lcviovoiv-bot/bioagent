@@ -211,6 +211,26 @@
   font-synthesis: none;
 }
 
+/* Follow-up rows: archive class `followup-enter` with staggered animation-delay. */
+@keyframes followup-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.followup-enter {
+  animation: followup-enter 220ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .followup-enter {
+    animation: none;
+  }
+}
+
 /* WB2B: the HeroUI typography shim is gone with the library. Captions map to
    muted-foreground via the native-ui stand-ins' classes; nothing needs to
    override a third-party component layer anymore. */

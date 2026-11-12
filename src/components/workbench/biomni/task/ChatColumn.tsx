@@ -793,10 +793,8 @@ function FollowUpQuestions({
               <div
                 key={question}
                 data-testid="follow-up-question"
-                className={cn(
-                  "group relative flex items-center gap-1 border-b border-border/20 transition-opacity last:border-b-0 hover:bg-muted/30",
-                  index === 0 && "bg-primary/5",
-                )}
+                className="followup-enter group relative flex items-center gap-1 border-b border-border/20 bg-primary/5 transition-opacity last:border-b-0 hover:bg-muted/30 motion-reduce:transition-none"
+                style={{ animationDelay: `${60 + index * 70}ms` }}
               >
                 <button
                   type="button"

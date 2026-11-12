@@ -26,7 +26,7 @@ import {
   Rail,
   SectionBar,
   type RailKey,
-  useDragHeight,
+  useDragSplitPercent,
   useDragWidth,
 } from "@/components/workbench/biomni/shell";
 import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
@@ -185,8 +185,8 @@ export function BioAgentShell({
   const [reportOpen, setReportOpen] = useState(false);
 
   const sidebar = useDragWidth(initialSidebarWidth, BIOMNI_LAYOUT.sidebarMinPx, BIOMNI_LAYOUT.sidebarMaxPx);
-  /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
-  const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
+  /** 任务/云盘竖向对半：与存档 `height: 50%` + `height: 50%` 一致；拖拽改百分比。 */
+  const drive = useDragSplitPercent(50, 18, 82, "bioagent.sidebar.drivePercent");
 
   // The sidebar always starts expanded after a page load. A previous session's
   // collapsed preference must not make the navigation disappear on its own.
@@ -632,8 +632,18 @@ export function BioAgentShell({
           </button>
         </div>
 
-        {/* 任务 */}
-        <div className="flex min-h-[120px] flex-1 flex-col overflow-hidden">
+        {/* 任务 / 云盘：存档为 flex-1 容器内两个 height:50% 面板 + 中间 row-resize。 */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div
+          className="flex min-h-0 flex-col overflow-hidden"
+          style={
+            tasksCollapsed
+              ? { flex: "0 0 auto" }
+              : driveCollapsed
+                ? { flex: "1 1 0%" }
+                : { height: `${100 - drive.percent}%` }
+          }
+        >
           <SectionBar
             title={t("sidebar.tasks")}
             collapsed={tasksCollapsed}
@@ -733,10 +743,16 @@ export function BioAgentShell({
           onKeyDown={drive.onKeyDown}
         />
 
-        {/* 云盘 —— 高度可拖拽；折叠时回落到标题栏高度 */}
+        {/* 云盘 —— 默认 50% 高度；折叠时回落到标题栏高度 */}
         <div
-          className="flex min-h-0 flex-shrink-0 flex-col overflow-hidden"
-          style={driveCollapsed ? undefined : { height: drive.height }}
+          className="flex min-h-0 flex-col overflow-hidden"
+          style={
+            driveCollapsed
+              ? { flex: "0 0 auto" }
+              : tasksCollapsed
+                ? { flex: "1 1 0%" }
+                : { height: `${drive.percent}%` }
+          }
         >
           <SectionBar
             title={t("sidebar.drive")}
@@ -855,6 +871,7 @@ export function BioAgentShell({
               </div>
             </>
           )}
+        </div>
         </div>
 
                 <div
