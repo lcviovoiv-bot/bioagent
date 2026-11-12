@@ -11,9 +11,20 @@ export const UI_CONTROL_CAPTURE_LABELS = [
   "Dismiss follow-up question",
   "从此处新建任务",
   "在新任务中提问",
+  "任务 1",
   "Expand traces",
   "View source in trace",
   "Scroll to bottom",
+  // New-task landing (Biomni capture copy)
+  "Biomni apps",
+  "Explore Biomni Capabilities",
+  "Browse all capabilities →",
+  "Molecular Design sgRNA / CRISPR design Design guides for knockout, CRISPRa, or CRISPRi. Start Skill",
+  "Molecular Design Binder & antibody design De-novo binder / antibody design (RFdiffusion / RFantibody). Start Skill",
+  "Multi-omics Survival & clinical outcomes Kaplan–Meier, Cox regression, and risk stratification. Start Skill",
+  // Share dialog
+  "radio:createShareMode",
+  "checkbox:",
   // Results / files dock
   "Delete file",
   "Select file",

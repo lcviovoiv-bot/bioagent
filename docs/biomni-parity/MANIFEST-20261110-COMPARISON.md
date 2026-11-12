@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1321 | +424 |
-| missing | 554 | 151 | -403 |
+| partial | 897 | 1328 | +431 |
+| missing | 554 | 144 | -410 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（409）
+## 6. 状态变化 id（416）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -362,6 +362,8 @@ kernel.a1.solution-display-last-block
 | ui.control.button.add-to-your-message-4327d3 | missing | partial |
 | ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64 | missing | partial |
 | ui.control.button.back-to-top-452ff8 | missing | partial |
+| ui.control.button.biomni-apps-1ac0f7 | missing | partial |
+| ui.control.button.browse-all-capabilities-e5e077 | missing | partial |
 | ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0 | missing | partial |
 | ui.control.button.check-wiring-py-py-17-6-kb-0adf38 | missing | partial |
 | ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629 | missing | partial |
@@ -394,6 +396,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.environment-yml-yml-69-b-574e4d | missing | partial |
 | ui.control.button.expand-for-multiline-c58085 | missing | partial |
 | ui.control.button.expand-traces-64fc35 | missing | partial |
+| ui.control.button.explore-biomni-capabilities-f11b21 | missing | partial |
 | ui.control.button.extract-trace-py-py-21-2-kb-3b91ff | missing | partial |
 | ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
 | ui.control.button.find-container-py-py-8-8-kb-6951ac | missing | partial |
@@ -409,6 +412,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.meta-yml-yml-306-b-5f7ff3 | missing | partial |
 | ui.control.button.methylseq-methylation-bisulfite-sequencing-best--7e4b21 | missing | partial |
 | ui.control.button.module-flags-py-py-9-2-kb-b9aab3 | missing | partial |
+| ui.control.button.molecular-design-sgrna-crispr-design-design-guid-f07789 | missing | partial |
 | ui.control.button.nanoseq-a-pipeline-to-demultiplex-qc-and-map-nan-a04573 | missing | partial |
 | ui.control.button.next-5-rows-033329 | missing | partial |
 | ui.control.button.next-5-rows-bbe772 | missing | partial |
@@ -463,6 +467,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.view-source-in-trace-1e07a6 | missing | partial |
 | ui.control.button.zoom-in-c13c86 | missing | partial |
 | ui.control.button.zoom-out-b4480a | missing | partial |
+| ui.control.button.任务-1-5c8e02 | missing | partial |
 | ui.control.button.关闭问卷-4c8f9c | missing | partial |
 | ui.control.button.升级到-pro-100-月-b1a406 | partial | missing |
 | ui.control.button.在新任务中提问-3e9d21 | missing | partial |
@@ -482,6 +487,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.评分-8-22a1ef | missing | partial |
 | ui.control.button.评分-9-0a9186 | missing | partial |
 | ui.control.input.ad-atlas-deg-weight-e119cd | missing | partial |
+| ui.control.input.checkbox-579ab0 | missing | partial |
 | ui.control.input.clinical-multiplier-081a9c | missing | partial |
 | ui.control.input.clinvar-weight-3341ce | missing | partial |
 | ui.control.input.expression-multiplier-b2d6f8 | missing | partial |
@@ -494,6 +500,7 @@ kernel.a1.solution-display-last-block
 | ui.control.input.literature-multiplier-72011b | missing | partial |
 | ui.control.input.mendelian-weight-953854 | missing | partial |
 | ui.control.input.name-your-project-0be7b2 | missing | partial |
+| ui.control.input.radio-createsharemode-90922d | missing | partial |
 | ui.control.input.rna-de-weight-f6674f | missing | partial |
 | ui.control.input.search-all-your-skills-8598fd | missing | partial |
 | ui.control.input.search-published-atlas-source-rows-4e4250 | missing | partial |
