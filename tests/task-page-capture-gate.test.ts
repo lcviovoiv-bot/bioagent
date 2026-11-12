@@ -60,6 +60,14 @@ test("reference static control inventory is pinned for regression", () => {
   assert.equal(ref.staticControlCounts.input, 6);
 });
 
+test("pixel-diff CLI documents neutralize-brand for DSH vs Biomni archive", () => {
+  const cli = readFileSync("scripts/pixel-diff/pixel-diff.mjs", "utf8");
+  const diffLib = readFileSync("scripts/pixel-diff/lib/diff.mjs", "utf8");
+  assert.match(cli, /neutralize-brand/);
+  assert.match(diffLib, /neutralizeBrandAndSurfaces/);
+  assert.match(diffLib, /4176|lime|parchment|DSH|0\.52/i);
+});
+
 test("captured what-can transcript carries follow-ups from capture", () => {
   const session = WHAT_CAN_CAPTURED_SESSION;
   assert.equal(session.messages.length, 2);

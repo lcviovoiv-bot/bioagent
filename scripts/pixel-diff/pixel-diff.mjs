@@ -21,6 +21,7 @@ const SPEC = {
   threshold: { type: "number" },
   "channel-mode": { type: "string" },
   "max-pct": { type: "number" },
+  "neutralize-brand": { type: "boolean" },
   json: { type: "boolean" },
   help: { type: "boolean" },
   h: { type: "boolean" },
@@ -36,6 +37,7 @@ const USAGE = `比较两张 PNG 的像素差百分比
   --threshold <n>        单像素差异阈值，默认 ${DEFAULT_PIXEL_THRESHOLD}（sum RGB 口径）
   --channel-mode <sum|max> 默认 sum：|ΔR|+|ΔG|+|ΔB| > threshold 记为差异像素
   --max-pct <n>          通过阈值百分比，默认 ${DEFAULT_MAX_DIFF_PCT}（手册 §4.3）
+  --neutralize-brand     抹平 Biomni lime/parchment 与 DSH 蓝/白底后再比结构
   --json                 以 JSON 输出结果
   --help                 显示帮助
 
@@ -84,6 +86,7 @@ async function main() {
     threshold: getNumber(args, "threshold", DEFAULT_PIXEL_THRESHOLD),
     channelMode,
     maxPct: getNumber(args, "max-pct", DEFAULT_MAX_DIFF_PCT),
+    neutralizeBrand: getBoolean(args, "neutralize-brand", false),
     diffPngPath: outPath,
   });
 

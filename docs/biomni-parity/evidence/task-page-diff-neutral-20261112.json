@@ -1,0 +1,22 @@
+{
+  "baseline": "_ui_capture/pages/projects__proj_8c9b116ac5__tasks__sess_28e869298616.png",
+  "current": "docs/biomni-parity/evidence/task-page-current-20261112/desktop-1680x1050/what-can-default.png",
+  "width": 1680,
+  "height": 1050,
+  "totalPixels": 1764000,
+  "changedPixels": 212613,
+  "diffPct": 12.0529,
+  "meanAbsDiff": 12.866,
+  "maxDiff": 765,
+  "threshold": 30,
+  "channelMode": "sum",
+  "maxPct": 2,
+  "neutralizeBrand": true,
+  "pass": false,
+  "bbox": {
+    "x": 12,
+    "y": 0,
+    "width": 1668,
+    "height": 1050
+  }
+}
