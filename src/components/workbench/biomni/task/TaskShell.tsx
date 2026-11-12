@@ -640,7 +640,10 @@ function ChatSession({
   /** Captured sessions carry their own chip + runtime readout (6m 44s). */
   const displaySkill = captured?.skill ?? topbarSkill;
   const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
-  const todoItems = useMemo(() => capturedTodoItems(captured, messages), [captured, messages]);
+  const todoItems = useMemo(
+    () => capturedTodoItems(captured, messages, [...liveA1Events, ...liveTraceEvents]),
+    [captured, liveA1Events, liveTraceEvents, messages],
+  );
 
   return (
     <>
