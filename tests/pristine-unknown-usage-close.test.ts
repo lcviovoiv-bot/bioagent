@@ -21,6 +21,7 @@ let db: typeof import("../src/lib/db").prisma;
 let applyPristineUnknownUsageClose: typeof import("../src/lib/agent/runtime/pristine-unknown-usage-close").applyPristineUnknownUsageClose;
 let planPristineUnknownUsageCloses: typeof import("../src/lib/agent/runtime/pristine-unknown-usage-close").planPristineUnknownUsageCloses;
 let settleMeasuredRuntimeUsage: typeof import("../src/lib/agent/runtime/settle-usage").settleMeasuredRuntimeUsage;
+let settleRuntimeUsage: typeof import("../src/lib/agent/runtime/settle-usage").settleRuntimeUsage;
 
 before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
@@ -32,7 +33,7 @@ before(async () => {
   db = (await import("../src/lib/db")).prisma;
   for (const ddl of [OUTCOME_DISPATCH_DDL, OUTCOME_RECEIPT_DDL]) await db.$executeRawUnsafe(ddl);
   ({ applyPristineUnknownUsageClose, planPristineUnknownUsageCloses } = await import("../src/lib/agent/runtime/pristine-unknown-usage-close"));
-  ({ settleMeasuredRuntimeUsage } = await import("../src/lib/agent/runtime/settle-usage"));
+  ({ settleMeasuredRuntimeUsage, settleRuntimeUsage } = await import("../src/lib/agent/runtime/settle-usage"));
 });
 
 after(async () => {
@@ -269,6 +270,100 @@ describe("pristine unknown usage close", () => {
     assert.equal((await db.taskBill.findUniqueOrThrow({ where: { id: f.billId } })).status, "running");
     assert.equal((await db.userWallet.findUniqueOrThrow({ where: { userId: f.userId } })).frozenFen, 80);
     assert.equal((await db.runtimeExecutionProvenance.findUniqueOrThrow({ where: { runId: f.runId } })).state, "pristine");
+  });
+
+  it("settles a committed pristine close at 0 when the broker close fails, and still requires the broker otherwise", async () => {
+    const previous = {
+      close: process.env.BIOGENIUS_A1_MODEL_CLOSE,
+      url: process.env.BIOGENIUS_A1_MODEL_BROKER_URL,
+      token: process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN,
+    };
+    process.env.BIOGENIUS_A1_MODEL_CLOSE = "1";
+    process.env.BIOGENIUS_A1_MODEL_BROKER_URL = "http://127.0.0.1:9";
+    process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN = "isolated-model-meter-fixture-token";
+    const original = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      return new Response(null, { status: 503 });
+    };
+    const restore = () => {
+      globalThis.fetch = original;
+      if (previous.close === undefined) delete process.env.BIOGENIUS_A1_MODEL_CLOSE;
+      else process.env.BIOGENIUS_A1_MODEL_CLOSE = previous.close;
+      if (previous.url === undefined) delete process.env.BIOGENIUS_A1_MODEL_BROKER_URL;
+      else process.env.BIOGENIUS_A1_MODEL_BROKER_URL = previous.url;
+      if (previous.token === undefined) delete process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN;
+      else process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN = previous.token;
+    };
+    try {
+      const eligible = await seed();
+      const walletBefore = (await db.userWallet.findUniqueOrThrow({ where: { userId: eligible.userId } })).frozenFen;
+      const result = await applyPristineUnknownUsageClose(eligible.runId, NOW);
+      assert.equal(result.ok, true, JSON.stringify(result));
+      assert.equal(calls, 0);
+      const run = await db.agentRun.findUniqueOrThrow({ where: { id: eligible.runId } });
+      const bill = await db.taskBill.findUniqueOrThrow({ where: { id: eligible.billId } });
+      assert.equal(run.status, "cancelled");
+      assert.ok(run.billingSettledAt);
+      assert.equal(bill.status, "settled");
+      assert.equal(bill.actualFen, 0);
+      assert.equal((await db.userWallet.findUniqueOrThrow({ where: { userId: eligible.userId } })).frozenFen, walletBefore);
+      assert.equal(await db.walletLedger.count({ where: { billId: eligible.billId } }), 0);
+
+      const raced = await seed();
+      await db.agentRun.update({ where: { id: raced.runId }, data: { status: "cancelled", endedAt: new Date(NOW) } });
+      await db.agentRunEvent.create({
+        data: {
+          id: `ev-cancel-${raced.n}`, runId: raced.runId, seq: 4, type: "cancelled",
+          payloadJson: JSON.stringify({ reason: "pristine_unknown_usage_cancel", provenance: "pristine", actualFen: 0 }),
+        },
+      });
+      const callsBeforeRace = calls;
+      await Promise.all([
+        settleRuntimeUsage({ runId: raced.runId, jobId: raced.jobId, actualFen: 0 }),
+        settleMeasuredRuntimeUsage({ runId: raced.runId, jobId: raced.jobId }),
+      ]);
+      assert.equal(calls, callsBeforeRace);
+      const racedBill = await db.taskBill.findUniqueOrThrow({ where: { id: raced.billId } });
+      assert.equal(racedBill.status, "settled");
+      assert.equal(racedBill.actualFen, 0);
+      assert.ok((await db.agentRun.findUniqueOrThrow({ where: { id: raced.runId } })).billingSettledAt);
+      assert.equal(await db.agentRunEvent.count({ where: { runId: raced.runId, type: "usage_settled" } }), 1);
+
+      const started = await seed();
+      await db.agentRun.update({ where: { id: started.runId }, data: { status: "cancelled", endedAt: new Date(NOW) } });
+      await db.agentRunEvent.create({
+        data: {
+          id: `ev-cancel-${started.n}`, runId: started.runId, seq: 4, type: "cancelled",
+          payloadJson: JSON.stringify({ reason: "pristine_unknown_usage_cancel", provenance: "pristine", actualFen: 0 }),
+        },
+      });
+      await db.runtimeExecutionProvenance.update({ where: { runId: started.runId }, data: { state: "started" } });
+      await assert.rejects(settleMeasuredRuntimeUsage({ runId: started.runId, jobId: started.jobId }), /model_meter_close_unconfirmed/);
+      assert.equal((await db.taskBill.findUniqueOrThrow({ where: { id: started.billId } })).status, "running");
+      assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: started.runId } })).billingSettledAt, null);
+      assert.equal((await db.runtimeExecutionProvenance.findUniqueOrThrow({ where: { runId: started.runId } })).state, "started");
+
+      const nonzero = await seed();
+      await db.agentRun.update({ where: { id: nonzero.runId }, data: { status: "cancelled", endedAt: new Date(NOW) } });
+      await db.agentRunEvent.create({
+        data: {
+          id: `ev-cancel-${nonzero.n}`, runId: nonzero.runId, seq: 4, type: "cancelled",
+          payloadJson: JSON.stringify({ reason: "pristine_unknown_usage_cancel", provenance: "pristine", actualFen: 0 }),
+        },
+      });
+      await db.taskBill.update({ where: { id: nonzero.billId }, data: { computeFen: 1 } });
+      await assert.rejects(settleMeasuredRuntimeUsage({ runId: nonzero.runId, jobId: nonzero.jobId }), /model_meter_close_unconfirmed/);
+      const nonzeroBill = await db.taskBill.findUniqueOrThrow({ where: { id: nonzero.billId } });
+      assert.equal(nonzeroBill.status, "running");
+      assert.equal(nonzeroBill.actualFen, 0);
+      assert.equal(nonzeroBill.computeFen, 1);
+      assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: nonzero.runId } })).billingSettledAt, null);
+      assert.ok(calls >= 2);
+    } finally {
+      restore();
+    }
   });
 
   it("refuses every run that misses a required condition and leaves it untouched", async () => {
