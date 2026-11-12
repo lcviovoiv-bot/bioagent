@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
 import type { ListedFile } from "@/components/workbench/FileUploader";
 import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
@@ -258,6 +259,15 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [model, setModel] = useState<"standard" | "max">("standard");
   const [modelOpen, setModelOpen] = useState(false);
+  const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
+    value,
+    onChange: setValue,
+    textareaRef: areaRef,
+    onAttachSkill: setSelectedSkill,
+    onNavigate: (href) => router.push(href),
+    disabled: sending,
+    side: "up",
+  });
   const [moleculeOpen, setMoleculeOpen] = useState(false);
   const [moleculeValue, setMoleculeValue] = useState("");
   const [moleculeError, setMoleculeError] = useState("");
@@ -538,6 +548,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 </div>
               ) : null}
               <div className="relative w-full">
+                <ComposerTypeahead {...typeaheadProps} />
                 {!value && (
                   <div className="pointer-events-none absolute left-4 top-4 text-base text-muted-foreground">
                     <T>{"今天我能帮您处理什么生物医学任务？"}</T></div>
@@ -545,14 +556,21 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 <textarea
                   ref={areaRef}
                   value={value}
-                  onChange={(e) => setValue(e.target.value)}
+                  onChange={(e) => {
+                    setValue(e.target.value);
+                    syncCaret(e.target.selectionStart ?? e.target.value.length);
+                  }}
                   onPaste={(e) => {
                     const images = extractClipboardImageFiles(e.clipboardData);
                     if (!images.length) return;
                     e.preventDefault();
                     void pasteImages(e.clipboardData);
                   }}
+                  onClick={() => syncCaret()}
+                  onKeyUp={() => syncCaret()}
+                  onSelect={() => syncCaret()}
                   onKeyDown={(e) => {
+                    if (onTextareaKeyDown(e)) return;
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       void send();
@@ -569,6 +587,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     onAttachFileRecords={addAttachedFiles}
                     onUploadingChange={onUploadingChange}
                     onAttachSkill={(skill) => setSelectedSkill(skill)}
+                    onComposerTrigger={focusComposerTrigger}
                     onDrawMolecule={() => {
                       setMoleculeOpen(true);
                       setMoleculeError("");

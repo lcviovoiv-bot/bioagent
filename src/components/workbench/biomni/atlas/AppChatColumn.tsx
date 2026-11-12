@@ -21,17 +21,20 @@ export function AppChatColumn({
   welcome,
   bullets,
   hint,
+  autoModeAvailable = true,
 }: {
   welcome: string;
   bullets: string[];
   hint: string;
+  /** When false, hide the Auto switch and never send autoStart (TaskShell parity). */
+  autoModeAvailable?: boolean;
 }) {
   const router = useRouter();
   const { locale } = useI18n();
   const submitting = useRef(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState("");
-  const [autoMode, setAutoMode] = useState(false);
+  const [autoMode, setAutoMode] = useState(autoModeAvailable);
   const [files, setFiles] = useState<Pick<ListedFile, "id" | "name">[]>([]);
   const [skill, setSkill] = useState<{ id: string; name: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -58,7 +61,8 @@ export function AppChatColumn({
           query,
           attachmentIds: files.map((file) => file.id),
           ...(skill ? { skills: [skill.id] } : {}),
-          autoStart: autoMode,
+          // Match TaskShell: composer Auto toggle drives autoStart on the chat request.
+          autoStart: autoModeAvailable ? autoMode : false,
         }),
       });
       if (!response.ok) throw new Error("chat_request_failed");
@@ -182,22 +186,26 @@ export function AppChatColumn({
                   disabled={sending}
                 />
                 {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={autoMode}
-                  aria-label="自动"
-                  onClick={() => setAutoMode((open) => !open)}
-                  className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${autoMode ? "bg-primary" : "bg-input"}`}
-                >
-                  <span
-                    className={`pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform ${autoMode ? "translate-x-3" : "translate-x-0"}`}
-                  />
-                </button>
-                <span className="whitespace-nowrap text-sm text-muted-foreground"><T>{"自动"}</T></span>
-                <span title="自动回答澄清问题并批准计划审核。" className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground/70 hover:text-muted-foreground">
-                  <CircleHelp className="h-3.5 w-3.5" />
-                </span>
+                {autoModeAvailable ? (
+                  <>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={autoMode}
+                      aria-label="自动"
+                      onClick={() => setAutoMode((open) => !open)}
+                      className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${autoMode ? "bg-primary" : "bg-input"}`}
+                    >
+                      <span
+                        className={`pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform ${autoMode ? "translate-x-3" : "translate-x-0"}`}
+                      />
+                    </button>
+                    <span className="whitespace-nowrap text-sm text-muted-foreground"><T>{"自动"}</T></span>
+                    <span title="自动回答澄清问题并批准计划审核。" className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground/70 hover:text-muted-foreground">
+                      <CircleHelp className="h-3.5 w-3.5" />
+                    </span>
+                  </>
+                ) : null}
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button

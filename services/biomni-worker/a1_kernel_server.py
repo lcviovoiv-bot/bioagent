@@ -1,6 +1,6 @@
 """Minimal flag-gated HTTP/SSE turn route for the upstream A1 kernel.
 
-This is a local prototype, not a production service. It is a separate process
+Flag-gated production SSE turn server for the upstream A1 kernel. It is a separate process
 from the existing a1_chat_server.py and is never imported by it.
 
 Routes (bearer token required except /healthz and /health):
@@ -108,7 +108,7 @@ def _input_max_bytes_from_env(raw: "str | None") -> int:
 
 
 class KernelServerDisabled(RuntimeError):
-    """The flag or bearer token is missing; the prototype must not start."""
+    """The flag or bearer token is missing; the kernel server must not start."""
 
 
 class KernelTurnError(RuntimeError):
@@ -1316,7 +1316,7 @@ def _provider_executor_factory(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Local flag-gated A1 kernel SSE turn server (prototype).")
+    parser = argparse.ArgumentParser(description="Flag-gated A1 kernel SSE turn server (production transport).")
     parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=None)
     args = parser.parse_args(argv)

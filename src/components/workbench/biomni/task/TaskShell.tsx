@@ -145,6 +145,7 @@ function ChatSession({
   const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
+  const lastUserMessageId = [...messages].reverse().find((message) => message.role === "user")?.id;
   const [sending, setSending] = useState(false);
   /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
   const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
@@ -635,6 +636,14 @@ function ChatSession({
     );
   }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, selectedSkill, sending, t, userId]);
 
+  /** Message chrome Retry: resend the latest user turn (minimal regenerate path). */
+  const retryLastUser = useCallback(() => {
+    const lastUser = [...messages].reverse().find((message) => message.role === "user");
+    const query = lastUser?.content?.trim();
+    if (!query || sending) return;
+    send(query);
+  }, [messages, send, sending]);
+
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
    * - 未收到 200 前绝不把卡标成已提交；成功后重载消息，让服务端派生的
@@ -748,6 +757,11 @@ function ChatSession({
                     onToggleExecutor={toggleExecutor}
                     onFork={forkFrom}
                     onReview={setReviewMessageId}
+                    onRetry={
+                      m.role === "user" && m.id === lastUserMessageId && !sending
+                        ? retryLastUser
+                        : undefined
+                    }
                     isLastAssistant={m.id === lastAssistantMessageId}
                     onFollowUp={(question) => setInput(question)}
                     onPreviewAttachment={previewAttachment}
