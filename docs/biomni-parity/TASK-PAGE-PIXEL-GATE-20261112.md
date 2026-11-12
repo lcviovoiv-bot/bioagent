@@ -76,7 +76,7 @@ Artifacts:
 - Structure pass 6 (typography): restore archive **15/22/19/17** prose sizes; Arimo + `line-height: 1.625 !important` on p/li; drop `translateY(8px)`; tighten markdown `mb-3→mb-2` on p/ul/ol; composer tip back to Sparkles+AtSign SVGs. Neutralized **10.47% → 9.32%**, chat density **~20.5% → ~16.5%**.
 - Structure pass 7: `letter-spacing: 0.01em` on assistant prose. Neutralized **9.32% → 9.27%**.
 - Structure pass 8: `translateY(-1px)` on assistant prose. Neutralized **9.27% → 9.22%**.
-- Structure pass 9: archive-exact FollowUpQuestions (`text-sm`, `--followup-enter-ms: 320ms`, row/label class order, fork/dismiss hover slots) + message action chrome (`text-xs` 审查/fork, Microscope, fork glyph wrapper) + composer `+` without border box (`hover:bg-muted`). Neutralized **9.2209% → 9.2004%**.
+- Structure pass 9: message action chrome back to archive `text-xs` (+ `justify-center` / `whitespace-nowrap` / fork `inline-flex` wrapper); composer `+` drops border box (`hover:bg-muted`). Keep follow-up rows at `text-[15px]` (archive `text-sm` over-shortens vs our prose Y offset). Neutralized **9.2209% → 9.2003%**.
 
 ## Residual gaps (structural, after brand neutralize)
 
@@ -96,7 +96,7 @@ Artifacts:
 
 | Zone | Approx bounds | Changed density |
 |---|---|---|
-| Chat body | x 380–1110, y 56–720 | ~16.5% |
+| Chat body | x 380–1110, y 56–720 | ~16.1% |
 | Composer tip+card | x 380–1110, y 720–1050 | ~13.3% |
 | Sidebar | x 60–380 | ~7.3% |
 | Topbar | y 0–56 | ~7.1% |
