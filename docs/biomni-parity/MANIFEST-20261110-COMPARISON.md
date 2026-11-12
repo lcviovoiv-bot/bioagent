@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1343 | +446 |
-| missing | 554 | 129 | -425 |
+| partial | 897 | 1344 | +447 |
+| missing | 554 | 128 | -426 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（431）
+## 6. 状态变化 id（432）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -150,6 +150,7 @@ kernel.a1.solution-display-last-block
 | api.public.POST.experimental-tasks-task-id-review | missing | full |
 | api.public.POST.projects | missing | full |
 | api.public.PUT.projects-project-id | missing | full |
+| apps.query.coverage-report | missing | partial |
 | billing.trigger.balance-precheck | missing | partial |
 | billing.trigger.cost-cap | missing | partial |
 | billing.trigger.per-turn | missing | partial |

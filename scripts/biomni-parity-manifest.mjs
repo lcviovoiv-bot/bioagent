@@ -665,7 +665,7 @@ addNew({
   reference: "_ui_capture/pages/ui__app_target_atlas__iframe.html",
   bioagentFile: "src/components/workbench/biomni/atlas/app-bridge.ts",
   status: "partial",
-  test: "",
+  test: "tests/atlas-app-bridge.test.ts",
   confidence: "captured",
   notes: "parent side of the captured phylo-app-request/response protocol; one listener per app survives panel remounts; snapshots are fetched from /bioagent-apps/<app>/app-query-data.json; app iframe captures exist but bridge messages themselves were not captured.",
 });
@@ -675,7 +675,7 @@ addNew({
   reference: "public/bioagent-apps/atlas/app-query-data.json",
   bioagentFile: "",
   status: "partial",
-  test: "",
+  test: "tests/atlas-app-bridge.test.ts",
   confidence: "captured",
   notes: "3 recorded atlas queries (dashboard + profiles, ~12.0 MB committed); licensed raw app-query responses stay outside the repo (rea README data-handling constraints).",
 });
@@ -685,7 +685,7 @@ addNew({
   reference: "public/bioagent-apps/mjff/app-query-data.json",
   bioagentFile: "",
   status: "partial",
-  test: "",
+  test: "tests/atlas-app-bridge.test.ts",
   confidence: "captured",
   notes: "recorded MJFF queries (~0.7 MB committed); licensed raw responses stay outside the repo; exact query coverage versus the bundle is not enumerated.",
 });
@@ -695,9 +695,9 @@ addNew({
   reference: "_ui_capture/pages/ui__app_target_atlas__iframe.html",
   bioagentFile: "src/components/workbench/biomni/atlas/app-bridge.ts",
   status: "partial",
-  test: "",
+  test: "tests/atlas-app-bridge.test.ts",
   confidence: "inferred",
-  notes: "an unmatched SQL falls through to the bundle's own error state instead of fabricated data; no test exercises this fallback path.",
+  notes: "an unmatched SQL returns ok:false with UNCAPTURED_QUERY_ERROR (no fabricated data); covered by atlas-app-bridge uncaptured-query test.",
 });
 addNew({
   id: "apps.query.exact-target-match",
@@ -705,19 +705,19 @@ addNew({
   reference: "docs/biomni-rebuild/rea-20261109/README.md",
   bioagentFile: "src/components/workbench/biomni/atlas/app-bridge.ts",
   status: "partial",
-  test: "",
+  test: "tests/atlas-app-bridge.test.ts",
   confidence: "inferred",
-  notes: "matchAppSnapshot prefers exact SQL, then a dashboard shape match, then a profile query only when the requested target symbol appears in the snapshot SQL; the old fuzzy sql.includes match is gone but WP6-3 asks for a dedicated test, which does not exist.",
+  notes: "matchAppSnapshot prefers exact SQL, then dashboard shape, then profile only when the requested target symbol appears in the snapshot SQL; atlas-app-bridge tests pin exact vs cross-target rejection.",
 });
 addNew({
   id: "apps.query.coverage-report",
   domain: "apps.query",
-  reference: "docs/biomni-rebuild/rea-20261109/README.md",
-  bioagentFile: "",
-  status: "missing",
+  reference: "docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md",
+  bioagentFile: "scripts/apps-query-coverage.mjs",
+  status: "partial",
   test: "",
-  confidence: "source-insufficient",
-  notes: "WP6-1: scripts/apps-query-coverage.mjs lists every app.query SQL template the bundle emits and records the unmatched ones in docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md; only the licensed raw responses stay external to the repo.",
+  confidence: "captured",
+  notes: "WP6-1: scripts/apps-query-coverage.mjs lists every app.query SQL template and records unmatched parameter states in APP-QUERY-UNCAPTURED-20261110.md (4 templates / 2408 uncaptured states); licensed raw responses stay external.",
 });
 
 // 2.5 api.public — every captured openapi operation, compared with the
