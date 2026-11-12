@@ -21,8 +21,8 @@
   "total": 1758,
   "byStatus": {
    "full": 149,
-   "partial": 1328,
-   "missing": 144,
+   "partial": 1334,
+   "missing": 138,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -94,8 +94,8 @@
    "total": 1758,
    "byStatus": {
     "full": 149,
-    "partial": 1328,
-    "missing": 144,
+    "partial": 1334,
+    "missing": 138,
     "fail-closed": 131,
     "n/a": 6
    },
@@ -126,8 +126,8 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": 431,
-   "missing": -410,
+   "partial": 437,
+   "missing": -416,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -1534,6 +1534,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.explain-more-about-the-observable-hpc-submission-5521fe",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.explore-biomni-capabilities-f11b21",
     "from": "missing",
     "to": "partial"
@@ -1579,7 +1584,17 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.identify-which-run-logs-already-contain-evidence-13148e",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.lint-module-py-py-7-9-kb-b243a6",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.list-the-public-signatures-and-docstrings-of-all-f50438",
     "from": "missing",
     "to": "partial"
    },
@@ -1859,6 +1874,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.summarize-what-the-pipeline-guides-document-abou-9a39f6",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.timings-py-py-4-5-kb-5ed145",
     "from": "missing",
     "to": "partial"
@@ -1905,6 +1925,11 @@
    },
    {
     "id": "ui.control.button.在新任务中提问-3e9d21",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.我在-自动扩展的机器-上运行您的分析-1d7e61",
     "from": "missing",
     "to": "partial"
    },
@@ -1980,6 +2005,11 @@
    },
    {
     "id": "ui.control.button.评分-9-0a9186",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.项目-quick-tasks-a6d336",
     "from": "missing",
     "to": "partial"
    },
@@ -15411,11 +15441,11 @@
    "id": "ui.control.button.explain-more-about-the-observable-hpc-submission-5521fe",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.explore-biomni-capabilities-f11b21",
@@ -15611,11 +15641,11 @@
    "id": "ui.control.button.identify-which-run-logs-already-contain-evidence-13148e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.immunology-fb0dd5",
@@ -15651,11 +15681,11 @@
    "id": "ui.control.button.list-the-public-signatures-and-docstrings-of-all-f50438",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.list-view-40840c",
@@ -16661,11 +16691,11 @@
    "id": "ui.control.button.summarize-what-the-pipeline-guides-document-abou-9a39f6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.svg-aac363",
@@ -17251,11 +17281,11 @@
    "id": "ui.control.button.我在-自动扩展的机器-上运行您的分析-1d7e61",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__whats_new_1.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 8 capture(s): ui__whats_new_1, ui__whats_new_2, ui__whats_new_3, ..."
+   "notes": "label present in src; seen in 8 capture(s): ui__whats_new_1, ui__whats_new_2, ui__whats_new_3, ..."
   },
   {
    "id": "ui.control.button.技能-b1afd0",
@@ -17731,11 +17761,11 @@
    "id": "ui.control.button.项目-quick-tasks-a6d336",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__whats_new_1.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 8 capture(s): ui__whats_new_1, ui__whats_new_2, ui__whats_new_3, ..."
+   "notes": "label present in src; seen in 8 capture(s): ui__whats_new_1, ui__whats_new_2, ui__whats_new_3, ..."
   },
   {
    "id": "ui.control.button.项目设置-ed9c7a",

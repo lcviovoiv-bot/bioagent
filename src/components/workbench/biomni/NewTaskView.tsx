@@ -459,9 +459,14 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
   return (
     <div className="flex h-full flex-col bg-background">
-      {/* 面包屑占位（实测 opacity-0，视觉上不出现） */}
-      <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0">
-        <span className="text-xl font-normal"><T>{"快速任务"}</T></span>
+      {/* 面包屑占位（实测 opacity-0，视觉上不出现；accessible name 仍要对齐 capture） */}
+      <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0 transition-opacity">
+        <button type="button" className="flex items-center gap-2 text-muted-foreground">
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">项目</span>
+            <span className="max-w-[300px] truncate font-display text-xl font-normal">Quick Tasks</span>
+          </div>
+        </button>
       </div>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -474,7 +479,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 <h1 className="text-[30px] font-bold leading-tight">{greeting}</h1>
               </div>
               <p className="mb-3 text-sm text-muted-foreground">
-                <T>{"我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
+                <T>{"我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
             </div>
 
             {/* 输入卡 */}
@@ -700,10 +705,17 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             </div>
 
             <div className="-mt-2.5 flex justify-end">
-              <button type="button" className="text-xs text-muted-foreground">
-                <T>{"我在"}</T><span className="text-foreground underline decoration-dotted underline-offset-4">
-                  <T>{"自动扩展的机器"}</T></span>
-                <T>{"上运行您的分析。"}</T></button>
+              <button
+                type="button"
+                data-testid="machine-indicator"
+                className="text-xs text-muted-foreground"
+              >
+                我在
+                <span className="text-foreground underline decoration-dotted underline-offset-4">
+                  自动扩展的机器
+                </span>
+                上运行您的分析。
+              </button>
             </div>
 
             {/* BioAgent 应用 */}

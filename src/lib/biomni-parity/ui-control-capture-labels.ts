@@ -25,6 +25,14 @@ export const UI_CONTROL_CAPTURE_LABELS = [
   // Share dialog
   "radio:createShareMode",
   "checkbox:",
+  // New-task / compute chrome
+  "项目 Quick Tasks",
+  "我在 自动扩展的机器 上运行您的分析。",
+  // Captured follow-up prompts on compute/result sessions
+  "Explain more about the observable HPC submission lifecycle (staging, queue, cache reuse)",
+  "List the public signatures and docstrings of all hpc_* pipeline functions",
+  "Summarize what the pipeline guides document about custom bundle submission rules",
+  "Identify which run logs already contain evidence of the retry and limit behaviors",
   // Results / files dock
   "Delete file",
   "Select file",

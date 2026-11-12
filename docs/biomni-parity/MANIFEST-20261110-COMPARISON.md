@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1328 | +431 |
-| missing | 554 | 144 | -410 |
+| partial | 897 | 1334 | +437 |
+| missing | 554 | 138 | -416 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（416）
+## 6. 状态变化 id（422）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -396,6 +396,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.environment-yml-yml-69-b-574e4d | missing | partial |
 | ui.control.button.expand-for-multiline-c58085 | missing | partial |
 | ui.control.button.expand-traces-64fc35 | missing | partial |
+| ui.control.button.explain-more-about-the-observable-hpc-submission-5521fe | missing | partial |
 | ui.control.button.explore-biomni-capabilities-f11b21 | missing | partial |
 | ui.control.button.extract-trace-py-py-21-2-kb-3b91ff | missing | partial |
 | ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
@@ -405,7 +406,9 @@ kernel.a1.solution-display-last-block
 | ui.control.button.go-forward-99a032 | missing | partial |
 | ui.control.button.go-to-root-403518 | missing | partial |
 | ui.control.button.hand-off-chat-access-aecb90 | missing | partial |
+| ui.control.button.identify-which-run-logs-already-contain-evidence-13148e | missing | partial |
 | ui.control.button.lint-module-py-py-7-9-kb-b243a6 | missing | partial |
+| ui.control.button.list-the-public-signatures-and-docstrings-of-all-f50438 | missing | partial |
 | ui.control.button.main-nf-nf-195-b-16cfe1 | missing | partial |
 | ui.control.button.main-nf-nf-715-b-6e676f | missing | partial |
 | ui.control.button.main-nf-nf-857-b-c645fd | missing | partial |
@@ -461,6 +464,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.step-mapping-md-md-11-9-kb-f9efea | missing | partial |
 | ui.control.button.structure-columns-88bc91 | missing | partial |
 | ui.control.button.submission-py-py-7-6-kb-418c6e | missing | partial |
+| ui.control.button.summarize-what-the-pipeline-guides-document-abou-9a39f6 | missing | partial |
 | ui.control.button.timings-py-py-4-5-kb-5ed145 | missing | partial |
 | ui.control.button.validate-local-scripts-py-py-15-9-kb-085491 | missing | partial |
 | ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5 | missing | partial |
@@ -471,6 +475,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.关闭问卷-4c8f9c | missing | partial |
 | ui.control.button.升级到-pro-100-月-b1a406 | partial | missing |
 | ui.control.button.在新任务中提问-3e9d21 | missing | partial |
+| ui.control.button.我在-自动扩展的机器-上运行您的分析-1d7e61 | missing | partial |
 | ui.control.button.机器-1-231a94 | missing | partial |
 | ui.control.button.查看日志-97b191 | missing | partial |
 | ui.control.button.查看进度-0409d0 | missing | partial |
@@ -486,6 +491,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.评分-7-81fce5 | missing | partial |
 | ui.control.button.评分-8-22a1ef | missing | partial |
 | ui.control.button.评分-9-0a9186 | missing | partial |
+| ui.control.button.项目-quick-tasks-a6d336 | missing | partial |
 | ui.control.input.ad-atlas-deg-weight-e119cd | missing | partial |
 | ui.control.input.checkbox-579ab0 | missing | partial |
 | ui.control.input.clinical-multiplier-081a9c | missing | partial |
