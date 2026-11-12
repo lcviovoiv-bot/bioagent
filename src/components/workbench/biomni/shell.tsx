@@ -839,7 +839,7 @@ export function Composer({
   return (
     <div className="px-8" data-testid="composer-stack-region">
       <div
-        className="flex items-start gap-2 px-4 pb-1.5 text-[13px] text-muted-foreground"
+        className="flex items-start gap-2 text-[13px] text-muted-foreground pb-1.5 px-4"
         data-testid="rotating-tip"
       >
         {/* Archive tip: lucide Sparkles + inline AtSign glyph (not emoji / literal @). */}
@@ -943,14 +943,24 @@ export function Composer({
                 <div className="relative w-full">
                   <ComposerTypeahead {...typeaheadProps} />
                   {!value && (
-                    <div className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-4 top-2 text-base text-muted-foreground"
+                    >
                       {t("composer.placeholder")}
                     </div>
                   )}
+                  {/* Archive uses contenteditable; keep textarea but mirror its empty/ARIA chrome. */}
                   <textarea
                     ref={ref}
                     value={value}
                     rows={1}
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-placeholder={t("composer.placeholder")}
+                    aria-disabled={sending || disabled || undefined}
+                    data-empty={value ? "false" : "true"}
+                    data-testid="task-composer-input"
                     onChange={(e) => {
                       onChange(e.target.value);
                       syncCaret(e.target.selectionStart ?? e.target.value.length);
@@ -971,7 +981,7 @@ export function Composer({
                         if (!uploading) onSend(e.currentTarget.value);
                       }
                     }}
-                    className="w-full resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-0 pt-2 text-base leading-normal outline-none"
+                    className="w-full !pt-2 !pb-0 resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
                     style={{ minHeight: 44, maxHeight: 240 }}
                   />
                 </div>
