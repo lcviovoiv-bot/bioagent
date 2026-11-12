@@ -1179,9 +1179,9 @@ export function MessageRow({
             <button
               type="button"
               onClick={() => onReview?.(message.id)}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              <Microscope className="h-3.5 w-3.5 shrink-0" />
+              <Microscope className="h-3.5 w-3.5" />
               {t("message.review")}
             </button>
             <div className="mx-1.5 h-4 w-px bg-border/50" />
@@ -1228,21 +1228,23 @@ export function MessageRow({
               </button>
             </div>
             <div className="mx-1.5 h-4 w-px bg-border/50" />
-            <button
-              type="button"
-              data-testid="fork-from-here"
-              onClick={() => onFork?.(message.id)}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              {/* Biomni archive fork glyph (not lucide-git-fork). */}
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 12h5" />
-                <path d="M8 12c4 0 4-6 8-6h5" />
-                <path d="M8 12c4 0 4 6 8 6h5" />
-                <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
-              </svg>
-              {t("message.newTaskFromHere")}
-            </button>
+            <span className="inline-flex" data-state="closed">
+              <button
+                type="button"
+                data-testid="fork-from-here"
+                onClick={() => onFork?.(message.id)}
+                className="flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                {/* Biomni archive fork glyph (not lucide-git-fork). */}
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12h5" />
+                  <path d="M8 12c4 0 4-6 8-6h5" />
+                  <path d="M8 12c4 0 4 6 8 6h5" />
+                  <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
+                </svg>
+                {t("message.newTaskFromHere")}
+              </button>
+            </span>
           </div>
           ) : null}
           {followUpCard?.questions?.length ? (

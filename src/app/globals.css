@@ -253,7 +253,8 @@
   }
 }
 .followup-enter {
-  animation: followup-enter 220ms ease-out both;
+  /* Archive sets --followup-enter-ms: 320ms on the follow-up section. */
+  animation: followup-enter var(--followup-enter-ms, 320ms) ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
   .followup-enter {
