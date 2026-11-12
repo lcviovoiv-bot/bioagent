@@ -643,9 +643,9 @@ addNew({
   reference: "docs/biomni-rebuild/biomni-full-audit-20261107/pages/features/scientific-review.md",
   bioagentFile: "src/app/api/science-review/route.ts",
   status: "partial",
-  test: "",
+  test: "tests/science-review-parse.test.ts",
   confidence: "captured",
-  notes: "POST /api/science-review reviews the last 16 messages and returns approach/materials/hallucinations/limitations, persisted as message.payload.scienceReview; upstream behaviour was captured only as a docs page; no UI capture and no test.",
+  notes: "POST /api/science-review → runScienceReview; parseScienceReview covered by tests/science-review-parse.test.ts; no upstream UI capture of the full response payload.",
 });
 addNew({
   id: "science-review.dialog",
@@ -655,7 +655,7 @@ addNew({
   status: "partial",
   test: "",
   confidence: "captured",
-  notes: "ScienceReviewDialog is wired into BiomniWorkbench and renders the four review sections; no screenshot capture of the upstream dialog, so 1:1 layout/copy is unverified.",
+  notes: "ScienceReviewDialog is wired into TaskShell (message Review → four sections); no screenshot capture of the upstream dialog, so 1:1 layout/copy is unverified.",
 });
 
 // 2.4 apps.query — parent bridge, recorded snapshots, uncaptured fallback.
