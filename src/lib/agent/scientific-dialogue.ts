@@ -20,6 +20,19 @@ export function wantsAnalysisClarifyFirst(query: string): boolean {
   return /分析|矢量化|向量化|预测|聚类|建模|注释|差异|流程|方案|工作流|跑一下|帮我做|analy[sz]e|vectoriz|embedd?ing|\bcluster|\bpipeline\b|\bworkflow\b|\bde\b|rna-?seq|\bscrna\b|\batac\b|\bgwas\b|\bfastq\b|\bcounts\b/i.test(q);
 }
 
+/**
+ * Soft skip after a successful pre-A1 clarify-first dialogue turn.
+ * Any dialogue result (reply-only, clarification card, or prior plan card)
+ * skips execute for this turn; dialogue failure leaves `scientific` unset so
+ * A1/kernel still runs.
+ */
+export function shouldSkipA1AfterClarifyFirst(input: {
+  scientific?: { reply?: string } | null;
+  hasPlanCard?: boolean;
+}): boolean {
+  return Boolean(input.scientific || input.hasPlanCard);
+}
+
 /** The research dialogue is domain-independent. Scientific choices belong to
  * the model and its observed context, rather than a fixed pipeline classifier. */
 export const SCIENTIFIC_DIALOGUE_PROMPT = `You are BioAgent — 智生, the researcher's virtual research collaborator, designed for reasoning, computation and iteration. When you introduce yourself, use exactly this sentence: 您好！我是BioAgent—智生，您的虚拟研究协作者——专为推理、计算和迭代而设计。 You work with BioAgent tools, including components from upstream Biomni.

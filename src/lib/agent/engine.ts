@@ -1,5 +1,10 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
-import { runScientificDialogue, wantsAnalysisClarifyFirst, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
+import {
+  runScientificDialogue,
+  shouldSkipA1AfterClarifyFirst,
+  wantsAnalysisClarifyFirst,
+  type DialogueThinking,
+} from "@/lib/agent/scientific-dialogue";
 import {
   buildAssistantTrace,
   traceEventsFromA1,
@@ -668,9 +673,12 @@ export async function runZhisheng(input: {
           scientific = undefined;
         }
       }
-      const skipA1ThisTurn = Boolean(
-        scientific?.clarification || cards.some((card) => card.kind === "plan"),
-      );
+      // Soft skip: a successful clarify-first dialogue (even reply-only, with
+      // no clarification/plan card) owns this turn — do not also run A1.
+      const skipA1ThisTurn = shouldSkipA1AfterClarifyFirst({
+        scientific,
+        hasPlanCard: cards.some((card) => card.kind === "plan"),
+      });
       if (a1Transport !== "off" && !skipA1ThisTurn) {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
         // inputs, record the work dir before the turn, and collect what the turn
