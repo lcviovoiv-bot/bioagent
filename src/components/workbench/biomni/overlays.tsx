@@ -1398,6 +1398,13 @@ export function CapabilityNote({ text }: { text: string }) {
 
 
 
-export { TraceDisplayProvider, TraceTimeline } from "./trace-timeline";
+export {
+  ChatTraceSteps,
+  TraceDisplayProvider,
+  TraceTimeline,
+  compactChatTraceSteps,
+  formatDurationMs,
+  toolStepTitle,
+} from "./trace-timeline";
 export type { TraceEvent } from "./trace-timeline";
 

@@ -214,4 +214,30 @@ describe("biomni / tool coverage matrix", () => {
     assert.ok(src, "inventory upstream source present");
     assert.equal(matrix.summary.inventoryVersionHash, src.source.versionHash);
   });
+
+  it("never validates tools whose offline mirror is matrix_coverage=partial", () => {
+    const offline = readFileSync(
+      join(process.cwd(), "services", "biomni-worker", "offline_tools.py"),
+      "utf8",
+    );
+    const partial = new Set<string>();
+    for (const match of offline.matchAll(
+      /\{\s*"name":\s*"([^"]+)",\s*"upstream_module":\s*"biomni\.tool\.([^"]+)",\s*"parity":\s*"[^"]*",\s*"matrix_coverage":\s*"([^"]*)"/g,
+    )) {
+      if (match[3] === "partial") partial.add(`${match[2]}.${match[1]}`);
+    }
+    assert.ok(partial.size >= 8, `expected offline partial mirrors, got ${partial.size}`);
+    for (const tool of matrix.tools) {
+      const key = `${tool.module}.${tool.name}`;
+      if (!partial.has(key)) continue;
+      assert.equal(tool.validated, false, `${key} is offline partial but matrix.validated=true`);
+      if (tool.oracleReceipt) {
+        assert.equal(
+          tool.oracleReceipt.validated,
+          false,
+          `${key} is offline partial but oracleReceipt.validated=true`,
+        );
+      }
+    }
+  });
 });

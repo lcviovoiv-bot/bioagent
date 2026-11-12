@@ -229,6 +229,7 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
       let output: string;
       const routed = biomniTool(name)?.kind === "routed";
       const traceable = name !== "ask_clarification";
+      const toolStartedAt = Date.now();
       if (traceable) {
         input.onTrace?.({
           type: "tool_call",
@@ -259,6 +260,7 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
           ...(call.id ? { id: call.id } : {}),
           name,
           text: output.slice(0, 4_000),
+          durationMs: Math.max(0, Date.now() - toolStartedAt),
           ...(isToolErrorOutput(output) ? { isError: true } : {}),
         });
       }

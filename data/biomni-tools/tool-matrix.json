@@ -5,7 +5,7 @@
     "nativeCallable": "static native registry entry; not evidence of successful execution",
     "planDraftable": "routed registry entry has a pipeline; this does not prove execution",
     "runnable": "true requires execution evidence; null means unverified native runtime; false means no direct runtime route",
-    "validated": "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree",
+    "validated": "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree. Tools with offline_tools.py matrix_coverage=partial never validate",
     "oracleReceipt": "A-batch oracle parity evidence (upstream function vs services/biomni-worker/offline_tools.py) recorded by services/biomni-worker/record_oracle_receipts.py",
     "testReferenced": "literal text match in a test file; may include comments, error tests or mocks",
     "paramParity": "static names and requiredness only; types/defaults/behavior still require review"
@@ -26,7 +26,7 @@
     "nativeCallable": 20,
     "planDraftable": 209,
     "testReferenced": 7,
-    "validated": 38,
+    "validated": 28,
     "oracleReceipts": 55,
     "oracleReceiptsStale": 0,
     "blocked": 209,
@@ -3462,7 +3462,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -3487,7 +3487,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -3766,7 +3766,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -3791,7 +3791,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -3801,7 +3801,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -3826,7 +3826,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -4078,7 +4078,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -4104,7 +4104,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -4150,7 +4150,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -4175,7 +4175,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -5047,7 +5047,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5072,7 +5072,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -5510,7 +5510,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5535,7 +5535,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -5591,7 +5591,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5616,7 +5616,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -5824,7 +5824,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -5849,7 +5849,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {
@@ -6009,7 +6009,7 @@
       "kind": "routed",
       "discoverable": false,
       "runnable": true,
-      "validated": true,
+      "validated": false,
       "nativeCallable": false,
       "planDraftable": true,
       "testReferenced": false,
@@ -6034,7 +6034,7 @@
         ],
         "stale": false,
         "executed": true,
-        "validated": true
+        "validated": false
       }
     },
     {

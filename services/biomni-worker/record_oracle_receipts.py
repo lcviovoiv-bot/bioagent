@@ -115,6 +115,15 @@ def build_receipts(test_files: list[Path]) -> dict:
                 entry["testFiles"].append(record["testFile"])
 
     validated_parities = {"exact", "raises"}
+    # Partial offline mirrors (matrix_coverage="partial") must never be validated,
+    # even when an exact oracle case happens to match on the subset/heuristic path.
+    import offline_tools as offline_tools_mod  # local: HERE is already on sys.path
+
+    partial_tools = {
+        f"{entry['upstream_module'].removeprefix('biomni.tool.')}.{entry['name']}"
+        for entry in offline_tools_mod.OFFLINE_TOOLS
+        if entry.get("matrix_coverage") == "partial"
+    }
     receipts = []
     for tool in sorted(per_tool):
         entry = per_tool[tool]
@@ -138,6 +147,7 @@ def build_receipts(test_files: list[Path]) -> dict:
             status == "pass"
             and executed_exact
             and set(parity_modes) <= validated_parities
+            and tool not in partial_tools
         )
         receipts.append(
             {

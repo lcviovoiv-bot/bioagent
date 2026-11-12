@@ -16,12 +16,12 @@ import { ChatTopbar, type AnchorBox } from "@/components/workbench/biomni/shell"
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
 import {
+  ChatTraceSteps,
   LAYOUT_PANELS,
   LayoutMenu,
   ModelPicker,
   ShareDialog,
   TraceDisplayProvider,
-  TraceTimeline,
   type LayoutPanelKey,
   type ModelTier,
 } from "@/components/workbench/biomni/overlays";
@@ -695,7 +695,10 @@ function ChatSession({
   /** Captured sessions carry their own chip + runtime readout (6m 44s). */
   const displaySkill = captured?.skill ?? topbarSkill;
   const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
-  const todoItems = useMemo(() => capturedTodoItems(captured, messages), [captured, messages]);
+  const todoItems = useMemo(
+    () => capturedTodoItems(captured, messages, [...liveA1Events, ...liveTraceEvents]),
+    [captured, liveA1Events, liveTraceEvents, messages],
+  );
 
   return (
     <>
@@ -760,7 +763,8 @@ function ChatSession({
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                         {t("chat.working")}
                       </div>
-                      <TraceTimeline
+                      <ChatTraceSteps
+                        defaultOpen
                         events={normalizeTraceMessage({
                           id: "live",
                           role: "assistant",

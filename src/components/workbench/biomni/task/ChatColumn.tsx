@@ -6,7 +6,6 @@ import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ChevronDown,
-  ChevronRight,
   Code2,
   CornerDownLeft,
   Copy,
@@ -24,6 +23,7 @@ import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import type { A1StreamEvent, ThinkingStep } from "@/lib/agent/stream-client";
 import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
+import { sessionDockTodoItems } from "@/lib/agent/biomni/todo-write-items";
 import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import { aiDisclosureLabel, shouldShowAiDisclosure } from "@/lib/agent/ai-disclosure";
 import {
@@ -42,9 +42,9 @@ import {
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import {
   CapabilityNote,
+  ChatTraceSteps,
   PlanApprovalCard,
   SourceBadge,
-  TraceTimeline,
   type LayoutPanelKey,
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
@@ -377,20 +377,23 @@ export function capturedResultsToResultFiles(files: CapturedSessionResultFile[])
   }));
 }
 
-/** Right-dock TODO steps: fixture first, else the captured plan card's steps. */
-export function capturedTodoItems(session: CapturedBiomniSession | undefined, messages: ChatMessage[]): CapturedSessionTodo[] {
-  if (session?.todo?.length) return session.todo;
-  for (const message of messages) {
-    const plan = capturedCardOf(message, "plan-approval");
-    if (plan?.steps?.length) {
-      return plan.steps.map((step, index) => ({
-        id: `todo-` + index,
-        label: step.label,
-        state: step.state ?? "pending",
-      }));
-    }
-  }
-  return [];
+/**
+ * Right-dock TODO steps for the active task session.
+ *
+ * Priority: captured fixture todo (replay lock) → live/persisted TodoWrite
+ * tool_call events in a1Events/traceEvents (+ optional in-flight stream) →
+ * plan-approval card steps. Never invents rows when none of those exist.
+ */
+export function capturedTodoItems(
+  session: CapturedBiomniSession | undefined,
+  messages: ChatMessage[],
+  liveEvents: readonly unknown[] = [],
+): CapturedSessionTodo[] {
+  return sessionDockTodoItems({
+    fixtureTodo: session?.todo,
+    messages,
+    liveEvents,
+  });
 }
 
 /* ---------------------------------------------------------------- *
@@ -508,19 +511,39 @@ function clarificationDraftOf(card: ClarificationCard, state?: ClarificationStat
   return [];
 }
 
+/** UI-only sentinel for the Biomni-style “Other” free-text choice; never sent on the wire. */
+const CLARIFICATION_OTHER_ID = "__clarification_other__";
+
 function ClarificationQuestionControl({
   question,
   answer,
   disabled,
   onChange,
+  sectionIndex,
 }: {
   question: ClarificationQuestion;
   answer?: ClarificationAnswer;
   disabled?: boolean;
   onChange: (answer: ClarificationAnswer) => void;
+  /** 1-based index from `card.questions` order (Biomni numbered sections). */
+  sectionIndex: number;
 }) {
   const optionIds = answer?.optionIds ?? [];
   const text = answer?.text ?? "";
+  const showOther = question.allowCustomAnswer && question.type !== "text";
+  // Restore “Other” when the draft is custom text without a catalog option (single),
+  // or whenever custom text is present (multiple can coexist with options).
+  const [otherOpen, setOtherOpen] = useState(() => {
+    if (!showOther) return false;
+    const hasText = Boolean(text.trim());
+    if (question.type === "single") return hasText && optionIds.length === 0;
+    return hasText;
+  });
+  const otherActive =
+    showOther &&
+    (otherOpen ||
+      (question.type === "single" && optionIds.length === 0 && Boolean(text.trim())) ||
+      (question.type === "multiple" && Boolean(text.trim())));
 
   const emit = (nextOptionIds: string[], nextText: string) => {
     const trimmed = nextText.trim();
@@ -531,47 +554,111 @@ function ClarificationQuestionControl({
     });
   };
 
-  const toggleOption = (id: string) => {
+  const selectCatalogOption = (id: string) => {
     if (question.type === "single") {
-      emit(optionIds.includes(id) ? [] : [id], text);
-    } else {
-      emit(
-        optionIds.includes(id) ? optionIds.filter((v) => v !== id) : [...optionIds, id],
-        text,
-      );
+      setOtherOpen(false);
+      // Picking a catalog option clears free-text (Other is mutually exclusive).
+      emit(optionIds.includes(id) ? [] : [id], "");
+      return;
     }
+    emit(
+      optionIds.includes(id) ? optionIds.filter((v) => v !== id) : [...optionIds, id],
+      text,
+    );
   };
 
+  const selectOther = () => {
+    if (!showOther) return;
+    if (question.type === "single") {
+      const next = !otherActive;
+      setOtherOpen(next);
+      emit([], next ? text : "");
+      return;
+    }
+    const next = !otherActive;
+    setOtherOpen(next);
+    emit(optionIds, next ? text : "");
+  };
+
+  const inputType = question.type === "single" ? "radio" : "checkbox";
+
   return (
-    <div className="space-y-1.5">
-      <p className="text-sm font-medium leading-snug text-foreground">
-        {question.title}
+    <fieldset className="min-w-0 space-y-2" disabled={disabled}>
+      <legend className="text-sm font-medium leading-snug text-foreground">
+        {sectionIndex}. {question.title}
         {question.required && <span className="ml-0.5 text-muted-foreground">*</span>}
-      </p>
+      </legend>
 
       {question.type !== "text" && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="space-y-1" role="group" aria-label={question.title}>
           {question.options.map((option) => {
             const active = optionIds.includes(option.id);
             return (
-              <button
+              <label
                 key={option.id}
-                type="button"
-                disabled={disabled}
-                aria-pressed={active}
-                onClick={() => toggleOption(option.id)}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-sm transition-colors",
-                  active
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-foreground hover:bg-accent",
+                  "flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1.5 transition-colors hover:bg-muted/60",
                   disabled && "cursor-not-allowed opacity-60",
                 )}
               >
-                {option.label}
-              </button>
+                <input
+                  type={inputType}
+                  name={`clarify-${question.id}`}
+                  checked={active}
+                  disabled={disabled}
+                  onChange={() => selectCatalogOption(option.id)}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                />
+                <span className="min-w-0">
+                  <span className={cn("block text-sm text-foreground", option.recommended && "font-medium")}>
+                    {option.label}
+                    {option.recommended ? (
+                      <span className="ml-1.5 rounded bg-primary/10 px-1 py-px text-[10px] font-medium text-primary">
+                        <T>{"推荐"}</T>
+                      </span>
+                    ) : null}
+                  </span>
+                  {option.description ? (
+                    <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                      {option.description}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
             );
           })}
+
+          {showOther && (
+            <div className="space-y-1.5">
+              <label
+                className={cn(
+                  "flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1.5 transition-colors hover:bg-muted/60",
+                  disabled && "cursor-not-allowed opacity-60",
+                )}
+              >
+                <input
+                  type={inputType}
+                  name={`clarify-${question.id}`}
+                  checked={otherActive}
+                  disabled={disabled}
+                  onChange={selectOther}
+                  value={CLARIFICATION_OTHER_ID}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                />
+                <span className="text-sm text-foreground"><T>{"其他"}</T></span>
+              </label>
+              {otherActive && (
+                <input
+                  value={text}
+                  disabled={disabled}
+                  onChange={(e) => emit(question.type === "single" ? [] : optionIds, e.target.value)}
+                  placeholder="请输入自定义回答…"
+                  aria-label={`${question.title}（其他）`}
+                  className="ml-6 w-[calc(100%-1.5rem)] rounded-md border border-border bg-background px-3 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -582,20 +669,10 @@ function ClarificationQuestionControl({
           rows={2}
           onChange={(e) => emit([], e.target.value)}
           placeholder="请输入…"
-          className="w-full rounded-md border border-border bg-muted/50 px-3 py-2 text-sm leading-normal outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm leading-normal outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
         />
       )}
-
-      {question.allowCustomAnswer && question.type !== "text" && (
-        <input
-          value={text}
-          disabled={disabled}
-          onChange={(e) => emit(optionIds, e.target.value)}
-          placeholder="或输入自定义回答…"
-          className="w-full rounded-md border border-border bg-muted/50 px-3 py-1.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-        />
-      )}
-    </div>
+    </fieldset>
   );
 }
 
@@ -706,23 +783,25 @@ function ClarificationCardForm({
           <T>{"历史澄清卡为只读记录；当前 BioAgent 执行模式不再接受新的澄清提交。"}</T>
         </div>
       ) : (
-        <div className="space-y-3">
-          {card.questions.map((question) => (
+        <div className="space-y-4">
+          {card.questions.map((question, index) => (
             <ClarificationQuestionControl
               key={question.id}
               question={question}
               answer={displayedAnswers.find((entry) => entry.questionId === question.id)}
               disabled={controlsDisabled}
               onChange={setAnswer}
+              sectionIndex={index + 1}
             />
           ))}
 
           {interactive && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 disabled={!canSubmit}
                 onClick={submit}
+                aria-label="Submit"
                 className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5 stroke-[3]" />
@@ -830,7 +909,7 @@ export function MessageRow({
   onPreviewAttachment?: (attachment: CapturedSessionAttachment) => void;
   sessionDetailSource?: SessionDetailSource;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const isUser = message.role === "user";
   const clarificationCard = useMemo(() => clarificationCardFromCards(message.cards), [message.cards]);
   // 处理中可显示失败，并允许同一已保存回答重试；已提交/过期卡不显示错误。
@@ -838,7 +917,6 @@ export function MessageRow({
     clarificationCard && ["pending", "processing"].includes(clarificationUiStatus(message.clarificationState))
       ? clarificationError
       : null;
-  const [capturedTracesOpen, setCapturedTracesOpen] = useState(false);
   const planCard = isUser ? null : capturedCardOf(message, "plan-approval");
   const tracesCard = capturedCardOf(message, "traces");
   const sourcesCard = isUser ? null : capturedCardOf(message, "sources");
@@ -849,45 +927,26 @@ export function MessageRow({
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
   const sourceCount = sourcesCard?.count ?? sourcesFromTrace;
   const hasTrace = traceEvents.length > 0 || Boolean(tracesCard);
+  /** Biomni Lab: thinking note + tool rows stay visible before clarification/answer. */
   const traceBlock = hasTrace ? (
-    <div className="mt-2" data-trace-toggle="true">
-      <button
-        type="button"
-        onClick={() => setCapturedTracesOpen((value) => !value)}
-        aria-expanded={capturedTracesOpen}
-        className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
-      >
-        <Code2 className="h-3 w-3" aria-hidden="true" />
-        {traceSeconds === undefined
-          ? (locale === "en" ? "Thought" : "思考")
-          : (locale === "en" ? `Thought for ${traceSeconds}s` : `思考了 ${traceSeconds} 秒`)}
-        <span className="mx-1 h-3 w-px bg-border/60" aria-hidden="true" />
-        {capturedTracesOpen
-          ? (locale === "en" ? "Hide traces" : "隐藏轨迹")
-          : (locale === "en" ? "Show traces" : "显示轨迹")}
-        <ChevronRight className={cn("h-3 w-3 transition-transform", capturedTracesOpen && "rotate-90")} aria-hidden="true" />
-      </button>
-      {capturedTracesOpen ? (
-        traceEvents.length ? (
-          <>
-            <TraceTimeline events={traceEvents} />
-            {message.a1Events?.length && onToggleExecutor ? (
-              <button
-                type="button"
-                onClick={() => onToggleExecutor(message.id)}
-                className="mt-2 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
-              >
-                <Code2 className="h-3 w-3" aria-hidden="true" />
-                {executorOpen ? "折叠执行器" : "在右侧打开执行器"}
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <p className="mt-2 text-[11px] text-muted-foreground/70">
-            {locale === "en" ? "This turn has no persisted trace steps." : "本轮没有已保存的轨迹步骤。"}
-          </p>
-        )
-      ) : null}
+    <div className="mt-2">
+      <ChatTraceSteps
+        events={traceEvents}
+        thoughtSeconds={traceSeconds}
+        defaultOpen
+        footer={
+          message.a1Events?.length && onToggleExecutor ? (
+            <button
+              type="button"
+              onClick={() => onToggleExecutor(message.id)}
+              className="mt-1 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
+            >
+              <Code2 className="h-3 w-3" aria-hidden="true" />
+              {executorOpen ? "折叠执行器" : "在右侧打开执行器"}
+            </button>
+          ) : null
+        }
+      />
     </div>
   ) : null;
 
@@ -973,13 +1032,18 @@ export function MessageRow({
     <div className="w-full">
       <div className="flex items-start justify-start">
         <div className="w-full rounded-lg p-3">
-          <div className="min-w-0 break-words text-foreground [word-break:break-word]">
-            <div className="max-w-full break-words [overflow-wrap:anywhere]">
-              <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
-                {message.content}
-              </ReactMarkdown>
+          {/* Visible thinking + tool steps come first (Biomni Lab), before reply/clarification. */}
+          {traceBlock}
+
+          {message.content?.trim() ? (
+            <div className={cn("min-w-0 break-words text-foreground [word-break:break-word]", traceBlock && "mt-2")}>
+              <div className="max-w-full break-words [overflow-wrap:anywhere]">
+                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                  {message.content}
+                </ReactMarkdown>
+              </div>
             </div>
-          </div>
+          ) : null}
 
           {planCard ? (
             <PlanApprovalCard
@@ -1004,8 +1068,6 @@ export function MessageRow({
           ) : null}
 
           {message.artifacts?.length ? <MessageArtifacts artifacts={message.artifacts} /> : null}
-
-          {traceBlock}
 
           {clarificationCard && (!clarificationReadOnly || Boolean(message.clarificationState)) && (
             <ClarificationCardView

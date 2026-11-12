@@ -100,18 +100,9 @@ type QuestionnaireProps = {
 /**
  * Dynamic clarification questionnaire rendered inside a chat turn.
  *
- * Renders single / multiple / text questions plus optional custom-answer inputs
- * from the server card (no hardcoded question set). Submits through the
- * dedicated clarification path (the parent routes the payload and skips
- * plan-lock classification + stale planId). Only `pending` cards are operable:
- * `processing` keeps a "working on it" notice (the answer is claimed and must
- * not be edited or re-submitted), `submitted` shows read-only answers,
- * `superseded` is inert and flagged, and an unknown state stays locked until a
- * sync resolves it.
- *
- * Submission identity: one submissionId per normalized content — retrying the
- * same answers reuses the id, changing any answer mints a new one (the server
- * resolves conflicts). Double-click is guarded while a submit is in flight.
+ * Biomni Lab intake structure with BioAgent DSH tokens: numbered sections,
+ * radio/checkbox rows with title + description, and an Other free-text choice
+ * when `allowCustomAnswer` is set. Submit API contract is unchanged.
  */
 export function ClarificationQuestionnaire({
   card,
@@ -121,6 +112,7 @@ export function ClarificationQuestionnaire({
   onSubmit,
 }: QuestionnaireProps) {
   const [answers, setAnswers] = useState<DraftAnswers>({});
+  const [otherOpen, setOtherOpen] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   /** Fingerprint → submissionId, so retries of identical content keep the id. */
@@ -138,6 +130,7 @@ export function ClarificationQuestionnaire({
     if (cardIdRef.current === card.id) return;
     cardIdRef.current = card.id;
     setAnswers({});
+    setOtherOpen({});
     setSubmitError(null);
     setSubmitting(false);
   }, [card.id]);
@@ -163,13 +156,22 @@ export function ClarificationQuestionnaire({
       if (!q) return prev;
       const cur = prev[questionId] ?? { optionIds: [], text: "" };
       if (q.type === "single") {
-        return { ...prev, [questionId]: { ...cur, optionIds: selected ? [optionId] : [] } };
+        return {
+          ...prev,
+          [questionId]: { optionIds: selected ? [optionId] : [], text: "" },
+        };
       }
       const next = selected
         ? [...cur.optionIds, optionId]
         : cur.optionIds.filter((id) => id !== optionId);
       return { ...prev, [questionId]: { ...cur, optionIds: next } };
     });
+    if (selected) {
+      const q = card.questions.find((qq) => qq.id === questionId);
+      if (q?.type === "single") {
+        setOtherOpen((prev) => ({ ...prev, [questionId]: false }));
+      }
+    }
     setSubmitError(null);
   }
 
@@ -177,6 +179,27 @@ export function ClarificationQuestionnaire({
     setAnswers((prev) => {
       const cur = prev[questionId] ?? { optionIds: [], text: "" };
       return { ...prev, [questionId]: { ...cur, text } };
+    });
+    setSubmitError(null);
+  }
+
+  function toggleOther(questionId: string) {
+    const q = card.questions.find((qq) => qq.id === questionId);
+    if (!q || !q.allowCustomAnswer || q.type === "text") return;
+    setOtherOpen((prev) => {
+      const next = !prev[questionId];
+      if (q.type === "single") {
+        setAnswers((answersPrev) => {
+          const cur = answersPrev[questionId] ?? { optionIds: [], text: "" };
+          return {
+            ...answersPrev,
+            [questionId]: { optionIds: next ? [] : cur.optionIds, text: next ? cur.text : "" },
+          };
+        });
+      } else if (!next) {
+        setText(questionId, "");
+      }
+      return { ...prev, [questionId]: next };
     });
     setSubmitError(null);
   }
@@ -230,22 +253,22 @@ export function ClarificationQuestionnaire({
 
   return (
     <div
-      className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sky-900 dark:border-sky-700/50 dark:bg-slate-950 dark:text-sky-100"
+      className="mt-2 rounded-lg border border-border bg-background px-3 py-2 text-foreground"
       role="group"
       aria-label={`澄清问题：${card.title}`}
     >
       <div className="flex items-baseline gap-2">
-        <span className="text-xs font-medium">{card.title}</span>
+        <span className="text-sm font-semibold">{card.title}</span>
         {superseded ? (
           <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
             <T>{"已过期"}</T></span>
         ) : status === "submitted" ? (
-          <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
             <T>{"已提交"}</T></span>
         ) : processing ? (
           <span
             role="status"
-            className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+            className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
           >
             <T>{"处理中"}</T></span>
         ) : unknownStatus ? (
@@ -254,10 +277,10 @@ export function ClarificationQuestionnaire({
         ) : null}
       </div>
       {card.description ? (
-        <p className="mt-1 text-xs text-sky-800 dark:text-sky-200/80">{card.description}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{card.description}</p>
       ) : null}
 
-      <div className="mt-2 space-y-3">
+      <div className="mt-2 space-y-4">
         {card.questions.map((q, qi) => {
           const draft = (readOnly ? submittedAnswers?.[q.id] : answers[q.id]) ?? {
             optionIds: [],
@@ -265,11 +288,17 @@ export function ClarificationQuestionnaire({
           };
           const selected = new Set(draft.optionIds);
           const displayText = draft.text;
+          const showOther = q.allowCustomAnswer && q.type !== "text";
+          const otherActive =
+            showOther &&
+            (otherOpen[q.id] ||
+              (q.type === "single" && selected.size === 0 && Boolean(displayText.trim())) ||
+              (q.type === "multiple" && Boolean(displayText.trim())));
           return (
-            <fieldset key={q.id} disabled={readOnly} className="min-w-0">
-              <legend className="mb-1 text-xs font-medium text-sky-900 dark:text-sky-100">
+            <fieldset key={q.id} disabled={readOnly} className="min-w-0 space-y-1.5">
+              <legend className="mb-1 text-sm font-medium text-foreground">
                 {qi + 1}. {q.title}
-                {q.required ? <span className="ml-0.5 text-rose-500">*</span> : null}
+                {q.required ? <span className="ml-0.5 text-muted-foreground">*</span> : null}
               </legend>
 
               {q.type !== "text" && q.options.length > 0 ? (
@@ -280,7 +309,7 @@ export function ClarificationQuestionnaire({
                     return (
                       <label
                         key={opt.id}
-                        className="flex cursor-pointer items-start gap-2 rounded px-1 py-0.5 hover:bg-sky-100/60 dark:hover:bg-sky-500/10"
+                        className="flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-muted/60"
                       >
                         <input
                           type={inputType}
@@ -288,16 +317,18 @@ export function ClarificationQuestionnaire({
                           checked={checked}
                           disabled={readOnly}
                           onChange={(e) => setOption(q.id, opt.id, e.target.checked)}
-                          className="mt-0.5 shrink-0"
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
                         />
-                        <span className="min-w-0 text-xs">
-                          <span className={opt.recommended ? "font-medium" : ""}>{opt.label}</span>
+                        <span className="min-w-0 text-sm">
+                          <span className={opt.recommended ? "font-medium text-foreground" : "text-foreground"}>
+                            {opt.label}
+                          </span>
                           {opt.recommended ? (
-                            <span className="ml-1 rounded bg-sky-100 px-1 text-[10px] text-sky-600 dark:bg-sky-500/15 dark:text-sky-300">
+                            <span className="ml-1.5 rounded bg-primary/10 px-1 text-[10px] font-medium text-primary">
                               <T>{"推荐"}</T></span>
                           ) : null}
                           {opt.description ? (
-                            <span className="block text-[11px] text-sky-800/70 dark:text-sky-200/60">
+                            <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
                               {opt.description}
                             </span>
                           ) : null}
@@ -305,32 +336,66 @@ export function ClarificationQuestionnaire({
                       </label>
                     );
                   })}
+
+                  {showOther ? (
+                    <div className="space-y-1.5">
+                      <label className="flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-muted/60">
+                        <input
+                          type={q.type === "single" ? "radio" : "checkbox"}
+                          name={`clarify-${card.id}-${q.id}`}
+                          checked={otherActive}
+                          disabled={readOnly}
+                          onChange={() => toggleOther(q.id)}
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                        />
+                        <span className="text-sm text-foreground"><T>{"其他"}</T></span>
+                      </label>
+                      {otherActive ? (
+                        <textarea
+                          value={displayText}
+                          readOnly={readOnly}
+                          maxLength={CLARIFICATION_LIMITS.answerText}
+                          rows={2}
+                          aria-label={`${q.title}（其他）`}
+                          placeholder="请输入自定义回答…"
+                          onChange={(e) => {
+                            if (q.type === "single") {
+                              setAnswers((prev) => ({
+                                ...prev,
+                                [q.id]: { optionIds: [], text: e.target.value },
+                              }));
+                              setSubmitError(null);
+                            } else {
+                              setText(q.id, e.target.value);
+                            }
+                          }}
+                          className="ml-6 w-[calc(100%-1.5rem)] rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 
-              {(q.type === "text" || q.allowCustomAnswer) && (
+              {q.type === "text" ? (
                 <textarea
                   value={displayText}
                   readOnly={readOnly}
                   maxLength={CLARIFICATION_LIMITS.answerText}
-                  rows={q.type === "text" ? 3 : 2}
+                  rows={3}
                   aria-label={`${q.title}（补充说明）`}
-                  placeholder={
-                    q.type === "text"
-                      ? "请输入你的回答…"
-                      : "可选：补充说明（自定义答案）"
-                  }
+                  placeholder="请输入你的回答…"
                   onChange={(e) => setText(q.id, e.target.value)}
-                  className="mt-1 w-full rounded border border-sky-200 bg-white px-2 py-1 text-xs text-foreground outline-none focus:border-sky-500 dark:border-sky-700/60 dark:bg-slate-900"
+                  className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring"
                 />
-              )}
+              ) : null}
             </fieldset>
           );
         })}
       </div>
 
       {processing ? (
-        <p className="mt-2 text-xs text-amber-700 dark:text-amber-300" role="status">
+        <p className="mt-2 text-xs text-muted-foreground" role="status">
           <T>{"答案已送达，正在生成下一步；处理中不可修改，也不会重复提交。"}</T></p>
       ) : null}
       {unknownStatus ? (
@@ -341,24 +406,25 @@ export function ClarificationQuestionnaire({
             <button
               type="button"
               onClick={onResync}
-              className="rounded-md border border-sky-300 px-2 py-1 text-xs text-sky-800 hover:bg-sky-100 dark:border-sky-700 dark:text-sky-200 dark:hover:bg-sky-900/40"
+              className="rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
             >
               <T>{"重新同步"}</T></button>
           ) : null}
         </div>
       ) : null}
       {!readOnly ? (
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-3 flex items-center gap-2">
           <button
             type="button"
             onClick={() => void handleSubmit()}
             disabled={submitting}
-            className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+            aria-label="Submit"
+            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "提交中…" : "提交"}
           </button>
           {submitError ? (
-            <span role="alert" className="text-xs text-rose-600 dark:text-rose-300">
+            <span role="alert" className="text-xs text-destructive">
               {submitError}
             </span>
           ) : null}

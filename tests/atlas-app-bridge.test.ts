@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import {
   answerAppQuery,
+  appPublicBase,
   attachAppBridge,
   matchAppSnapshot,
   normalizeAppSql,
@@ -131,45 +132,204 @@ test("an uncaptured query keeps the documented error state and no fabricated dat
   assert.equal(Object.hasOwn(uncaptured, "data"), false, "a miss must not carry any payload");
 });
 
+test("appPublicBase maps each AppId to its own static asset root", () => {
+  assert.equal(appPublicBase("target-atlas"), "/bioagent-apps/atlas");
+  assert.equal(appPublicBase("mjff"), "/bioagent-apps/mjff");
+});
+
 test("the message bridge replies to an unrecorded app.query with that same error", async () => {
-  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/workbench/apps/target-atlas" });
-  const globals = globalThis as unknown as Record<string, unknown>;
-  const previousWindow = globals.window;
-  const previousFetch = globalThis.fetch;
   const rows = loadRecorded("mjff");
-  const replies: unknown[] = [];
-  globals.window = dom.window;
-  globalThis.fetch = (async () => ({ ok: true, json: async () => rows })) as unknown as typeof fetch;
-  Object.defineProperty(dom.window, "postMessage", { value: (message: unknown) => replies.push(message), configurable: true });
-  const cleanup = attachAppBridge("mjff");
+  const { cleanup, replies, dispatchFromFrame, tearDown } = await openBridgeHarness("mjff", rows);
 
   try {
-    const event = new dom.window.MessageEvent("message", {
-      data: {
-        type: "phylo-app-request",
-        requestId: "req-uncaptured",
-        operation: "app.query",
-        payload: { sql: rows[1].sql.replaceAll("TMEM175", "OGA") },
-      },
+    dispatchFromFrame({
+      type: "phylo-app-request",
+      requestId: "req-uncaptured",
+      operation: "app.query",
+      payload: { sql: rows[1].sql.replaceAll("TMEM175", "OGA") },
     });
-    Object.defineProperty(event, "source", { value: dom.window });
-    dom.window.dispatchEvent(event);
     await waitFor(() => replies.length > 0);
 
     assert.equal(replies.length, 1);
-    const reply = replies[0] as { type: string; requestId: string; ok: boolean; data?: unknown; error?: string };
+    const reply = replies[0] as { type: string; requestId: string; ok: boolean; data?: unknown; error?: string; targetOrigin?: string };
     assert.equal(reply.type, "phylo-app-response");
     assert.equal(reply.requestId, "req-uncaptured");
     assert.equal(reply.ok, false);
     assert.equal(reply.error, "query snapshot not captured");
     assert.equal(reply.data, undefined);
+    // Same-origin app path → concrete parent origin, not "*".
+    assert.equal(reply.targetOrigin, "http://localhost");
   } finally {
     cleanup();
-    globals.window = previousWindow;
-    globalThis.fetch = previousFetch;
-    dom.window.close();
+    tearDown();
   }
 });
+
+test("two registered bridges only the matching iframe source gets the reply; wrong source is ignored", async () => {
+  const atlasRows = loadRecorded("atlas");
+  const mjffRows = loadRecorded("mjff");
+  const atlas = await openBridgeHarness("target-atlas", atlasRows);
+  // Share the same parent window so both listeners sit on one message channel
+  // (the production bug: every phylo-app-request reached every AppId listener).
+  const mjff = await openBridgeHarness("mjff", mjffRows, atlas.dom);
+
+  try {
+    // Message from the Atlas iframe must be answered only by the Atlas bridge.
+    atlas.dispatchFromFrame({
+      type: "phylo-app-request",
+      requestId: "req-atlas-only",
+      operation: "app.query",
+      payload: { sql: atlasRows[0].sql },
+    });
+    await waitFor(() => atlas.replies.length > 0);
+    assert.equal(atlas.replies.length, 1);
+    assert.equal(mjff.replies.length, 0, "MJFF must not answer Atlas iframe traffic");
+    const atlasReply = atlas.replies[0] as { requestId: string; ok: boolean; data?: unknown };
+    assert.equal(atlasReply.requestId, "req-atlas-only");
+    assert.equal(atlasReply.ok, true);
+    assert.deepEqual(atlasReply.data, atlasRows[0].data);
+
+    // Message from the MJFF iframe must be answered only by the MJFF bridge.
+    mjff.dispatchFromFrame({
+      type: "phylo-app-request",
+      requestId: "req-mjff-only",
+      operation: "app.query",
+      payload: { sql: mjffRows[0].sql },
+    });
+    await waitFor(() => mjff.replies.length > 0);
+    assert.equal(mjff.replies.length, 1);
+    assert.equal(atlas.replies.length, 1, "Atlas must not answer MJFF iframe traffic");
+    const mjffReply = mjff.replies[0] as { requestId: string; ok: boolean; data?: unknown };
+    assert.equal(mjffReply.requestId, "req-mjff-only");
+    assert.equal(mjffReply.ok, true);
+    assert.deepEqual(mjffReply.data, mjffRows[0].data);
+
+    // A source that matches neither iframe is ignored by both bridges.
+    const beforeAtlas = atlas.replies.length;
+    const beforeMjff = mjff.replies.length;
+    atlas.dispatchFromSource(atlas.dom.window, {
+      type: "phylo-app-request",
+      requestId: "req-wrong-source",
+      operation: "app.query",
+      payload: { sql: atlasRows[0].sql },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(atlas.replies.length, beforeAtlas, "wrong source must not produce an Atlas reply");
+    assert.equal(mjff.replies.length, beforeMjff, "wrong source must not produce an MJFF reply");
+  } finally {
+    atlas.cleanup();
+    mjff.cleanup();
+    atlas.tearDown();
+    // mjff reused atlas.dom — only tear down once.
+  }
+});
+
+test("app.getFileUrl uses the requesting app's base path, not a hardcoded Atlas fonts path", async () => {
+  const mjff = await openBridgeHarness("mjff", loadRecorded("mjff"));
+  try {
+    mjff.dispatchFromFrame({
+      type: "phylo-app-request",
+      requestId: "req-font",
+      operation: "app.getFileUrl",
+      payload: { path: "/fonts/inter-400.woff2" },
+    });
+    await waitFor(() => mjff.replies.length > 0);
+    const reply = mjff.replies[0] as { ok: boolean; data?: string };
+    assert.equal(reply.ok, true);
+    assert.equal(reply.data, "/bioagent-apps/mjff/fonts/inter-400.woff2");
+    assert.equal(String(reply.data).includes("/bioagent-apps/atlas/"), false);
+  } finally {
+    mjff.cleanup();
+    mjff.tearDown();
+  }
+});
+
+type BridgeHarness = {
+  dom: JSDOM;
+  replies: Array<unknown & { targetOrigin?: string }>;
+  cleanup: () => void;
+  tearDown: () => void;
+  dispatchFromFrame: (data: unknown) => void;
+  dispatchFromSource: (source: MessageEventSource, data: unknown) => void;
+};
+
+/**
+ * Mount a parent window + iframe, bind attachAppBridge to that iframe, and
+ * capture postMessage replies (including targetOrigin) from the frame window.
+ */
+async function openBridgeHarness(
+  appId: "target-atlas" | "mjff",
+  rows: AppQuerySnapshot[],
+  sharedDom?: JSDOM,
+): Promise<BridgeHarness> {
+  const dom =
+    sharedDom ??
+    new JSDOM("<!doctype html><html><body></body></html>", {
+      url: "http://localhost/workbench/apps/target-atlas",
+      pretendToBeVisual: true,
+    });
+  const globals = globalThis as unknown as Record<string, unknown>;
+  const previousWindow = globals.window;
+  const previousFetch = globalThis.fetch;
+  const ownsGlobals = !sharedDom;
+
+  if (ownsGlobals) {
+    globals.window = dom.window;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes(appPublicBase(appId))) {
+        return { ok: true, json: async () => rows };
+      }
+      return { ok: true, json: async () => rows };
+    }) as unknown as typeof fetch;
+  } else {
+    const prior = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes(appPublicBase(appId))) {
+        return { ok: true, json: async () => rows };
+      }
+      return prior(input, init);
+    }) as unknown as typeof fetch;
+  }
+
+  const iframe = dom.window.document.createElement("iframe");
+  dom.window.document.body.appendChild(iframe);
+  // jsdom may leave contentWindow unset until we assign a same-origin src.
+  iframe.src = `http://localhost${appPublicBase(appId)}/index.html`;
+  const frameWindow = iframe.contentWindow;
+  assert.ok(frameWindow, "jsdom iframe must expose contentWindow for source filtering");
+
+  const replies: Array<unknown & { targetOrigin?: string }> = [];
+  Object.defineProperty(frameWindow, "postMessage", {
+    value: (message: unknown, targetOrigin?: string) => {
+      replies.push(Object.assign({}, message as object, { targetOrigin }));
+    },
+    configurable: true,
+  });
+
+  const cleanup = attachAppBridge(appId, {}, iframe);
+
+  const dispatchFromSource = (source: MessageEventSource, data: unknown) => {
+    const event = new dom.window.MessageEvent("message", { data });
+    Object.defineProperty(event, "source", { value: source });
+    dom.window.dispatchEvent(event);
+  };
+
+  return {
+    dom,
+    replies,
+    cleanup,
+    tearDown: () => {
+      if (!ownsGlobals) return;
+      globals.window = previousWindow;
+      globalThis.fetch = previousFetch;
+      dom.window.close();
+    },
+    dispatchFromFrame: (data: unknown) => dispatchFromSource(frameWindow as MessageEventSource, data),
+    dispatchFromSource,
+  };
+}
 
 async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
   const started = Date.now();
