@@ -59,7 +59,7 @@ export function CreateProjectView() {
                     id="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="给项目起个名字"
+                    placeholder="Name your project"
                     className="flex w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
                   />
                 </div>
@@ -71,7 +71,7 @@ export function CreateProjectView() {
                     id="description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="描述你的项目、目标、研究对象等..."
+                    placeholder="Describe your project, goals, subject, etc..."
                     className="flex min-h-[80px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
                   />
                 </div>

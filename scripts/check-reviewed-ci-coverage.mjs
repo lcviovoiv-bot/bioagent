@@ -88,7 +88,7 @@ export function extractTestFiles(command) {
   return found;
 }
 
-export function parseWorkflow(text) {
+export function parseWorkflow(text, options = {}) {
   const doc = yaml.load(text);
   if (!doc || typeof doc !== "object") throw new Error("workflow YAML must be a mapping");
   const events = doc.on ?? doc[true]; // js-yaml YAML 1.1 may parse the key `on` as boolean true.
@@ -114,7 +114,17 @@ export function parseWorkflow(text) {
   }
   const eventNames = events && typeof events === "object" ? Object.keys(events) : [String(events)];
   if (!eventNames.includes("workflow_dispatch")) jobErrors.push("workflow_dispatch trigger required");
-  if (!eventNames.includes("pull_request") || !eventNames.includes("push")) jobErrors.push("pull_request and push triggers required");
+  // agent-guards is nightly + manual. It must not also queue on pull_request
+  // or push: biomni-a1 runs one job at a time. Every other reviewed workflow
+  // still has to run on pull_request and push.
+  if (options.cadence === "nightly") {
+    if (!eventNames.includes("schedule")) jobErrors.push("schedule trigger required for the nightly workflow");
+    if (eventNames.includes("pull_request") || eventNames.includes("push")) {
+      jobErrors.push("nightly workflow must not run on pull_request or push");
+    }
+  } else if (!eventNames.includes("pull_request") || !eventNames.includes("push")) {
+    jobErrors.push("pull_request and push triggers required");
+  }
   return { executed, errors: jobErrors };
 }
 
@@ -127,7 +137,9 @@ export function coverageReport({ cwd = root, workflows = WORKFLOWS, reviewedTest
     const p = join(cwd, wf);
     if (!existsSync(p)) return { error: `workflow missing: ${wf}` };
     try {
-      const parsed = parseWorkflow(readFileSync(p, "utf8"));
+      const parsed = parseWorkflow(readFileSync(p, "utf8"), {
+        cadence: wf.endsWith("agent-guards.yml") ? "nightly" : "pr",
+      });
       for (const f of parsed.executed) executed.add(f);
       for (const error of parsed.errors) missing.push({ file: wf, reason: error });
     } catch (error) {

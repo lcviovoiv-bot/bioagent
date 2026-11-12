@@ -24,6 +24,10 @@ both light and dark themes. Do not introduce gradients or glass panels.
 > （原「green 为唯一强调色」的约定作废）。这次只换配色，布局尺寸仍受下面的
 > Layout freeze 约束。
 
+> 决策记录（2026-11-12）：1:1 复刻以布局/结构/文案/交互为准；配色继续用
+> BioAgent 现有 DSH 蓝，不必与 Biomni lime/parchment 同色；币种可与 Biomni
+> 不同，计费相关保持现状。分析澄清（clarify-first）按 Biomni Lab 保留。
+
 ## Layout freeze (user decision, 2026-11-10)
 
 The workbench frame is frozen to the captured Biomni Lab layout: icon rail

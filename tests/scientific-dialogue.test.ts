@@ -1,6 +1,11 @@
 import { beforeEach, afterEach, it } from "node:test";
 import assert from "node:assert/strict";
-import { runScientificDialogue, modelClarificationCard } from "../src/lib/agent/scientific-dialogue";
+import {
+  runScientificDialogue,
+  modelClarificationCard,
+  shouldSkipA1AfterClarifyFirst,
+  wantsAnalysisClarifyFirst,
+} from "../src/lib/agent/scientific-dialogue";
 import { researchAnswersForTurn } from "../src/lib/agent/clarification-context";
 import type { CardRecord } from "../src/lib/agent/clarification-state";
 import { PIPELINES } from "../src/lib/pipelines/catalog";
@@ -216,4 +221,33 @@ it("prefers a provider reasoning channel over the visible narrative", async () =
   assert.equal(emitted[0].source, "reasoning");
   assert.match(emitted[0].text, /metadata column/);
   assert.equal(result.thinking?.[0]?.source, "reasoning");
+});
+
+it("wantsAnalysisClarifyFirst matches Biomni Lab analysis intake phrases", () => {
+  assert.equal(wantsAnalysisClarifyFirst("帮我做差异表达分析"), true);
+  assert.equal(wantsAnalysisClarifyFirst("Please analyze this RNA-seq counts matrix"), true);
+  assert.equal(wantsAnalysisClarifyFirst("vectorize the embeddings for clustering"), true);
+  assert.equal(wantsAnalysisClarifyFirst("hello"), false);
+  assert.equal(wantsAnalysisClarifyFirst(""), false);
+  assert.equal(wantsAnalysisClarifyFirst("a".repeat(4_001)), false);
+  // Kernel four-turn regression uses a bare counts filename; do not divert it.
+  assert.equal(wantsAnalysisClarifyFirst("airway_rawcounts"), false);
+  assert.equal(wantsAnalysisClarifyFirst("airway_rawcounts.csv"), false);
+});
+
+it("shouldSkipA1AfterClarifyFirst soft-skips on any successful dialogue result", () => {
+  assert.equal(shouldSkipA1AfterClarifyFirst({}), false);
+  assert.equal(shouldSkipA1AfterClarifyFirst({ scientific: null }), false);
+  assert.equal(shouldSkipA1AfterClarifyFirst({ scientific: undefined }), false);
+  // Reply-only (no clarification card) still owns the turn.
+  assert.equal(shouldSkipA1AfterClarifyFirst({ scientific: { reply: "先确认数据来源。" } }), true);
+  assert.equal(
+    shouldSkipA1AfterClarifyFirst({ scientific: { reply: "ok", clarification: undefined } }),
+    true,
+  );
+  assert.equal(shouldSkipA1AfterClarifyFirst({ hasPlanCard: true }), true);
+  assert.equal(
+    shouldSkipA1AfterClarifyFirst({ scientific: { reply: "plan ready" }, hasPlanCard: true }),
+    true,
+  );
 });

@@ -38,8 +38,90 @@ const APPS = [
 
 const CAPABILITIES = [
   {
+    id: "sgrna-crispr-design",
+    tag: "Molecular Design",
+    beta: false,
+    title: "sgRNA / CRISPR design",
+    desc: "Design guides for knockout, CRISPRa, or CRISPRi.",
+    kind: "Skill",
+    skillId: "sgrna-design",
+    skillTitle: "sgRNA Design",
+    prompt: "Design sgRNA guides for knockout, CRISPRa, or CRISPRi against my target genes, with off-target checks and ranking.",
+  },
+  {
+    id: "binder-antibody-design",
+    tag: "Molecular Design",
+    beta: false,
+    title: "Binder & antibody design",
+    desc: "De-novo binder / antibody design (RFdiffusion / RFantibody).",
+    kind: "Skill",
+    skillId: "binder-antibody-design",
+    prompt: "Design a de-novo binder or antibody for my target using RFdiffusion / RFantibody workflows and summarize developability.",
+  },
+  {
+    id: "protein-structure-prediction",
+    tag: "Molecular Design",
+    beta: false,
+    title: "Protein structure prediction",
+    desc: "Predict 3D structure (AlphaFold / Boltz / Chai / ESMFold).",
+    kind: "Skill",
+    skillId: "protein-structure-prediction",
+    prompt: "Predict 3D structure for my protein sequences with AlphaFold / Boltz / Chai / ESMFold and summarize confidence.",
+  },
+  {
+    id: "cell-therapy-car-design",
+    tag: "Molecular Design",
+    beta: false,
+    title: "Cell-therapy / CAR design",
+    desc: "CAR construct design and cell-therapy screen readout analysis.",
+    kind: "Skill",
+    skillId: "cell-therapy-car-design",
+    prompt: "Design a CAR construct and analyze cell-therapy screen readout for my target.",
+  },
+  {
+    id: "admet-docking",
+    tag: "Drug Discovery",
+    beta: false,
+    title: "ADMET & docking",
+    desc: "Predict ADMET properties and dock small molecules (AutoDock Vina).",
+    kind: "Skill",
+    skillId: "admet-docking",
+    prompt: "Predict ADMET properties and dock my small molecules with AutoDock Vina.",
+  },
+  {
+    id: "create-your-own-skill",
+    tag: "General",
+    beta: false,
+    title: "Create your own skill",
+    desc: "Package and share reusable skills and workflows for your team.",
+    kind: "Skill",
+    skillId: "",
+    prompt: "Help me package a reusable skill or workflow for my team.",
+  },
+  {
+    id: "cell-cell-communication",
+    tag: "Transcriptomics",
+    beta: false,
+    title: "Cell–cell communication",
+    desc: "Ligand–receptor interaction networks from scRNA-seq.",
+    kind: "Skill",
+    skillId: "cell-cell-communication",
+    prompt: "Infer ligand-receptor interaction networks from my scRNA-seq dataset.",
+  },
+  {
+    id: "wet-lab-adaptyv",
+    tag: "General",
+    beta: false,
+    title: "Wet-lab characterization (Adaptyv)",
+    desc: "Order and read out protein binding / expression assays via Adaptyv Bio.",
+    kind: "Skill",
+    skillId: "wet-lab-adaptyv",
+    prompt: "Order and read out protein binding / expression assays via Adaptyv Bio.",
+  },
+
+  {
     id: "antibody-developability-humanization",
-    tag: "MOLECULAR DESIGN",
+    tag: "Molecular Design",
     beta: true,
     title: "Antibody developability & humanization",
     desc: "Liability, immunogenicity, and humanization assessment for antibody and nanobody sequences.",
@@ -49,7 +131,7 @@ const CAPABILITIES = [
   },
   {
     id: "pooled-crispr-screens",
-    tag: "TRANSCRIPTOMICS",
+    tag: "Transcriptomics",
     beta: true,
     title: "Pooled CRISPR screens",
     desc: "Perturb-seq / CROP-seq single-cell screen analysis.",
@@ -69,7 +151,7 @@ const CAPABILITIES = [
   },
   {
     id: "survival-and-clinical-outcomes",
-    tag: "MULTI-OMICS",
+    tag: "Multi-omics",
     title: "Survival & clinical outcomes",
     desc: "Kaplan–Meier, Cox regression, and risk stratification.",
     kind: "Skill",
@@ -151,6 +233,16 @@ const CAPABILITIES = [
 
 /** 能力卡片中文文案；键为卡片 id，缺省时回落到英文原文。 */
 const CAPABILITY_ZH: Record<string, { tag: string; title: string; desc: string }> = {
+  "sgrna-crispr-design": {
+    tag: "分子设计",
+    title: "sgRNA / CRISPR 设计",
+    desc: "为 knockout、CRISPRa 或 CRISPRi 设计向导。",
+  },
+  "binder-antibody-design": {
+    tag: "分子设计",
+    title: "结合物与抗体设计",
+    desc: "从头结合物 / 抗体设计（RFdiffusion / RFantibody）。",
+  },
   "antibody-developability-humanization": {
     tag: "分子设计",
     title: "抗体可开发性与人源化",
@@ -210,9 +302,9 @@ const CAPABILITY_ZH: Record<string, { tag: string; title: string; desc: string }
 
 /** 2026-11-09 target state: these three cards are the /new default；其余卡片（含三张必留卡片）保留在数据里，可通过搜索/随机到达。 */
 const DEFAULT_CAPABILITY_IDS = [
-  "tissue-expression-specificity-safety",
-  "variant-calling-from-sequencing",
-  "experimental-design-statistics",
+  "sgrna-crispr-design",
+  "binder-antibody-design",
+  "survival-and-clinical-outcomes",
 ] as const;
 
 function highlightMatch(text: string, query: string) {
@@ -405,10 +497,15 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const filtered = (searching ? CAPABILITIES : defaultCapabilities).filter((c) => {
     if (!searching) return true;
     const q = query.trim().toLowerCase();
+    const zh = CAPABILITY_ZH[c.id];
     return (
       c.title.toLowerCase().includes(q) ||
       c.desc.toLowerCase().includes(q) ||
-      c.tag.toLowerCase().includes(q)
+      c.tag.toLowerCase().includes(q) ||
+      (zh &&
+        (zh.title.toLowerCase().includes(q) ||
+          zh.desc.toLowerCase().includes(q) ||
+          zh.tag.toLowerCase().includes(q)))
     );
   });
   // 随机时从完整目录抽取，保证三张必留卡片仍然可达；默认/搜索保持目标三张。
@@ -418,20 +515,19 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       : [...CAPABILITIES].sort(() => Math.random() - 0.5)
   ).slice(0, 3);
 
-  // 中文模式替换卡片文案；没有译文的卡片保持英文。
-  const localizedRotated =
-    locale === "en"
-      ? rotated
-      : rotated.map((c) => {
-          const zh = CAPABILITY_ZH[c.id];
-          return zh ? { ...c, ...zh } : c;
-        });
+  // Capture landing shows English capability cards even on zh pages.
+  const localizedRotated = rotated;
 
   return (
     <div className="flex h-full flex-col bg-background">
-      {/* 面包屑占位（实测 opacity-0，视觉上不出现） */}
-      <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0">
-        <span className="text-xl font-normal"><T>{"快速任务"}</T></span>
+      {/* 面包屑占位（实测 opacity-0，视觉上不出现；accessible name 仍要对齐 capture） */}
+      <div className="pointer-events-none flex flex-shrink-0 items-center gap-2 px-4 pb-4 pt-5 opacity-0 transition-opacity">
+        <button type="button" className="flex items-center gap-2 text-muted-foreground">
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">项目</span>
+            <span className="max-w-[300px] truncate font-display text-xl font-normal">Quick Tasks</span>
+          </div>
+        </button>
       </div>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -444,7 +540,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 <h1 className="text-[30px] font-bold leading-tight">{greeting}</h1>
               </div>
               <p className="mb-3 text-sm text-muted-foreground">
-                <T>{"我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
+                <T>{"我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
             </div>
 
             {/* 输入卡 */}
@@ -670,10 +766,17 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
             </div>
 
             <div className="-mt-2.5 flex justify-end">
-              <button type="button" className="text-xs text-muted-foreground">
-                <T>{"我在"}</T><span className="text-foreground underline decoration-dotted underline-offset-4">
-                  <T>{"自动扩展的机器"}</T></span>
-                <T>{"上运行您的分析。"}</T></button>
+              <button
+                type="button"
+                data-testid="machine-indicator"
+                className="text-xs text-muted-foreground"
+              >
+                我在
+                <span className="text-foreground underline decoration-dotted underline-offset-4">
+                  自动扩展的机器
+                </span>
+                上运行您的分析。
+              </button>
             </div>
 
             {/* BioAgent 应用 */}
@@ -688,7 +791,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     className={cn("h-3 w-3 transition-transform", !appRowOpen && "-rotate-90")}
                   />
                   <LayoutDashboard className="h-3.5 w-3.5" />
-                  {locale === "en" ? "BIOAGENT APPS" : "BIOAGENT 应用"}
+                  Biomni apps
                 </button>
               </div>
 
@@ -727,7 +830,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <ChevronDown
                     className={cn("h-3 w-3 transition-transform", !capOpen && "-rotate-90")}
                   />
-                  {locale === "en" ? "EXPLORE BIOAGENT CAPABILITIES" : "探索 BIOAGENT 能力"}
+                  Explore Biomni Capabilities
                 </button>
                 <div className={cn("relative ml-auto w-full max-w-[180px]", !capOpen && "hidden")}>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -780,7 +883,10 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                             {locale === "en" ? "Start" : "开始"}
                             <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
                           </span>
-                          <span className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          <span
+                            title={"skillTitle" in c && typeof c.skillTitle === "string" ? c.skillTitle : undefined}
+                            className="inline-flex max-w-[55%] flex-none items-center gap-1 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                          >
                             <FlaskConical className="h-2.5 w-2.5 flex-none" />
                             <span className="truncate">{locale === "en" ? c.kind : c.kind === "Skill" ? "技能" : c.kind === "Pipeline" ? "流程" : c.kind}</span>
                           </span>
@@ -795,7 +901,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       onClick={() => router.push("/capabilities")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      {locale === "en" ? "Browse all capabilities" : "浏览全部能力"}
+                      Browse all capabilities
                       <span>→</span>
                     </button>
                   </div>

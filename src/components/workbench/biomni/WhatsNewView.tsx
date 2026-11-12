@@ -102,7 +102,14 @@ export function WhatsNewView() {
         </div>
 
         <div className="flex items-center gap-2 px-7 pt-4">
-          <div className="flex flex-1 gap-1.5">
+          <div
+            role="progressbar"
+            aria-label="Changelog progress"
+            aria-valuemin={1}
+            aria-valuemax={SLIDES.length}
+            aria-valuenow={page + 1}
+            className="flex flex-1 gap-1.5"
+          >
             {SLIDES.map((_, index) => (
               <span
                 key={index}
@@ -123,19 +130,22 @@ export function WhatsNewView() {
             {slide.body}
           </div>
           {(Array.isArray(slide.image) ? slide.image : [slide.image]).map((src) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <button
               key={src}
-              src={src}
-              alt=""
-              className="mt-3 w-full rounded border border-border bg-white"
-            />
+              type="button"
+              aria-label="View Changelog screenshot full size"
+              className="mt-3 block w-full overflow-hidden rounded border border-border bg-white p-0 text-left"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" className="w-full" />
+            </button>
           ))}
         </div>
 
         <div className="flex flex-shrink-0 items-center justify-between px-7 pb-6 pt-3">
           <button
             type="button"
+            aria-label="Previous update"
             onClick={() => setPage((value) => Math.max(0, value - 1))}
             disabled={page === 0}
             className="inline-flex items-center gap-1 text-sm text-muted-foreground disabled:opacity-40"
@@ -145,6 +155,7 @@ export function WhatsNewView() {
           {page < SLIDES.length - 1 ? (
             <button
               type="button"
+              aria-label="Next update"
               onClick={() => setPage((value) => Math.min(SLIDES.length - 1, value + 1))}
               className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
             >

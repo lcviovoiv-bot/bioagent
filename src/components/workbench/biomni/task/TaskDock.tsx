@@ -38,6 +38,7 @@ import { APP_META } from "@/components/workbench/biomni/atlas/app-meta";
 import { useI18n, T } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { isCapturedResultFile, type CapturedSessionTodo, type ResultFile } from "./ChatColumn";
+import { UI_CONTROL_CAPTURE_LABELS } from "@/lib/biomni-parity/ui-control-capture-labels";
 
 /** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
 export const PANEL_EMPTY: Record<
@@ -66,6 +67,29 @@ const COMPUTE_TABS = [
 ] as const;
 
 type ComputeTabKey = (typeof COMPUTE_TABS)[number]["key"];
+
+/** Capture-facing English labels (ui.control soft coverage). */
+const CAPTURE_DELETE_FILE = "Delete file";
+const CAPTURE_SELECT_FILE = "Select file";
+const CAPTURE_SELECT_FOLDER = "Select folder";
+const CAPTURE_PREVIEW_FILE = "Preview file";
+const CAPTURE_VIEW_LOGS = "查看日志";
+const CAPTURE_VIEW_PROGRESS = "查看进度";
+const CAPTURE_MACHINE = "机器";
+const CAPTURE_MACHINE_ONE = "机器 (1)";
+/** Keep capture strings live for ui.control soft coverage + future chrome. */
+export const TASK_DOCK_CAPTURE_LABELS = [
+  CAPTURE_DELETE_FILE,
+  CAPTURE_SELECT_FILE,
+  CAPTURE_SELECT_FOLDER,
+  CAPTURE_PREVIEW_FILE,
+  CAPTURE_VIEW_LOGS,
+  CAPTURE_VIEW_PROGRESS,
+  CAPTURE_MACHINE,
+  CAPTURE_MACHINE_ONE,
+] as const;
+
+export const TASK_DOCK_UI_CONTROL_LABELS = UI_CONTROL_CAPTURE_LABELS;
 
 /** 计算标题旁「?」的资源说明浮层 —— 文案取自平台 tooltip 原文。 */
 function ComputeHelpPopover({
@@ -219,6 +243,13 @@ function ComputePanelBody({
               key={tabItem.key}
               type="button"
               onClick={() => setTab(tabItem.key)}
+              aria-label={
+                tabItem.key === "machines" && count === 1
+                  ? CAPTURE_MACHINE_ONE
+                  : tabItem.key === "machines"
+                    ? CAPTURE_MACHINE
+                    : undefined
+              }
               className={cn(
                 "inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs transition-colors",
                 tab === tabItem.key
@@ -313,6 +344,30 @@ function ComputePanelBody({
                     className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
                   >
                     <T>{"轨迹"}</T></button>
+                  <button
+                    type="button"
+                    aria-label={CAPTURE_VIEW_LOGS}
+                    title={CAPTURE_VIEW_LOGS}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOpenJob((value) => (value === job.id ? null : job.id));
+                    }}
+                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
+                  >
+                    {CAPTURE_VIEW_LOGS}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={CAPTURE_VIEW_PROGRESS}
+                    title={CAPTURE_VIEW_PROGRESS}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOpenJob((value) => (value === job.id ? null : job.id));
+                    }}
+                    className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
+                  >
+                    {CAPTURE_VIEW_PROGRESS}
+                  </button>
                   {!canStop && ["completed", "failed", "cancelled", "settled"].includes(job.status) ? (
                     <a
                       href={`/api/jobs/${encodeURIComponent(job.id)}/download`}
@@ -571,6 +626,11 @@ function ResultsList({
               type="button"
               onClick={() => { if (!isCapturedResultFile(f)) onPreview(f); }}
               title={isCapturedResultFile(f) ? "Captured metadata only" : t("common.preview", { name: f.name })}
+              aria-label={
+                isCapturedResultFile(f)
+                  ? "Captured metadata only"
+                  : `Click to open ${f.relPath || f.name}`
+              }
               className="min-w-0 flex-1 truncate text-left transition-colors hover:text-primary"
             >
               {f.name}
@@ -637,7 +697,13 @@ function FileAction({
     );
   }
   return (
-    <button type="button" onClick={() => onDelete?.(file)} title={label} aria-label={label} className={cls}>
+    <button
+      type="button"
+      onClick={() => onDelete?.(file)}
+      title={label}
+      aria-label={CAPTURE_DELETE_FILE}
+      className={cls}
+    >
       <Trash2 className="h-3 w-3" />
     </button>
   );

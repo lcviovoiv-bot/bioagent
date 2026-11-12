@@ -111,8 +111,7 @@ export async function POST(req: Request) {
 
   if (isClarification) {
     if (!body.conversationId) return jsonError("conversationId required for clarification", 400);
-    // WP2-5: same refusal as the JSON route, with the shared contract envelope
-    // so a client can render the Chinese message and see the explicit code.
+    // Clarification stays available under every gate (Biomni Lab parity).
     if (clarificationDisabled()) {
       return NextResponse.json(
         { code: CLARIFICATION_DISABLED_CODE, message: CLARIFICATION_DISABLED_MESSAGE, retryable: false },

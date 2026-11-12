@@ -250,7 +250,9 @@ test("ordinary jobs keep the original freeze path under the biomni gate", async 
 test("frozen mode still refuses runtime control funding before HTTP", async () => {
   const f = await seed();
   const oldProxy = process.env.BIOGENIUS_CONTROL_PROXY;
+  const oldGate = process.env.BIOGENIUS_A1_GATE;
   process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  process.env.BIOGENIUS_A1_GATE = "frozen";
   const oldFetch = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => { calls += 1; throw new Error("unexpected network"); };
@@ -264,6 +266,8 @@ test("frozen mode still refuses runtime control funding before HTTP", async () =
   } finally {
     if (oldProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
     else process.env.BIOGENIUS_CONTROL_PROXY = oldProxy;
+    if (oldGate === undefined) delete process.env.BIOGENIUS_A1_GATE;
+    else process.env.BIOGENIUS_A1_GATE = oldGate;
     globalThis.fetch = oldFetch;
   }
 });
@@ -343,6 +347,41 @@ test("fundApprovedRuntime funds a usage bill under control authority and closes 
   } finally {
     delete process.env.BIOGENIUS_CONTROL_PROXY;
     globalThis.fetch = oldFetch;
+  }
+});
+
+test("a usage bill whose only meter is the per-turn token accrual settles that amount", async () => {
+  // Successor of #593: agent-runtime turns accrue tokenFen on the bill when the
+  // conversation has no jobId but the run carries billingJobId. Settlement must
+  // still close from that accrual when consumedJson has no actualFen and no
+  // broker meter is required.
+  const f = await seed({ precreatedJob: false });
+  process.env.BIOGENIUS_A1_GATE = "biomni";
+  try {
+    await seedFundingOrigin(f);
+    const plan = {
+      id: f.planId, pipelineId: "biogenius-v1", projectId: f.projectId,
+      cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
+      paramsJson: JSON.stringify({ execution: "strict-a1" }),
+    };
+    const jobId = await billing.fundApprovedRuntime({ runId: f.runId, userId: f.userId, plan, request: req() });
+    await db.taskBill.update({ where: { jobId }, data: { tokenFen: 42 } });
+    await db.agentRun.update({
+      where: { id: f.runId },
+      data: {
+        status: "completed",
+        approvedPlanRevisionId: null,
+        startedAt: new Date(Date.now() - 1_000),
+        endedAt: new Date(),
+      },
+    });
+    await billing.closeRuntimeBilling(f.runId, "completed");
+    const bill = await db.taskBill.findUniqueOrThrow({ where: { jobId } });
+    assert.equal(bill.status, "settled");
+    assert.equal(bill.actualFen, 42);
+    assert.equal(bill.billingAuthority, "usage");
+  } finally {
+    delete process.env.BIOGENIUS_A1_GATE;
   }
 });
 

@@ -1,9 +1,16 @@
-import { after, before, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
+
+// The default A1 gate is biomni since decision D1. These tests exercise the
+// frozen clarification lifecycle, so each test starts on the explicit rollback
+// switch; tests that need the biomni gate wrap themselves in withBiomniGate().
+beforeEach(() => {
+  process.env.BIOGENIUS_A1_GATE = "frozen";
+});
 
 /**
  * The two HTTP entries (JSON + SSE) against a throwaway SQLite file.
@@ -783,10 +790,10 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
   });
 });
 
-// WP2-5：Biomni 门下 /api/chat 与 /api/chat/stream 拒绝新的 clarification 提交，
-// 返回明确错误码与中文文案，且不产生任何计划/运行/任务/账单写入；
-// 历史消息查询（GET）与 frozen 门语义不受影响。
-describe("biomni gate refuses new clarification submissions", () => {
+// WP2-5 (revised 2026-11-12): Biomni gate must NOT refuse clarification with
+// clarification_disabled_in_biomni_mode. Submission may still fail for a missing
+// card / lifecycle reason, but never that disable code. GET history is unaffected.
+describe("biomni gate keeps clarification available", () => {
   const SUBMISSION = {
     cardId: "cl_biomni_gate",
     submissionId: "sub_biomni_gate_1",
@@ -804,39 +811,35 @@ describe("biomni gate refuses new clarification submissions", () => {
     }
   }
 
-  it("POST /api/chat returns the explicit code, Chinese message and no DB writes", async () => {
+  it("POST /api/chat under biomni gate never returns clarification_disabled_in_biomni_mode", async () => {
     const prisma = new PrismaClient();
     try {
       const conversationId = await newConversation(prisma);
       const before = await counts(prisma);
       await withBiomniGate(async () => {
         const res = await call("/api/chat", { body: { conversationId, clarification: SUBMISSION } });
-        assert.equal(res.status, 409);
-        const body = (await res.json()) as { code?: string; message?: string; retryable?: boolean };
-        assert.equal(body.code, "clarification_disabled_in_biomni_mode");
-        assert.equal(body.retryable, false);
-        assert.match(body.message ?? "", /Biomni/);
-        assert.match(body.message ?? "", /澄清/);
+        const body = (await res.json().catch(() => ({}))) as { code?: string };
+        // Missing card may still 4xx/409 for lifecycle reasons — never the disable code.
+        assert.notEqual(body.code, "clarification_disabled_in_biomni_mode");
       });
-      assert.deepEqual(await counts(prisma), before);
+      assert.deepEqual(await counts(prisma), before, "a rejected clarification never drafts/charges");
     } finally {
       await prisma.$disconnect();
     }
   });
 
-  it("POST /api/chat/stream returns the same envelope before the stream opens", async () => {
+  it("POST /api/chat/stream under biomni gate never returns clarification_disabled_in_biomni_mode", async () => {
     const prisma = new PrismaClient();
     try {
       const conversationId = await newConversation(prisma);
       const before = await counts(prisma);
       await withBiomniGate(async () => {
         const res = await call("/api/chat/stream", { body: { conversationId, clarification: SUBMISSION } });
-        assert.equal(res.status, 409);
-        assert.match(res.headers.get("content-type") ?? "", /application\/json/);
-        const body = (await res.json()) as { code?: string; message?: string; retryable?: boolean };
-        assert.equal(body.code, "clarification_disabled_in_biomni_mode");
-        assert.equal(body.retryable, false);
-        assert.ok((body.message ?? "").length > 0);
+        // Preflight may reject a missing card as JSON before the stream opens.
+        if ((res.headers.get("content-type") ?? "").includes("application/json")) {
+          const body = (await res.json().catch(() => ({}))) as { code?: string };
+          assert.notEqual(body.code, "clarification_disabled_in_biomni_mode");
+        }
       });
       assert.deepEqual(await counts(prisma), before);
     } finally {
@@ -846,6 +849,10 @@ describe("biomni gate refuses new clarification submissions", () => {
 
   it("frozen gate keeps its clarification lifecycle (no biomni refusal code)", async () => {
     const prisma = new PrismaClient();
+    const previous = process.env.BIOGENIUS_A1_GATE;
+    // The default gate is biomni since D1; the frozen lifecycle needs the
+    // explicit rollback switch.
+    process.env.BIOGENIUS_A1_GATE = "frozen";
     try {
       const conversationId = await newConversation(prisma);
       const before = await counts(prisma);
@@ -854,6 +861,8 @@ describe("biomni gate refuses new clarification submissions", () => {
       assert.notEqual(body.code, "clarification_disabled_in_biomni_mode");
       assert.deepEqual(await counts(prisma), before, "a rejected clarification never drafts/charges");
     } finally {
+      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
+      else process.env.BIOGENIUS_A1_GATE = previous;
       await prisma.$disconnect();
     }
   });

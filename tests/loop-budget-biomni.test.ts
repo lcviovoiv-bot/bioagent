@@ -14,16 +14,21 @@ import {
 /**
  * P3: the frozen gate keeps freezing the approval validator's per-plan cap; the
  * biomni gate freezes the executor's own ceiling (Biomni's recursion_limit)
- * instead of a product cap. The defaults themselves must not move.
+ * instead of a product cap. Since D1 the biomni gate is the default, so the
+ * executor ceiling applies unless `BIOGENIUS_A1_GATE=frozen` is set explicitly.
  */
 describe("biomni tool-call budget selection", () => {
-  it("keeps the frozen per-plan cap and its defaults unchanged", () => {
+  it("keeps the per-plan cap and applies the frozen ceiling only by explicit switch", () => {
     assert.equal(DEFAULT_PLAN_MAX_TOOL_CALLS, 100);
     assert.equal(EXECUTOR_MAX_TOOL_CALLS, 100);
     assert.equal(planMaxToolCalls({}), 100);
-    assert.equal(runMaxToolCalls({}), 100);
-    assert.equal(toolCallBudgetCeiling({}), 100);
-    assert.equal(runMaxToolCalls({ BIOGENIUS_A1_GATE: "anything" }), 100);
+    // The default gate is biomni, so the executor ceiling applies by default.
+    assert.equal(runMaxToolCalls({}), 500);
+    assert.equal(toolCallBudgetCeiling({}), 500);
+    // The frozen gate is still reachable through the explicit rollback switch.
+    assert.equal(runMaxToolCalls({ BIOGENIUS_A1_GATE: "frozen" }), 100);
+    assert.equal(toolCallBudgetCeiling({ BIOGENIUS_A1_GATE: "frozen" }), 100);
+    assert.equal(runMaxToolCalls({ BIOGENIUS_A1_GATE: "anything" }), 500);
     assert.equal(planMaxToolCalls({ BIOGENIUS_PLAN_MAX_TOOL_CALLS: "12" }), 12);
     // A deployment cannot raise the frozen plan cap past the approval ceiling.
     assert.equal(planMaxToolCalls({ BIOGENIUS_PLAN_MAX_TOOL_CALLS: "500" }), 100);
@@ -65,7 +70,7 @@ describe("biomni tool-call ceiling in the execution policy snapshot", () => {
   const budgetJson = (maxToolCalls: number) => JSON.stringify({ cpuSeconds: 60, memoryMb: 512, maxToolCalls, maxCostFen: 0 });
 
   it("keeps the frozen 100 ceiling", async () => {
-    delete process.env.BIOGENIUS_A1_GATE;
+    process.env.BIOGENIUS_A1_GATE = "frozen";
     const { validateCandidateDockerPolicy } = await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
     assert.doesNotThrow(() => validateCandidateDockerPolicy(policy, planJson, budgetJson(100)));
     assert.throws(() => validateCandidateDockerPolicy(policy, planJson, budgetJson(101)), /approved_budget_invalid/);

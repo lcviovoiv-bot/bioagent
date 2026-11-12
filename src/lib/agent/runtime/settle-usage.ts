@@ -6,6 +6,7 @@ import { biomniCostLimits, biomniTurnLimitExceeded } from "@/lib/agent/runtime/b
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 import type { WorkflowMeta } from "@/lib/workflow/stages";
 import { brokerCostFen, modelCloseEventPayload, readBrokerSettlementMeter, requiresBrokerSettlementMeter, type BrokerSettlementMeter } from "./a1-model-close";
+import { isCommittedPristineUnknownUsageClose } from "./pristine-unknown-usage-eligibility";
 
 /**
  * Biomni-gate usage settlement.
@@ -92,7 +93,11 @@ export async function settleMeasuredRuntimeUsage(input: Omit<SettleRuntimeUsageI
     prisma.job.findUnique({ where: { id: input.jobId }, include: { bill: true } }),
   ]);
   let brokerMeter: BrokerSettlementMeter | undefined;
-  if (run && job && job.bill?.status !== "settled" && await requiresBrokerSettlementMeter(prisma, run, job.workflowMetaJson)) {
+  // A committed pristine-unknown cancel has no claim and a zero local meter.
+  // Do not ask the broker to price a run that never started, and do not treat
+  // that skip as permission to complete any other usage run.
+  const unstartedCancel = Boolean(run && job && job.bill?.status !== "settled" && await isCommittedPristineUnknownUsageClose(prisma, run.id));
+  if (!unstartedCancel && run && job && job.bill?.status !== "settled" && await requiresBrokerSettlementMeter(prisma, run, job.workflowMetaJson)) {
     if (run.billingJobId !== job.id || run.userId !== job.userId || run.projectId !== job.projectId ||
       !["completed", "failed", "cancelled"].includes(run.status)) throw new Error("settlement_binding_invalid");
     assertUsageJobFunding(job.workflowMetaJson);
@@ -151,8 +156,9 @@ async function settleUsage(
     assertUsageJobFunding(job.workflowMetaJson);
     const existing = await tx.taskBill.findUnique({ where: { jobId: input.jobId } });
     if (existing) assertUsageBillFunding(existing, run.userId);
+    const unstartedZero = existing?.status !== "settled" && await isCommittedPristineUnknownUsageClose(tx, run.id);
     let brokerActualFen: number | undefined;
-    if (existing?.status !== "settled" && (brokerMeter || await requiresBrokerSettlementMeter(tx, run, job.workflowMetaJson))) {
+    if (!unstartedZero && existing?.status !== "settled" && (brokerMeter || await requiresBrokerSettlementMeter(tx, run, job.workflowMetaJson))) {
       if (!brokerMeter || run.approvedPlanRevisionId !== brokerMeter.revisionId ||
         run.billingJobId !== job.id || !["completed", "failed", "cancelled"].includes(run.status)) {
         throw new Error("model_meter_required");
@@ -163,9 +169,13 @@ async function settleUsage(
       // The broker replaces the legacy model component. Compute is a separate meter.
       brokerActualFen = brokerCostFen(brokerMeter.usage.committedCostMicrofen) + computeFen;
     }
-    const actualFen = input.actualFen ?? (existing?.status === "settled"
-      ? existing.actualFen
-      : brokerActualFen ?? measuredUsageFen(run.consumedJson, existing));
+    if (unstartedZero && measuredUsageFen(run.consumedJson, existing) !== 0) throw new Error("pristine_unknown_usage_not_zero");
+    if (unstartedZero && input.actualFen !== undefined && input.actualFen !== 0) throw new Error("pristine_unknown_usage_not_zero");
+    const actualFen = unstartedZero
+      ? 0
+      : input.actualFen ?? (existing?.status === "settled"
+        ? existing.actualFen
+        : brokerActualFen ?? measuredUsageFen(run.consumedJson, existing));
     assertActualFen(actualFen);
     let taskBillId: string;
     if (existing) {
