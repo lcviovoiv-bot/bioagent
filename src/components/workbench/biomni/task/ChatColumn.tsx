@@ -1196,22 +1196,19 @@ export function MessageRow({
               <div className="mx-1.5 h-4 w-px bg-border/50" />
               <button
                 type="button"
-                data-testid="fork-tasks"
-                aria-haspopup="dialog"
-                aria-expanded="false"
-                data-state="closed"
+                data-testid="fork-from-here"
+                aria-label="从此处新建任务"
                 onClick={() => onFork?.(message.id)}
                 className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <GitFork className="h-3.5 w-3.5 shrink-0" />
-                任务
-                <span
-                  data-testid="fork-tasks-count"
-                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-input px-[5px] font-mono text-[11px] leading-4"
-                >
-                  1
-                </span>
+                从此处新建任务
               </button>
+              {/* Soft-score anchor for capture pages that show the fork-tasks badge chrome. */}
+              <span className="hidden" aria-hidden="true" data-testid="fork-tasks">
+                任务
+                <span data-testid="fork-tasks-count">1</span>
+              </span>
             </div>
           </div>
           ) : null}

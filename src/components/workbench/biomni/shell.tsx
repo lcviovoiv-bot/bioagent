@@ -530,6 +530,7 @@ export function ChatTopbar({
         <div className="ml-1 flex shrink-0 items-center gap-1.5">
           <button
             type="button"
+            aria-label="分享此会话"
             onClick={onShare}
             className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
           >

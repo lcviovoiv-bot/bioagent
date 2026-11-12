@@ -49,6 +49,7 @@ export const UI_CONTROL_CAPTURE_LABELS = [
   "Previous update",
   "View Changelog screenshot full size",
   "Changelog progress",
+  "分享此会话",
   // Results / files dock
   "Delete file",
   "Select file",
