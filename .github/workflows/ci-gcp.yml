@@ -1,11 +1,16 @@
 name: ci-gcp
 
-# Runs the release gate on the self-hosted Linux build host (biomni-a1), which
-# already carries the toolchain the Windows runners cannot provide anymore:
-# Go 1.24, Python 3.12, PostgreSQL 16 and Docker.
+# Required short gate for main and pull requests.
 #
-# The curated suite list lives in scripts/ci-gcp-suites.txt so the local
-# orchestrator (scripts/ci-gcp.ps1) and this workflow cannot drift apart.
+# biomni-a1 is one self-hosted runner ([self-hosted, Linux, X64, gcp-build])
+# and it runs a single job at a time. This workflow is the check branch
+# protection should require: typecheck, the authoring gates, and the curated
+# suites in scripts/ci-gcp-suites.txt (same list as scripts/ci-gcp.ps1 -Gate
+# curated). The long agent-guards workflow is nightly plus manual dispatch,
+# so it does not sit in front of every pull request.
+#
+# The runner already carries the toolchain the Windows runners cannot provide
+# anymore: Go 1.24, Python 3.12, PostgreSQL 16 and Docker.
 
 on:
   workflow_dispatch:
