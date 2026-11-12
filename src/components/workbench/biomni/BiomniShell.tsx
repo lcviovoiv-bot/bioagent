@@ -26,7 +26,7 @@ import {
   Rail,
   SectionBar,
   type RailKey,
-  useDragHeight,
+  useDragSplitPercent,
   useDragWidth,
 } from "@/components/workbench/biomni/shell";
 import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
@@ -60,6 +60,11 @@ export type SidebarTask = {
   createdAt: string;
   /** 本轮已答完且没有仍在执行的任务：归到「已完成」，不再占「等待输入」。 */
   done?: boolean;
+  /**
+   * Captured Biomni Lab archives keep English compact ages (`2d ago`) even on
+   * the zh chrome surface. When set, prefer this over live formatRelative.
+   */
+  ageLabel?: string;
 };
 
 export type ListedFile = {
@@ -67,6 +72,8 @@ export type ListedFile = {
   name: string;
   size?: number;
   createdAt?: string;
+  /** See SidebarTask.ageLabel. */
+  ageLabel?: string;
 };
 
 export function relativeTime(iso?: string): string {
@@ -178,8 +185,8 @@ export function BioAgentShell({
   const [reportOpen, setReportOpen] = useState(false);
 
   const sidebar = useDragWidth(initialSidebarWidth, BIOMNI_LAYOUT.sidebarMinPx, BIOMNI_LAYOUT.sidebarMaxPx);
-  /** 云盘区高度可手工拖拽，默认 260px，范围 120~640 */
-  const drive = useDragHeight(260, 120, 640, "bioagent.sidebar.driveHeight");
+  /** 任务/云盘竖向对半：与存档 `height: 50%` + `height: 50%` 一致；拖拽改百分比。 */
+  const drive = useDragSplitPercent(50, 18, 82, "bioagent.sidebar.drivePercent");
 
   // The sidebar always starts expanded after a page load. A previous session's
   // collapsed preference must not make the navigation disappear on its own.
@@ -269,12 +276,13 @@ export function BioAgentShell({
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const projectLabel =
-    variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? (locale === "en" ? "Quick Tasks" : "快捷任务") : (project?.name ?? t("sidebar.quickTask")));
+    variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? (locale === "en" ? "Quick Tasks" : "快速任务") : (project?.name ?? t("sidebar.quickTask")));
 
-  // 「等待输入」只留真在等用户的会话；答完的进「已完成」（默认折叠）。
-  const awaitingTasks = capturedFlatTasks ? tasks : tasks.filter((task) => !task.done);
-  const doneTasks = capturedFlatTasks ? [] : tasks.filter((task) => task.done);
-  const awaitingCount = tasks.filter((task) => !task.done).length;
+  // 「等待输入」只留真在等用户的会话；答完的进下方分隔条区域（存档用 h-px+chevron，不是「已完成」标题）。
+  // flatTasks 曾把全部任务塞进 awaiting，丢掉分隔条并造成 active 行 ~25px 上移——像素门禁止。
+  const awaitingTasks = tasks.filter((task) => !task.done);
+  const doneTasks = tasks.filter((task) => task.done);
+  const awaitingCount = awaitingTasks.length;
 
   const renderTask = (task: SidebarTask) => {
     const active = task.conversationId === activeConversationId;
@@ -298,7 +306,7 @@ export function BioAgentShell({
         className={cn(
           "group ml-2 flex cursor-pointer items-center gap-2 rounded-md border-l-2 px-3 py-1.5 transition-colors duration-500",
           active
-            ? "border-l-primary bg-accent text-foreground"
+            ? "border-primary bg-primary/30 text-foreground hover:bg-primary/40"
             : "border-transparent hover:bg-accent/50",
         )}
       >
@@ -310,23 +318,22 @@ export function BioAgentShell({
         >
           <svg
             viewBox="0 0 24 24"
-            fill="currentColor"
+            fill="none"
             stroke="currentColor"
-            strokeWidth="0"
-            className={cn(
-              "h-2.5 w-2.5",
-              task.done ? "text-muted-foreground/70" : "text-[var(--chart-5)]",
-            )}
+            strokeWidth="2"
+            className="h-2.5 w-2.5 text-muted-foreground/70"
             aria-hidden="true"
           >
             <circle cx="12" cy="12" r="10" />
           </svg>
         </span>
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+        {/* 13.3px beats Tailwind text-sm (14px) under Arimo/Noto vs Windows Segoe capture. */}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13.3px] leading-5">
           <span className="min-w-0 flex-1 truncate">{task.title}</span>
         </span>
         <button
           type="button"
+          data-testid="project-sidebar-task-menu"
           onClick={(e) => {
             e.stopPropagation();
             setMenu({ task: task, anchor: rectOf(e.currentTarget) });
@@ -336,8 +343,8 @@ export function BioAgentShell({
         >
           <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
-        <span className="flex-shrink-0 text-xs text-muted-foreground">
-          {formatRelative(task.createdAt)}
+        <span className="flex-shrink-0 text-[10.5px] leading-4 text-muted-foreground">
+          {task.ageLabel || formatRelative(task.createdAt)}
         </span>
       </div>
     );
@@ -627,8 +634,18 @@ export function BioAgentShell({
           </button>
         </div>
 
-        {/* 任务 */}
-        <div className="flex min-h-[120px] flex-1 flex-col overflow-hidden">
+        {/* 任务 / 云盘：存档为 flex-1 容器内两个 height:50% 面板 + 中间 row-resize。 */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div
+          className="flex min-h-0 flex-col overflow-hidden"
+          style={
+            tasksCollapsed
+              ? { flex: "0 0 auto" }
+              : driveCollapsed
+                ? { flex: "1 1 0%" }
+                : { height: `${100 - drive.percent}%` }
+          }
+        >
           <SectionBar
             title={t("sidebar.tasks")}
             collapsed={tasksCollapsed}
@@ -686,35 +703,27 @@ export function BioAgentShell({
                 </div>
 
                 {doneTasks.length > 0 && (
-                  <>
-                    <div className="mb-1 mt-2 border-t border-border/60 pt-1" data-testid="project-sidebar-done-section">
-                      <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
-                        <button
-                          type="button"
-                          onClick={() => setDoneCollapsed((v) => !v)}
-                          aria-expanded={!doneCollapsed}
-                          aria-controls="sidebar-done-tasks"
-                          className="flex items-center"
-                        >
-                          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", doneCollapsed && "-rotate-90")} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDoneCollapsed((v) => !v)}
-                          className="flex-1 cursor-pointer text-left font-semibold"
-                        >
-                          <T>{"已完成"}</T></button>
-                        <span className="text-xs font-normal text-muted-foreground/70">
-                          {doneTasks.length}
-                        </span>
-                      </div>
+                  <div className="transition-colors rounded-md" data-testid="project-sidebar-done-section">
+                    <div className="my-2 flex items-center gap-2 px-2">
+                      <div className="h-px flex-1 bg-border" />
+                      <button
+                        type="button"
+                        onClick={() => setDoneCollapsed((v) => !v)}
+                        aria-expanded={!doneCollapsed}
+                        aria-controls="sidebar-done-tasks"
+                        aria-label={locale === "en" ? "Toggle completed tasks" : "折叠已完成任务"}
+                        className="flex items-center gap-1 rounded px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+                      >
+                        <ChevronDown className={cn("h-3 w-3 transition-transform", doneCollapsed && "-rotate-90")} />
+                      </button>
+                      <div className="h-px flex-1 bg-border" />
                     </div>
                     {!doneCollapsed && (
                       <div id="sidebar-done-tasks" className="space-y-0.5">
                         {doneTasks.map((task) => renderTask(task))}
                       </div>
                     )}
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -728,10 +737,16 @@ export function BioAgentShell({
           onKeyDown={drive.onKeyDown}
         />
 
-        {/* 云盘 —— 高度可拖拽；折叠时回落到标题栏高度 */}
+        {/* 云盘 —— 默认 50% 高度；折叠时回落到标题栏高度 */}
         <div
-          className="flex min-h-0 flex-shrink-0 flex-col overflow-hidden"
-          style={driveCollapsed ? undefined : { height: drive.height }}
+          className="flex min-h-0 flex-col overflow-hidden"
+          style={
+            driveCollapsed
+              ? { flex: "0 0 auto" }
+              : tasksCollapsed
+                ? { flex: "1 1 0%" }
+                : { height: `${drive.percent}%` }
+          }
         >
           <SectionBar
             title={t("sidebar.drive")}
@@ -773,8 +788,8 @@ export function BioAgentShell({
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "uploads"
-                        ? "bg-input font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-accent",
+                        ? "bg-input font-medium text-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
                     {t("sidebar.uploads")}
@@ -784,12 +799,15 @@ export function BioAgentShell({
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "results"
-                        ? "bg-input font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-accent",
+                        ? "bg-input font-medium text-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
                     {t("sidebar.publishedResults")}
-                    <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
+                    <span
+                      aria-hidden="true"
+                      className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground"
+                    >
                       {t("common.new")}
                     </span>
                   </button>
@@ -827,7 +845,7 @@ export function BioAgentShell({
                         name={f.name}
                         fileId={f.id}
                         highlighted={Boolean(f.id && f.id === highlightFileId)}
-                        time={formatRelative(f.createdAt)}
+                        time={f.ageLabel || formatRelative(f.createdAt)}
                         active={activePreviewFile === f.name}
                         onPreview={() => {
                           // 云盘栏的小眼睛：有外部处理器时交给它，否则按 Biomni 的深链方式
@@ -850,6 +868,7 @@ export function BioAgentShell({
               </div>
             </>
           )}
+        </div>
         </div>
 
                 <div

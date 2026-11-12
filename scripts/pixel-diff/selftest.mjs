@@ -327,6 +327,28 @@ async function main() {
     assertEqual(maxDiff.changedPixels, 0, "max 口径不应记为差异");
   });
 
+  await test("neutralizeBrand 抹平 parchment 与 DSH 白底", () => {
+    // Real archive parchment (239,237,231) vs DSH canvas wash (249,250,251).
+    const baseline = makeImage(20, 20, () => [239, 237, 231, 255]);
+    const current = makeImage(20, 20, () => [249, 250, 251, 255]);
+    const raw = pixelDiff(baseline, current, { threshold: 10 });
+    const neutral = pixelDiff(baseline, current, { threshold: 10, neutralizeBrand: true });
+    assert(raw.changedPixels > 0, "raw 应看到 parchment 差异");
+    assertEqual(neutral.changedPixels, 0, "neutralize 后 parchment/白底应相等");
+    assert(neutral.pass, "neutralize 应通过");
+    assertEqual(neutral.neutralizeBrand, true, "应标记 neutralizeBrand");
+  });
+
+  await test("neutralizeBrand 抹平 lime 与 DSH 蓝强调色", () => {
+    const baseline = makeImage(10, 10, () => [132, 204, 22, 255]); // Biomni lime
+    const current = makeImage(10, 10, () => [65, 118, 230, 255]); // DSH #4176E6
+    const raw = pixelDiff(baseline, current, { threshold: 30 });
+    const neutral = pixelDiff(baseline, current, { threshold: 30, neutralizeBrand: true });
+    assert(raw.changedPixels === 100, "raw 应整图差异");
+    assertEqual(neutral.changedPixels, 0, "neutralize 后 lime/蓝应相等");
+    assert(neutral.pass, "neutralize 应通过");
+  });
+
   await test("差异图渲染：不变区域压暗、变化像素标红", () => {
     const baseline = makeImage(20, 20, () => [200, 200, 200, 255]);
     const current = makeImage(20, 20, () => [200, 200, 200, 255]);

@@ -373,8 +373,18 @@ async function freezeAnimations(cdp) {
     try {
       for (const animation of document.getAnimations()) {
         try {
-          animation.pause();
-          animation.currentTime = 0;
+          // Jump to the END frame, not t=0. Enter animations use fill-mode both
+          // (e.g. followup-enter opacity 0->1); freezing at 0 hides chrome.
+          if (typeof animation.finish === "function") {
+            animation.finish();
+          } else {
+            const end =
+              animation.effect && typeof animation.effect.getComputedTiming === "function"
+                ? animation.effect.getComputedTiming().endTime
+                : null;
+            animation.currentTime = typeof end === "number" ? end : animation.currentTime;
+            animation.pause();
+          }
           paused += 1;
         } catch {
           /* 单条动画暂停失败不致命 */
@@ -516,6 +526,28 @@ async function captureState({ endpoint, browser, viewport, state, auth, options 
     }
 
     await sleep(state.settleMs ?? options.settle);
+    // Re-pin chat scroll + wait for dock empty art after settle (fonts/images can
+    // shift layout; archive framing is bottom-anchored on the transcript scroller).
+    try {
+      await cdp.evaluate(
+        `(() => {
+          for (const el of document.querySelectorAll('[class*="overflow-y-auto"], [class*="overflow-y-scroll"]')) {
+            const r = el.getBoundingClientRect();
+            if (r.width >= 500 && r.height >= 200) el.scrollTop = el.scrollHeight;
+          }
+          return true;
+        })()`,
+      );
+      await cdp.evaluate(
+        `Promise.all([...document.images].map((img) => img.complete ? true : new Promise((resolve) => {
+          img.addEventListener("load", () => resolve(true), { once: true });
+          img.addEventListener("error", () => resolve(true), { once: true });
+        }))).then(() => true)`,
+        { awaitPromise: true },
+      );
+    } catch (error) {
+      warnings.push(`settle 后滚动/等图失败：${error.message}`);
+    }
     await cdp.evaluate(
       "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
       { awaitPromise: true },

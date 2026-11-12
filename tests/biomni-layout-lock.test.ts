@@ -53,7 +53,8 @@ test("frame components read the spec instead of hard-coding widths", () => {
   assert.match(task, /minWidth: BIOMNI_LAYOUT\.taskChatMinPx/);
   assert.match(task, /BIOMNI_LAYOUT\.dockDefaultCollapsed/);
   assert.match(task, /BIOMNI_LAYOUT\.dockEqualSplit/);
-  assert.match(task, /className="space-y-4 p-4 px-8 pt-6"/);
+  // Archive chat pad order: `p-4 pt-6 space-y-4 px-8` (not Tailwind auto-sort).
+  assert.match(task, /className="p-4 pt-6 space-y-4 px-8"/);
 });
 
 test("pages do not override the frame", () => {

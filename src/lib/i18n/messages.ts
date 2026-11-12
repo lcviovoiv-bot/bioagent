@@ -34,7 +34,8 @@ const zh = {
   "common.download": "下载",
   "common.downloadAll": "全部下载",
   "common.copy": "复制",
-  "common.new": "新建",
+  /** Biomni Lab zh chrome keeps this English (drive “New” badge). */
+  "common.new": "New",
   "common.more": "更多",
   "common.view": "视图",
   "common.list": "列表",
@@ -65,9 +66,11 @@ const zh = {
   "rail.help": "帮助",
 
   /* ---------------- 侧栏 ---------------- */
-  "sidebar.project": "项目",
+  /** Biomni Lab zh eyebrow stays English `Project`. */
+  "sidebar.project": "Project",
   "sidebar.selectProject": "选择项目",
-  "sidebar.quickTask": "快捷任务",
+  /** Mixed-language Lab chrome: default project label stays English. */
+  "sidebar.quickTask": "Quick Tasks",
   "sidebar.search": "搜索",
   /** 搜索入口的读屏名称：可见文案 + 快捷键，与抓取页 Ctrl+K 提示一致 */
   "sidebar.searchShortcutLabel": "搜索 Ctrl+K",
@@ -83,10 +86,10 @@ const zh = {
   "sidebar.noTasks": "还没有任务，开始一次分析就会出现在这里。",
   "sidebar.drive": "云盘",
   "sidebar.searchFiles": "搜索文件",
-  "sidebar.uploads": "用户上传",
-  "sidebar.publishedResults": "已发布结果",
+  "sidebar.uploads": "User uploads",
+  "sidebar.publishedResults": "Published results",
   "sidebar.noFiles": "暂无文件，上传数据集后会出现在这里。",
-  "sidebar.noPublishedResults": "还没有已发布结果。任务完成后发布的结果会出现在这里。",
+  "sidebar.noPublishedResults": "No published results yet. Drag results here to publish them.",
   "sidebar.sidebar": "侧栏",
   "sidebar.collapse": "收起侧栏",
   "sidebar.expand": "展开侧栏",
@@ -102,7 +105,7 @@ const zh = {
 
   /* ---------------- 顶栏 / 布局 ---------------- */
   "topbar.share": "分享",
-  "topbar.fork": "移交",
+  "topbar.fork": "Transfer",
   "topbar.layout": "布局",
   "topbar.forkBlocked": "只有共享项目里的会话才能移交。",
   "topbar.forkTitle": "移交会话访问权",
@@ -113,9 +116,9 @@ const zh = {
   "layout.notes": "笔记",
 
   /* ---------------- 输入卡 ---------------- */
-  "composer.placeholder": "问我任何问题…",
+  "composer.placeholder": "问我任何问题...",
   "composer.send": "发送",
-  "composer.modelStandard": "标准",
+  "composer.modelStandard": "Standard",
   "composer.modelMax": "Max",
   "composer.auto": "自动",
   "composer.autoHint": "自动回答澄清问题，并自动批准计划评审。",
@@ -135,17 +138,17 @@ const zh = {
   "panel.results": "结果",
   "panel.compute": "计算",
   "panel.notes": "笔记",
-  "panel.emptyTodo": "还没有待办",
-  "panel.emptyTodoHint": "多步任务会在这里显示每一步",
-  "panel.emptyResults": "还没有结果",
-  "panel.emptyResultsHint": "生成的文件会显示在这里",
+  "panel.emptyTodo": "暂无待办列表",
+  "panel.emptyTodoHint": "多步骤任务会显示待办项",
+  "panel.emptyResults": "暂无结果",
+  "panel.emptyResultsHint": "文件将显示在此处",
   "panel.emptyCompute": "暂无计算资源",
   "panel.emptyComputeHint": "开始执行代码后，机器和后台进程会显示在这里",
   "panel.emptyNotes": "还没有笔记",
   "panel.emptyNotesHint": "给这个会话加一条笔记（支持 Markdown）",
-  "panel.loading": "加载中…",
+  "panel.loading": "正在加载…",
   "panel.loadingHint": "请稍候",
-  "panel.loadFailed": "{label} 加载失败",
+  "panel.loadFailed": "{label}加载失败",
   "panel.loadFailedHint": "检查网络后重试。",
   "panel.retry": "重试",
   "panel.retrying": "重试中…",
@@ -217,6 +220,7 @@ const zh = {
   "compute.helpRunsDesc": "每次代码执行的历史记录。",
   "compute.helpNote": "计算相关功能均为研究预览，价格可能调整。",
   "compute.idle": "空闲",
+  "compute.hibernated": "已休眠",
   "compute.emptyBackground": "没有后台进程",
   "compute.emptyBackgroundHint": "启动后后台进程会显示在这里",
   "compute.emptyJobs": "没有 HPC 作业",
@@ -235,7 +239,7 @@ const zh = {
   "compute.statusPaused": "已暂停",
 
   /* ---------------- 消息操作 ---------------- */
-  "message.review": "评审",
+  "message.review": "审查",
   "message.regenerate": "重新生成",
   "message.copy": "复制",
   "message.retry": "重试",
@@ -537,6 +541,7 @@ const en: Record<MessageKey, string> = {
   "compute.statusFailed": "Failed",
   "compute.statusCancelled": "Cancelled",
   "compute.statusPaused": "Paused",
+  "compute.hibernated": "Hibernated",
   "message.review": "Review",
   "message.regenerate": "Regenerate",
   "message.copy": "Copy",
@@ -628,8 +633,7 @@ const en: Record<MessageKey, string> = {
   "team.nameInvalid": "Team names must be 2–80 characters.",
   "team.createFailed": "Could not create the team. Try again.",
   "team.loginRequired": "Sign in before creating a team.",
-  "team.notCharged": "Pro is not open yet: creation is free and plan prices are display only.",
-};
+  "team.notCharged": "Pro is not open yet: creation is free and plan prices are display only.",};
 
 export const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
   zh: zh as unknown as Record<MessageKey, string>,

@@ -38,7 +38,7 @@ describe("captured app-page top bar", () => {
   it("renders Quick Tasks / Untitled Session via ChatTopbar", () => {
     const page = readFileSync(new URL("../src/app/workbench/apps/[appId]/page.tsx", import.meta.url), "utf8");
     assert.match(page, /import \{ ChatTopbar \}/);
-    assert.match(page, /projectName="Quick Tasks"/);
-    assert.match(page, /taskTitle="Untitled Session"/);
+    assert.match(page, /projectName=\{locale === "en" \? "Quick Tasks" : "快捷任务"\}/);
+    assert.match(page, /taskTitle=\{locale === "en" \? "Untitled Session" : "未命名会话"\}/);
   });
 });

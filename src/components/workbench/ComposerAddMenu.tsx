@@ -310,7 +310,7 @@ export function ComposerAddMenu({
           setOpen(!open);
         }}
         className={cn(
-          "inline-flex items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[open=true]:bg-accent data-[open=true]:text-foreground",
+          "relative inline-flex cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[open=true]:bg-muted data-[open=true]:text-foreground",
           size === "xs" ? "h-7 w-7" : size === "sm" ? "h-8 w-8" : "h-9 w-9",
           "disabled:pointer-events-none disabled:opacity-50",
         )}
