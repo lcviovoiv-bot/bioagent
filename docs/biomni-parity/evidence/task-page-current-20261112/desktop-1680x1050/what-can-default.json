@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/pixel-diff/capture.mjs",
-  "capturedAt": "2026-11-12T03:13:45.986Z",
+  "capturedAt": "2026-11-12T03:17:37.608Z",
   "browser": {
     "endpoint": "http://127.0.0.1:9222",
     "browser": "Chrome/157.0.8103.50",
@@ -62,8 +62,8 @@
     "pausedCount": 0
   },
   "metrics": {
-    "textHash": "448600535b88a8d1",
-    "textLength": 2951,
+    "textHash": "c5bbfd79cb47facc",
+    "textLength": 2955,
     "controls": {
       "buttons": 56,
       "links": 1,
@@ -85,7 +85,7 @@
       "iframes": 0
     },
     "formValuesHash": "e3b0c44298fc1c14",
-    "selectorCount": 636,
+    "selectorCount": 629,
     "env": {
       "url": "http://127.0.0.1:3000/workbench/t/captured-what-can-biomni-help",
       "title": "任务",
@@ -100,7 +100,7 @@
   },
   "warnings": [],
   "timings": {
-    "totalMs": 5763
+    "totalMs": 5740
   },
   "screenshot": "desktop-1680x1050/what-can-default.png"
 }
