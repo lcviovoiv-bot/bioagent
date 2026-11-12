@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1337 | +440 |
-| missing | 554 | 135 | -419 |
+| partial | 897 | 1343 | +446 |
+| missing | 554 | 129 | -425 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（425）
+## 6. 状态变化 id（431）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -405,6 +405,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
 | ui.control.button.find-container-py-py-8-8-kb-6951ac | missing | partial |
 | ui.control.button.fit-view-1054a4 | missing | partial |
+| ui.control.button.general-wet-lab-characterization-adaptyv-order-a-5575d5 | missing | partial |
 | ui.control.button.go-back-176e74 | missing | partial |
 | ui.control.button.go-forward-99a032 | missing | partial |
 | ui.control.button.go-to-root-403518 | missing | partial |
@@ -426,6 +427,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.next-gwas-associations-5-rows-2d7b25 | missing | partial |
 | ui.control.button.next-preclinical-competition-5-rows-de2d96 | missing | partial |
 | ui.control.button.next-rare-and-clinical-variants-5-rows-38da4e | missing | partial |
+| ui.control.button.next-update-8f8039 | missing | partial |
 | ui.control.button.nf-core-index-json-json-1-7-mb-d3ad86 | missing | partial |
 | ui.control.button.nf-core-module-conventions-md-md-3-4-kb-14dc2a | missing | partial |
 | ui.control.button.nfcore-github-py-py-8-8-kb-5bb8f4 | missing | partial |
@@ -440,6 +442,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.previous-gwas-associations-5-rows-8f267d | missing | partial |
 | ui.control.button.previous-preclinical-competition-5-rows-919c29 | missing | partial |
 | ui.control.button.previous-rare-and-clinical-variants-5-rows-ff30d6 | missing | partial |
+| ui.control.button.previous-update-264e09 | missing | partial |
 | ui.control.button.published-results-new-be8417 | missing | partial |
 | ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c | missing | partial |
 | ui.control.button.refresh-results-from-storage-d44044 | missing | partial |
@@ -469,8 +472,11 @@ kernel.a1.solution-display-last-block
 | ui.control.button.submission-py-py-7-6-kb-418c6e | missing | partial |
 | ui.control.button.summarize-what-the-pipeline-guides-document-abou-9a39f6 | missing | partial |
 | ui.control.button.timings-py-py-4-5-kb-5ed145 | missing | partial |
+| ui.control.button.transcriptomics-cell-cell-communication-ligand-r-fc2368 | missing | partial |
+| ui.control.button.transcriptomics-pooled-crispr-screens-perturb-se-a76121 | missing | partial |
 | ui.control.button.validate-local-scripts-py-py-15-9-kb-085491 | missing | partial |
 | ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5 | missing | partial |
+| ui.control.button.view-changelog-screenshot-full-size-7e20ea | missing | partial |
 | ui.control.button.view-source-in-trace-1e07a6 | missing | partial |
 | ui.control.button.zoom-in-c13c86 | missing | partial |
 | ui.control.button.zoom-out-b4480a | missing | partial |

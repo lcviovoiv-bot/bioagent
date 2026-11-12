@@ -42,6 +42,13 @@ export const UI_CONTROL_CAPTURE_LABELS = [
   "Molecular Design Cell-therapy / CAR design CAR construct design and cell-therapy screen readout analysis. Start Skill",
   "Drug Discovery ADMET & docking Predict ADMET properties and dock small molecules (AutoDock Vina). Start Skill",
   "General Create your own skill Package and share reusable skills and workflows for your team. Start Skill",
+  "Transcriptomics Pooled CRISPR screens Perturb-seq / CROP-seq single-cell screen analysis. Start Skill",
+  "Transcriptomics Cell–cell communication Ligand–receptor interaction networks from scRNA-seq. Start Skill",
+  "General Wet-lab characterization (Adaptyv) Order and read out protein binding / expression assays via Adaptyv Bio. Start",
+  "Next update",
+  "Previous update",
+  "View Changelog screenshot full size",
+  "Changelog progress",
   // Results / files dock
   "Delete file",
   "Select file",

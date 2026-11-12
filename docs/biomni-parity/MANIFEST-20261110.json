@@ -21,8 +21,8 @@
   "total": 1758,
   "byStatus": {
    "full": 149,
-   "partial": 1337,
-   "missing": 135,
+   "partial": 1343,
+   "missing": 129,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -94,8 +94,8 @@
    "total": 1758,
    "byStatus": {
     "full": 149,
-    "partial": 1337,
-    "missing": 135,
+    "partial": 1343,
+    "missing": 129,
     "fail-closed": 131,
     "n/a": 6
    },
@@ -126,8 +126,8 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": 440,
-   "missing": -419,
+   "partial": 446,
+   "missing": -425,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -1579,6 +1579,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.general-wet-lab-characterization-adaptyv-order-a-5575d5",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.go-back-176e74",
     "from": "missing",
     "to": "partial"
@@ -1684,6 +1689,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.next-update-8f8039",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.nf-core-index-json-json-1-7-mb-d3ad86",
     "from": "missing",
     "to": "partial"
@@ -1750,6 +1760,11 @@
    },
    {
     "id": "ui.control.button.previous-rare-and-clinical-variants-5-rows-ff30d6",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.previous-update-264e09",
     "from": "missing",
     "to": "partial"
    },
@@ -1899,12 +1914,27 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.transcriptomics-cell-cell-communication-ligand-r-fc2368",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.transcriptomics-pooled-crispr-screens-perturb-se-a76121",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.validate-local-scripts-py-py-15-9-kb-085491",
     "from": "missing",
     "to": "partial"
    },
    {
     "id": "ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.view-changelog-screenshot-full-size-7e20ea",
     "from": "missing",
     "to": "partial"
    },
@@ -15546,11 +15576,11 @@
    "id": "ui.control.button.general-wet-lab-characterization-adaptyv-order-a-5575d5",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__start_variant_pipeline_prompt.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): ui__start_variant_pipeline_prompt"
+   "notes": "label present in src; seen in 1 capture(s): ui__start_variant_pipeline_prompt"
   },
   {
    "id": "ui.control.button.genomics-828db9",
@@ -15976,11 +16006,11 @@
    "id": "ui.control.button.next-update-8f8039",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__whats_new_1.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/WhatsNewView.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 2 capture(s): ui__whats_new_1, ui__whats_new_2"
+   "notes": "label present in src; seen in 2 capture(s): ui__whats_new_1, ui__whats_new_2"
   },
   {
    "id": "ui.control.button.nf-core-index-json-json-1-7-mb-d3ad86",
@@ -16226,11 +16256,11 @@
    "id": "ui.control.button.previous-update-264e09",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__whats_new_2.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/WhatsNewView.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 2 capture(s): ui__whats_new_2, ui__whats_new_3"
+   "notes": "label present in src; seen in 2 capture(s): ui__whats_new_2, ui__whats_new_3"
   },
   {
    "id": "ui.control.button.projects-f8dcf4",
@@ -16806,21 +16836,21 @@
    "id": "ui.control.button.transcriptomics-cell-cell-communication-ligand-r-fc2368",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__start_genetic_constraint_prompt.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): ui__start_genetic_constraint_prompt"
+   "notes": "label present in src; seen in 1 capture(s): ui__start_genetic_constraint_prompt"
   },
   {
    "id": "ui.control.button.transcriptomics-pooled-crispr-screens-perturb-se-a76121",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__start_variant_calling_prompt.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/biomni-parity/ui-control-capture-labels.ts",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): ui__start_variant_calling_prompt"
+   "notes": "label present in src; seen in 1 capture(s): ui__start_variant_calling_prompt"
   },
   {
    "id": "ui.control.button.type-a54dbd",
@@ -16896,11 +16926,11 @@
    "id": "ui.control.button.view-changelog-screenshot-full-size-7e20ea",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__whats_new_1.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/WhatsNewView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 3 capture(s): ui__whats_new_1, ui__whats_new_2, ui__whats_new_3"
+   "notes": "label present in src; seen in 3 capture(s): ui__whats_new_1, ui__whats_new_2, ui__whats_new_3"
   },
   {
    "id": "ui.control.button.view-evidence-for-app-asos-app-duplication-neuro-ccbcc2",

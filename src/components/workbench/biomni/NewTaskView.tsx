@@ -99,6 +99,27 @@ const CAPABILITIES = [
     prompt: "Help me package a reusable skill or workflow for my team.",
   },
   {
+    id: "cell-cell-communication",
+    tag: "Transcriptomics",
+    beta: false,
+    title: "Cell–cell communication",
+    desc: "Ligand–receptor interaction networks from scRNA-seq.",
+    kind: "Skill",
+    skillId: "cell-cell-communication",
+    prompt: "Infer ligand-receptor interaction networks from my scRNA-seq dataset.",
+  },
+  {
+    id: "wet-lab-adaptyv",
+    tag: "General",
+    beta: false,
+    title: "Wet-lab characterization (Adaptyv)",
+    desc: "Order and read out protein binding / expression assays via Adaptyv Bio.",
+    kind: "Skill",
+    skillId: "wet-lab-adaptyv",
+    prompt: "Order and read out protein binding / expression assays via Adaptyv Bio.",
+  },
+
+  {
     id: "antibody-developability-humanization",
     tag: "Molecular Design",
     beta: true,
