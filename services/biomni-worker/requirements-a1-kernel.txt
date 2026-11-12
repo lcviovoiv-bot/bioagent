@@ -1,6 +1,6 @@
-# Prototype-only dependencies for services/biomni-worker/a1_kernel_adapter.py.
-# These were installed into a local .venv-a1 to run the upstream Biomni A1
-# kernel proof. This file is NOT wired into the production worker image.
+# Pinned dependencies for the upstream A1 kernel (a1_kernel_adapter.py and
+# a1_kernel_server.py). ci-linux installs exactly this file into a fresh venv and
+# runs the real upstream graph tests against it.
 langgraph==1.2.20
 langchain-openai==1.7.4
 langchain-core==1.7.6

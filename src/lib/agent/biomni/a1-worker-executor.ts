@@ -29,6 +29,12 @@ function runtimeOf(code: string): { runtime: ExecRuntime; body: string } {
   return { runtime, body };
 }
 
+/** The worker serves python, r and bash. Upstream runs #!CLI through the same
+ *  bash handler as #!BASH, so it is already a single bash command by now. */
+function workerLanguage(runtime: ExecRuntime): "python" | "r" | "bash" {
+  return runtime === "cli" ? "bash" : runtime;
+}
+
 /**
  * Strict A1 executor backed by the worker's persistent sandbox session.
  *
@@ -72,7 +78,7 @@ export function createA1WorkerExecutor(config: A1WorkerExecutorConfig): A1Execut
           },
           body: JSON.stringify({
             sessionId: config.sessionId,
-            language: runtime,
+            language: workerLanguage(runtime),
             code: body,
             timeoutSeconds: Math.max(1, Math.min(3600, Math.floor(timeoutMs / 1000))),
           }),

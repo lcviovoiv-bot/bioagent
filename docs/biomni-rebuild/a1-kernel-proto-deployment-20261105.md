@@ -240,7 +240,7 @@ TypeScript loop if `BIOGENIUS_AGENT_PROTOCOL=biomni-a1` is set.
    by `a1-chat`. Server timeout is 600 s by default.
 9. **Venv inherits the sandbox runtime.** `--system-site-packages` means the
    dependency set is whatever `biomni_e1` currently has; it is not a pinned
-   production lock. `requirements-a1-kernel-prototype.txt` remains the nominal
+   production lock. `requirements-a1-kernel.txt` remains the nominal
    dependency list.
 10. **No app/UI change.** `engine.ts` already selects the kernel transport when
     the flag is set; no Next.js build, browser pass, or production env change

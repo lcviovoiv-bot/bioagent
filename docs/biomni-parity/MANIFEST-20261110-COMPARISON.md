@@ -3,7 +3,7 @@
 生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。
 
 - 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（1710 行，generatedFor 2026-11-09）
-- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1756 行，generatedFor 2026-11-10）
+- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1758 行，generatedFor 2026-11-10）
 - 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）
 
 ## 0. A4 目标域前后对比（本 PR 的核心数字）
@@ -27,12 +27,12 @@
 
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
-| full | 122 | 123 | +1 |
-| partial | 897 | 980 | +83 |
-| missing | 554 | 516 | -38 |
+| full | 122 | 125 | +3 |
+| partial | 897 | 973 | +76 |
+| missing | 554 | 523 | -31 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
-| **total** | **1710** | **1756** | **+46** |
+| **total** | **1710** | **1758** | **+48** |
 
 > 基线文件（11-09 manifest）生成于早于本分支 base 的 checkout：API 路由等行数差异来自 11-09 之后合入 main 的提交，不是本次 A4 改动。A4 只改 `api.public` / `flags.*` / `billing.trigger` 三段的判定与生成文件。
 
@@ -41,7 +41,7 @@
 | domain | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | api.public | 24 | 24 | +0 |
-| api.route | 170 | 215 | +45 |
+| api.route | 170 | 217 | +47 |
 | api.sse | 13 | 13 | +0 |
 | apps.query | 6 | 6 | +0 |
 | billing.trigger | 4 | 4 | +0 |
@@ -65,7 +65,7 @@
 
 新增域行数: api.public=24, apps.query=6, billing.trigger=4, flags.billing=1, flags.capability=16, flags.compliance=2, flags.enterprise=6, flags.observability=5, flags.ops=5, followups=4, science-review=2, trace=4。
 
-## 4. 新增 id（46）
+## 4. 新增 id（48）
 
 ```text
 api.route.DELETE.api-scheduled-tasks-id
@@ -78,6 +78,7 @@ api.route.GET.api-health
 api.route.GET.api-ops-biomni-token-usage
 api.route.GET.api-organizations-active
 api.route.GET.api-organizations-active-usage
+api.route.GET.api-pro-subscription
 api.route.GET.api-scheduled-tasks
 api.route.GET.api-settings-api-keys
 api.route.GET.api-settings-model-profiles
@@ -99,6 +100,7 @@ api.route.PATCH.api-settings-model-profiles-id
 api.route.PATCH.api-subagents-id
 api.route.POST.api-agent-runs-id-subagents
 api.route.POST.api-organizations-active
+api.route.POST.api-pro-checkout
 api.route.POST.api-scheduled-tasks
 api.route.POST.api-settings-api-keys
 api.route.POST.api-settings-model-profiles
@@ -120,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（38）
+## 6. 状态变化 id（53）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -162,6 +164,21 @@ kernel.a1.solution-display-last-block
 | flags.ops.maintenance-end-time | missing | partial |
 | flags.ops.maintenance-message | missing | partial |
 | flags.ops.maintenance-mode | missing | partial |
+| kernel.a1.executor-runtimes | partial | full |
+| kernel.a1.upstream-a1-kernel-adapter | partial | full |
+| ui.control.button.close-preview-1ab2b1 | partial | missing |
+| ui.control.button.list-view-40840c | partial | missing |
+| ui.control.button.remove-skill-430e13 | missing | partial |
+| ui.control.button.user-uploads-a4fdd8 | partial | missing |
+| ui.control.button.从此处新建任务-9be087 | partial | missing |
+| ui.control.button.升级到-pro-100-月-b1a406 | partial | missing |
+| ui.control.button.折叠面板-e11fa3 | partial | missing |
+| ui.control.button.添加付款方式-b5d3cd | missing | partial |
+| ui.control.button.添加文件-b16b6d | partial | missing |
+| ui.control.input.add-new-entry-f38720 | partial | missing |
+| ui.control.input.filter-files-bfac31 | partial | missing |
+| ui.control.select.组件类型-db5fd5 | missing | partial |
+| ui.page.projects__new | partial | missing |
 
 ## 7. 缺口（本脚本不覆盖 / 没证据）
 
