@@ -49,7 +49,7 @@ node scripts/pixel-diff/pixel-diff.mjs \
 | Static ref controls (`reference-dom-extract`) | **68** (`button` 61, `input` 6) |
 | Runtime capture controls (`capture.mjs`) | **59** (empty Results chrome hides view/sort/download/filter; archive empty Results is refresh+close only) |
 | Raw pixel diff vs archive PNG | **29.74%** (FAIL vs 2%) |
-| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.14%** (FAIL vs 2%; chat still dominant; dock chrome tightened) |
+| Brand-neutralized pixel diff (`--neutralize-brand`) | **9.13%** (FAIL vs 2%; chat still dominant; dock chrome tightened) |
 | Automated tests | `tests/task-page-capture-gate.test.ts`, `scripts/pixel-diff/selftest.mjs` (incl. neutralize selftests) |
 
 Artifacts:
@@ -81,7 +81,7 @@ Artifacts:
 
 ## Residual gaps (structural, after brand neutralize)
 
-1. **~9.14% remaining** — chat transcript wrap/AA vs Windows archive (still dominant), composer tip/card chrome ~13%, sidebar ~7.3%.
+1. **~9.13% remaining** — chat transcript wrap/AA vs Windows archive (still dominant), composer tip/card chrome ~13%, sidebar ~7.3%.
 2. **Live Biomni route** — still needs off-repo `auth.json` for `capture.mjs --base-url https://biomni.phylo.bio`.
 3. **DOM text hash 1:1** — needs paired runtime metrics on the Biomni side; archive HTML alone is approximate.
 
@@ -104,3 +104,5 @@ Artifacts:
 | Dock | x 1110–1680 | ~3.0% |
 
 Chat still dominates residual pixels. Pass 10 cut dock residual via archive header/resizer/collapsed chrome; composer/sidebar unchanged. Remaining gap is still largely glyph AA + wrap vs Windows archive, plus composer chrome.
+
+- Structure pass 11: sidebar task title `text-[13.3px]` (vs text-sm). Neutralized **9.14% → 9.13%**.

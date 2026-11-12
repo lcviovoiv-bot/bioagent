@@ -327,7 +327,8 @@ export function BioAgentShell({
             <circle cx="12" cy="12" r="10" />
           </svg>
         </span>
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+        {/* 13.3px beats Tailwind text-sm (14px) under Arimo/Noto vs Windows Segoe capture. */}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13.3px] leading-5">
           <span className="min-w-0 flex-1 truncate">{task.title}</span>
         </span>
         <button
