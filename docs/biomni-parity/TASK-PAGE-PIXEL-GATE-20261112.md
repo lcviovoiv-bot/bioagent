@@ -121,3 +121,5 @@ Chat still dominates residual pixels. Pass 10 cut dock residual via archive head
 - Structure pass 18: task Composer switches to archive **contenteditable** textbox (`data-testid=task-composer-input`) with plain-text paste + typeahead caret helpers; tip class order matched. Re-capture pending CI/CDP.
 
 - Structure pass 19 (2026-11-12 Asia/Shanghai): empty-draft no longer forces `contenteditable=false` (archive keeps `true`); user bubble drops mistaken `biomni-assistant-output`; CSS matches `.biomni-assistant-output.prose` too. Re-capture neutralized **9.0625%** (composer dens ~11.5%, chat ~16.8%, dock ~3.0%). Contenteditable attribute verified `true` via CDP.
+
+- Structure pass 20: restore archive user-bubble `prose` classes (without `biomni-assistant-output`). Neutralized holds **9.06%**; chat dens ~16.8% still AA-dominated.
