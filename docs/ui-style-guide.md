@@ -1,9 +1,10 @@
 # BioAgent × Biomni UI rule
 
-The workbench is a 1:1 copy of Biomni Lab. Copy every layout, label, entry,
-font size/weight, spacing, border and radius from the captured Biomni
-DOM/screenshots. Colors are the exception: since 2026-11-10 the product uses
-the DeepSeek Harness palette instead of Biomni's lime/parchment.
+The workbench is a 1:1 copy of Biomni Lab for layout, labels, structure and
+interaction. Copy every layout, label, entry, font size/weight, spacing, border
+and radius from the captured Biomni DOM/screenshots. Colors stay on BioAgent's
+DeepSeek Harness palette (2026-11-10; reaffirmed 2026-11-12) — they do not need
+to match Biomni lime/parchment. Billing currency may also differ from Biomni.
 
 ## Theme scope
 

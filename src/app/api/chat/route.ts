@@ -105,9 +105,8 @@ export async function POST(req: Request) {
     if (!body.conversationId) {
       return NextResponse.json({ error: "conversationId required for clarification" }, { status: 400 });
     }
-    // WP2-5: the Biomni gate has no clarification step. Refuse the submission
-    // with an explicit code before touching the dialogue/ledger path; saved
-    // cards in history stay readable.
+    // Clarification stays available under every gate (Biomni Lab parity).
+    // Keep the branch so a future hard-disable flag still returns the shared envelope.
     if (clarificationDisabled()) {
       return NextResponse.json(
         { code: CLARIFICATION_DISABLED_CODE, message: CLARIFICATION_DISABLED_MESSAGE, retryable: false },

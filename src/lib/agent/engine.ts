@@ -1,5 +1,10 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
-import { runScientificDialogue, type DialogueThinking } from "@/lib/agent/scientific-dialogue";
+import {
+  runScientificDialogue,
+  shouldSkipA1AfterClarifyFirst,
+  wantsAnalysisClarifyFirst,
+  type DialogueThinking,
+} from "@/lib/agent/scientific-dialogue";
 import {
   buildAssistantTrace,
   traceEventsFromA1,
@@ -610,8 +615,95 @@ export async function runZhisheng(input: {
         thinking?: DialogueThinking[];
         clarification?: ClarificationCard;
       };
-      let scientific: ScientificTurn;
-      if (a1Transport !== "off") {
+      const runDialogue = async (): Promise<ScientificTurn> => {
+        const visionImages = await loadAttachmentImages(project.id, input.attachmentIds).catch(() => []);
+        return runScientificDialogue({
+          query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
+          skills: input.skills,
+          ...(visionImages.length
+            ? {
+                queryContentParts: (() => {
+                  const parts = visionUserContent(q, visionImages);
+                  return Array.isArray(parts) ? parts : undefined;
+                })(),
+              }
+            : {}),
+          onThinking: (step) => {
+            thinkingSteps.push(step);
+            // Visible provider reasoning is part of the persisted trace. The live
+            // UI already receives the "thinking" frame, so this is stored only.
+            turnTrace.push(...traceEventsFromThinking([step]));
+            input.onThinking?.(step);
+          },
+          onTrace: (event) => {
+            // Native tool calls/results have no other live frame; forward them to
+            // the SSE writer and keep them for the persisted timeline.
+            turnTrace.push(event);
+            input.onTrace?.(event);
+          },
+          contextCompaction,
+          onCompaction: async audit => {
+            contextCompactionEvents.push({ ...audit, round: contextCompactionEvents.length });
+            await prisma.message.update({ where: { id: userMessage.id }, data: {
+              payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
+            } });
+          },
+          onUsage: totalTokens => { tokenFen = totalTokens > 0 ? Math.ceil(totalTokens / 200) : 0; },
+          context: {
+            ...a1ResearchContext,
+            preferredLanguage: detectLanguage(researchGoal),
+            projectId: project.id,
+            inventoryTotal: inventory.total,
+            inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
+            fastqSamples: facts.fastqSamples,
+            observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
+            ...(visionImages.length
+              ? { attachedImages: visionImages.map((image) => ({ id: image.id, name: image.name, mime: image.mime, sizeBytes: image.size })) }
+              : {}),
+          },
+          runTool: (name, args) => dispatchAgentTool(name, args, {
+            projectId: project.id, userId: input.userId, conversationId: conv.id,
+            query: researchGoal, researchContext: a1ResearchContext,
+            mayDraft: mode !== "explore" && mode !== "catalog", signal: input.signal,
+            onProposal: async (planId) => {
+              const proposal = await prisma.analysisPlan.findFirstOrThrow({ where: { id: planId, userId: input.userId, projectId: project.id, conversationId: conv.id } });
+              cards.push(await planCardWithRun(proposal, defaultPlanSteps(getPipeline(proposal.pipelineId))));
+            },
+          }),
+        });
+      };
+      let scientific: ScientificTurn | undefined;
+      // Biomni Lab clarify-first: on a fresh analysis turn, run scientific
+      // dialogue before A1. If it returns a questionnaire (or already drafted a
+      // plan), skip execute this turn; otherwise fall through to kernel/loop.
+      if (
+        a1Transport !== "off" &&
+        !input.clarification &&
+        !decideInput.fromClarification &&
+        researchAnswers.length === 0 &&
+        wantsAnalysisClarifyFirst(q) &&
+        !isBareContinuation(q)
+      ) {
+        try {
+          scientific = await runDialogue();
+        } catch (error) {
+          // Clarify-first is best-effort. If the scientific model is down,
+          // fall through to A1/kernel instead of aborting the whole turn
+          // (e.g. CI four-turn kernel regressions with no dialogue provider).
+          console.error("clarify_first_dialogue_failed", {
+            code: error instanceof Error ? error.name : typeof error,
+            message: error instanceof Error ? error.message.slice(0, 160) : String(error).slice(0, 160),
+          });
+          scientific = undefined;
+        }
+      }
+      // Soft skip: a successful clarify-first dialogue (even reply-only, with
+      // no clarification/plan card) owns this turn — do not also run A1.
+      const skipA1ThisTurn = shouldSkipA1AfterClarifyFirst({
+        scientific,
+        hasPlanCard: cards.some((card) => card.kind === "plan"),
+      });
+      if (a1Transport !== "off" && !skipA1ThisTurn) {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
         // inputs, record the work dir before the turn, and collect what the turn
         // produced afterwards so results reach the workspace, /api/files and the
@@ -733,63 +825,12 @@ export async function runZhisheng(input: {
           totalTokens: strictTurn.totalTokens,
           thinking: strictTurn.thinking,
         };
-      } else {
-        const visionImages = await loadAttachmentImages(project.id, input.attachmentIds).catch(() => []);
-        scientific = await runScientificDialogue({
-          query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
-        skills: input.skills,
-        ...(visionImages.length
-          ? {
-              queryContentParts: (() => {
-                const parts = visionUserContent(q, visionImages);
-                return Array.isArray(parts) ? parts : undefined;
-              })(),
-            }
-          : {}),
-        onThinking: (step) => {
-          thinkingSteps.push(step);
-          // Visible provider reasoning is part of the persisted trace. The live
-          // UI already receives the "thinking" frame, so this is stored only.
-          turnTrace.push(...traceEventsFromThinking([step]));
-          input.onThinking?.(step);
-        },
-        onTrace: (event) => {
-          // Native tool calls/results have no other live frame; forward them to
-          // the SSE writer and keep them for the persisted timeline.
-          turnTrace.push(event);
-          input.onTrace?.(event);
-        },
-        contextCompaction,
-        onCompaction: async audit => {
-          contextCompactionEvents.push({ ...audit, round: contextCompactionEvents.length });
-          await prisma.message.update({ where: { id: userMessage.id }, data: {
-            payload: JSON.stringify({ ...userPayload, dialogueModelSnapshot: modelSnapshot, contextCompactionPolicy, contextCompactionEvents }),
-          } });
-        },
-        onUsage: totalTokens => { tokenFen = totalTokens > 0 ? Math.ceil(totalTokens / 200) : 0; },
-        context: {
-          ...a1ResearchContext,
-          preferredLanguage: detectLanguage(researchGoal),
-          projectId: project.id,
-          inventoryTotal: inventory.total,
-          inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
-          fastqSamples: facts.fastqSamples,
-          observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
-          ...(visionImages.length
-            ? { attachedImages: visionImages.map((image) => ({ id: image.id, name: image.name, mime: image.mime, sizeBytes: image.size })) }
-            : {}),
-        },
-        runTool: (name, args) => dispatchAgentTool(name, args, {
-          projectId: project.id, userId: input.userId, conversationId: conv.id,
-          query: researchGoal, researchContext: a1ResearchContext,
-          mayDraft: mode !== "explore" && mode !== "catalog", signal: input.signal,
-          onProposal: async (planId) => {
-            const proposal = await prisma.analysisPlan.findFirstOrThrow({ where: { id: planId, userId: input.userId, projectId: project.id, conversationId: conv.id } });
-            cards.push(await planCardWithRun(proposal, defaultPlanSteps(getPipeline(proposal.pipelineId))));
-          },
-        }),
-        });
+      } else if (!scientific) {
+        // Preserve clarify-first result when present; otherwise fall back to
+        // dialogue (with image-upload vision parity from #633).
+        scientific = await runDialogue();
       }
+      if (!scientific) throw new Error("scientific_turn_missing");
       reply = scientific.reply;
       tokenFen = scientific.totalTokens > 0 ? Math.ceil(scientific.totalTokens / 200) : 0;
       for (const step of scientific.thinking ?? []) {

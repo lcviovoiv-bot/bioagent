@@ -11,7 +11,6 @@ import { streamZhisheng, type A1StreamEvent, type ThinkingStep } from "@/lib/age
 import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
 import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import type { ClarificationState, ClarificationSubmission } from "@/lib/agent/clarification-contract";
-import { CLARIFICATION_DISABLED_MESSAGE } from "@/lib/agent/a1/clarification-mode";
 import { ChatTopbar, type AnchorBox } from "@/components/workbench/biomni/shell";
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
@@ -654,13 +653,6 @@ function ChatSession({
    */
   const submitClarification = useCallback(
     async (submission: ClarificationSubmission) => {
-      // WP2-5 defence in depth: the server refuses this under the Biomni gate
-      // and the UI renders no controls, but an in-flight/old client must not
-      // even send the request.
-      if (biomniGate) {
-        setClarificationError(CLARIFICATION_DISABLED_MESSAGE);
-        return;
-      }
       const id = conversationRef.current;
       const seq = clarificationSeq.current + 1;
       clarificationSeq.current = seq;
@@ -693,7 +685,7 @@ function ChatSession({
         if (seq === clarificationSeq.current) setClarificationSubmitting(false);
       }
     },
-    [biomniGate, loadMessages, modelTier],
+    [loadMessages, modelTier],
   );
 
   const runtimeLabel = useMemo(() => {
@@ -751,7 +743,7 @@ function ChatSession({
                     message={m}
                     clarificationSubmitting={clarificationSubmitting}
                     clarificationError={clarificationError}
-                    clarificationReadOnly={biomniGate}
+                    clarificationReadOnly={false}
                     onClarificationSubmit={(submission) => void submitClarification(submission)}
                     executorOpen={executorTurnId === m.id}
                     sessionDetailSource={sessionDetailSource}
