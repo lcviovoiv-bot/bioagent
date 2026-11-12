@@ -24,7 +24,8 @@ import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
 import { T, useI18n } from "@/lib/i18n";
-import type { UploadedFile } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
@@ -300,11 +301,42 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   }, []);
 
   const addAttachedFiles = useCallback((files: UploadedFile[]) => {
-    const records = files.flatMap(({ id, name }) => id ? [{ id, name }] : []);
+    const records = files.flatMap(({ id, name: fileName, storedName }) => id ? [{ id, name: storedName || fileName }] : []);
     if (!records.length) return;
     setAttachedFiles((prev) => Array.from(new Map([...prev, ...records].map((file) => [file.id, file])).values()));
     requestAnimationFrame(() => areaRef.current?.focus());
   }, []);
+
+  const pasteImages = useCallback(
+    async (clipboardData: DataTransfer | null) => {
+      const images = extractClipboardImageFiles(clipboardData);
+      if (!images.length || sending || uploadInFlight.current) return false;
+      onUploadingChange(true);
+      const toastId = toast.loading(locale === "en" ? `Uploading ${images.length} image(s)…` : `正在上传 ${images.length} 张图片…`);
+      try {
+        const result = await uploadFiles(images);
+        if (result.uploaded.length) {
+          addAttachedFiles(result.uploaded);
+          toast.success(
+            locale === "en" ? `Uploaded ${result.uploaded.length} image(s)` : `已上传 ${result.uploaded.length} 张图片`,
+            { id: toastId },
+          );
+          const dup = describeDuplicates(result.uploaded);
+          if (dup) toast.info(dup);
+        }
+        if (result.failed.length) {
+          toast.error(result.failed.slice(0, 3).map((file) => file.error).join(locale === "en" ? "; " : "；"), { id: toastId });
+        }
+        if (!result.uploaded.length && !result.failed.length) toast.dismiss(toastId);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : locale === "en" ? "Upload failed" : "上传失败", { id: toastId });
+      } finally {
+        onUploadingChange(false);
+      }
+      return true;
+    },
+    [addAttachedFiles, locale, sending],
+  );
 
   const goTo = useCallback(
     (href: string) => {
@@ -315,11 +347,14 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
   const send = useCallback(async () => {
     const typed = (areaRef.current?.value ?? value).trim();
-    if (!typed || sending || uploadInFlight.current) return;
+    if (sending || uploadInFlight.current) return;
+    if (!typed && !attachedFiles.length) return;
+    const prompt = typed || (isImageAttachmentName(attachedFiles[0]?.name || "") ? "请查看附件中的图片。" : "请查看附件。");
+    if (!prompt) return;
     const q = [
       selectedSkill ? `[技能] ${selectedSkill.id}` : "",
       attachedFiles.length ? `[已上传文件] ${attachedFiles.map((file) => file.name).join("、")}` : "",
-      typed,
+      prompt,
     ].filter(Boolean).join("\n");
     setSending(true);
     try {
@@ -445,6 +480,12 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   ref={areaRef}
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
+                  onPaste={(e) => {
+                    const images = extractClipboardImageFiles(e.clipboardData);
+                    if (!images.length) return;
+                    e.preventDefault();
+                    void pasteImages(e.clipboardData);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
@@ -529,7 +570,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <button
                     type="button"
                     aria-label="发送"
-                    disabled={sending || uploading || !value.trim()}
+                    disabled={sending || uploading || (!value.trim() && attachedFiles.length === 0)}
                     onClick={() => void send()}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >

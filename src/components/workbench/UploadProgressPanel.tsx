@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, FileText, X } from "lucide-react";
+import { Check, ChevronDown, FileText, Image as ImageIcon, X } from "lucide-react";
 import {
   UPLOAD_PROGRESS_EVENT,
   type UploadProgressEvent,
@@ -9,6 +9,7 @@ import {
 } from "@/lib/uploads/progress-events";
 import { cn } from "@/lib/utils";
 import { T } from "@/lib/i18n";
+import { isImageAttachmentName } from "@/lib/uploads/paste-image";
 
 type Item = { name: string; phase: UploadProgressPhase; percent: number; error?: string };
 
@@ -74,9 +75,13 @@ export function UploadProgressPanel() {
       {open && (
         <div className="space-y-2">
           {items.map((item) => (
-            <div key={item.name} className="rounded-xl border border-border/80 bg-background px-3 py-3">
+            <div key={item.name} className="rounded-xl border border-border/80 bg-background px-3 py-3" data-upload-item={item.name}>
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                {isImageAttachmentName(item.name) ? (
+                  <ImageIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                ) : (
+                  <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
                 <span className="min-w-0 flex-1 truncate text-sm">{item.name}</span>
                 {item.phase === "done" ? (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full border border-emerald-500 text-emerald-600"><Check className="h-3.5 w-3.5" /></span>
@@ -91,7 +96,7 @@ export function UploadProgressPanel() {
               </div>
               {item.phase !== "done" && item.phase !== "error" ? (
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-[#88B1FF] transition-[width]" style={{ width: `${Math.max(2, item.percent)}%` }} />
+                  <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(2, item.percent)}%` }} />
                 </div>
               ) : null}
               {item.error ? <p className="mt-1 text-xs text-rose-600">{item.error}</p> : null}

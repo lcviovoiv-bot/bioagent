@@ -41,6 +41,7 @@ import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
 import { a1InputBindingEnabled } from "@/lib/agent/runtime/a1-input-binding";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
+import { loadAttachmentImages, resolveAttachmentMeta, visionUserContent } from "@/lib/agent/attachment-images";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -454,6 +455,9 @@ export async function runZhisheng(input: {
     ? previousResearchCard?.record.contextGoal || input.query : input.query;
   input.onProgress?.({ phase: "intent", label: modelDriven ? "正在理解研究目标与上下文" : "已判定本轮是回答、查看还是起草", detail: decision.reason });
 
+  const turnAttachments = input.clarification
+    ? []
+    : await resolveAttachmentMeta(project.id, input.attachmentIds).catch(() => []);
   const userMessage = await prisma.message.create({
     data: {
       conversationId: conv.id,
@@ -473,7 +477,14 @@ export async function runZhisheng(input: {
               },
             }),
           }
-        : {}),
+        : turnAttachments.length
+          ? {
+              payload: JSON.stringify({
+                attachmentIds: turnAttachments.map((file) => file.id),
+                attachments: turnAttachments,
+              }),
+            }
+          : {}),
     },
   });
 
@@ -708,9 +719,18 @@ export async function runZhisheng(input: {
           thinking: strictTurn.thinking,
         };
       } else {
+        const visionImages = await loadAttachmentImages(project.id, input.attachmentIds).catch(() => []);
         scientific = await runScientificDialogue({
           query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
         skills: input.skills,
+        ...(visionImages.length
+          ? {
+              queryContentParts: (() => {
+                const parts = visionUserContent(q, visionImages);
+                return Array.isArray(parts) ? parts : undefined;
+              })(),
+            }
+          : {}),
         onThinking: (step) => {
           thinkingSteps.push(step);
           // Visible provider reasoning is part of the persisted trace. The live
@@ -740,6 +760,9 @@ export async function runZhisheng(input: {
           inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
           fastqSamples: facts.fastqSamples,
           observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
+          ...(visionImages.length
+            ? { attachedImages: visionImages.map((image) => ({ id: image.id, name: image.name, mime: image.mime, sizeBytes: image.size })) }
+            : {}),
         },
         runTool: (name, args) => dispatchAgentTool(name, args, {
           projectId: project.id, userId: input.userId, conversationId: conv.id,
