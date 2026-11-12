@@ -250,4 +250,10 @@ it("shouldSkipA1AfterClarifyFirst soft-skips on any successful dialogue result",
     shouldSkipA1AfterClarifyFirst({ scientific: { reply: "plan ready" }, hasPlanCard: true }),
     true,
   );
+  // Questionnaire Submit must not fall through to kernel execute.
+  assert.equal(shouldSkipA1AfterClarifyFirst({ clarificationSubmitted: true }), true);
+  assert.equal(
+    shouldSkipA1AfterClarifyFirst({ clarificationSubmitted: true, scientific: undefined }),
+    true,
+  );
 });
