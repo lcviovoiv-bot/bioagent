@@ -27,8 +27,8 @@
 
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
-| full | 122 | 147 | +25 |
-| partial | 897 | 951 | +54 |
+| full | 122 | 149 | +27 |
+| partial | 897 | 949 | +52 |
 | missing | 554 | 523 | -31 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（51）
+## 6. 状态变化 id（53）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -164,6 +164,8 @@ kernel.a1.solution-display-last-block
 | flags.ops.maintenance-end-time | missing | partial |
 | flags.ops.maintenance-message | missing | partial |
 | flags.ops.maintenance-mode | missing | partial |
+| kernel.a1.executor-runtimes | partial | full |
+| kernel.a1.upstream-a1-kernel-adapter | partial | full |
 | ui.control.button.close-preview-1ab2b1 | partial | missing |
 | ui.control.button.list-view-40840c | partial | missing |
 | ui.control.button.remove-skill-430e13 | missing | partial |

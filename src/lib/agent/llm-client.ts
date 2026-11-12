@@ -8,9 +8,19 @@ export type LlmToolCall = {
   type?: "function" | string;
   function: { name: string; arguments: string };
 };
+/** Multimodal user content (OpenAI image_url + Anthropic image source). */
+export type LlmContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string; detail?: "auto" | "low" | "high" } }
+  | { type: "image"; source: { type: "base64"; media_type: string; data: string } };
 export type LlmMessage = {
   role: LlmRole;
   content?: string | null;
+  /**
+   * Biomni vision parity: when set on a user turn, the transport sends these
+   * multimodal parts instead of the plain `content` string.
+   */
+  contentParts?: LlmContentPart[];
   tool_calls?: LlmToolCall[];
   tool_call_id?: string;
   name?: string;
@@ -187,6 +197,51 @@ function anthropicTools(tools: LlmToolSchema[] | undefined) {
   })) } : {};
 }
 
+function toAnthropicBlocks(message: LlmMessage): Array<Record<string, unknown>> {
+  const parts = message.contentParts;
+  if (parts?.length) {
+    const blocks: Array<Record<string, unknown>> = [];
+    for (const part of parts) {
+      if (part.type === "text" && part.text) {
+        blocks.push({ type: "text", text: part.text });
+      } else if (part.type === "image" && part.source?.type === "base64") {
+        blocks.push({
+          type: "image",
+          source: {
+            type: "base64",
+            media_type: part.source.media_type,
+            data: part.source.data,
+          },
+        });
+      } else if (part.type === "image_url" && part.image_url?.url) {
+        const url = part.image_url.url;
+        const marker = ";base64,";
+        const at = url.indexOf(marker);
+        if (url.startsWith("data:") && at > 5) {
+          blocks.push({
+            type: "image",
+            source: {
+              type: "base64",
+              media_type: url.slice(5, at),
+              data: url.slice(at + marker.length),
+            },
+          });
+        }
+      }
+    }
+    return blocks;
+  }
+  return message.content ? [{ type: "text", text: message.content }] : [];
+}
+
+function openAiWireMessage(message: LlmMessage): Record<string, unknown> {
+  const { contentParts, ...rest } = message;
+  if (contentParts?.length) {
+    return { ...rest, content: contentParts };
+  }
+  return rest;
+}
+
 function anthropicMessages(messages: LlmMessage[]) {
   const systems = messages.filter(message => message.role === "system" || message.role === "developer")
     .map(message => message.content ?? "").filter(Boolean);
@@ -200,8 +255,7 @@ function anthropicMessages(messages: LlmMessage[]) {
       continue;
     }
     if (message.role !== "user" && message.role !== "assistant") continue;
-    const blocks: Array<Record<string, unknown>> = [];
-    if (message.content) blocks.push({ type: "text", text: message.content });
+    const blocks: Array<Record<string, unknown>> = toAnthropicBlocks(message);
     for (const call of message.tool_calls ?? []) {
       let input: unknown = {};
       try { input = JSON.parse(call.function.arguments || "{}"); } catch { throw new LlmRequestError("invalid_response"); }
@@ -265,7 +319,7 @@ export function buildLlmRequestBody(config: LlmConfig, messages: LlmMessage[], t
     model: config.model, temperature: config.temperature,
     ...(config.maxOutputTokens !== undefined ? { max_tokens: config.maxOutputTokens } : {}),
     ...(config.reasoningEffort !== undefined ? { reasoning_effort: config.reasoningEffort } : {}),
-    ...agentChatMode(config.baseUrl), messages, ...openAiTools(tools),
+    ...agentChatMode(config.baseUrl), messages: messages.map(openAiWireMessage), ...openAiTools(tools),
   };
   return { model: config.model, temperature: config.temperature, max_tokens: config.maxOutputTokens ?? 8192,
     ...anthropicMessages(messages), ...anthropicTools(tools) };

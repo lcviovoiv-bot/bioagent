@@ -300,6 +300,7 @@ export const TEXT_EN: Record<string, string> = {
   "推荐": "Recommended",
   "描述你遇到的问题或建议。提交后由运维人员跟进，处理结果会显示在下方记录里。": "Describe the problem or suggestion. Ops will follow up after submission, and the outcome will appear in the list below.",
   "提交": "Submit",
+  "其他": "Other",
   "撤销": "Revoke",
   "改用本项目文件": "Use this project's files instead",
   "数据。": "data.",

@@ -159,7 +159,8 @@ describe("chat turn replay", () => {
     // Clarification submissions have their own replay contract; the turn guard
     // must stay out of that path.
     assert.match(route, /!isClarification && conversationId && query\.trim\(\)/);
-    const guard = route.indexOf("findReplayableTurn({ userId, conversationId, query })");
+    assert.match(route, /findReplayableTurn\(\{\s*userId,\s*conversationId,\s*query,\s*attachmentIds\s*\}\)/);
+    const guard = route.indexOf("findReplayableTurn({ userId, conversationId, query, attachmentIds })");
     const run = route.indexOf("await runZhisheng(");
     assert.ok(guard > 0 && run > 0 && guard < run, "guard must run before the turn executes");
   });
@@ -167,8 +168,54 @@ describe("chat turn replay", () => {
   it("the JSON chat route uses the same guard", async () => {
     const { readFileSync } = await import("node:fs");
     const route = readFileSync(new URL("../src/app/api/chat/route.ts", import.meta.url), "utf8");
-    const guard = route.indexOf("findReplayableTurn({ userId, conversationId: body.conversationId, query: body.query })");
+    // Image-only turns normalize to queryText (attachment fallback) before the
+    // replay guard — still the same call site shape as stream, before runZhisheng.
+    assert.match(route, /attachmentIds/);
+    const guard = route.indexOf("findReplayableTurn({");
     const run = route.indexOf("await runZhisheng({");
     assert.ok(guard > 0 && run > 0 && guard < run, "guard must run before the turn executes");
+    assert.match(route.slice(guard, run), /query:\s*queryText/);
+    assert.match(route.slice(guard, run), /attachmentIds/);
+  });
+
+  it("does not replay an image-only turn for a different attachment set", async () => {
+    const uid = "u-replay-img-1";
+    const conv = await seed(uid, "13900003007");
+    const firstAsk = await prisma.message.create({
+      data: {
+        conversationId: conv.id,
+        role: "user",
+        content: "请查看附件中的图片。",
+        payload: JSON.stringify({ attachmentIds: ["file_a"], attachments: [{ id: "file_a", name: "a.png" }] }),
+        createdAt: new Date(Date.now() - 5_000),
+      },
+    });
+    await prisma.message.create({
+      data: {
+        conversationId: conv.id,
+        role: "assistant",
+        content: "图 A 的解读",
+        createdAt: new Date(firstAsk.createdAt.getTime() + 1_000),
+      },
+    });
+
+    const { findReplayableTurn } = await import("../src/lib/agent/chat-turn-replay");
+    assert.equal(
+      await findReplayableTurn({
+        userId: uid,
+        conversationId: conv.id,
+        query: "请查看附件中的图片。",
+        attachmentIds: ["file_b"],
+      }),
+      null,
+    );
+    const replay = await findReplayableTurn({
+      userId: uid,
+      conversationId: conv.id,
+      query: "请查看附件中的图片。",
+      attachmentIds: ["file_a"],
+    });
+    assert.ok(replay);
+    assert.equal(replay.reply, "图 A 的解读");
   });
 });

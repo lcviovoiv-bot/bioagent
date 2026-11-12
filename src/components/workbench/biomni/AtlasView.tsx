@@ -47,7 +47,13 @@ function isPayload(value: Record<string, unknown>): boolean {
  * the right (tab strip, breadcrumb, captured app surface). The licensed-data dashboard
  * below stays available for app ids that are not part of the capture set.
  */
-export function AtlasAppPage({ appId }: { appId: AppId }) {
+export function AtlasAppPage({
+  appId,
+  autoModeAvailable = true,
+}: {
+  appId: AppId;
+  autoModeAvailable?: boolean;
+}) {
   const meta = APP_META[appId];
   const { locale } = useI18n();
   const copy = locale === "en" ? { welcome: meta.welcome, bullets: meta.bullets, hint: meta.hint } : APP_COPY_ZH[appId];
@@ -67,7 +73,7 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
   // Mirror their document title into the breadcrumb (e.g. "APP | Target Atlas") so
   // the target-profile states match the capture.
   useEffect(() => {
-    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb });
+    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb }, frameRef.current);
     setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
     return cleanup;
   }, [appId]);
@@ -78,7 +84,12 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
           38.5% of the app area and the app panel takes the rest, so the panel keeps its
           proportion at 1440px instead of collapsing behind a fixed-width chat. */}
       <div className="flex h-full min-h-0 min-w-0 flex-col" style={{ flex: "0 0 38.5%", minWidth: 360 }}>
-        <AppChatColumn welcome={copy.welcome} bullets={copy.bullets} hint={copy.hint} />
+        <AppChatColumn
+          welcome={copy.welcome}
+          bullets={copy.bullets}
+          hint={copy.hint}
+          autoModeAvailable={autoModeAvailable}
+        />
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
@@ -96,8 +107,14 @@ export function AtlasAppPage({ appId }: { appId: AppId }) {
   );
 }
 
-export function AtlasView({ appId }: { appId: string }) {
-  if (isAppId(appId)) return <AtlasAppPage appId={appId} />;
+export function AtlasView({
+  appId,
+  autoModeAvailable = true,
+}: {
+  appId: string;
+  autoModeAvailable?: boolean;
+}) {
+  if (isAppId(appId)) return <AtlasAppPage appId={appId} autoModeAvailable={autoModeAvailable} />;
   return <AtlasRequest key={appId} appId={appId} />;
 }
 

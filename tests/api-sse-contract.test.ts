@@ -249,6 +249,12 @@ describe("POST /api/chat/stream — request contract", () => {
     }
   });
 
+  it("maps JSON null body to 400 before reading autoStart (no 500)", async () => {
+    const response = await callChatStream("null");
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "invalid body" });
+  });
+
   it("maps a non-string query to 400 {error:query required}", async () => {
     const response = await callChatStream({ query: 42 });
     assert.equal(response.status, 400);

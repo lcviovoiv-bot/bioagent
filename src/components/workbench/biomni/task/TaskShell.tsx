@@ -16,12 +16,12 @@ import { ChatTopbar, type AnchorBox } from "@/components/workbench/biomni/shell"
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
 import {
+  ChatTraceSteps,
   LAYOUT_PANELS,
   LayoutMenu,
   ModelPicker,
   ShareDialog,
   TraceDisplayProvider,
-  TraceTimeline,
   type LayoutPanelKey,
   type ModelTier,
 } from "@/components/workbench/biomni/overlays";
@@ -36,10 +36,13 @@ import {
   capturedTodoItems,
   clarificationErrorMessage,
   type CapturedBiomniSession,
+  type CapturedSessionAttachment,
   type ChatMessage,
   type MessageArtifact,
   type ResultFile,
 } from "./ChatColumn";
+import { apiFilesHref } from "@/lib/workbench/run-results";
+import { isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { BiomniExecutorPanel, normalizeTraceMessage } from "./TaskTrace";
 import {
   DockPanel,
@@ -139,9 +142,10 @@ function ChatSession({
    * Q1: 本消息关联的附件（输入框上传成功后记下项目文件 id）。发送时随请求带上，
    * 内核只加载这些文件；发送后清空，避免下一轮继续引用上一轮的附件。
    */
-  const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string }>>([]);
+  const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
+  const lastUserMessageId = [...messages].reverse().find((message) => message.role === "user")?.id;
   const [sending, setSending] = useState(false);
   /** Visible reasoning from the in-flight SSE turn, folded into the answer when done. */
   const [liveThinking, setLiveThinking] = useState<ThinkingStep[]>([]);
@@ -298,12 +302,13 @@ function ChatSession({
         // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
         if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
         setMessages(
-          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown; aiDisclosure?: unknown }) => ({
+          (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown; attachments?: unknown; aiDisclosure?: unknown }) => ({
             id: m.id,
             role: m.role,
             content: m.content,
             cards: Array.isArray(m.cards) ? m.cards : undefined,
             artifacts: Array.isArray(m.artifacts) ? (m.artifacts as MessageArtifact[]) : undefined,
+            attachments: Array.isArray(m.attachments) ? (m.attachments as CapturedSessionAttachment[]) : undefined,
             clarificationState: m.clarificationState,
             thinking: Array.isArray(m.thinking) ? (m.thinking as ThinkingStep[]) : undefined,
             a1Events: normalizeA1Events(m.a1Events),
@@ -472,9 +477,44 @@ function ChatSession({
   const handleFilesUploaded = useCallback((files: UploadedFile[]) => {
     setPendingAttachments((prev) => [...new Map([
       ...prev,
-      ...files.filter((file) => typeof file.id === "string" && file.id.length > 0).map((file) => ({ id: file.id, name: file.storedName || file.name })),
+      ...files.filter((file) => typeof file.id === "string" && file.id.length > 0).map((file) => {
+        const name = file.storedName || file.name;
+        const matched = projectFiles.find((entry) => entry.id === file.id || entry.name === name);
+        // Pasted images live under …/in/… and never appear in conversation-scoped
+        // results — prefer the upload response relPath so chips/preview work live.
+        const relPath = file.relPath || matched?.relPath;
+        const href =
+          matched?.href
+          || (relPath ? apiFilesHref(userId, relPath) : undefined)
+          || file.previewUrl;
+        return {
+          id: file.id,
+          name,
+          href,
+          previewUrl: file.previewUrl,
+          relPath,
+        };
+      }),
     ].map((file) => [file.id || file.name, file])).values()]);
-  }, []);
+  }, [projectFiles, userId]);
+
+  const previewAttachment = useCallback((attachment: CapturedSessionAttachment & { relPath?: string }) => {
+    const matched = projectFiles.find((file) => file.id === attachment.id || file.name === attachment.name);
+    const relPath = attachment.relPath || matched?.relPath || (attachment.href ? undefined : attachment.name);
+    const href =
+      attachment.href
+      || matched?.href
+      || (matched ? apiFilesHref(userId, matched.relPath || matched.name) : undefined)
+      || (attachment.relPath ? apiFilesHref(userId, attachment.relPath) : undefined);
+    if (!matched && !href) return;
+    setPreviewFile({
+      id: attachment.id || matched?.id || attachment.name,
+      name: attachment.name,
+      relPath: relPath || matched?.relPath || attachment.name,
+      time: matched?.time || "",
+      href,
+    });
+  }, [projectFiles, userId]);
 
   useEffect(() => {
     const attach = (event: Event) => {
@@ -494,15 +534,31 @@ function ChatSession({
   }, [conversationId, handleFilesUploaded, setUploadPending]);
 
   const send = useCallback((text: string) => {
-    const query = text.trim();
-    if (!query || sending || sendInFlight.current || pendingUploads.current.size > 0) return;
-    sendInFlight.current = true;
-    const target = conversationId;
+    const trimmed = text.trim();
+    if (sending || sendInFlight.current || pendingUploads.current.size > 0) return;
     // Q1: the uploads made for this composer turn ride along with the message.
     const attachmentIds = pendingAttachments
       .map((attachment) => attachment.id)
       .filter((id): id is string => typeof id === "string" && id.length > 0);
-    const attachmentNames = pendingAttachments.map((attachment) => attachment.name);
+    if (!trimmed && !attachmentIds.length) return;
+    const query = trimmed || (isImageAttachmentName(pendingAttachments[0]?.name || "")
+      ? "请查看附件中的图片。"
+      : "请查看附件。");
+    sendInFlight.current = true;
+    const target = conversationId;
+    const optimisticAttachments: CapturedSessionAttachment[] = pendingAttachments.map((attachment) => {
+      const matched = projectFiles.find((file) => file.id === attachment.id || file.name === attachment.name);
+      const relPath = attachment.relPath || matched?.relPath;
+      return {
+        id: attachment.id,
+        name: attachment.name,
+        href:
+          attachment.href
+          || matched?.href
+          || (relPath ? apiFilesHref(userId, relPath) : undefined)
+          || (matched ? apiFilesHref(userId, matched.relPath || matched.name) : undefined),
+      };
+    });
     setInput("");
     setPendingAttachments([]);
     setSelectedSkill(null);
@@ -517,7 +573,7 @@ function ChatSession({
         id: `local-${Date.now()}`,
         role: "user",
         content: query,
-        ...(attachmentNames.length ? { attachments: attachmentNames.map((name) => ({ name })) } : {}),
+        ...(optimisticAttachments.length ? { attachments: optimisticAttachments } : {}),
       },
     ]);
 
@@ -578,7 +634,15 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, selectedSkill, sending, t]);
+  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, selectedSkill, sending, t, userId]);
+
+  /** Message chrome Retry: resend the latest user turn (minimal regenerate path). */
+  const retryLastUser = useCallback(() => {
+    const lastUser = [...messages].reverse().find((message) => message.role === "user");
+    const query = lastUser?.content?.trim();
+    if (!query || sending) return;
+    send(query);
+  }, [messages, send, sending]);
 
   /**
    * 提交澄清回答（真实 JSON 入口 POST /api/chat，`clarification` 专用路径）。
@@ -640,7 +704,10 @@ function ChatSession({
   /** Captured sessions carry their own chip + runtime readout (6m 44s). */
   const displaySkill = captured?.skill ?? topbarSkill;
   const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
-  const todoItems = useMemo(() => capturedTodoItems(captured, messages), [captured, messages]);
+  const todoItems = useMemo(
+    () => capturedTodoItems(captured, messages, [...liveA1Events, ...liveTraceEvents]),
+    [captured, liveA1Events, liveTraceEvents, messages],
+  );
 
   return (
     <>
@@ -690,8 +757,14 @@ function ChatSession({
                     onToggleExecutor={toggleExecutor}
                     onFork={forkFrom}
                     onReview={setReviewMessageId}
+                    onRetry={
+                      m.role === "user" && m.id === lastUserMessageId && !sending
+                        ? retryLastUser
+                        : undefined
+                    }
                     isLastAssistant={m.id === lastAssistantMessageId}
                     onFollowUp={(question) => setInput(question)}
+                    onPreviewAttachment={previewAttachment}
                   />
                 ))
               )}
@@ -704,7 +777,8 @@ function ChatSession({
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                         {t("chat.working")}
                       </div>
-                      <TraceTimeline
+                      <ChatTraceSteps
+                        defaultOpen
                         events={normalizeTraceMessage({
                           id: "live",
                           role: "assistant",
@@ -727,7 +801,7 @@ function ChatSession({
               onSend={send}
               onStop={() => streamRef.current?.abort()}
               sending={sending}
-              disabled={!sending && !input.trim()}
+              disabled={!sending && !input.trim() && pendingAttachments.length === 0}
               autoMode={autoMode}
               onAutoModeChange={setAutoMode}
               modelTier={modelTier}

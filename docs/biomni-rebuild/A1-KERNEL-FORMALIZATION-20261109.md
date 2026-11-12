@@ -376,7 +376,7 @@
 | 用 `mcp.client.stdio.StdioServerParameters` + `stdio_client` 起子进程 | `a1.py:386, 429-445` | 与上游一致 |
 | 把工具注册进 `tool_registry` / `module2api` / `_custom_tools` 后调用 `configure()` | `a1.py:578-595` | 与上游一致；因此需要 `tool_registry`（见 13.3） |
 
-依赖：`add_mcp` 在函数内 import `yaml`、`mcp`、`nest_asyncio`（`a1.py:383-386`），但上游 `pyproject.toml` 并未声明它们。版本按上游 `biomni_env/fixed_env.yml` 固定为 `pyyaml=6.0.2`、`mcp==1.12.3`、`nest-asyncio==1.6.0`，已补进 `services/biomni-worker/requirements-a1-kernel-prototype.txt`（此前该文件缺这三项）。缺 `pyyaml` 时校验层直接以 `mcp_yaml_module_missing` 拒绝加载，不会退化。
+依赖：`add_mcp` 在函数内 import `yaml`、`mcp`、`nest_asyncio`（`a1.py:383-386`），但上游 `pyproject.toml` 并未声明它们。版本按上游 `biomni_env/fixed_env.yml` 固定为 `pyyaml=6.0.2`、`mcp==1.12.3`、`nest-asyncio==1.6.0`，已补进 `services/biomni-worker/requirements-a1-kernel.txt`（此前该文件缺这三项）。缺 `pyyaml` 时校验层直接以 `mcp_yaml_module_missing` 拒绝加载，不会退化。
 
 ### 13.3 我们额外加的 fail-closed 闸门（上游没有）
 

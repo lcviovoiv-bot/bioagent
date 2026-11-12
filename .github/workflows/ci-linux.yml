@@ -136,3 +136,17 @@ jobs:
             echo "== ${suite}"
             "$oracle_env/bin/python" -B "${suite}"
           done
+
+      - name: Upstream A1 kernel (pinned requirements, real upstream graph)
+        run: |
+          set -euo pipefail
+          kernel_env=$(mktemp -d)
+          trap 'rm -rf -- "$kernel_env"' EXIT
+          python -m venv "$kernel_env"
+          "$kernel_env/bin/python" -m pip install --disable-pip-version-check --no-input \
+            -r services/biomni-worker/requirements-a1-kernel.txt
+          cd services/biomni-worker
+          for suite in test_a1_kernel_adapter test_a1_kernel_server test_a1_kernel_parity test_a1_kernel_runtimes; do
+            echo "== ${suite}"
+            "$kernel_env/bin/python" -B -m unittest "${suite}"
+          done

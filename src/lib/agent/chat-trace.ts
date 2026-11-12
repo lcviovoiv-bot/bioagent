@@ -26,8 +26,8 @@ export type TraceStepState = "done" | "running" | "pending";
 export type TraceEvent =
   | { type: "thinking"; round: number; text: string; source?: "reasoning" | "narrative" }
   | { type: "thinking_delta"; round: number; text: string }
-  | { type: "tool_call"; round: number; id?: string; name: string; args?: unknown; status: "running" }
-  | { type: "tool_result"; round: number; id?: string; name?: string; text: string; isError?: boolean }
+  | { type: "tool_call"; round: number; id?: string; name: string; title?: string; args?: unknown; status: "running" }
+  | { type: "tool_result"; round: number; id?: string; name?: string; text: string; isError?: boolean; durationMs?: number }
   | { type: "execute"; round: number; code: string }
   | { type: "observation"; round: number; text: string }
   | { type: "solution"; round: number; text: string }
@@ -108,11 +108,17 @@ export function normalizeTraceEvent(value: unknown, fallbackRound = 0): TraceEve
     case "tool_call": {
       const name = typeof value.name === "string" ? value.name.slice(0, 200) : "";
       if (!name || round === undefined) return undefined;
+      const title = typeof value.title === "string"
+        ? value.title.slice(0, 500)
+        : typeof value.label === "string"
+          ? value.label.slice(0, 500)
+          : undefined;
       return {
         type,
         round,
         ...(stringId(value.id) ? { id: stringId(value.id) } : {}),
         name,
+        ...(title ? { title } : {}),
         ...(value.args !== undefined ? { args: parseArgs(value.args) } : {}),
         status: "running",
       };
@@ -121,6 +127,7 @@ export function normalizeTraceEvent(value: unknown, fallbackRound = 0): TraceEve
       const output = text(value.text);
       const name = typeof value.name === "string" ? value.name.slice(0, 200) : undefined;
       if (round === undefined) return undefined;
+      const durationMs = integer(value.durationMs);
       return {
         type,
         round,
@@ -128,6 +135,7 @@ export function normalizeTraceEvent(value: unknown, fallbackRound = 0): TraceEve
         ...(name ? { name } : {}),
         text: output,
         ...(value.isError === true ? { isError: true } : {}),
+        ...(durationMs !== undefined ? { durationMs } : {}),
       };
     }
     case "execute": {

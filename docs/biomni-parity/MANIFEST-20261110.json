@@ -20,8 +20,8 @@
  "summary": {
   "total": 1758,
   "byStatus": {
-   "full": 147,
-   "partial": 951,
+   "full": 149,
+   "partial": 949,
    "missing": 523,
    "fail-closed": 131,
    "n/a": 6
@@ -93,8 +93,8 @@
    "generatedFor": "2026-11-10",
    "total": 1758,
    "byStatus": {
-    "full": 147,
-    "partial": 951,
+    "full": 149,
+    "partial": 949,
     "missing": 523,
     "fail-closed": 131,
     "n/a": 6
@@ -125,8 +125,8 @@
    }
   },
   "byStatusDelta": {
-   "full": 25,
-   "partial": 54,
+   "full": 27,
+   "partial": 52,
    "missing": -31,
    "fail-closed": 0,
    "n/a": 0
@@ -372,6 +372,16 @@
     "id": "flags.ops.maintenance-mode",
     "from": "missing",
     "to": "partial"
+   },
+   {
+    "id": "kernel.a1.executor-runtimes",
+    "from": "partial",
+    "to": "full"
+   },
+   {
+    "id": "kernel.a1.upstream-a1-kernel-adapter",
+    "from": "partial",
+    "to": "full"
    },
    {
     "id": "ui.control.button.close-preview-1ab2b1",
@@ -3452,10 +3462,10 @@
    "id": "kernel.a1.executor-runtimes",
    "domain": "kernel.a1",
    "reference": "plain Python, #!BASH, #!CLI, #!R dispatch",
-   "bioagentFile": "src/lib/agent/exec-observation.ts",
-   "status": "partial",
-   "test": "tests/a1-loop.test.ts",
-   "notes": "R path depends on the Tianhe job bridge (see kernel.r)"
+   "bioagentFile": "src/lib/agent/biomni/a1-worker-executor.ts",
+   "status": "full",
+   "test": "tests/a1-worker-executor.test.ts",
+   "notes": "all four markers dispatch on the loop path (a1-worker-executor, #!CLI sent as bash) and on the upstream kernel path (services/biomni-worker/test_a1_kernel_runtimes.py: real bash/python through the chat handler and sandbox payload). Two #!R blocks share variables through the Tianhe persistent session, proven against an in-memory transport; without a configured R runtime #!R fails closed as a failed observation. A live yhbatch R session is tracked by kernel.r, not here"
   },
   {
    "id": "kernel.a1.loop-generate-execute",
@@ -3543,10 +3553,10 @@
    "id": "kernel.a1.upstream-a1-kernel-adapter",
    "domain": "kernel.a1",
    "reference": "adopt biomni.agent.a1.A1 as the only kernel",
-   "bioagentFile": "services/biomni-worker",
-   "status": "partial",
-   "test": "",
-   "notes": "prototype only; not wired to production (plan section B)"
+   "bioagentFile": "services/biomni-worker/a1_kernel_adapter.py",
+   "status": "full",
+   "test": "services/biomni-worker/test_a1_kernel_parity.py",
+   "notes": "BIOGENIUS_A1_KERNEL=upstream selects the production SSE transport (engine -> a1-turn -> a1-kernel-transport -> a1_kernel_server -> adapter -> upstream A1), fail-closed without URL/token (tests/a1-strict-engine.test.ts, tests/a1-kernel-transport.test.ts). Same scripted prompts on upstream A1 and the local loop: tests/fixtures/a1-kernel-parity.json, 4 of 6 cases identical, 2 documented divergences (untagged text streams as thinking on the loop; loop stops after 2 protocol errors, upstream after 3). go_stream bypass kept as documented G8. Formal systemd unit under deploy/a1-kernel is still an uninstalled draft"
   },
   {
    "id": "kernel.r.marker",
