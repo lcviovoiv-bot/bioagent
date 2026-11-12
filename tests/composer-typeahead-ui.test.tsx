@@ -61,13 +61,14 @@ test("composer typeahead lists resources for @ and attaches a skill for +", asyn
   }
 
   async function openToken(token: string) {
+    const { setComposerFieldCaret } = await import("../src/components/workbench/ComposerTypeahead");
     await act(async () => root.render(<Harness key={token} initial={token} />));
     await act(async () => {
-      const textarea = document.querySelector("textarea")!;
-      textarea.focus();
-      textarea.setSelectionRange(token.length, token.length);
-      textarea.dispatchEvent(new dom.window.Event("select", { bubbles: true }));
-      textarea.dispatchEvent(new dom.window.KeyboardEvent("keyup", { key: "End", bubbles: true }));
+      const field = document.querySelector<HTMLDivElement>('[data-testid="task-composer-input"]')!;
+      assert.ok(field);
+      field.focus();
+      setComposerFieldCaret(field, token.length);
+      field.dispatchEvent(new dom.window.KeyboardEvent("keyup", { key: "End", bubbles: true }));
     });
   }
 
@@ -87,7 +88,7 @@ test("composer typeahead lists resources for @ and attaches a skill for +", asyn
       assert.ok(item);
       item!.dispatchEvent(new dom.window.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     });
-    assert.match(document.querySelector("textarea")!.value, /@PubMed /);
+    assert.match(document.querySelector('[data-testid="task-composer-input"]')!.textContent || "", /@PubMed /);
 
     await openToken("+clinical-trial-design");
     const skillList = document.querySelector('[data-testid="composer-typeahead"]');
