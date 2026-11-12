@@ -70,6 +70,7 @@ Artifacts:
 - Structure pass 2: sidebar active `bg-primary/30` + hollow status circles; follow-up fork/dismiss hover slots; composer `px-8` / send `border-2 border-foreground` / textarea 44–240; user bubble `text-[15px]`.
 - Re-captured 2026-11-12 (Asia/Shanghai): raw **34.84%**, neutralized **11.80%** after assistant prose shell / opsz / scrollbar+padding class order / ui-sans stack.
 - Structure pass 3: sidebar tasks/drive **50%/50%** (archive `height: 50%` panels, not flex-1 + 260px); follow-up rows all `bg-primary/5` + staggered `followup-enter` delays. Re-captured: raw **31.79%**, neutralized **11.46%**.
+- Font pin: assistant prose prefers `"Segoe UI", "Noto Sans"` over Linux `ui-sans-serif` (canvas measure ~12% narrower). Re-capture score unchanged at **11.46%** — residual still dominated by AA/subpixel + remaining chrome drift.
 
 ## Residual gaps (structural, after brand neutralize)
 

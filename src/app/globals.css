@@ -193,18 +193,19 @@
   }
 }
 
-/* Biomni assistant prose wrap: archive uses Tailwind ui-sans + opsz 6 /
-   optical-sizing none so line boxes match the capture (not BioAgent SF Pro). */
+/* Biomni assistant prose wrap: Windows archive resolves ui-sans-serif → Segoe UI.
+   Linux Chrome's ui-sans-serif is ~12% narrower and reflows the whole transcript;
+   pin Segoe/Noto first so line boxes match the capture (not BioAgent SF Pro). */
 .biomni-assistant-output .prose {
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-family: "Segoe UI", "Noto Sans", Arial, "Liberation Sans", ui-sans-serif, system-ui,
+    sans-serif;
   font-weight: 400;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
 }
 .biomni-assistant-output .prose :is(strong, th) {
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-family: "Segoe UI", "Noto Sans", Arial, "Liberation Sans", ui-sans-serif, system-ui,
+    sans-serif;
   font-weight: 600;
   font-optical-sizing: none;
   font-variation-settings: "opsz" 6;
