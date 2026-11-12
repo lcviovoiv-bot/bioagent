@@ -157,10 +157,59 @@ export function ComposerTypeahead({
   );
 }
 
+/** Textarea or archive-style contenteditable used by task/new composers. */
+export type ComposerFieldElement = HTMLTextAreaElement | HTMLDivElement;
+
+function isTextarea(el: ComposerFieldElement): el is HTMLTextAreaElement {
+  // Prefer tagName: jsdom harnesses may omit the HTMLTextAreaElement global.
+  return el.tagName === "TEXTAREA";
+}
+
+/** Plain-text caret offset inside a textarea or text-only contenteditable. */
+export function getComposerFieldCaret(el: ComposerFieldElement): number {
+  if (isTextarea(el)) return el.selectionStart ?? (el.value?.length ?? 0);
+  const selection = el.ownerDocument.defaultView?.getSelection();
+  if (!selection || selection.rangeCount === 0) return (el.textContent ?? "").length;
+  const range = selection.getRangeAt(0);
+  if (!el.contains(range.endContainer)) return (el.textContent ?? "").length;
+  const prefix = range.cloneRange();
+  prefix.selectNodeContents(el);
+  prefix.setEnd(range.endContainer, range.endOffset);
+  return prefix.toString().length;
+}
+
+/** Place the caret at a plain-text offset (textarea or contenteditable). */
+export function setComposerFieldCaret(el: ComposerFieldElement, offset: number): void {
+  if (isTextarea(el)) {
+    el.focus();
+    el.setSelectionRange(offset, offset);
+    return;
+  }
+  el.focus();
+  const doc = el.ownerDocument;
+  const selection = doc.defaultView?.getSelection();
+  if (!selection) return;
+  const target = Math.max(0, offset);
+  // Plain-text composers stay as a single text node (textContent writes).
+  const textNode = el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild : null;
+  const range = doc.createRange();
+  if (textNode) {
+    range.setStart(textNode, Math.min(target, textNode.textContent?.length ?? 0));
+    range.collapse(true);
+  } else {
+    range.selectNodeContents(el);
+    range.collapse(target > 0 ? false : true);
+  }
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 type UseComposerTypeaheadArgs = {
   value: string;
   onChange: (value: string) => void;
-  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  /** @deprecated prefer inputRef; kept for call sites still naming textareaRef. */
+  textareaRef?: RefObject<ComposerFieldElement | null>;
+  inputRef?: RefObject<ComposerFieldElement | null>;
   onAttachSkill?: (skill: { id: string; name: string }) => void;
   onNavigate?: (href: string) => void;
   disabled?: boolean;
@@ -169,18 +218,23 @@ type UseComposerTypeaheadArgs = {
 };
 
 /**
- * Hook that drives composer typeahead from a controlled textarea value.
- * Call `onTextareaKeyDown` from the textarea's onKeyDown (before send-on-Enter).
+ * Hook that drives composer typeahead from a controlled plain-text field
+ * (textarea or contenteditable). Call `onTextareaKeyDown` before send-on-Enter.
  */
 export function useComposerTypeahead({
   value,
   onChange,
   textareaRef,
+  inputRef,
   onAttachSkill,
   onNavigate,
   disabled = false,
   side = "up",
 }: UseComposerTypeaheadArgs) {
+  const fieldRef = inputRef ?? textareaRef;
+  if (!fieldRef) {
+    throw new Error("useComposerTypeahead requires inputRef or textareaRef");
+  }
   const { locale } = useI18n();
   const english = locale === "en";
   const [caret, setCaret] = useState(0);
@@ -193,10 +247,10 @@ export function useComposerTypeahead({
       setCaret(position);
       return;
     }
-    const el = textareaRef.current;
+    const el = fieldRef.current;
     if (!el) return;
-    setCaret(el.selectionStart ?? value.length);
-  }, [textareaRef, value.length]);
+    setCaret(getComposerFieldCaret(el));
+  }, [fieldRef]);
 
   useEffect(() => {
     setDismissed(false);
@@ -208,10 +262,11 @@ export function useComposerTypeahead({
 
   const trigger = useMemo(() => {
     if (disabled || dismissed) return null;
-    const live = textareaRef.current?.selectionStart;
+    const el = fieldRef.current;
+    const live = el ? getComposerFieldCaret(el) : undefined;
     const at = typeof live === "number" ? live : caret;
     return detectComposerTrigger(value, at);
-  }, [caret, disabled, dismissed, textareaRef, value]);
+  }, [caret, disabled, dismissed, fieldRef, value]);
 
   useEffect(() => {
     setResourceSection("all");
@@ -237,13 +292,12 @@ export function useComposerTypeahead({
     onChange(next.value);
     setDismissed(true);
     requestAnimationFrame(() => {
-      const el = textareaRef.current;
+      const el = fieldRef.current;
       if (!el) return;
-      el.focus();
-      el.setSelectionRange(next.caret, next.caret);
+      setComposerFieldCaret(el, next.caret);
       setCaret(next.caret);
     });
-  }, [onAttachSkill, onChange, textareaRef, trigger, value]);
+  }, [fieldRef, onAttachSkill, onChange, trigger, value]);
 
   const browse = useCallback(() => {
     if (!trigger) return;
@@ -251,7 +305,7 @@ export function useComposerTypeahead({
     onNavigate?.(trigger.kind === "resource" ? "/capabilities" : "/skills");
   }, [onNavigate, trigger]);
 
-  const onTextareaKeyDown = useCallback((event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const onTextareaKeyDown = useCallback((event: KeyboardEvent<ComposerFieldElement>) => {
     syncCaret();
     if (!open) return false;
     if (event.key === "Escape") {
@@ -285,18 +339,17 @@ export function useComposerTypeahead({
   }, [activeIndex, items, open, selectItem, syncCaret]);
 
   const focusComposerTrigger = useCallback((char: ComposerTriggerChar) => {
-    const el = textareaRef.current;
-    const at = el?.selectionStart ?? caret;
+    const el = fieldRef.current;
+    const at = el ? getComposerFieldCaret(el) : caret;
     const next = insertComposerTrigger(value, at, char);
     onChange(next.value);
     setDismissed(false);
     requestAnimationFrame(() => {
       if (!el) return;
-      el.focus();
-      el.setSelectionRange(next.caret, next.caret);
+      setComposerFieldCaret(el, next.caret);
       setCaret(next.caret);
     });
-  }, [caret, onChange, textareaRef, value]);
+  }, [caret, fieldRef, onChange, value]);
 
   const typeaheadProps = {
     open,

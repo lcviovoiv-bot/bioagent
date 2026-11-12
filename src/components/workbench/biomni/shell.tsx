@@ -42,7 +42,12 @@ import type { UploadedFile } from "@/lib/uploads/client";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
-import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
+import {
+  ComposerTypeahead,
+  getComposerFieldCaret,
+  setComposerFieldCaret,
+  useComposerTypeahead,
+} from "@/components/workbench/ComposerTypeahead";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
 import { toast } from "sonner";
@@ -766,7 +771,7 @@ export function Composer({
   /** WP7-e: hide the Auto Mode switch when the capability is off. */
   autoModeAvailable?: boolean;
 }) {
-  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const ref = useRef<HTMLDivElement | null>(null);
   const pasteBusy = useRef(false);
   const { t, locale } = useI18n();
   const [moleculeOpen, setMoleculeOpen] = useState(false);
@@ -775,16 +780,26 @@ export function Composer({
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
     value,
     onChange,
-    textareaRef: ref,
+    inputRef: ref,
     onAttachSkill,
     onNavigate: onNavigate ?? ((href) => window.location.assign(href)),
     disabled: sending || disabled,
     side: "up",
   });
 
+  // Keep contenteditable text in sync when the parent rewrites `value`
+  // (send clear, typeahead insert, molecule block) without fighting keystrokes.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const current = (el.innerText ?? "").replace(/\n$/, "");
+    if (current !== value) {
+      // Empty→value (mount / clear→restore) puts the caret at the end so
+      // typeahead can see the active token; otherwise preserve the live caret.
+      const caret = current.length === 0 && value.length > 0 ? value.length : getComposerFieldCaret(el);
+      el.textContent = value;
+      setComposerFieldCaret(el, Math.min(caret, value.length));
+    }
     el.style.height = "auto";
     el.style.height = `${Math.min(240, Math.max(44, el.scrollHeight))}px`;
   }, [value]);
@@ -950,38 +965,49 @@ export function Composer({
                       {t("composer.placeholder")}
                     </div>
                   )}
-                  {/* Archive uses contenteditable; keep textarea but mirror its empty/ARIA chrome. */}
-                  <textarea
+                  {/* Biomni archive composer: contenteditable textbox (not <textarea>). */}
+                  <div
                     ref={ref}
-                    value={value}
-                    rows={1}
+                    contentEditable={!(sending || disabled)}
+                    suppressContentEditableWarning
                     role="textbox"
                     aria-multiline="true"
                     aria-placeholder={t("composer.placeholder")}
                     aria-disabled={sending || disabled || undefined}
                     data-empty={value ? "false" : "true"}
                     data-testid="task-composer-input"
-                    onChange={(e) => {
-                      onChange(e.target.value);
-                      syncCaret(e.target.selectionStart ?? e.target.value.length);
+                    tabIndex={0}
+                    onInput={(e) => {
+                      const text = (e.currentTarget.innerText ?? "").replace(/\n$/, "");
+                      onChange(text);
+                      syncCaret();
                     }}
                     onPaste={(e) => {
                       const images = extractClipboardImageFiles(e.clipboardData);
-                      if (!images.length) return;
+                      if (images.length) {
+                        e.preventDefault();
+                        void pasteImages(e.clipboardData);
+                        return;
+                      }
+                      // Plain text only — match archive (no rich HTML into the prompt).
                       e.preventDefault();
-                      void pasteImages(e.clipboardData);
+                      const plain = e.clipboardData?.getData("text/plain") ?? "";
+                      if (!plain) return;
+                      document.execCommand("insertText", false, plain);
                     }}
                     onClick={() => syncCaret()}
                     onKeyUp={() => syncCaret()}
-                    onSelect={() => syncCaret()}
                     onKeyDown={(e) => {
                       if (onTextareaKeyDown(e)) return;
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                         e.preventDefault();
-                        if (!uploading) onSend(e.currentTarget.value);
+                        if (!uploading) {
+                          const text = (e.currentTarget.innerText ?? "").replace(/\n$/, "");
+                          onSend(text || value);
+                        }
                       }
                     }}
-                    className="w-full !pt-2 !pb-0 resize-none overflow-y-auto break-words whitespace-pre-wrap bg-transparent px-4 pb-2 pt-4 text-base leading-normal outline-none"
+                    className="w-full !pb-0 !pt-2 overflow-y-auto break-words whitespace-pre-wrap px-4 pb-2 pt-4 text-base leading-normal outline-none"
                     style={{ minHeight: 44, maxHeight: 240 }}
                   />
                 </div>
@@ -1058,7 +1084,14 @@ export function Composer({
                       aria-label={sending ? "Stop" : t("composer.send")}
                       data-testid="task-composer-send"
                       disabled={sending ? false : disabled || uploading}
-                      onClick={sending ? onStop : () => onSend(ref.current?.value ?? value)}
+                      onClick={
+                        sending
+                          ? onStop
+                          : () => {
+                              const text = (ref.current?.innerText ?? "").replace(/\n$/, "");
+                              onSend(text || value);
+                            }
+                      }
                       className={cn(
                         "inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-foreground p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                         sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
