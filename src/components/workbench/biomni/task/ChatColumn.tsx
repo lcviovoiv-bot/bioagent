@@ -23,6 +23,7 @@ import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import type { A1StreamEvent, ThinkingStep } from "@/lib/agent/stream-client";
 import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
+import { sessionDockTodoItems } from "@/lib/agent/biomni/todo-write-items";
 import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import { aiDisclosureLabel, shouldShowAiDisclosure } from "@/lib/agent/ai-disclosure";
 import {
@@ -370,20 +371,23 @@ export function capturedResultsToResultFiles(files: CapturedSessionResultFile[])
   }));
 }
 
-/** Right-dock TODO steps: fixture first, else the captured plan card's steps. */
-export function capturedTodoItems(session: CapturedBiomniSession | undefined, messages: ChatMessage[]): CapturedSessionTodo[] {
-  if (session?.todo?.length) return session.todo;
-  for (const message of messages) {
-    const plan = capturedCardOf(message, "plan-approval");
-    if (plan?.steps?.length) {
-      return plan.steps.map((step, index) => ({
-        id: `todo-` + index,
-        label: step.label,
-        state: step.state ?? "pending",
-      }));
-    }
-  }
-  return [];
+/**
+ * Right-dock TODO steps for the active task session.
+ *
+ * Priority: captured fixture todo (replay lock) → live/persisted TodoWrite
+ * tool_call events in a1Events/traceEvents (+ optional in-flight stream) →
+ * plan-approval card steps. Never invents rows when none of those exist.
+ */
+export function capturedTodoItems(
+  session: CapturedBiomniSession | undefined,
+  messages: ChatMessage[],
+  liveEvents: readonly unknown[] = [],
+): CapturedSessionTodo[] {
+  return sessionDockTodoItems({
+    fixtureTodo: session?.todo,
+    messages,
+    liveEvents,
+  });
 }
 
 /* ---------------------------------------------------------------- *
