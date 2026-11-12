@@ -1,9 +1,9 @@
-"""Prototype adapter that runs the real upstream Biomni A1 kernel.
+"""Production adapter that runs the real upstream Biomni A1 kernel.
 
-This module is deliberately NOT imported by the production chat path. It is
-flag-gated (BIOGENIUS_A1_KERNEL=upstream) and exists to prove that the strict
-chat loop can be driven by upstream biomni/agent/a1.py instead of the
-TypeScript reimplementation in src/lib/agent/biomni/a1-loop.ts.
+Flag-gated via BIOGENIUS_A1_KERNEL=upstream. When that flag is on, the Node
+engine (src/lib/agent/biomni/a1-turn.ts) talks to a1_kernel_server.py over SSE
+and this module drives upstream biomni/agent/a1.py instead of the TypeScript
+loop in src/lib/agent/biomni/a1-loop.ts.
 
 What is real here:
   * the A1 class, its LangGraph generate -> execute graph, its XML parser,
@@ -683,7 +683,7 @@ def _utf8_default_open():
 
     Upstream's KnowHowLoader uses open() without an encoding, which picks the
     ANSI code page on Windows and fails on the UTF-8 markdown. The worker runs
-    on Linux; this keeps the local prototype runnable without editing the
+    on Linux; this keeps the Windows harness runnable without editing the
     pinned upstream file.
     """
     if os.name != "nt":
@@ -1109,7 +1109,7 @@ def run_turn(
         enabled = upstream_kernel_enabled()
     if not enabled:
         raise KernelDisabledError(
-            f"upstream A1 kernel is disabled; set {FLAG_ENV}=upstream (this prototype is not wired into production)"
+            f"upstream A1 kernel is disabled; set {FLAG_ENV}=upstream to select the production kernel transport"
         )
     options = options or KernelAgentOptions()
     if cancel_event is not None and cancel_event.is_set():
@@ -1418,7 +1418,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
-    parser = argparse.ArgumentParser(description="Run one upstream Biomni A1 turn with a scripted model (flagged prototype).")
+    parser = argparse.ArgumentParser(description="Run one upstream Biomni A1 turn with a scripted model (flag-gated production kernel).")
     parser.add_argument("--query", required=True)
     parser.add_argument("--responses", help="JSON array of scripted assistant responses")
     parser.add_argument("--responses-file", help="Path to a JSON array (use - for stdin)")

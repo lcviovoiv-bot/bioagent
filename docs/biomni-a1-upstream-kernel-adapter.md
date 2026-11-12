@@ -1,4 +1,4 @@
-# Upstream Biomni A1 kernel adapter (prototype)
+# Upstream Biomni A1 kernel adapter
 
 Status: the adapter, server, and TypeScript transport described below are on
 main. `strictA1Transport()` selects the explicitly enabled upstream kernel
@@ -6,6 +6,33 @@ first, then the TS loop when `BIOGENIUS_AGENT_PROTOCOL=biomni-a1`, and defaults
 to `"off"` (`src/lib/agent/biomni/a1-turn.ts`). `deploy/a1-kernel/README.md`
 records the formal unit as an uninstalled draft. This note began as a
 prototype on `feat/biomni-a1-kernel-20261105`.
+
+## Production status (2026-11-12)
+
+`BIOGENIUS_A1_KERNEL=upstream` is a supported production transport, not a
+prototype. The path is `engine.ts` -> `runStrictA1Turn` -> `runKernelA1Turn`
+(`a1-kernel-transport.ts`) -> `a1_kernel_server.py` -> `a1_kernel_adapter.py`
+-> upstream `A1`, with generated code executed by the worker over
+`/v1/chat/a1/exec`. It fails closed when the URL or token is missing.
+
+Evidence that gates it:
+
+* `tests/fixtures/a1-kernel-parity.json` records one set of scripted responses
+  and the exact `[type, round]` event order for the upstream kernel and for the
+  local TypeScript loop. `test_a1_kernel_parity.py` runs the real upstream graph
+  against it. `tests/a1-kernel-parity.test.ts` runs the local loop against it.
+  Four cases agree exactly. Two differ and the fixture says why: the loop
+  streams untagged text as a `thinking` event before `parse_error`, and the
+  loop stops after two consecutive protocol errors where upstream allows three.
+* `test_a1_kernel_runtimes.py` drives the real upstream execute node with
+  `#!BASH`, `# Bash script`, `#!CLI`, `#!R` and `# R code` and asserts the
+  runtime and stripped body each executor receives. It then runs the same turns
+  through the real chat HTTP handler, `ChatSessions` and the sandbox payload.
+* `ci-linux` installs `requirements-a1-kernel.txt` into a fresh venv and runs the
+  adapter, server, parity and runtimes suites against the real upstream source.
+
+Still draft: the formal systemd unit under `deploy/a1-kernel/` is not installed
+by this repository, and `TurnStore` is in memory.
 
 ## The gap
 
@@ -58,8 +85,8 @@ dialogue is unchanged.
   - local HTTP/SSE turn route with cancellation, timeout, history and in-memory store
 * services/biomni-worker/test_a1_kernel_server.py
   - contract, normal-path, cancellation, timeout, auth and disabled-route tests
-* services/biomni-worker/requirements-a1-kernel-prototype.txt
-  - exact Python packages used for the proof; not wired into production
+* services/biomni-worker/requirements-a1-kernel.txt
+  - exact Python packages for the kernel; ci-linux installs it into a fresh venv
 * src/lib/agent/biomni/a1-kernel-transport.ts
   - SSE client, flag/config resolution, AbortSignal cancellation and timeout
 * src/lib/agent/biomni/a1-turn.ts

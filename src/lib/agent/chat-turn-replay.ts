@@ -25,10 +25,46 @@ export const TURN_REPLAY_WINDOW_MS = 120_000;
  * The window is deliberately short: a researcher asking the same question twice
  * minutes apart gets a fresh answer, an immediate retry does not pay twice.
  */
+function normalizeAttachmentIds(ids: string[] | undefined): string[] {
+  if (!ids?.length) return [];
+  return [...new Set(ids.filter((id) => typeof id === "string" && id.length > 0))].sort();
+}
+
+function sameAttachmentIds(payload: string | null | undefined, expected: string[]): boolean {
+  if (!expected.length) {
+    // Legacy text-only retries: any payload (or none) matches when the client
+    // sent no attachments. A stored image-only turn must not replay for a
+    // later text-only retry of the same fallback query.
+    if (!payload) return true;
+    try {
+      const parsed = JSON.parse(payload) as { attachmentIds?: unknown };
+      const stored = Array.isArray(parsed.attachmentIds)
+        ? normalizeAttachmentIds(parsed.attachmentIds.filter((id): id is string => typeof id === "string"))
+        : [];
+      return stored.length === 0;
+    } catch {
+      return true;
+    }
+  }
+  if (!payload) return false;
+  try {
+    const parsed = JSON.parse(payload) as { attachmentIds?: unknown };
+    const stored = Array.isArray(parsed.attachmentIds)
+      ? normalizeAttachmentIds(parsed.attachmentIds.filter((id): id is string => typeof id === "string"))
+      : [];
+    if (stored.length !== expected.length) return false;
+    return stored.every((id, index) => id === expected[index]);
+  } catch {
+    return false;
+  }
+}
+
 export async function findReplayableTurn(input: {
   userId: string;
   conversationId: string;
   query: string;
+  /** When set, the prior user turn must carry the same attachment set. */
+  attachmentIds?: string[];
   now?: number;
   windowMs?: number;
 }): Promise<ReplayableTurn | null> {
@@ -36,6 +72,7 @@ export async function findReplayableTurn(input: {
   if (!query) return null;
   const windowMs = input.windowMs ?? TURN_REPLAY_WINDOW_MS;
   const since = new Date((input.now ?? Date.now()) - windowMs);
+  const attachmentIds = normalizeAttachmentIds(input.attachmentIds);
 
   // Ownership first: a replay must never leak another user's thread.
   const conversation = await prisma.conversation.findFirst({
@@ -44,11 +81,15 @@ export async function findReplayableTurn(input: {
   });
   if (!conversation) return null;
 
-  const asked = await prisma.message.findFirst({
+  // Image-only turns share the same fallback query text; match attachmentIds
+  // so a second paste does not replay the first answer.
+  const candidates = await prisma.message.findMany({
     where: { conversationId: conversation.id, role: "user", content: query, createdAt: { gte: since } },
     orderBy: { createdAt: "desc" },
-    select: { createdAt: true },
+    take: 8,
+    select: { createdAt: true, payload: true },
   });
+  const asked = candidates.find((row) => sameAttachmentIds(row.payload, attachmentIds));
   if (!asked) return null;
 
   const answer = await prisma.message.findFirst({
