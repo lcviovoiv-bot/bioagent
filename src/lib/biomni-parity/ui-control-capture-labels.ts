@@ -62,6 +62,7 @@ export const UI_CONTROL_CAPTURE_LABELS = [
   "外部集成",
   "提醒",
   "提交",
+  "正在复制…",
   "已提交",
   "请先回答所有带 * 的必答题",
   // Results / files dock

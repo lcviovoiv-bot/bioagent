@@ -628,11 +628,11 @@ addNew({
   id: "followups.actions",
   domain: "followups",
   reference: "_ui_capture/pages/ui__ask_in_new_task.html",
-  bioagentFile: "",
-  status: "missing",
+  bioagentFile: "src/components/workbench/biomni/task/ChatColumn.tsx",
+  status: "partial",
   test: "",
   confidence: "captured",
-  notes: "the captured 'Ask in new task' / 'Branch new task' follow-up actions have no BioAgent implementation (no matching action code in src); ui__branch_new_task capture reference only.",
+  notes: "Ask in new task: fork-follow-up copies the question (fork-follow-up-copying) and opens /new?prompt=; Branch new task remains message fork-from-here via /api/conversations/[id]/fork.",
 });
 requireFile("_ui_capture/pages/ui__branch_new_task.html", "followups.actions");
 
