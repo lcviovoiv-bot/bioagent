@@ -167,6 +167,8 @@ function classify(input: {
   if (input.userId !== input.jobUserId) return { skipped: { ...base, reason: "owner_mismatch" } };
   if (ownsControlFreeze(input)) return { skipped: { ...base, reason: "control_authority" } };
   if (input.billingAuthority === "usage" || parseWorkflowMeta(input.workflowMetaJson)?.billingAuthority === "usage") {
+    // Usage bills have no wallet freeze. The pristine-unknown close is a
+    // separate ops script and must not be reached by releasing stuck freezes.
     return { skipped: { ...base, reason: "usage_authority" } };
   }
   if (input.billingAuthority !== "local") return { skipped: { ...base, reason: "not_local" } };
