@@ -670,7 +670,7 @@ export function ConnectorsPanel({
                   </div>
                   <div className="flex items-center gap-3">
                     <SettingsSwitch
-                      label={`启用 ${server.name}`}
+                      label={locale === "en" ? `Enable ${server.name}` : `启用 ${server.name}`}
                       checked={server.enabled}
                       onChange={(value) => void patchConnector(server.key, { enabled: value })}
                     />
@@ -706,7 +706,7 @@ export function ConnectorsPanel({
                       </div>
                       <div className="flex items-center gap-2">
                         <SettingsSwitch
-                          label={`启用 ${connector.name}`}
+                          label={locale === "en" ? `Enable ${connector.name}` : `启用 ${connector.name}`}
                           checked={connector.enabled}
                           onChange={(value) => void patchConnector(connector.key, { enabled: value })}
                         />
@@ -894,6 +894,7 @@ const INTEGRATION_STATUS_TEXT: Record<IntegrationStatus, string> = {
 };
 
 export function IntegrationsPanel() {
+  const { locale } = useI18n();
   const [integrations, setIntegrations] = useState<IntegrationView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -1035,7 +1036,7 @@ export function IntegrationsPanel() {
                   />
                   <button
                     type="button"
-                    aria-label={`${visible[integration.key] ? "隐藏" : "显示"} ${integration.name} API 密钥`}
+                    aria-label={locale === "en" ? (visible[integration.key] ? `Hide ${integration.name} API key` : `Show ${integration.name} API key`) : `${visible[integration.key] ? "隐藏" : "显示"} ${integration.name} API 密钥`}
                     onClick={() => setVisible((prev) => ({ ...prev, [integration.key]: !prev[integration.key] }))}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
