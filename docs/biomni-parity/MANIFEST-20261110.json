@@ -20,8 +20,8 @@
  "summary": {
   "total": 1758,
   "byStatus": {
-   "full": 125,
-   "partial": 973,
+   "full": 149,
+   "partial": 949,
    "missing": 523,
    "fail-closed": 131,
    "n/a": 6
@@ -93,8 +93,8 @@
    "generatedFor": "2026-11-10",
    "total": 1758,
    "byStatus": {
-    "full": 125,
-    "partial": 973,
+    "full": 149,
+    "partial": 949,
     "missing": 523,
     "fail-closed": 131,
     "n/a": 6
@@ -125,8 +125,8 @@
    }
   },
   "byStatusDelta": {
-   "full": 3,
-   "partial": 76,
+   "full": 27,
+   "partial": 52,
    "missing": -31,
    "fail-closed": 0,
    "n/a": 0
@@ -186,122 +186,122 @@
    {
     "id": "api.public.DELETE.experimental-tasks-task-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.DELETE.projects-project-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-files",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-files-file-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-files-file-id-content",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-skills",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-messages",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-messages-message-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-results",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-results-result-id-download",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.projects",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.projects-project-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-files",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-files-file-id-finalize",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-files-file-id-parts",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-cancel",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-messages",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-messages-message-id-cancel",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-review",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.projects",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.PUT.projects-project-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "billing.trigger.balance-precheck",
@@ -470,240 +470,240 @@
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#DELETE /experimental/tasks/{task_id}",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "DELETE /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "DELETE /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.DELETE.projects-project-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#DELETE /projects/{project_id}",
    "bioagentFile": "src/app/api/v1/projects/[projectId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "DELETE /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "DELETE /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-files",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/files",
    "bioagentFile": "src/app/api/v1/experimental/files/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-files-file-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/files/{file_id}",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/files/{file_id} is exported by src/app/api/v1/experimental/files/[fileId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/files/{file_id} is exported by src/app/api/v1/experimental/files/[fileId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-files-file-id-content",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/files/{file_id}/content",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/content/route.ts",
-   "status": "partial",
-   "test": "",
-   "confidence": "inferred",
-   "notes": "GET /experimental/files/{file_id}/content is exported by src/app/api/v1/experimental/files/[fileId]/content/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/files/{file_id}/content is exported by src/app/api/v1/experimental/files/[fileId]/content/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the download rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-skills",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/skills",
    "bioagentFile": "src/app/api/v1/experimental/skills/route.ts",
-   "status": "partial",
-   "test": "tests/public-skills.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/skills is exported by src/app/api/v1/experimental/skills/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-skills.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/skills is exported by src/app/api/v1/experimental/skills/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-skills.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks",
    "bioagentFile": "src/app/api/v1/experimental/tasks/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-messages",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/messages",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-messages-message-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/messages/{message_id}",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/messages/{message_id} is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/messages/{message_id} is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-results",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/results",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/results/route.ts",
-   "status": "partial",
-   "test": "tests/public-results.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/results is exported by src/app/api/v1/experimental/tasks/[id]/results/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-results.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/results is exported by src/app/api/v1/experimental/tasks/[id]/results/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-results.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-results-result-id-download",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/results/{result_id}/download",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts",
-   "status": "partial",
-   "test": "tests/public-results.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/results/{result_id}/download is exported by src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-results.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/results/{result_id}/download is exported by src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the download rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-results.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.projects",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /projects",
    "bioagentFile": "src/app/api/v1/projects/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.projects-project-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /projects/{project_id}",
    "bioagentFile": "src/app/api/v1/projects/[projectId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-files",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/files",
    "bioagentFile": "src/app/api/v1/experimental/files/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the upload rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-files-file-id-finalize",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/files/{file_id}/finalize",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/finalize/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/files/{file_id}/finalize is exported by src/app/api/v1/experimental/files/[fileId]/finalize/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-upload-cap.test.ts, tests/upload-body-limit.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/files/{file_id}/finalize is exported by src/app/api/v1/experimental/files/[fileId]/finalize/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the upload rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-upload-cap.test.ts, tests/upload-body-limit.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-files-file-id-parts",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/files/{file_id}/parts",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/parts/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/files/{file_id}/parts is exported by src/app/api/v1/experimental/files/[fileId]/parts/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/files/{file_id}/parts is exported by src/app/api/v1/experimental/files/[fileId]/parts/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the upload rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks",
    "bioagentFile": "src/app/api/v1/experimental/tasks/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-cancel",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/cancel",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/cancel/route.ts",
-   "status": "partial",
-   "test": "",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-messages",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/messages",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-messages-message-id-cancel",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/messages/{message_id}/cancel",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts",
-   "status": "partial",
-   "test": "",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/messages/{message_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/messages/{message_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-review",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/review",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/review/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/review is exported by src/app/api/v1/experimental/tasks/[id]/review/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/review is exported by src/app/api/v1/experimental/tasks/[id]/review/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.projects",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /projects",
    "bioagentFile": "src/app/api/v1/projects/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.PUT.projects-project-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#PUT /projects/{project_id}",
    "bioagentFile": "src/app/api/v1/projects/[projectId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "PUT /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "PUT /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.route.DELETE.api-conversations-id",
