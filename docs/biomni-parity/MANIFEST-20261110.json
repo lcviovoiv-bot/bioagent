@@ -18,17 +18,17 @@
   "handoff": "origin/main:docs/biomni-1to1-agent-handoff-20261109.md (§4.2 manifest, §WP1 flags, §WP2-2 billing trigger)"
  },
  "summary": {
-  "total": 1756,
+  "total": 1758,
   "byStatus": {
-   "full": 123,
-   "partial": 980,
-   "missing": 516,
+   "full": 147,
+   "partial": 951,
+   "missing": 523,
    "fail-closed": 131,
    "n/a": 6
   },
   "byDomain": {
    "api.public": 24,
-   "api.route": 215,
+   "api.route": 217,
    "api.sse": 13,
    "apps.query": 6,
    "billing.trigger": 4,
@@ -91,17 +91,17 @@
   "current": {
    "file": "docs/biomni-parity/MANIFEST-20261110.json",
    "generatedFor": "2026-11-10",
-   "total": 1756,
+   "total": 1758,
    "byStatus": {
-    "full": 123,
-    "partial": 980,
-    "missing": 516,
+    "full": 147,
+    "partial": 951,
+    "missing": 523,
     "fail-closed": 131,
     "n/a": 6
    },
    "byDomain": {
     "api.public": 24,
-    "api.route": 215,
+    "api.route": 217,
     "api.sse": 13,
     "apps.query": 6,
     "billing.trigger": 4,
@@ -125,9 +125,9 @@
    }
   },
   "byStatusDelta": {
-   "full": 1,
-   "partial": 83,
-   "missing": -38,
+   "full": 25,
+   "partial": 54,
+   "missing": -31,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -142,6 +142,7 @@
    "api.route.GET.api-ops-biomni-token-usage",
    "api.route.GET.api-organizations-active",
    "api.route.GET.api-organizations-active-usage",
+   "api.route.GET.api-pro-subscription",
    "api.route.GET.api-scheduled-tasks",
    "api.route.GET.api-settings-api-keys",
    "api.route.GET.api-settings-model-profiles",
@@ -163,6 +164,7 @@
    "api.route.PATCH.api-subagents-id",
    "api.route.POST.api-agent-runs-id-subagents",
    "api.route.POST.api-organizations-active",
+   "api.route.POST.api-pro-checkout",
    "api.route.POST.api-scheduled-tasks",
    "api.route.POST.api-settings-api-keys",
    "api.route.POST.api-settings-model-profiles",
@@ -184,122 +186,122 @@
    {
     "id": "api.public.DELETE.experimental-tasks-task-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.DELETE.projects-project-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-files",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-files-file-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-files-file-id-content",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-skills",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-messages",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-messages-message-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-results",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.experimental-tasks-task-id-results-result-id-download",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.projects",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.GET.projects-project-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-files",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-files-file-id-finalize",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-files-file-id-parts",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-cancel",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-messages",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-messages-message-id-cancel",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.experimental-tasks-task-id-review",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.POST.projects",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "api.public.PUT.projects-project-id",
     "from": "missing",
-    "to": "partial"
+    "to": "full"
    },
    {
     "id": "billing.trigger.balance-precheck",
@@ -370,6 +372,71 @@
     "id": "flags.ops.maintenance-mode",
     "from": "missing",
     "to": "partial"
+   },
+   {
+    "id": "ui.control.button.close-preview-1ab2b1",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.button.list-view-40840c",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.button.remove-skill-430e13",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.user-uploads-a4fdd8",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.button.从此处新建任务-9be087",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.button.升级到-pro-100-月-b1a406",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.button.折叠面板-e11fa3",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.button.添加付款方式-b5d3cd",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.添加文件-b16b6d",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.input.add-new-entry-f38720",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.input.filter-files-bfac31",
+    "from": "partial",
+    "to": "missing"
+   },
+   {
+    "id": "ui.control.select.组件类型-db5fd5",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.page.projects__new",
+    "from": "partial",
+    "to": "missing"
    }
   ],
   "newDomains": {
@@ -393,240 +460,240 @@
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#DELETE /experimental/tasks/{task_id}",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "DELETE /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "DELETE /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.DELETE.projects-project-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#DELETE /projects/{project_id}",
    "bioagentFile": "src/app/api/v1/projects/[projectId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "DELETE /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "DELETE /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-files",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/files",
    "bioagentFile": "src/app/api/v1/experimental/files/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-files-file-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/files/{file_id}",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/files/{file_id} is exported by src/app/api/v1/experimental/files/[fileId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/files/{file_id} is exported by src/app/api/v1/experimental/files/[fileId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-files-file-id-content",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/files/{file_id}/content",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/content/route.ts",
-   "status": "partial",
-   "test": "",
-   "confidence": "inferred",
-   "notes": "GET /experimental/files/{file_id}/content is exported by src/app/api/v1/experimental/files/[fileId]/content/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/files/{file_id}/content is exported by src/app/api/v1/experimental/files/[fileId]/content/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the download rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-skills",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/skills",
    "bioagentFile": "src/app/api/v1/experimental/skills/route.ts",
-   "status": "partial",
-   "test": "tests/public-skills.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/skills is exported by src/app/api/v1/experimental/skills/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-skills.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/skills is exported by src/app/api/v1/experimental/skills/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-skills.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks",
    "bioagentFile": "src/app/api/v1/experimental/tasks/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id} is exported by src/app/api/v1/experimental/tasks/[id]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-messages",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/messages",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-messages-message-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/messages/{message_id}",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/messages/{message_id} is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/messages/{message_id} is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-results",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/results",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/results/route.ts",
-   "status": "partial",
-   "test": "tests/public-results.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/results is exported by src/app/api/v1/experimental/tasks/[id]/results/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-results.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/results is exported by src/app/api/v1/experimental/tasks/[id]/results/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-results.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.experimental-tasks-task-id-results-result-id-download",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /experimental/tasks/{task_id}/results/{result_id}/download",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts",
-   "status": "partial",
-   "test": "tests/public-results.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /experimental/tasks/{task_id}/results/{result_id}/download is exported by src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-results.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /experimental/tasks/{task_id}/results/{result_id}/download is exported by src/app/api/v1/experimental/tasks/[id]/results/[resultId]/download/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the download rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-results.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.projects",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /projects",
    "bioagentFile": "src/app/api/v1/projects/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.GET.projects-project-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#GET /projects/{project_id}",
    "bioagentFile": "src/app/api/v1/projects/[projectId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "GET /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "GET /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the read rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-files",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/files",
    "bioagentFile": "src/app/api/v1/experimental/files/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/files is exported by src/app/api/v1/experimental/files/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the upload rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-files.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-files-file-id-finalize",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/files/{file_id}/finalize",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/finalize/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/files/{file_id}/finalize is exported by src/app/api/v1/experimental/files/[fileId]/finalize/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts, tests/public-upload-cap.test.ts, tests/upload-body-limit.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/files/{file_id}/finalize is exported by src/app/api/v1/experimental/files/[fileId]/finalize/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the upload rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts, tests/public-upload-cap.test.ts, tests/upload-body-limit.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-files-file-id-parts",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/files/{file_id}/parts",
    "bioagentFile": "src/app/api/v1/experimental/files/[fileId]/parts/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/files/{file_id}/parts is exported by src/app/api/v1/experimental/files/[fileId]/parts/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/files/{file_id}/parts is exported by src/app/api/v1/experimental/files/[fileId]/parts/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the upload rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks",
    "bioagentFile": "src/app/api/v1/experimental/tasks/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks is exported by src/app/api/v1/experimental/tasks/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/task-input.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-cancel",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/cancel",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/cancel/route.ts",
-   "status": "partial",
-   "test": "",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-messages",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/messages",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/route.ts",
-   "status": "partial",
-   "test": "tests/public-view.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/messages is exported by src/app/api/v1/experimental/tasks/[id]/messages/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-view.test.ts, tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-messages-message-id-cancel",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/messages/{message_id}/cancel",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts",
-   "status": "partial",
-   "test": "",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/messages/{message_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/messages/{message_id}/cancel is exported by src/app/api/v1/experimental/tasks/[id]/messages/[messageId]/cancel/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the cancel rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; no test covers the inline handler logic; the shared bearer-auth/rate-limit gate is covered by tests/api-key.test.ts. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.experimental-tasks-task-id-review",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /experimental/tasks/{task_id}/review",
    "bioagentFile": "src/app/api/v1/experimental/tasks/[id]/review/route.ts",
-   "status": "partial",
-   "test": "tests/public-api-limits.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /experimental/tasks/{task_id}/review is exported by src/app/api/v1/experimental/tasks/[id]/review/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /experimental/tasks/{task_id}/review is exported by src/app/api/v1/experimental/tasks/[id]/review/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-api-limits.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.POST.projects",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#POST /projects",
    "bioagentFile": "src/app/api/v1/projects/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "POST /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "POST /projects is exported by src/app/api/v1/projects/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.public.PUT.projects-project-id",
    "domain": "api.public",
    "reference": "docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json#PUT /projects/{project_id}",
    "bioagentFile": "src/app/api/v1/projects/[projectId]/route.ts",
-   "status": "partial",
-   "test": "tests/public-projects.test.ts",
-   "confidence": "inferred",
-   "notes": "PUT /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts route, method, error envelope and rate-limit class for all 24 captured operations; tests/public-projects.test.ts cover(s) the helper module(s) the route imports."
+   "status": "full",
+   "test": "tests/public-api-openapi-contract.test.ts",
+   "confidence": "captured",
+   "notes": "PUT /projects/{project_id} is exported by src/app/api/v1/projects/[projectId]/route.ts; tests/public-api-openapi-contract.test.ts asserts the route, method, shared error envelope and the write rate-limit class for it; the handler authenticates via authenticateApiKey; auth and limiter behaviour are covered by tests/api-key.test.ts and tests/public-api-limits.test.ts; tests/public-projects.test.ts cover(s) the helper module(s) the route imports. Contract-test level only: no live HTTP/database exercise."
   },
   {
    "id": "api.route.DELETE.api-conversations-id",
@@ -1383,6 +1450,15 @@
    "status": "partial",
    "test": "",
    "notes": "GET /api/plans/[id]; route exists, contract test pending"
+  },
+  {
+   "id": "api.route.GET.api-pro-subscription",
+   "domain": "api.route",
+   "reference": "src/app/api/pro/subscription/route.ts",
+   "bioagentFile": "src/app/api/pro/subscription/route.ts",
+   "status": "partial",
+   "test": "",
+   "notes": "GET /api/pro/subscription; route exists, contract test pending"
   },
   {
    "id": "api.route.GET.api-projects",
@@ -2319,6 +2395,15 @@
    "status": "partial",
    "test": "",
    "notes": "POST /api/plans/[id]/lock; route exists, contract test pending"
+  },
+  {
+   "id": "api.route.POST.api-pro-checkout",
+   "domain": "api.route",
+   "reference": "src/app/api/pro/checkout/route.ts",
+   "bioagentFile": "src/app/api/pro/checkout/route.ts",
+   "status": "partial",
+   "test": "",
+   "notes": "POST /api/pro/checkout; route exists, contract test pending"
   },
   {
    "id": "api.route.POST.api-scheduled-tasks",
@@ -13152,10 +13237,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__file_preview.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "label present in src; seen in 2 capture(s): ui__file_preview, ui__help_again"
+   "notes": "label absent from src; seen in 2 capture(s): ui__file_preview, ui__help_again"
   },
   {
    "id": "ui.control.button.close-tab-cbf7df",
@@ -13752,10 +13837,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.local-4d6eed",
@@ -14382,10 +14467,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__start_genetic_constraint_prompt.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 2 capture(s): ui__start_genetic_constraint_prompt, ui__start_variant_calling_prompt"
+   "notes": "label present in src; seen in 2 capture(s): ui__start_genetic_constraint_prompt, ui__start_variant_calling_prompt"
   },
   {
    "id": "ui.control.button.render-configs-py-py-8-1-kb-3b7c16",
@@ -14902,10 +14987,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "default",
-   "notes": "label present in src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label absent from src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.validate-local-scripts-py-py-15-9-kb-085491",
@@ -15132,10 +15217,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.任务-1-5c8e02",
@@ -15242,10 +15327,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__billing.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "label present in src; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
+   "notes": "label absent from src; seen in 8 capture(s): settings__billing, ui__billing_usage, ui__billing_coupon, ..."
   },
   {
    "id": "ui.control.button.取消-e4b0cf",
@@ -15362,10 +15447,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "label present in src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label absent from src; seen in 95 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.按月-100-月-按月计费-98fcf1",
@@ -15522,20 +15607,20 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__upgrade_external.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 5 capture(s): ui__upgrade_external, ui__upgrade_pro, ui__upgrade_dialog, ..."
+   "notes": "label present in src; seen in 5 capture(s): ui__upgrade_external, ui__upgrade_pro, ui__upgrade_dialog, ..."
   },
   {
    "id": "ui.control.button.添加文件-b16b6d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__profile.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "label present in src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
+   "notes": "label absent from src; seen in 94 capture(s): settings__profile, settings__personalization, settings__team, ..."
   },
   {
    "id": "ui.control.button.现代-柔和灰色边框-更轻盈的外观-1f8744",
@@ -15852,10 +15937,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/settings__personalization.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "disabled",
-   "notes": "label present in src; seen in 1 capture(s): settings__personalization"
+   "notes": "label absent from src; seen in 1 capture(s): settings__personalization"
   },
   {
    "id": "ui.control.input.checkbox-579ab0",
@@ -15922,10 +16007,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
    "bioagentFile": "",
-   "status": "partial",
+   "status": "missing",
    "test": "",
    "state": "default",
-   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.input.gene-burden-weight-4430ec",
@@ -16592,10 +16677,10 @@
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
    "bioagentFile": "",
-   "status": "missing",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
+   "notes": "label present in src; seen in 2 capture(s): pipelines__tab_modules, pipelines__modules_page2"
   },
   {
    "id": "ui.control.textarea.describe-your-project-goals-subject-etc-3a9777",
@@ -16611,307 +16696,307 @@
    "id": "ui.page.files",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/files.html",
-   "bioagentFile": "src/app/workbench/files/page.tsx",
+   "bioagentFile": "src/app/files/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/files?drive=project-drive&projectId=proj_8c9b116ac5&path= [route] nodes=446; route aliased to /workbench/files, 1:1 DOM/text diff pending"
+   "notes": "/files?drive=project-drive&projectId=proj_8c9b116ac5&path= [route] nodes=446; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__modules_page2",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__modules_page2.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=modules [page] nodes=1070; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=modules [page] nodes=1070; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_atacseq",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_atacseq.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=782; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=782; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_chipseq",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_chipseq.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=767; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=767; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_fetchngs",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_fetchngs.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=646; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=646; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_methylseq",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_methylseq.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=654; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=654; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_nanoseq",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_nanoseq.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=632; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=632; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_oncoanalyser",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_oncoanalyser.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=778; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=778; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_raredisease",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_raredisease.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=702; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=702; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_rnaseq",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_rnaseq.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=750; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=750; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_sarek",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_sarek.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=817; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=817; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__pipeline_scrnaseq",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__pipeline_scrnaseq.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=636; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=636; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__skill_from_analysis__files",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde [pipeline_skill_files] nodes=1001; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde [pipeline_skill_files] nodes=1001; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__skill_from_analysis__overview",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__overview.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde [pipeline_skill_overview] nodes=764; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_3b0f28f5e91e373bd891d0fcc1078bde [pipeline_skill_overview] nodes=764; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__skill_hpc_validate__files",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__skill_hpc_validate__files.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5 [pipeline_skill_files] nodes=1304; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5 [pipeline_skill_files] nodes=1304; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__skill_hpc_validate__overview",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__skill_hpc_validate__overview.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5 [pipeline_skill_overview] nodes=1238; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_d4b0864d45f94e9f8e11e696a7908ea5 [pipeline_skill_overview] nodes=1238; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__skill_reusable_modules__files",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_a17672704d3aebe3732a6019c9abf454 [pipeline_skill_files] nodes=1129; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_a17672704d3aebe3732a6019c9abf454 [pipeline_skill_files] nodes=1129; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__skill_reusable_modules__overview",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__overview.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_a17672704d3aebe3732a6019c9abf454 [pipeline_skill_overview] nodes=901; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_a17672704d3aebe3732a6019c9abf454 [pipeline_skill_overview] nodes=901; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__tab_modules",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__tab_modules.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=modules [page] nodes=1023; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=modules [page] nodes=1023; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.pipelines__tab_pipelines",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "src/app/workbench/pipelines/page.tsx",
+   "bioagentFile": "src/app/pipelines/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/pipelines?tab=pipelines [page] nodes=647; route aliased to /workbench/pipelines, 1:1 DOM/text diff pending"
+   "notes": "/pipelines?tab=pipelines [page] nodes=647; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.projects__new",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/projects__new.html",
-   "bioagentFile": "src/app/workbench/new/page.tsx",
-   "status": "partial",
+   "bioagentFile": "",
+   "status": "missing",
    "test": "",
-   "notes": "/projects/new [route] nodes=241; route aliased to /workbench/new, 1:1 DOM/text diff pending"
+   "notes": "/projects/new [route] nodes=241; no matching app route"
   },
   {
    "id": "ui.page.settings__billing",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/settings__billing.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [settings-tab] nodes=503; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [settings-tab] nodes=503; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.settings__connectors",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/settings__connectors.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings?section=connectors [settings-tab] nodes=451; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings?section=connectors [settings-tab] nodes=451; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.settings__integrations",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/settings__integrations.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings?section=integrations [settings-tab] nodes=492; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings?section=integrations [settings-tab] nodes=492; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.settings__personalization",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/settings__personalization.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings?section=personalization [settings-tab] nodes=482; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings?section=personalization [settings-tab] nodes=482; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.settings__privacy",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/settings__privacy.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings?section=privacy [settings-tab] nodes=409; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings?section=privacy [settings-tab] nodes=409; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.settings__profile",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/settings__profile.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings?section=profile [settings-tab] nodes=468; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings?section=profile [settings-tab] nodes=468; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.settings__team",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/settings__team.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings?section=team [settings-tab] nodes=405; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings?section=team [settings-tab] nodes=405; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.skills__skill_30b65ae0dee54a929017fbc760aefe01",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/skills__skill_30b65ae0dee54a929017fbc760aefe01.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_30b65ae0dee54a929017fbc760aefe01 [skill-detail] nodes=1442; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_30b65ae0dee54a929017fbc760aefe01 [skill-detail] nodes=1442; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.skills__skill_3a9f742f9ccb071b1720a6c41dfdbb38",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/skills__skill_3a9f742f9ccb071b1720a6c41dfdbb38.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_3a9f742f9ccb071b1720a6c41dfdbb38 [skill-detail] nodes=727; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_3a9f742f9ccb071b1720a6c41dfdbb38 [skill-detail] nodes=727; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.skills__skill_57ac6963ab7d26bdd50823638a00473e",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/skills__skill_57ac6963ab7d26bdd50823638a00473e.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_57ac6963ab7d26bdd50823638a00473e [skill-detail] nodes=847; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_57ac6963ab7d26bdd50823638a00473e [skill-detail] nodes=847; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.skills__skill_7e75edebba727a083edbcd1a1f58de11",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/skills__skill_7e75edebba727a083edbcd1a1f58de11.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_7e75edebba727a083edbcd1a1f58de11 [skill-detail] nodes=1153; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_7e75edebba727a083edbcd1a1f58de11 [skill-detail] nodes=1153; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.skills__skill_99b62aa3fd5ef6688b599c2a76b92313",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/skills__skill_99b62aa3fd5ef6688b599c2a76b92313.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_99b62aa3fd5ef6688b599c2a76b92313 [skill-detail] nodes=724; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_99b62aa3fd5ef6688b599c2a76b92313 [skill-detail] nodes=724; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.skills__skill_b65a07539d1b4f5e8955b98c7aaca5fe",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/skills__skill_b65a07539d1b4f5e8955b98c7aaca5fe.html",
-   "bioagentFile": "src/app/workbench/skills/[id]/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills/skill_b65a07539d1b4f5e8955b98c7aaca5fe [retry] nodes=474; route aliased to /workbench/skills/[id], 1:1 DOM/text diff pending"
+   "notes": "/skills/skill_b65a07539d1b4f5e8955b98c7aaca5fe [retry] nodes=474; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__app_mjff_t2t_parkinsons",
@@ -17142,10 +17227,10 @@
    "id": "ui.page.ui__billing_coupon",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__billing_coupon.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [ui-state] nodes=520; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [ui-state] nodes=520; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__billing_details_portal",
@@ -17160,10 +17245,10 @@
    "id": "ui.page.ui__billing_usage",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__billing_usage.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [ui-state] nodes=518; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [ui-state] nodes=518; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__branch_new_task",
@@ -17259,10 +17344,10 @@
    "id": "ui.page.ui__file_preview",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__file_preview.html",
-   "bioagentFile": "src/app/workbench/files/page.tsx",
+   "bioagentFile": "src/app/files/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/files?drive=project-drive&projectId=proj_8c9b116ac5&path=&previewFile=airway_metadata.csv [overlay] nodes=500; route aliased to /workbench/files, 1:1 DOM/text diff pending"
+   "notes": "/files?drive=project-drive&projectId=proj_8c9b116ac5&path=&previewFile=airway_metadata.csv [overlay] nodes=500; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__help",
@@ -17277,10 +17362,10 @@
    "id": "ui.page.ui__help_again",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__help_again.html",
-   "bioagentFile": "src/app/workbench/files/page.tsx",
+   "bioagentFile": "src/app/files/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/files?drive=project-drive&projectId=proj_8c9b116ac5&path=&previewFile=airway_metadata.csv [overlay] nodes=557; route aliased to /workbench/files, 1:1 DOM/text diff pending"
+   "notes": "/files?drive=project-drive&projectId=proj_8c9b116ac5&path=&previewFile=airway_metadata.csv [overlay] nodes=557; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__layout",
@@ -17439,19 +17524,19 @@
    "id": "ui.page.ui__skills_new_menu",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__skills_new_menu.html",
-   "bioagentFile": "src/app/workbench/skills/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills [overlay] nodes=2102; route aliased to /workbench/skills, 1:1 DOM/text diff pending"
+   "notes": "/skills [overlay] nodes=2102; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__skills_rail",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__skills_rail.html",
-   "bioagentFile": "src/app/workbench/skills/page.tsx",
+   "bioagentFile": "src/app/skills/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/skills [ui-state] nodes=1962; route aliased to /workbench/skills, 1:1 DOM/text diff pending"
+   "notes": "/skills [ui-state] nodes=1962; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__start_genetic_constraint_prompt",
@@ -17529,73 +17614,73 @@
    "id": "ui.page.ui__upgrade_dialog",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__upgrade_dialog.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [ui-state] nodes=584; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [ui-state] nodes=584; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__upgrade_external",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__upgrade_external.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [billing-external] nodes=565; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [billing-external] nodes=565; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__upgrade_pro",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__upgrade_pro.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [ui-state] nodes=584; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [ui-state] nodes=584; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__upgrade_pro_monthly",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__upgrade_pro_monthly.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [ui-state] nodes=585; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [ui-state] nodes=585; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__upgrade_pro_yearly",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__upgrade_pro_yearly.html",
-   "bioagentFile": "src/app/workbench/settings/page.tsx",
+   "bioagentFile": "src/app/settings/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/settings [ui-state] nodes=585; route aliased to /workbench/settings, 1:1 DOM/text diff pending"
+   "notes": "/settings [ui-state] nodes=585; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__whats_new_1",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__whats_new_1.html",
-   "bioagentFile": "src/app/workbench/new/page.tsx",
+   "bioagentFile": "src/app/new/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/new [overlay] nodes=660; route aliased to /workbench/new, 1:1 DOM/text diff pending"
+   "notes": "/new [overlay] nodes=660; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__whats_new_2",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__whats_new_2.html",
-   "bioagentFile": "src/app/workbench/new/page.tsx",
+   "bioagentFile": "src/app/new/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/new [overlay] nodes=669; route aliased to /workbench/new, 1:1 DOM/text diff pending"
+   "notes": "/new [overlay] nodes=669; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.page.ui__whats_new_3",
    "domain": "ui.page",
    "reference": "_ui_capture/pages/ui__whats_new_3.html",
-   "bioagentFile": "src/app/workbench/new/page.tsx",
+   "bioagentFile": "src/app/new/page.tsx",
    "status": "partial",
    "test": "",
-   "notes": "/new [overlay] nodes=663; route aliased to /workbench/new, 1:1 DOM/text diff pending"
+   "notes": "/new [overlay] nodes=663; route matched, 1:1 DOM/text diff pending"
   },
   {
    "id": "ui.state.apps-target-atlas",
