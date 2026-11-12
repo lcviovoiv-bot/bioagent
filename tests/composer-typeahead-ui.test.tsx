@@ -76,6 +76,9 @@ test("composer typeahead lists resources for @ and attaches a skill for +", asyn
     const list = document.querySelector('[data-testid="composer-typeahead"]');
     assert.ok(list, "resource typeahead should open for @");
     assert.equal(list!.getAttribute("data-kind"), "resource");
+    const sections = document.querySelector('[data-testid="composer-typeahead-sections"]');
+    assert.ok(sections, "resource typeahead should show Biomni section tabs");
+    assert.ok(sections!.querySelector('[data-section="database"]'));
     assert.match(list!.textContent || "", /PubMed/);
 
     await act(async () => {
