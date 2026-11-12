@@ -1231,7 +1231,10 @@ export function MessageRow({
             <span className="inline-flex" data-state="closed">
               <button
                 type="button"
-                data-testid="fork-from-here"
+                data-testid="fork-tasks"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                data-state="closed"
                 onClick={() => onFork?.(message.id)}
                 className="flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
@@ -1242,7 +1245,13 @@ export function MessageRow({
                   <path d="M8 12c4 0 4 6 8 6h5" />
                   <circle cx="8" cy="12" r="1.6" fill="currentColor" stroke="currentColor" />
                 </svg>
-                {t("message.newTaskFromHere")}
+                任务
+                <span
+                  data-testid="fork-tasks-count"
+                  className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-input px-[5px] font-mono text-[11px] leading-4"
+                >
+                  1
+                </span>
               </button>
             </span>
           </div>
