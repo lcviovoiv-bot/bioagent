@@ -115,6 +115,21 @@ const srcTexts = srcFiles.map((f) => ({ file: rel(f), text: readFileSync(f, "utf
 const srcText = srcTexts.map((f) => f.text).join("\n");
 const srcDataText = walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => readFileSync(f, "utf8")).join("\n");
 const dataCorpus = srcText + "\n" + srcDataText;
+const srcByFile = new Map(srcTexts.map((f) => [f.file, f.text]));
+const jsonByFile = new Map(walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => [rel(f), readFileSync(f, "utf8")]));
+// Lines of the data a component actually imports (plus its own lines).
+function importedDataLines(file) {
+  const text = srcByFile.get(file) ?? "";
+  const lines = text.split("\n");
+  for (const m of text.matchAll(/from\s+"((?:@\/|\.{1,2}\/)[^"]+)"/g)) {
+    const base = m[1].startsWith("@/") ? "src/" + m[1].slice(2) : rel(join(ROOT, dirname(file), m[1]));
+    for (const cand of [base + ".ts", base + ".tsx", base + "/index.ts", base + "/index.tsx", base + ".json", base]) {
+      const body = srcByFile.get(cand) ?? jsonByFile.get(cand);
+      if (body !== undefined) { lines.push(...body.split("\n")); break; }
+    }
+  }
+  return lines;
+}
 
 // A control label that a component builds at render time (`Show ${column.label}`)
 // never appears in src as a literal. It counts as present only when src holds
@@ -122,6 +137,11 @@ const dataCorpus = srcText + "\n" + srcDataText;
 // interpolated parts are strings that exist in src code or its JSON data. Only
 // JSX accessible-name attributes (aria-label / title / placeholder / alt) in
 // .tsx files count: a template anywhere else says nothing about a control.
+// A template with no fixed text (`${n.name} ${n.ext}`) is accepted only when
+// every part is a member access on row data and every captured part is a whole
+// quoted string on one line (one data row) of a module the component imports,
+// so constants such as a product name that would match any "X Y" label do not
+// count.
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const templateMatchers = [];
 for (const f of srcTexts) {
@@ -132,9 +152,12 @@ for (const f of srcTexts) {
       if (!body.includes("${")) continue;
       const parts = body.split(/\$\{[^{}]*\}/);
       const fixed = parts.join("").replace(/\s+/g, "");
-      if (fixed.length < 2) continue;
+      const exprs = [...body.matchAll(/\$\{([^{}]*)\}/g)].map((e) => e[1].trim());
+      const bareData = fixed.length < 2 && exprs.length >= 2 && exprs.every((e) => /^\w+(?:\??\.\w+)+$/.test(e));
+      if (fixed.length < 2 && !bareData) continue;
       templateMatchers.push({
         file: f.file,
+        bareData,
         re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$"),
       });
     }
@@ -145,7 +168,12 @@ function controlEvidence(name) {
   if (literal) return { file: literal.file, kind: "literal" };
   for (const t of templateMatchers) {
     const hit = t.re.exec(name);
-    if (hit && hit.slice(1).every((x) => dataCorpus.includes(x))) return { file: t.file, kind: "template" };
+    if (!hit) continue;
+    const parts = hit.slice(1);
+    const grounded = t.bareData
+      ? parts.every((x) => x.length >= 2) && importedDataLines(t.file).some((line) => parts.every((x) => line.includes('"' + x + '"')))
+      : parts.every((x) => dataCorpus.includes(x));
+    if (grounded) return { file: t.file, kind: "template" };
   }
   return undefined;
 }

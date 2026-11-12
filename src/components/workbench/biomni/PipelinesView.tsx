@@ -232,6 +232,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                       key={pipeline.id}
                       type="button"
                       aria-pressed={selected === pipeline.id}
+                      aria-label={`${pipeline.id} ${pipeline.description}`}
                       onClick={() => setSelected(pipeline.id)}
                       className={`rounded-xl border p-4 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected === pipeline.id ? "border-primary bg-primary/10" : "bg-card"}`}
                     >

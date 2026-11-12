@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 123 | +1 |
-| partial | 897 | 1085 | +188 |
-| missing | 554 | 413 | -141 |
+| partial | 897 | 1127 | +230 |
+| missing | 554 | 371 | -183 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（161）
+## 6. 状态变化 id（203）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -224,12 +224,54 @@ kernel.a1.solution-display-last-block
 | ui.control.a.模块文档-annotsv-installannotations-9a0630 | missing | partial |
 | ui.control.a.模块文档-anota2seq-anota2seqrun-9a8c34 | missing | partial |
 | ui.control.a.模块文档-antismash-antismash-d601b2 | missing | partial |
+| ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64 | missing | partial |
+| ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0 | missing | partial |
+| ui.control.button.check-wiring-py-py-17-6-kb-0adf38 | missing | partial |
+| ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629 | missing | partial |
 | ui.control.button.close-preview-1ab2b1 | partial | missing |
+| ui.control.button.compose-py-py-30-0-kb-d565b2 | missing | partial |
+| ui.control.button.concordance-py-py-10-8-kb-9b4538 | missing | partial |
+| ui.control.button.dependency-metadata-py-py-557-b-647dd8 | missing | partial |
+| ui.control.button.environment-yml-yml-69-b-574e4d | missing | partial |
+| ui.control.button.extract-trace-py-py-21-2-kb-3b91ff | missing | partial |
+| ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
+| ui.control.button.find-container-py-py-8-8-kb-6951ac | missing | partial |
 | ui.control.button.fit-view-1054a4 | missing | partial |
+| ui.control.button.lint-module-py-py-7-9-kb-b243a6 | missing | partial |
 | ui.control.button.list-view-40840c | partial | missing |
+| ui.control.button.main-nf-nf-195-b-16cfe1 | missing | partial |
+| ui.control.button.main-nf-nf-715-b-6e676f | missing | partial |
+| ui.control.button.main-nf-nf-857-b-c645fd | missing | partial |
+| ui.control.button.meta-yml-yml-306-b-5f7ff3 | missing | partial |
+| ui.control.button.methylseq-methylation-bisulfite-sequencing-best--7e4b21 | missing | partial |
+| ui.control.button.module-flags-py-py-9-2-kb-b9aab3 | missing | partial |
+| ui.control.button.nanoseq-a-pipeline-to-demultiplex-qc-and-map-nan-a04573 | missing | partial |
+| ui.control.button.nf-core-index-json-json-1-7-mb-d3ad86 | missing | partial |
+| ui.control.button.nf-core-module-conventions-md-md-3-4-kb-14dc2a | missing | partial |
+| ui.control.button.nfcore-github-py-py-8-8-kb-5bb8f4 | missing | partial |
+| ui.control.button.nfcore-index-py-py-12-0-kb-37da48 | missing | partial |
+| ui.control.button.offline-and-registry-md-md-7-7-kb-eecce9 | missing | partial |
+| ui.control.button.oncoanalyser-a-comprehensive-cancer-dna-rna-anal-156de3 | missing | partial |
+| ui.control.button.pipeline-nf-nf-821-b-3457f0 | missing | partial |
+| ui.control.button.preflight-py-py-11-9-kb-fa5f8f | missing | partial |
+| ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c | missing | partial |
+| ui.control.button.registry-py-py-4-9-kb-27ba97 | missing | partial |
 | ui.control.button.remove-skill-430e13 | missing | partial |
+| ui.control.button.render-configs-py-py-8-1-kb-3b7c16 | missing | partial |
+| ui.control.button.rnaseq-rna-sequencing-analysis-pipeline-for-gene-0c9ef3 | missing | partial |
+| ui.control.button.sarek-an-open-source-analysis-pipeline-to-detect-9de93c | missing | partial |
+| ui.control.button.scaffold-local-module-py-py-9-4-kb-b064ac | missing | partial |
+| ui.control.button.scrnaseq-pipeline-for-processing-10x-genomics-si-9e35d4 | missing | partial |
 | ui.control.button.show-boltz-api-key-a7b617 | missing | partial |
+| ui.control.button.skill-md-md-14-2-kb-ea8fc0 | missing | partial |
+| ui.control.button.skill-md-md-15-4-kb-66d0cd | missing | partial |
+| ui.control.button.smoke-local-module-py-py-4-7-kb-150639 | missing | partial |
+| ui.control.button.step-mapping-md-md-11-9-kb-f9efea | missing | partial |
+| ui.control.button.submission-py-py-7-6-kb-418c6e | missing | partial |
+| ui.control.button.timings-py-py-4-5-kb-5ed145 | missing | partial |
 | ui.control.button.user-uploads-a4fdd8 | partial | missing |
+| ui.control.button.validate-local-scripts-py-py-15-9-kb-085491 | missing | partial |
+| ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5 | missing | partial |
 | ui.control.button.zoom-in-c13c86 | missing | partial |
 | ui.control.button.zoom-out-b4480a | missing | partial |
 | ui.control.button.从此处新建任务-9be087 | partial | missing |

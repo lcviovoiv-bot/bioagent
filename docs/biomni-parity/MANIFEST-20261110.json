@@ -21,8 +21,8 @@
   "total": 1758,
   "byStatus": {
    "full": 123,
-   "partial": 1085,
-   "missing": 413,
+   "partial": 1127,
+   "missing": 371,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -94,8 +94,8 @@
    "total": 1758,
    "byStatus": {
     "full": 123,
-    "partial": 1085,
-    "missing": 413,
+    "partial": 1127,
+    "missing": 371,
     "fail-closed": 131,
     "n/a": 6
    },
@@ -126,8 +126,8 @@
   },
   "byStatusDelta": {
    "full": 1,
-   "partial": 188,
-   "missing": -141,
+   "partial": 230,
+   "missing": -183,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -674,12 +674,72 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.check-wiring-py-py-17-6-kb-0adf38",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.close-preview-1ab2b1",
     "from": "partial",
     "to": "missing"
    },
    {
+    "id": "ui.control.button.compose-py-py-30-0-kb-d565b2",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.concordance-py-py-10-8-kb-9b4538",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.dependency-metadata-py-py-557-b-647dd8",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.environment-yml-yml-69-b-574e4d",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.extract-trace-py-py-21-2-kb-3b91ff",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.find-container-py-py-8-8-kb-6951ac",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.fit-view-1054a4",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.lint-module-py-py-7-9-kb-b243a6",
     "from": "missing",
     "to": "partial"
    },
@@ -689,7 +749,117 @@
     "to": "missing"
    },
    {
+    "id": "ui.control.button.main-nf-nf-195-b-16cfe1",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.main-nf-nf-715-b-6e676f",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.main-nf-nf-857-b-c645fd",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.meta-yml-yml-306-b-5f7ff3",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.methylseq-methylation-bisulfite-sequencing-best--7e4b21",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.module-flags-py-py-9-2-kb-b9aab3",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.nanoseq-a-pipeline-to-demultiplex-qc-and-map-nan-a04573",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.nf-core-index-json-json-1-7-mb-d3ad86",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.nf-core-module-conventions-md-md-3-4-kb-14dc2a",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.nfcore-github-py-py-8-8-kb-5bb8f4",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.nfcore-index-py-py-12-0-kb-37da48",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.offline-and-registry-md-md-7-7-kb-eecce9",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.oncoanalyser-a-comprehensive-cancer-dna-rna-anal-156de3",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.pipeline-nf-nf-821-b-3457f0",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.preflight-py-py-11-9-kb-fa5f8f",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.registry-py-py-4-9-kb-27ba97",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.remove-skill-430e13",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.render-configs-py-py-8-1-kb-3b7c16",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.rnaseq-rna-sequencing-analysis-pipeline-for-gene-0c9ef3",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.sarek-an-open-source-analysis-pipeline-to-detect-9de93c",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.scaffold-local-module-py-py-9-4-kb-b064ac",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.scrnaseq-pipeline-for-processing-10x-genomics-si-9e35d4",
     "from": "missing",
     "to": "partial"
    },
@@ -699,9 +869,49 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.skill-md-md-14-2-kb-ea8fc0",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.skill-md-md-15-4-kb-66d0cd",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.smoke-local-module-py-py-4-7-kb-150639",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.step-mapping-md-md-11-9-kb-f9efea",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.submission-py-py-7-6-kb-418c6e",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.timings-py-py-4-5-kb-5ed145",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.user-uploads-a4fdd8",
     "from": "partial",
     "to": "missing"
+   },
+   {
+    "id": "ui.control.button.validate-local-scripts-py-py-15-9-kb-085491",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5",
+    "from": "missing",
+    "to": "partial"
    },
    {
     "id": "ui.control.button.zoom-in-c13c86",
@@ -13456,11 +13666,11 @@
    "id": "ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.back-to-top-452ff8",
@@ -13536,31 +13746,31 @@
    "id": "ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.check-wiring-py-py-17-6-kb-0adf38",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.cl-9fc2b8",
@@ -13866,21 +14076,21 @@
    "id": "ui.control.button.compose-py-py-30-0-kb-d565b2",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.concordance-py-py-10-8-kb-9b4538",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_hpc_validate__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
   },
   {
    "id": "ui.control.button.connect-6cbc13",
@@ -13966,11 +14176,11 @@
    "id": "ui.control.button.dependency-metadata-py-py-557-b-647dd8",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.deselect-all-7a1433",
@@ -14086,11 +14296,11 @@
    "id": "ui.control.button.environment-yml-yml-69-b-574e4d",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.equal-weights-5ff789",
@@ -14166,21 +14376,21 @@
    "id": "ui.control.button.extract-trace-py-py-21-2-kb-3b91ff",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.files-ad6551",
@@ -14196,11 +14406,11 @@
    "id": "ui.control.button.find-container-py-py-8-8-kb-6951ac",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.fit-view-1054a4",
@@ -14366,11 +14576,11 @@
    "id": "ui.control.button.lint-module-py-py-7-9-kb-b243a6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.list-the-public-signatures-and-docstrings-of-all-f50438",
@@ -14406,31 +14616,31 @@
    "id": "ui.control.button.main-nf-nf-195-b-16cfe1",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.main-nf-nf-715-b-6e676f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.main-nf-nf-857-b-c645fd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.materials-cb7932",
@@ -14456,11 +14666,11 @@
    "id": "ui.control.button.meta-yml-yml-306-b-5f7ff3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.metabolomics-024cd7",
@@ -14476,11 +14686,11 @@
    "id": "ui.control.button.methylseq-methylation-bisulfite-sequencing-best--7e4b21",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.mine-0-9c0881",
@@ -14506,11 +14716,11 @@
    "id": "ui.control.button.module-flags-py-py-9-2-kb-b9aab3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.modules-14db0c",
@@ -14536,11 +14746,11 @@
    "id": "ui.control.button.nanoseq-a-pipeline-to-demultiplex-qc-and-map-nan-a04573",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.neuroscience-60ffbf",
@@ -14666,61 +14876,61 @@
    "id": "ui.control.button.nf-core-index-json-json-1-7-mb-d3ad86",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.nf-core-module-conventions-md-md-3-4-kb-14dc2a",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.nfcore-github-py-py-8-8-kb-5bb8f4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.nfcore-index-py-py-12-0-kb-37da48",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.offline-and-registry-md-md-7-7-kb-eecce9",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.oncoanalyser-a-comprehensive-cancer-dna-rna-anal-156de3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.open-menu-13aeac",
@@ -14776,11 +14986,11 @@
    "id": "ui.control.button.pipeline-nf-nf-821-b-3457f0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.plot-the-active-cohort-as-weighted-average-score-020d36",
@@ -14816,11 +15026,11 @@
    "id": "ui.control.button.preflight-py-py-11-9-kb-fa5f8f",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_hpc_validate__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
   },
   {
    "id": "ui.control.button.prev-4b57e2",
@@ -14976,11 +15186,11 @@
    "id": "ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.references-8fae2c",
@@ -15006,11 +15216,11 @@
    "id": "ui.control.button.registry-py-py-4-9-kb-27ba97",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.remove-skill-430e13",
@@ -15026,11 +15236,11 @@
    "id": "ui.control.button.render-configs-py-py-8-1-kb-3b7c16",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.reset-to-defaults-fdca31",
@@ -15056,11 +15266,11 @@
    "id": "ui.control.button.rnaseq-rna-sequencing-analysis-pipeline-for-gene-0c9ef3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.samplesheet-fastq-245922",
@@ -15076,21 +15286,21 @@
    "id": "ui.control.button.sarek-an-open-source-analysis-pipeline-to-detect-9de93c",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.scaffold-local-module-py-py-9-4-kb-b064ac",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.scripts-3b973b",
@@ -15106,11 +15316,11 @@
    "id": "ui.control.button.scrnaseq-pipeline-for-processing-10x-genomics-si-9e35d4",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__tab_pipelines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/PipelinesView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
+   "notes": "label built from a src template + src data; seen in 11 capture(s): pipelines__tab_pipelines, pipelines__pipeline_fetchngs, pipelines__pipeline_rnaseq, ..."
   },
   {
    "id": "ui.control.button.scroll-to-bottom-bcd0be",
@@ -15276,31 +15486,31 @@
    "id": "ui.control.button.skill-md-md-14-2-kb-ea8fc0",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 2 capture(s): pipelines__skill_from_analysis__files, pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 2 capture(s): pipelines__skill_from_analysis__files, pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.skill-md-md-15-4-kb-66d0cd",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_hpc_validate__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
   },
   {
    "id": "ui.control.button.smoke-local-module-py-py-4-7-kb-150639",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.software-versions-e4970f",
@@ -15326,11 +15536,11 @@
    "id": "ui.control.button.step-mapping-md-md-11-9-kb-f9efea",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.structural-biology-65d4e1",
@@ -15356,11 +15566,11 @@
    "id": "ui.control.button.submission-py-py-7-6-kb-418c6e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_hpc_validate__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_hpc_validate__files"
   },
   {
    "id": "ui.control.button.submit-c3f248",
@@ -15466,11 +15676,11 @@
    "id": "ui.control.button.timings-py-py-4-5-kb-5ed145",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_from_analysis__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_from_analysis__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_from_analysis__files"
   },
   {
    "id": "ui.control.button.transcriptomics-1cf730",
@@ -15546,21 +15756,21 @@
    "id": "ui.control.button.validate-local-scripts-py-py-15-9-kb-085491",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/pipelines__skill_reusable_modules__files.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/SkillDetailView.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
+   "notes": "label built from a src template + src data; seen in 1 capture(s): pipelines__skill_reusable_modules__files"
   },
   {
    "id": "ui.control.button.view-all-updates-c8ce60",

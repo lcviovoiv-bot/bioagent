@@ -90,6 +90,7 @@ function PackageTree({
           <button
             key={n.path}
             type="button"
+            aria-label={n.ext && n.size ? `${n.name} ${n.ext} ${n.size}` : undefined}
             onClick={() => onSelect(n.path)}
             style={{ paddingLeft: 10 + depth * 14 }}
             className={cn(
