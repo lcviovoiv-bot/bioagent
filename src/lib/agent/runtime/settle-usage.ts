@@ -6,7 +6,7 @@ import { biomniCostLimits, biomniTurnLimitExceeded } from "@/lib/agent/runtime/b
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 import type { WorkflowMeta } from "@/lib/workflow/stages";
 import { brokerCostFen, modelCloseEventPayload, readBrokerSettlementMeter, requiresBrokerSettlementMeter, type BrokerSettlementMeter } from "./a1-model-close";
-import { isCommittedPristineUnknownUsageClose } from "./pristine-unknown-usage-eligibility";
+import { assessPristineUnknownUsageClose, isCommittedPristineUnknownUsageClose } from "./pristine-unknown-usage-eligibility";
 
 /**
  * Biomni-gate usage settlement.
@@ -84,6 +84,30 @@ export async function settleRuntimeUsage(input: SettleRuntimeUsageInput): Promis
   return settleUsage(input);
 }
 
+/**
+ * True only when the committed pristine-unknown proof holds under the writer
+ * lock. The pinned worker can settle the same row through the older
+ * `settleRuntimeUsage` path; a proof read outside that lock can miss and must
+ * not be treated as a reason to ask the broker. A thrown probe returns false
+ * so it cannot authorize a local zero close.
+ */
+async function provenCommittedPristineClose(run: { id: string; status: string } | null, billStatus: string | undefined): Promise<boolean> {
+  if (!run || run.status !== "cancelled" || billStatus === "settled") return false;
+  // One retry covers the pinned worker holding the writer lock. A second
+  // failure stays a refusal: it must not price the run at zero.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        if (await tx.$executeRawUnsafe("UPDATE AgentRun SET id=id WHERE id=?", run.id) !== 1) return false;
+        return (await assessPristineUnknownUsageClose(tx, run.id, Date.now(), "committed")).ok;
+      });
+    } catch {
+      if (attempt === 1) return false;
+    }
+  }
+  return false;
+}
+
 /** Read the run snapshot and usage bill inside the same transaction that closes them. */
 export async function settleMeasuredRuntimeUsage(input: Omit<SettleRuntimeUsageInput, "actualFen">): Promise<SettleRuntimeUsageResult> {
   assertIdentity(input.runId, "invalid_settlement_binding");
@@ -96,14 +120,20 @@ export async function settleMeasuredRuntimeUsage(input: Omit<SettleRuntimeUsageI
   // A committed pristine-unknown cancel has no claim and a zero local meter.
   // Do not ask the broker to price a run that never started, and do not treat
   // that skip as permission to complete any other usage run.
-  const unstartedCancel = Boolean(run && job && job.bill?.status !== "settled" && await isCommittedPristineUnknownUsageClose(prisma, run.id));
+  const unstartedCancel = await provenCommittedPristineClose(run, job?.bill?.status);
   if (!unstartedCancel && run && job && job.bill?.status !== "settled" && await requiresBrokerSettlementMeter(prisma, run, job.workflowMetaJson)) {
-    if (run.billingJobId !== job.id || run.userId !== job.userId || run.projectId !== job.projectId ||
-      !["completed", "failed", "cancelled"].includes(run.status)) throw new Error("settlement_binding_invalid");
-    assertUsageJobFunding(job.workflowMetaJson);
-    if (job.bill?.billingAuthority !== USAGE_BILLING_AUTHORITY) throw new Error("settlement_bill_not_open");
-    assertUsageBillFunding(job.bill, run.userId);
-    brokerMeter = await readBrokerSettlementMeter(run.id, run.approvedPlanRevisionId);
+    // The worker may have committed the bill while this proof was in flight.
+    // Closing the broker for an already-settled row throws and rolls the
+    // cancel back; the locked replay below is the settlement.
+    const fresh = await prisma.taskBill.findUnique({ where: { jobId: job.id }, select: { status: true } });
+    if (fresh?.status !== "settled") {
+      if (run.billingJobId !== job.id || run.userId !== job.userId || run.projectId !== job.projectId ||
+        !["completed", "failed", "cancelled"].includes(run.status)) throw new Error("settlement_binding_invalid");
+      assertUsageJobFunding(job.workflowMetaJson);
+      if (job.bill?.billingAuthority !== USAGE_BILLING_AUTHORITY) throw new Error("settlement_bill_not_open");
+      assertUsageBillFunding(job.bill, run.userId);
+      brokerMeter = await readBrokerSettlementMeter(run.id, run.approvedPlanRevisionId);
+    }
   }
   return settleUsage(input, brokerMeter);
 }
