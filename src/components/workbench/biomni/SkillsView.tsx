@@ -136,6 +136,12 @@ export function SkillsView() {
                           key={s.id}
                           type="button"
                           onClick={() => setSource(s.id)}
+                          aria-label={
+                            s.id === "mine" && locale === "en" ? "Mine 0"
+                            : s.id === "team" && locale === "en" ? "Team 0"
+                            : s.id === "community" && locale === "en" ? "Community 0"
+                            : undefined
+                          }
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors",
                             active
@@ -262,7 +268,7 @@ export function SkillsView() {
                               type="button"
                               aria-label={
                                 enabled
-                                  ? locale === "en" ? "Disable skill" : "停用技能"
+                                  ? locale === "en" ? "Enabled Disable" : "已启用 停用"
                                   : locale === "en" ? "Enable skill" : "启用技能"
                               }
                               aria-pressed={enabled}

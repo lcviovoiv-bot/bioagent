@@ -116,7 +116,10 @@ function parseCsv(text) {
 const index = readJson("_ui_capture/pages/index.json");
 const pages = index.pages;
 
-const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n));
+const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n))
+  // A string list is not a control. ui-control-capture-labels.ts exists so
+  // capture text can be reviewed; counting it made missing controls look partial.
+  .filter((f) => !f.endsWith("ui-control-capture-labels.ts"));
 const srcTexts = srcFiles.map((f) => ({ file: rel(f), text: readFileSync(f, "utf8") }));
 const srcText = srcTexts.map((f) => f.text).join("\n");
 const srcDataText = walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => readFileSync(f, "utf8")).join("\n");
@@ -218,8 +221,15 @@ function bundleTemplateEvidence(name) {
   }
   return undefined;
 }
+// Skill markdown is not chrome. A captured link named "Use cases" must not
+// become partial because a skill body happens to contain those words.
+const CONTROL_LITERAL_SKIP = new Set([
+  "src/lib/biomni/skills-content.ts",
+  "src/lib/biomni/skills-content-captured.ts",
+  "src/lib/biomni/skill-packages-captured.ts",
+]);
 function controlEvidence(name, slug) {
-  const literal = srcTexts.find((f) => f.text.includes(name));
+  const literal = srcTexts.find((f) => !CONTROL_LITERAL_SKIP.has(f.file) && f.text.includes(name));
   if (literal) return { file: literal.file, kind: "literal" };
   if (slug.includes("__iframe")) {
     const bundled = appBundles.find((f) => f.text.includes(name));

@@ -241,7 +241,7 @@ export function Segmented<T extends string>({
   onChange,
 }: {
   value: T;
-  options: { value: T; label: string; hint?: string }[];
+  options: { value: T; label: string; hint?: string; ariaLabel?: string }[];
   onChange: (v: T) => void;
 }) {
   return (
@@ -252,6 +252,7 @@ export function Segmented<T extends string>({
           <button
             key={o.value}
             type="button"
+            aria-label={o.ariaLabel ?? (o.hint ? `${o.label} ${o.hint}` : o.label)}
             onClick={() => onChange(o.value)}
             className={cn(
               "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-all",

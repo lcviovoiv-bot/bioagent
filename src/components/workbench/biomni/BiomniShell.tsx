@@ -762,13 +762,14 @@ export function BioAgentShell({
                 {variant === "project" && driveTab === "uploads" && (
                   <button
                     type="button"
-                    title={t("common.upload")}
+                    title={uploading ? "上传中…" : locale === "en" ? t("common.upload") : "添加文件"}
+                    aria-label={uploading ? "上传中…" : locale === "en" ? t("common.upload") : "添加文件"}
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
                     className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-60"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    <span>{uploading ? "上传中…" : t("common.upload")}</span>
+                    <span>{uploading ? "上传中…" : locale === "en" ? t("common.upload") : "添加文件"}</span>
                   </button>
                 )}
                 <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/files")}>

@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1345 | +448 |
-| missing | 554 | 127 | -427 |
+| partial | 897 | 1305 | +408 |
+| missing | 554 | 167 | -387 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（433）
+## 6. 状态变化 id（401）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -168,6 +168,8 @@ kernel.a1.solution-display-last-block
 | followups.actions | missing | partial |
 | kernel.a1.executor-runtimes | partial | full |
 | kernel.a1.upstream-a1-kernel-adapter | partial | full |
+| ui.control.a.10x-quality-score-and-control-definitions-2d14fa | partial | missing |
+| ui.control.a.10x-segmentation-documentation-885d95 | partial | missing |
 | ui.control.a.21-25837199-g-c-cfd887 | missing | partial |
 | ui.control.a.21-25892808-t-c-5be05a | missing | partial |
 | ui.control.a.21-26148613-g-t-1243e4 | missing | partial |
@@ -279,7 +281,6 @@ kernel.a1.solution-display-last-block
 | ui.control.a.nct04623242-cc9bed | missing | partial |
 | ui.control.a.nct05256134-def085 | missing | partial |
 | ui.control.a.open-targets-26-09-curated-mechanisms-and-clinic-6a7816 | missing | partial |
-| ui.control.a.personalization-settings-3cdafa | missing | partial |
 | ui.control.a.pmid-34493870-581084 | missing | partial |
 | ui.control.a.pmid-35379992-a46280 | missing | partial |
 | ui.control.a.pmid-37198259-19cba3 | missing | partial |
@@ -287,15 +288,13 @@ kernel.a1.solution-display-last-block
 | ui.control.a.post-translational-protein-phosphorylation-c8c216 | missing | partial |
 | ui.control.a.rosmap-ad-aging-brain-atlas-pfc-72d894 | missing | partial |
 | ui.control.a.sastre-et-al-2001-1860e5 | missing | partial |
+| ui.control.a.squidpy-spatial-autocorrelation-c70e18 | partial | missing |
 | ui.control.a.study-evaluating-the-efficacy-and-safety-of-bapi-bb17cd | missing | partial |
 | ui.control.a.study-evaluating-the-safety-and-efficacy-of-bapi-dd2892 | missing | partial |
 | ui.control.a.van-dyck-et-al-2022-f9756f | missing | partial |
 | ui.control.a.vassar-et-al-1999-25b8b0 | missing | partial |
 | ui.control.a.view-the-therapeutic-direction-conclusion-2b2f16 | missing | partial |
 | ui.control.a.walsh-et-al-1997-d19806 | missing | partial |
-| ui.control.a.为-hpc-验证-在-hpc-运行前检查流水线-打开技能-c5c889 | missing | partial |
-| ui.control.a.从分析开始-从这里开始-将分析或笔记本转换为流水线-打开技能-4a09d4 | missing | partial |
-| ui.control.a.创建可复用模块-将工具或分析步骤封装为可复用模块-打开技能-6c2147 | missing | partial |
 | ui.control.a.模块文档-aardvark-compare-2b6799 | missing | partial |
 | ui.control.a.模块文档-aardvark-merge-3fe489 | missing | partial |
 | ui.control.a.模块文档-abacas-ce5af6 | missing | partial |
@@ -367,28 +366,13 @@ kernel.a1.solution-display-last-block
 | ui.control.button.add-to-your-message-4327d3 | missing | partial |
 | ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64 | missing | partial |
 | ui.control.button.back-to-top-452ff8 | missing | partial |
-| ui.control.button.biomni-apps-1ac0f7 | missing | partial |
-| ui.control.button.browse-all-capabilities-e5e077 | missing | partial |
 | ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0 | missing | partial |
 | ui.control.button.check-wiring-py-py-17-6-kb-0adf38 | missing | partial |
 | ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629 | missing | partial |
-| ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-25db21 | missing | partial |
-| ui.control.button.click-to-open-airway-analysis-figures-gsea-runni-e21004 | missing | partial |
-| ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-203990 | missing | partial |
-| ui.control.button.click-to-open-airway-analysis-tables-gsea-hallma-f41b77 | missing | partial |
-| ui.control.button.click-to-open-airway-analysis-tables-significant-48d14e | missing | partial |
-| ui.control.button.click-to-open-airway-analysis-tables-significant-796c31 | missing | partial |
 | ui.control.button.click-to-open-execution-trace-plan-md-19b636 | missing | partial |
-| ui.control.button.click-to-open-hpc-fetchngs-guide-md-2c2001 | missing | partial |
-| ui.control.button.click-to-open-hpc-rnaseq-guide-v3-27-0-md-63a6cb | missing | partial |
-| ui.control.button.click-to-open-hpc-sarek-guide-md-725598 | missing | partial |
-| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-a3caa8 | missing | partial |
-| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-d12696 | missing | partial |
-| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-dd08f6 | missing | partial |
-| ui.control.button.click-to-open-pipeline-ff022398-998d-4fd2-be20-d-f52713 | missing | partial |
-| ui.control.button.click-to-open-rnaseq-samplesheet-csv-cfbab0 | missing | partial |
 | ui.control.button.close-tab-cbf7df | missing | partial |
 | ui.control.button.column-view-b26046 | missing | partial |
+| ui.control.button.community-0-331be7 | missing | partial |
 | ui.control.button.compose-py-py-30-0-kb-d565b2 | missing | partial |
 | ui.control.button.concordance-py-py-10-8-kb-9b4538 | missing | partial |
 | ui.control.button.delete-file-f56436 | missing | partial |
@@ -396,32 +380,26 @@ kernel.a1.solution-display-last-block
 | ui.control.button.dismiss-follow-up-question-5078b5 | missing | partial |
 | ui.control.button.enable-github-565db7 | missing | partial |
 | ui.control.button.enable-linear-1a1bd8 | missing | partial |
+| ui.control.button.enabled-disable-6dcfb0 | missing | partial |
 | ui.control.button.enlarge-7d2c4f | missing | partial |
 | ui.control.button.enlarge-infographic-12df6b | missing | partial |
 | ui.control.button.environment-yml-yml-69-b-574e4d | missing | partial |
 | ui.control.button.expand-for-multiline-c58085 | missing | partial |
-| ui.control.button.expand-traces-64fc35 | missing | partial |
-| ui.control.button.explain-more-about-the-observable-hpc-submission-5521fe | missing | partial |
-| ui.control.button.explore-biomni-capabilities-f11b21 | missing | partial |
 | ui.control.button.extract-trace-py-py-21-2-kb-3b91ff | missing | partial |
 | ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
 | ui.control.button.find-container-py-py-8-8-kb-6951ac | missing | partial |
 | ui.control.button.fit-view-1054a4 | missing | partial |
-| ui.control.button.general-wet-lab-characterization-adaptyv-order-a-5575d5 | missing | partial |
 | ui.control.button.go-back-176e74 | missing | partial |
 | ui.control.button.go-forward-99a032 | missing | partial |
 | ui.control.button.go-to-root-403518 | missing | partial |
-| ui.control.button.hand-off-chat-access-aecb90 | missing | partial |
-| ui.control.button.identify-which-run-logs-already-contain-evidence-13148e | missing | partial |
 | ui.control.button.lint-module-py-py-7-9-kb-b243a6 | missing | partial |
-| ui.control.button.list-the-public-signatures-and-docstrings-of-all-f50438 | missing | partial |
 | ui.control.button.main-nf-nf-195-b-16cfe1 | missing | partial |
 | ui.control.button.main-nf-nf-715-b-6e676f | missing | partial |
 | ui.control.button.main-nf-nf-857-b-c645fd | missing | partial |
 | ui.control.button.meta-yml-yml-306-b-5f7ff3 | missing | partial |
 | ui.control.button.methylseq-methylation-bisulfite-sequencing-best--7e4b21 | missing | partial |
+| ui.control.button.mine-0-9c0881 | missing | partial |
 | ui.control.button.module-flags-py-py-9-2-kb-b9aab3 | missing | partial |
-| ui.control.button.molecular-design-sgrna-crispr-design-design-guid-f07789 | missing | partial |
 | ui.control.button.nanoseq-a-pipeline-to-demultiplex-qc-and-map-nan-a04573 | missing | partial |
 | ui.control.button.next-5-rows-033329 | missing | partial |
 | ui.control.button.next-5-rows-bbe772 | missing | partial |
@@ -445,9 +423,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.previous-preclinical-competition-5-rows-919c29 | missing | partial |
 | ui.control.button.previous-rare-and-clinical-variants-5-rows-ff30d6 | missing | partial |
 | ui.control.button.previous-update-264e09 | missing | partial |
-| ui.control.button.published-results-new-be8417 | missing | partial |
 | ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c | missing | partial |
-| ui.control.button.refresh-results-from-storage-d44044 | missing | partial |
 | ui.control.button.registry-py-py-4-9-kb-27ba97 | missing | partial |
 | ui.control.button.remove-skill-430e13 | missing | partial |
 | ui.control.button.render-configs-py-py-8-1-kb-3b7c16 | missing | partial |
@@ -455,7 +431,6 @@ kernel.a1.solution-display-last-block
 | ui.control.button.sarek-an-open-source-analysis-pipeline-to-detect-9de93c | missing | partial |
 | ui.control.button.scaffold-local-module-py-py-9-4-kb-b064ac | missing | partial |
 | ui.control.button.scrnaseq-pipeline-for-processing-10x-genomics-si-9e35d4 | missing | partial |
-| ui.control.button.scroll-to-bottom-bcd0be | missing | partial |
 | ui.control.button.select-file-78325a | missing | partial |
 | ui.control.button.select-folder-f2935a | missing | partial |
 | ui.control.button.show-adaptyv-api-key-6e3cd9 | missing | partial |
@@ -465,32 +440,28 @@ kernel.a1.solution-display-last-block
 | ui.control.button.show-nvidia-nim-api-key-27328e | missing | partial |
 | ui.control.button.show-oncokb-api-key-1b50da | missing | partial |
 | ui.control.button.show-synapse-api-key-1eca01 | missing | partial |
-| ui.control.button.skill-actions-6dac34 | missing | partial |
 | ui.control.button.skill-md-md-14-2-kb-ea8fc0 | missing | partial |
 | ui.control.button.skill-md-md-15-4-kb-66d0cd | missing | partial |
 | ui.control.button.smoke-local-module-py-py-4-7-kb-150639 | missing | partial |
 | ui.control.button.step-mapping-md-md-11-9-kb-f9efea | missing | partial |
-| ui.control.button.structure-columns-88bc91 | missing | partial |
 | ui.control.button.submission-py-py-7-6-kb-418c6e | missing | partial |
-| ui.control.button.summarize-what-the-pipeline-guides-document-abou-9a39f6 | missing | partial |
+| ui.control.button.team-0-89096e | missing | partial |
 | ui.control.button.timings-py-py-4-5-kb-5ed145 | missing | partial |
-| ui.control.button.transcriptomics-cell-cell-communication-ligand-r-fc2368 | missing | partial |
-| ui.control.button.transcriptomics-pooled-crispr-screens-perturb-se-a76121 | missing | partial |
 | ui.control.button.validate-local-scripts-py-py-15-9-kb-085491 | missing | partial |
 | ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5 | missing | partial |
 | ui.control.button.view-changelog-screenshot-full-size-7e20ea | missing | partial |
-| ui.control.button.view-source-in-trace-1e07a6 | missing | partial |
 | ui.control.button.zoom-in-c13c86 | missing | partial |
 | ui.control.button.zoom-out-b4480a | missing | partial |
-| ui.control.button.任务-1-5c8e02 | missing | partial |
 | ui.control.button.关闭问卷-4c8f9c | missing | partial |
 | ui.control.button.升级到-pro-100-月-b1a406 | partial | missing |
 | ui.control.button.在新任务中提问-3e9d21 | missing | partial |
-| ui.control.button.我在-自动扩展的机器-上运行您的分析-1d7e61 | missing | partial |
+| ui.control.button.折叠面板-e11fa3 | partial | missing |
 | ui.control.button.机器-1-231a94 | missing | partial |
 | ui.control.button.查看日志-97b191 | missing | partial |
 | ui.control.button.查看进度-0409d0 | missing | partial |
 | ui.control.button.添加付款方式-b5d3cd | missing | partial |
+| ui.control.button.现代-柔和灰色边框-更轻盈的外观-1f8744 | missing | partial |
+| ui.control.button.经典-粗黑边框搭配主色调强调-58fa28 | missing | partial |
 | ui.control.button.评分-0-5f01c1 | missing | partial |
 | ui.control.button.评分-1-ee5518 | missing | partial |
 | ui.control.button.评分-10-2bb71f | missing | partial |
@@ -502,9 +473,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.评分-7-81fce5 | missing | partial |
 | ui.control.button.评分-8-22a1ef | missing | partial |
 | ui.control.button.评分-9-0a9186 | missing | partial |
-| ui.control.button.项目-quick-tasks-a6d336 | missing | partial |
 | ui.control.input.ad-atlas-deg-weight-e119cd | missing | partial |
-| ui.control.input.checkbox-579ab0 | missing | partial |
 | ui.control.input.clinical-multiplier-081a9c | missing | partial |
 | ui.control.input.clinvar-weight-3341ce | missing | partial |
 | ui.control.input.expression-multiplier-b2d6f8 | missing | partial |
@@ -517,7 +486,6 @@ kernel.a1.solution-display-last-block
 | ui.control.input.literature-multiplier-72011b | missing | partial |
 | ui.control.input.mendelian-weight-953854 | missing | partial |
 | ui.control.input.name-your-project-0be7b2 | missing | partial |
-| ui.control.input.radio-createsharemode-90922d | missing | partial |
 | ui.control.input.rna-de-weight-f6674f | missing | partial |
 | ui.control.input.search-all-your-skills-8598fd | missing | partial |
 | ui.control.input.search-published-atlas-source-rows-4e4250 | missing | partial |

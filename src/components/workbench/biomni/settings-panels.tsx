@@ -355,6 +355,7 @@ export function PersonalizationPanel() {
   const [theme, setTheme] = useState<"classic" | "modern">("classic");
   const [instructions, setInstructions] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const [draftMultiline, setDraftMultiline] = useState(false);
   const [reuseLast, setReuseLast] = useState(false);
   const [autoReview, setAutoReview] = useState(true);
   const [subAgents, setSubAgents] = useState(true);
@@ -399,11 +400,13 @@ export function PersonalizationPanel() {
                 value: "classic",
                 label: t("settings.themeClassic"),
                 hint: t("settings.themeClassicHint"),
+                ariaLabel: t("settings.themeClassicName"),
               },
               {
                 value: "modern",
                 label: t("settings.themeModern"),
                 hint: t("settings.themeModernHint"),
+                ariaLabel: t("settings.themeModernName"),
               },
             ]}
           />
@@ -462,18 +465,30 @@ export function PersonalizationPanel() {
             <div className="flex items-start gap-2 border-t pt-2">
               <span className="mt-2 text-sm text-muted-foreground">•</span>
               <div className="min-w-0 flex-1">
-                <input
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && draft.trim()) {
-                      setInstructions((prev) => [...prev, draft.trim()]);
-                      setDraft("");
-                    }
-                  }}
-                  placeholder={t("settings.addEntry")}
-                  className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
-                />
+                {draftMultiline ? (
+                  <textarea
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder={t("settings.addEntry")}
+                    rows={4}
+                    aria-label={t("settings.addEntry")}
+                    className="flex min-h-24 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
+                  />
+                ) : (
+                  <input
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && draft.trim()) {
+                        setInstructions((prev) => [...prev, draft.trim()]);
+                        setDraft("");
+                      }
+                    }}
+                    placeholder={t("settings.addEntry")}
+                    aria-label={t("settings.addEntry")}
+                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
+                  />
+                )}
               </div>
               <button
                 type="button"
@@ -489,7 +504,14 @@ export function PersonalizationPanel() {
               >
                 <Plus className="h-4 w-4" />
               </button>
-              <button type="button" title={t("settings.expandInput")} className={iconBtnCls}>
+              <button
+                type="button"
+                title="Expand for multiline"
+                aria-label="Expand for multiline"
+                aria-pressed={draftMultiline}
+                onClick={() => setDraftMultiline((open) => !open)}
+                className={iconBtnCls}
+              >
                 <ChevronDownIcon />
               </button>
             </div>
