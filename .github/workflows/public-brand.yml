@@ -13,7 +13,7 @@ concurrency:
 jobs:
   public-brand:
     runs-on: [self-hosted, Linux, X64, gcp-build]
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,5 +22,11 @@ jobs:
         with:
           node-version: 22.23.4
           check-latest: false
+          cache: npm
+      - run: npm ci
       - run: node scripts/check-public-brand.mjs
       - run: node --test tests/public-brand-identity.test.mjs
+      - name: Public JSX brand identity
+        run: node scripts/check-public-brand-jsx.mjs
+      - name: Public JSX brand regression tests
+        run: node --test tests/public-brand-jsx.test.mjs

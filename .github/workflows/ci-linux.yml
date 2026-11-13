@@ -35,6 +35,11 @@ jobs:
       - name: Public brand copy
         run: node scripts/check-public-brand.mjs
 
+      - name: Public JSX brand identity
+        run: |
+          node scripts/check-public-brand-jsx.mjs
+          node --test tests/public-brand-jsx.test.mjs
+
       - name: SKU capability matrix matches the renderer
         run: node scripts/check-sku-matrix.mjs
 
