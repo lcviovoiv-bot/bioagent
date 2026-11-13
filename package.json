@@ -12,6 +12,7 @@
     "test:settle-loop": "tsx --test --test-concurrency=1 tests/settle-loop.e2e.test.ts",
     "check:catalog-drift": "tsx scripts/check-catalog-drift.ts",
     "parity:manifest": "node scripts/biomni-parity-manifest.mjs",
+    "parity:controls": "node scripts/parity-runtime-controls.mjs",
     "sms:preflight": "tsx scripts/sms-preflight.ts",
     "payments:preflight": "tsx scripts/payments-preflight.ts",
     "db:push": "prisma db push",

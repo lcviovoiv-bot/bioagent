@@ -1,0 +1,7 @@
+{
+  "schema": "bioagent.parity-runtime-plan/v1",
+  "note": "Only routes whose reference capture path matches one-to-one (index.json realPath). Anything else needs a hand-written mapping: a wrong URL would turn 'different page' into 'control missing'.",
+  "pages": [
+    { "slug": "ui__pricing", "url": "https://bioagent.cloud/pricing", "waitMs": 4000, "viewport": { "width": 1680, "height": 1050 } }
+  ]
+}

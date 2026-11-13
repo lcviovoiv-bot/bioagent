@@ -1,0 +1,172 @@
+{
+ "schema": "bioagent.parity-runtime-controls/v1",
+ "capturedAt": "2026-11-13T03:06:26.970Z",
+ "tool": "scripts/parity-runtime-controls.mjs",
+ "plan": "D:\\Bioserver\\_wt\\parity-20261113\\scripts\\parity-runtime\\plan.public.json",
+ "env": {
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+  "platform": "Win32",
+  "devicePixelRatio": 1,
+  "innerWidth": 1680,
+  "innerHeight": 1050,
+  "timezone": "Asia/Shanghai",
+  "locale": "zh-CN"
+ },
+ "pages": {
+  "ui__pricing": {
+   "url": "https://bioagent.cloud/pricing",
+   "title": "定价 · 智生云算 BioAgent",
+   "finalUrl": "https://bioagent.cloud/pricing",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "智生云算 BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "文档",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "关于",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定价",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "能力目录",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "常见问题",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "工作台",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "登录",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "注册试用",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "免费开始",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "升级到 Pro",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "联系销售",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "打开账单与充值",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定价常见问题",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bioagent@mail.grokbot.com",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "首页",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "隐私政策",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "服务条款",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "湘ICP备2026047851号",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pricing",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  }
+ },
+ "browser": {
+  "product": "Chrome/157.0.8103.51",
+  "protocol": "1.3"
+ },
+ "summary": {
+  "pages": 1,
+  "failed": 0,
+  "controls": 19
+ }
+}
