@@ -75,7 +75,6 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "/**": [
       "./upstream/biomaster/BioMaster/**",
-      "./vendor/biogenius/doc/**",
       "./deploy/**",
       "./tests/**",
       "./data/demo/*.fastq",
