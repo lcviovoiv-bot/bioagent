@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1315 | +418 |
-| missing | 554 | 157 | -397 |
+| partial | 897 | 1319 | +422 |
+| missing | 554 | 153 | -401 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（409）
+## 6. 状态变化 id（413）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -390,6 +390,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.enlarge-infographic-12df6b | missing | partial |
 | ui.control.button.environment-yml-yml-69-b-574e4d | missing | partial |
 | ui.control.button.expand-for-multiline-c58085 | missing | partial |
+| ui.control.button.expand-traces-64fc35 | missing | partial |
 | ui.control.button.extract-trace-py-py-21-2-kb-3b91ff | missing | partial |
 | ui.control.button.fetchngs-pipeline-to-fetch-metadata-and-raw-fast-ad49c9 | missing | partial |
 | ui.control.button.find-container-py-py-8-8-kb-6951ac | missing | partial |
@@ -397,6 +398,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.go-back-176e74 | missing | partial |
 | ui.control.button.go-forward-99a032 | missing | partial |
 | ui.control.button.go-to-root-403518 | missing | partial |
+| ui.control.button.hand-off-chat-access-aecb90 | missing | partial |
 | ui.control.button.lint-module-py-py-7-9-kb-b243a6 | missing | partial |
 | ui.control.button.main-nf-nf-195-b-16cfe1 | missing | partial |
 | ui.control.button.main-nf-nf-715-b-6e676f | missing | partial |
@@ -430,6 +432,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.previous-update-264e09 | missing | partial |
 | ui.control.button.published-results-new-be8417 | missing | partial |
 | ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c | missing | partial |
+| ui.control.button.refresh-results-from-storage-d44044 | missing | partial |
 | ui.control.button.registry-py-py-4-9-kb-27ba97 | missing | partial |
 | ui.control.button.remove-skill-430e13 | missing | partial |
 | ui.control.button.render-configs-py-py-8-1-kb-3b7c16 | missing | partial |
@@ -458,6 +461,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.validate-local-scripts-py-py-15-9-kb-085491 | missing | partial |
 | ui.control.button.vendor-nfcore-py-py-8-1-kb-c573f5 | missing | partial |
 | ui.control.button.view-changelog-screenshot-full-size-7e20ea | missing | partial |
+| ui.control.button.view-source-in-trace-1e07a6 | missing | partial |
 | ui.control.button.zoom-in-c13c86 | missing | partial |
 | ui.control.button.zoom-out-b4480a | missing | partial |
 | ui.control.button.关闭问卷-4c8f9c | missing | partial |

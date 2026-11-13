@@ -16,6 +16,7 @@ import {
   House,
   LayoutGrid,
   List,
+  Locate,
   RefreshCw,
   Search,
   Trash2,
@@ -606,11 +607,15 @@ function ResultsList({
   userId,
   onDelete,
   onPreview,
+  onLocate,
+  locatableNames,
 }: {
   files: ResultFile[];
   userId: string;
   onDelete: (f: ResultFile) => void;
   onPreview: (f: ResultFile) => void;
+  onLocate?: (f: ResultFile) => void;
+  locatableNames?: ReadonlySet<string>;
 }) {
   const { t } = useI18n();
   return (
@@ -641,6 +646,16 @@ function ResultsList({
             <span className="flex-shrink-0 text-xs text-muted-foreground group-hover:hidden">
               {f.time}
             </span>
+            <button
+              type="button"
+              title="View source in trace"
+              aria-label="View source in trace"
+              disabled={!onLocate || (locatableNames != null && !locatableNames.has(f.name))}
+              onClick={() => onLocate?.(f)}
+              className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+            >
+              <Locate className="h-3 w-3" aria-hidden="true" />
+            </button>
             <span className="hidden flex-shrink-0 items-center gap-0.5 group-hover:flex">
               <FileAction
                 label={t("panel.downloadFile", { name: f.name })}
@@ -1093,6 +1108,8 @@ export function DockPanel({
   onRetryCompute,
   onDeleteFile,
   onPreviewFile,
+  onLocateFile,
+  locatableNames,
   onRefresh,
   onClose,
 }: {
@@ -1117,6 +1134,8 @@ export function DockPanel({
   onRetryCompute: () => void;
   onDeleteFile: (f: ResultFile) => void;
   onPreviewFile: (f: ResultFile) => void;
+  onLocateFile?: (f: ResultFile) => void;
+  locatableNames?: ReadonlySet<string>;
   onRefresh: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -1231,8 +1250,8 @@ export function DockPanel({
                 <>
                   <button
                     type="button"
-                    title={t("common.refresh")}
-                    aria-label={t("common.refresh")}
+                    title="Refresh results from storage"
+                    aria-label="Refresh results from storage"
                     aria-busy={refreshing}
                     disabled={refreshing}
                     onClick={() => void refresh()}
@@ -1470,6 +1489,8 @@ export function DockPanel({
                 userId={userId}
                 onDelete={onDeleteFile}
                 onPreview={onPreviewFile}
+                onLocate={onLocateFile}
+                locatableNames={locatableNames}
               />
             )}
           </>

@@ -718,6 +718,31 @@ function ChatSession({
     () => capturedTodoItems(captured, messages, [...liveA1Events, ...liveTraceEvents]),
     [captured, liveA1Events, liveTraceEvents, messages],
   );
+  const assistantBlobs = useMemo(
+    () => messages.filter((message) => message.role === "assistant").map((message) => ({
+      id: message.id,
+      blob: [
+        message.content,
+        ...(message.artifacts ?? []).map((artifact) => artifact.name),
+        JSON.stringify(message.traceEvents ?? []),
+        JSON.stringify(message.a1Events ?? []),
+      ].join("\n"),
+    })),
+    [messages],
+  );
+  const traceFileNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const file of projectFiles) {
+      if (file.name && assistantBlobs.some((entry) => entry.blob.includes(file.name))) names.add(file.name);
+    }
+    return names;
+  }, [assistantBlobs, projectFiles]);
+  const locateFileInTrace = useCallback((file: ResultFile) => {
+    const hit = assistantBlobs.find((entry) => file.name && entry.blob.includes(file.name));
+    if (!hit) return;
+    setExecutorTurnId(hit.id);
+    document.querySelector(`[data-message-id="${CSS.escape(hit.id)}"]`)?.scrollIntoView({ block: "center" });
+  }, [assistantBlobs]);
 
   return (
     <>
@@ -941,6 +966,8 @@ function ChatSession({
                 onRetryCompute={() => void loadCompute()}
                 onDeleteFile={(f) => void deleteFile(f)}
                 onPreviewFile={setPreviewFile}
+                onLocateFile={locateFileInTrace}
+                locatableNames={traceFileNames}
                 onRefresh={loadFiles}
                 onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
               />

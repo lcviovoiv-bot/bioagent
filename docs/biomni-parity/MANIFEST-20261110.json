@@ -21,8 +21,8 @@
   "total": 1758,
   "byStatus": {
    "full": 149,
-   "partial": 1315,
-   "missing": 157,
+   "partial": 1319,
+   "missing": 153,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -94,8 +94,8 @@
    "total": 1758,
    "byStatus": {
     "full": 149,
-    "partial": 1315,
-    "missing": 157,
+    "partial": 1319,
+    "missing": 153,
     "fail-closed": 131,
     "n/a": 6
    },
@@ -126,8 +126,8 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": 418,
-   "missing": -397,
+   "partial": 422,
+   "missing": -401,
    "fail-closed": 0,
    "n/a": 0
   },
@@ -1504,6 +1504,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.expand-traces-64fc35",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.extract-trace-py-py-21-2-kb-3b91ff",
     "from": "missing",
     "to": "partial"
@@ -1535,6 +1540,11 @@
    },
    {
     "id": "ui.control.button.go-to-root-403518",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.hand-off-chat-access-aecb90",
     "from": "missing",
     "to": "partial"
    },
@@ -1704,6 +1714,11 @@
     "to": "partial"
    },
    {
+    "id": "ui.control.button.refresh-results-from-storage-d44044",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.registry-py-py-4-9-kb-27ba97",
     "from": "missing",
     "to": "partial"
@@ -1840,6 +1855,11 @@
    },
    {
     "id": "ui.control.button.view-changelog-screenshot-full-size-7e20ea",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
+    "id": "ui.control.button.view-source-in-trace-1e07a6",
     "from": "missing",
     "to": "partial"
    },
@@ -15366,11 +15386,11 @@
    "id": "ui.control.button.expand-traces-64fc35",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__compute_machines.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/ChatColumn.tsx",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "label absent from src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
+   "notes": "label present in src; seen in 19 capture(s): ui__compute_machines, ui__compute_background, ui__compute_jobs, ..."
   },
   {
    "id": "ui.control.button.explain-more-about-the-observable-hpc-submission-5521fe",
@@ -15546,11 +15566,11 @@
    "id": "ui.control.button.hand-off-chat-access-aecb90",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__cmdk.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/lib/i18n/messages.ts",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 42 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
+   "notes": "label present in src; seen in 42 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
   },
   {
    "id": "ui.control.button.have-a-coupon-code-d49679",
@@ -16236,11 +16256,11 @@
    "id": "ui.control.button.refresh-results-from-storage-d44044",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__cmdk.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 30 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
+   "notes": "label present in src; seen in 30 capture(s): ui__cmdk, ui__help, ui__project_picker, ..."
   },
   {
    "id": "ui.control.button.registry-py-py-4-9-kb-27ba97",
@@ -16896,11 +16916,11 @@
    "id": "ui.control.button.view-source-in-trace-1e07a6",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__results_view_list.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "src/components/workbench/biomni/task/TaskDock.tsx",
+   "status": "partial",
    "test": "",
    "state": "disabled",
-   "notes": "label absent from src; seen in 1 capture(s): ui__results_view_list"
+   "notes": "label present in src; seen in 1 capture(s): ui__results_view_list"
   },
   {
    "id": "ui.control.button.weighted-average-score-0fd8b5",

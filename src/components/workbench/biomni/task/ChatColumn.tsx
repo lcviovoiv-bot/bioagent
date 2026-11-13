@@ -7,7 +7,7 @@ import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ChevronDown,
-  Code2,
+  Maximize2,
   CornerDownRight,
   Copy,
   Lightbulb,
@@ -1056,25 +1056,14 @@ export function MessageRow({
         events={traceEvents}
         thoughtSeconds={traceSeconds}
         defaultOpen
-        footer={
-          message.a1Events?.length && onToggleExecutor ? (
-            <button
-              type="button"
-              onClick={() => onToggleExecutor(message.id)}
-              className="mt-1 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
-            >
-              <Code2 className="h-3 w-3" aria-hidden="true" />
-              {executorOpen ? "折叠执行器" : "在右侧打开执行器"}
-            </button>
-          ) : null
-        }
+        footer={null}
       />
     </div>
   ) : null;
 
   if (isUser) {
     return (
-      <div className="group w-full">
+      <div className="group w-full" data-message-id={message.id}>
         <div className="flex items-start justify-end">
           <div className="p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]">
             <div className="min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground" data-testid="user-message">
@@ -1169,11 +1158,25 @@ export function MessageRow({
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full" data-message-id={message.id}>
       <div className="flex items-start justify-start">
         <div className="w-full rounded-lg p-3">
           {/* Visible thinking + tool steps come first (Biomni Lab), before reply/clarification. */}
           {traceBlock}
+          {traceBlock && message.a1Events?.length && onToggleExecutor ? (
+            <div className="mt-2 flex justify-end">
+              <button
+                type="button"
+                title="Expand traces"
+                aria-label="Expand traces"
+                aria-pressed={Boolean(executorOpen)}
+                onClick={() => onToggleExecutor(message.id)}
+                className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Maximize2 className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
 
           {message.content?.trim() ? (
             <div

@@ -421,7 +421,7 @@ const en: Record<MessageKey, string> = {
   "topbar.fork": "Transfer",
   "topbar.layout": "Layout",
   "topbar.forkBlocked": "Only sessions in shared projects can be forked.",
-  "topbar.forkTitle": "Fork session access",
+  "topbar.forkTitle": "Hand off chat access",
   "layout.config": "Layout configuration",
   "layout.todo": "To-dos",
   "layout.results": "Results",

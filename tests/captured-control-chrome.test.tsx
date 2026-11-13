@@ -10,6 +10,7 @@ import { SkillsView } from "../src/components/workbench/biomni/SkillsView";
 import { PipelinesView } from "../src/components/workbench/biomni/PipelinesView";
 import { SkillDetailView } from "../src/components/workbench/biomni/SkillDetailView";
 import { NewTaskView } from "../src/components/workbench/biomni/NewTaskView";
+import { MessageRow } from "../src/components/workbench/biomni/task/ChatColumn";
 import { BIOAGENT_SKILLS } from "../src/lib/biomni/skills-index";
 
 const router = {} as NonNullable<React.ContextType<typeof AppRouterContext>>;
@@ -72,4 +73,23 @@ test("the skill menu and the new-task chrome use the captured names", () => {
   );
   assert.match(landing, /aria-label="我在 自动扩展的机器 上运行您的分析。"/);
   assert.match(landing, /Browse all capabilities →/);
+});
+
+test("the trace expand button uses the captured name and still opens the executor", () => {
+  let opened = "";
+  const html = zh(
+    <MessageRow
+      message={{
+        id: "turn-1",
+        role: "assistant",
+        content: "done",
+        a1Events: [{ type: "observation", text: "ok" }],
+        traceEvents: [{ type: "thinking", round: 1, text: "looked at the table" }],
+      }}
+      onToggleExecutor={(id) => { opened = id; }}
+    />,
+  );
+  assert.match(html, /aria-label="Expand traces"/);
+  assert.match(html, /data-message-id="turn-1"/);
+  assert.equal(opened, "");
 });
