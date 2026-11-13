@@ -3,9 +3,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { LocaleProvider } from "../src/lib/i18n";
 import { PersonalizationPanel } from "../src/components/workbench/biomni/settings-panels";
 import { SkillsView } from "../src/components/workbench/biomni/SkillsView";
+import { PipelinesView } from "../src/components/workbench/biomni/PipelinesView";
+import { SkillDetailView } from "../src/components/workbench/biomni/SkillDetailView";
+import { NewTaskView } from "../src/components/workbench/biomni/NewTaskView";
+import { BIOAGENT_SKILLS } from "../src/lib/biomni/skills-index";
 
 const router = {} as NonNullable<React.ContextType<typeof AppRouterContext>>;
 
@@ -36,4 +41,35 @@ test("skill source chips and the enabled toggle use the captured names", () => {
   assert.match(html, /aria-label="Team 0"/);
   assert.match(html, /aria-label="Community 0"/);
   assert.match(html, /aria-label="Enabled Disable"/);
+});
+
+test("pipeline skill links use the captured card names", () => {
+  const html = zh(<PipelinesView />);
+  assert.match(html, /aria-label="从分析开始 从这里开始 将分析或笔记本转换为流水线。 打开技能"/);
+  assert.match(html, /aria-label="创建可复用模块 将工具或分析步骤封装为可复用模块。 打开技能"/);
+  assert.match(html, /aria-label="为 HPC 验证 在 HPC 运行前检查流水线。 打开技能"/);
+});
+
+test("the skill menu and the new-task chrome use the captured names", () => {
+  const skill = renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      <LocaleProvider initialLocale="en">
+        <SkillDetailView skill={BIOAGENT_SKILLS[0]} markdown="# Skill" />
+      </LocaleProvider>
+    </AppRouterContext.Provider>,
+  );
+  assert.match(skill, /aria-label="Skill actions"/);
+  assert.match(skill, /aria-haspopup="menu"/);
+
+  const landing = renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      <SearchParamsContext.Provider value={new URLSearchParams()}>
+        <LocaleProvider initialLocale="zh">
+          <NewTaskView />
+        </LocaleProvider>
+      </SearchParamsContext.Provider>
+    </AppRouterContext.Provider>,
+  );
+  assert.match(landing, /aria-label="我在 自动扩展的机器 上运行您的分析。"/);
+  assert.match(landing, /Browse all capabilities →/);
 });

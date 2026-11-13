@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UploadedFile } from "@/lib/uploads/client";
 import { COMPOSER_ATTACH_FILES, COMPOSER_UPLOAD_STATE, type ComposerAttachmentEvent, type ComposerUploadStateEvent } from "@/lib/uploads/composer-events";
@@ -254,6 +255,7 @@ function ChatSession({
   const [previewFile, setPreviewFile] = useState<ResultFile | null>(null);
   const [reviewMessageId, setReviewMessageId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [showScrollEnd, setShowScrollEnd] = useState(false);
 
   // 澄清提交：进行中/错误 + 会话隔离守卫。
   const [clarificationSubmitting, setClarificationSubmitting] = useState(false);
@@ -485,6 +487,7 @@ function ChatSession({
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
+    setShowScrollEnd(false);
   }, [messages, sending]);
 
   /** Q1: remembers uploads made in the composer so the next send carries their IDs. */
@@ -740,6 +743,10 @@ function ChatSession({
             <div className="flex min-h-0 flex-1 flex-col">
             <div
               ref={scrollRef}
+              onScroll={(event) => {
+                const el = event.currentTarget;
+                setShowScrollEnd(el.scrollHeight - el.scrollTop - el.clientHeight > 80);
+              }}
               className="flex-1 overflow-y-scroll min-h-0 [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-400 dark:[&::-webkit-scrollbar-thumb]:hover:bg-gray-500"
               style={{ scrollbarGutter: "stable" }}
             >
@@ -819,7 +826,28 @@ function ChatSession({
               />
             </div>
             {!capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
+            {showScrollEnd ? (
+              <button
+                type="button"
+                aria-label="Scroll to bottom"
+                onClick={() => {
+                  const el = scrollRef.current;
+                  if (!el) return;
+                  el.scrollTop = el.scrollHeight;
+                  setShowScrollEnd(false);
+                }}
+                className="absolute bottom-28 left-1/2 z-10 -translate-x-1/2 rounded-full border border-border bg-background p-2 shadow-md transition-colors hover:bg-accent"
+              >
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
             <div className="pb-0.5">
+            <p className="px-4 pb-1 text-center text-xs text-muted-foreground">
+              {t("composer.personalizeHint")}{" "}
+              <Link href="/settings?section=personalization" className="underline hover:text-foreground">
+                {t("composer.personalize")}
+              </Link>
+            </p>
             <TaskComposer
               value={input}
               onChange={setInput}

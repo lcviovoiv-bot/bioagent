@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1305 | +408 |
-| missing | 554 | 167 | -387 |
+| partial | 897 | 1315 | +418 |
+| missing | 554 | 157 | -397 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（401）
+## 6. 状态变化 id（409）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -281,6 +281,7 @@ kernel.a1.solution-display-last-block
 | ui.control.a.nct04623242-cc9bed | missing | partial |
 | ui.control.a.nct05256134-def085 | missing | partial |
 | ui.control.a.open-targets-26-09-curated-mechanisms-and-clinic-6a7816 | missing | partial |
+| ui.control.a.personalization-settings-3cdafa | missing | partial |
 | ui.control.a.pmid-34493870-581084 | missing | partial |
 | ui.control.a.pmid-35379992-a46280 | missing | partial |
 | ui.control.a.pmid-37198259-19cba3 | missing | partial |
@@ -295,6 +296,9 @@ kernel.a1.solution-display-last-block
 | ui.control.a.vassar-et-al-1999-25b8b0 | missing | partial |
 | ui.control.a.view-the-therapeutic-direction-conclusion-2b2f16 | missing | partial |
 | ui.control.a.walsh-et-al-1997-d19806 | missing | partial |
+| ui.control.a.为-hpc-验证-在-hpc-运行前检查流水线-打开技能-c5c889 | missing | partial |
+| ui.control.a.从分析开始-从这里开始-将分析或笔记本转换为流水线-打开技能-4a09d4 | missing | partial |
+| ui.control.a.创建可复用模块-将工具或分析步骤封装为可复用模块-打开技能-6c2147 | missing | partial |
 | ui.control.a.模块文档-aardvark-compare-2b6799 | missing | partial |
 | ui.control.a.模块文档-aardvark-merge-3fe489 | missing | partial |
 | ui.control.a.模块文档-abacas-ce5af6 | missing | partial |
@@ -366,6 +370,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.add-to-your-message-4327d3 | missing | partial |
 | ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64 | missing | partial |
 | ui.control.button.back-to-top-452ff8 | missing | partial |
+| ui.control.button.browse-all-capabilities-e5e077 | missing | partial |
 | ui.control.button.check-ext-args-py-py-5-0-kb-ed85d0 | missing | partial |
 | ui.control.button.check-wiring-py-py-17-6-kb-0adf38 | missing | partial |
 | ui.control.button.chipseq-chip-seq-peak-calling-and-differential-a-3a1629 | missing | partial |
@@ -423,6 +428,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.previous-preclinical-competition-5-rows-919c29 | missing | partial |
 | ui.control.button.previous-rare-and-clinical-variants-5-rows-ff30d6 | missing | partial |
 | ui.control.button.previous-update-264e09 | missing | partial |
+| ui.control.button.published-results-new-be8417 | missing | partial |
 | ui.control.button.raredisease-call-and-score-variants-from-wgs-wes-00d59c | missing | partial |
 | ui.control.button.registry-py-py-4-9-kb-27ba97 | missing | partial |
 | ui.control.button.remove-skill-430e13 | missing | partial |
@@ -431,6 +437,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.sarek-an-open-source-analysis-pipeline-to-detect-9de93c | missing | partial |
 | ui.control.button.scaffold-local-module-py-py-9-4-kb-b064ac | missing | partial |
 | ui.control.button.scrnaseq-pipeline-for-processing-10x-genomics-si-9e35d4 | missing | partial |
+| ui.control.button.scroll-to-bottom-bcd0be | missing | partial |
 | ui.control.button.select-file-78325a | missing | partial |
 | ui.control.button.select-folder-f2935a | missing | partial |
 | ui.control.button.show-adaptyv-api-key-6e3cd9 | missing | partial |
@@ -440,6 +447,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.show-nvidia-nim-api-key-27328e | missing | partial |
 | ui.control.button.show-oncokb-api-key-1b50da | missing | partial |
 | ui.control.button.show-synapse-api-key-1eca01 | missing | partial |
+| ui.control.button.skill-actions-6dac34 | missing | partial |
 | ui.control.button.skill-md-md-14-2-kb-ea8fc0 | missing | partial |
 | ui.control.button.skill-md-md-15-4-kb-66d0cd | missing | partial |
 | ui.control.button.smoke-local-module-py-py-4-7-kb-150639 | missing | partial |
@@ -455,7 +463,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.关闭问卷-4c8f9c | missing | partial |
 | ui.control.button.升级到-pro-100-月-b1a406 | partial | missing |
 | ui.control.button.在新任务中提问-3e9d21 | missing | partial |
-| ui.control.button.折叠面板-e11fa3 | partial | missing |
+| ui.control.button.我在-自动扩展的机器-上运行您的分析-1d7e61 | missing | partial |
 | ui.control.button.机器-1-231a94 | missing | partial |
 | ui.control.button.查看日志-97b191 | missing | partial |
 | ui.control.button.查看进度-0409d0 | missing | partial |

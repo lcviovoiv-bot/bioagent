@@ -201,7 +201,7 @@ describe("W0 shell: 折叠面板", () => {
     const panel = sidebar(container);
     assert.equal(panel.style.width, "320px", "starts at the captured 320px width");
 
-    const collapse = container.querySelector('button[title="收起面板"][aria-controls="bioagent-sidebar"]');
+    const collapse = container.querySelector('button[title="折叠面板"][aria-controls="bioagent-sidebar"]');
     assert.ok(collapse, "localized header button controls the sidebar");
     assert.equal(collapse.getAttribute("aria-expanded"), "true");
     assert.equal(collapse.getAttribute("aria-controls"), "bioagent-sidebar");

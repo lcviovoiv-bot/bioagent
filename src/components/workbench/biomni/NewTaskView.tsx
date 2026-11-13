@@ -769,6 +769,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
               <button
                 type="button"
                 data-testid="machine-indicator"
+                aria-label="我在 自动扩展的机器 上运行您的分析。"
                 className="text-xs text-muted-foreground"
               >
                 我在
@@ -901,8 +902,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                       onClick={() => router.push("/capabilities")}
                       className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      Browse all capabilities
-                      <span>→</span>
+                      Browse all capabilities →
                     </button>
                   </div>
                 </>

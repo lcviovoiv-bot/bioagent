@@ -116,7 +116,7 @@ describe("BioAgentShell sidebar toggle", () => {
     assert.equal(sidebar(container).style.width, "320px", "starts expanded");
     assert.equal(sidebar(container).getAttribute("data-collapsed"), null);
 
-    const collapse = container.querySelector('button[title="收起面板"][aria-controls="bioagent-sidebar"]');
+    const collapse = container.querySelector('button[title="折叠面板"][aria-controls="bioagent-sidebar"]');
     assert.ok(collapse, "the localized header toggle controls the sidebar");
     assert.equal(collapse.getAttribute("aria-expanded"), "true");
 

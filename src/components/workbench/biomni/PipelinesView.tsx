@@ -59,9 +59,9 @@ const VERSIONS: Record<string, string> = {
 };
 
 const SKILLS = [
-  { id: "pipeline-from-analysis", zh: "从分析开始", en: "Start from an analysis", descZh: "将分析或笔记本转换为流水线。", descEn: "Turn an analysis or notebook into a pipeline.", badge: "从这里开始" },
-  { id: "pipeline-module-author", zh: "创建可复用模块", en: "Create reusable modules", descZh: "将工具或分析步骤封装为可复用模块。", descEn: "Package a tool or analysis step as a reusable module." },
-  { id: "pipeline-hpc-validate", zh: "为 HPC 验证", en: "Validate for HPC", descZh: "在 HPC 运行前检查流水线。", descEn: "Validate a pipeline before running it on HPC." },
+  { id: "pipeline-from-analysis", zh: "从分析开始", en: "Start from an analysis", descZh: "将分析或笔记本转换为流水线。", descEn: "Turn an analysis or notebook into a pipeline.", badge: "从这里开始", ariaZh: "从分析开始 从这里开始 将分析或笔记本转换为流水线。 打开技能" },
+  { id: "pipeline-module-author", zh: "创建可复用模块", en: "Create reusable modules", descZh: "将工具或分析步骤封装为可复用模块。", descEn: "Package a tool or analysis step as a reusable module.", ariaZh: "创建可复用模块 将工具或分析步骤封装为可复用模块。 打开技能" },
+  { id: "pipeline-hpc-validate", zh: "为 HPC 验证", en: "Validate for HPC", descZh: "在 HPC 运行前检查流水线。", descEn: "Validate a pipeline before running it on HPC.", ariaZh: "为 HPC 验证 在 HPC 运行前检查流水线。 打开技能" },
 ] as const;
 
 export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedStatus }) {
@@ -208,7 +208,7 @@ export function PipelinesView({ relatedStatus = {} }: { relatedStatus?: RelatedS
                   <h3 className="text-sm font-medium">{t.skillHeading}</h3>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     {SKILLS.map((skill) => (
-                      <Link key={skill.id} href={`/workbench/skills/${skill.id}`} className="group flex min-h-28 flex-col rounded-xl border bg-background p-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <Link key={skill.id} href={`/workbench/skills/${skill.id}`} aria-label={locale === "zh" ? skill.ariaZh : undefined} className="group flex min-h-28 flex-col rounded-xl border bg-background p-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <span className="flex items-start justify-between gap-2">
                           <span className="text-sm font-semibold">{skill[locale]}</span>
                           {"badge" in skill && skill.badge ? (

@@ -79,10 +79,10 @@ const zh = {
   "sidebar.awaitingInput": "等待输入",
   /** 抓取页里任务/云盘区块的「查看全部」按钮标题 */
   "sidebar.viewAll": "查看全部",
-  /** 抓取页里侧栏收起按钮标题（注意不是「收起侧栏」） */
-  "sidebar.collapsePanel": "收起面板",
+  /** 抓取页里侧栏收起按钮的 title 是「折叠面板」 */
+  "sidebar.collapsePanel": "折叠面板",
   /** 抓取页里任务/云盘区块标题的折叠箭头标题，上游原样保留英文 */
-  "sidebar.collapseSection": "收起",
+  "sidebar.collapseSection": "Collapse",
   "sidebar.noTasks": "还没有任务，开始一次分析就会出现在这里。",
   "sidebar.drive": "云盘",
   "sidebar.searchFiles": "搜索文件",
@@ -122,7 +122,7 @@ const zh = {
   "composer.modelMax": "Max",
   "composer.auto": "自动",
   "composer.autoHint": "自动回答澄清问题，并自动批准计划评审。",
-  "composer.personalizeHint": "在",
+  "composer.personalizeHint": "输出格式、编程语言和主题可在",
   "composer.personalize": "个性化设置",
   "composer.addToMessage": "添加到消息",
   "composer.npsQuestion": "你有多大可能把 BioAgent 推荐给别人？",
@@ -433,8 +433,8 @@ const en: Record<MessageKey, string> = {
   "composer.modelMax": "Max",
   "composer.auto": "Auto",
   "composer.autoHint": "Automatically answer clarifications and approve plan reviews.",
-  "composer.personalizeHint": "Customize output format, coding language, and more in",
-  "composer.personalize": "Personalization",
+  "composer.personalizeHint": "Customize your output format, coding language, theme and more in",
+  "composer.personalize": "Personalization settings",
   "composer.addToMessage": "Add to your message",
   "composer.npsQuestion": "How likely are you to recommend BioAgent?",
   "composer.npsLow": "Not at all likely",

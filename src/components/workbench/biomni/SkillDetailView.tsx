@@ -273,7 +273,8 @@ export function SkillDetailView({
                   <div className="relative">
                     <button
                       type="button"
-                      aria-label="技能操作"
+                      aria-label={locale === "en" ? "Skill actions" : "技能操作"}
+                      aria-haspopup="menu"
                       aria-expanded={menuOpen}
                       onClick={() => setMenuOpen((open) => !open)}
                       className="inline-flex h-9 w-9 items-center justify-center text-foreground transition-colors hover:text-muted-foreground"
