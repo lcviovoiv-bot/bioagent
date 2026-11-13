@@ -1,0 +1,347 @@
+{
+  "schema": "bioagent.parity-runtime-plan/v1",
+  "note": "The reference surfaces that live behind a login: settings, pipelines, skills, the new-project form. Without --cookie-jar every page here lands on /login and proves nothing, so run this plan only with a session; the runner records authRequired:true and no controls when it is bounced, and the manifest then keeps those rows unverified rather than scoring them missing. Locale is pinned to en because the reference capture is English, and consent is pre-declined so the banner does not sit on top of the page. Override the origin with --base (http://127.0.0.1:43127 for a dev server) instead of editing every url.",
+  "requiresSession": true,
+  "pages": [
+    {
+      "slug": "settings__profile",
+      "url": "https://bioagent.cloud/settings?section=profile",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "the panel the capture calls `profile` is the default branch of /settings, so the URL matches the reference verbatim"
+    },
+    {
+      "slug": "settings__personalization",
+      "url": "https://bioagent.cloud/settings?section=personalization",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "theme style options (modern soft / classic bold) only exist while this panel is mounted"
+    },
+    {
+      "slug": "settings__integrations",
+      "url": "https://bioagent.cloud/settings?section=integrations",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "IntegrationsPanel; the reference capture is this tab, not /settings default"
+    },
+    {
+      "slug": "settings__connectors",
+      "url": "https://bioagent.cloud/settings?section=connectors",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "ConnectorsPanel, gated on the enterpriseExternalIntegrations capability"
+    },
+    {
+      "slug": "settings__team",
+      "url": "https://bioagent.cloud/settings?section=team",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "OrganizationTeamPanel"
+    },
+    {
+      "slug": "settings__billing",
+      "url": "https://bioagent.cloud/settings",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "billing is the default section, which is why the capture's realPath is bare /settings"
+    },
+    {
+      "slug": "pipelines__tab_pipelines",
+      "url": "https://bioagent.cloud/pipelines",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "the pipelines tab is the initial state, so no interaction is needed"
+    },
+    {
+      "slug": "pipelines__tab_modules",
+      "url": "https://bioagent.cloud/pipelines",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "actions": [
+        {
+          "click": "[role=\"tablist\"] button:last-of-type",
+          "waitMs": 1200,
+          "note": "second tab is modules; selected by position because the label is translated"
+        }
+      ],
+      "note": "the modules tab is local state, not a query param: ?tab=modules renders the pipelines tab"
+    },
+    {
+      "slug": "pipelines__modules_page2",
+      "url": "https://bioagent.cloud/pipelines",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "actions": [
+        {
+          "click": "[role=\"tablist\"] button:last-of-type",
+          "waitMs": 1200
+        },
+        {
+          "click": "nav:has([aria-live]) button:last-of-type",
+          "waitMs": 1200,
+          "note": "pager: the last button inside the nav that shows the page counter"
+        }
+      ],
+      "note": "30 modules per page, so page 2 is a different set of rows than page 1"
+    },
+    {
+      "slug": "ui__skills_rail",
+      "url": "https://bioagent.cloud/skills",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "the source filter row (All / Mine / BioAgent Lab / Team / Community) renders on load"
+    },
+    {
+      "slug": "ui__skills_new_menu",
+      "url": "https://bioagent.cloud/skills",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "actions": [
+        {
+          "click": "details > summary",
+          "waitMs": 900,
+          "note": "the new-skill menu is a <details>; its items are only in the DOM once opened"
+        }
+      ],
+      "note": "menu items do not exist in the DOM until the details element is open"
+    },
+    {
+      "slug": "projects__new",
+      "url": "https://bioagent.cloud/projects/new",
+      "waitMs": 5000,
+      "cookies": [
+        {
+          "name": "bioagent.locale",
+          "value": "en"
+        }
+      ],
+      "storage": {
+        "bioagent.consent": "declined"
+      },
+      "viewport": {
+        "width": 1680,
+        "height": 1050
+      },
+      "note": "new-project form"
+    }
+  ],
+  "excluded": [
+    {
+      "slugs": [
+        "ui__app_target_atlas__iframe",
+        "ui__app_target_atlas__target_detail__genetics__iframe",
+        "ui__app_target_atlas__2x2_view__iframe",
+        "ui__app_mjff_t2t_parkinsons__iframe",
+        "ui__app_mjff_t2t_parkinsons__target_detail__iframe",
+        "ui__app_mjff_t2t_parkinsons__2x2_view__iframe"
+      ],
+      "controls": 577,
+      "reason": "archived reference apps inside a task view. They are only reachable through a task the reference account owns, and the detail states need in-app navigation, not a URL. Our port is React (AtlasTargetDetail.tsx), not the archived bundle, so the comparison needs a task session plus per-app steps; a URL plan cannot express it.",
+      "id": "archived-app",
+      "label": "archived reference app inside a task view: needs a task session plus in-app navigation"
+    },
+    {
+      "slugs": [
+        "ui__compute_machines",
+        "ui__compute_help",
+        "ui__cmdk",
+        "ui__share",
+        "ui__results_view_list",
+        "ui__results_refresh",
+        "ui__results_collapse",
+        "ui__results_view_grid",
+        "ui__results_file_preview",
+        "ui__branch_new_task",
+        "ui__ask_in_new_task",
+        "ui__start_genetic_constraint_task",
+        "ui__start_genetic_constraint_prompt",
+        "ui__start_variant_calling_prompt",
+        "ui__start_variant_pipeline_prompt",
+        "ui__composer_plus_menu",
+        "ui__compute_background",
+        "ui__app_mjff_t2t_parkinsons"
+      ],
+      "controls": 103,
+      "reason": "task-view surfaces addressed by the reference's project/session ids (/projects/proj_…/tasks/sess_…). Same reason as the apps: needs a local task that plays the same role, then a URL + actions entry per surface.",
+      "id": "task-session",
+      "label": "addressed by the reference's project/task id: needs a local task playing the same role"
+    },
+    {
+      "slugs": [
+        "skills__skill_30b65ae0dee54a929017fbc760aefe01",
+        "skills__skill_7e75edebba727a083edbcd1a1f58de11",
+        "skills__skill_57ac6963ab7d26bdd50823638a00473e",
+        "pipelines__skill_from_analysis__files",
+        "pipelines__skill_reusable_modules__files",
+        "pipelines__skill_hpc_validate__files"
+      ],
+      "controls": 80,
+      "reason": "the URL carries the reference's skill id. Our /skills/[id] would 404 on that id, and a 404 scored as 'control missing' is a fabricated gap. Requires a local skill with an equivalent body first.",
+      "id": "reference-skill-id",
+      "label": "the URL carries the reference's skill id: needs a local skill with an equivalent body"
+    },
+    {
+      "slugs": [
+        "ui__file_preview",
+        "ui__help_again"
+      ],
+      "controls": 7,
+      "reason": "/files?drive=project-drive&projectId=proj_8c9b116ac5&previewFile=airway_metadata.csv pins the reference's project id; a local file with the same role is needed before this can be captured truthfully.",
+      "id": "reference-project-id",
+      "label": "the URL pins the reference's project and file id"
+    },
+    {
+      "slugs": [
+        "ui__whats_new_1",
+        "ui__whats_new_2",
+        "ui__whats_new_3"
+      ],
+      "controls": 14,
+      "reason": "what's-new overlays on /new. The overlay is opened from in-app state (it does not deep-link), so this needs an action against a task that has just shipped a release note.",
+      "id": "overlay",
+      "label": "opened from in-app state, it does not deep-link"
+    },
+    {
+      "slugs": [
+        "ui__billing_details_portal",
+        "ui__upgrade_external"
+      ],
+      "controls": 14,
+      "reason": "rendered by the payment provider (hosted /p/session and Stripe checkout), not by this codebase. Scored n/a by the manifest: a control we cannot render is not a parity gap.",
+      "id": "provider-hosted",
+      "label": "rendered by the payment provider, not by this codebase: no parity gap to close"
+    }
+  ]
+}

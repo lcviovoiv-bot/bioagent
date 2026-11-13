@@ -23,7 +23,11 @@ const MANIFEST = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110.json");
 const EVIDENCE_DIR = join(ROOT, "docs", "biomni-parity", "evidence", "runtime-controls");
 
 const sha = (value: string) => createHash("sha1").update(value).digest("hex").slice(0, 6);
-const CONTROL_STATUSES = ["partial", "missing", "unverified"];
+// `n/a` is the one status that is not a statement about our runtime: it says the
+// control is rendered by somebody else (a payment provider's hosted page), so
+// there is nothing here to measure. It is allowed only with that reason spelled
+// out in the row — see the check below.
+const CONTROL_STATUSES = ["partial", "missing", "unverified", "n/a"];
 
 type Control = { tag: string; name: string; state: string };
 type EvidencePage = { url?: string; error?: string; controls?: Control[] };
@@ -59,6 +63,22 @@ describe("ui.control rows are evidenced by a runtime capture", () => {
     assert.ok(controlRows.length > 0, "清单里没有 ui.control 行");
     for (const row of controlRows) {
       assert.ok(CONTROL_STATUSES.includes(row.status), `${row.id} 的状态 ${row.status} 不是运行时口径`);
+    }
+  });
+
+  it("only excuses a control from measurement when someone else renders it", () => {
+    // Without this, `n/a` becomes the new "a label in src is enough": any
+    // awkward row could be waved off instead of measured.
+    const excused = controlRows.filter((row) => row.status === "n/a");
+    const plan = JSON.parse(readFileSync(join(ROOT, "scripts", "parity-runtime", "plan.authed.json"), "utf8"));
+    const providerHosted = (plan.excluded || [])
+      .filter((entry: { id: string }) => entry.id === "provider-hosted")
+      .flatMap((entry: { slugs: string[] }) => entry.slugs);
+    assert.ok(providerHosted.length > 0, "plan.authed.json 里没有 provider-hosted 分组");
+    for (const row of excused) {
+      const slug = String(row.reference).split("/").pop().replace(/\.html$/, "");
+      assert.ok(providerHosted.includes(slug), `${row.id} 被记为 n/a，但 ${slug} 不在 provider-hosted 分组里`);
+      assert.match(row.notes, /payment provider/, `${row.id} 记为 n/a 但没写清为什么`);
     }
   });
 
