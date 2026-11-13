@@ -1,10 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Maximize2, Minimize2, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n, T } from "@/lib/i18n";
 import { apiFilesHref } from "@/lib/workbench/run-results";
+import {
+  SvgFigureEditor,
+  type SvgFigureEditorHandle,
+} from "@/components/workbench/biomni/SvgFigureEditor";
+import {
+  exportFileName,
+  isSvgFileName,
+  svgMarkupToBlob,
+  svgMarkupToPngBlob,
+  triggerBlobDownload,
+} from "@/lib/biomni/svg-figure-edit";
 
 /** 结果区可预览的文件形状（与 ResultsColumns / ResultsList 一致） */
 export type PreviewFile = { id: string; name: string; relPath: string; time?: string; href?: string };
@@ -53,7 +64,7 @@ function parseTable(text: string, delimiter: string): string[][] {
 /**
  * 结果文件预览 —— 复刻平台的文件预览面板：
  * 顶部标签条（文件名 + 关闭）、工具条（路径 / 下载 / 铅笔 / 关闭），
- * 点铅笔在左侧打开标注栏（含「完成」与操作提示）。
+ * SVG 点铅笔进入 Biomni 式图注编辑，并可 Download SVG / PNG。
  */
 export function FilePreview({
   file,
@@ -69,10 +80,15 @@ export function FilePreview({
   const [fullscreen, setFullscreen] = useState(false);
   const [headerRow, setHeaderRow] = useState(true);
   const [text, setText] = useState<string | null>(null);
+  const [svgMarkup, setSvgMarkup] = useState<string | null>(null);
+  const [svgDirty, setSvgDirty] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const svgEditorRef = useRef<SvgFigureEditorHandle>(null);
 
   const path = file.relPath || file.name;
   const ext = extOf(file.name);
+  const isSvg = isSvgFileName(file.name);
   const isImage = IMAGE_EXT.includes(ext);
   const isText = !isImage && TEXT_EXT.includes(ext);
   const isTabular = isText && (ext === ".csv" || ext === ".tsv");
@@ -89,7 +105,16 @@ export function FilePreview({
   );
 
   useEffect(() => {
-    if (!isText || !fileUrl) return;
+    setAnnotating(false);
+    setSvgDirty(false);
+    setDownloadOpen(false);
+    setSvgMarkup(null);
+    setText(null);
+    setFailed(false);
+  }, [file.id, file.name, fileUrl]);
+
+  useEffect(() => {
+    if ((!isText && !isSvg) || !fileUrl) return;
     let alive = true;
     setFailed(false);
     void (async () => {
@@ -97,7 +122,9 @@ export function FilePreview({
         const res = await fetch(fileUrl);
         if (!res.ok) throw new Error("load failed");
         const body = await res.text();
-        if (alive) setText(body.slice(0, 200_000));
+        if (!alive) return;
+        if (isSvg) setSvgMarkup(body.slice(0, 2_000_000));
+        else setText(body.slice(0, 200_000));
       } catch {
         if (alive) setFailed(true);
       }
@@ -105,21 +132,43 @@ export function FilePreview({
     return () => {
       alive = false;
     };
-  }, [fileUrl, isText]);
+  }, [fileUrl, isText, isSvg]);
 
   // Esc 关闭（标注态先退出标注）
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (downloadOpen) {
+        setDownloadOpen(false);
+        return;
+      }
       if (annotating) setAnnotating(false);
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [annotating, onClose]);
+  }, [annotating, downloadOpen, onClose]);
 
   const btn =
     "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+
+  async function downloadSvgFormat(format: "svg" | "png") {
+    const live = svgEditorRef.current?.currentMarkup() ?? svgMarkup;
+    if (!live) return;
+    setDownloadOpen(false);
+    const filename = exportFileName(file.name, format);
+    if (format === "svg") {
+      triggerBlobDownload(svgMarkupToBlob(live), filename);
+      return;
+    }
+    try {
+      const png = await svgMarkupToPngBlob(live);
+      triggerBlobDownload(png, filename);
+    } catch {
+      // Fall back to SVG if canvas rasterization fails (e.g. tainted canvas).
+      triggerBlobDownload(svgMarkupToBlob(live), exportFileName(file.name, "svg"));
+    }
+  }
 
   return (
     <div className={cn("z-20 flex flex-col bg-background", fullscreen ? "fixed inset-0 z-50" : "absolute inset-0")}>
@@ -128,6 +177,9 @@ export function FilePreview({
         <div className="flex h-7 max-w-[280px] items-center gap-1.5 rounded-md bg-background px-2 text-xs text-foreground shadow-sm">
           <FileText className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
           <span className="min-w-0 truncate">{file.name}</span>
+          {svgDirty ? (
+            <span className="ml-1 truncate text-[10px] text-muted-foreground">{t("panel.svgUnsaved")}</span>
+          ) : null}
           <button
             type="button"
             onClick={onClose}
@@ -152,7 +204,8 @@ export function FilePreview({
             aria-pressed={headerRow}
             className={cn(btn, headerRow && "bg-primary/10 text-primary")}
           >
-            <T>{"首行作表头"}</T></button>
+            <T>{"首行作表头"}</T>
+          </button>
         ) : null}
         <button
           type="button"
@@ -163,20 +216,63 @@ export function FilePreview({
           {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           {fullscreen ? "Exit full screen" : "Full Screen"}
         </button>
-        <a
-          href={fileUrl || undefined}
-          download={file.name}
-          className={cn(btn, !fileUrl && "pointer-events-none opacity-40")}
-        >
-          <Download className="h-3.5 w-3.5" />
-          {t("common.download")}
-        </a>
+        {isSvg ? (
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={downloadOpen}
+              aria-haspopup="menu"
+              onClick={() => setDownloadOpen((v) => !v)}
+              className={cn(btn, !svgMarkup && "pointer-events-none opacity-40")}
+            >
+              <Download className="h-3.5 w-3.5" />
+              {t("common.download")}
+            </button>
+            {downloadOpen ? (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-30 mt-1 min-w-[140px] rounded-md border border-border bg-background py-1 shadow-md"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex w-full px-3 py-1.5 text-left text-xs hover:bg-accent"
+                  onClick={() => void downloadSvgFormat("svg")}
+                >
+                  {t("panel.downloadSvg")}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex w-full px-3 py-1.5 text-left text-xs hover:bg-accent"
+                  onClick={() => void downloadSvgFormat("png")}
+                >
+                  {t("panel.downloadPng")}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <a
+            href={fileUrl || undefined}
+            download={file.name}
+            className={cn(btn, !fileUrl && "pointer-events-none opacity-40")}
+          >
+            <Download className="h-3.5 w-3.5" />
+            {t("common.download")}
+          </a>
+        )}
         <button
           type="button"
           aria-pressed={annotating}
           aria-label={t("panel.annotate")}
           title={t("panel.annotate")}
-          onClick={() => setAnnotating((v) => !v)}
+          onClick={() => {
+            if (annotating && isSvg) {
+              svgEditorRef.current?.save();
+            }
+            setAnnotating((v) => !v);
+          }}
           className={cn(
             "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
             annotating
@@ -198,8 +294,8 @@ export function FilePreview({
       </div>
 
       <div className="flex min-h-0 flex-1">
-        {/* 标注栏：点铅笔打开 */}
-        {annotating && (
+        {/* Non-SVG annotate stub (parity placeholder for raster images). */}
+        {annotating && !isSvg && (
           <div className="flex w-[240px] flex-shrink-0 flex-col border-r border-border bg-sidebar">
             <div className="flex h-11 flex-shrink-0 items-center justify-between border-b border-border px-2">
               <button
@@ -211,16 +307,32 @@ export function FilePreview({
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {t("panel.annotateHint")}
-              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("panel.annotateHint")}</p>
             </div>
           </div>
         )}
 
         {/* 预览主体 */}
-        <div className="flex min-w-0 flex-1 items-start justify-center overflow-auto bg-muted/30 p-4">
-          {isImage ? (
+        <div className="flex min-h-0 min-w-0 flex-1 items-start justify-center overflow-auto bg-muted/30 p-4">
+          {isSvg ? (
+            failed || svgMarkup == null ? (
+              <p className="mt-16 text-sm text-muted-foreground">
+                {failed ? t("panel.previewFailed") : "…"}
+              </p>
+            ) : (
+              <SvgFigureEditor
+                ref={svgEditorRef}
+                markup={svgMarkup}
+                editing={annotating}
+                className="h-full min-h-[240px] w-full"
+                onMarkupChange={(next) => {
+                  setSvgMarkup(next);
+                  setSvgDirty(false);
+                }}
+                onDirtyChange={setSvgDirty}
+              />
+            )
+          ) : isImage ? (
             <img
               src={fileUrl ? `${fileUrl}?inline=1` : ""}
               alt={file.name}

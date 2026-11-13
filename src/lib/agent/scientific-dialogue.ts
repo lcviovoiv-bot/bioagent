@@ -25,11 +25,18 @@ export function wantsAnalysisClarifyFirst(query: string): boolean {
  * Any dialogue result (reply-only, clarification card, or prior plan card)
  * skips execute for this turn; dialogue failure leaves `scientific` unset so
  * A1/kernel still runs.
+ *
+ * When the researcher just submitted the intake questionnaire
+ * (`clarificationSubmitted`), always skip A1 execute for this turn so the
+ * Biomni Lab sequence stays: clarify → propose plan → (auto or manual) start.
+ * Jumping straight into kernel analysis after Submit skips the plan card.
  */
 export function shouldSkipA1AfterClarifyFirst(input: {
   scientific?: { reply?: string } | null;
   hasPlanCard?: boolean;
+  clarificationSubmitted?: boolean;
 }): boolean {
+  if (input.clarificationSubmitted) return true;
   return Boolean(input.scientific || input.hasPlanCard);
 }
 

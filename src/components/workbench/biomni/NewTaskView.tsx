@@ -540,7 +540,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                 <h1 className="text-[30px] font-bold leading-tight">{greeting}</h1>
               </div>
               <p className="mb-3 text-sm text-muted-foreground">
-                <T>{"我是 Biomni，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
+                <T>{"我是 BioAgent，您的虚拟研究协作者——专为推理、计算和迭代而设计。"}</T></p>
             </div>
 
             {/* 输入卡 */}
@@ -791,7 +791,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     className={cn("h-3 w-3 transition-transform", !appRowOpen && "-rotate-90")}
                   />
                   <LayoutDashboard className="h-3.5 w-3.5" />
-                  Biomni apps
+                  BioAgent apps
                 </button>
               </div>
 
@@ -830,7 +830,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   <ChevronDown
                     className={cn("h-3 w-3 transition-transform", !capOpen && "-rotate-90")}
                   />
-                  Explore Biomni Capabilities
+                  Explore BioAgent Capabilities
                 </button>
                 <div className={cn("relative ml-auto w-full max-w-[180px]", !capOpen && "hidden")}>
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />

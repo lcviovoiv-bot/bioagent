@@ -99,6 +99,8 @@ describe("PanelStateView — captured loading / empty / error DOM", () => {
         state="empty"
         title="暂无结果"
         hint="文件将显示在此处"
+        image="/lines.png"
+        imageAlt="No results"
         retryLabel="重试"
         onRetry={() => undefined}
       />,
@@ -107,6 +109,11 @@ describe("PanelStateView — captured loading / empty / error DOM", () => {
     assert.match(html, /role="status"/);
     assert.match(html, /暂无结果/);
     assert.match(html, /文件将显示在此处/);
+    // Archive empty Results chrome: p-4, muted stack, img w-24 h-24 mb-3 opacity-50, hint mt-1.
+    assert.match(html, /justify-center p-4/);
+    assert.match(html, /text-muted-foreground/);
+    assert.match(html, /mb-3 h-24 w-24 opacity-50/);
+    assert.match(html, /mt-1 text-xs/);
     assert.doesNotMatch(html, /data-panel-retry/);
   });
 });
@@ -247,6 +254,10 @@ describe("DockPanel — each right-rail panel actually renders its load state", 
     const empty = dock({ panelKey: "todo" });
     assert.match(empty, /data-panel-state="empty"/);
     assert.match(empty, /暂无待办列表/);
+    // Archive Todo empty: absolute inset-0 … p-4 + flashlight.
+    assert.match(empty, /absolute inset-0/);
+    assert.match(empty, /flashlight\.png/);
+    assert.match(empty, /justify-center p-4/);
   });
 
   it("compute: loading and error render above the captured tab bodies", () => {

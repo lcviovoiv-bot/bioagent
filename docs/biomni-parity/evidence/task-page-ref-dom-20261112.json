@@ -1,0 +1,636 @@
+{
+  "source": "_ui_capture/pages/projects__proj_8c9b116ac5__tasks__sess_28e869298616.html",
+  "method": "jsdom textContent + static interactive-element count (no CSS visibility filter); approximation only — not the runtime metrics that compare.mjs requires",
+  "textLength": 3074,
+  "text": "项目技能流水线帮助CLProject快速任务搜索Ctrl+K任务新建任务等待输入2Analyze gene expression data2d agoExplore a GEO dataset2d agoREA private pkg dump1d agoData Analysis Complete Pipeline2d agoWhat can Biomni help me with?2d ago To pick up a draggable item, press the space bar. While dragging, use the arrow keys to move the item. Press space again to drop the item in its new position, or press escape to cancel. 云盘上传User uploadsPublished resultsNewairway_metadata.csv2d agoairway_rawcounts.csv2d agoQuick Tasks/What can Biomni help me with?分享Transfer布局6sI'm a researcher working in genomics. What can you help me with?As a genomics researcher, here's where I can be most useful: Data analysis (end-to-end) Bulk RNA-seq: raw FASTQ → counts (STAR/Salmon) → DESeq2 differential expression → pathway enrichment and GSEA Single-cell: full Scanpy or Seurat workflows — QC, normalization, integration, clustering, annotation; trajectories and RNA velocity; Perturb-seq/CRISPR screen analysis; cell-cell communication (CellChat) Variant work: SNV/indel calling from FASTQ/BAM (Germline short- and long-read), structural variant calling (Sniffles2), annotation with clinical significance (ClinVar/CIViC), fine-mapping GWAS loci with SuSiE Epigenomics: ChIP-seq/ATAC-seq differential binding/accessibility, peak enrichment against public datasets Multi-omics: MOFA+ integration, deconvolution of bulk data with single-cell references, spatial transcriptomics (Visium/Xenium) Drug discovery & target research Target identification and prioritization (Open Targets, knowledge-graph reasoning, genetic constraint/LOEUF gating) DepMap essentiality interpretation, direction-of-effect (inhibit vs. activate) Small-molecule work: ChEMBL bioactivity profiling, SAR triage, docking/virtual screening, ADMET and property prediction, de novo generation Antibody/nanobody design, humanization, developability assessment; CAR design Literature & evidence Systematic literature reviews with citation-grounded synthesis, preclinical evidence extraction, meta-analysis, clinical trial landscape mapping, Mendelian randomization Experiment design & infrastructure Power/sample-size calculations, microplate layout design, primer design HPC compute for heavy jobs (alignment, assembly, structure prediction with AlphaFold2/Boltz-2/Chai-1, protein design with RFdiffusion/ProteinMPNN) Turning analyses into reproducible Nextflow pipelines Practical notes: I work in Python and R, keep a reproducible notebook of everything I run, and save figures/tables to a results folder you can access. I'll ask clarifying questions before making methodological choices that affect interpretation.审查从此处新建任务后续问题Describe your current project so I can suggest the most relevant analysesWalk through the typical workflow for one of these areas, e.g. bulk RNA-seq from FASTQ to DE resultsShow how you handle data I upload, including QC and reproducibilityIdentify which public databases you can pull data from directlyType in the chat to mention databases, files, tools, or skill问我任何问题...自动Standard待办暂无待办列表多步骤任务会显示待办项结果暂无结果文件将显示在此处计算笔记Biomni Lab",
+  "staticControlCounts": {
+    "button": 61,
+    "a[href]": 1,
+    "input": 6,
+    "textarea": 0,
+    "select": 0,
+    "[role=tab]": 0,
+    "[role=menuitem]": 0,
+    "[role=menuitemcheckbox]": 0,
+    "[role=checkbox]": 0,
+    "[role=radio]": 0,
+    "[role=switch]": 0
+  },
+  "staticControlTotal": 68,
+  "headings": [],
+  "tabs": [],
+  "controls": [
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": "项目",
+      "title": null,
+      "text": "项目",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": "技能",
+      "title": null,
+      "text": "技能",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": "流水线",
+      "title": null,
+      "text": "流水线",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "帮助",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "CL",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": "combobox",
+      "type": "button",
+      "ariaLabel": "选择项目",
+      "title": null,
+      "text": "Project快速任务",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": "项目设置",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "折叠面板",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "搜索Ctrl+K",
+      "testId": "sidebar-search-bar"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "Collapse",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "新建任务",
+      "text": "新建任务",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "查看全部",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": "project-sidebar-task-menu"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": "project-sidebar-task-menu"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": "project-sidebar-task-menu"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": "project-sidebar-task-menu"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": "project-sidebar-task-menu"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "Collapse",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "搜索",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": "添加文件",
+      "text": "上传",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "查看全部",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "User uploads",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "Published resultsNew",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "Preview file",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "Preview file",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "Quick Tasks",
+      "text": "Quick Tasks",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": "分享此会话",
+      "text": "分享",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Hand off chat access",
+      "title": null,
+      "text": "Transfer",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "布局",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "重试",
+      "title": null,
+      "text": "",
+      "testId": "prompt-retry"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Copy",
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": null,
+      "text": "审查",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "赞",
+      "title": "赞",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "踩",
+      "title": "踩",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Copy",
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": null,
+      "text": "从此处新建任务",
+      "testId": "fork-from-here"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "后续问题",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "Describe your current project so I can suggest the most relevant analyses",
+      "testId": "follow-up-question-label"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "在新任务中提问",
+      "title": null,
+      "text": "",
+      "testId": "fork-follow-up"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Dismiss follow-up question",
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "Walk through the typical workflow for one of these areas, e.g. bulk RNA-seq from FASTQ to DE results",
+      "testId": "follow-up-question-label"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "在新任务中提问",
+      "title": null,
+      "text": "",
+      "testId": "fork-follow-up"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Dismiss follow-up question",
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "Show how you handle data I upload, including QC and reproducibility",
+      "testId": "follow-up-question-label"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "在新任务中提问",
+      "title": null,
+      "text": "",
+      "testId": "fork-follow-up"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Dismiss follow-up question",
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "Identify which public databases you can pull data from directly",
+      "testId": "follow-up-question-label"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "在新任务中提问",
+      "title": null,
+      "text": "",
+      "testId": "fork-follow-up"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Dismiss follow-up question",
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": "Add to your message",
+      "title": null,
+      "text": "",
+      "testId": "unified-add-trigger"
+    },
+    {
+      "tag": "button",
+      "role": "switch",
+      "type": "button",
+      "ariaLabel": "自动",
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "Standard",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": "Send",
+      "title": null,
+      "text": "",
+      "testId": "task-composer-send"
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "关闭",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "Refresh results from storage",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "关闭",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": "button",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "关闭",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "button",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": "关闭",
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "a",
+      "role": null,
+      "type": null,
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "input",
+      "role": null,
+      "type": "file",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "input",
+      "role": null,
+      "type": "file",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "input",
+      "role": null,
+      "type": "file",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": "unified-add-file-input"
+    },
+    {
+      "tag": "input",
+      "role": null,
+      "type": "file",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": "unified-add-folder-input"
+    },
+    {
+      "tag": "input",
+      "role": null,
+      "type": "file",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    },
+    {
+      "tag": "input",
+      "role": null,
+      "type": "file",
+      "ariaLabel": null,
+      "title": null,
+      "text": "",
+      "testId": null
+    }
+  ]
+}

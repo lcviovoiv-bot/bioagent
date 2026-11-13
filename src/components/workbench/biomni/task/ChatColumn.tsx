@@ -1078,7 +1078,7 @@ export function MessageRow({
         <div className="flex items-start justify-end">
           <div className="p-3 rounded-lg bg-sidebar text-foreground max-w-[70%]">
             <div className="min-w-0 break-words [word-break:break-word] [&_hr:last-child]:hidden text-foreground" data-testid="user-message">
-              {/* Archive user bubble uses prose sizes but not biomni-assistant-output. */}
+              {/* Archive user bubble uses prose sizes but not bioagent-assistant-output. */}
               <div className="prose prose-base max-w-full min-w-0 break-words overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words">
                 <p className="mb-3 last:mb-0 leading-relaxed break-words overflow-wrap-anywhere">
                   {message.content}
@@ -1178,7 +1178,7 @@ export function MessageRow({
           {message.content?.trim() ? (
             <div
               className={cn(
-                "biomni-assistant-output min-w-0 break-words text-foreground [word-break:break-word] [&_hr:last-child]:hidden",
+                "bioagent-assistant-output min-w-0 break-words text-foreground [word-break:break-word] [&_hr:last-child]:hidden",
                 traceBlock && "mt-2",
               )}
             >

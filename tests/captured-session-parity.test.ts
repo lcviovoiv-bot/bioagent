@@ -121,7 +121,7 @@ test("captured answer fixture fields are renderer-compatible", () => {
   const traces = cards.find((card) => card.kind === "traces");
   assert.equal(sources?.count, 2);
   assert.equal(followups?.questions?.length, 4);
-  assert.ok(footer?.text?.includes("Curious what Biomni can do?"));
+  assert.ok(footer?.text?.includes("Curious what BioAgent can do?"));
   assert.equal(traces?.seconds, 7);
   assert.ok(final.content.includes("823 significant genes"));
 });

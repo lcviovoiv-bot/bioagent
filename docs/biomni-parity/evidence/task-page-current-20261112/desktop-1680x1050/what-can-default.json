@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "tool": "scripts/pixel-diff/capture.mjs",
+  "capturedAt": "2026-11-12T08:06:31.899Z",
+  "browser": {
+    "endpoint": "http://127.0.0.1:9222",
+    "browser": "Chrome/157.0.8103.50",
+    "protocolVersion": "1.3",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+    "product": "Chrome/157.0.8103.50",
+    "revision": "@049750111b1e5c11565c792b2aeed5541f332bad",
+    "jsVersion": "15.7.112.23"
+  },
+  "viewport": {
+    "name": "desktop-1680x1050",
+    "width": 1680,
+    "height": 1050,
+    "mobile": false,
+    "deviceScaleFactor": 1
+  },
+  "state": {
+    "name": "what-can-default",
+    "path": "/workbench/t/captured-what-can-biomni-help",
+    "url": "http://127.0.0.1:3000/workbench/t/captured-what-can-biomni-help",
+    "finalUrl": "http://127.0.0.1:3000/workbench/t/captured-what-can-biomni-help",
+    "referenceUrl": null,
+    "actions": [
+      {
+        "type": "evaluate",
+        "script": "(() => { document.documentElement.classList.remove('dark'); document.documentElement.style.colorScheme = 'light'; try { localStorage.setItem('theme', 'light'); localStorage.removeItem('bioagent.sidebar.driveHeight'); localStorage.removeItem('bioagent.sidebar.drivePercent'); } catch (_) {} for (const el of [...document.querySelectorAll('style[id^=\\\"px-\\\"]')]) el.remove(); const scrollers = [...document.querySelectorAll('[class*=\\\"overflow-y-auto\\\"], [class*=\\\"overflow-y-scroll\\\"]')]; for (const el of scrollers) { const r = el.getBoundingClientRect(); if (r.width >= 500 && r.height >= 200) { el.scrollTop = el.scrollHeight; } else if (r.width < 500) { el.scrollTop = 0; } } window.scrollTo(0, 0); return true; })()"
+      },
+      {
+        "type": "scroll",
+        "y": 0,
+        "afterMs": 400
+      },
+      {
+        "type": "wait",
+        "ms": 800
+      }
+    ],
+    "maskSelectors": [
+      "[data-testid='task-runtime-readout']",
+      "time",
+      "[datetime]"
+    ],
+    "waitMs": 2500,
+    "settleMs": 4000
+  },
+  "envExpectations": {
+    "timezone": "Asia/Shanghai",
+    "locale": "zh-CN",
+    "colorScheme": "light",
+    "pixelThreshold": 30,
+    "maxDiffPct": 2
+  },
+  "masks": {
+    "matchedElements": 1
+  },
+  "animations": {
+    "frozen": true,
+    "pausedCount": 0
+  },
+  "metrics": {
+    "textHash": "448600535b88a8d1",
+    "textLength": 2951,
+    "controls": {
+      "buttons": 56,
+      "links": 1,
+      "textboxes": 1,
+      "checkboxes": 1,
+      "radios": 0,
+      "selects": 1,
+      "tabs": 0,
+      "menuitems": 0,
+      "files": 0
+    },
+    "controlsTotal": 60,
+    "other": {
+      "headings": 0,
+      "images": 7,
+      "tables": 0,
+      "dialogs": 0,
+      "forms": 0,
+      "iframes": 0
+    },
+    "formValuesHash": "e3b0c44298fc1c14",
+    "selectorCount": 636,
+    "env": {
+      "url": "http://127.0.0.1:3000/workbench/t/captured-what-can-biomni-help",
+      "title": "任务",
+      "timezone": "Asia/Shanghai",
+      "locale": "en-US",
+      "devicePixelRatio": 1,
+      "innerWidth": 1680,
+      "innerHeight": 1050,
+      "bodyFontFamily": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"SF Pro Display\", \"Helvetica Neue\", system-ui, sans-serif",
+      "cjkFontAvailable": true
+    }
+  },
+  "warnings": [],
+  "timings": {
+    "totalMs": 5875
+  },
+  "screenshot": "desktop-1680x1050/what-can-default.png"
+}

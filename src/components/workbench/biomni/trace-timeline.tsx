@@ -643,6 +643,10 @@ const TOOL_STEP_TITLES: Record<string, { en: string; zh: string }> = {
   read_uploaded_document: { en: "Read uploaded document", zh: "读取上传的文档" },
   search_research_resources: { en: "Search research resources", zh: "检索研究资源" },
   read_research_skill: { en: "Read research skill", zh: "阅读研究技能说明" },
+  // Kernel A1 stream uses execute/observation (not tool_call); keep chat rows visible.
+  execute: { en: "Run code", zh: "执行代码" },
+  observation: { en: "Observation", zh: "观测结果" },
+  error: { en: "Error", zh: "错误" },
 };
 
 /** Biomni-style human title for a tool name; never invents a different tool. */
@@ -675,8 +679,12 @@ type ChatTraceStep =
     };
 
 /**
- * Collapse tool_call + tool_result pairs into one chat row and keep thinking
- * notes. Answer/plan/etc. stay on the message body / executor, not here.
+ * Collapse tool_call + tool_result (and kernel execute + observation) into
+ * chat rows and keep thinking notes. Answer/plan stay on the message body /
+ * executor, not here.
+ *
+ * Kernel A1 turns emit execute/observation rather than tool_call. Those must
+ * surface in the live "分析中…" panel; dropping them leaves only the spinner.
  */
 export function compactChatTraceSteps(events: readonly TraceEvent[]): ChatTraceStep[] {
   const out: ChatTraceStep[] = [];
@@ -686,6 +694,53 @@ export function compactChatTraceSteps(events: readonly TraceEvent[]): ChatTraceS
       const text = event.text.replace(/\s+/g, " ").trim();
       if (!text) continue;
       out.push({ kind: "thinking", round: event.round, text });
+      continue;
+    }
+    if (event.kind === "execute") {
+      const code = event.text.trim();
+      if (!code) continue;
+      const key = `${event.round}:execute`;
+      openTools.set(key, out.length);
+      out.push({
+        kind: "tool",
+        round: event.round,
+        name: "execute",
+        title: traceCodeLanguage(code),
+        args: code,
+        status: "running",
+      });
+      continue;
+    }
+    if (event.kind === "observation") {
+      const text = event.text.trim();
+      const key = `${event.round}:execute`;
+      const index = openTools.get(key);
+      const row = index !== undefined ? out[index] : undefined;
+      if (row && row.kind === "tool") {
+        row.status = "done";
+        if (text) row.text = text;
+        openTools.delete(key);
+      } else if (text) {
+        out.push({
+          kind: "tool",
+          round: event.round,
+          name: "observation",
+          text,
+          status: "done",
+        });
+      }
+      continue;
+    }
+    if (event.kind === "error") {
+      const text = event.text.replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      out.push({
+        kind: "tool",
+        round: event.round,
+        name: "error",
+        text,
+        status: "error",
+      });
       continue;
     }
     if (event.kind === "tool") {

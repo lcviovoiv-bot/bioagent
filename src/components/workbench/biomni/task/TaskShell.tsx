@@ -53,8 +53,13 @@ import {
   type ComputeJob,
   type PanelLoadState,
 } from "./TaskDock";
+import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { TIPS, TaskComposer } from "./TaskComposer";
 import { NpsSurvey } from "./NpsSurvey";
+
+/** Composer tip text pinned for what-can capture replay (archive English). */
+const WHAT_CAN_CAPTURED_COMPOSER_TIP =
+  "Type @ in the chat to mention databases, files, tools, or skill";
 
 export function ChatView({
   conversationId,
@@ -154,7 +159,7 @@ function ChatSession({
   /** task-8: extra trace frames from the SSE (tool/plan/answer/citations/...). */
   const [liveTraceEvents, setLiveTraceEvents] = useState<unknown[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
-  const [autoMode, setAutoMode] = useState(autoModeAvailable);
+  const [autoMode, setAutoMode] = useState(captured ? false : autoModeAvailable);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
@@ -713,6 +718,7 @@ function ChatSession({
 
   return (
     <>
+      {/* Archive breadcrumb stays English Quick Tasks even when sidebar title is 快速任务. */}
       <ChatTopbar
         projectName={t("sidebar.quickTask")}
         taskTitle={title || t("chat.task")}
@@ -734,9 +740,17 @@ function ChatSession({
             <div className="flex min-h-0 flex-1 flex-col">
             <div
               ref={scrollRef}
-              className="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent"
+              className="flex-1 overflow-y-scroll min-h-0 [&::-webkit-scrollbar]:w-4 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-gray-400 dark:[&::-webkit-scrollbar-thumb]:hover:bg-gray-500"
+              style={{ scrollbarGutter: "stable" }}
             >
-            <div className="space-y-4 p-4 px-8 pt-6">
+            <div className="p-4 pt-6 space-y-4 px-8">
+              <div
+                data-history-page-boundary={
+                  captured ? `history-page-${captured.conversationId}-0` : "history-page-live-0"
+                }
+                className="h-0 !mt-0"
+                aria-hidden="true"
+              />
               {messages.length === 0 && !sending ? (
                 <div className="flex flex-col items-center justify-center py-24 text-center text-muted-foreground">
                   <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/20">
@@ -798,7 +812,14 @@ function ChatSession({
             </div>
             </div>
 
+            <div className="pointer-events-none relative" aria-hidden="true">
+              <div
+                className="absolute inset-x-0 -top-16 h-16"
+                style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
+              />
+            </div>
             {!capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
+            <div className="pb-0.5">
             <TaskComposer
               value={input}
               onChange={setInput}
@@ -811,6 +832,7 @@ function ChatSession({
               modelTier={modelTier}
               onModelChange={setModelAnchor}
               tipIndex={tipIndex}
+              tipOverride={captured ? WHAT_CAN_CAPTURED_COMPOSER_TIP : undefined}
               onFilesChanged={notifyFilesChanged}
               onFilesUploaded={handleFilesUploaded}
               uploading={uploadBusy}
@@ -824,6 +846,7 @@ function ChatSession({
               drawMolecule={drawMolecule}
               autoModeAvailable={autoModeAvailable}
             />
+            </div>
             </div>
 
             {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，

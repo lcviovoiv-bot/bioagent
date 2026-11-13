@@ -37,6 +37,7 @@ export function TaskComposer({
   onRemoveSkill,
   drawMolecule,
   autoModeAvailable,
+  tipOverride,
 }: Pick<
   ComposerProps,
   | "value"
@@ -60,7 +61,7 @@ export function TaskComposer({
   | "onRemoveSkill"
   | "drawMolecule"
   | "autoModeAvailable"
-> & { modelTier: ModelTier; tipIndex: number }) {
+> & { modelTier: ModelTier; tipIndex: number; tipOverride?: string }) {
   const { t } = useI18n();
   return (
     <Composer
@@ -80,7 +81,7 @@ export function TaskComposer({
             : t("composer.modelStandard")
       }
       onModelChange={onModelChange}
-      tip={t(TIPS[tipIndex])}
+      tip={tipOverride ?? t(TIPS[tipIndex])}
       onFilesChanged={onFilesChanged}
       onFilesUploaded={onFilesUploaded}
       uploading={uploading}

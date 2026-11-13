@@ -1,0 +1,466 @@
+[
+ {
+  "hash": "019caa158c8a4011b19285967639a364",
+  "slug": "bulk-rnaseq-counts-to-de-deseq2",
+  "name": "bulk-rnaseq-counts-to-de-deseq2",
+  "raw_chars": 22603,
+  "md_chars": 22753,
+  "headings": 5
+ },
+ {
+  "hash": "024b2165ef874c1aa509a07168b27d98",
+  "slug": "elastic-net-biomarker-panel",
+  "name": "elastic-net-biomarker-panel",
+  "raw_chars": 21050,
+  "md_chars": 21122,
+  "headings": 5
+ },
+ {
+  "hash": "026594560e74406e95ae04d293b2c798",
+  "slug": "small-molecule-featurization",
+  "name": "small-molecule-featurization",
+  "raw_chars": 14442,
+  "md_chars": 14480,
+  "headings": 0
+ },
+ {
+  "hash": "027f1b2b3b7545b0a8612b42568ae761",
+  "slug": "positional-analog-scanning",
+  "name": "positional-analog-scanning",
+  "raw_chars": 8446,
+  "md_chars": 8475,
+  "headings": 0
+ },
+ {
+  "hash": "07ba09ea0abd44ffb709ee4b6af33668",
+  "slug": "molecule-clustering",
+  "name": "molecule-clustering",
+  "raw_chars": 11047,
+  "md_chars": 11072,
+  "headings": 0
+ },
+ {
+  "hash": "1428c3775e3d807bc46446cc90c2a6a0",
+  "slug": "antibody-developability-humanization",
+  "name": "antibody-developability-humanization",
+  "raw_chars": 12264,
+  "md_chars": 12299,
+  "headings": 1
+ },
+ {
+  "hash": "1a2d4c938cf0cd29657bf065517bca3a",
+  "slug": "cell-therapy-car-design",
+  "name": "cell-therapy-car-design",
+  "raw_chars": 11968,
+  "md_chars": 12013,
+  "headings": 2
+ },
+ {
+  "hash": "1a8778953dd0983960538d806c807ee9",
+  "slug": "free-wilson-analysis",
+  "name": "free-wilson-analysis",
+  "raw_chars": 8286,
+  "md_chars": 8309,
+  "headings": 0
+ },
+ {
+  "hash": "206b4bf7080d00a289bb97143936de68",
+  "slug": "scatac-multiome-analysis",
+  "name": "scatac-multiome-analysis",
+  "raw_chars": 32233,
+  "md_chars": 32362,
+  "headings": 9
+ },
+ {
+  "hash": "22386fd18cc3c926fa4840dbd38742ad",
+  "slug": "r-group-decomposition",
+  "name": "r-group-decomposition",
+  "raw_chars": 14988,
+  "md_chars": 15035,
+  "headings": 1
+ },
+ {
+  "hash": "26fd7b7e1ad64ad89d97bb183182d4f0",
+  "slug": "disease-progression-longitudinal",
+  "name": "disease-progression-longitudinal",
+  "raw_chars": 14975,
+  "md_chars": 15065,
+  "headings": 2
+ },
+ {
+  "hash": "35e45ff33cb141a981a3fc5711c4760f",
+  "slug": "grn-pyscenic",
+  "name": "grn-pyscenic",
+  "raw_chars": 13701,
+  "md_chars": 13789,
+  "headings": 4
+ },
+ {
+  "hash": "37c83b1a2ba2ef32921254e95c376919",
+  "slug": "cell-surface-antigen-discovery",
+  "name": "cell-surface-antigen-discovery",
+  "raw_chars": 39118,
+  "md_chars": 39241,
+  "headings": 5
+ },
+ {
+  "hash": "3c74126c13f23c21c90c86e80818ba16",
+  "slug": "long-read-structural-variants",
+  "name": "long-read-structural-variants",
+  "raw_chars": 10443,
+  "md_chars": 10490,
+  "headings": 3
+ },
+ {
+  "hash": "40063c54fad9439a9acd36c76a25983f",
+  "slug": "experimental-design-statistics",
+  "name": "experimental-design-statistics",
+  "raw_chars": 23910,
+  "md_chars": 23982,
+  "headings": 4
+ },
+ {
+  "hash": "4aec92a664ad4b63baaf2b4981daa277",
+  "slug": "coexpression-network",
+  "name": "coexpression-network",
+  "raw_chars": 12881,
+  "md_chars": 12925,
+  "headings": 1
+ },
+ {
+  "hash": "4bc5d18f9f1e5aa889f0edec9df4346c",
+  "slug": "chembl-hit-series-sar-docking",
+  "name": "chembl-hit-series-sar-docking",
+  "raw_chars": 52516,
+  "md_chars": 52641,
+  "headings": 3
+ },
+ {
+  "hash": "4fd6fa5f7294443f987c36586080b69f",
+  "slug": "cell-cell-communication",
+  "name": "cell-cell-communication",
+  "raw_chars": 9416,
+  "md_chars": 9474,
+  "headings": 2
+ },
+ {
+  "hash": "56f6a5b3514ba76baf5bca5c0c83d704",
+  "slug": "ligand-binding-mode-analysis",
+  "name": "ligand-binding-mode-analysis",
+  "raw_chars": 15572,
+  "md_chars": 15656,
+  "headings": 7
+ },
+ {
+  "hash": "5b530f17e1aaedd0139286faf1950c3c",
+  "slug": "binding-affinity-ml-model",
+  "name": "binding-affinity-ml-model",
+  "raw_chars": 15239,
+  "md_chars": 15279,
+  "headings": 1
+ },
+ {
+  "hash": "6655c68c5e9249eba44e6519b7c0b11e",
+  "slug": "mendelian-randomization-twosamplemr",
+  "name": "mendelian-randomization-twosamplemr",
+  "raw_chars": 9527,
+  "md_chars": 9577,
+  "headings": 1
+ },
+ {
+  "hash": "685b09d4f2d509ab9198bf01121d7c7d",
+  "slug": "methods-landscape-review",
+  "name": "methods-landscape-review",
+  "raw_chars": 11089,
+  "md_chars": 11132,
+  "headings": 2
+ },
+ {
+  "hash": "6e83f49077c908119c713fef84e79b6f",
+  "slug": "protein-structure-prediction",
+  "name": "protein-structure-prediction",
+  "raw_chars": 23089,
+  "md_chars": 23165,
+  "headings": 1
+ },
+ {
+  "hash": "70b5de4b518cd101e23530cd587523c4",
+  "slug": "clinical-trial-design-simulation",
+  "name": "clinical-trial-design-simulation",
+  "raw_chars": 7932,
+  "md_chars": 7960,
+  "headings": 1
+ },
+ {
+  "hash": "70fa3fe61a8d4640c4a520641092cfcd",
+  "slug": "genetic-constraint-gating",
+  "name": "genetic-constraint-gating",
+  "raw_chars": 12230,
+  "md_chars": 12266,
+  "headings": 1
+ },
+ {
+  "hash": "71ac25ccb32e00a971a5e49bcae1bfe2",
+  "slug": "clinical-variant-allelic-series",
+  "name": "clinical-variant-allelic-series",
+  "raw_chars": 9963,
+  "md_chars": 9993,
+  "headings": 1
+ },
+ {
+  "hash": "7ef1858e91dd4b7fbe5daddf31e5002a",
+  "slug": "polygenic-risk-score-prs-catalog",
+  "name": "polygenic-risk-score-prs-catalog",
+  "raw_chars": 8032,
+  "md_chars": 8085,
+  "headings": 3
+ },
+ {
+  "hash": "7f4da97222334fba9984eab5b78eb392",
+  "slug": "chip-atlas-diff-analysis",
+  "name": "chip-atlas-diff-analysis",
+  "raw_chars": 15096,
+  "md_chars": 15147,
+  "headings": 3
+ },
+ {
+  "hash": "80991743e52842abb92207cd7ff8c29e",
+  "slug": "phylo-create-skill",
+  "name": "phylo-create-skill",
+  "raw_chars": 9864,
+  "md_chars": 9893,
+  "headings": 0
+ },
+ {
+  "hash": "861901b9194211e7a334b4f005209808",
+  "slug": "cancer-cohort-genomics",
+  "name": "cancer-cohort-genomics",
+  "raw_chars": 10481,
+  "md_chars": 10520,
+  "headings": 1
+ },
+ {
+  "hash": "8a4e17d4cd9d5e28bda846b64d4ca902",
+  "slug": "library-design-enumeration",
+  "name": "library-design-enumeration",
+  "raw_chars": 17565,
+  "md_chars": 17617,
+  "headings": 0
+ },
+ {
+  "hash": "9220a3a4f3fd3052b91800e13683d7cf",
+  "slug": "deconvolution-bulk-rnaseq",
+  "name": "deconvolution-bulk-rnaseq",
+  "raw_chars": 18127,
+  "md_chars": 18171,
+  "headings": 2
+ },
+ {
+  "hash": "9406c66f225cadbbb3cf0c85b95a7e5a",
+  "slug": "drug-repurposing-indication-expansion",
+  "name": "drug-repurposing-indication-expansion",
+  "raw_chars": 18307,
+  "md_chars": 18363,
+  "headings": 1
+ },
+ {
+  "hash": "967e65dbbeb85ee774732a6211f1000c",
+  "slug": "direction-of-effect-concordance",
+  "name": "direction-of-effect-concordance",
+  "raw_chars": 19696,
+  "md_chars": 19761,
+  "headings": 2
+ },
+ {
+  "hash": "97fe00d84ed84cb784c5c4dc3e0478ab",
+  "slug": "scrnaseq-seurat-core-analysis",
+  "name": "scrnaseq-seurat-core-analysis",
+  "raw_chars": 23183,
+  "md_chars": 23298,
+  "headings": 2
+ },
+ {
+  "hash": "9971a7d3e3134ee9acc25ba3d0e1fdae",
+  "slug": "scrna-trajectory-inference",
+  "name": "scrna-trajectory-inference",
+  "raw_chars": 10741,
+  "md_chars": 10830,
+  "headings": 2
+ },
+ {
+  "hash": "9a8b4beff5684acd83e423d019d4ead1",
+  "slug": "med-chem-filters",
+  "name": "med-chem-filters",
+  "raw_chars": 21516,
+  "md_chars": 21584,
+  "headings": 1
+ },
+ {
+  "hash": "9b0361e33e5541bbb2b43f671dc0d5a5",
+  "slug": "literature-review",
+  "name": "literature-review",
+  "raw_chars": 11119,
+  "md_chars": 11160,
+  "headings": 2
+ },
+ {
+  "hash": "9fd3e0632ea54e148757bb2469292ab8",
+  "slug": "adme-ml-modeling",
+  "name": "adme-ml-modeling",
+  "raw_chars": 14380,
+  "md_chars": 14422,
+  "headings": 1
+ },
+ {
+  "hash": "a86551f8ba061bff32412a7d3c56f283",
+  "slug": "rare-disease-case-prioritization",
+  "name": "rare-disease-case-prioritization",
+  "raw_chars": 7787,
+  "md_chars": 7813,
+  "headings": 1
+ },
+ {
+  "hash": "aa18f2a9298f5f99ec446cd95f1a0e33",
+  "slug": "drug-seq-analysis",
+  "name": "drug-seq-analysis",
+  "raw_chars": 27487,
+  "md_chars": 27590,
+  "headings": 7
+ },
+ {
+  "hash": "aaafb560ba89480dbb01b2979f49630d",
+  "slug": "chip-atlas-target-genes",
+  "name": "chip-atlas-target-genes",
+  "raw_chars": 11681,
+  "md_chars": 11739,
+  "headings": 5
+ },
+ {
+  "hash": "af98a09aa8536dce4a7157f8f270a880",
+  "slug": "binder-antibody-design",
+  "name": "binder-antibody-design",
+  "raw_chars": 24134,
+  "md_chars": 24216,
+  "headings": 2
+ },
+ {
+  "hash": "b022f7a4010244ac8956c13d9dd60967",
+  "slug": "multi-omics-integration",
+  "name": "multi-omics-integration",
+  "raw_chars": 10698,
+  "md_chars": 10796,
+  "headings": 6
+ },
+ {
+  "hash": "b12e61063fd8475896b26186626f2426",
+  "slug": "omics-dataset-retrieval",
+  "name": "omics-dataset-retrieval",
+  "raw_chars": 50445,
+  "md_chars": 50514,
+  "headings": 0
+ },
+ {
+  "hash": "b14b08ae68081bbdaa898cc98affac2a",
+  "slug": "drug-bioactivity-chembl",
+  "name": "drug-bioactivity-chembl",
+  "raw_chars": 14034,
+  "md_chars": 14081,
+  "headings": 1
+ },
+ {
+  "hash": "b1cf4aefacef741d340cf8a7d522ab0b",
+  "slug": "large-scale-virtual-screening",
+  "name": "large-scale-virtual-screening",
+  "raw_chars": 13547,
+  "md_chars": 13596,
+  "headings": 2
+ },
+ {
+  "hash": "b6b5b3b7da495f7833229bedd699bc7a",
+  "slug": "rnaseq-fastq-to-counts",
+  "name": "rnaseq-fastq-to-counts",
+  "raw_chars": 12458,
+  "md_chars": 12492,
+  "headings": 0
+ },
+ {
+  "hash": "c30c5d550c6b897400e363e8d1664a3c",
+  "slug": "molecular-property-admet",
+  "name": "molecular-property-admet",
+  "raw_chars": 16228,
+  "md_chars": 16331,
+  "headings": 4
+ },
+ {
+  "hash": "c8c810255403eb169f5a580f37c919fb",
+  "slug": "evidence-synthesis-meta-analysis",
+  "name": "evidence-synthesis-meta-analysis",
+  "raw_chars": 9207,
+  "md_chars": 9232,
+  "headings": 0
+ },
+ {
+  "hash": "caf61714cb394d14b2d099387baec0b0",
+  "slug": "genetic-variant-annotation",
+  "name": "genetic-variant-annotation",
+  "raw_chars": 18100,
+  "md_chars": 18190,
+  "headings": 5
+ },
+ {
+  "hash": "d3fa7c2c0f2b43ffb679e44ad7a3eafe",
+  "slug": "pooled-crispr-screens",
+  "name": "pooled-crispr-screens",
+  "raw_chars": 15254,
+  "md_chars": 15348,
+  "headings": 5
+ },
+ {
+  "hash": "ea1afce75ae2b4fc030bbe787188145e",
+  "slug": "real-world-evidence",
+  "name": "real-world-evidence",
+  "raw_chars": 18749,
+  "md_chars": 18861,
+  "headings": 7
+ },
+ {
+  "hash": "ea62d879a7384219a92cf683a8b63013",
+  "slug": "microplate-layout-design",
+  "name": "microplate-layout-design",
+  "raw_chars": 36265,
+  "md_chars": 36446,
+  "headings": 3
+ },
+ {
+  "hash": "eb2ad58c6e5a40fa9328874443eef99d",
+  "slug": "functional-enrichment-from-degs",
+  "name": "functional-enrichment-from-degs",
+  "raw_chars": 16553,
+  "md_chars": 16654,
+  "headings": 7
+ },
+ {
+  "hash": "eebe5b67f0b5490b8bb805e175b1b98f",
+  "slug": "regvelo",
+  "name": "regvelo",
+  "raw_chars": 19541,
+  "md_chars": 19622,
+  "headings": 1
+ },
+ {
+  "hash": "fb055d3413196f5e948f5159c1207321",
+  "slug": "pharmacovigilance-ae-signal-detection",
+  "name": "pharmacovigilance-ae-signal-detection",
+  "raw_chars": 14716,
+  "md_chars": 14806,
+  "headings": 4
+ },
+ {
+  "hash": "fd517e4fafbb82ec7030a849e0ea0c23",
+  "slug": "microbiome-analysis",
+  "name": "microbiome-analysis",
+  "raw_chars": 17588,
+  "md_chars": 17649,
+  "headings": 1
+ }
+]

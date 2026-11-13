@@ -13,6 +13,8 @@ export type CapturedShellSidebar = {
   tasks: SidebarTask[];
   files: ListedFile[];
   flatTasks: boolean;
+  /** Archive what-can keeps completed rows expanded under the h-px divider. */
+  doneCollapsed?: boolean;
 };
 
 export const AIRWAY_CAPTURED_SIDEBAR: CapturedShellSidebar = {
@@ -82,7 +84,7 @@ export const AIRWAY_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       "id": "captured-task-what-can",
       "conversationId": "captured-what-can-biomni-help",
       "planId": "",
-      "title": "What can BioAgent help me with?",
+      "title": "What can Biomni help me with?",
       "status": "done",
       "pipelineId": "",
       "createdAt": "2026-10-26T01:27:00.000Z",
@@ -103,5 +105,5 @@ export const AIRWAY_CAPTURED_SIDEBAR: CapturedShellSidebar = {
       "createdAt": "2026-11-09T01:20:00.000Z"
     }
   ],
-  "flatTasks": true
+  "flatTasks": false
 };
