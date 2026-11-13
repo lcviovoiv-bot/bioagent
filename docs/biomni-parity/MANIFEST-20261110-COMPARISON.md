@@ -11,7 +11,7 @@
 | domain | 2026-11-09 | 2026-11-10 |
 |---|---|---|
 | api.public（24 个 openapi 操作） | full=0 / partial=0 / missing=24 | **full=24 / partial=0 / missing=0** |
-| flags.*（35 个开关） | partial=9 / missing=20 / n/a=6 | **partial=20 / missing=9 / n/a=6** |
+| flags.*（35 个开关） | partial=9 / missing=20 / n/a=6 | **partial=21 / missing=8 / n/a=6** |
 | billing.trigger（4 行） | partial=1 / missing=3 | **partial=4 / missing=0** |
 
 ## 1. 判定口径（脚本实际执行的规则）
@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 1345 | +448 |
-| missing | 554 | 127 | -427 |
+| partial | 897 | 1344 | +447 |
+| missing | 554 | 128 | -426 |
 | fail-closed | 131 | 131 | +0 |
 | n/a | 6 | 6 | +0 |
 | **total** | **1710** | **1758** | **+48** |
@@ -122,7 +122,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（433）
+## 6. 状态变化 id（438）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -158,6 +158,7 @@ kernel.a1.solution-display-last-block
 | flags.capability.enable-cron-jobs | missing | partial |
 | flags.capability.enable-draw-molecule | missing | partial |
 | flags.capability.session-detail-source | missing | partial |
+| flags.capability.show-subagent-trace | missing | partial |
 | flags.compliance.enable-ai-disclaimer | missing | partial |
 | flags.enterprise.enable-org-switcher | missing | partial |
 | flags.observability.enable-dev-raw-token-usage | missing | partial |
@@ -168,6 +169,9 @@ kernel.a1.solution-display-last-block
 | followups.actions | missing | partial |
 | kernel.a1.executor-runtimes | partial | full |
 | kernel.a1.upstream-a1-kernel-adapter | partial | full |
+| trace.subagent-nested | missing | partial |
+| ui.control.a.10x-quality-score-and-control-definitions-2d14fa | partial | missing |
+| ui.control.a.10x-segmentation-documentation-885d95 | partial | missing |
 | ui.control.a.21-25837199-g-c-cfd887 | missing | partial |
 | ui.control.a.21-25892808-t-c-5be05a | missing | partial |
 | ui.control.a.21-26148613-g-t-1243e4 | missing | partial |
@@ -287,6 +291,7 @@ kernel.a1.solution-display-last-block
 | ui.control.a.post-translational-protein-phosphorylation-c8c216 | missing | partial |
 | ui.control.a.rosmap-ad-aging-brain-atlas-pfc-72d894 | missing | partial |
 | ui.control.a.sastre-et-al-2001-1860e5 | missing | partial |
+| ui.control.a.squidpy-spatial-autocorrelation-c70e18 | partial | missing |
 | ui.control.a.study-evaluating-the-efficacy-and-safety-of-bapi-bb17cd | missing | partial |
 | ui.control.a.study-evaluating-the-safety-and-efficacy-of-bapi-dd2892 | missing | partial |
 | ui.control.a.van-dyck-et-al-2022-f9756f | missing | partial |
@@ -566,7 +571,7 @@ kernel.a1.solution-display-last-block
 2. `ui.page` / `ui.control` 的 1:1 DOM/文本 diff 未做；只能证明路由/控件标签对应关系。
 3. 没有付费账号（U1 未决）：写操作、运行中状态、付费功能没有抓取，相关行只能 `source-insufficient`。
 4. `api.public`：按代码和契约门槛重算后为 24 `full` / 0 `partial` / 0 `missing`（24/24 已由 B3 落地，契约测试见 `tests/public-api-openapi-contract.test.ts`）。`full` 只代表契约测试级：路由/方法/错误信封/限流档/鉴权调用都被静态断言，没有起 Next 与数据库做真实 HTTP 演练。另有 1 个导出方法不在 24 个抓取操作内：PUT /experimental/files/[fileId]/parts/[n]（路径与 openapi 不一致，按 `missing` 计）。
-5. `flags.*`：按 §4 B6 映射后 20 个 replicate 开关有实现文件+测试（`partial`），9 个仍 `missing`，6 个按 D4/第三方观测标 `n/a`；“src 里没有 `NEXT_PUBLIC_*` 字面量”不再等于无实现。
+5. `flags.*`：按 §4 B6 映射后 21 个 replicate 开关有实现文件+测试（`partial`），8 个仍 `missing`，6 个按 D4/第三方观测标 `n/a`；“src 里没有 `NEXT_PUBLIC_*` 字面量”不再等于无实现。
 6. app.query 的 licensed 原始响应不在仓库（只有录制快照和 rea README 的 hash 清单）；未录制查询清单已由 `scripts/apps-query-coverage.mjs` 产出到 `docs/biomni-parity/APP-QUERY-UNCAPTURED-20261110.md`（4 条模板 / 2408 个参数态）。
 7. `billing.trigger`：usage-settlement / per-turn / cost-cap / balance-precheck 四行均为 `partial`——`biomni-cost-guard.ts` + `tests/biomni-cost-guard.test.ts` 覆盖单回合/单会话上限、钱包下限和 HPC 提交前预检；计费触发时机仍是 run-terminal，不是 per-turn 计费。
 8. 上一版 `MANIFEST-20261109-COMPARISON.md` §7 的“公开 API 全部 missing”“WP2-2 尚未合并”“35 个开关大多 missing”是按旧 checkout/旧脚本写的，本版已按代码重算，见 §0 与第 4–7 条。

@@ -218,8 +218,15 @@ function bundleTemplateEvidence(name) {
   }
   return undefined;
 }
+// Skill markdown is not chrome. A captured link named "Use cases" must not
+// become partial because a skill body happens to contain those words.
+const CONTROL_LITERAL_SKIP = new Set([
+  "src/lib/biomni/skills-content.ts",
+  "src/lib/biomni/skills-content-captured.ts",
+  "src/lib/biomni/skill-packages-captured.ts",
+]);
 function controlEvidence(name, slug) {
-  const literal = srcTexts.find((f) => f.text.includes(name));
+  const literal = srcTexts.find((f) => !CONTROL_LITERAL_SKIP.has(f.file) && f.text.includes(name));
   if (literal) return { file: literal.file, kind: "literal" };
   if (slug.includes("__iframe")) {
     const bundled = appBundles.find((f) => f.text.includes(name));
@@ -586,11 +593,11 @@ addNew({
   id: "trace.subagent-nested",
   domain: "trace",
   reference: "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv#NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
-  bioagentFile: "",
-  status: "missing",
-  test: "",
-  confidence: "source-insufficient",
-  notes: "WP7-d nested subagent trace: only the build-flag name was captured (bundle), no subagent runtime and no UI capture (U1 paid account not decided).",
+  bioagentFile: "src/components/workbench/biomni/trace-timeline.tsx",
+  status: "partial",
+  test: "tests/subagent-trace.test.tsx",
+  confidence: "inferred",
+  notes: "SHOW_SUBAGENT_TRACE off keeps one compact subagent row; on, the same row folds open into the child's stored steps (tests/subagent-trace.test.tsx). readCapabilities() defaults the switch off. No upstream nested-trace capture, so this is not full.",
 });
 
 // 2.2 followups — generated follow-up questions + captured action rows.
@@ -1000,7 +1007,7 @@ const FLAG_META = {
   },
   NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: {
     evidence: "none", decision: "replicate",
-    rationale: "No nested subagent trace (RunTimeline has no subagent level); subagent rows exist in the trace domain only as a missing B6-1 item.",
+    rationale: "trace-timeline.tsx folds a subagent row open into the child's stored steps when the switch is on; readCapabilities() reads SHOW_SUBAGENT_TRACE / NEXT_PUBLIC_SHOW_SUBAGENT_TRACE and defaults off. No upstream nested-trace capture, so the row stays partial.",
   },
   NEXT_PUBLIC_USE_HPC_PIPELINES: {
     evidence: "_ui_capture/pages/pipelines__tab_pipelines.html", decision: "replicate",
@@ -1185,6 +1192,11 @@ const FLAG_IMPL = {
     files: ["src/components/workbench/biomni/overlays.tsx", "src/lib/agent/biomni/model-profile.ts"],
     tests: ["tests/model-profile.test.ts"],
     rationale: "overlays.tsx renders the three-tier model menu and model-profile.ts resolves the selected profile (tested); the captured picker is not pixel-compared yet.",
+  },
+  NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: {
+    files: ["src/components/workbench/biomni/trace-timeline.tsx", "src/lib/runtime/capabilities.ts"],
+    tests: ["tests/subagent-trace.test.tsx", "tests/runtime-capabilities.test.ts"],
+    rationale: "trace-timeline.tsx folds a subagent row into the child's stored steps when showSubagentTrace is on; readCapabilities() reads SHOW_SUBAGENT_TRACE / NEXT_PUBLIC_SHOW_SUBAGENT_TRACE and defaults off. No upstream nested-trace capture, so this stays partial.",
   },
   NEXT_PUBLIC_USE_HPC_PIPELINES: {
     files: ["src/lib/runtime/capabilities.ts", "src/lib/references/nextflow/hpc-gate.ts"],
