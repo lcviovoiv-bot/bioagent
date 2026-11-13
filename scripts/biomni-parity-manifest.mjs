@@ -51,7 +51,7 @@ const OUT_COMPARE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110-COMPA
 const OUT_FLAGS = join(ROOT, "docs", "biomni-parity", "FLAGS-35-MAP.md");
 const BASELINE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261109.json");
 const CAPTURE = join(ROOT, "_ui_capture", "pages");
-const STATUSES = ["full", "partial", "missing", "fail-closed", "n/a"];
+const STATUSES = ["full", "partial", "unverified", "missing", "fail-closed", "n/a"];
 const BASE_STATUSES = ["full", "partial", "missing", "fail-closed"];
 const TODAY = "2026-11-10";
 // New 2026-11-09 domains: they record "implemented in code / captured evidence"
@@ -119,124 +119,51 @@ const pages = index.pages;
 const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n));
 const srcTexts = srcFiles.map((f) => ({ file: rel(f), text: readFileSync(f, "utf8") }));
 const srcText = srcTexts.map((f) => f.text).join("\n");
-const srcDataText = walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => readFileSync(f, "utf8")).join("\n");
-const dataCorpus = srcText + "\n" + srcDataText;
-const srcByFile = new Map(srcTexts.map((f) => [f.file, f.text]));
-const jsonByFile = new Map(walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => [rel(f), readFileSync(f, "utf8")]));
-// Lines of the data a component actually imports (plus its own lines).
-function importedDataLines(file) {
-  const text = srcByFile.get(file) ?? "";
-  const lines = text.split("\n");
-  for (const m of text.matchAll(/from\s+"((?:@\/|\.{1,2}\/)[^"]+)"/g)) {
-    const base = m[1].startsWith("@/") ? "src/" + m[1].slice(2) : rel(join(ROOT, dirname(file), m[1]));
-    for (const cand of [base + ".ts", base + ".tsx", base + "/index.ts", base + "/index.tsx", base + ".json", base]) {
-      const body = srcByFile.get(cand) ?? jsonByFile.get(cand);
-      if (body !== undefined) { lines.push(...body.split("\n")); break; }
+/* ------------------------------------------------------------------ *
+ * ui.control evidence: runtime DOM only
+ * ------------------------------------------------------------------ *
+ * A label literal in src — an i18n entry, a labels module, a template
+ * string, an archived bundle's snapshot — is a statement about strings, not
+ * about the product. It used to promote a control to `partial`, which scored
+ * 892 of 998 controls as present while only a fraction had ever been seen
+ * rendering. Evidence now comes from scripts/parity-runtime-controls.mjs,
+ * which opens the shipped app in Chromium and records what actually renders
+ * (same-origin iframes included). A control with no capture for any of its
+ * reference pages stays `unverified`: neither present nor absent, unmeasured.
+ */
+const RUNTIME_DIR = join(ROOT, "docs", "biomni-parity", "evidence", "runtime-controls");
+const runtimeControls = new Map();
+const runtimeFiles = [];
+if (existsSync(RUNTIME_DIR)) {
+  for (const name of readdirSync(RUNTIME_DIR).filter((n) => n.endsWith(".json")).sort()) {
+    const file = join(RUNTIME_DIR, name);
+    const doc = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    runtimeFiles.push(rel(file));
+    for (const [key, page] of Object.entries(doc.pages || {})) {
+      // A page that errored or redirected recorded no controls: registering an
+      // empty set would turn "we never saw this route" into "the control is
+      // missing", which is the same false certainty in the other direction.
+      if (page.error) continue;
+      // Records carry their own slug because one page can be captured in several
+      // states (desktop/mobile, consented/not); the object key only has to be
+      // unique. Fall back to the key for evidence written before states existed.
+      const slug = page.slug || key.split("@")[0];
+      const set = runtimeControls.get(slug) || new Set();
+      for (const c of page.controls || []) set.add(c.tag + "|" + c.name + "|" + c.state);
+      runtimeControls.set(slug, set);
     }
   }
-  return lines;
 }
+const RUNTIME_EVIDENCE = runtimeFiles[0] || "";
 
-// A control label that a component builds at render time (`Show ${column.label}`)
-// never appears in src as a literal. It counts as present only when src holds
-// a template literal whose fixed text matches the label and whose
-// interpolated parts are strings that exist in src code or its JSON data. Only
-// JSX accessible-name attributes (aria-label / title / placeholder / alt / label) in
-// .tsx files count: a template anywhere else says nothing about a control.
-// A template with no fixed text (`${n.name} ${n.ext}`) is accepted only when
-// every part is a member access on row data and every captured part is a whole
-// quoted string on one line (one data row) of a module the component imports,
-// so constants such as a product name that would match any "X Y" label do not
-// count.
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const templateMatchers = [];
-const NAME_ATTRS = new Set(["aria-label", "title", "placeholder", "alt", "label"]);
-const templateParts = (node) => [node.head.text, ...node.templateSpans.map((span) => span.literal.text)];
-function templatesIn(node, out) {
-  if (ts.isTemplateExpression(node)) out.push(node);
-  ts.forEachChild(node, (child) => {
-    templatesIn(child, out);
-  });
-  return out;
-}
-for (const f of srcTexts) {
-  if (!f.file.endsWith(".tsx")) continue;
-  const source = ts.createSourceFile(f.file, f.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const visit = (node) => {
-    if (ts.isJsxAttribute(node) && NAME_ATTRS.has(node.name.getText(source)) && node.initializer) {
-      for (const tpl of templatesIn(node.initializer, [])) {
-        const parts = templateParts(tpl);
-        const fixed = parts.join("").replace(/\s+/g, "");
-        const exprs = tpl.templateSpans.map((span) => span.expression.getText(source).trim());
-        const bareData = fixed.length < 2 && exprs.length >= 2 && exprs.every((e) => /^\w+(?:\??\.\w+)+$/.test(e));
-        if (fixed.length < 2 && !bareData) continue;
-        templateMatchers.push({ file: f.file, bareData, re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$") });
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-}
-// The Target Atlas / MJFF apps ship as archived upstream bundles under
-// public/bioagent-apps and render their rows from archived query snapshots.
-// A control captured inside one of those iframes is present when the shipped
-// bundle or its snapshot holds the label.
-const appBundles = walk(join(ROOT, "public", "bioagent-apps"), [], (n) => /\.(js|json|html)$/.test(n)).map((f) => ({
-  file: rel(f),
-  text: readFileSync(f, "utf8"),
-}));
-// Template literals in the bundle's JS that name a control: accessible-name
-// keys, or text with enough fixed words (6+ characters) to be unambiguous, such
-// as the `First publication: ${date}` tooltip. Captured parts must be bundle or
-// snapshot strings, or the date tokens that bundle's date formatter produces.
-const bundleCorpus = appBundles.map((f) => f.text).join("\n");
-const bundleTemplates = [];
-for (const f of appBundles) {
-  if (!f.file.endsWith(".js")) continue;
-  const source = ts.createSourceFile(f.file, f.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-  const visit = (node) => {
-    if (ts.isTemplateExpression(node)) {
-      const parts = templateParts(node);
-      const fixed = parts.join("").replace(/\s+/g, "");
-      const key = ts.isPropertyAssignment(node.parent) ? node.parent.name.getText(source).replace(/["']/g, "") : "";
-      if (fixed.length >= (NAME_ATTRS.has(key) ? 2 : 6)) {
-        bundleTemplates.push({ file: f.file, re: new RegExp("^" + parts.map(escapeRe).join("(.+?)") + "$") });
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-}
-const DATE_TOKEN = /^(?:\d{4}(?:-\d{2}){0,2}(?: \(day unknown\))?|unknown|not recorded)$/;
-function bundleTemplateEvidence(name) {
-  for (const segment of name.split(" · ").length > 1 ? [name, ...name.split(" · ")] : [name]) {
-    for (const t of bundleTemplates) {
-      const hit = t.re.exec(segment);
-      if (!hit) continue;
-      if (hit.slice(1).every((x) => bundleCorpus.includes(x) || DATE_TOKEN.test(x))) return { file: t.file, kind: "app-bundle" };
-    }
-  }
-  return undefined;
-}
-function controlEvidence(name, slug) {
-  const literal = srcTexts.find((f) => f.text.includes(name));
-  if (literal) return { file: literal.file, kind: "literal" };
-  if (slug.includes("__iframe")) {
-    const bundled = appBundles.find((f) => f.text.includes(name));
-    if (bundled) return { file: bundled.file, kind: "app-bundle" };
-    const templated = bundleTemplateEvidence(name);
-    if (templated) return templated;
-  }
-  for (const t of templateMatchers) {
-    const hit = t.re.exec(name);
-    if (!hit) continue;
-    const parts = hit.slice(1);
-    const grounded = t.bareData
-      ? parts.every((x) => x.length >= 2) && importedDataLines(t.file).some((line) => parts.every((x) => line.includes('"' + x + '"')))
-      : parts.every((x) => dataCorpus.includes(x));
-    if (grounded) return { file: t.file, kind: "template" };
-  }
-  return undefined;
+function runtimeEvidenceFor(control) {
+  const captured = control.pages.filter((slug) => runtimeControls.has(slug));
+  if (!captured.length) return { kind: "none" };
+  const key = control.tag + "|" + control.name + "|" + control.state;
+  const hit = captured.find((slug) => runtimeControls.get(slug).has(key));
+  return hit
+    ? { kind: "hit", slug: hit }
+    : { kind: "absent", slug: captured[0], captured: captured.length };
 }
 
 const pageFiles = walk(join(ROOT, "src", "app"), [], (n) => n === "page.tsx");
@@ -332,19 +259,24 @@ for (const p of pages) {
   }
 }
 for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b.tag + b.name))) {
-  const evidence = c.pages.map((slug) => controlEvidence(c.name, slug)).find(Boolean);
-  const present = Boolean(evidence);
+  const runtime = runtimeEvidenceFor(c);
   const first = c.pages[0];
   const seen = c.pages.length === 1 ? first : c.pages.slice(0, 3).join(", ") + (c.pages.length > 3 ? ", ..." : "");
+  const verdict =
+    runtime.kind === "hit"
+      ? "runtime capture of " + runtime.slug + " renders it; pixel/DOM 1:1 diff pending"
+      : runtime.kind === "absent"
+        ? "runtime capture of " + runtime.slug + " renders no control with this accessible name (" + runtime.captured + " page(s) captured); localized copy and a real gap look the same here, so a human has to classify it"
+        : "no runtime capture for its reference page: a label in src is not evidence";
   rows.push({
     id: "ui.control." + c.tag + "." + slugify(c.name) + "-" + sha(c.tag + "|" + c.name + "|" + c.state),
     domain: "ui.control",
     reference: "_ui_capture/pages/" + first + ".html",
-    bioagentFile: evidence ? evidence.file : "",
-    status: present ? "partial" : "missing",
+    bioagentFile: runtime.kind === "hit" ? RUNTIME_EVIDENCE : "",
+    status: runtime.kind === "hit" ? "partial" : runtime.kind === "absent" ? "missing" : "unverified",
     test: "",
     state: c.state,
-    notes: (present ? (evidence.kind === "template" ? "label built from a src template + src data" : evidence.kind === "app-bundle" ? "label present in the shipped app bundle / query snapshot" : "label present in src") : "label absent from src") + "; seen in " + c.pages.length + " capture(s): " + seen,
+    notes: verdict + "; seen in " + c.pages.length + " capture(s): " + seen,
   });
 }
 

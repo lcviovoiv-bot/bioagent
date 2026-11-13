@@ -1,0 +1,402 @@
+{
+ "schema": "bioagent.parity-runtime-controls/v1",
+ "capturedAt": "2026-11-13T03:40:09.557Z",
+ "tool": "scripts/parity-runtime-controls.mjs",
+ "plan": "D:\\Bioserver\\_wt\\parity-20261113\\scripts\\parity-runtime\\plan.local.json",
+ "env": {
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+  "platform": "Win32",
+  "devicePixelRatio": 1,
+  "innerWidth": 1680,
+  "innerHeight": 1050,
+  "timezone": "Asia/Shanghai",
+  "locale": "zh-CN"
+ },
+ "pages": {
+  "ui__pricing@desktop": {
+   "slug": "ui__pricing",
+   "url": "http://127.0.0.1:43127/pricing",
+   "title": "Pricing · 智生云算 BioAgent",
+   "finalUrl": "http://127.0.0.1:43127/pricing",
+   "lang": "en",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "desktop, en, first visit: the consent banner has not been answered, so all four of its controls are in the DOM",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "智生云算 BioAgent",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Docs",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "About",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Pricing",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Capability catalog",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "FAQ",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Workbench",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Sign in",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Sign up for a trial",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Get started",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Upgrade to Pro",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Contact our team",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Open Billing",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Pricing FAQ",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bioagent@mail.grokbot.com",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Home",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Blog",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Lab",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Privacy Policy",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Terms of Service",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Email",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "湘ICP备2026047851号",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Cookie Settings",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Decline",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Accept All",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Close",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "ui__pricing@mobile": {
+   "slug": "ui__pricing",
+   "url": "http://127.0.0.1:43127/pricing",
+   "title": "Pricing · 智生云算 BioAgent",
+   "finalUrl": "http://127.0.0.1:43127/pricing",
+   "lang": "en",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "note": "390x844, en, consent already answered: the banner is gone and the hamburger is the only way into the nav",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "智生云算 BioAgent",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Sign in",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Sign up for a trial",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Open menu",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Get started",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Upgrade to Pro",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Contact our team",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Open Billing",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Pricing FAQ",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bioagent@mail.grokbot.com",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Home",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Docs",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "About",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Pricing",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Capability catalog",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "FAQ",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Blog",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Lab",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Privacy Policy",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Terms of Service",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "Email",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "湘ICP备2026047851号",
+     "state": "default",
+     "frameUrl": "http://127.0.0.1:43127/pricing",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  }
+ },
+ "browser": {
+  "product": "Chrome/157.0.8103.51",
+  "protocol": "1.3"
+ },
+ "summary": {
+  "pages": 2,
+  "failed": 0,
+  "controls": 48
+ }
+}

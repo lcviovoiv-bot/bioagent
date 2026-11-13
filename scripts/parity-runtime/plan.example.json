@@ -1,0 +1,16 @@
+{
+  "schema": "bioagent.parity-runtime-plan/v1",
+  "note": "slug = the _ui_capture/pages slug the manifest row references; url = where the shipped app renders that page. Start the app (npm run dev) and a CDP Chromium first: chrome --headless=new --remote-debugging-port=9222 --no-proxy-server about:blank",
+  "pages": [
+    { "slug": "ui__pricing", "url": "http://127.0.0.1:43127/pricing", "waitMs": 2000, "readySelector": "main" },
+    { "slug": "settings__billing", "url": "http://127.0.0.1:43127/settings/billing", "waitMs": 2000, "readySelector": "main" },
+    { "slug": "settings__personalization", "url": "http://127.0.0.1:43127/settings/personalization", "waitMs": 2000 },
+    { "slug": "ui__skills_rail", "url": "http://127.0.0.1:43127/workbench/skills", "waitMs": 2500 },
+    { "slug": "ui__upgrade_external", "url": "http://127.0.0.1:43127/upgrade", "waitMs": 2000 },
+    {
+      "slug": "ui__app_target_atlas__target_detail__genetics__iframe",
+      "url": "http://127.0.0.1:8899/atlas/index.html",
+      "waitMs": 3000
+    }
+  ]
+}

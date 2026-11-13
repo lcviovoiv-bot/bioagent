@@ -4,6 +4,12 @@ export const PRODUCT_NAME_ZH = "智生云算";
 export const PRODUCT_NAME_EN = "BioAgent";
 
 /**
+ * Public contact address: sales, support and the footer's "Email" link all go
+ * here. One constant so a change of mailbox cannot leave a stale copy in a page.
+ */
+export const SUPPORT_MAILTO = "mailto:bioagent@mail.grokbot.com";
+
+/**
  * Positioning line with the brand name left out — for surfaces that already
  * show 智生云算 (e.g. the login card headline), so the name never doubles up.
  */

@@ -11,7 +11,10 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 
 test("product messages and the contact link use BioAgent identity", () => {
   const pricing = read("src/app/pricing/page.tsx");
-  assert.match(pricing, /mailto:bioagent@mail\.grokbot\.com/);
+  // 地址本身收在 brand.ts 一个常量里（页脚和工作台也用它），定价页只允许引用常量，
+  // 这样换邮箱不会留下一份陈旧副本；下面两条一起保证「地址没变」+「页面确实用了它」。
+  assert.match(read("src/lib/brand.ts"), /export const SUPPORT_MAILTO = "mailto:bioagent@mail\.grokbot\.com"/);
+  assert.match(pricing, /import \{[^}]*SUPPORT_MAILTO[^}]*\} from "@\/lib\/brand"/);
   assert.match(pricing, />\s*bioagent@mail\.grokbot\.com\s*</);
   const copy = [
     "src/components/workbench/PlanPane.tsx",
