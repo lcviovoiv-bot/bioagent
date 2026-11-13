@@ -196,8 +196,8 @@
 /* Biomni assistant prose wrap: Windows archive resolves ui-sans-serif → Segoe UI.
    Linux Chrome's ui-sans-serif is ~12% narrower and reflows the whole transcript;
    pin Segoe/Noto first so line boxes match the capture (not BioAgent SF Pro). */
-.biomni-assistant-output.prose,
-.biomni-assistant-output .prose {
+.bioagent-assistant-output.prose,
+.bioagent-assistant-output .prose {
   /* Prefer Arimo (Arial-metric croscore) over Noto: Linux Segoe aliases to Noto,
      which is ~6% wider and reflows the archive transcript. Arimo tracks Windows
      ui-sans / Segoe wrap boxes more closely in the pixel gate. */
@@ -252,25 +252,25 @@ textarea,
 }
 /* Force archive sizes past Tailwind arbitrary !text utilities; keep leading at
    1.625 (CDP: ~9.09% neu vs ~10.20% at 1.55 with mb-2 block spacing). */
-.biomni-assistant-output.prose :is(p, li, h4),
-.biomni-assistant-output .prose :is(p, li, h4) {
+.bioagent-assistant-output.prose :is(p, li, h4),
+.bioagent-assistant-output .prose :is(p, li, h4) {
   font-size: 15px !important;
   line-height: 1.625 !important;
 }
-.biomni-assistant-output.prose h1,
-.biomni-assistant-output .prose h1 {
+.bioagent-assistant-output.prose h1,
+.bioagent-assistant-output .prose h1 {
   font-size: 22px !important;
 }
-.biomni-assistant-output.prose h2,
-.biomni-assistant-output .prose h2 {
+.bioagent-assistant-output.prose h2,
+.bioagent-assistant-output .prose h2 {
   font-size: 19px !important;
 }
-.biomni-assistant-output.prose h3,
-.biomni-assistant-output .prose h3 {
+.bioagent-assistant-output.prose h3,
+.bioagent-assistant-output .prose h3 {
   font-size: 17px !important;
 }
-.biomni-assistant-output.prose :is(strong, th),
-.biomni-assistant-output .prose :is(strong, th) {
+.bioagent-assistant-output.prose :is(strong, th),
+.bioagent-assistant-output .prose :is(strong, th) {
   font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
     system-ui, sans-serif;
   font-weight: 600;
