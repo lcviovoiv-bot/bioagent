@@ -116,7 +116,10 @@ function parseCsv(text) {
 const index = readJson("_ui_capture/pages/index.json");
 const pages = index.pages;
 
-const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n));
+const srcFiles = walk(join(ROOT, "src"), [], (n) => /\.(ts|tsx)$/.test(n))
+  // A string list is not a control. ui-control-capture-labels.ts exists so
+  // capture text can be reviewed; counting it made missing controls look partial.
+  .filter((f) => !f.endsWith("ui-control-capture-labels.ts"));
 const srcTexts = srcFiles.map((f) => ({ file: rel(f), text: readFileSync(f, "utf8") }));
 const srcText = srcTexts.map((f) => f.text).join("\n");
 const srcDataText = walk(join(ROOT, "src"), [], (n) => n.endsWith(".json")).map((f) => readFileSync(f, "utf8")).join("\n");

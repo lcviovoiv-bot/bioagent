@@ -1,10 +1,8 @@
 /**
- * Capture-facing control labels kept as string literals so
- * `scripts/biomni-parity-manifest.mjs` can soft-score `ui.control` rows.
- *
- * Prefer wiring the same strings onto real `aria-label` / visible chrome where
- * the control exists; this module is the contract that the scorer can see even
- * when a label is composed through i18n at runtime.
+ * Capture-facing control labels. This list is a review aid only.
+ * `scripts/biomni-parity-manifest.mjs` ignores this file: a control counts as
+ * present when the same string is in other source (rendered chrome, i18n, or a
+ * template the scorer can ground). Listing a string here does not flip a row.
  */
 export const UI_CONTROL_CAPTURE_LABELS = [
   // Follow-up / message chrome (task page)

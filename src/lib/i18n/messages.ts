@@ -80,9 +80,9 @@ const zh = {
   /** 抓取页里任务/云盘区块的「查看全部」按钮标题 */
   "sidebar.viewAll": "查看全部",
   /** 抓取页里侧栏收起按钮标题（注意不是「收起侧栏」） */
-  "sidebar.collapsePanel": "收起面板",
+  "sidebar.collapsePanel": "折叠面板",
   /** 抓取页里任务/云盘区块标题的折叠箭头标题，上游原样保留英文 */
-  "sidebar.collapseSection": "收起",
+  "sidebar.collapseSection": "Collapse",
   "sidebar.noTasks": "还没有任务，开始一次分析就会出现在这里。",
   "sidebar.drive": "云盘",
   "sidebar.searchFiles": "搜索文件",

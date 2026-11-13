@@ -1165,8 +1165,8 @@ export function Workbench() {
                 type="button"
                 onClick={() => setRightOpen(false)}
                 className="pressable rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-                title="收起面板"
-                aria-label="收起面板"
+                title="折叠面板"
+                aria-label="折叠面板"
               >
                 <Icon.chevR />
               </button>
