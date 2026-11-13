@@ -186,11 +186,15 @@ fi
 # here would escape the source/dependency rollback transaction.
 if [[ "${RETIRE_GATEWAY}" == 0 && "${START_RELEASE_ONLY:-0}" != 1 ]]; then
   GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biogenius-gateway.service"
-  [ -f "${GATEWAY_UNIT_SRC}" ] || die "缺少网关 unit：${GATEWAY_UNIT_SRC}"
-  sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
-    "${GATEWAY_UNIT_SRC}" > "/etc/systemd/system/${GATEWAY_SERVICE}.service"
-  systemctl daemon-reload
-  systemctl enable "${GATEWAY_SERVICE}"
+  if [[ -f "${GATEWAY_UNIT_SRC}" ]]; then
+    sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
+      "${GATEWAY_UNIT_SRC}" > "/etc/systemd/system/${GATEWAY_SERVICE}.service"
+    systemctl daemon-reload
+    systemctl enable "${GATEWAY_SERVICE}"
+  else
+    warn "仓库已删除 BioGenius 网关，本轮不安装、不重启 ${GATEWAY_SERVICE}"
+    RETIRE_GATEWAY=1
+  fi
 fi
 mkdir -p "${APP_DIR}/blobs"
 chown "${APP_USER}:${APP_USER}" "${APP_DIR}/blobs"

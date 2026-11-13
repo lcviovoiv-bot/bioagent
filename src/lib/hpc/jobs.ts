@@ -31,9 +31,9 @@ import { TianheEmptyArtifactsError, tianheEmptyArtifactPollLimit } from "@/lib/h
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
-import { biogeniusPlan, type BiogeniusChainStep } from "@/lib/biogenius/client";
-import { BIOGENIUS_DEMO_TEMPLATE_ID, biogeniusDemoChainSteps } from "@/lib/biogenius/demo-plan";
 import { advanceBiogeniusOrchestration } from "@/lib/hpc/orchestration";
+
+type ChainStepRef = { sku?: string };
 import {
   assertCanConfirm,
   assertCanSubmit,
@@ -618,7 +618,7 @@ export async function confirmAndSubmit(
     ...(opts?.useDemoData ? { useDemoData: true } : {}),
   };
   const chainSteps = Array.isArray(planParams.chainSteps)
-    ? (planParams.chainSteps as BiogeniusChainStep[])
+    ? (planParams.chainSteps as ChainStepRef[])
     : null;
   try {
     assertLegacyHpcDoesNotSubmitNextflow(planParams);
@@ -889,62 +889,7 @@ export async function confirmAndSubmit(
     try {
       assertCanSubmit("confirming", "confirm");
       if (orchestration && (plan.pipelineId === "biogenius-v1" || chainOrchestration)) {
-        const taskId = String(planParams.taskId || jobId.replace(/^job_/, "bm")).slice(0, 24);
-        workflowMeta.taskId = taskId;
-        const files = Array.isArray(params.files) ? (params.files as string[]) : [];
-        // Always call gateway /plan before confirm/execute when this job has no prior taskId.
-        // Catalog-drafted biogenius-v1 used to skip /plan and hit GET /jobs → "unknown task".
-        if (!planParams.taskId) {
-          const useDemo = opts?.useDemoData === true || planParams.useDemoData === true;
-          let stepsForPlan = chainSteps?.length ? chainSteps : null;
-          let templateId = String(planParams.chainTemplateId || "");
-          if (!stepsForPlan?.length && useDemo) {
-            stepsForPlan = biogeniusDemoChainSteps();
-            templateId = templateId || BIOGENIUS_DEMO_TEMPLATE_ID;
-          }
-          const bm = await biogeniusPlan({
-            goal: String(
-              planParams.goal ||
-                planParams.chainTemplateName ||
-                (useDemo ? "BioAgent BioAgent demo (template PLAN, no LLM)" : "BioAgent analysis"),
-            ),
-            files,
-            taskId,
-            ...(stepsForPlan?.length
-              ? { chainTemplateId: templateId, chainSteps: stepsForPlan }
-              : {}),
-          });
-          params.taskId = bm.taskId;
-          params.plan = bm.plan;
-          if (stepsForPlan?.length) {
-            params.chainSteps = stepsForPlan;
-            params.chainTemplateId = templateId;
-            workflowMeta.chainTemplateId = templateId;
-          }
-          workflowMeta.totalSteps = (bm.plan.plan || []).length || stepsForPlan?.length || 1;
-        } else {
-          workflowMeta.totalSteps = Array.isArray((planParams.plan as { plan?: unknown[] })?.plan)
-            ? ((planParams.plan as { plan?: unknown[] }).plan?.length ?? 1)
-            : chainSteps?.length ?? 1;
-        }
-        await attachAnalysisBundle(workDir, plan, params);
-        await prisma.job.update({
-          where: { id: jobId },
-          data: { workflowMetaJson: serializeWorkflowMeta(workflowMeta), adapter: adapterName },
-        });
-        await prisma.analysisPlan.update({
-          where: { id: plan.id },
-          data: { paramsJson: JSON.stringify({ ...planParams, ...params }) },
-        });
-        await advanceBiogeniusOrchestration({
-          jobId,
-          userId,
-          taskId: String(params.taskId || taskId),
-          workDir,
-          files,
-          confirmToken,
-        });
-        submitted = { externalId: `biogenius-${String(params.taskId || taskId)}` };
+        throw new Error("biogenius_gateway_removed");
       } else {
         await attachAnalysisBundle(workDir, plan, params);
         if (adapter.stageIn && adapterName === "tianhe-yh") {
@@ -1194,7 +1139,6 @@ async function stageInputs(
   if (!useDemo) throw new MissingInputError();
   const demoCounts = join(process.cwd(), "data/demo/counts.tsv");
   const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
-  const biogeniusDemo = join(process.cwd(), "vendor/biogenius/data/demo-counts.tsv");
   try {
     const biomniDir = join(process.cwd(), "data/demo/biomni");
     let runnerStagedDemo = false;
@@ -1207,7 +1151,7 @@ async function stageInputs(
       // any extra file, so the generic BioAgent snippets must not be added next to it.
       runnerStagedDemo = true;
     } else if (pipelineId === "biogenius-v1") {
-      await copyFile(biogeniusDemo, join(destIn, "demo-counts.tsv"));
+      throw new Error("biogenius_gateway_removed");
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
       // Real paired reads simulated from the plasmid the Tianhe STAR index is
       // built from (data/demo/ref/lentiCRISPRv2.fa). The previous 4-record demo

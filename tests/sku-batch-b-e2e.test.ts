@@ -1,13 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { createServer } from "node:net";
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { biogeniusCheckStep, biogeniusConfirm, biogeniusDebugStep, biogeniusExecuteStep, biogeniusPlan, biogeniusStatus } from "../src/lib/biogenius/client";
-import { BIOGENIUS_DEMO_TEMPLATE_ID, biogeniusDemoChainSteps } from "../src/lib/biogenius/demo-plan";
 import { writeGenomeBundle } from "../src/lib/genomes/stage";
 import { runLocalPipeline } from "../src/lib/hpc/local";
 import { stageServerRunnerDemo } from "../src/lib/pipelines/real/demo";
@@ -28,15 +25,10 @@ import { stageServerRunnerDemo } from "../src/lib/pipelines/real/demo";
  * use that same entry and must 拒绝执行: the probe does not print
  * ZS_R_STATUS ok, and the test does not accept an SVG from it.
  *
- * biogenius-v1 starts integrations/biogenius/gateway.py (the same app as
- * `npm run biogenius:gateway`) with a test token and no LLM key, then
- * drives the demo template through plan → confirm → execute/debug/check.
- *
  * Ledger: docs/sku-e2e-gap-ledger.md
  */
 
 const FIXTURES = join(process.cwd(), "tests/fixtures/sku-batch-b/http");
-const GATEWAY_TOKEN = "ci-batch-b-gateway-token";
 
 type LocalHit = {
   id: string;
@@ -154,34 +146,6 @@ async function ensureVizPrefix(dir: string) {
   );
   await chmod(python, 0o755);
   await chmod(rscript, 0o755);
-}
-
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      server.close(() => resolve(port));
-    });
-  });
-}
-
-async function waitForHealth(base: string, child: ChildProcess) {
-  let detail = "";
-  for (let i = 0; i < 50; i++) {
-    if (child.exitCode !== null) break;
-    try {
-      const res = await fetch(`${base}/health`);
-      if (res.ok) return;
-      detail = `HTTP ${res.status}`;
-    } catch (error) {
-      detail = error instanceof Error ? error.message : String(error);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  throw new Error(`gateway did not become healthy (${detail})`);
 }
 
 describe("batch B SKU happy-path e2e", () => {
@@ -358,76 +322,6 @@ describe("batch B SKU happy-path e2e", () => {
       }
     } finally {
       await rm(prefix, { recursive: true, force: true });
-    }
-  });
-
-  it("biogenius-v1 gateway demo confirm completes", { timeout: 180_000 }, async () => {
-    if (!pythonImports("import fastapi, uvicorn, langchain, langchain_openai, langchain_community, langgraph")) {
-      pipInstall(["-r", join(process.cwd(), "integrations/biogenius/requirements.txt")]);
-    }
-    const port = await freePort();
-    const base = `http://127.0.0.1:${port}`;
-    const workDir = await mkdtemp(join(tmpdir(), "sku-b-biogenius-"));
-    const prevGateway = process.env.BIOGENIUS_GATEWAY;
-    const prevToken = process.env.BIOGENIUS_GATEWAY_TOKEN;
-    const logs: Buffer[] = [];
-    const child = spawn("python3", ["-m", "uvicorn", "gateway:app", "--host", "127.0.0.1", "--port", String(port)], {
-      cwd: join(process.cwd(), "integrations/biogenius"),
-      env: {
-        ...process.env,
-        BIOGENIUS_GATEWAY_TOKEN: GATEWAY_TOKEN,
-        BIOGENIUS_WORK_DIR_ROOTS: workDir,
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    child.stdout?.on("data", (chunk: Buffer) => logs.push(chunk));
-    child.stderr?.on("data", (chunk: Buffer) => logs.push(chunk));
-    process.env.BIOGENIUS_GATEWAY = base;
-    process.env.BIOGENIUS_GATEWAY_TOKEN = GATEWAY_TOKEN;
-    try {
-      await waitForHealth(base, child);
-      const planned = await biogeniusPlan({
-        goal: "BioGenius Biomni demo (template PLAN, no LLM)",
-        files: ["./data/demo-counts.tsv: gene-by-sample count matrix"],
-        chainTemplateId: BIOGENIUS_DEMO_TEMPLATE_ID,
-        chainSteps: biogeniusDemoChainSteps(),
-      });
-      assert.equal(planned.status, "planned");
-      const steps = planned.plan.plan || [];
-      assert.ok(steps.length >= 2);
-      assert.match(steps.map((step) => step.tools || "").join("\n"), /plot-agent-v1/);
-      assert.match(steps.map((step) => step.tools || "").join("\n"), /enrichment-v1/);
-      const confirmed = await biogeniusConfirm({ taskId: planned.taskId, confirmToken: "confirm-ci-batch-b" });
-      assert.equal(confirmed.workflowStage, "execute");
-      assert.equal(confirmed.confirmToken, "confirm-ci-batch-b");
-      for (let index = 0; index < steps.length; index++) {
-        const step = index + 1;
-        const executed = await biogeniusExecuteStep({ taskId: planned.taskId, step, workDir });
-        assert.equal(executed.passed, true, `execute ${step}`);
-        const debugged = await biogeniusDebugStep({ taskId: planned.taskId, step });
-        assert.equal(debugged.passed, true, `debug ${step}`);
-        const checked = await biogeniusCheckStep({ taskId: planned.taskId, step, workDir });
-        assert.equal(checked.passed, true, `check ${step}`);
-      }
-      const saved = JSON.parse(await readFile(join(workDir, "out", "PLAN.json"), "utf8")) as { chainTemplateId?: string };
-      assert.equal(saved.chainTemplateId, BIOGENIUS_DEMO_TEMPLATE_ID);
-      const status = await biogeniusStatus(planned.taskId);
-      assert.equal(status.status, "completed");
-      const enrichment = await readFile(join(workDir, "out", "results", "enrichment_results.tsv"), "utf8");
-      assert.match(enrichment, /APOPTOSIS\tHallmark/);
-      assert.match(enrichment, /GeneL/);
-      const report = await stat(join(workDir, "out", "REPORT.md"));
-      assert.ok(report.size > 0);
-    } catch (error) {
-      const tail = Buffer.concat(logs).toString("utf8").slice(-2000);
-      throw new Error(`${error instanceof Error ? error.message : String(error)}\n${tail}`);
-    } finally {
-      child.kill("SIGTERM");
-      if (prevGateway === undefined) delete process.env.BIOGENIUS_GATEWAY;
-      else process.env.BIOGENIUS_GATEWAY = prevGateway;
-      if (prevToken === undefined) delete process.env.BIOGENIUS_GATEWAY_TOKEN;
-      else process.env.BIOGENIUS_GATEWAY_TOKEN = prevToken;
-      await rm(workDir, { recursive: true, force: true });
     }
   });
 });
