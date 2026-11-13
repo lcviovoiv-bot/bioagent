@@ -11,7 +11,7 @@ Covered here (all with a fake runner, no model, no spend):
 * a turn's data lake holds exactly the ``inputFiles`` named in that turn's
   request — a previous turn's uploads are pruned before the runner starts;
 * conversation B's runner never sees conversation A's files, and the
-  ``/files``/``/file`` routes are scoped by ``conversationId``;
+  ``/files``/``/file`` routes reject a missing ``conversationId``;
 * chunked upload is offset-checked, digest-checked and published atomically;
 * the 64 MiB per-file cap is configurable downward only and fails closed;
 * Q5: the display answer is the last real ``<solution>`` block (``divergent-ux``
@@ -297,10 +297,8 @@ class InputRoutesScopeTest(unittest.TestCase):
             self.assertNotIn(f"conversations/{CONV_B}/biomni_data/data_lake/b.csv", paths)
 
             status, unscoped = fixture.request("GET", "/v1/chat/a1/kernel/files")
-            self.assertEqual(status, 200)
-            all_paths = [entry["path"] for entry in unscoped["files"]]
-            self.assertIn(f"conversations/{CONV_A}/biomni_data/data_lake/a.csv", all_paths)
-            self.assertIn(f"conversations/{CONV_B}/biomni_data/data_lake/b.csv", all_paths)
+            self.assertEqual(status, 422)
+            self.assertEqual(unscoped["code"], "kernel_conversation_id_invalid")
 
             status, payload = fixture.request("GET", "/v1/chat/a1/kernel/files?conversationId=../x")
             self.assertEqual(status, 422)
@@ -317,6 +315,9 @@ class InputRoutesScopeTest(unittest.TestCase):
             status, body = get_raw(fixture, f"/v1/chat/a1/kernel/file?path={encoded}&conversationId={CONV_A}")
             self.assertEqual(status, 200)
             self.assertEqual(body, b"secret-a")
+            status, body = get_raw(fixture, f"/v1/chat/a1/kernel/file?path={encoded}")
+            self.assertEqual(status, 422)
+            self.assertEqual(json.loads(body)["code"], "kernel_conversation_id_invalid")
 
 
 class ChunkedUploadTest(unittest.TestCase):
