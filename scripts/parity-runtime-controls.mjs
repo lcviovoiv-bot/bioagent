@@ -137,7 +137,10 @@ const EXTRACT = `(() => {
   const seen = new Set();
   const scan = (doc, frameUrl, depth) => {
     if (!doc || depth > 2) return;
-    for (const el of doc.querySelectorAll("button,a,input,select,textarea")) {
+    // <summary> is a real control (we build the New-skill menu out of
+    // details/summary) and role="button" spans are common in menu items; leaving
+    // them out made existing affordances look like gaps in the capture.
+    for (const el of doc.querySelectorAll("button,a,input,select,textarea,summary,[role='button'],[role='tab'],[role='link']")) {
       if (el.closest("[aria-hidden='true']")) continue;
       let visible = true;
       try { visible = el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); } catch { visible = el.offsetParent !== null; }

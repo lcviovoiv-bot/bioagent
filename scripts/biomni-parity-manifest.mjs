@@ -132,6 +132,12 @@ const srcText = srcTexts.map((f) => f.text).join("\n");
  * reference pages stays `unverified`: neither present nor absent, unmeasured.
  */
 const RUNTIME_DIR = join(ROOT, "docs", "biomni-parity", "evidence", "runtime-controls");
+// The reference capture is half-localized: parts of settings/skills/pipelines
+// are Chinese, parts stayed English, and a few wordings differ. Every entry here
+// was checked by hand against the runtime capture; the manifest still refuses an
+// entry whose "ours" name is not actually in the evidence.
+const COPY_MAP_FILE = "docs/biomni-parity/copy-map.json";
+const COPY_MAP = existsSync(join(ROOT, COPY_MAP_FILE)) ? readJson(COPY_MAP_FILE) : { entries: [] };
 const runtimeControls = new Map();
 const runtimeFiles = [];
 // A page that was captured but produced no usable DOM still says something:
@@ -155,9 +161,17 @@ if (existsSync(RUNTIME_DIR)) {
         blockedSlugs.set(slug, page.authRequired ? "session required" : "capture failed");
         continue;
       }
-      const set = runtimeControls.get(slug) || new Set();
-      for (const c of page.controls || []) set.add(c.tag + "|" + c.name + "|" + c.state);
-      runtimeControls.set(slug, set);
+      // slug -> (tag|name -> states). Keeping the states apart from the name is
+      // what lets a control that exists in another state be told apart from a
+      // control that does not exist at all.
+      const byName = runtimeControls.get(slug) || new Map();
+      for (const c of page.controls || []) {
+        const base = c.tag + "|" + c.name;
+        const states = byName.get(base) || new Set();
+        states.add(c.state);
+        byName.set(base, states);
+      }
+      runtimeControls.set(slug, byName);
     }
   }
 }
@@ -194,11 +208,103 @@ function runtimeEvidenceFor(control) {
     if (excluded) return { kind: "excluded", slug: excluded[0], reason: excluded[1].id, label: excluded[1].label };
     return { kind: "none" };
   }
-  const key = control.tag + "|" + control.name + "|" + control.state;
-  const hit = captured.find((slug) => runtimeControls.get(slug).has(key));
-  return hit
-    ? { kind: "hit", slug: hit }
-    : { kind: "absent", slug: captured[0], captured: captured.length };
+  const base = control.tag + "|" + control.name;
+  const exact = captured.find((slug) => runtimeControls.get(slug).get(base)?.has(control.state));
+  if (exact) return { kind: "hit", slug: exact, oursKey: base + "|" + control.state };
+  // Same accessible name, different state. The reference account had Save,
+  // Search, New task and Create disabled because nothing was dirty / no team /
+  // quota; ours renders them live. That is a difference in account data, not a
+  // control that is missing from the UI, so it is scored `partial` with the
+  // direction recorded instead of `missing`.
+  const stateHit = captured.find((slug) => runtimeControls.get(slug).has(base));
+  if (stateHit) {
+    const states = [...runtimeControls.get(stateHit).get(base)].sort();
+    return {
+      kind: "state",
+      slug: stateHit,
+      referenceState: control.state,
+      ourStates: states,
+      oursKey: base + "|" + states[0],
+    };
+  }
+  // The reference renders its settings rail as <button> and its New-skill menu
+  // as a <button>; we render the same affordances as <a> and <summary>. The tag
+  // is the markup choice, not the control: matching it is what turns a nav item
+  // we do have into a phantom gap. Only elements that are clickable affordances
+  // are interchangeable here — a <button> never stands in for an <input>.
+  const CLICKABLE = new Set(["button", "a", "summary"]);
+  const splitKey = (key) => {
+    const at = key.indexOf("|");
+    return [key.slice(0, at), key.slice(at + 1)];
+  };
+  const norm = (s) => s.replace(/\d+/g, "#");
+  const lookup = (allowNumbers) => {
+    if (!CLICKABLE.has(control.tag)) return null;
+    for (const slug of captured) {
+      for (const [key, states] of runtimeControls.get(slug)) {
+        const [tag, name] = splitKey(key);
+        if (!CLICKABLE.has(tag)) continue;
+        if (name === control.name || (allowNumbers && norm(name) === norm(control.name))) {
+          return { slug, tag, name, states: [...states].sort() };
+        }
+      }
+    }
+    return null;
+  };
+  const asOtherTag = lookup(false);
+  if (asOtherTag) {
+    return {
+      kind: "tag",
+      slug: asOtherTag.slug,
+      ourTag: asOtherTag.tag,
+      ourStates: asOtherTag.states,
+      oursKey: asOtherTag.tag + "|" + asOtherTag.name + "|" + asOtherTag.states[0],
+    };
+  }
+  // Accessible names that embed a count or an id move with account data:
+  // the reference sidebar says All 91 while ours says All 101. Same element,
+  // different number — treating it as a missing control would be counting the
+  // size of someone else's workspace as a UI gap.
+  const nbase = norm(base);
+  for (const slug of captured) {
+    for (const [key, states] of runtimeControls.get(slug)) {
+      if (norm(key) === nbase) {
+        return {
+          kind: "count",
+          slug,
+          theirName: control.name,
+          ourName: splitKey(key)[1],
+          ourStates: [...states].sort(),
+          oursKey: key + "|" + [...states].sort()[0],
+        };
+      }
+    }
+  }
+  // Checked-by-hand copy mapping: same control, different words. Only accepted
+  // when our own name for that control is present in the capture, so a stale
+  // mapping degrades to `missing` instead of hiding a real gap.
+  for (const entry of COPY_MAP.entries || []) {
+    const entryPages = entry.pages || [];
+    if (!captured.some((slug) => entryPages.includes(slug))) continue;
+    if (norm(entry.ref) !== norm(control.name)) continue;
+    for (const slug of captured) {
+      if (!entryPages.includes(slug)) continue;
+      for (const [key, states] of runtimeControls.get(slug)) {
+        if (splitKey(key)[1] !== entry.ours) continue;
+        return {
+          kind: "copy",
+          slug,
+          theirName: entry.ref,
+          ourName: entry.ours,
+          copyKind: entry.kind || "wording",
+          why: entry.why || "",
+          ourStates: [...states].sort(),
+          oursKey: key + "|" + [...states].sort()[0],
+        };
+      }
+    }
+  }
+  return { kind: "absent", slug: captured[0], captured: captured.length };
 }
 
 const pageFiles = walk(join(ROOT, "src", "app"), [], (n) => n === "page.tsx");
@@ -299,28 +405,46 @@ for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b
   const seen = c.pages.length === 1 ? first : c.pages.slice(0, 3).join(", ") + (c.pages.length > 3 ? ", ..." : "");
   const verdict =
     runtime.kind === "hit"
-      ? "runtime capture of " + runtime.slug + " renders it; pixel/DOM 1:1 diff pending"
-      : runtime.kind === "absent"
-        ? "runtime capture of " + runtime.slug + " renders no control with this accessible name (" + runtime.captured + " page(s) captured); localized copy and a real gap look the same here, so a human has to classify it"
-        : runtime.kind === "blocked"
-          ? "capture of " + runtime.slug + " was blocked (" + runtime.reason + "): run plan.authed.json with --cookie-jar, see docs/biomni-parity/COVERAGE-20261113.md"
-          : runtime.kind === "planned"
-            ? "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md"
-            : runtime.kind === "excluded"
-              ? runtime.reason === "provider-hosted"
-                ? runtime.label
-                : runtime.label + "; not captured, see docs/biomni-parity/COVERAGE-20261113.md"
-              : "no runtime capture for its reference page: a label in src is not evidence";
+      ? "runtime capture of " + runtime.slug + " renders it in the same state; pixel/DOM 1:1 diff pending"
+      : runtime.kind === "state"
+        ? "runtime capture of " + runtime.slug + " renders this control, but in state " + runtime.ourStates.join("/") + " while the reference capture has it " + runtime.referenceState + "; enabled/disabled follows account data (dirty form, team size, quota), so this counts as present and the state difference is recorded"
+        : runtime.kind === "tag"
+          ? "runtime capture of " + runtime.slug + " renders this affordance as <" + runtime.ourTag + "> while the reference uses another clickable element; same accessible name, state " + runtime.ourStates.join("/") + ", so the markup differs rather than the control"
+          : runtime.kind === "copy"
+            ? "runtime capture of " + runtime.slug + " renders the same control as \"" + runtime.ourName + "\" (" + runtime.copyKind + "): the reference capture shows \"" + runtime.theirName + "\". " + runtime.why + "; copy diff recorded in docs/biomni-parity/copy-map.json"
+            : runtime.kind === "count"
+          ? "runtime capture of " + runtime.slug + " renders the same element with a different figure in its accessible name (reference \"" + runtime.theirName + "\", ours \"" + runtime.ourName + "\"); the number follows account data, the control itself is present"
+          : runtime.kind === "absent"
+            ? "runtime capture of " + runtime.slug + " renders no control with this accessible name (" + runtime.captured + " page(s) captured); localized copy and a real gap look the same here, so a human has to classify it"
+            : runtime.kind === "blocked"
+              ? "capture of " + runtime.slug + " was blocked (" + runtime.reason + "): run plan.authed.json with --cookie-jar, see docs/biomni-parity/COVERAGE-20261113.md"
+              : runtime.kind === "planned"
+                ? "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md"
+                : runtime.kind === "excluded"
+                  ? runtime.reason === "provider-hosted"
+                    ? runtime.label
+                    : runtime.label + "; not captured, see docs/biomni-parity/COVERAGE-20261113.md"
+                  : "no runtime capture for its reference page: a label in src is not evidence";
+  // hit/state/count all mean "a capture rendered this element": the row is
+  // measured, only the pixel-level 1:1 check is left.
+  const rendered =
+    runtime.kind === "hit" || runtime.kind === "state" || runtime.kind === "count" ||
+    runtime.kind === "tag" || runtime.kind === "copy";
   rows.push({
     id: "ui.control." + c.tag + "." + slugify(c.name) + "-" + sha(c.tag + "|" + c.name + "|" + c.state),
     domain: "ui.control",
     reference: "_ui_capture/pages/" + first + ".html",
-    bioagentFile: runtime.kind === "hit" ? RUNTIME_EVIDENCE : "",
+    bioagentFile: rendered ? RUNTIME_EVIDENCE : "",
+    // The exact triple this row was matched on. For an exact hit it is
+    // sha1(tag|name|state) of the row id; for the looser matches it is the
+    // triple of the control we did find, so every `partial` row stays
+    // reproducible from the committed evidence bytes.
+    evidenceKey: rendered ? runtime.oursKey || "" : "",
     // Provider-hosted pages are somebody else's UI: scoring them `unverified`
     // (i.e. "we should look at this") would queue work that cannot be done, and
     // scoring them `missing` would claim a gap this product does not have.
     status:
-      runtime.kind === "hit" ? "partial"
+      rendered ? "partial"
       : runtime.kind === "absent" ? "missing"
       : runtime.kind === "excluded" && runtime.reason === "provider-hosted" ? "n/a"
       : "unverified",

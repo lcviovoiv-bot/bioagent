@@ -1,0 +1,5173 @@
+{
+ "schema": "bioagent.parity-runtime-controls/v1",
+ "capturedAt": "2026-11-13T05:11:17.768Z",
+ "tool": "scripts/parity-runtime-controls.mjs",
+ "plan": "D:\\Bioserver\\_wt\\parity-r2\\scripts\\parity-runtime\\plan.authed.json",
+ "session": "none",
+ "env": {
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "platform": "Win32",
+  "devicePixelRatio": 1,
+  "innerWidth": 1680,
+  "innerHeight": 1050,
+  "timezone": "Asia/Shanghai",
+  "locale": "zh-CN"
+ },
+ "pages": {
+  "settings__profile": {
+   "slug": "settings__profile",
+   "url": "https://bioagent.cloud/settings?section=profile",
+   "title": "设置 · BioAgent Lab",
+   "finalUrl": "https://bioagent.cloud/settings?section=profile",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "the panel the capture calls `profile` is the default branch of /settings, so the URL matches the reference verbatim | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个人资料",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个性化",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "团队",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "用量与账单",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定时任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "连接器",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "外部集成",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "隐私",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "text:",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "更改邮箱",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "您的大学、公司或组织",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "例如：博士生、研究员、教授",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "Scholar 个人资料 URL",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "网站 URL",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "例如 0000-0002-1825-0097",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Genomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Transcriptomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Proteomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Structural Biology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Drug Discovery",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "CRISPR / Gene Editing",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Human Genetics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Immunology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Neuroscience",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Metabolomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Single Cell",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Clinical Research",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Bioinformatics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Other",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "保存",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=profile",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "settings__personalization": {
+   "slug": "settings__personalization",
+   "url": "https://bioagent.cloud/settings?section=personalization",
+   "title": "设置 · BioAgent Lab",
+   "finalUrl": "https://bioagent.cloud/settings?section=personalization",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "theme style options (modern soft / classic bold) only exist while this panel is mounted | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个人资料",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个性化",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "团队",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "用量与账单",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定时任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "连接器",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "外部集成",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "隐私",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Python",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "R",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Any",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "PNG",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "SVG",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "经典 醒目的黑色描边配主色强调",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "现代 柔和的暖灰描边，观感更轻",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "select",
+     "name": "界面语言",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "添加新条目…",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "添加条目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "展开为多行",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "沿用上一次会话的结果",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "自动科学评审",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "通用子智能体",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=personalization",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "settings__integrations": {
+   "slug": "settings__integrations",
+   "url": "https://bioagent.cloud/settings?section=integrations",
+   "title": "设置 · BioAgent Lab",
+   "finalUrl": "https://bioagent.cloud/settings?section=integrations",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "IntegrationsPanel; the reference capture is this tab, not /settings default | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个人资料",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个性化",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "团队",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "用量与账单",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定时任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "连接器",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "外部集成",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "隐私",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "Adaptyv API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "显示 Adaptyv API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "保存",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "Boltz API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "显示 Boltz API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "NVIDIA NIM API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "显示 NVIDIA NIM API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "DISGENET API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "显示 DISGENET API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "OncoKB API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "显示 OncoKB API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "Synapse API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "显示 Synapse API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "Genomic Intelligence API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "显示 Genomic Intelligence API 密钥",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=integrations",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "settings__connectors": {
+   "slug": "settings__connectors",
+   "url": "https://bioagent.cloud/settings?section=connectors",
+   "title": "设置 · BioAgent Lab",
+   "finalUrl": "https://bioagent.cloud/settings?section=connectors",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "ConnectorsPanel, gated on the enterpriseExternalIntegrations capability | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个人资料",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个性化",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "团队",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "用量与账单",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定时任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "连接器",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "外部集成",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "隐私",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Connect",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "启用 GitHub",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "启用 Linear",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Add custom connector",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=connectors",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "settings__team": {
+   "slug": "settings__team",
+   "url": "https://bioagent.cloud/settings?section=team",
+   "title": "设置 · BioAgent Lab",
+   "finalUrl": "https://bioagent.cloud/settings?section=team",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "OrganizationTeamPanel | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个人资料",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个性化",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "团队",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "用量与账单",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定时任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "连接器",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "外部集成",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "隐私",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "创建团队",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "select",
+     "name": "当前组织",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "刷新组织",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上一页组织",
+     "state": "disabled",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "下一页组织",
+     "state": "disabled",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "被邀请人手机号",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "select",
+     "name": "邀请角色",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "生成邀请链接",
+     "state": "disabled",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "刷新",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings?section=team",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "settings__billing": {
+   "slug": "settings__billing",
+   "url": "https://bioagent.cloud/settings",
+   "title": "设置 · BioAgent Lab",
+   "finalUrl": "https://bioagent.cloud/settings",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "billing is the default section, which is why the capture's realPath is bare /settings | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个人资料",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "个性化",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "团队",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "用量与账单",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "定时任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "连接器",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "外部集成",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "隐私",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "升级到 Pro · ¥100/月",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "查看价格。",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "更新账单信息",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Have a coupon code?",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/settings",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "pipelines__tab_pipelines": {
+   "slug": "pipelines__tab_pipelines",
+   "url": "https://bioagent.cloud/pipelines",
+   "title": "流水线",
+   "finalUrl": "https://bioagent.cloud/pipelines",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "the pipelines tab is the initial state, so no interaction is needed | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "模块",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "构建自定义流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "从分析开始 从这里开始 将分析或笔记本转换为流水线。 打开技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "创建可复用模块 将工具或分析步骤封装为可复用模块。 打开技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "为 HPC 验证 在 HPC 运行前检查流水线。 打开技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "fetchngs Pipeline to fetch metadata and raw FastQ files from public databases",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "rnaseq RNA sequencing analysis pipeline for gene/isoform quantification and extensive quality control.",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "sarek An open-source analysis pipeline to detect germline or somatic variants from whole genome or targeted sequencing",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "scrnaseq Pipeline for processing 10x Genomics single cell rnaseq data",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "chipseq ChIP-seq peak-calling and differential analysis pipeline.",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "atacseq ATACSeq peak-calling and differential analysis pipeline.",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "methylseq Methylation (Bisulfite-Sequencing) Best Practice analysis pipeline, part of the nf-core community.",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "nanoseq A pipeline to demultiplex, QC and map Nanopore data",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "raredisease call and score variants from WGS/WES of rare disease patients",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "oncoanalyser A comprehensive cancer DNA/RNA analysis and reporting pipeline",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "运行此流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "流水线文档",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "SRA IDS TO RUNINFO",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "SRA RUNINFO TO FTP",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "SRA FASTQ FTP",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "FASTQ DOWNLOAD PREFETCH FASTERQDUMP SRATOOLS",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "ASPERA CLI",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "FASTQDL",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "MULTIQC MAPPINGS CONFIG",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Zoom In",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Zoom Out",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Fit View",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "pipelines__tab_modules": {
+   "slug": "pipelines__tab_modules",
+   "url": "https://bioagent.cloud/pipelines",
+   "title": "流水线",
+   "finalUrl": "https://bioagent.cloud/pipelines",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "the modules tab is local state, not a query param: ?tab=modules renders the pipelines tab | locale follows the reference capture, which is lang=zh for this page",
+   "actions": [
+    {
+     "ok": true,
+     "target": "模块",
+     "step": "[role=\"tablist\"] button:last-of-type"
+    }
+   ],
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "模块",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "搜索名称、标签或描述",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "select",
+     "name": "组件类型",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "aardvark/compare模块 variant calling benchmarking vcf comparison consensus",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: aardvark/compare",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "aardvark/merge模块 variant calling vcf comparison consensus merging",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: aardvark/merge",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "abacas模块 genome assembly contiguate",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: abacas",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "abra2模块 alignment realignment indels bam dna rna",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: abra2",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "abricate/run模块 bacteria assembly antimicrobial resistance",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: abricate/run",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "abricate/summary模块 bacteria assembly antimicrobial reistance",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: abricate/summary",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "abritamr/run模块 bacteria fasta antibiotic resistance",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: abritamr/run",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "abyss/abysspe模块 genome assembly genome assembler short reads de novo assembler",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: abyss/abysspe",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "adapterremoval模块 trimming adapters merging fastq",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: adapterremoval",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "adapterremovalfixprefix模块 adapterremoval fastq dedup",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: adapterremovalfixprefix",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "admixture模块 ancestry population genetics admixture reference panels gwas",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: admixture",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "affy/justrma模块 affy microarray expression matrix",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: affy/justrma",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/convertbed2gff模块 genome bed gff conversion",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/convertbed2gff",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/convertgff2bed模块 genome bed gff conversion",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/convertgff2bed",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/convertspgff2gtf模块 genome gff gtf conversion",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/convertspgff2gtf",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/convertspgff2tsv模块 genome gff gtf conversion tsv",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/convertspgff2tsv",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/convertspgxf2gxf模块 genome gff gtf conversion",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/convertspgxf2gxf",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spaddintrons模块 gtf gff introns",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spaddintrons",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spextractsequences模块 genomics gff extract fasta sequence feature",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spextractsequences",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spfilterbyorfsize模块 genomics GFF/GTF filter annotation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spfilterbyorfsize",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spfilterfeaturefromkilllist模块 genomics gff remove feature",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spfilterfeaturefromkilllist",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spflagshortintrons模块 genomics gtf gff intron short annotation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spflagshortintrons",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spkeeplongestisoform模块 gff gtf filter isoform gene longest",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spkeeplongestisoform",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spmergeannotations模块 genomics gff merge combine",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spmergeannotations",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/spstatistics模块 genome gff gtf statistics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/spstatistics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agat/sqstatbasic模块 genome gff gtf statistics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agat/sqstatbasic",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "agrvate模块 fasta virulence Staphylococcus aureus",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: agrvate",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "ale模块 reference-independent assembly evaluation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: ale",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "alignoth模块 genomics alignment visualization pileup plotting",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: alignoth",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "allelecounter模块 allele count coverage",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: allelecounter",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上一页",
+     "state": "disabled",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "下一页",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "pipelines__modules_page2": {
+   "slug": "pipelines__modules_page2",
+   "url": "https://bioagent.cloud/pipelines",
+   "title": "流水线",
+   "finalUrl": "https://bioagent.cloud/pipelines",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "30 modules per page, so page 2 is a different set of rows than page 1 | locale follows the reference capture, which is lang=zh for this page",
+   "actions": [
+    {
+     "ok": true,
+     "target": "模块",
+     "step": "[role=\"tablist\"] button:last-of-type"
+    },
+    {
+     "ok": true,
+     "target": "下一页",
+     "step": "nav:has([aria-live]) button:last-of-type"
+    }
+   ],
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "模块",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "搜索名称、标签或描述",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "select",
+     "name": "组件类型",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "ampcombi模块 antimicrobial peptides amps parsing reporting align macrel",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: ampcombi",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "ampcombi2/cluster模块 antimicrobial peptides amps parsing reporting align clustering",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: ampcombi2/cluster",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "ampcombi2/complete模块 antimicrobial peptides amps parsing reporting align macrel",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: ampcombi2/complete",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "ampcombi2/parsetables模块 antimicrobial peptides amps parsing reporting align macrel",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: ampcombi2/parsetables",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "ampir模块 ampir amp antimicrobial peptide prediction",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: ampir",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amplify/predict模块 antimicrobial peptides AMPs prediction model",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amplify/predict",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amps模块 malt MaltExtract HOPS amps alignment metagenomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amps",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amrfinderplus/run模块 bacteria fasta antibiotic resistance",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amrfinderplus/run",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amrfinderplus/update模块 bacteria fasta antibiotic resistance",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amrfinderplus/update",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amulety/antiberta2模块 embeddings BCR antibody GPU-accelerated immunoinformatics immunology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amulety/antiberta2",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amulety/antiberty模块 embeddings BCR antibody GPU-accelerated immunoinformatics immunology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amulety/antiberty",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amulety/balmpaired模块 embeddings BCR antibody GPU-accelerated immunoinformatics immunology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amulety/balmpaired",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amulety/embed模块 embeddings BCR antibody GPU-accelerated immunoinformatics immunology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amulety/embed",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amulety/esm2模块 embeddings BCR antibody GPU-accelerated immunoinformatics immunology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amulety/esm2",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "amulety/translate模块 immunology BCR TCR translation amino acid nucleotide",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: amulety/translate",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "anarcii模块 annotate antibody TCR immunology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: anarcii",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "angsd/contamination模块 angsd population genetics nuclear contamination estimate",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: angsd/contamination",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "angsd/docounts模块 angsd population genetics allele counts doCounts",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: angsd/docounts",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "angsd/dosaf模块 angsd genotype likelihood genomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: angsd/dosaf",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "angsd/gl模块 angsd genotype likelihood genomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: angsd/gl",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "angsd/realsfs模块 angsd genotype likelihood genomics site frequency spectrum",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: angsd/realsfs",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "angsd/soapsnpcalibration模块 angsd genotype likelihood soapsnp calibration genomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: angsd/soapsnpcalibration",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "anndata/barcodes模块 single-cell barcodes anndata subsetting transcriptomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: anndata/barcodes",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "anndata/convert模块 single-cell anndata conversion",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: anndata/convert",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "anndata/getsize模块 anndata single-cell scanpy",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: anndata/getsize",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "annosine模块 genomics SINE annotation plant",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: annosine",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "annotsv/annotsv模块 annotation structural variants vcf bed tsv",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: annotsv/annotsv",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "annotsv/installannotations模块 annotation download installation structural variants",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: annotsv/installannotations",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "anota2seq/anota2seqrun模块 riboseq rnaseq translation differential",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: anota2seq/anota2seqrun",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "antismash/antismash模块 secondary metabolites BGC biosynthetic gene cluster genome mining NRPS RiPP",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "模块文档: antismash/antismash",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上一页",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "下一页",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/pipelines",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "ui__skills_rail": {
+   "slug": "ui__skills_rail",
+   "url": "https://bioagent.cloud/skills",
+   "title": "Skills",
+   "finalUrl": "https://bioagent.cloud/skills",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "the source filter row (All / Mine / BioAgent Lab / Team / Community) renders on load | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "新建技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "搜索技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "全部 101",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "我的 0",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "智生云算 101",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "团队 0",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "社区 0",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "全部分类",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "clinical-trial-design-simulation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "停用技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "clinicaltrials-landscape",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "literature-deep-review",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "adme-ml-modeling",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "antibody-developability-humanization",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "binder-antibody-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "biomol-structure-prep",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bulk-omics-clustering",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bulk-rnaseq-counts-to-de-deseq2",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "binding-affinity-ml-model",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cancer-cohort-genomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-cell-communication",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-surface-antigen-discovery",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-therapy-car-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-therapy-qc-scorecard",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chembl-hit-series-sar-docking",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chip-atlas-diff-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chip-atlas-peak-enrichment",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chip-atlas-target-genes",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "clinical-variant-allelic-series",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "coexpression-network",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "consensus-disease-signature",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "deconvolution-bulk-rnaseq",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "direction-of-effect-concordance",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "disease-progression-longitudinal",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "drug-bioactivity-chembl",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "drug-repurposing-indication-expansion",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "drug-seq-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "elastic-net-biomarker-panel",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "evidence-synthesis-meta-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "experimental-design-statistics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "fine-mapping-susie",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "flow-cytometry-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "free-wilson-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "functional-enrichment-from-degs",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "generative-molecule-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "genetic-constraint-gating",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "genetic-variant-annotation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "grn-pyscenic",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "gwas-to-function-twas",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "immune-repertoire-airr",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "knowledge-graph-target-reasoning",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "large-scale-virtual-screening",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "library-design-enumeration",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "ligand-binding-mode-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "literature-preclinical",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "literature-review",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "long-read-assembly",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "long-read-structural-variants",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "matched-molecular-pairs",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "med-chem-filters",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "mendelian-randomization-twosamplemr",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "methods-landscape-review",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "microbiome-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "microplate-layout-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "molecular-property-admet",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "molecule-clustering",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "multi-omics-integration",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "off-target-safety-pharmacology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "omics-dataset-retrieval",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "open-targets",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pcr-primer-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pharmacovigilance-ae-signal-detection",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bioagent-create-skill",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pipeline-from-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pipeline-hpc-validate",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pipeline-module-author",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pkpd-pharmacometrics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "polygenic-risk-score-prs-catalog",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pooled-crispr-screens",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "positional-analog-scanning",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "protein-structure-prediction",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "proteomics-diff-exp",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "r-group-decomposition",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "rare-disease-case-prioritization",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "real-world-evidence",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "regvelo",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "rnaseq-fastq-to-counts",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scaffold-and-ring-systems-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scatac-multiome-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrna-disease-drug-discovery",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrna-trajectory-inference",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrnaseq-scanpy-core-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrnaseq-seurat-core-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "sgrna-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "signature-response-enrichment",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "signature-reversal-lincs",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "single-cell-census-query",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "single-cell-multimodal-integration",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "small-molecule-featurization",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "spatial-transcriptomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "survival-analysis-clinical",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "synthesizability-and-building-block-scoring",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "target-tractability-druggability",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "targeted-degrader-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "tissue-expression-specificity",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "tusoai",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "tusoskill",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "upstream-regulator-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "variant-calling-from-sequencing",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "virtual-cell-perturbation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "ui__skills_new_menu": {
+   "slug": "ui__skills_new_menu",
+   "url": "https://bioagent.cloud/skills",
+   "title": "Skills",
+   "finalUrl": "https://bioagent.cloud/skills",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "menu items do not exist in the DOM until the details element is open | locale follows the reference capture, which is lang=zh for this page",
+   "actions": [
+    {
+     "ok": true,
+     "target": "新建技能",
+     "step": "details > summary"
+    }
+   ],
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "summary",
+     "name": "新建技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "input",
+     "name": "搜索技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "全部 101",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "我的 0",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "智生云算 101",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "团队 0",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "社区 0",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "全部分类",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "clinical-trial-design-simulation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "停用技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "clinicaltrials-landscape",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "literature-deep-review",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "adme-ml-modeling",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "antibody-developability-humanization",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "binder-antibody-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "biomol-structure-prep",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bulk-omics-clustering",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bulk-rnaseq-counts-to-de-deseq2",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "binding-affinity-ml-model",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cancer-cohort-genomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-cell-communication",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-surface-antigen-discovery",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-therapy-car-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "cell-therapy-qc-scorecard",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chembl-hit-series-sar-docking",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chip-atlas-diff-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chip-atlas-peak-enrichment",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "chip-atlas-target-genes",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "clinical-variant-allelic-series",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "coexpression-network",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "consensus-disease-signature",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "deconvolution-bulk-rnaseq",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "direction-of-effect-concordance",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "disease-progression-longitudinal",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "drug-bioactivity-chembl",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "drug-repurposing-indication-expansion",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "drug-seq-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "elastic-net-biomarker-panel",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "evidence-synthesis-meta-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "experimental-design-statistics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "fine-mapping-susie",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "flow-cytometry-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "free-wilson-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "functional-enrichment-from-degs",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "generative-molecule-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "genetic-constraint-gating",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "genetic-variant-annotation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "grn-pyscenic",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "gwas-to-function-twas",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "immune-repertoire-airr",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "knowledge-graph-target-reasoning",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "large-scale-virtual-screening",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "library-design-enumeration",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "ligand-binding-mode-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "literature-preclinical",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "literature-review",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "long-read-assembly",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "long-read-structural-variants",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "matched-molecular-pairs",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "med-chem-filters",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "mendelian-randomization-twosamplemr",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "methods-landscape-review",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "microbiome-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "microplate-layout-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "molecular-property-admet",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "molecule-clustering",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "multi-omics-integration",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "off-target-safety-pharmacology",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "omics-dataset-retrieval",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "open-targets",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pcr-primer-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pharmacovigilance-ae-signal-detection",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "bioagent-create-skill",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pipeline-from-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pipeline-hpc-validate",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pipeline-module-author",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pkpd-pharmacometrics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "polygenic-risk-score-prs-catalog",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "pooled-crispr-screens",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "positional-analog-scanning",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "protein-structure-prediction",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "proteomics-diff-exp",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "r-group-decomposition",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "rare-disease-case-prioritization",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "real-world-evidence",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "regvelo",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "rnaseq-fastq-to-counts",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scaffold-and-ring-systems-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scatac-multiome-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrna-disease-drug-discovery",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrna-trajectory-inference",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrnaseq-scanpy-core-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "scrnaseq-seurat-core-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "sgrna-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "signature-response-enrichment",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "signature-reversal-lincs",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "single-cell-census-query",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "single-cell-multimodal-integration",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "small-molecule-featurization",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "spatial-transcriptomics",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "survival-analysis-clinical",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "synthesizability-and-building-block-scoring",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "target-tractability-druggability",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "targeted-degrader-design",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "tissue-expression-specificity",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "tusoai",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "tusoskill",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "upstream-regulator-analysis",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "variant-calling-from-sequencing",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    },
+    {
+     "tag": "a",
+     "name": "virtual-cell-perturbation",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/skills",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  },
+  "projects__new": {
+   "slug": "projects__new",
+   "url": "https://bioagent.cloud/projects/new",
+   "title": "Project",
+   "finalUrl": "https://bioagent.cloud/projects/new",
+   "lang": "zh-CN",
+   "viewport": {
+    "width": 1680,
+    "height": 1050
+   },
+   "note": "new-project form | locale follows the reference capture, which is lang=zh for this page",
+   "controls": [
+    {
+     "tag": "a",
+     "name": "BioAgent",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "技能",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "流水线",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "帮助",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "选择项目",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "项目设置",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起面板",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索 Ctrl+K",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "收起",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "新建任务",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "查看全部",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "div",
+     "name": "project-sidebar-task",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "搜索",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "上传",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "User uploads",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "Published results New",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "添加到消息",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "自动",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "标准",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "发送",
+     "state": "disabled",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "machine-indicator",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    },
+    {
+     "tag": "button",
+     "name": "BIOMNI APPS",
+     "state": "default",
+     "frameUrl": "https://bioagent.cloud/projects/new",
+     "depth": 0
+    }
+   ],
+   "fonts": {
+    "system": 197.79,
+    "segoe": 181.77,
+    "noto": 185.6,
+    "arimo": 185.6
+   }
+  }
+ },
+ "browser": {
+  "product": "Chrome/157.0.8103.51",
+  "protocol": "1.3"
+ },
+ "summary": {
+  "pages": 12,
+  "failed": 0,
+  "authRequired": 0,
+  "controls": 697
+ }
+}
