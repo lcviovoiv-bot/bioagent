@@ -134,6 +134,10 @@ const srcText = srcTexts.map((f) => f.text).join("\n");
 const RUNTIME_DIR = join(ROOT, "docs", "biomni-parity", "evidence", "runtime-controls");
 const runtimeControls = new Map();
 const runtimeFiles = [];
+// A page that was captured but produced no usable DOM still says something:
+// "we were redirected to /login" is a different fact from "nobody ran the plan".
+// Keeping it lets every unmeasured row name the reason it is unmeasured.
+const blockedSlugs = new Map();
 if (existsSync(RUNTIME_DIR)) {
   for (const name of readdirSync(RUNTIME_DIR).filter((n) => n.endsWith(".json")).sort()) {
     const file = join(RUNTIME_DIR, name);
@@ -143,11 +147,14 @@ if (existsSync(RUNTIME_DIR)) {
       // A page that errored or redirected recorded no controls: registering an
       // empty set would turn "we never saw this route" into "the control is
       // missing", which is the same false certainty in the other direction.
-      if (page.error) continue;
       // Records carry their own slug because one page can be captured in several
       // states (desktop/mobile, consented/not); the object key only has to be
       // unique. Fall back to the key for evidence written before states existed.
       const slug = page.slug || key.split("@")[0];
+      if (page.error) {
+        blockedSlugs.set(slug, page.authRequired ? "session required" : "capture failed");
+        continue;
+      }
       const set = runtimeControls.get(slug) || new Set();
       for (const c of page.controls || []) set.add(c.tag + "|" + c.name + "|" + c.state);
       runtimeControls.set(slug, set);
@@ -156,9 +163,37 @@ if (existsSync(RUNTIME_DIR)) {
 }
 const RUNTIME_EVIDENCE = runtimeFiles[0] || "";
 
+/**
+ * The capture plan is also evidence about *coverage*: it states which reference
+ * surfaces this product can be measured on, which need a session, and which
+ * cannot be reached by a URL at all. Reading it here means the 900-odd rows
+ * nobody has captured stop sharing one shrug ("no runtime capture") and start
+ * naming the actual blocker.
+ */
+const AUTHD_PLAN = join(ROOT, "scripts", "parity-runtime", "plan.authed.json");
+const plannedSlugs = new Set();
+const excludedSlugs = new Map();
+if (existsSync(AUTHD_PLAN)) {
+  const plan = JSON.parse(readFileSync(AUTHD_PLAN, "utf8").replace(/^\uFEFF/, ""));
+  for (const page of plan.pages || []) plannedSlugs.add(page.slug);
+  for (const entry of plan.excluded || []) {
+    for (const slug of entry.slugs || []) {
+      excludedSlugs.set(slug, { id: entry.id || "excluded", label: entry.label || entry.id || "excluded" });
+    }
+  }
+}
+
 function runtimeEvidenceFor(control) {
   const captured = control.pages.filter((slug) => runtimeControls.has(slug));
-  if (!captured.length) return { kind: "none" };
+  if (!captured.length) {
+    const blocked = control.pages.map((slug) => [slug, blockedSlugs.get(slug)]).find(([, why]) => why);
+    if (blocked) return { kind: "blocked", slug: blocked[0], reason: blocked[1] };
+    const planned = control.pages.find((slug) => plannedSlugs.has(slug));
+    if (planned) return { kind: "planned", slug: planned };
+    const excluded = control.pages.map((slug) => [slug, excludedSlugs.get(slug)]).find(([, why]) => why);
+    if (excluded) return { kind: "excluded", slug: excluded[0], reason: excluded[1].id, label: excluded[1].label };
+    return { kind: "none" };
+  }
   const key = control.tag + "|" + control.name + "|" + control.state;
   const hit = captured.find((slug) => runtimeControls.get(slug).has(key));
   return hit
@@ -267,13 +302,28 @@ for (const c of [...controls.values()].sort((a, b) => codeUnit(a.tag + a.name, b
       ? "runtime capture of " + runtime.slug + " renders it; pixel/DOM 1:1 diff pending"
       : runtime.kind === "absent"
         ? "runtime capture of " + runtime.slug + " renders no control with this accessible name (" + runtime.captured + " page(s) captured); localized copy and a real gap look the same here, so a human has to classify it"
-        : "no runtime capture for its reference page: a label in src is not evidence";
+        : runtime.kind === "blocked"
+          ? "capture of " + runtime.slug + " was blocked (" + runtime.reason + "): run plan.authed.json with --cookie-jar, see docs/biomni-parity/COVERAGE-20261113.md"
+          : runtime.kind === "planned"
+            ? "queued for capture in plan.authed.json but not run yet: needs an authenticated session, see docs/biomni-parity/COVERAGE-20261113.md"
+            : runtime.kind === "excluded"
+              ? runtime.reason === "provider-hosted"
+                ? runtime.label
+                : runtime.label + "; not captured, see docs/biomni-parity/COVERAGE-20261113.md"
+              : "no runtime capture for its reference page: a label in src is not evidence";
   rows.push({
     id: "ui.control." + c.tag + "." + slugify(c.name) + "-" + sha(c.tag + "|" + c.name + "|" + c.state),
     domain: "ui.control",
     reference: "_ui_capture/pages/" + first + ".html",
     bioagentFile: runtime.kind === "hit" ? RUNTIME_EVIDENCE : "",
-    status: runtime.kind === "hit" ? "partial" : runtime.kind === "absent" ? "missing" : "unverified",
+    // Provider-hosted pages are somebody else's UI: scoring them `unverified`
+    // (i.e. "we should look at this") would queue work that cannot be done, and
+    // scoring them `missing` would claim a gap this product does not have.
+    status:
+      runtime.kind === "hit" ? "partial"
+      : runtime.kind === "absent" ? "missing"
+      : runtime.kind === "excluded" && runtime.reason === "provider-hosted" ? "n/a"
+      : "unverified",
     test: "",
     state: c.state,
     notes: verdict + "; seen in " + c.pages.length + " capture(s): " + seen,

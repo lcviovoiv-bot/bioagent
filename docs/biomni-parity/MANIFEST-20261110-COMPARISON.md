@@ -31,8 +31,8 @@
 | partial | 897 | 466 | -431 |
 | missing | 554 | 36 | -518 |
 | fail-closed | 131 | 131 | +0 |
-| unverified | 0 | 970 | +970 |
-| n/a | 6 | 6 | +0 |
+| unverified | 0 | 956 | +956 |
+| n/a | 6 | 20 | +14 |
 | **total** | **1710** | **1758** | **+48** |
 
 > 基线文件（11-09 manifest）生成于早于本分支 base 的 checkout：API 路由等行数差异来自 11-09 之后合入 main 的提交，不是本次 A4 改动。A4 只改 `api.public` / `flags.*` / `billing.trigger` 三段的判定与生成文件。
@@ -276,7 +276,7 @@ kernel.a1.solution-display-last-block
 | ui.control.a.fan-2022-f1b2f0 | missing | unverified |
 | ui.control.a.fbxo7-3a0017 | partial | unverified |
 | ui.control.a.fermt2-274fa3 | partial | unverified |
-| ui.control.a.find-out-how-839643 | missing | unverified |
+| ui.control.a.find-out-how-839643 | missing | n/a |
 | ui.control.a.finngen-r12-ad-lo-exmore-b891dd | missing | unverified |
 | ui.control.a.finngen-r12-f5-alzhdement-66e881 | missing | unverified |
 | ui.control.a.finngen-r12-g6-ad-wide-1dafee | missing | unverified |
@@ -533,7 +533,7 @@ kernel.a1.solution-display-last-block
 | ui.control.a.parp1-621035 | partial | unverified |
 | ui.control.a.pdgfra-1df769 | partial | unverified |
 | ui.control.a.personalization-settings-3cdafa | missing | unverified |
-| ui.control.a.phylo-inc-3dd91a | missing | unverified |
+| ui.control.a.phylo-inc-3dd91a | missing | n/a |
 | ui.control.a.picalm-15b81c | partial | unverified |
 | ui.control.a.pics-credible-set-96b0c9 | partial | unverified |
 | ui.control.a.pilra-f3f3ee | partial | unverified |
@@ -548,7 +548,7 @@ kernel.a1.solution-display-last-block
 | ui.control.a.pmid-42237039-aecd6c | partial | unverified |
 | ui.control.a.portelius-2014-9d7017 | missing | unverified |
 | ui.control.a.post-translational-protein-phosphorylation-c8c216 | missing | unverified |
-| ui.control.a.powered-by-0028c4 | missing | unverified |
+| ui.control.a.powered-by-0028c4 | missing | n/a |
 | ui.control.a.pparg-cd126b | partial | unverified |
 | ui.control.a.ppt1-b1a257 | partial | unverified |
 | ui.control.a.prdx2-d16b69 | partial | unverified |
@@ -684,8 +684,8 @@ kernel.a1.solution-display-last-block
 | ui.control.a.为-hpc-验证-在-hpc-运行前检查流水线-打开技能-c5c889 | missing | unverified |
 | ui.control.a.从分析开始-从这里开始-将分析或笔记本转换为流水线-打开技能-4a09d4 | missing | unverified |
 | ui.control.a.创建可复用模块-将工具或分析步骤封装为可复用模块-打开技能-6c2147 | missing | unverified |
-| ui.control.a.更新信息-cc1816 | missing | unverified |
-| ui.control.a.条款-0fcb6c | partial | unverified |
+| ui.control.a.更新信息-cc1816 | missing | n/a |
+| ui.control.a.条款-0fcb6c | partial | n/a |
 | ui.control.a.构建自定义流水线-d06176 | partial | unverified |
 | ui.control.a.查看价格-02bdea | partial | unverified |
 | ui.control.a.模块文档-aardvark-compare-2b6799 | missing | unverified |
@@ -749,10 +749,10 @@ kernel.a1.solution-display-last-block
 | ui.control.a.模块文档-anota2seq-anota2seqrun-9a8c34 | missing | unverified |
 | ui.control.a.模块文档-antismash-antismash-d601b2 | missing | unverified |
 | ui.control.a.流水线文档-fb1bd3 | partial | unverified |
-| ui.control.a.添加支付方式-c4797d | missing | unverified |
+| ui.control.a.添加支付方式-c4797d | missing | n/a |
 | ui.control.a.运行此流水线-3b0851 | partial | unverified |
-| ui.control.a.返回到-phylo-inc-3f155a | missing | unverified |
-| ui.control.a.隐私-855ade | partial | unverified |
+| ui.control.a.返回到-phylo-inc-3f155a | missing | n/a |
+| ui.control.a.隐私-855ade | partial | n/a |
 | ui.control.button.23-more-97aa33 | partial | unverified |
 | ui.control.button.about-gene-essentiality-depmap-3564bb | missing | unverified |
 | ui.control.button.about-genetic-constraint-gnomad-dc8cb1 | missing | unverified |
@@ -771,7 +771,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.all-categories-eb0744 | partial | unverified |
 | ui.control.button.amyloid-plaque-11-f6be3a | missing | unverified |
 | ui.control.button.any-a22c3b | partial | unverified |
-| ui.control.button.apply-1a343a | partial | unverified |
+| ui.control.button.apply-1a343a | partial | n/a |
 | ui.control.button.approach-fa1b84 | partial | unverified |
 | ui.control.button.atacseq-atacseq-peak-calling-and-differential-an-452c64 | missing | unverified |
 | ui.control.button.back-to-top-452ff8 | missing | unverified |
@@ -1013,7 +1013,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.创建分享链接-115b19 | partial | unverified |
 | ui.control.button.创建团队-9e9eea | partial | unverified |
 | ui.control.button.升级到-pro-100-月-b1a406 | partial | unverified |
-| ui.control.button.取消-e4b0cf | partial | unverified |
+| ui.control.button.取消-e4b0cf | partial | n/a |
 | ui.control.button.后台-6b273c | partial | unverified |
 | ui.control.button.后续问题-5844c8 | partial | unverified |
 | ui.control.button.团队-689b20 | partial | unverified |
@@ -1025,13 +1025,13 @@ kernel.a1.solution-display-last-block
 | ui.control.button.我在-自动扩展的机器-上运行您的分析-1d7e61 | missing | unverified |
 | ui.control.button.技能-b1afd0 | partial | unverified |
 | ui.control.button.折叠面板-e11fa3 | partial | unverified |
-| ui.control.button.按月-100-月-按月计费-98fcf1 | missing | unverified |
+| ui.control.button.按月-100-月-按月计费-98fcf1 | missing | n/a |
 | ui.control.button.搜索-ctrl-k-f0e1d0 | partial | unverified |
 | ui.control.button.搜索-fdfe69 | partial | unverified |
 | ui.control.button.文件-df0e2d | partial | unverified |
 | ui.control.button.新建任务-837cdd | partial | unverified |
 | ui.control.button.更改邮箱-3d5c62 | partial | unverified |
-| ui.control.button.最超值-按年-83-34-月-1-000-年-免费-2-个月-1c8850 | missing | unverified |
+| ui.control.button.最超值-按年-83-34-月-1-000-年-免费-2-个月-1c8850 | missing | n/a |
 | ui.control.button.机器-1-231a94 | missing | unverified |
 | ui.control.button.机器-8822ee | partial | unverified |
 | ui.control.button.查看全部-54ca07 | partial | unverified |
@@ -1040,7 +1040,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.模块-5034e9 | partial | unverified |
 | ui.control.button.流水线-27b747 | partial | unverified |
 | ui.control.button.流水线-38d90d | partial | unverified |
-| ui.control.button.添加付款方式-b5d3cd | missing | unverified |
+| ui.control.button.添加付款方式-b5d3cd | missing | n/a |
 | ui.control.button.添加文件-b16b6d | partial | unverified |
 | ui.control.button.现代-柔和灰色边框-更轻盈的外观-1f8744 | missing | unverified |
 | ui.control.button.用量与账单-6f5bcd | partial | unverified |
@@ -1077,7 +1077,7 @@ kernel.a1.solution-display-last-block
 | ui.control.input.checkbox-579ab0 | missing | unverified |
 | ui.control.input.clinical-multiplier-081a9c | missing | unverified |
 | ui.control.input.clinvar-weight-3341ce | missing | unverified |
-| ui.control.input.enter-coupon-code-d25e68 | missing | unverified |
+| ui.control.input.enter-coupon-code-d25e68 | missing | n/a |
 | ui.control.input.expression-multiplier-b2d6f8 | missing | unverified |
 | ui.control.input.file-74cfb2 | partial | unverified |
 | ui.control.input.filter-files-bfac31 | partial | unverified |
