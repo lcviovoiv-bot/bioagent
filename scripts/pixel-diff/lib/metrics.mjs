@@ -106,6 +106,23 @@ const COLLECT_EXPRESSION = `(() => {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     locale: navigator.language,
     devicePixelRatio: window.devicePixelRatio,
+    // platform/userAgent 是「能不能比」的门槛：Windows ClearType 与 Linux
+    // FreeType 的字体栅格化不同，同一张基线跨过去对比，残差主要来自抗锯齿。
+    platform: navigator.platform,
+    userAgent: navigator.userAgent,
+    fontProbe: (() => {
+      try {
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (!ctx) return null;
+        const probe = (family) => {
+          ctx.font = '16px "' + family + '"';
+          return Math.round(ctx.measureText("Biomni parity 0123 WWW").width * 100) / 100;
+        };
+        return { system: probe("system-ui"), segoe: probe("Segoe UI"), noto: probe("Noto Sans"), arimo: probe("Arimo") };
+      } catch (error) {
+        return null;
+      }
+    })(),
     innerWidth: window.innerWidth,
     innerHeight: window.innerHeight,
     bodyFontFamily: document.body ? getComputedStyle(document.body).fontFamily : "",

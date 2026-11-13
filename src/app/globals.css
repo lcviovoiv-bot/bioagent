@@ -193,65 +193,26 @@
   }
 }
 
-/* Biomni assistant prose wrap: Windows archive resolves ui-sans-serif → Segoe UI.
-   Linux Chrome's ui-sans-serif is ~12% narrower and reflows the whole transcript;
-   pin Segoe/Noto first so line boxes match the capture (not BioAgent SF Pro). */
+/* Biomni assistant prose: the archive renders its transcript at 15/1.625 with
+   the prose measure capped so line boxes do not run edge to edge under the dock.
+   Typography only. Earlier revisions also carried `filter: contrast(0.8)`,
+   `will-change: transform` and `transform: translateY(-1px)` on this node and
+   four sibling selectors: those were compositing tricks that nudged the
+   Windows-captured baseline closer, and they changed what users actually see.
+   Cross-environment residuals are a capture problem, not a CSS problem. */
 .bioagent-assistant-output.prose,
 .bioagent-assistant-output .prose {
-  /* Prefer Arimo (Arial-metric croscore) over Noto: Linux Segoe aliases to Noto,
-     which is ~6% wider and reflows the archive transcript. Arimo tracks Windows
-     ui-sans / Segoe wrap boxes more closely in the pixel gate. */
   font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
     system-ui, sans-serif;
   font-weight: 400;
-  /* Archive streaming-text-root uses 15/22/19/17. Drop 16px + translateY(8px):
-     under Arimo those over-tallied the bottom-scrolled neutralize gate. */
   font-size: 15px;
   line-height: 1.625;
   letter-spacing: 0.01em;
-  font-optical-sizing: none;
-  font-variation-settings: "opsz" 6;
-  /* Archive Windows Segoe wraps ~30–50px narrower than Linux ui-sans at the same
-     column width; pin measure so transcript line boxes track the capture.
-     `!important` beats Tailwind `max-w-full` on the prose node. */
-  /* CDP sweep: 740px edges out 720px under Arimo (~8.98% → ~8.97% inject). */
+  /* Beat Tailwind `max-w-full` on the prose node: the archive keeps a measure. */
   max-width: 740px !important;
-  /* Capture sweep: −1px nudge beats ty0 (~9.27% → ~9.22%) under Arimo 15/1.625. */
-  transform: translateY(-1px);
-  /* Promote a compositor layer so Chromium AA closer matches the Windows
-     ClearType capture (CDP: contrast 0.80 + will-change beats 0.88). */
-  will-change: transform;
-  filter: contrast(0.8);
 }
 
-/* Same layer/AA nudge for sidebar task titles (ghosted glyph residual). */
-[data-testid="project-sidebar-task"] {
-  will-change: transform;
-  filter: contrast(0.8);
-}
-
-/* Follow-up rows + dock empty illustrations: same compositor AA path. */
-[data-testid="follow-up-question"],
-[data-testid="follow-up-question-label"] {
-  will-change: transform;
-  filter: contrast(0.8);
-}
-img[alt="No plan"],
-img[alt="No results"],
-img[src="/flashlight.png"],
-img[src="/lines.png"] {
-  filter: contrast(0.8);
-}
-
-/* Project title + composer: same AA compositor path. */
-.font-display,
-textarea,
-[data-testid="task-composer-input"] {
-  will-change: transform;
-  filter: contrast(0.8);
-}
-/* Force archive sizes past Tailwind arbitrary !text utilities; keep leading at
-   1.625 (CDP: ~9.09% neu vs ~10.20% at 1.55 with mb-2 block spacing). */
+/* Force archive sizes past Tailwind arbitrary !text utilities. */
 .bioagent-assistant-output.prose :is(p, li, h4),
 .bioagent-assistant-output .prose :is(p, li, h4) {
   font-size: 15px !important;
@@ -274,8 +235,6 @@ textarea,
   font-family: Arimo, Arial, "Liberation Sans", "Segoe UI", "Noto Sans", ui-sans-serif,
     system-ui, sans-serif;
   font-weight: 600;
-  font-optical-sizing: none;
-  font-variation-settings: "opsz" 6;
   font-synthesis: none;
 }
 

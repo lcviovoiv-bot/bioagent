@@ -190,6 +190,8 @@ function fixtureMetrics({ text = "hello world", controls = { buttons: 2, links: 
       title: "fixture",
       timezone: "Asia/Shanghai",
       locale: "zh-CN",
+      platform: "Linux x86_64",
+      userAgent: "fixture",
       devicePixelRatio: 1,
       innerWidth: 1680,
       innerHeight: 1050,
@@ -494,6 +496,26 @@ async function main() {
     const report = JSON.parse(readFileSync(reportPath, "utf8"));
     assertEqual(report.verdict, "pass", "判定");
     assertEqual(report.summary.passed, 1, "通过数");
+  });
+
+  await test("端到端：基线没有渲染环境记录 -> INCONCLUSIVE 退出码 2", () => {
+    // 归档基线（Windows 截图）没有 platform/userAgent：跨环境差异无法与真实差异区分，
+    // 必须报「不可判定」，不能用一个凑出来的像素百分比当作通过或失败。
+    const archived = join(TMP_ROOT, "e2e", "baseline-archived");
+    writeCaptureFixture(archived, viewport, "home", {
+      image: cleanImage,
+      metrics: fixtureMetrics({ env: { platform: undefined, userAgent: undefined } }),
+    });
+    writeCaptureFixture(e2eCurrent, viewport, "home", { image: cleanImage, metrics: fixtureMetrics({}) });
+    const reportPath = join(TMP_ROOT, "e2e", "report-inconclusive.json");
+    runNode("compare.mjs", ["--baseline", archived, "--current", e2eCurrent, "--out", reportPath], {
+      expectStatus: 2,
+    });
+    const report = JSON.parse(readFileSync(reportPath, "utf8"));
+    assertEqual(report.verdict, "inconclusive", "判定");
+    assertEqual(report.summary.inconclusive, 1, "不可判定数");
+    const state = report.states.find((item) => item.state === "home");
+    assert(state && state.env && state.env.comparable === false, "应标记环境不可比");
   });
 
   await test("端到端：5% 像素差 -> compare.mjs 退出码 1", () => {
