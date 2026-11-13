@@ -1,7 +1,23 @@
 {
   "schema": "bioagent.parity-runtime-plan/v1",
-  "note": "Only routes whose reference capture path matches one-to-one (index.json realPath). Anything else needs a hand-written mapping: a wrong URL would turn 'different page' into 'control missing'.",
+  "note": "Public routes only, captured in the reference's language (English). A control's accessible name is language-dependent, so a zh capture would score every translated label as a missing control. Each slug gets the desktop state and, where the reference has chrome that only exists small, a mobile state; the manifest unions them per slug.",
   "pages": [
-    { "slug": "ui__pricing", "url": "https://bioagent.cloud/pricing", "waitMs": 4000, "viewport": { "width": 1680, "height": 1050 } }
+    {
+      "slug": "ui__pricing",
+      "url": "https://bioagent.cloud/pricing",
+      "waitMs": 4000,
+      "cookies": [{ "name": "bioagent.locale", "value": "en" }],
+      "viewport": { "width": 1680, "height": 1050 },
+      "note": "desktop, en: the reference pricing capture is 1680x1050 English"
+    },
+    {
+      "slug": "ui__pricing",
+      "url": "https://bioagent.cloud/pricing",
+      "waitMs": 4000,
+      "cookies": [{ "name": "bioagent.locale", "value": "en" }],
+      "viewport": { "width": 390, "height": 844 },
+      "mobile": true,
+      "note": "mobile, en: the reference carries a hamburger and a collapse-only nav that never renders at 1680"
+    }
   ]
 }

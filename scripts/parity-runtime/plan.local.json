@@ -1,0 +1,29 @@
+{
+  "schema": "bioagent.parity-runtime-plan/v1",
+  "note": "Local build evidence: proves the control exists in this branch before it is deployed. Run `next dev --port 43127`, then `node scripts/parity-runtime-controls.mjs --plan scripts/parity-runtime/plan.local.json`. A row whose only evidence is this file has been built and seen rendering, not yet seen in production.",
+  "pages": [
+    {
+      "slug": "ui__pricing",
+      "url": "http://127.0.0.1:43127/pricing",
+      "waitMs": 5000,
+      "cookies": [{ "name": "bioagent.locale", "value": "en" }],
+      "viewport": { "width": 1680, "height": 1050 },
+      "state": "desktop",
+      "storage": { "bioagent.consent": null },
+      "note": "desktop, en, first visit: the consent banner has not been answered, so all four of its controls are in the DOM"
+    },
+    {
+      "slug": "ui__pricing",
+      "url": "http://127.0.0.1:43127/pricing",
+      "waitMs": 5000,
+      "cookies": [{ "name": "bioagent.locale", "value": "en" }],
+      "viewport": { "width": 390, "height": 844 },
+      "mobile": true,
+      "state": "mobile",
+      "storage": {
+        "bioagent.consent": "{\"version\":1,\"choice\":\"custom\",\"analytics\":false,\"decidedAt\":\"2026-11-13T00:00:00Z\"}"
+      },
+      "note": "390x844, en, consent already answered: the banner is gone and the hamburger is the only way into the nav"
+    }
+  ]
+}

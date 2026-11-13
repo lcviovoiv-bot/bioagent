@@ -21,7 +21,17 @@
  * Plan (see scripts/parity-runtime/plan.example.json)
  *   { "schema": "bioagent.parity-runtime-plan/v1",
  *     "pages": [ { "slug": "ui__pricing", "url": "http://127.0.0.1:43127/pricing",
- *                  "waitMs": 1500, "readySelector": "main" } ] }
+ *                  "waitMs": 1500, "readySelector": "main",
+ *                  "cookies": [ { "name": "bioagent.locale", "value": "en" } ],
+ *                  "storage": { "bioagent.cookie-consent": "declined" },
+ *                  "viewport": { "width": 390, "height": 844 }, "mobile": true,
+ *                  "note": "why this state matters" } ] }
+ *
+ * A row can only be judged against a page rendered in the reference's language
+ * and state: `cookies` puts the locale and the consent decision in place before
+ * navigation, `storage` seeds localStorage at document start, and `mobile` turns
+ * on touch emulation so the hamburger menu is part of the DOM rather than a
+ * media-query casualty.
  *
  * `slug` is the capture slug the manifest row references, so evidence joins
  * back onto `ui.control` rows without a second mapping table.
@@ -109,6 +119,8 @@ const EXTRACT = `(() => {
   return JSON.stringify({
     title: document.title,
     url: location.href,
+    lang: document.documentElement.lang || "",
+    viewport: { width: innerWidth, height: innerHeight },
     controls: out,
     fonts: (() => {
       const probe = (family) => {
@@ -152,6 +164,12 @@ const browser = await (await fetch(endpoint + "/json/version")).json();
 result.browser = { product: browser.Browser, protocol: browser["Protocol-Version"] };
 
 const selected = plan.pages.filter((p) => !only || p.slug.includes(only));
+// One page can have several states (desktop, mobile, consented) and each state is
+// its own record: overwriting the previous one would silently drop the chrome that
+// only renders in the other state. Records keep `slug` so the manifest can join
+// them back, and the key is made unique when the same slug appears more than once.
+const slugCounts = selected.reduce((acc, page) => acc.set(page.slug, (acc.get(page.slug) || 0) + 1), new Map());
+const seenStates = new Map();
 for (const page of selected) {
   const target = await createTarget(endpoint, "about:blank");
   const cdp = new CDP(target.webSocketDebuggerUrl);
@@ -160,13 +178,43 @@ for (const page of selected) {
     await cdp.ready;
     await cdp.send("Runtime.enable");
     await cdp.send("Page.enable");
+    await cdp.send("Network.enable");
     if (page.viewport) {
       await cdp.send("Emulation.setDeviceMetricsOverride", {
         width: page.viewport.width,
         height: page.viewport.height,
         deviceScaleFactor: page.viewport.deviceScaleFactor || 1,
-        mobile: false,
+        mobile: Boolean(page.mobile || page.viewport.mobile),
       });
+    }
+    if (page.mobile) await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+
+    // The reference capture is the upstream English UI. A page served in another
+    // language cannot match its accessible names, so the locale has to be part of
+    // the plan — otherwise every translated label reads as "missing control".
+    // Cookies go in before navigation (`bioagent.locale=en`, consent state);
+    // localStorage is injected at document start because it needs an origin.
+    const origin = new URL(page.url).origin;
+    for (const cookie of page.cookies || []) {
+      await cdp.send("Network.setCookie", {
+        name: cookie.name,
+        value: cookie.value,
+        url: cookie.url || origin + "/",
+        ...(cookie.path ? { path: cookie.path } : {}),
+      });
+    }
+    if (page.storage && Object.keys(page.storage).length) {
+      // `null` means remove: a state that depends on the *absence* of a record
+      // (a first visit, i.e. the consent banner) cannot be captured by writing a
+      // value, and a reused browser profile will still hold the previous run's.
+      const script = Object.entries(page.storage)
+        .map(([key, value]) =>
+          value === null
+            ? `try { localStorage.removeItem(${JSON.stringify(key)}); } catch (e) {}`
+            : `try { localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(String(value))}); } catch (e) {}`,
+        )
+        .join("\n");
+      await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: script });
     }
     await cdp.send("Page.navigate", { url: page.url });
     await sleep(page.waitMs ?? defaultWait);
@@ -195,6 +243,7 @@ for (const page of selected) {
     const samePath = landed.pathname.replace(/\/$/, "") === wanted.pathname.replace(/\/$/, "");
     if (!samePath) {
       record = {
+        slug: page.slug,
         url: page.url,
         requestedPath: wanted.pathname,
         finalUrl: payload.url,
@@ -204,16 +253,34 @@ for (const page of selected) {
       };
       console.log(`skip ${page.slug}  redirected to ${landed.pathname}`);
     } else {
-      record = { url: page.url, title: payload.title, finalUrl: payload.url, controls: payload.controls, fonts: payload.fonts };
-      console.log(`ok   ${page.slug}  ${payload.controls.length} controls  ${payload.title}`);
+      record = {
+        slug: page.slug,
+        url: page.url,
+        title: payload.title,
+        finalUrl: payload.url,
+        lang: payload.lang,
+        viewport: payload.viewport,
+        note: page.note,
+        controls: payload.controls,
+        fonts: payload.fonts,
+      };
+      const lang = payload.lang || "-";
+      console.log(`ok   ${page.slug}  ${payload.controls.length} controls  lang=${lang}  ${payload.title}`);
     }
   } catch (error) {
-    record = { url: page.url, error: String(error && error.message ? error.message : error), controls: [] };
+    record = { slug: page.slug, url: page.url, error: String(error && error.message ? error.message : error), controls: [] };
     console.log(`fail ${page.slug}  ${record.error}`);
   } finally {
     try { await closeTarget(endpoint, target.id); } catch { /* target already gone */ }
   }
-  result.pages[page.slug] = record;
+  let key = page.slug;
+  if (slugCounts.get(page.slug) > 1) {
+    const n = (seenStates.get(page.slug) || 0) + 1;
+    seenStates.set(page.slug, n);
+    const label = page.state || (n === 1 ? "desktop" : "state" + n);
+    key = page.slug + "@" + label;
+  }
+  result.pages[key] = record;
 }
 
 result.summary = {

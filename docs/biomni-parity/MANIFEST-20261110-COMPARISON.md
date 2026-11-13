@@ -28,8 +28,8 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 453 | -444 |
-| missing | 554 | 49 | -505 |
+| partial | 897 | 466 | -431 |
+| missing | 554 | 36 | -518 |
 | fail-closed | 131 | 131 | +0 |
 | unverified | 0 | 970 | +970 |
 | n/a | 6 | 6 | +0 |
@@ -123,7 +123,7 @@ kernel.a1.solution-display-last-block
 
 无。
 
-## 6. 状态变化 id（1028）
+## 6. 状态变化 id（1023）
 
 | id | 2026-11-09 | 2026-11-10 |
 |---|---|---|
@@ -186,7 +186,6 @@ kernel.a1.solution-display-last-block
 | ui.control.a.abca7-97f4fb | partial | unverified |
 | ui.control.a.abi3-bc64b2 | partial | unverified |
 | ui.control.a.abl1-360336 | partial | unverified |
-| ui.control.a.about-78cf05 | partial | missing |
 | ui.control.a.acaca-f812bc | partial | unverified |
 | ui.control.a.ace-cf5c53 | partial | unverified |
 | ui.control.a.ache-9379c0 | partial | unverified |
@@ -222,7 +221,6 @@ kernel.a1.solution-display-last-block
 | ui.control.a.becn1-81a1fe | partial | unverified |
 | ui.control.a.bin1-bfaeec | partial | unverified |
 | ui.control.a.bloc1s5-5d94bb | partial | unverified |
-| ui.control.a.blog-dc4f6b | partial | missing |
 | ui.control.a.boix-2020-4d892d | missing | unverified |
 | ui.control.a.bushman-2015-20586b | missing | unverified |
 | ui.control.a.cacna1d-96ad95 | partial | unverified |
@@ -268,7 +266,6 @@ kernel.a1.solution-display-last-block
 | ui.control.a.eadb-2026-0328ce | missing | unverified |
 | ui.control.a.ecm-proteoglycans-2863ba | partial | unverified |
 | ui.control.a.eif2ak1-ffa9e7 | partial | unverified |
-| ui.control.a.email-ad1a99 | partial | missing |
 | ui.control.a.ensg00000142192-acd673 | partial | unverified |
 | ui.control.a.enterprise-39c441 | partial | missing |
 | ui.control.a.epha1-b1f750 | partial | unverified |
@@ -277,7 +274,6 @@ kernel.a1.solution-display-last-block
 | ui.control.a.executive-summary-0cf372 | partial | unverified |
 | ui.control.a.expression-in-dlpfc-czi-cellxgene-scrnaseq-ec7aac | partial | unverified |
 | ui.control.a.fan-2022-f1b2f0 | missing | unverified |
-| ui.control.a.faq-827779 | partial | missing |
 | ui.control.a.fbxo7-3a0017 | partial | unverified |
 | ui.control.a.fermt2-274fa3 | partial | unverified |
 | ui.control.a.find-out-how-839643 | missing | unverified |
@@ -556,9 +552,6 @@ kernel.a1.solution-display-last-block
 | ui.control.a.pparg-cd126b | partial | unverified |
 | ui.control.a.ppt1-b1a257 | partial | unverified |
 | ui.control.a.prdx2-d16b69 | partial | unverified |
-| ui.control.a.pricing-8ccd31 | partial | missing |
-| ui.control.a.pricing-faq-0207d3 | partial | missing |
-| ui.control.a.privacy-policy-c48660 | partial | missing |
 | ui.control.a.psap-a42307 | partial | unverified |
 | ui.control.a.psen1-2a67b9 | partial | unverified |
 | ui.control.a.psen2-3b8f22 | partial | unverified |
@@ -647,7 +640,6 @@ kernel.a1.solution-display-last-block
 | ui.control.a.target-atlas-603cd7 | partial | unverified |
 | ui.control.a.targets-to-therapies-t2t-ea01cc | partial | unverified |
 | ui.control.a.team-8fafc7 | partial | missing |
-| ui.control.a.terms-of-service-f8f3a7 | partial | missing |
 | ui.control.a.tfeb-f0840d | partial | unverified |
 | ui.control.a.tgm2-7a6142 | partial | unverified |
 | ui.control.a.the-nlrp3-inflammasome-59d569 | partial | unverified |
@@ -770,6 +762,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.about-mouse-phenotypes-mgi-b43025 | missing | unverified |
 | ui.control.button.about-tissue-distribution-vital-organs-3d032f | missing | unverified |
 | ui.control.button.about-tissue-specificity-2e8caf | missing | unverified |
+| ui.control.button.accept-all-f29a5b | missing | partial |
 | ui.control.button.add-custom-connector-9f5ccd | partial | unverified |
 | ui.control.button.add-to-your-message-4327d3 | missing | unverified |
 | ui.control.button.all-26-aaed21 | partial | unverified |
@@ -809,7 +802,6 @@ kernel.a1.solution-display-last-block
 | ui.control.button.click-to-open-rnaseq-samplesheet-csv-cfbab0 | missing | unverified |
 | ui.control.button.clinical-ad-7-338cfc | missing | unverified |
 | ui.control.button.clinical-research-6e9f32 | partial | unverified |
-| ui.control.button.close-77594e | partial | missing |
 | ui.control.button.close-ae708e | partial | unverified |
 | ui.control.button.close-column-weights-bcb8c8 | partial | unverified |
 | ui.control.button.close-details-panel-f5cad5 | partial | unverified |
@@ -823,9 +815,11 @@ kernel.a1.solution-display-last-block
 | ui.control.button.compose-py-py-30-0-kb-d565b2 | missing | unverified |
 | ui.control.button.concordance-py-py-10-8-kb-9b4538 | missing | unverified |
 | ui.control.button.connect-6cbc13 | partial | unverified |
+| ui.control.button.cookie-settings-6e3431 | missing | partial |
 | ui.control.button.copy-024aac | partial | unverified |
 | ui.control.button.create-dd9e39 | partial | unverified |
 | ui.control.button.crispr-gene-editing-f9e164 | partial | unverified |
+| ui.control.button.decline-e18620 | missing | partial |
 | ui.control.button.delete-file-f56436 | missing | unverified |
 | ui.control.button.dependency-metadata-py-py-557-b-647dd8 | missing | unverified |
 | ui.control.button.deselect-all-7a1433 | partial | unverified |
@@ -903,6 +897,7 @@ kernel.a1.solution-display-last-block
 | ui.control.button.nfcore-index-py-py-12-0-kb-37da48 | missing | unverified |
 | ui.control.button.offline-and-registry-md-md-7-7-kb-eecce9 | missing | unverified |
 | ui.control.button.oncoanalyser-a-comprehensive-cancer-dna-rna-anal-156de3 | missing | unverified |
+| ui.control.button.open-menu-13aeac | missing | partial |
 | ui.control.button.other-efb295 | partial | unverified |
 | ui.control.button.overview-9febdb | partial | unverified |
 | ui.control.button.pause-d3dc13 | partial | unverified |

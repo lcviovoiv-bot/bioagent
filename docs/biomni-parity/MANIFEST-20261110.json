@@ -21,9 +21,9 @@
   "total": 1758,
   "byStatus": {
    "full": 149,
-   "partial": 453,
+   "partial": 466,
    "unverified": 970,
-   "missing": 49,
+   "missing": 36,
    "fail-closed": 131,
    "n/a": 6
   },
@@ -96,8 +96,8 @@
    "total": 1758,
    "byStatus": {
     "full": 149,
-    "partial": 453,
-    "missing": 49,
+    "partial": 466,
+    "missing": 36,
     "fail-closed": 131,
     "unverified": 970,
     "n/a": 6
@@ -129,8 +129,8 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": -444,
-   "missing": -505,
+   "partial": -431,
+   "missing": -518,
    "fail-closed": 0,
    "unverified": 970,
    "n/a": 0
@@ -483,11 +483,6 @@
     "to": "unverified"
    },
    {
-    "id": "ui.control.a.about-78cf05",
-    "from": "partial",
-    "to": "missing"
-   },
-   {
     "id": "ui.control.a.acaca-f812bc",
     "from": "partial",
     "to": "unverified"
@@ -661,11 +656,6 @@
     "id": "ui.control.a.bloc1s5-5d94bb",
     "from": "partial",
     "to": "unverified"
-   },
-   {
-    "id": "ui.control.a.blog-dc4f6b",
-    "from": "partial",
-    "to": "missing"
    },
    {
     "id": "ui.control.a.boix-2020-4d892d",
@@ -893,11 +883,6 @@
     "to": "unverified"
    },
    {
-    "id": "ui.control.a.email-ad1a99",
-    "from": "partial",
-    "to": "missing"
-   },
-   {
     "id": "ui.control.a.ensg00000142192-acd673",
     "from": "partial",
     "to": "unverified"
@@ -936,11 +921,6 @@
     "id": "ui.control.a.fan-2022-f1b2f0",
     "from": "missing",
     "to": "unverified"
-   },
-   {
-    "id": "ui.control.a.faq-827779",
-    "from": "partial",
-    "to": "missing"
    },
    {
     "id": "ui.control.a.fbxo7-3a0017",
@@ -2333,21 +2313,6 @@
     "to": "unverified"
    },
    {
-    "id": "ui.control.a.pricing-8ccd31",
-    "from": "partial",
-    "to": "missing"
-   },
-   {
-    "id": "ui.control.a.pricing-faq-0207d3",
-    "from": "partial",
-    "to": "missing"
-   },
-   {
-    "id": "ui.control.a.privacy-policy-c48660",
-    "from": "partial",
-    "to": "missing"
-   },
-   {
     "id": "ui.control.a.psap-a42307",
     "from": "partial",
     "to": "unverified"
@@ -2784,11 +2749,6 @@
    },
    {
     "id": "ui.control.a.team-8fafc7",
-    "from": "partial",
-    "to": "missing"
-   },
-   {
-    "id": "ui.control.a.terms-of-service-f8f3a7",
     "from": "partial",
     "to": "missing"
    },
@@ -3403,6 +3363,11 @@
     "to": "unverified"
    },
    {
+    "id": "ui.control.button.accept-all-f29a5b",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.add-custom-connector-9f5ccd",
     "from": "partial",
     "to": "unverified"
@@ -3598,11 +3563,6 @@
     "to": "unverified"
    },
    {
-    "id": "ui.control.button.close-77594e",
-    "from": "partial",
-    "to": "missing"
-   },
-   {
     "id": "ui.control.button.close-ae708e",
     "from": "partial",
     "to": "unverified"
@@ -3668,6 +3628,11 @@
     "to": "unverified"
    },
    {
+    "id": "ui.control.button.cookie-settings-6e3431",
+    "from": "missing",
+    "to": "partial"
+   },
+   {
     "id": "ui.control.button.copy-024aac",
     "from": "partial",
     "to": "unverified"
@@ -3681,6 +3646,11 @@
     "id": "ui.control.button.crispr-gene-editing-f9e164",
     "from": "partial",
     "to": "unverified"
+   },
+   {
+    "id": "ui.control.button.decline-e18620",
+    "from": "missing",
+    "to": "partial"
    },
    {
     "id": "ui.control.button.delete-file-f56436",
@@ -4066,6 +4036,11 @@
     "id": "ui.control.button.oncoanalyser-a-comprehensive-cancer-dna-rna-anal-156de3",
     "from": "missing",
     "to": "unverified"
+   },
+   {
+    "id": "ui.control.button.open-menu-13aeac",
+    "from": "missing",
+    "to": "partial"
    },
    {
     "id": "ui.control.button.other-efb295",
@@ -11775,11 +11750,11 @@
    "id": "ui.control.a.about-78cf05",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.acaca-f812bc",
@@ -12145,11 +12120,11 @@
    "id": "ui.control.a.blog-dc4f6b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.boix-2020-4d892d",
@@ -12615,11 +12590,11 @@
    "id": "ui.control.a.email-ad1a99",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.ensg00000142192-acd673",
@@ -12705,11 +12680,11 @@
    "id": "ui.control.a.faq-827779",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.fbxo7-3a0017",
@@ -15525,31 +15500,31 @@
    "id": "ui.control.a.pricing-8ccd31",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.pricing-faq-0207d3",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.privacy-policy-c48660",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.psap-a42307",
@@ -16435,11 +16410,11 @@
    "id": "ui.control.a.terms-of-service-f8f3a7",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.a.tfeb-f0840d",
@@ -17685,11 +17660,11 @@
    "id": "ui.control.button.accept-all-f29a5b",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.button.add-custom-connector-9f5ccd",
@@ -18085,11 +18060,11 @@
    "id": "ui.control.button.close-77594e",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.button.close-ae708e",
@@ -18245,11 +18220,11 @@
    "id": "ui.control.button.cookie-settings-6e3431",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.button.copy-024aac",
@@ -18285,11 +18260,11 @@
    "id": "ui.control.button.decline-e18620",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.button.delete-file-f56436",
@@ -19065,11 +19040,11 @@
    "id": "ui.control.button.open-menu-13aeac",
    "domain": "ui.control",
    "reference": "_ui_capture/pages/ui__pricing.html",
-   "bioagentFile": "",
-   "status": "missing",
+   "bioagentFile": "docs/biomni-parity/evidence/runtime-controls/bioagent-cloud-20261113.json",
+   "status": "partial",
    "test": "",
    "state": "default",
-   "notes": "runtime capture of ui__pricing renders no control with this accessible name (1 page(s) captured); localized copy and a real gap look the same here, so a human has to classify it; seen in 1 capture(s): ui__pricing"
+   "notes": "runtime capture of ui__pricing renders it; pixel/DOM 1:1 diff pending; seen in 1 capture(s): ui__pricing"
   },
   {
    "id": "ui.control.button.other-efb295",

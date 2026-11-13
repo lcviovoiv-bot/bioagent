@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { PublicSite } from "@/components/layout/public-site";
-import { PRODUCT_NAME_EN } from "@/lib/brand";
+import { PRODUCT_NAME_EN, SUPPORT_MAILTO } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { cn } from "@/lib/utils";
 import { readLocale } from "@/lib/i18n/server";
@@ -18,8 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Team seats have no self-serve checkout; the sales CTA goes to the sales mailbox. */
-const SALES_MAILTO = "mailto:bioagent@mail.grokbot.com";
+/** Team seats have no self-serve checkout; the sales CTA goes to the support mailbox. */
+const SALES_MAILTO = SUPPORT_MAILTO;
 
 type Tier = {
   name: string;
@@ -116,7 +116,7 @@ const TIERS_EN: Tier[] = [
     price: "¥100",
     period: "/seat/month",
     tagline: "Centralized management for labs and R&D teams.",
-    cta: "Contact sales",
+    cta: "Contact our team",
     ctaHref: SALES_MAILTO,
     features: [
       "Annual: ¥83.34/seat/month, ¥1,000/seat/year (2 months free)",
@@ -204,7 +204,7 @@ export default async function PricingPage() {
       <p className="mt-10 text-sm text-muted-foreground">
         {en ? "Questions about pricing? See " : "对定价有疑问？查看"}{" "}
         <a href="https://bioagent.cloud/docs/faq" className="font-medium underline underline-offset-4 hover:text-foreground">
-          {en ? "pricing FAQ" : "定价常见问题"}
+          {en ? "Pricing FAQ" : "定价常见问题"}
         </a>
         {en ? ", or contact " : "，或联系"}{" "}
         <a href={SALES_MAILTO} className="font-medium underline underline-offset-4 hover:text-foreground">

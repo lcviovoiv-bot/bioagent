@@ -139,11 +139,15 @@ if (existsSync(RUNTIME_DIR)) {
     const file = join(RUNTIME_DIR, name);
     const doc = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
     runtimeFiles.push(rel(file));
-    for (const [slug, page] of Object.entries(doc.pages || {})) {
+    for (const [key, page] of Object.entries(doc.pages || {})) {
       // A page that errored or redirected recorded no controls: registering an
       // empty set would turn "we never saw this route" into "the control is
       // missing", which is the same false certainty in the other direction.
       if (page.error) continue;
+      // Records carry their own slug because one page can be captured in several
+      // states (desktop/mobile, consented/not); the object key only has to be
+      // unique. Fall back to the key for evidence written before states existed.
+      const slug = page.slug || key.split("@")[0];
       const set = runtimeControls.get(slug) || new Set();
       for (const c of page.controls || []) set.add(c.tag + "|" + c.name + "|" + c.state);
       runtimeControls.set(slug, set);
