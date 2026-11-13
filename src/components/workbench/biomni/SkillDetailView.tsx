@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import {
@@ -26,6 +26,7 @@ import {
   packageFileCount,
   type SkillPackageNode,
 } from "@/lib/biomni/skill-packages";
+import { SKILL_PACKAGES_CAPTURED } from "@/lib/biomni/skill-packages-captured";
 import { T, useI18n } from "@/lib/i18n";
 
 /* 复刻 /skills/<id>：技能详情（头部 + Overview/Files页签 + Primary markdown 卡片） */
@@ -127,13 +128,59 @@ export function SkillDetailView({
   const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const pkg = SKILL_PACKAGES[skill.id];
+  // 手工整理的 3 个流水线技能优先；其余走 Files 页采集还原的清单
+  const pkg = SKILL_PACKAGES[skill.id] ?? SKILL_PACKAGES_CAPTURED[skill.id];
   const allFiles = pkg ? flattenPackage(pkg).filter((n) => n.kind === "file") : [];
   const [pickedPath, setPickedPath] = useState(
     () => allFiles.find((f) => f.name === "SKILL.md")?.path ?? allFiles[0]?.path ?? "",
   );
   const [closedDirs, setClosedDirs] = useState<Set<string>>(new Set());
   const picked = allFiles.find((f) => f.path === pickedPath) ?? null;
+
+  // 包内文件正文按需拉取：一份技能一个 JSON，命中后缓存在组件内。
+  const [fileBodies, setFileBodies] = useState<Record<string, string> | null>(null);
+  const [bodyState, setBodyState] = useState<"idle" | "loading" | "ready" | "missing">("idle");
+
+  useEffect(() => {
+    setFileBodies(null);
+    setBodyState("idle");
+  }, [skill.id]);
+
+  useEffect(() => {
+    if (!picked || picked.name === "SKILL.md" || fileBodies || bodyState !== "idle") return;
+    let alive = true;
+    setBodyState("loading");
+    fetch(`/skill-files/${encodeURIComponent(skill.id)}.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: { files?: Record<string, { text?: string }> }) => {
+        if (!alive) return;
+        const map: Record<string, string> = {};
+        for (const [k, v] of Object.entries(data.files ?? {})) {
+          if (typeof v?.text === "string") map[k] = v.text;
+        }
+        setFileBodies(map);
+        setBodyState("ready");
+      })
+      .catch(() => alive && setBodyState("missing"));
+    return () => {
+      alive = false;
+    };
+  }, [picked, fileBodies, bodyState, skill.id]);
+
+  const pickedBody = useMemo(() => {
+    if (!picked || !fileBodies) return null;
+    const hit = fileBodies[picked.path];
+    return typeof hit === "string" ? hit : null;
+  }, [picked, fileBodies]);
+
+  /** 超大文件只渲染头部，避免 1.8 MB JSON 卡住主线程；完整内容仍在数据文件里。 */
+  const PREVIEW_LIMIT = 200_000;
+  const bodyTruncated = !!pickedBody && pickedBody.length > PREVIEW_LIMIT;
+  const bodyText = pickedBody
+    ? bodyTruncated
+      ? pickedBody.slice(0, PREVIEW_LIMIT)
+      : pickedBody
+    : null;
 
   const toggleDir = (path: string) =>
     setClosedDirs((prev) => {
@@ -341,6 +388,29 @@ export function SkillDetailView({
                           <div className="max-w-full break-words [overflow-wrap:anywhere]">
                             <ReactMarkdown components={mdComponents}>{markdown}</ReactMarkdown>
                           </div>
+                        ) : bodyText ? (
+                          <>
+                            {bodyTruncated && (
+                              <p className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                Large file — showing first {Math.round(PREVIEW_LIMIT / 1000)}K of{" "}
+                                {Math.round((pickedBody?.length ?? 0) / 1000)}K characters.
+                              </p>
+                            )}
+                            {picked?.name.endsWith(".md") ? (
+                              <div className="max-w-full break-words [overflow-wrap:anywhere]">
+                                <ReactMarkdown components={mdComponents}>{bodyText}</ReactMarkdown>
+                              </div>
+                            ) : (
+                              <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
+                                <code>{bodyText}</code>
+                              </pre>
+                            )}
+                          </>
+                        ) : bodyState === "loading" ? (
+                          <div className="py-10 text-center text-xs text-muted-foreground">
+                            <p className="font-mono text-sm text-foreground">{picked?.path}</p>
+                            <p className="mt-2">Loading file body…</p>
+                          </div>
                         ) : (
                           <div className="py-10 text-center text-xs text-muted-foreground">
                             <p className="text-sm text-foreground">
@@ -348,7 +418,9 @@ export function SkillDetailView({
                             </p>
                             <p className="mt-2">
                               {picked
-                                ? "The body of this file is not included in the captured audit; only the file list and size are preserved."
+                                ? bodyState === "missing"
+                                  ? "This file's body was not captured. Only the file name and size are known."
+                                  : "The body of this file is not included in the captured audit; only the file list and size are preserved."
                                 : "Select a file on the left to preview it."}
                             </p>
                           </div>
