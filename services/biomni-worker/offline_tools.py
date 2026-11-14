@@ -6403,3 +6403,115 @@ C_BATCH_FAIL_CLOSED_MIRRORS = (
 
 FAIL_CLOSED_TOOLS = FAIL_CLOSED_TOOLS + C_BATCH_FAIL_CLOSED_MIRRORS
 
+
+# --- upstream binding (M5) -------------------------------------------------
+# When the pinned upstream package is importable, every mirrored tool is bound
+# to the upstream function itself. That is the only form of parity that cannot
+# drift: there is no re-implementation left to disagree with upstream.
+#
+# Why it is per-module instead of all-or-nothing:
+#   * Every upstream domain module does `import pandas as pd` at module scope
+#     (that is precisely why this module exists), so in the offline sandbox
+#     nothing can bind and the stdlib mirrors stay in charge.
+#   * A production interpreter that has the dependencies imports all of them, so
+#     there the upstream code takes over and the mirrors become dead weight.
+#
+# BIOMNI_OFFLINE_TOOLS=local     never bind (explicit sandbox pin)
+# BIOMNI_OFFLINE_TOOLS=auto      bind what imports, keep mirrors for the rest [default]
+# BIOMNI_OFFLINE_TOOLS=upstream  bind everything or fail loudly
+
+UPSTREAM_BINDINGS: dict[str, str] = {}
+UPSTREAM_BIND_FAILURES: dict[str, str] = {}
+UPSTREAM_BIND_SKIPPED: dict[str, str] = {}
+
+#: Mirrors whose *upstream* implementation performs network I/O (verified by an
+#: AST call-closure scan of the pinned tree, scripts/parity-network-tools.py).
+#: Binding them swaps a frozen, offline-correct mirror for a call that times out
+#: inside the sandbox: measured on GCP 2026-11-14 as pass=43 fail=1, where the
+#: single failure was get_pylabrobot_documentation_liquid waiting on
+#: urllib.request.urlopen("https://github.com/.../tutorial.zip").
+UPSTREAM_NEEDS_NETWORK = frozenset({
+    "get_pylabrobot_documentation_liquid",   # urllib.request.urlopen(tutorial zip)
+    "get_pylabrobot_documentation_material",  # same loader, "material" section
+    "search_protocols",                       # requests.get(protocols.io)
+    "get_protocol_details",                   # requests.get(protocols.io)
+    "generate_gene_embeddings_with_ESM_models",  # downloads model weights
+})
+
+
+def bind_upstream(mode: str | None = None) -> dict[str, str]:
+    """Bind upstream implementations over the local mirrors. Returns {tool: module}."""
+    import importlib
+    import inspect
+    import os
+
+    mode = (mode or os.environ.get("BIOMNI_OFFLINE_TOOLS", "auto")).strip().lower()
+    if mode not in ("local", "auto", "upstream"):
+        raise ValueError(f"biomni_offline_tools_mode_invalid:{mode}")
+
+    UPSTREAM_BINDINGS.clear()
+    UPSTREAM_BIND_FAILURES.clear()
+    UPSTREAM_BIND_SKIPPED.clear()
+    if mode == "local":
+        return {}
+
+    # Cheap sentinel: if pandas is absent, no upstream domain module can import,
+    # so skip a dozen doomed attempts. One probe beats a dozen tracebacks.
+    # Reached through importlib rather than an `import` statement because
+    # offline_tools must stay import-free of third-party packages: the sandbox
+    # mounts this file where pandas does not exist, and test_offline_tools
+    # enforces that at the AST level.
+    try:
+        importlib.import_module("pandas")
+    except Exception as error:
+        UPSTREAM_BIND_FAILURES["*"] = f"sentinel_pandas_missing:{type(error).__name__}"
+        if mode == "upstream":
+            raise RuntimeError("biomni_offline_tools_upstream_unavailable:pandas_missing") from None
+        return {}
+
+    for entry in OFFLINE_TOOLS:
+        name = entry["name"]
+        module = entry.get("upstream_module")
+        local = globals().get(name)
+        if not module:
+            continue
+        if local is None or not callable(local):
+            UPSTREAM_BIND_FAILURES[name] = "no_local_mirror"
+            continue
+        if name in UPSTREAM_NEEDS_NETWORK:
+            # Deliberate: the mirror is the only implementation that can answer
+            # offline, and its expected value was frozen from the upstream run.
+            UPSTREAM_BIND_SKIPPED[name] = "upstream_requires_network"
+            continue
+        try:
+            mod = importlib.import_module(module)
+        except Exception as error:
+            UPSTREAM_BIND_FAILURES[name] = f"module_import_failed:{type(error).__name__}:{error}"
+            continue
+        upstream = getattr(mod, name, None)
+        if upstream is None:
+            UPSTREAM_BIND_FAILURES[name] = "upstream_symbol_missing"
+            continue
+        try:
+            local_params = list(inspect.signature(local).parameters)
+            upstream_params = list(inspect.signature(upstream).parameters)
+        except (TypeError, ValueError):
+            local_params = upstream_params = []
+        if local_params != upstream_params:
+            # A renamed parameter would still "work" via **kwargs and silently
+            # change meaning, so refuse instead of guessing.
+            UPSTREAM_BIND_FAILURES[name] = f"signature_mismatch:{local_params}!={upstream_params}"
+            continue
+        globals()[name] = upstream
+        UPSTREAM_BINDINGS[name] = module
+
+    if mode == "upstream" and UPSTREAM_BIND_SKIPPED:
+        raise RuntimeError(
+            "biomni_offline_tools_upstream_requires_network:"
+            f"{sorted(UPSTREAM_BIND_SKIPPED)}"
+        )
+    if mode == "upstream" and UPSTREAM_BIND_FAILURES:
+        raise RuntimeError(f"biomni_offline_tools_upstream_incomplete:{sorted(UPSTREAM_BIND_FAILURES)}")
+    return dict(UPSTREAM_BINDINGS)
+
+
