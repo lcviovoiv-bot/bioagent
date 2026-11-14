@@ -635,7 +635,13 @@ flowchart TB
 
 ## 15. 测试覆盖（当前 `tests/`）
 
-`npm test` → `tsx --test tests/*.test.ts`（另有 `tests/gateway-gates.test.py`）。
+`npm test` → `tsx --test tests/*.test.ts`。
+
+> 说明：仓库里**不再有** `tests/gateway-gates.test.py` / `tests/gateway-auth.test.py`。
+> 这两个测试 import 的 `integrations/biogenius/{gates,gateway,gateway_auth,step_runner,local_analyze,hash_embeddings}.py`
+> 从未入库，任何干净克隆上必然 `ModuleNotFoundError`，而没有任何 workflow 执行它们 —— 属于「永远红、无人看」的孤儿测试。
+> 随着 `biogenius-gateway` 服务退役（发布时 `BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY=1`），一并移除。
+> 若未来需要恢复 legacy 网关的测试，必须先把上述模块入库再补测试，不能只补测试文件。
 
 包括但不限于：`billing`、`auth`、`catalog`、`classify`、`chain-decompose`、`retrieve-revise`、`workflow-gates`、`biogenius-client`、`biogenius-demo-flow`、`jobs-flow`、`adapter`、`adapter-persist`、`tianhe`、`payments`、`invoice`、`sms`、`uploads`、`datasets`、`object-store-fastq`、`files`、`plot-isolated`、`layer-role`、`formal-use`、`bioskills-install`、`ops-customers`、`knowhow`、`pipeline-flows`、`workbench-mode`、`deploy-install`、HeroUI 外观。
 
