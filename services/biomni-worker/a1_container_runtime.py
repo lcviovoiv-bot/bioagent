@@ -23,6 +23,8 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
+from a1_languages import LANGUAGES
+
 CONTAINER_RUNTIME_ENV = "BIOGENIUS_A1_CONTAINER_RUNTIME"
 DATA_LAKE_ROOT = "/data"
 DATA_LAKE_MOUNT = "/data"
@@ -497,7 +499,7 @@ class ContainerExecutionSession:
             return self._calls
 
     def execute(self, language: str, code: str, timeout_seconds: int = 600) -> dict:
-        if (language not in {"python", "bash", "r"} or not isinstance(code, str)
+        if (language not in LANGUAGES or not isinstance(code, str)
                 or len(code.encode("utf-8")) > 512_000 or isinstance(timeout_seconds, bool)
                 or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 3600):
             raise ContainerRuntimeError("container_execution_request_invalid")

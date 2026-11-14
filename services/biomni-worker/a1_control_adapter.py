@@ -18,6 +18,8 @@ import threading
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
+from a1_languages import LANGUAGES
+
 
 _LANGUAGES = {"run_python_repl": "python", "run_r_code": "r", "run_bash_script": "bash"}
 _MODEL = re.compile(r"deepseek-[a-z0-9][a-z0-9._-]{0,63}\Z")
@@ -84,7 +86,7 @@ def install_isolated_execution(a1_module: Any, session: Any, max_calls: int) -> 
     state = IsolatedExecution(max_calls, lambda *_: "", lock)
 
     def execute(language: str, code: Any, timeout: Any) -> str:
-        if (language not in {"python", "r", "bash"} or not isinstance(code, str)
+        if (language not in LANGUAGES or not isinstance(code, str)
                 or len(code.encode("utf-8")) > 512_000 or isinstance(timeout, bool)
                 or not isinstance(timeout, int) or not 1 <= timeout <= 3600):
             raise A1ControlError("a1_execution_request_invalid")
