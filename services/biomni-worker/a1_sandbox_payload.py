@@ -27,7 +27,12 @@ if "/upstream" not in sys.path:
 
 MAX_FRAME_BYTES = 1_048_576
 MAX_OUTPUT_CHARS = 100_000
-LANGUAGES = {"python", "bash", "r"}
+# Kept as a literal on purpose: this file runs inside the sandbox under
+# ``python -I``, which drops the script directory from sys.path, so it cannot
+# import a1_languages. test_a1_languages.py asserts the two sets stay equal.
+# "cli" is a bash alias, not a fourth interpreter (see SHELL_ALIASES below).
+LANGUAGES = frozenset({"python", "bash", "r", "cli"})
+SHELL_ALIASES = frozenset({"bash", "cli"})
 ARTIFACT_MAX_COUNT = 16
 ARTIFACT_MAX_TOTAL_BYTES = 32 * 1024 * 1024
 ARTIFACT_MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -264,7 +269,10 @@ def _request(line: bytes, namespace: dict[str, Any], rscript: str | None) -> dic
         capture: dict[str, Any] = {}
         if language == "python":
             text = _run_python(code, namespace)
-        elif language == "bash":
+        elif language in SHELL_ALIASES:
+            # "cli" mirrors upstream: a1.py collapses a #!CLI body to one command
+            # (normalizeCliCommand) and runs it through bash. The worker receives
+            # the already-collapsed body, so the same bash path is correct here.
             text = _run_external(["/bin/bash", "--noprofile", "--norc", "-c"], code, capture,
                                  r_runtime=rscript is not None, rscript=rscript)
         elif rscript:

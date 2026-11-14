@@ -19,6 +19,8 @@ import time
 import uuid
 from typing import Protocol
 
+from a1_languages import LANGUAGES
+
 MAX_FRAME_BYTES = 1_048_576  # includes newline
 MAX_SOURCE_BYTES = 512_000
 ARTIFACT_MAX_COUNT = 16
@@ -160,7 +162,7 @@ class A1FrameClient:
 
     def execute(self, language: str, code: str, timeout: float) -> dict:
         deadline = time.monotonic() + _timeout(timeout)
-        if not isinstance(language, str) or language not in {"python", "bash", "r"} or not isinstance(code, str):
+        if not isinstance(language, str) or language not in LANGUAGES or not isinstance(code, str):
             raise FrameError("request_invalid")
         try:
             if len(code.encode("utf-8")) > MAX_SOURCE_BYTES:

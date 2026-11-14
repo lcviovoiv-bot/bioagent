@@ -7,12 +7,13 @@
 
 | 项 | 值 |
 |---|---|
-| 主机 | `biomni-a1` / `34.80.31.64` |
+| 主机 | `biomni-a1` / `35.201.147.195` |
 | 服务 | `biomni-rpc.service`（User=ubuntu，监听 127.0.0.1:8765，nginx 终结 TLS 于 :8443） |
 | 单元 | `/etc/systemd/system/biomni-rpc.service` + drop-in `/etc/systemd/system/biomni-rpc.service.d/` |
 | 启动包装 | `/usr/local/sbin/biomni-rpc-exec.sh` |
 | 环境 | `/etc/biomni-worker/rpc.env`、`/etc/biomni-worker/secrets.env` |
 | 沙箱运行时 | `/home/ubuntu/miniconda3/envs/biomni_e1` |
+| 地址变更 | 2026-11 起该主机从 `34.80.31.64` 迁到 `35.201.147.195`；旧地址已不可达，勿再用作探活依据 |
 
 关键 env（`rpc.env`）：
 
@@ -78,7 +79,7 @@ systemctl is-active biomni-rpc   # active
 curl -s -k https://127.0.0.1:8443/healthz          # {"status":"ok"}
 # 腾讯云产机（防火墙只放行产机出口 IP）
 curl -sS --cacert /opt/biogenius/certs/biomni-a1-8443-ca.pem \
-  https://34.80.31.64:8443/healthz                  # {"status":"ok"} 200
+  https://35.201.147.195:8443/healthz                # {"status":"ok"} 200
 ```
 
 ### 3.2 一次真实受审工具执行（pcr_simple）

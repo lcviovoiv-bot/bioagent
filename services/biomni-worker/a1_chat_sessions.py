@@ -26,6 +26,8 @@ import threading
 import time
 from typing import Any, Callable
 
+from a1_languages import LANGUAGES
+
 _DEBUG = os.environ.get("BIOMNI_CHAT_A1_DEBUG") == "1"
 
 
@@ -39,7 +41,9 @@ def _debug(message: str) -> None:
 # A1SandboxSession caps run ids at 120, so anything longer cannot start a
 # sandbox; validating it here reports 422 instead of a 503 at first execute.
 _SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,114}\Z")
-_LANGUAGES = {"python", "r", "bash"}
+# Single source of truth: adding a language in one file used to leave the other
+# six rejecting it, which surfaced as 503 instead of 422.
+_LANGUAGES = set(LANGUAGES)
 _MAX_CODE_BYTES = 512_000
 
 

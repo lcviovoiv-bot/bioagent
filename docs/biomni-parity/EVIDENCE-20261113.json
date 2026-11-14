@@ -1,0 +1,1337 @@
+{
+ "schema": "bioagent.parity-evidence/v3",
+ "generatedAt": "2026-11-13",
+ "source": "产机 /opt/biogenius/app/vendor/biogenius/.venv (Python 3.12.3, numpy 1.26.4, biopython 1.88)",
+ "method": "逐工具调用 upstream/biomni 原函数对照冻结夹具；时钟冻结 2026-11-05T12:00:00；seed 1；--restore-types；namedtuple 按 _asdict 归一化",
+ "counts": {
+  "verified_full": 34,
+  "upstream_import_blocked": 7
+ },
+ "rows": [
+  {
+   "tool": "align_sequences",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.align_sequences",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/align_sequences.json",
+   "receiptSha256": "08fd4c740541db5b2a85c423ec3e1f0b7e0e582d47e0d4508828135b763a513f",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "analyze_abr_waveform_p1_metrics",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.physiology.analyze_abr_waveform_p1_metrics",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/analyze_abr_waveform_p1_metrics.json",
+   "receiptSha256": "3b3e06a187f5ba25a750c2f2105c1546e2baf4749285464fb4481b93f87a490d",
+   "summary": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "analyze_arsenic_speciation_hplc_icpms",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.microbiology.analyze_arsenic_speciation_hplc_icpms",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/analyze_arsenic_speciation_hplc_icpms.json",
+   "receiptSha256": "f37a3b932e60edd0150d218c82feb06cad59fcc2594ac690e935621c341933b7",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "analyze_circular_dichroism_spectra",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.biochemistry.analyze_circular_dichroism_spectra",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/analyze_circular_dichroism_spectra.json",
+   "receiptSha256": "385184ff25d03923e5dd6a58dbb19c8c482d10eb7dc2a1b4188c50e62606d80c",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "analyze_fatty_acid_composition_by_gc",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.physiology.analyze_fatty_acid_composition_by_gc",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/analyze_fatty_acid_composition_by_gc.json",
+   "receiptSha256": "13365f491442c21c6af94a5ac3829cf82d406ff3a52ddd056429bd5f829d514b",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "analyze_rna_secondary_structure_features",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.biochemistry.analyze_rna_secondary_structure_features",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/analyze_rna_secondary_structure_features.json",
+   "receiptSha256": "cf429ce12d1f5ec377d37df00cf1f473ee0962ecf35fd532fd1154ad87a8f2cf",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "annotate_bacterial_genome",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.microbiology.annotate_bacterial_genome",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/annotate_bacterial_genome.json",
+   "receiptSha256": "8bf83bc27ed4bdd5329029e04573f9b587cf2e1a5c09ad140c48c6fb8a85c05d",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "annotate_open_reading_frames",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.annotate_open_reading_frames",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/annotate_open_reading_frames.json",
+   "receiptSha256": "82359db530d4b1572483625bbe0c0ecf5ed643e3b249578ebcf30ad824c3567e",
+   "summary": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "annotate_plasmid",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.annotate_plasmid",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/annotate_plasmid.json",
+   "receiptSha256": "d9653fd577f05694ac9f8e4f8d8c96be0f76c5f7fb52bf86ff36487d75c558c2",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "calculate_similarity_metrics",
+   "verdict": "upstream_import_blocked",
+   "status": "upstream_import_error",
+   "upstream": "biomni.tool.bioimaging.calculate_similarity_metrics",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/calculate_similarity_metrics.json",
+   "receiptSha256": "052c3b3a844a68e697180ecd35ffddbef6973b5e8eab93c159e5e71d2fc2ab63",
+   "summary": null,
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": "ModuleNotFoundError: No module named 'nibabel'"
+  },
+  {
+   "tool": "count_bacterial_colonies",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.microbiology.count_bacterial_colonies",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/count_bacterial_colonies.json",
+   "receiptSha256": "84e541852a47fd4eb872273ed085312fcc37c18466d7de03a562281933f77fcd",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "create_biochemical_network_sbml_model",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.synthetic_biology.create_biochemical_network_sbml_model",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/create_biochemical_network_sbml_model.json",
+   "receiptSha256": "4009a9aa1d0eff6ad09aa0cabed7bfaaa405f069986ea3733849a11d406e3e22",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "create_segmentation_visualization",
+   "verdict": "upstream_import_blocked",
+   "status": "upstream_import_error",
+   "upstream": "biomni.tool.bioimaging.create_segmentation_visualization",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/create_segmentation_visualization.json",
+   "receiptSha256": "681f0022c68df6ca7d7160e1232edafa8bb3d979c3ea544b04bd86cb13344046",
+   "summary": null,
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": "ModuleNotFoundError: No module named 'nibabel'"
+  },
+  {
+   "tool": "design_golden_gate_oligos",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.design_golden_gate_oligos",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/design_golden_gate_oligos.json",
+   "receiptSha256": "4c6c939f0b8ed92ce9821c529855582ce45131f9aa3a63bed7b4a9c1ce275858",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "design_knockout_sgrna",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.design_knockout_sgrna",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/design_knockout_sgrna.json",
+   "receiptSha256": "b0a95c5994bef8c2240131f92b2886ff22242c183d5b6bc3e611f37ade54b8a4",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "design_primer",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.design_primer",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/design_primer.json",
+   "receiptSha256": "86b93d7311cf68372dd2849141f5d468ff36c70f10c1443d78c51626b1e43fc9",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "design_verification_primers",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.design_verification_primers",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/design_verification_primers.json",
+   "receiptSha256": "1b291b832a422348226b84a9ee8b464fd88af607a555bd28dc9c9169c4be492d",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "digest_sequence",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.digest_sequence",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/digest_sequence.json",
+   "receiptSha256": "2942e4a8ace501c73f8210eb28c2341e1f6f33915de374ed5a1e9c929f889563",
+   "summary": {
+    "cases": 4,
+    "passed": 4,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "download_synapse_data",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.support_tools.download_synapse_data",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/download_synapse_data.json",
+   "receiptSha256": "bc6bd0f38dfc623e0dc1251bd56719385d1107056476c7108ce60051b91fec10",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "find_n_glycosylation_motifs",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.glycoengineering.find_n_glycosylation_motifs",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/find_n_glycosylation_motifs.json",
+   "receiptSha256": "d06086120f7da1ae948b45b3fa10f43a6865630ae13e29c398d7d54beb506e77",
+   "summary": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "find_restriction_sites",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.find_restriction_sites",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/find_restriction_sites.json",
+   "receiptSha256": "c2591ae9b88c671e1fe8dc4d888f1744dce409d4bef27eccd82c7279acd67754",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "find_sequence_mutations",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.find_sequence_mutations",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/find_sequence_mutations.json",
+   "receiptSha256": "a113f0b5992a512801741dfab3a8042d00084847319ab215d60847524df4138c",
+   "summary": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "generate_gene_embeddings_with_ESM_models",
+   "verdict": "upstream_import_blocked",
+   "status": "upstream_import_error",
+   "upstream": "biomni.tool.genomics.generate_gene_embeddings_with_ESM_models",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/generate_gene_embeddings_with_ESM_models.json",
+   "receiptSha256": "3ade35fb7774e8cb0f87f24302b8fcfed431701f6fbb19fd3686375695f80c5a",
+   "summary": null,
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": "ModuleNotFoundError: No module named 'esm'"
+  },
+  {
+   "tool": "get_bacterial_transformation_protocol",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.get_bacterial_transformation_protocol",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/get_bacterial_transformation_protocol.json",
+   "receiptSha256": "9c7304a909a0d09822bae776ac71ba074ebc87ea23ace779a261a5517ce774e3",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "get_golden_gate_assembly_protocol",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.get_golden_gate_assembly_protocol",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/get_golden_gate_assembly_protocol.json",
+   "receiptSha256": "39d4bad7fcaf9da29f0c7f141919704e815876fe6c813a137c24ed02ad8f0d92",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "get_hpo_names",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.database.get_hpo_names",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/get_hpo_names.json",
+   "receiptSha256": "36ab71aeeb5c525bd43aa32afd44ad46baf812b65125bb571a1ac39ded574895",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "get_oligo_annealing_protocol",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.get_oligo_annealing_protocol",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/get_oligo_annealing_protocol.json",
+   "receiptSha256": "35feb088d0c89682d4cc6464b59e9fba776b32d140c7c44405ffc9065bb1ca17",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "golden_gate_assembly",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.golden_gate_assembly",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/golden_gate_assembly.json",
+   "receiptSha256": "db7e684553df35f5f47ebb3563fc4ff771ea03b50ebe9a14499809afe4e258cb",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "liftover_coordinates",
+   "verdict": "upstream_import_blocked",
+   "status": "upstream_import_error",
+   "upstream": "biomni.tool.genetics.liftover_coordinates",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/liftover_coordinates.json",
+   "receiptSha256": "43106c55d021bc60ab4597f99a6c6e3fc6b0f7325c50c63aae0e6070040b2b85",
+   "summary": null,
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "tool": "list_glycoengineering_resources",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.glycoengineering.list_glycoengineering_resources",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/list_glycoengineering_resources.json",
+   "receiptSha256": "27d8f33c3586cd95a9506dfc7cb5d31cf6b40d551fde248e6d92eec6ffe883bc",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "map_to_ima_interpret_scRNA",
+   "verdict": "upstream_import_blocked",
+   "status": "upstream_import_error",
+   "upstream": "biomni.tool.genomics.map_to_ima_interpret_scRNA",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/map_to_ima_interpret_scRNA.json",
+   "receiptSha256": "08bce32140094dab909376cf5f478c8bc345d329cb65de53d368c9916d2529c6",
+   "summary": null,
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": "ModuleNotFoundError: No module named 'esm'"
+  },
+  {
+   "tool": "pcr_simple",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.molecular_biology.pcr_simple",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/pcr_simple.json",
+   "receiptSha256": "8d175a775758624786d62dcc8d2cde827d50da55cf8684e2b3dc6fbad238111e",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "perform_cosinor_analysis",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.physiology.perform_cosinor_analysis",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/perform_cosinor_analysis.json",
+   "receiptSha256": "5c3ccd187f627ac7a9b770c0c25c71658aa49dac66936d9d66a6b5c0ea7ba256",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "perform_crispr_cas9_genome_editing",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.bioengineering.perform_crispr_cas9_genome_editing",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/perform_crispr_cas9_genome_editing.json",
+   "receiptSha256": "2561a36c2581ab2ab7f10d0dd7f7d0c952c1ee5b788835439fff5721205aba8a",
+   "summary": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "predict_o_glycosylation_hotspots",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.glycoengineering.predict_o_glycosylation_hotspots",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/predict_o_glycosylation_hotspots.json",
+   "receiptSha256": "6b9a8480cecd5586ed8111274e3c07c9e920f959cf9e1f9bb6fdcbe253631016",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "predict_rna_secondary_structure",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.microbiology.predict_rna_secondary_structure",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/predict_rna_secondary_structure.json",
+   "receiptSha256": "b0ef8e55f2d02d65f3a34787ff47183568659efc3fbce2ffdafc7b05b9003863",
+   "summary": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "prepare_input_for_nnunet",
+   "verdict": "upstream_import_blocked",
+   "status": "upstream_import_error",
+   "upstream": "biomni.tool.bioimaging.prepare_input_for_nnunet",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/prepare_input_for_nnunet.json",
+   "receiptSha256": "d660e9b238c0dd69c9823c36e26c9ebc0baa60aed642054d93cdf2935c131891",
+   "summary": null,
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": "ModuleNotFoundError: No module named 'nibabel'"
+  },
+  {
+   "tool": "quantify_biofilm_biomass_crystal_violet",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.microbiology.quantify_biofilm_biomass_crystal_violet",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/quantify_biofilm_biomass_crystal_violet.json",
+   "receiptSha256": "8a8b7bf6ffef872d5a791f7957f299cac41db13655c53ee03f26a749cd8cabd3",
+   "summary": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "run_3d_chondrogenic_aggregate_assay",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.pharmacology.run_3d_chondrogenic_aggregate_assay",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/run_3d_chondrogenic_aggregate_assay.json",
+   "receiptSha256": "5717122c490aa3a731004dd3a45181b489e8bd6f8d68226d0ede2cdf46286550",
+   "summary": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "run_python_repl",
+   "verdict": "verified_full",
+   "status": "pass",
+   "upstream": "biomni.tool.support_tools.run_python_repl",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/run_python_repl.json",
+   "receiptSha256": "c2adf5454a7c7b0b84130a279dec4c891331c3beee84bd754db21acf0a53a74d",
+   "summary": {
+    "cases": 4,
+    "passed": 4,
+    "failed": 0
+   },
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": null
+  },
+  {
+   "tool": "split_modalities",
+   "verdict": "upstream_import_blocked",
+   "status": "upstream_import_error",
+   "upstream": "biomni.tool.bioimaging.split_modalities",
+   "receipt": "docs/biomni-parity/receipts-prod-20261113/split_modalities.json",
+   "receiptSha256": "d20c9e5979b1d92429d1c9882c113e8d524c716f469a2476bd44c33485da64e9",
+   "summary": null,
+   "env": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "packages": {
+     "numpy": "1.26.4",
+     "scipy": "1.15.0",
+     "pandas": "2.3.1",
+     "matplotlib": "3.11.2",
+     "scikit-image": "0.25.2",
+     "networkx": "3.7",
+     "biopython": "1.88",
+     "requests": "2.34.2",
+     "beautifulsoup4": "4.15.0",
+     "Pillow": "13.0.0"
+    }
+   },
+   "clock": "2026-11-05T12:00:00",
+   "blocker": "ModuleNotFoundError: No module named 'nibabel'"
+  }
+ ]
+}

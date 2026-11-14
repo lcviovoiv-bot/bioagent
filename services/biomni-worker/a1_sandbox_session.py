@@ -31,6 +31,11 @@ try:
 except ImportError:
     import sandbox_backend as _backend
 
+try:
+    from .a1_languages import LANGUAGES
+except ImportError:
+    from a1_languages import LANGUAGES
+
 
 class SessionError(Exception):
     """Stable refusal or outcome code; never includes request contents."""
@@ -514,7 +519,7 @@ class A1SandboxSession:
         except _backend.SandboxError as error: raise SessionError(error.code) from None
 
     def execute(self, language: str, code: str, timeout_seconds: int = 600) -> dict[str, Any]:
-        if language not in {"python", "bash", "r"} or not isinstance(code, str) or isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int):
+        if language not in LANGUAGES or not isinstance(code, str) or isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int):
             raise SessionError("a1_request_invalid")
         body = code.encode("utf-8")
         if len(body) > 512_000 or not 1 <= timeout_seconds <= 3600:

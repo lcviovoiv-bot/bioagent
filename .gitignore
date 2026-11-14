@@ -130,3 +130,13 @@ deploy/tencent-cloud/*.key
 
 # WorkBuddy project-local workspace data (memory logs, not source)
 /.workbuddy/
+
+# Parity fixture side-effects: several mirrored tools write their output into
+# the process cwd, so one fixture run litters the repository root. These are
+# test artifacts, not source.
+/arsenic_speciation_results_*.csv
+/cd_na/
+/cd_protein/
+/crispr_results/
+/annotation_results/
+/fa_out/
