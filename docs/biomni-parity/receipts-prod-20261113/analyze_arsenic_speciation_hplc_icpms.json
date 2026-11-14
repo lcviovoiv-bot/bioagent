@@ -1,0 +1,59 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "analyze_arsenic_speciation_hplc_icpms",
+ "upstream": "biomni.tool.microbiology.analyze_arsenic_speciation_hplc_icpms",
+ "generatedAt": "2026-11-14T03:53:45.217970+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "33b92f85c9fba648b54f3f0de1af5f633aece683b7cdaac46ed8de2d3f959b62",
+   "seed": 1,
+   "argTypesRestored": "list->ndarray; numeric-str-dict-key->float",
+   "outputSha256": "33b92f85c9fba648b54f3f0de1af5f633aece683b7cdaac46ed8de2d3f959b62"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "de95746a6cb019fe94686104dc7294c4149f9850f133c340e1bb917a99bfd8d6",
+   "seed": 1,
+   "argTypesRestored": "list->ndarray; numeric-str-dict-key->float",
+   "outputSha256": "de95746a6cb019fe94686104dc7294c4149f9850f133c340e1bb917a99bfd8d6"
+  }
+ ],
+ "issues": [
+  "case0: 原样调用失败，按无损规则还原参数类型后重试；vectors 需补 arg_types 标注",
+  "case1: 原样调用失败，按无损规则还原参数类型后重试；vectors 需补 arg_types 标注"
+ ],
+ "summary": {
+  "cases": 2,
+  "passed": 2,
+  "failed": 0
+ },
+ "outputSha256": "157138d207b99e3759cd9b08948ad083492023b16495230257358aa3081062cb"
+}

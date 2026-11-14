@@ -1,0 +1,59 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "perform_cosinor_analysis",
+ "upstream": "biomni.tool.physiology.perform_cosinor_analysis",
+ "generatedAt": "2026-11-14T03:56:59.262958+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "c7c9b2a7bd3aa1548525cc11d6cf9a0d77cbae20d747c2e20e939aa9f0278c65",
+   "seed": 1,
+   "argTypesRestored": "list->ndarray; numeric-str-dict-key->float",
+   "outputSha256": "c7c9b2a7bd3aa1548525cc11d6cf9a0d77cbae20d747c2e20e939aa9f0278c65"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "73fb08ad52d59477829df85d7e88c43e5d7210a389ae10275b43a626e62e8874",
+   "seed": 1,
+   "argTypesRestored": "list->ndarray; numeric-str-dict-key->float",
+   "outputSha256": "73fb08ad52d59477829df85d7e88c43e5d7210a389ae10275b43a626e62e8874"
+  }
+ ],
+ "issues": [
+  "case0: 原样调用失败，按无损规则还原参数类型后重试；vectors 需补 arg_types 标注",
+  "case1: 原样调用失败，按无损规则还原参数类型后重试；vectors 需补 arg_types 标注"
+ ],
+ "summary": {
+  "cases": 2,
+  "passed": 2,
+  "failed": 0
+ },
+ "outputSha256": "28b1b03fc86002e94950beeee223bca600f1fcadfac6de6f20d456b71624b052"
+}

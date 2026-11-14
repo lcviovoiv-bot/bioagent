@@ -1,0 +1,61 @@
+{
+ "schema": "bioagent.parity-receipt/v1",
+ "tool": "annotate_open_reading_frames",
+ "upstream": "biomni.tool.molecular_biology.annotate_open_reading_frames",
+ "generatedAt": "2026-11-14T03:53:46.440063+00:00",
+ "fixture": {
+  "path": "services/biomni-worker/offline_tools_vectors.json",
+  "sha256": "c1622f06c74b48de31044e729e1d44e2624436424e1c8d0c6fee40304e2c47d3"
+ },
+ "env": {
+  "python": "3.12.3",
+  "implementation": "CPython",
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "packages": {
+   "numpy": "1.26.4",
+   "scipy": "1.15.0",
+   "pandas": "2.3.1",
+   "matplotlib": "3.11.2",
+   "scikit-image": "0.25.2",
+   "networkx": "3.7",
+   "biopython": "1.88",
+   "requests": "2.34.2",
+   "beautifulsoup4": "4.15.0",
+   "Pillow": "13.0.0"
+  }
+ },
+ "clock": "2026-11-05T12:00:00",
+ "seed": 1,
+ "status": "pass",
+ "cases": [
+  {
+   "index": 0,
+   "ok": true,
+   "expectedSha256": "6fc91d72806ee7fd8f3d58c10b4d9b3e8e0ad252479b4912f69d0bcda65a642f",
+   "seed": 1,
+   "outputSha256": "6fc91d72806ee7fd8f3d58c10b4d9b3e8e0ad252479b4912f69d0bcda65a642f"
+  },
+  {
+   "index": 1,
+   "ok": true,
+   "expectedSha256": "78b5239f409826ebad920b587e848580db6ff6ecfbfa72f28cb939b328702f32",
+   "seed": 1,
+   "outputSha256": "78b5239f409826ebad920b587e848580db6ff6ecfbfa72f28cb939b328702f32"
+  },
+  {
+   "index": 2,
+   "ok": true,
+   "expectedSha256": "89a342fe42c4077ee181ab723bb92e89441d49c6854b7d8448c0bc5784835b6a",
+   "seed": 1,
+   "outputSha256": "89a342fe42c4077ee181ab723bb92e89441d49c6854b7d8448c0bc5784835b6a"
+  }
+ ],
+ "issues": [],
+ "summary": {
+  "cases": 3,
+  "passed": 3,
+  "failed": 0
+ },
+ "outputSha256": "1e329b92a37905c2e0601e1189eff03645cb96528fa54f96ef8b45b90a093345"
+}
