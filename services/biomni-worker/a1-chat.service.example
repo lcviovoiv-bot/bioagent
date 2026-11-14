@@ -35,7 +35,12 @@ WorkingDirectory=/opt/biogenius/worker
 EnvironmentFile=/opt/biogenius/biogenius.env
 ExecStart=/usr/bin/python3 /opt/biogenius/worker/a1_chat_server.py
 Restart=on-failure
-RestartSec=3
+# A bind failure (EADDRINUSE) exits 3 immediately. RestartSec=3 turned a single
+# occupied port into a silent 3-second crash loop; a longer delay plus
+# StartLimitBurst makes it visible and bounded instead.
+RestartSec=30
+StartLimitIntervalSec=300
+StartLimitBurst=5
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
