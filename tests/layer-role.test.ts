@@ -1,6 +1,5 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { decomposeQuery } from "../src/lib/agent/decompose-query";
 import { selectPipelineFromQuery } from "../src/lib/agent/retrieve";
 import { matchPipelineIntent } from "../src/lib/pipelines/intents";
 import {
@@ -93,20 +92,11 @@ describe("layerRole catalog metadata", () => {
 });
 
 describe("retrieve layerRole gates", () => {
-  it("lung TME query chains with tme-immune primary not atomic", () => {
-    const d = decomposeQuery(LUNG_QUERY);
-    assert.equal(d.mode, "chain");
-    assert.equal(d.primarySku, "tme-immune-v1");
-    assert.equal(isAtomicSku(d.primarySku!), false);
-    assert.ok(d.steps!.every((s) => s.layerRole));
-  });
-
   it("selectPipelineFromQuery does not return atomic as primary for lung TME", () => {
     const hit = selectPipelineFromQuery(LUNG_QUERY);
     if (hit) assert.equal(isAtomicSku(hit.pipelineId), false);
-    const d = decomposeQuery(LUNG_QUERY);
-    assert.notEqual(d.primarySku, "spatial-stats-v1");
-    assert.notEqual(d.primarySku, "tcr-bcr-v1");
+    assert.notEqual(hit?.pipelineId, "spatial-stats-v1");
+    assert.notEqual(hit?.pipelineId, "tcr-bcr-v1");
   });
 
   it("clearly atomic Moran query may select spatial-stats-v1", () => {

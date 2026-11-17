@@ -381,7 +381,10 @@ describe("ChatPane remembers the thread", () => {
 
   it("serves history from the stored transcript", () => {
     const route = read("src/app/api/chat/route.ts");
-    assert.match(route, /prisma\.message\.findMany/);
-    assert.match(route, /conversation: \{ userId \}/);
+    // S3 retired the inline Prisma query in favour of the shared conversation
+    // read model that GET /api/conversations/[id] also uses.
+    assert.match(route, /loadConversationView/);
+    assert.match(route, /conversationExists: true/);
+    assert.match(route, /messages: view\.messages/);
   });
 });

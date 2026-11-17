@@ -335,7 +335,10 @@ it("default CLI dry-run leaves an older SQLite file byte-for-byte unchanged", ()
   copyFileSync(dbFile, oldDbPath);
   const oldDb = new DatabaseSync(oldDbPath);
   try {
-    oldDb.exec('ALTER TABLE "AnalysisPlan" DROP COLUMN "species"');
+    // S4 dropped AnalysisPlan entirely. Simulate a database predating an
+    // additive column with one the current additive script still manages; the
+    // dry-run must not repair it (or write anything else) by default.
+    oldDb.exec('ALTER TABLE "Project" DROP COLUMN "species"');
   } finally {
     oldDb.close();
   }

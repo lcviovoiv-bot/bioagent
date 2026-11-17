@@ -632,12 +632,9 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
 
   const meta = parseWorkflowMeta(job.workflowMetaJson);
   const planParams = (await frozenRunFactsForJob(job.id))?.params ?? {};
-  const hasChainSteps = Array.isArray(planParams.chainSteps) && planParams.chainSteps.length > 0;
-  if (
-    meta.orchestration &&
-    job.adapter === "biomni" &&
-    (job.pipelineId === "biomni-v1" || hasChainSteps)
-  ) {
+  // Legacy gateway rows still fail closed here. No new run carries chain
+  // template params: the pre-baked chain orchestration was removed in S7.
+  if (meta.orchestration && job.adapter === "biomni" && job.pipelineId === "biomni-v1") {
     const lease = await claimBiomniLease(job.id);
     if (!lease) {
       return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
