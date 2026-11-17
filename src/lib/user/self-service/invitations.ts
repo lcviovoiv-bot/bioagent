@@ -52,7 +52,7 @@ export async function listInvitations(userId: string) {
         })
       : Promise.resolve([]),
     prisma.organizationInvitation.findMany({
-      where: { inviterUserId: userId },
+      where: { invitedByUserId: userId },
       orderBy: { createdAt: "desc" },
       take: 100,
       select: { id: true, organizationId: true, email: true, role: true, status: true, expiresAt: true, createdAt: true, acceptedAt: true },
@@ -116,7 +116,7 @@ export async function createInvitation(
       organizationId: input.organizationId,
       email,
       role,
-      inviterUserId: userId,
+      invitedByUserId: userId,
       tokenHash: hashToken(token),
       expiresAt,
     },
