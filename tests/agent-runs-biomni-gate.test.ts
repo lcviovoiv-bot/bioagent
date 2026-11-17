@@ -32,7 +32,7 @@ let createUserSession: typeof import("../src/lib/auth").createUserSession;
 let createRun: typeof import("../src/app/api/agent-runs/route").POST;
 let approvePlan: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
 let cancelRun: typeof import("../src/app/api/agent-runs/[id]/cancel/route").POST;
-let startChatPlan: typeof import("../src/lib/agent/chat-autostart").startChatPlan;
+let startChatRun: typeof import("../src/lib/agent/chat-autostart").startChatRun;
 let runMaxToolCalls: typeof import("../src/lib/agent/loop-budget").runMaxToolCalls;
 let toolCallBudgetCeiling: typeof import("../src/lib/agent/loop-budget").toolCallBudgetCeiling;
 const seedClients: PrismaClient[] = [];
@@ -66,7 +66,7 @@ before(async () => {
   ({ POST: createRun } = await import("../src/app/api/agent-runs/route"));
   ({ POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
   ({ POST: cancelRun } = await import("../src/app/api/agent-runs/[id]/cancel/route"));
-  ({ startChatPlan } = await import("../src/lib/agent/chat-autostart"));
+  ({ startChatRun } = await import("../src/lib/agent/chat-autostart"));
   ({ runMaxToolCalls, toolCallBudgetCeiling } = await import("../src/lib/agent/loop-budget"));
 });
 
@@ -312,29 +312,26 @@ describe("biomni gate: idempotency and cancellation fences", () => {
   });
 });
 
-describe("biomni gate: chat autostart recovery", () => {
-  it("repairs a confirmed plan whose run was never approved, then dispatches it", async () => {
+describe("biomni gate: chat start on the run a turn already drafted", () => {
+  it("approves the run a crashed turn left waiting, then dispatches it", async () => {
     const { db, userId, projectId, planId, token } = await seed();
     try {
-      // The run is created under the frozen gate so it is still unapproved when
-      // the confirmed flag appears; the next turn runs under the biomni gate.
+      // The run is created under the frozen gate so it is still unapproved; the
+      // next turn speaks 「开始执行」 under the biomni gate.
       process.env.BIOGENIUS_A1_GATE = "frozen";
       const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "biomni-chat-recover-0001" }));
       const body = await created.json() as CreateBody;
       assert.equal(body.run.status, "waiting_for_approval");
-      // Simulate the crash window: the plan flag flipped but the run was never
-      // approved or funded.
-      await db.analysisPlan.update({ where: { id: planId }, data: { status: "confirmed" } });
       process.env.BIOGENIUS_A1_GATE = "biomni";
-      const outcome = await startChatPlan({
-        planId, userId,
-        req: new Request("http://localhost/api/plans/confirm", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: "{}" }),
+      const outcome = await startChatRun({
+        runId: body.run.id, userId,
+        req: new Request("http://localhost/api/chat", { method: "POST", headers: { "x-auth-token": token } }),
       });
       assert.equal(outcome.ok, true, outcome.reason);
       assert.equal(outcome.runId, body.run.id);
       assert.equal(outcome.status, "queued");
       assert.equal(await db.agentRun.count({ where: { planId } }), 1);
-      assert.equal((await db.analysisPlan.findUniqueOrThrow({ where: { id: planId } })).status, "confirmed");
+      assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 1);
     } finally {
       if (originalFixtureEnv.BIOGENIUS_A1_GATE === undefined) delete process.env.BIOGENIUS_A1_GATE;
       else process.env.BIOGENIUS_A1_GATE = originalFixtureEnv.BIOGENIUS_A1_GATE;
@@ -342,21 +339,49 @@ describe("biomni gate: chat autostart recovery", () => {
     }
   });
 
-  it("keeps the frozen outcome: a confirmed flag with an unapproved run is reported, not dispatched", async () => {
+  it("never auto-approves a submission that asked for an explicit review", async () => {
     await withGate("frozen", async () => {
       const { db, userId, projectId, planId, token } = await seed();
       try {
-        const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "frozen-chat-recover-0001" }));
+        const { hashPlanInputs } = await import("../src/lib/agent/runtime/store");
+        const { runtimeCostCeiling } = await import("../src/lib/agent/runtime/billing");
+        const plan = await db.analysisPlan.findUniqueOrThrow({ where: { id: planId } });
+        const review = { expectedInputHash: await hashPlanInputs(plan), reviewedMaxCostFen: runtimeCostCeiling(plan) };
+        const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "frozen-chat-recover-0001" }, review));
         const body = await created.json() as CreateBody;
-        await db.analysisPlan.update({ where: { id: planId }, data: { status: "confirmed" } });
-        const outcome = await startChatPlan({
-          planId, userId,
-          req: new Request("http://localhost/api/plans/confirm", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: "{}" }),
+        assert.equal(body.run.status, "waiting_for_approval");
+        // A review-bound submission is the one shape the chat path must not push
+        // through: the reviewed hash is a human promise, not a turn by-product.
+        const outcome = await startChatRun({
+          runId: body.run.id, userId,
+          req: new Request("http://localhost/api/chat", { method: "POST", headers: { "x-auth-token": token } }),
         });
-        assert.equal(outcome.ok, true);
-        assert.equal(outcome.runId, body.run.id);
-        assert.equal(outcome.status, "confirmed");
+        assert.equal(outcome.ok, false);
+        assert.match(outcome.reason ?? "", /提交未成功/);
         assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: body.run.id } })).status, "waiting_for_approval");
+        assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 0);
+      } finally { await db.$disconnect(); }
+    });
+  });
+
+  it("never dispatches a run the user cancelled", async () => {
+    await withGate("frozen", async () => {
+      const { db, userId, projectId, planId, token } = await seed();
+      try {
+        const created = await createRun(createRequest({ token, projectId, planId, idempotencyKey: "biomni-chat-cancelled-0001" }));
+        const body = await created.json() as CreateBody;
+        assert.equal(body.run.status, "waiting_for_approval");
+        const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(body.run.id));
+        assert.equal(cancelled.status, 200);
+        const outcome = await startChatRun({
+          runId: body.run.id, userId,
+          req: new Request("http://localhost/api/chat", { method: "POST", headers: { "x-auth-token": token } }),
+        });
+        // Whatever the ledger did with the cancellation (immediate close, or a
+        // durable request the worker must honour), the run must not come back.
+        assert.equal(outcome.ok, false);
+        const after = await db.agentRun.findUniqueOrThrow({ where: { id: body.run.id } });
+        assert.notEqual(after.status, "queued");
         assert.equal(await db.job.count({ where: { externalId: `agent-runtime:${body.run.id}` } }), 0);
       } finally { await db.$disconnect(); }
     });

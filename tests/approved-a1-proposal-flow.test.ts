@@ -131,25 +131,34 @@ function request(token: string, body: unknown = {}) {
 }
 const argsFor = (tool: import("../src/lib/agent/biomni/registry").BioAgentToolMeta) => Object.fromEntries(tool.params.filter(p => p.required).map(p => [p.name, p.type === "string[]" ? ["synthetic.txt"] : p.type === "boolean" ? true : ["integer", "number"].includes(p.type) ? 1 : "synthetic-input"]));
 
-test("every routed tool creates an owned, visible A1 proposal with no legacy dispatch aliases or spending", async () => {
+/** A drafted run's sealed revision 1, as the card and the approval route see it. */
+async function sealedSnapshot(runId: string) {
+  const revision = await prisma.agentPlanRevision.findUniqueOrThrow({ where: { runId_revision: { runId, revision: 1 } } });
+  return JSON.parse(revision.planJson) as { params: Record<string, unknown> };
+}
+
+test("every routed tool seals an owned, visible run with no legacy dispatch aliases or spending", async () => {
   const f = await owner();
   for (const tool of registry.BIOAGENT_TOOLS.filter(t => t.kind === "routed")) {
     let id = "";
-    const result = await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: f.project.id, userId: f.user.id, conversationId: f.conversation.id, mayDraft: true, onProposal: async planId => { id = planId; } });
+    const result = await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: f.project.id, userId: f.user.id, conversationId: f.conversation.id, mayDraft: true, onProposal: async runId => { id = runId; } });
     assert.match(result, /BioAgent A1/); assert.ok(id);
-    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id } });
-    assert.equal(plan.status, "draft"); assert.equal(plan.conversationId, f.conversation.id);
-    const params = JSON.parse(plan.paramsJson);
+    const run = await prisma.agentRun.findUniqueOrThrow({ where: { id } });
+    assert.equal(run.status, "waiting_for_approval");
+    // The draft is the run: no plan row stands between the tool and execution.
+    assert.equal(run.planId, null); assert.equal(run.conversationId, f.conversation.id);
+    const params = (await sealedSnapshot(id)).params;
     assert.equal(params.execution, "a1"); assert.equal(params.biomniTool, undefined); assert.equal(params.biomniArgs, undefined);
     if (tool.name === "propose_official_biomni_research") {
       assert.equal(params.requestedBiomniTool, undefined);
-      assert.deepEqual(params.a1ResearchContext.requestedOfficialTools, []);
+      assert.deepEqual((params.a1ResearchContext as Record<string, unknown>).requestedOfficialTools, []);
     } else {
-      assert.equal(params.requestedBiomniTool, tool.name); assert.match(params.goal, new RegExp(tool.name));
+      assert.equal(params.requestedBiomniTool, tool.name); assert.match(String(params.goal), new RegExp(tool.name));
       assert.deepEqual(params.requestedBiomniArgs, argsFor(tool));
     }
   }
-  assert.equal(await prisma.agentRun.count(), 0); assert.equal(await prisma.job.count(), 0);
+  assert.equal(await prisma.analysisPlan.count(), 0);
+  assert.equal(await prisma.job.count({ where: { userId: f.user.id } }), 0);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen, 0);
 });
 
@@ -167,16 +176,16 @@ test("an official source tool outside the curated registry reaches a visible A1 
   const f = await owner(); let id = "";
   const result = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Annotate the open reading frames in my uploaded sequence", tool_names: ["annotate_open_reading_frames"] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{id=planId;} });
   assert.match(result,/BioAgent A1/);assert.ok(id);
-  const params = JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id}})).paramsJson);
+  const params = (await sealedSnapshot(id)).params;
   assert.equal(params.execution,"a1");assert.equal(params.biomniTool,undefined);
-  assert.deepEqual(params.a1ResearchContext.requestedOfficialTools,["annotate_open_reading_frames"]);
-  assert.match(params.goal,/annotate_open_reading_frames/);
-  assert.equal(await prisma.agentRun.count({where:{planId:id}}),0);
+  assert.deepEqual((params.a1ResearchContext as Record<string,unknown>).requestedOfficialTools,["annotate_open_reading_frames"]);
+  assert.match(String(params.goal),/annotate_open_reading_frames/);
+  assert.equal((await prisma.agentRun.findUniqueOrThrow({where:{id}})).planId,null);
   let emptyId = "";
   const empty = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Let official A1 select the appropriate tools", tool_names: [] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{emptyId=planId;} });
   assert.match(empty,/BioAgent A1/);assert.ok(emptyId);
-  const emptyParams=JSON.parse((await prisma.analysisPlan.findUniqueOrThrow({where:{id:emptyId}})).paramsJson);
-  assert.deepEqual(emptyParams.a1ResearchContext.requestedOfficialTools,[]);
+  const emptyParams=(await sealedSnapshot(emptyId)).params;
+  assert.deepEqual((emptyParams.a1ResearchContext as Record<string,unknown>).requestedOfficialTools,[]);
 
 });
 
@@ -188,7 +197,7 @@ async function proposal(f: Awaited<ReturnType<typeof owner>>) {
 test("task-card explicit approval reaches SAME runtime ledger/worker gate; pre-execution refusal refunds honestly", async () => {
   const f = await owner(); const plan = await proposal(f);
   assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409);
-  assert.equal(await prisma.agentRun.count(), 0);
+  assert.equal(await prisma.agentRun.count({ where: { userId: f.user.id } }), 0);
   await lock(plan.id, f.user.id);
   const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
   assert.equal(response.status, 200, await response.clone().text());

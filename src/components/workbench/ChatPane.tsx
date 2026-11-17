@@ -597,27 +597,41 @@ export function ChatPane({
   }
 
   /**
-   * Start a plan from the conversation: lock (idempotent) then submit.
-   * Same endpoints as the right dock, so there is one billing path.
+   * Start a run from the conversation: approve its sealed revision.
+   *
+   * A plan card's `id` is the run id. The approval endpoint re-verifies the input
+   * hash and the reviewed budget, so the client echoes exactly what the server
+   * sealed instead of re-deriving it — one billing path, no separate lock step.
    */
-  async function startPlan(planId: string): Promise<boolean> {
-    const locked = await fetch(`/api/plans/${planId}/lock`, { method: "POST", headers: authHeaders() });
-    if (!locked.ok && locked.status !== 409) {
-      const data = await locked.json().catch(() => ({}));
-      toast.error(data.error || "无法锁定计划");
+  async function startPlan(runId: string): Promise<boolean> {
+    const review = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}`, { headers: authHeaders() });
+    if (!review.ok) {
+      toast.error("无法读取这次运行的计划快照");
       return false;
     }
-    const res = await fetch(`/api/plans/${planId}/confirm`, {
+    const detail = await review.json().catch(() => ({})) as {
+      revisions?: { revision: number; inputHash: string; budgetJson: string }[];
+    };
+    const revision = (detail.revisions ?? []).find((item) => item.revision === 1);
+    if (!revision) {
+      toast.error("这次运行没有可批准的计划版本");
+      return false;
+    }
+    const res = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}/plans/1/approve`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({}),
+      body: JSON.stringify({
+        inputHash: revision.inputHash,
+        budget: JSON.parse(revision.budgetJson),
+        acknowledgedWarnings: [],
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       toast.error(data.error || "提交执行失败");
       return false;
     }
-    onPlanApproved?.(planId);
+    onPlanApproved?.(runId);
     toast.success("已提交执行，积分已预冻结。");
     return true;
   }

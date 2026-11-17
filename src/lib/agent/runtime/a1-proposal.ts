@@ -1,5 +1,8 @@
 /** Chat plans use the existing review UI, but execute only via official A1. */
+import { randomUUID } from "node:crypto";
 import { bindA1Inputs } from "./a1-input-binding";
+import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
+import type { RunBudget } from "./submit-run";
 
 export function a1WorkerConfigurationError(): string | undefined {
   const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
@@ -131,17 +134,26 @@ export function normalizeA1OutputFiles(raw: unknown): string[] {
   return names;
 }
 
-export async function createA1Proposal(input: Parameters<typeof import("@/lib/hpc/jobs").createDraftPlan>[0]) {
+type PlanDraftInput = Parameters<typeof import("@/lib/hpc/jobs").createDraftPlan>[0];
+
+/** Project/thread ownership gate shared by both proposal exits. */
+async function assertProposalScope(input: PlanDraftInput): Promise<void> {
   const { prisma } = await import("@/lib/db");
   const project = await prisma.project.findFirst({ where: { id: input.projectId, userId: input.userId }, select: { id: true } });
   if (!project) throw new Error("a1_project_not_found");
   if (input.conversationId && !await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId, projectId: input.projectId }, select: { id: true } })) {
     throw new Error("a1_conversation_not_found");
   }
-  const { createDraftPlan } = await import("@/lib/hpc/jobs");
-  // Bind the project's uploads so the sandbox actually receives bytes. Gated on
-  // the sealed-inputs policy; an explicit selection is preserved.
-  const params = { ...(input.params ?? {}) };
+}
+
+/**
+ * Bind the project's uploads so the sandbox actually receives bytes, declare the
+ * deliverables the sandbox may export, and seal the goal into the params.
+ *
+ * Gated on the sealed-inputs policy; an explicit selection is preserved.
+ */
+async function prepareA1Params(input: PlanDraftInput): Promise<Record<string, unknown>> {
+  const params: Record<string, unknown> = { ...(input.params ?? {}) };
   const goalHint = [input.message, typeof params.goal === "string" ? params.goal : ""].filter(Boolean).join("\n");
   await bindA1Inputs({ projectId: input.projectId, hint: goalHint, params });
   // Declared deliverables travel with the plan: the sandbox exports exactly
@@ -149,5 +161,42 @@ export async function createA1Proposal(input: Parameters<typeof import("@/lib/hp
   const outputs = normalizeA1OutputFiles(params.outputFiles);
   if (outputs.length) params.outputFiles = outputs;
   else delete params.outputFiles;
-  return createDraftPlan({ ...input, params: a1ProposalParams(params, input.message) });
+  return a1ProposalParams(params, input.message);
+}
+
+export async function createA1Proposal(input: PlanDraftInput) {
+  await assertProposalScope(input);
+  const { createDraftPlan } = await import("@/lib/hpc/jobs");
+  return createDraftPlan({ ...input, params: await prepareA1Params(input) });
+}
+
+export type ProposedRun = {
+  runId: string;
+  spec: ResolvedPlanSpec;
+  inputHash: string;
+  budget: RunBudget;
+};
+
+/**
+ * Draft an A1 plan straight onto a run — the chat path's draft exit.
+ *
+ * No plan row is written: the run and its sealed revision 1 *are* the proposal
+ * the user reviews. `autoApprovable` lets the same turn start it (BioMNI parity:
+ * the request that drafts the plan is the request that runs it), because the
+ * chat turn itself is the approval. Billing still comes from the request.
+ */
+export async function createA1RunProposal(input: PlanDraftInput & { conversationId?: string }): Promise<ProposedRun> {
+  await assertProposalScope(input);
+  const { resolvePlanSpec } = await import("@/lib/hpc/jobs");
+  const { submitRunSpec } = await import("./submit-run");
+  const spec = await resolvePlanSpec({ ...input, params: await prepareA1Params(input) });
+  const submitted = await submitRunSpec({
+    userId: input.userId,
+    projectId: input.projectId,
+    conversationId: input.conversationId ?? null,
+    spec,
+    idempotencyKey: `chat-a1:${randomUUID()}`,
+    autoApprovable: true,
+  });
+  return { runId: submitted.run.id, spec, inputHash: submitted.inputHash, budget: submitted.budget };
 }
