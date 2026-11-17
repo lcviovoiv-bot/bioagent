@@ -1,8 +1,8 @@
 import { copyFile, mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { genomeBases, resolveGenome } from "@/lib/genomes/reference";
-import { planReferenceField } from "@/lib/plan/species";
+import { referenceField } from "@/lib/execution/species";
 import { writeGenomeBundle } from "@/lib/genomes/stage";
-import { platformRevision } from "@/lib/plan/platform-revision";
+import { platformRevision } from "@/lib/execution/platform-revision";
 import { createHash } from "crypto";
 import { join, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -73,7 +73,7 @@ import {
   figureTaskParams,
   publishAnalysisCode,
   writeAnalysisBundle,
-} from "@/lib/plan/analysis-script";
+} from "@/lib/execution/analysis-script";
 import { stageObjectToFile } from "@/lib/object-store";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { toPlanSteps, withRun } from "@/lib/agent/plan-steps";
@@ -88,7 +88,7 @@ import {
   STALE_INPUT_BINDING_CODE,
   STALE_INPUT_CLEARED_MESSAGE,
   writeBindingParams,
-} from "@/lib/plan/input-binding";
+} from "@/lib/execution/input-binding";
 
 /**
  * Map a staged input manifest onto the { uri, sizeBytes } shape choosePlacement

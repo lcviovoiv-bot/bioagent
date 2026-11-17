@@ -6,7 +6,7 @@
  * 直到接入受信任的真实执行记录与独立数值验证。
  *
  * 与既有代码分工：
- *  - `src/lib/plan/analysis-script.ts` 的 `shipTianheRuntimeCode` / `renderTianheReproduce` 负责产出 SHA 清单与复现说明
+ *  - `src/lib/execution/analysis-script.ts` 的 `shipTianheRuntimeCode` / `renderTianheReproduce` 负责产出 SHA 清单与复现说明
  *  - `src/lib/literature/reproduce.ts` 负责论文信号→流水线映射
  *  - 本层冻结「复现包可复现性判定」的合同，是上述产物的下游门禁。
  */

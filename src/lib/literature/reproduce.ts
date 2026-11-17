@@ -11,7 +11,7 @@ import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
  * 本实现走智生云算自己的路线：服务端抽文本（src/lib/literature/pdf.ts）+
  * 确定性信号抽取（DOI/GSE/软件/方法学段落）+ 可选 LLM 结构化步骤 +
  * 计划确认门控。复现计划把论文溯源（DOI、PDF sha256、GSE 编号、
- * 步骤）写进 params，与 tfeb-hcc-reproduction 的 PROVENANCE 口径一致。
+ * 步骤）写进 params，与 A1 执行轨迹的 PROVENANCE 口径一致。
  * 未确认不扣积分；任何失败都降级为一句可读的话，不打断回合。
  */
 

@@ -18,13 +18,15 @@ import {
   WORKBENCH_MODE_LABELS,
   type WorkbenchMode,
 } from "@/lib/workbench/mode";
-import { CONFIRM_COPY } from "@/lib/plan/status";
-import { summaryFromPlanCard } from "@/lib/plan/summary";
 import { useRunEvents } from "@/lib/agent/use-run-events";
 import { runEventContent, RUN_EVENT_TERMINAL, type ProjectedRunEvent } from "@/lib/agent/run-event-format";
-import { rewritePlanMarkdownTables } from "@/lib/plan/present";
-import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
 import { T } from "@/lib/i18n";
+
+/** Copy for the in-chat start card (no plan layer). */
+const CONFIRM_COPY = {
+  approved: "已提交执行",
+  approveButton: "开始执行",
+} as const;
 
 /** Run lifecycle labels for the in-chat start card. */
 const RUN_STATUS_LABELS: Record<string, string> = {
@@ -134,11 +136,6 @@ function isPipelineItem(item: PipelineItem | DataQaItem): item is PipelineItem {
   return "id" in item && typeof item.id === "string";
 }
 
-function PlanCardSteps({ plan }: { plan: NonNullable<Card["plan"]> }) {
-  const summary = summaryFromPlanCard(plan);
-  if (!summary?.steps.length) return null;
-  return <PlanSummaryList summary={summary} title="计划步骤" showEstimate={false} framed={false} />;
-}
 
 /**
  * Live half of the "conversation is the log" bridge: subscribe to the newest
@@ -833,7 +830,7 @@ export function ChatPane({
                    (globals.css): the equivalent arbitrary-variant chain
                    produced invalid escaped selectors in the CSS build. */
                 <div className="chat-markdown">
-                  <ReactMarkdown>{rewritePlanMarkdownTables(m.content)}</ReactMarkdown>
+                  <ReactMarkdown>{m.content}</ReactMarkdown>
                 </div>
               )}
               {m.role === "assistant" && m.thinking?.length ? (
@@ -848,7 +845,6 @@ export function ChatPane({
                     >
                       <button type="button" className="block w-full text-left" onClick={() => onRun(c.plan!.id)}>
                         <T>{"计划"}</T>{c.plan.name} <T>{"· 预估"}</T>{c.plan.estimateCredits} <T>{"积分"}</T></button>
-                      <PlanCardSteps plan={c.plan} />
                       {c.plan.status === "confirmed" || c.plan.status === "confirming" ? (
                         <div className="mt-2 rounded-md bg-emerald-100 py-1.5 text-center text-xs font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
                           {CONFIRM_COPY.approved}

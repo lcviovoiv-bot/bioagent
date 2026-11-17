@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { publishAnalysisCode, pythonCommand, renderAnalysisBundle, writeAnalysisBundle } from "../src/lib/plan/analysis-script";
+import { publishAnalysisCode, pythonCommand, renderAnalysisBundle, writeAnalysisBundle } from "../src/lib/execution/analysis-script";
 
 const dirs: string[] = [];
 
@@ -226,7 +226,7 @@ describe("analysis script bundle", () => {
   });
 
   it("builds the task.json figure fields from plan params", async () => {
-    const { figureTaskParams } = await import("../src/lib/plan/analysis-script");
+    const { figureTaskParams } = await import("../src/lib/execution/analysis-script");
     assert.deepEqual(figureTaskParams({ kind: "box", padjCutoff: "0.01", log2fcCutoff: 2, topN: "15" }), {
       kind: "box",
       padj: 0.01,

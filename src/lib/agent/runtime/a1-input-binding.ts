@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { writeBindingParams } from "@/lib/plan/input-binding";
+import { writeBindingParams } from "@/lib/execution/input-binding";
 import { fileMentions, isIntermediateTableName, matchesFileMention, basenameOf } from "@/lib/uploads/file-identity";
 
 /**

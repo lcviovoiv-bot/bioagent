@@ -588,7 +588,7 @@ model Job {
   pipelineId  String
   adapter     String    @default("mock")
   externalId  String    @default("")
-  /// queued | planning | running | completed | failed | paused_forfeit (see src/lib/plan/status.ts)
+  /// queued | planning | running | completed | failed | paused_forfeit 
   status      String    @default("queued")
   /// Adapter-side snapshot so local/mock status survives process restart.
   adapterStatus String  @default("")

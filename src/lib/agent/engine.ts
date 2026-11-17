@@ -132,8 +132,6 @@ import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retriev
 import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { applyRunUtterance, classifyRunUtterance, scrubUncommittedRunClaims } from "@/lib/agent/run-utterance";
 import { startChatRun, type RunStartOutcome } from "@/lib/agent/chat-autostart";
-import { summarizePlan } from "@/lib/plan/summary";
-import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
@@ -566,7 +564,7 @@ export async function runZhisheng(input: {
       reply = outcome.reply;
       approvedThisTurn = outcome.approved;
       if (outcome.plan) {
-        const labels = outcome.steps.length ? outcome.steps : summarizePlan(outcome.plan).steps.map((s) => s.label);
+        const labels = outcome.steps;
         cards.push(toPlanCard(outcome.plan, labels));
       }
       if (outcome.job) {
@@ -1369,7 +1367,6 @@ export async function runZhisheng(input: {
   }
 
   if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
-  reply = rewritePlanMarkdownTables(reply);
 
   // One normalized trace timeline per assistant message. It only contains events
   // this turn really observed (provider/tool/A1 events) plus rows derived from
@@ -2142,7 +2139,7 @@ async function callDeepseek(
       `当前可直接提交并完成真实计算的分析：${userRunnablePipelineLabel()}。` +
       "其他目录条目若尚未开放，应引导用户改用上述流程或 BioAgent 多智能体，不要声称已经能跑完整科学交付。" +
       "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
-      PLAN_LIST_STYLE_PROMPT + "\n" + formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 })),
+      formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 })),
   };
 
   const messages: LlmMessage[] = [

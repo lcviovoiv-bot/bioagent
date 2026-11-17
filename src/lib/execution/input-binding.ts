@@ -19,7 +19,7 @@ export const STALE_INPUT_BINDING_CODE = "stale_input_binding";
 export const STALE_INPUT_CLEARED_MESSAGE =
   "绑定的输入文件已失效或属于其他项目，已从计划中清除。请重新选择本项目中的文件，或勾选「内置演示数据」后重新批准。无需重新起草计划。";
 
-const MUTABLE_PLAN_STATUSES = new Set(["draft", "locked"]);
+const MUTABLE_DRAFT_STATUSES = new Set(["draft", "locked"]);
 
 type BindingFile = {
   id: string;

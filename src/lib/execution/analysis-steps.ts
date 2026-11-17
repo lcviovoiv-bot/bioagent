@@ -1,7 +1,7 @@
 import { defaultPlanSteps, getPipeline } from "@/lib/pipelines/catalog";
 
 /** One step the user re-reads on the task card before 批准. */
-export type PlanStepSummary = {
+export type AnalysisStep = {
   label: string;
   tools?: string;
   /** Files or tables this step reads. */
@@ -20,8 +20,8 @@ export type PlanStepSummary = {
  * Snapshot shown on the right-hand task card.
  * `lockedAt` is set only after the user locks the plan in chat.
  */
-export type PlanSummary = {
-  steps: PlanStepSummary[];
+export type AnalysisSteps = {
+  steps: AnalysisStep[];
   tools: string[];
   estimateFen: number;
   pipelineId: string;
@@ -107,7 +107,7 @@ function shortLabel(step: GatewayStep): string {
   return clause.length <= 36 ? clause : `${clause.slice(0, 36)}…`;
 }
 
-function stepFromRaw(raw: unknown, fallbackLabel: string): PlanStepSummary | null {
+function stepFromRaw(raw: unknown, fallbackLabel: string): AnalysisStep | null {
   const step = asRecord(raw) as GatewayStep;
   const label = shortLabel(step) || fallbackLabel;
   const tools = textList(step.tools).join("、");
@@ -141,11 +141,11 @@ function overviewFrom(params: Record<string, unknown>): string[] | undefined {
 }
 
 /** Build the steps/tools/estimate summary from whatever the drafter stored. */
-export function summarizePlan(plan: {
+export function analysisStepsFor(plan: {
   pipelineId: string;
   estimateFen: number;
   paramsJson: string;
-}): PlanSummary {
+}): AnalysisSteps {
   let params: Record<string, unknown> = {};
   try {
     params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
@@ -162,7 +162,7 @@ export function summarizePlan(plan: {
     };
   }
 
-  const steps: PlanStepSummary[] = [];
+  const steps: AnalysisStep[] = [];
   const gateway = asRecord(params.plan).plan;
   if (Array.isArray(gateway) && gateway.length) {
     for (const raw of gateway) {
@@ -244,7 +244,7 @@ function coerceList(value: unknown): string[] | undefined {
   return list.length ? list : undefined;
 }
 
-function coerceStep(raw: unknown): PlanStepSummary {
+function coerceStep(raw: unknown): AnalysisStep {
   const s = asRecord(raw);
   return {
     label: String(s.label || "分析步骤"),
@@ -258,11 +258,11 @@ function coerceStep(raw: unknown): PlanStepSummary {
 }
 
 /** Prefer the snapshot written at lock time so the card matches what the user locked. */
-export function readPlanSummary(plan: {
+export function readAnalysisSteps(plan: {
   pipelineId: string;
   estimateFen: number;
   paramsJson: string;
-}): PlanSummary {
+}): AnalysisSteps {
   let params: Record<string, unknown> = {};
   try {
     params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
@@ -271,7 +271,7 @@ export function readPlanSummary(plan: {
   }
   const saved = params.lockedSummary;
   if (saved && typeof saved === "object") {
-    const snap = saved as Partial<PlanSummary>;
+    const snap = saved as Partial<AnalysisSteps>;
     if (Array.isArray(snap.steps) && snap.steps.length) {
       const liveNames = boundInputNames(params);
       return {
@@ -285,7 +285,7 @@ export function readPlanSummary(plan: {
       };
     }
   }
-  return summarizePlan(plan);
+  return analysisStepsFor(plan);
 }
 
 function paramsCarrySteps(params: Record<string, unknown> | undefined): boolean {
@@ -297,30 +297,3 @@ function paramsCarrySteps(params: Record<string, unknown> | undefined): boolean 
   return false;
 }
 
-/** Plan card payload → the same summary the task card reads. */
-export function summaryFromPlanCard(plan: {
-  pipelineId?: string;
-  estimateFen?: number;
-  params?: Record<string, unknown>;
-  steps?: string[];
-}): PlanSummary | null {
-  if (!plan.pipelineId && !plan.steps?.length && !plan.params) return null;
-  const fromParams = plan.pipelineId
-    ? summarizePlan({
-        pipelineId: plan.pipelineId,
-        estimateFen: plan.estimateFen ?? 0,
-        paramsJson: JSON.stringify(plan.params || {}),
-      })
-    : null;
-  if (fromParams && paramsCarrySteps(plan.params)) return fromParams;
-  if (plan.steps?.length) {
-    return {
-      steps: plan.steps.map((label) => ({ label: label.replace(/^\s*\d+\.\s*/, "").trim() || label })),
-      tools: fromParams?.tools ?? [],
-      estimateFen: plan.estimateFen ?? fromParams?.estimateFen ?? 0,
-      pipelineId: plan.pipelineId || fromParams?.pipelineId || "",
-      overview: fromParams?.overview,
-    };
-  }
-  return fromParams;
-}

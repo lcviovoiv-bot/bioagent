@@ -120,7 +120,7 @@
 
 并正确保留 `py -3` 的参数，不只取命令名。
 
-位置：`src/lib/plan/analysis-script.ts`、`tests/analysis-script.test.ts`。
+位置：`src/lib/execution/analysis-script.ts`、`tests/analysis-script.test.ts`。
 
 ### 4.5 PDF 版面换行导致方法学抽取为空
 

@@ -5,7 +5,7 @@ import { mkdtemp, readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateSync } from "node:zlib";
-import { renderPlotScript } from "../src/lib/plan/customer-code";
+import { renderPlotScript } from "../src/lib/execution/customer-code";
 import { runPlot } from "../src/lib/plot/run";
 import { runPlotIsolated } from "../src/lib/plot/isolated";
 

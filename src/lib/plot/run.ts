@@ -8,7 +8,7 @@ import { parseTsv, type DegRow } from "@/lib/pipelines/deseq";
 
 export type { DegRow };
 import { kaplanMeier } from "@/lib/pipelines/real/stats";
-import { plotPython } from "@/lib/plan/analysis-script";
+import { plotPython } from "@/lib/execution/analysis-script";
 import {
   figureTitle,
   publicationSvg,
@@ -64,7 +64,7 @@ import {
 
 // The child worker already resolves sources from the application root. Avoid
 // webpack's relative-URL wrapper, which Node's fileURLToPath cannot consume.
-const PLOT_SCRIPT = join(process.cwd(), "src/lib/plan/plot_figures.py");
+const PLOT_SCRIPT = join(process.cwd(), "src/lib/execution/plot_figures.py");
 
 /** Mirror of `PLOT_KINDS` from captions.ts (typed as readonly string[] for runtime checks). */
 const PLOT_KINDS_LIST = ["volcano", "ma_plot", "heatmap", "bar", "pca", "scatter", "box", "violin", "dot", "km"] as const;

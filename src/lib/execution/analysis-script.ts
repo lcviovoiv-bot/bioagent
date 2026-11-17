@@ -15,8 +15,8 @@ import {
   shipsClusterScript,
   shipsDifferential,
   type CustomerFile,
-} from "@/lib/plan/customer-code";
-import { readPlanSummary } from "@/lib/plan/summary";
+} from "@/lib/execution/customer-code";
+import { readAnalysisSteps } from "@/lib/execution/analysis-steps";
 
 /** Stable seed so the same plan reproduces the same script. */
 export function analysisSeed(planId: string): number {
@@ -393,7 +393,7 @@ export function analysisInputFromPlan(plan: {
   } catch {
     params = {};
   }
-  const summary = readPlanSummary(plan);
+  const stepsDoc = readAnalysisSteps(plan);
   let pipelineName = plan.pipelineId;
   try {
     pipelineName = getPipeline(plan.pipelineId).name;
@@ -413,7 +413,7 @@ export function analysisInputFromPlan(plan: {
     pipelineId: plan.pipelineId,
     pipelineName,
     sampleCount: plan.sampleCount,
-    steps: summary.steps.map((step) => ({ label: step.label, tools: step.tools })),
+    steps: stepsDoc.steps.map((step) => ({ label: step.label, tools: step.tools })),
     inputs,
     params,
   };

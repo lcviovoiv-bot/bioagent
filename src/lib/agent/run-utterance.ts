@@ -10,7 +10,6 @@
 import { prisma } from "@/lib/db";
 import { startChatRun } from "@/lib/agent/chat-autostart";
 import { runCardRowFromRun, type RunCardRow } from "@/lib/agent/runtime/run-card";
-import { summarizePlan } from "@/lib/plan/summary";
 import { creditsFromFen } from "@/lib/money";
 
 const PREFIX = "(?:(?:好的|好|行|可以|嗯|恩|请|帮我|那就|那)[，,\\s]*)?";
@@ -81,9 +80,6 @@ export type RunUtteranceOutcome = {
 
 type RunRef = { id: string; status: string };
 
-function stepsOf(row: { pipelineId: string; estimateFen: number; paramsJson: string }): string[] {
-  return summarizePlan(row).steps.map((step) => step.label);
-}
 
 const STARTED = new Set(["queued", "running", "completed"]);
 
@@ -138,7 +134,7 @@ export async function applyRunUtterance(input: {
     return { reply: RUN_UTTERANCE_COPY.noRun, approved: false, plan: null, steps: [], job: null };
   }
   const row = await runCardRowFromRun(run);
-  const steps = row ? stepsOf(row) : [];
+  const steps: string[] = [];
   if (!STARTED.has(run.status) && run.status !== "waiting_for_approval") {
     return {
       reply: `这次运行的状态是「${run.status}」，已不能再提交。请重新起草计划。`,
@@ -168,7 +164,7 @@ export async function applyRunUtterance(input: {
       reply: `计划已保存，但没有开始执行：${outcome.reason ?? "原因未知"}`,
       approved: false,
       plan: card,
-      steps: card ? stepsOf(card) : [],
+      steps: [],
       job: null,
       run: after,
     };
@@ -177,7 +173,7 @@ export async function applyRunUtterance(input: {
     reply: `已提交执行，预冻结 ${creditsFromFen(card?.estimateFen ?? 0)} 积分（运行 ${outcome.runId}），完成后多退少补。`,
     approved: true,
     plan: card,
-    steps: card ? stepsOf(card) : [],
+    steps: [],
     job: null,
     run: after,
   };

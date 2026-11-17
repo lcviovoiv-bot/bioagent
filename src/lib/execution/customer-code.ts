@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import type { AnalysisScriptInput } from "@/lib/plan/analysis-script";
+import type { AnalysisScriptInput } from "@/lib/execution/analysis-script";
 
 const RERUN_ANALYSIS = "python3 code/analysis.py";
 const RERUN_FIGURES = "python3 code/plot_figures.py";
