@@ -8,6 +8,11 @@ import { PrismaClient } from "@prisma/client";
 import { retrievePipelines, selectPipelineFromQuery } from "../src/lib/agent/retrieve";
 import { diagnoseFailure, isReviseIntent } from "../src/lib/agent/revise";
 import { lexicalScore } from "../src/lib/agent/text";
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 
 const dbFile = join(mkdtempSync(join(tmpdir(), "retrieve-revise-")), "test.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
@@ -141,9 +146,20 @@ describe("engine: revise creates draft without freeze", () => {
       env: { ...process.env, DATABASE_URL: dbUrl },
       stdio: "inherit",
     });
+    // `db push` cannot express the runtime CHECK constraints and triggers. The
+    // chat draft now seals provenance and reads a funding epoch inside its own
+    // transaction, and both compare `sqlite_master` text against the canonical
+    // DDL - without them the revise turn answers a notice instead of a card.
+    const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+    const migrated = new DatabaseSync(dbFile);
+    try { installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]); } finally { migrated.close(); }
+    // Synthetic funding epochs are authorized for this fixture database only.
+    process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+    setFundingFixtureResolverForTests(async identity => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
   });
 
   after(async () => {
+    setFundingFixtureResolverForTests(undefined);
     const { unlink } = await import("fs/promises");
     await unlink(dbFile).catch(() => undefined);
   });
@@ -163,6 +179,12 @@ describe("engine: revise creates draft without freeze", () => {
     });
 
     const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
+    // Synthetic funding epoch for this fixture database only; a chat draft now
+    // carries its funding origin from creation, exactly like `POST /api/runs`.
+    const scopeJson = JSON.stringify({ projectId: project.id, userId: uid, version: 1 });
+    const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
+    const epoch = { epochId: `fixture-${uid}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
+    await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
     await prisma.job.create({
       data: {
         id: "job-revise-p0",

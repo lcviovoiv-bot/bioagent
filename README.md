@@ -2,6 +2,17 @@
 
 一站式 AI 驱动的自动化生信分析平台。用户与 **智生** 对话、上传数据、确认分析计划后，积分预冻结并调度计算（首期 Local/Mock；天河新一代 `yhbatch` 模板见 `pipelines/submit_rna_seq.yhbatch.sh`）。
 
+## 当前状态（2026-11-17）
+
+| 层 | 结论 |
+|---|---|
+| 生产 | 两台均为 `2d6ae02e`（腾讯云 13:32、GCP 14:04 上线，`BUILD_ID` 均 `YOyHONhCkpx5mFTD1zzb5`），`/api/plans` 全 404。上午那次全服对齐见 [`docs/releases/20261117-ALL-SERVERS-UPGRADE.md`](docs/releases/20261117-ALL-SERVERS-UPGRADE.md) |
+| 代码 | `main` 已合入 PR #666（合并提交 `2d6ae02e`）：计划层从代码中清除（100 文件 +2356/−8490），CI 六项全绿；其后的提交只动文档与运维脚本，两台生产已同步 |
+| A1 执行 | 对话起草已切到 run：`/api/plans` GET/POST 两台全 404，`POST /api/runs` 幂等重放；A1 三语通道实测 python/bash/cli 200 + ruby 422；`agent-guards` 已在 `main` 整链全绿；见 [`docs/a1-execution-status-20261117.md`](docs/a1-execution-status-20261117.md) |
+| 待办 | S4 删 `AnalysisPlan` 存储（先清 5 处读取方，`Job` 因 sqlite 外键须整表重建） |
+
+判据提醒：沙箱 `bound=0` 是 `9750a78f8` 之后的设计行为，**不再用 `bound=52` 判断 M5 是否生效**。
+
 ## 本地运行
 
 ```bash

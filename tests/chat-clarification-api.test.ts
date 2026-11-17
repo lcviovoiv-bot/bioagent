@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 
 // The default A1 gate is biomni since decision D1. These tests exercise the
 // frozen clarification lifecycle, so each test starts on the explicit rollback
@@ -12,6 +14,7 @@ import { PrismaClient } from "@prisma/client";
 process.env.NODE_ENV = "test";
 process.env.BIOGENIUS_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+const fixtureVerifier: FundingEpochVerifier = async (claim) => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 beforeEach(() => {
   process.env.BIOGENIUS_A1_GATE = "frozen";
 });
@@ -94,6 +97,14 @@ before(async () => {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
   });
+  // `db push` cannot express the runtime CHECK constraints and triggers: the
+  // draft path seals provenance and reads a funding epoch inside its own
+  // transaction. Replay the canonical DDL on the freshly pushed database.
+  const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+  const { DatabaseSync } = await import("node:sqlite");
+  const migrated = new DatabaseSync(dbPath);
+  try { installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]); } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async (identity) => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
   const prisma = new PrismaClient();
   for (const [id, phone] of [
     [OWNER, "13900009101"],
@@ -105,6 +116,12 @@ before(async () => {
   }
   const project = await prisma.project.create({ data: { userId: OWNER, name: "dlg" } });
   projectId = project.id;
+  // Synthetic funding epoch for this fixture database only; a chat draft now
+  // carries its funding origin from creation, exactly like `POST /api/runs`.
+  const scopeJson = JSON.stringify({ projectId, userId: OWNER, version: 1 });
+  const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
+  const epoch = { epochId: `fixture-${OWNER}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
   await prisma.$disconnect();
 
   const auth = await import("../src/lib/auth");
@@ -113,6 +130,7 @@ before(async () => {
 });
 
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
   await unlink(`${dbPath}-journal`).catch(() => undefined);
   await unlink(dbPath).catch(() => undefined);
 });
