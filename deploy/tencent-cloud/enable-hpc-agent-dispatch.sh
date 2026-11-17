@@ -11,7 +11,7 @@
 #   - allowlisted pipelines → hpc-agent (Tianhe outbound agent claims)
 #   - other cluster SKUs    → tianhe-yh (SSH / SOCKS → ln2)
 #   - requiresTianhe:local  → local
-#   - biogenius-v1 / chains  → Python gateway :43128
+#   - biomni-v1 / chains  → Python gateway :43128
 #
 # On b098f33 *without* the fallback patch, prefer leaving HPC_ADAPTER=tianhe-yh
 # and only setting BIOGENIUS_AGENT_PIPELINES — allowlisted jobs still go to the

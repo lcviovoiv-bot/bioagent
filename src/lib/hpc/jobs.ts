@@ -513,7 +513,7 @@ async function stageInputs(
       // A real runner's own demo is its complete input. The strict runners refuse
       // any extra file, so the generic BioAgent snippets must not be added next to it.
       runnerStagedDemo = true;
-    } else if (pipelineId === "biogenius-v1") {
+    } else if (pipelineId === "biomni-v1") {
       throw new Error("biogenius_gateway_removed");
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
       // Real paired reads simulated from the plasmid the Tianhe STAR index is
@@ -641,7 +641,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
   if (
     meta.orchestration &&
     job.adapter === "biogenius" &&
-    (job.pipelineId === "biogenius-v1" || hasChainSteps)
+    (job.pipelineId === "biomni-v1" || hasChainSteps)
   ) {
     const lease = await claimBiogeniusLease(job.id);
     if (!lease) {

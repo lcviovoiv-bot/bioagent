@@ -45,7 +45,7 @@ import {
 
 const LIVE_IDS = [
   "plot-agent-v1",
-  "biogenius-v1",
+  "biomni-v1",
   "bulk-rnaseq-v1",
   "scrna-seq-v1",
   "enrichment-v1",
@@ -86,8 +86,8 @@ describe("pipeline catalog", () => {
     }
     assert.equal(PIPELINES.find((p) => p.id === "plot-agent-v1")?.priceFen, 40);
     assert.equal(PIPELINES.find((p) => p.id === "bulk-rnaseq-v1")?.priceFen, 600);
-    assert.equal(PIPELINES.find((p) => p.id === "biogenius-v1")?.priceFen, 800);
-    assert.equal(PIPELINES.find((p) => p.id === "biogenius-v1")?.priceMode, "per_run");
+    assert.equal(PIPELINES.find((p) => p.id === "biomni-v1")?.priceFen, 800);
+    assert.equal(PIPELINES.find((p) => p.id === "biomni-v1")?.priceMode, "per_run");
   });
 
   it("does not double-list coming-soon vs live", () => {
@@ -103,7 +103,7 @@ describe("pipeline catalog", () => {
   it("pipelinePriceFen uses sample and run modes", () => {
     assert.equal(pipelinePriceFen("enrichment-v1", 9), 150);
     assert.equal(pipelinePriceFen("scrna-seq-v1", 3), 6000);
-    assert.equal(pipelinePriceFen("biogenius-v1", 3), 800);
+    assert.equal(pipelinePriceFen("biomni-v1", 3), 800);
   });
 
   it("Go catalog snapshot matches billing fields", () => {
@@ -160,7 +160,7 @@ describe("pipeline catalog", () => {
     assert.equal(pipelineDomain("tcr-bcr-v1"), "immunology");
     assert.equal(pipelineDomain("metagenome-v1"), "microbiology");
     assert.equal(pipelineDomain("plot-agent-v1"), "support_tools");
-    assert.equal(pipelineDomain("biogenius-v1"), "support_tools");
+    assert.equal(pipelineDomain("biomni-v1"), "support_tools");
     assert.equal(pipelineDomain("lab-liquid-handler-v1"), "lab_automation");
     const grouped = pipelinesByBioAgentDomain();
     assert.deepEqual(

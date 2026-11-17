@@ -86,7 +86,7 @@ async function seed(options: {
   await prisma.user.create({ data: { id: userId, nickname: userId, orgName: "turn", phone: `1350000${String(n).padStart(4, "0")}`, wallet: { create: { availableFen: 10_000, frozenFen: 0 } } } });
   await prisma.project.create({ data: { id: projectId, userId, name: `turn-project-${n}` } });
   const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId, pipelineId: "biogenius-v1", status: "locked",
+    userId, projectId, pipelineId: "biomni-v1", status: "locked",
     paramsJson: JSON.stringify({ execution: "a1" }), cpus: 1, memMb: 512, timeSec: 10, sampleCount: 1, estimateFen: 100,
   } });
   // Order matters: the funding-origin trigger only accepts a pristine run
@@ -100,7 +100,7 @@ async function seed(options: {
   } });
   await seedFunding(userId, projectId, runId, jobId);
   await prisma.job.create({ data: {
-    id: jobId, userId, projectId, planId: plan.id, pipelineId: "biogenius-v1",
+    id: jobId, userId, projectId, planId: plan.id, pipelineId: "biomni-v1",
     adapter: "agent-runtime", externalId: `agent-runtime:${runId}`, status: "running",
     cpus: 1, memMb: 512, timeSec: 10,
     workflowMetaJson: JSON.stringify({

@@ -33,7 +33,7 @@ export const GPU_TIERS = ["cpu_ok", "gpu_helpful", "gpu_required"] as const;
 export type GpuTier = (typeof GPU_TIERS)[number];
 
 export const CHAIN_HUBS: Record<ChainLayer, string> = {
-  agent: "biogenius-v1",
+  agent: "biomni-v1",
   ngs: "ngs-analysis-v1",
   bulk: "bulk-bridge-v1",
   single_cell: "scrna-seq-v1",
@@ -158,8 +158,8 @@ export const TME_EXPERT_IDS = [
 ] as const;
 
 export const ARCHITECTURE_ROLES: { role: string; sku: string; layer: ChainLayer }[] = [
-  { role: "biomni", sku: "biogenius-v1", layer: "agent" },
-  { role: "compbioagent", sku: "biogenius-v1", layer: "agent" },
+  { role: "biomni", sku: "biomni-v1", layer: "agent" },
+  { role: "compbioagent", sku: "biomni-v1", layer: "agent" },
   { role: "ngs", sku: "ngs-analysis-v1", layer: "ngs" },
   { role: "fastq", sku: "bulk-rnaseq-fastq-v1", layer: "ngs" },
   { role: "bioinformatics-singlecell", sku: "scrna-seq-v1", layer: "single_cell" },
@@ -190,15 +190,15 @@ export type AliasMap = {
 /** 39 inventory aliases → BioGenius SKU + real FI dir (alias ≠ dir). */
 export const FI_ALIAS_TO_SKU: AliasMap[] = [
   { alias: "openclaw-bioinformatics-singlecell", sku: "scrna-seq-v1", layer: "single_cell", role: "hub", layerRole: "workflow", gpuTier: "cpu_ok", externalDeps: externalDepsOfAlias("openclaw-bioinformatics-singlecell"), domain: "genomics", fiDir: "bioinformatics-singlecell" },
-  { alias: "openclaw-biomni", sku: "biogenius-v1", layer: "agent", role: "hub", layerRole: "orchestrator", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-biomni"), domain: "support_tools", fiDir: "biomni" },
+  { alias: "openclaw-biomni", sku: "biomni-v1", layer: "agent", role: "hub", layerRole: "orchestrator", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-biomni"), domain: "support_tools", fiDir: "biomni" },
   { alias: "openclaw-bulk-to-single-deconvolution", sku: "bulk-bridge-v1", layer: "bulk", role: "hub", layerRole: "workflow", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-bulk-to-single-deconvolution"), domain: "genomics", fiDir: "bulk-to-single-deconvolution" },
   { alias: "openclaw-bulk-trajblend-interpolation", sku: "bulk-bridge-v1", layer: "bulk", role: "hub", layerRole: "workflow", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-bulk-trajblend-interpolation"), domain: "genomics", fiDir: "bulk-trajblend-interpolation" },
-  { alias: "openclaw-compbioagent-explorer", sku: "biogenius-v1", layer: "agent", role: "hub", layerRole: "orchestrator", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-compbioagent-explorer"), domain: "genomics", fiDir: "compbioagent-explorer" },
+  { alias: "openclaw-compbioagent-explorer", sku: "biomni-v1", layer: "agent", role: "hub", layerRole: "orchestrator", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-compbioagent-explorer"), domain: "genomics", fiDir: "compbioagent-explorer" },
   { alias: "openclaw-data-visualization-biomedical", sku: "plot-pro-v1", layer: "agent", role: "expert", layerRole: "atomic", gpuTier: "cpu_ok", externalDeps: externalDepsOfAlias("openclaw-data-visualization-biomedical"), domain: "support_tools", fiDir: "data-visualization-biomedical" },
   { alias: "openclaw-deep-visual-proteomics-agent", sku: "proteomics-v1", layer: "spatial", role: "expert", layerRole: "specialist", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-deep-visual-proteomics-agent"), domain: "biochemistry", fiDir: "deep-visual-proteomics-agent" },
   { alias: "openclaw-fastq-analysis", sku: "bulk-rnaseq-fastq-v1", layer: "ngs", role: "expert", layerRole: "atomic", gpuTier: "cpu_ok", externalDeps: externalDepsOfAlias("openclaw-fastq-analysis"), domain: "genomics", fiDir: "fastq-analysis" },
   { alias: "openclaw-image-analysis", sku: "bioimaging-seg-v1", layer: "spatial", role: "expert", layerRole: "atomic", gpuTier: "cpu_ok", externalDeps: externalDepsOfAlias("openclaw-image-analysis"), domain: "bioimaging", fiDir: "image-analysis" },
-  { alias: "openclaw-lobster-bioinformatics", sku: "biogenius-v1", layer: "agent", role: "hub", layerRole: "orchestrator", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-lobster-bioinformatics"), domain: "support_tools", fiDir: "lobster-bioinformatics" },
+  { alias: "openclaw-lobster-bioinformatics", sku: "biomni-v1", layer: "agent", role: "hub", layerRole: "orchestrator", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-lobster-bioinformatics"), domain: "support_tools", fiDir: "lobster-bioinformatics" },
   { alias: "openclaw-ngs-analysis", sku: "ngs-analysis-v1", layer: "ngs", role: "hub", layerRole: "workflow", gpuTier: "cpu_ok", externalDeps: externalDepsOfAlias("openclaw-ngs-analysis"), domain: "genomics", fiDir: "ngs-analysis" },
   { alias: "openclaw-rna-velocity-agent", sku: "trajectory-v1", layer: "single_cell", role: "expert", layerRole: "atomic", gpuTier: "cpu_ok", externalDeps: externalDepsOfAlias("openclaw-rna-velocity-agent"), domain: "genomics", fiDir: "rna-velocity-agent" },
   { alias: "openclaw-scfoundation-model-agent", sku: "sc-foundation-v1", layer: "single_cell", role: "expert", layerRole: "specialist", gpuTier: "gpu_required", externalDeps: externalDepsOfAlias("openclaw-scfoundation-model-agent"), domain: "genomics", fiDir: "scfoundation-model-agent" },
@@ -236,7 +236,7 @@ export const FI_ALIAS_TO_SKU: AliasMap[] = [
  * this map picks the product-facing entry role for that SKU.
  */
 export const SKU_LAYER_ROLE: Record<string, LayerRole> = {
-  "biogenius-v1": "orchestrator",
+  "biomni-v1": "orchestrator",
   "spatial-agent-v1": "orchestrator",
   "st-agent-v1": "orchestrator",
   "tme-immune-v1": "orchestrator",
@@ -289,7 +289,7 @@ export function canBePrimarySku(sku: string): boolean {
 
 
 export const SKU_GPU_TIER: Record<string, GpuTier> = {
-  "biogenius-v1": "gpu_helpful",
+  "biomni-v1": "gpu_helpful",
   "spatial-agent-v1": "gpu_helpful",
   "st-agent-v1": "gpu_helpful",
   "tme-immune-v1": "gpu_helpful",
@@ -379,7 +379,7 @@ export type SkuRuntimeMeta = {
 
 /** Existing live SKUs that the chain reuses — env names only, no compose duplication. */
 export const EXISTING_SKU_RUNTIME: Record<string, SkuRuntimeMeta> = {
-  "biogenius-v1": { runtimeEnv: "env-biomni", installPhase: 5, fiSkillDir: "biomni" },
+  "biomni-v1": { runtimeEnv: "env-biomni", installPhase: 5, fiSkillDir: "biomni" },
   "scrna-seq-v1": { runtimeEnv: "sc-base", installPhase: 1, fiSkillDir: "single-preprocessing" },
   "sc-annotation-v1": {
     runtimeEnv: ["sc-base", "sc-r"],
@@ -463,7 +463,7 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
   },
   {
     alias: "openclaw-biomni",
-    sku: "biogenius-v1",
+    sku: "biomni-v1",
     status: "implemented",
     publicBasis: "FI biomni; BioAgent Apache agent framework (env-biomni)",
     env: "env-biomni",
@@ -484,7 +484,7 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
   },
   {
     alias: "openclaw-compbioagent-explorer",
-    sku: "biogenius-v1",
+    sku: "biomni-v1",
     status: "stub",
     publicBasis: "FI compbioagent-explorer capability boundary; routes to biogenius Plan/Execute hub",
     env: "env-biomni",
@@ -520,11 +520,11 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
   },
   {
     alias: "openclaw-lobster-bioinformatics",
-    sku: "biogenius-v1",
+    sku: "biomni-v1",
     status: "deferred",
     publicBasis: "FI lobster-bioinformatics boundary; agent hub alias only",
     env: "env-biomni",
-    deferredReason: "lobster-ai runtime is not bundled; maps to biogenius-v1 hub without shipping Lobster",
+    deferredReason: "lobster-ai runtime is not bundled; maps to biomni-v1 hub without shipping Lobster",
   },
   {
     alias: "openclaw-ngs-analysis",

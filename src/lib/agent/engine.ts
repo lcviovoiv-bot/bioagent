@@ -1245,7 +1245,7 @@ export async function runZhisheng(input: {
     } else if (classifyZhishengQuery(q) === "biogenius") {
       try {
         const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
-        const pipe = getPipeline(decision.pipelineId ?? retrieved?.pipelineId ?? "biogenius-v1");
+        const pipe = getPipeline(decision.pipelineId ?? retrieved?.pipelineId ?? "biomni-v1");
         const plan = await draftPlan({
           userId: input.userId, projectId: project.id, pipelineId: pipe.id,
           message: q, params: { ...retrieved?.params, goal: q, workbenchMode: mode },

@@ -109,7 +109,7 @@ class FixedToolStartupTests(unittest.TestCase):
         body = {'runId': run_id, 'revision': 1, 'inputHash': 'a'*64,
                 'proc_mode': 'empty', 'sandbox_proc_mode': 'empty',
                 'budget': {'cpuSeconds': 1, 'memoryMb': 64, 'maxToolCalls': 1},
-                'plan': {'planId': 'p', 'pipelineId': 'biogenius-v1',
+                'plan': {'planId': 'p', 'pipelineId': 'biomni-v1',
                          'params': {'proc_mode': 'empty'}}}
         validated = rpc.validate_request(body, run_id + ':1', cfg)
         self.assertNotIn('sandbox_proc_mode', validated)

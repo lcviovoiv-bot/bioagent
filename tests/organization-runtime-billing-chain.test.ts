@@ -87,8 +87,8 @@ async function seed(availableFen = 100_000, org: { maxConcurrent?: number; timez
   const project = await db.project.create({ data: { userId, name: `wb03b-project-${s}` } });
   // Synthetic epoch for this user/project, owned test DB only.
   { const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup"); await insertRuntimeFundingEpoch(db, { userId, projectId: project.id }); }
-  const planRow = await db.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ organizationId }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 } });
-  const plan: Plan = { id: planRow.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: JSON.stringify({ organizationId }) };
+  const planRow = await db.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biomni-v1", status: "locked", paramsJson: JSON.stringify({ organizationId }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 } });
+  const plan: Plan = { id: planRow.id, pipelineId: "biomni-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: JSON.stringify({ organizationId }) };
   return { db, userId, organizationId, projectId: project.id, plan };
 }
 

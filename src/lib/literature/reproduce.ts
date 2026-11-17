@@ -135,7 +135,7 @@ export function extractPaperSignals(text: string): PaperSignals {
 
 /**
  * 映射到平台流程。规则诚实：证据优先（软件关键词 + 数据类型），
- * 没有把握时落到 biogenius-v1（多智能体网关可起草自定义分步计划，
+ * 没有把握时落到 biomni-v1（多智能体网关可起草自定义分步计划，
  * 是复现的通用兜底），绝不映射到不存在的流程。
  */
 export function mapPaperToPipeline(signals: PaperSignals, fullText: string): PaperPipelineMatch {
@@ -167,7 +167,7 @@ export function mapPaperToPipeline(signals: PaperSignals, fullText: string): Pap
     return { pipelineId: "bulk-rnaseq-v1", rationale: "论文含 Bulk RNA-Seq 差异表达分析" };
   }
   return {
-    pipelineId: "biogenius-v1",
+    pipelineId: "biomni-v1",
     rationale: "未命中特定组学流程，落到多智能体分析（可按论文方法学自定义分步复现）",
   };
 }

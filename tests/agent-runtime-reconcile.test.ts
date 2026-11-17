@@ -94,7 +94,7 @@ async function seedUnknown(label: string, options: { provenance?: boolean } = {}
     name: `reconcile ${label}`,
   } });
   const plan = await appPrisma.analysisPlan.create({ data: {
-    userId, projectId: project.id, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ inputFileIds: [] }),
+    userId, projectId: project.id, pipelineId: "biomni-v1", status: "locked", paramsJson: JSON.stringify({ inputFileIds: [] }),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
   } });
   const requestPlan = { planId: plan.id, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec };
@@ -189,7 +189,7 @@ describe("remote execution outcome reconciliation", () => {
       revision: 7,
       budget: { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 },
       plan: {
-        planId: "plan-1", pipelineId: "biogenius-v1",
+        planId: "plan-1", pipelineId: "biomni-v1",
         params: { large: 1000000000000000100, exponent: 1e21, small: 1e-6, decimal: 0.05, "\ue000": 2, "😀": 1 },
         cpus: 1, memMb: 512, timeSec: 30,
       },

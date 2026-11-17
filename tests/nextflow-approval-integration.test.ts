@@ -68,7 +68,7 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
       return {
         startRun: async (idempotencyKey: string) => {
           const plan = await prisma.analysisPlan.create({ data: {
-            userId: user.id, projectId: project.id, pipelineId: "biogenius-v1", status: "locked",
+            userId: user.id, projectId: project.id, pipelineId: "biomni-v1", status: "locked",
             paramsJson: JSON.stringify({ inputFileIds: [], nextflowFiles }), cpus: 2, memMb: 1024, timeSec: 30,
             sampleCount: 1, estimateFen: 0,
           } });

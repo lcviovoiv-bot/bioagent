@@ -101,7 +101,7 @@ describe("application stub delivery", () => {
     assert.deepEqual(requiredOutputsFor("tme-immune-v1"), ["REPORT.md", "task.log", "outputs.json"]);
     assert.deepEqual(requiredOutputsFor("spatial-agent-v1"), ["REPORT.md", "task.log", "outputs.json"]);
     assert.deepEqual(requiredOutputsFor("spatial-neighbors-v1"), ["REPORT.md", "task.log", "outputs.json"]);
-    assert.deepEqual(requiredOutputsFor("biogenius-v1"), ["REPORT.md", "MANIFEST.tsv"]);
+    assert.deepEqual(requiredOutputsFor("biomni-v1"), ["REPORT.md", "MANIFEST.tsv"]);
     // Explicit per-SKU specs win over the fallback.
     assert.deepEqual(requiredOutputsFor("bulk-rnaseq-fastq-v1"), ["counts.txt", "task.log"]);
     // demo / local-fastq runners do not assemble the envelope: no fallback.

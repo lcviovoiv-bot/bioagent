@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { PIPELINES, pipelineMaturity, requiredOutputsFor } from "../src/lib/pipelines/catalog";
 import { isHeavyTianheRunner, isLightInProcessRunner, isServerRealRunner } from "../src/lib/pipelines/real/ids";
 
-const LIVE = new Set(["plot-agent-v1", "biogenius-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"]);
+const LIVE = new Set(["plot-agent-v1", "biomni-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1"]);
 
 function phaseOf(id: string, requiresTianhe: string): "1" | "2" | "3" {
   if (LIVE.has(id) || isServerRealRunner(id)) return "1";
@@ -12,7 +12,7 @@ function phaseOf(id: string, requiresTianhe: string): "1" | "2" | "3" {
 
 function whereOf(id: string, requiresTianhe: string, phase: string): string {
   if (id === "plot-agent-v1" || id === "bulk-rnaseq-v1") return "生产机轻量（已上线，不占天河）";
-  if (id === "biogenius-v1") return "生产机 Python 网关（已上线）";
+  if (id === "biomni-v1") return "生产机 Python 网关（已上线）";
   if (id === "bulk-rnaseq-fastq-v1") return "天河 yhbatch / STAR（已上线）";
   if (id === "protein-design-v1" || id === "sc-foundation-v1") {
     return "天河 GPU 分区（BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOGENIUS_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝";
@@ -32,7 +32,7 @@ function runnerOf(id: string): string {
 function needsOf(id: string, phase: string): string {
   if (id === "plot-agent-v1") return "Node SVG。无 R。";
   if (id === "bulk-rnaseq-v1") return "counts 表上的轻量差异分析，留在生产机。";
-  if (id === "biogenius-v1") return "已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。";
+  if (id === "biomni-v1") return "已有 gateway venv（fastapi/numpy）。重计算仍应下放到天河。";
   if (id === "bulk-rnaseq-fastq-v1") return "STAR/fastp/featureCounts + ref/<species>/<build>/manifest.json。36 bp 读段 length_required=20。";
   if (id === "scrna-seq-v1") return "矩阵 QC 走 biomni_e1。FASTQ 单细胞用 STARsolo 或 alevin-fry，不用 Cell Ranger（x86）。";
   if (id === "chipseq-v1") return "天河 run_task.sh：汇总 narrowPeak/BED，可选对照重叠。不跑 MACS2，不比对 FASTQ。";

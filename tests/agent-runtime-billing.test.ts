@@ -75,14 +75,14 @@ async function seed(availableFen = 50000) {
   });
   const project = await db.project.create({ data: { userId, name: "billing test" } });
   const plan = await db.analysisPlan.create({
-    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 },
+    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biomni-v1", status: "locked", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 },
   });
   // The funding-origin trigger requires an active local epoch bound to this
   // user/project; it is synthetic and exists only in this owned test DB.
   const epochId = await insertRuntimeFundingEpoch(db, { userId, projectId: project.id });
   return {
     db, userId, projectId: project.id, epochId,
-    plan: { id: plan.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: "{}" } as Plan,
+    plan: { id: plan.id, pipelineId: "biomni-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: "{}" } as Plan,
   };
 }
 
@@ -150,7 +150,7 @@ describe("agent-runtime billing bridge", () => {
     } finally { await f.db.$disconnect(); }
   });
   it("computes a deterministic positive cost ceiling", () => {
-    const plan = { pipelineId: "biogenius-v1", sampleCount: 1, timeSec: 30, cpus: 2 };
+    const plan = { pipelineId: "biomni-v1", sampleCount: 1, timeSec: 30, cpus: 2 };
     assert.equal(runtimeCostCeiling(plan), runtimeCostCeiling(plan));
     assert.ok(runtimeCostCeiling(plan) > 0);
   });

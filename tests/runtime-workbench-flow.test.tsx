@@ -92,7 +92,7 @@ describe("WB2S Part 1: normalizeRuntimeError never fakes success", () => {
 describe("WB2S Part 2: RuntimeClient walks create → approve → cancel → terminal", () => {
   const RUN_A = { id: "run-a", status: "waiting_for_approval", planId: "plan-1", errorCode: null };
   const BUDGET = { cpuSeconds: 60, memoryMb: 1024, maxToolCalls: 12, maxCostFen: 0 };
-  const REVISION = { revision: 1, status: "awaiting_approval", inputHash: "h".repeat(64), budgetJson: JSON.stringify(BUDGET), planJson: JSON.stringify({ planId: "plan-1", pipelineId: "biogenius-v1", params: {}, cpus: 1, memMb: 1024, timeSec: 60, sampleCount: 1 }) };
+  const REVISION = { revision: 1, status: "awaiting_approval", inputHash: "h".repeat(64), budgetJson: JSON.stringify(BUDGET), planJson: JSON.stringify({ planId: "plan-1", pipelineId: "biomni-v1", params: {}, cpus: 1, memMb: 1024, timeSec: 60, sampleCount: 1 }) };
 
   function clientFor(routes: (url: string, init?: RequestInit) => Response | Promise<Response>) {
     const fetchImpl: typeof fetch = (input, init) => {
@@ -227,7 +227,7 @@ describe("WB2S Part 5: real ResearchRunPane surfaces readable run errors", () =>
   let routes: (url: string, init?: RequestInit) => Response | Promise<Response> = () => json({}, 404);
 
   const BUDGET = { cpuSeconds: 60, memoryMb: 1024, maxToolCalls: 12, maxCostFen: 0 };
-  const REVISION = { revision: 1, status: "awaiting_approval", inputHash: "h".repeat(64), budgetJson: JSON.stringify(BUDGET), planJson: JSON.stringify({ planId: "plan-1", pipelineId: "biogenius-v1", params: {}, cpus: 1, memMb: 1024, timeSec: 60, sampleCount: 1 }) };
+  const REVISION = { revision: 1, status: "awaiting_approval", inputHash: "h".repeat(64), budgetJson: JSON.stringify(BUDGET), planJson: JSON.stringify({ planId: "plan-1", pipelineId: "biomni-v1", params: {}, cpus: 1, memMb: 1024, timeSec: 60, sampleCount: 1 }) };
 
   function detail(status: string) {
     return { run: { id: "run-a", status, planId: "plan-1", errorCode: null }, revisions: status === "waiting_for_approval" ? [REVISION] : [], lastEventSeq: 2, artifacts: [] };
@@ -281,7 +281,7 @@ describe("WB2S Part 5: real ResearchRunPane surfaces readable run errors", () =>
 
   function defaultRoutes(approveStatus: number, approveBody: unknown) {
     routes = (url, init) => {
-      if (url.includes("/api/projects")) return json({ project: { id: "p1" }, plans: [{ id: "plan-1", pipelineId: "biogenius-v1", status: "locked" }] });
+      if (url.includes("/api/projects")) return json({ project: { id: "p1" }, plans: [{ id: "plan-1", pipelineId: "biomni-v1", status: "locked" }] });
       if (url.includes("/api/agent-runs?")) return json({ runs: [detail("waiting_for_approval").run] });
       if (url.includes("/approve")) return json(approveBody, approveStatus);
       if (url.includes("/events")) return sse();
@@ -340,7 +340,7 @@ describe("WB2S Part 5: real ResearchRunPane surfaces readable run errors", () =>
   it("a 409 create conflict (plan not locked) surfaces as readable copy", async () => {
     defaultRoutes(409, { error: "budget_mismatch" });
     routes = (url, init) => {
-      if (url.includes("/api/projects")) return json({ project: { id: "p1" }, plans: [{ id: "plan-1", pipelineId: "biogenius-v1", status: "locked" }] });
+      if (url.includes("/api/projects")) return json({ project: { id: "p1" }, plans: [{ id: "plan-1", pipelineId: "biomni-v1", status: "locked" }] });
       if (url.includes("/api/agent-runs?")) return json({ runs: [] });
       if (url.includes("/events")) return sse();
       if (init?.method === "POST" && url.endsWith("/api/agent-runs")) return json({ error: "plan_requires_lock" }, 409);

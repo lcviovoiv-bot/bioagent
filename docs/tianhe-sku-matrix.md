@@ -83,7 +83,7 @@ CI 用 `python3 pipelines/tianhe/analysis.py` 对演示输入做冒烟，并检�
 
 ## 不是 yhbatch 分析
 
-`biogenius-v1` 以及带 `chainOrchestration` 的计划仍走多智能体 sidecar。它不是 `analysis.py` 的一个 SKU。
+`biomni-v1` 以及带 `chainOrchestration` 的计划仍走多智能体 sidecar。它不是 `analysis.py` 的一个 SKU。
 
 ## 合并后在生产机上要设的量
 

@@ -143,7 +143,7 @@ describe("public capability catalog", () => {
     }
     assert.equal(skus.length, expected);
     assert.equal(ids.size, skus.length);
-    for (const id of ["biogenius-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1", "plot-agent-v1"]) {
+    for (const id of ["biomni-v1", "bulk-rnaseq-v1", "bulk-rnaseq-fastq-v1", "plot-agent-v1"]) {
       const sku = skus.find((item) => item.id === id);
       assert.ok(sku, id);
       assert.equal(sku?.live, true, id);

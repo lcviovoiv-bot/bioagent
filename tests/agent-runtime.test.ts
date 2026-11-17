@@ -102,7 +102,7 @@ async function seed(params: Record<string, unknown> = {}) {
   const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
   await db.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
   const plan = await db.analysisPlan.create({ data: {
-    userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked",
+    userId, projectId: project.id, conversationId: null, pipelineId: "biomni-v1", status: "locked",
     paramsJson: JSON.stringify({ inputFileIds: [], ...params }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
   } });
   const token = await createUserSession(userId);

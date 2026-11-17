@@ -59,7 +59,7 @@ export const ALIAS_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
 
 /** Catalog SKU primary external deps (non-39 supplements). */
 export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
-  "biogenius-v1": ["api_key", "sandbox", "model_download"],
+  "biomni-v1": ["api_key", "sandbox", "model_download"],
   "literature-search-v1": ["public_api"],
   "bioimaging-seg-v1": ["model_download"],
   "st-agent-v1": ["none"],
@@ -78,7 +78,7 @@ export const SKU_EXTERNAL_DEPS: Record<string, NetworkProfile[]> = {
 
 /** Honest boundary notes when credentials / downloads are missing. */
 export const EXTERNAL_DEP_NOTES: Partial<Record<string, string>> = {
-  "biogenius-v1":
+  "biomni-v1":
     "BioAgent ~11GB data lake 非默认发货；需 LLM_API_KEY/DEEPSEEK_API_KEY；env-biomni 沙箱隔离",
   "bulk-bridge-v1":
     "CIBERSORTx 等 signature 矩阵需 external_db 凭证；无凭证时 stub 边界，非假跑",

@@ -231,7 +231,7 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "upstream_module": "biomni.tool.support_tools",
         "parity": "mirrored",
         "matrix_coverage": "full",
-        "matrix_sku": "biogenius-v1",
+        "matrix_sku": "biomni-v1",
         "note": "importlib + inspect on a dotted name; the same fallback string when the module or attribute is absent.",
     },
     {
@@ -327,7 +327,7 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "upstream_module": "biomni.tool.support_tools",
         "parity": "subset",
         "matrix_coverage": "partial",
-        "matrix_sku": "biogenius-v1",
+        "matrix_sku": "biomni-v1",
         "note": "Persistent exec namespace, stdout capture, code-fence stripping and the upstream 'Error: ...' string; the offline build has no matplotlib capture hook.",
     },
     {

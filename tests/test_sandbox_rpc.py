@@ -38,7 +38,7 @@ class SandboxRpcTests(unittest.TestCase):
         self.key = self.run_id + ':1'
         self.body = {'runId': self.run_id, 'revision': 1, 'inputHash': 'a' * 64,
                      'budget': {'cpuSeconds': 10, 'memoryMb': 128, 'maxToolCalls': 1},
-                     'plan': {'planId': 'p', 'pipelineId': 'biogenius-v1', 'params': {
+                     'plan': {'planId': 'p', 'pipelineId': 'biomni-v1', 'params': {
                          'execution': 'reviewed-upstream-tool', 'reviewedTool': 'find_restriction_sites',
                          'biomniArgs': {'dna_sequence': 'GAATTC', 'enzymes': ['EcoRI'], 'is_circular': False}}}}
 

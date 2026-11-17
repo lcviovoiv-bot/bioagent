@@ -298,7 +298,7 @@
 - **Plot Agent 科研画图** / Plot Agent (scientific plotting)（`plot-agent-v1`）
   - 成熟度 **demo（演示）** · formalUse **ready（可运行）** · 辅助工具 · 核心 28
   - 例：把一张差异基因表画成火山图，马上看到哪些基因显著上调或下调。
-- **BioGenius 多智能体分析** / BioGenius multi-agent analysis（`biogenius-v1`）
+- **BioGenius 多智能体分析** / BioGenius multi-agent analysis（`biomni-v1`）
   - 成熟度 **hybrid（混合编排）** · formalUse **needs_env（需环境）** · 辅助工具 · 核心 28
   - 例：用对话说「帮我规划 ChIP-seq / 单细胞 / Hi-C」，系统先出计划再逐步执行（需 LLM 与 env-biomni）。
 - **发表级图版扩展** / Publication-grade figure pack（`plot-pro-v1`）
@@ -941,13 +941,13 @@
 #### 辅助工具（support_tools）· 3 个工具
 
 - **运行 Python 命令** / `run_python_repl`
-  - 辅助工具 · 映射 SKU `biogenius-v1`
+  - 辅助工具 · 映射 SKU `biomni-v1`
   - 例：在笔记本环境执行一条 Python 并返回输出。
 - **读取函数源码** / `read_function_source_code`
-  - 辅助工具 · 映射 SKU `biogenius-v1`
+  - 辅助工具 · 映射 SKU `biomni-v1`
   - 例：按完整模块路径把某个函数的源代码读出来。
 - **从 Synapse 下载数据** / `download_synapse_data`
-  - 辅助工具 · 映射 SKU `biogenius-v1`
+  - 辅助工具 · 映射 SKU `biomni-v1`
   - 例：用实体 ID 下载文件/数据集/文件夹（需 SYNAPSE_AUTH_TOKEN）。
 
 #### 数据库（database）· 40 个工具
@@ -1459,8 +1459,8 @@ Pantheon 6 条的 `description` 在 SKILL.md 中是空占位 `|`，下列举例�
   - 基因组学 · 绑定 SKU `bulk-bridge-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
   - 例：描述为 BulkTrajBlend 用 bulk 生成中间细胞以延长发育轨迹；映射 `bulk-bridge-v1`。
 - **scRNA 探索器（专有槽）** / openclaw-compbioagent-explorer（`openclaw-compbioagent-explorer`）
-  - 基因组学 · 绑定 SKU `biogenius-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
-  - 例：SKILL.md 标题/描述为 scRNA-seq Explorer；覆盖状态为 stub，映射 `biogenius-v1`。
+  - 基因组学 · 绑定 SKU `biomni-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
+  - 例：SKILL.md 标题/描述为 scRNA-seq Explorer；覆盖状态为 stub，映射 `biomni-v1`。
 - **FASTQ 分析（专有槽）** / openclaw-fastq-analysis（`openclaw-fastq-analysis`）
   - 基因组学 · 绑定 SKU `bulk-rnaseq-fastq-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
   - 例：描述为下载 SRA、FASTQ 质控、STAR 比对和定量；映射 `bulk-rnaseq-fastq-v1`。
@@ -1648,16 +1648,16 @@ Pantheon 6 条的 `description` 在 SKILL.md 中是空占位 `|`，下列举例�
 #### 辅助工具（support_tools）· 20 条
 
 - **生物医学技能索引枢纽** / bioinformatics-general-bio-agent-skills-hub（`bioinformatics-general-bio-agent-skills-hub`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：在汇总自 20 个仓库、1676 条去重技能的索引里搜索并取出最匹配的 SKILL.md（这是路由/索引技能）。
 - **BioMaster 总技能** / biomaster（`biomaster`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：把 BioMaster 作为一套技能驱动的生信助手加载起来。
 - **bioSkills 安装器** / bioskills-bioskills-installer（`bioskills-bioskills-installer`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：把官方描述中的全套 bioSkills 合集装进 BioMaster 项目的技能库（元技能，不是一次分析）。
 - **单细胞数据读写** / bioskills-data-io（`bioskills-data-io`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：读写、合并、转换 AnnData/Seurat 对象，供下游分析。
 - **Matplotlib 发表作图基础** / bioskills-matplotlib-fundamentals（`bioskills-matplotlib-fundamentals`）
   - 辅助工具 · 绑定 SKU `plot-pro-v1` · shipped（可检索索引）
@@ -1666,43 +1666,43 @@ Pantheon 6 条的 `description` 在 SKILL.md 中是空占位 `|`，下列举例�
   - 辅助工具 · 绑定 SKU `plot-pro-v1` · shipped（可检索索引）
   - 例：给 bulk 差异或单细胞标记/对比结果做更丰富的图和报告。
 - **调试 conda 环境** / debug-conda（`debug-conda`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：诊断并修复 conda 环境报错。
 - **调试缺失文件** / debug-missing-files（`debug-missing-files`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：诊断输入或参考文件为什么找不到。
 - **调试 Python 包缺失** / debug-python-package（`debug-python-package`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：找出并补上缺失的 Python 包。
 - **调试参考基因组不匹配** / debug-reference-genome（`debug-reference-genome`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：诊断参考基因组或注释对不上的问题。
 - **调试命令行工具缺失** / debug-tool-not-found（`debug-tool-not-found`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：诊断 PATH 里找不到的 CLI 工具。
 - **scRNA Python 环境** / env-python-scrnaseq（`env-python-scrnaseq`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：准备给 scRNA-seq 工具用的 Python conda 环境。
 - **R/Bioconductor 环境** / env-r-bioc（`env-r-bioc`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：准备肿瘤辅助作图用的 R/Bioconductor 环境。
 - **LaminDB 数据框架** / kdense-lamindb（`kdense-lamindb`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：让生物学数据可查询、可追溯、可复现。
 - **Biomni 智能体框架（专有槽）** / openclaw-biomni（`openclaw-biomni`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
-  - 例：SKILL.md 描述为跨基因组/药物/分子/临床的自主研究智能体；产品映射到 `biogenius-v1`，不执行专有正文。
+  - 辅助工具 · 绑定 SKU `biomni-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
+  - 例：SKILL.md 描述为跨基因组/药物/分子/临床的自主研究智能体；产品映射到 `biomni-v1`，不执行专有正文。
 - **生物医学可视化（专有槽）** / openclaw-data-visualization-biomedical（`openclaw-data-visualization-biomedical`）
   - 辅助工具 · 绑定 SKU `plot-pro-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
   - 例：描述为火山图、热图、UMAP 等发表级图；映射 `plot-pro-v1`。
 - **Lobster 生信（专有槽）** / openclaw-lobster-bioinformatics（`openclaw-lobster-bioinformatics`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · proprietary / shipped=false（仅 alias→SKU，不执行）
   - 例：描述为用 Lobster AI 做单细胞/bulk/文献等；覆盖为 deferred。
 - **请求路由注册表** / registry（`registry`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：把用户请求路由到领域、学科和候选的肿瘤 scRNA 管线。
 - **LaminDB 数据管理** / sciagent-lamindb-data-management（`sciagent-lamindb-data-management`）
-  - 辅助工具 · 绑定 SKU `biogenius-v1` · shipped（可检索索引）
+  - 辅助工具 · 绑定 SKU `biomni-v1` · shipped（可检索索引）
   - 例：给 AnnData 等产物做版本、血缘、本体校验和查询。
 - **论文图版设计** / visualization-bio-figure-design（`visualization-bio-figure-design`）
   - 辅助工具 · 绑定 SKU `plot-pro-v1` · shipped（可检索索引）

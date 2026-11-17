@@ -388,7 +388,7 @@ settleBill({ actualFen })
 | PR | 相对 main | 对「对话→确认→冻结→结算」 |
 | --- | --- | --- |
 | **#2** vendor `upstream/` | 已合入 | **无**。产品不 import `upstream/`。 |
-| **#1** BioGenius 品牌 + `vendor/biogenius` 网关 | 开放 | **有，且削弱关闭品类。** 新增 `biogenius-v1` 与 `classifyZhishengQuery`：`单细胞\|wgs\|全基因组` → 调 Python Plan Agent 并起草可确认计划；`COMING_SOON` 几乎清空。冻钱仍在确认后。人源 WGS 仅当「人源.*WGS」才 `coming_soon`。 |
+| **#1** BioGenius 品牌 + `vendor/biogenius` 网关 | 开放 | **有，且削弱关闭品类。** 新增 `biomni-v1` 与 `classifyZhishengQuery`：`单细胞\|wgs\|全基因组` → 调 Python Plan Agent 并起草可确认计划；`COMING_SOON` 几乎清空。冻钱仍在确认后。人源 WGS 仅当「人源.*WGS」才 `coming_soon`。 |
 | **#3** TB 登记 + CLI + 体检（基于 #1） | 开放 | **数据面有，账本无。** `hpc://` / `biogenius sync` / 表型体检；对话多 `data_qa`。确认冻结未改。scRNA/WGS 仍可能进 BioGenius 规划。 |
 | **#4** 检索 / Know-How / 失败修订 / 真沙箱 | 开放（基于 main） | **Agent 层有，账本无。** `matchClosedOffering` **先拒绝** WGS/scRNA；检索选流程，正则兜底；失败只出新 draft。`runPlotInSandbox` 才有禁网+超时。`runZhisheng` 仍不在修订时建 TaskBill。 |
 | **#5** 浅色主题 | 开放 | **无。** 主题 token / 设置 Sheet。 |

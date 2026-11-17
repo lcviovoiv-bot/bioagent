@@ -65,7 +65,7 @@ async function seedJob(input: {
       id: input.jobId,
       userId: input.userId,
       projectId: project.id,
-      pipelineId: input.pipelineId ?? "biogenius-v1",
+      pipelineId: input.pipelineId ?? "biomni-v1",
       adapter: input.adapter ?? "biogenius",
       status: input.status,
       cpus: 2,
@@ -173,7 +173,7 @@ describe("release stuck freezes", () => {
       frozenFen: 400,
       availableFen: 0,
       adapter: "biogenius",
-      pipelineId: "biogenius-v1",
+      pipelineId: "biomni-v1",
     });
     const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
     const plan = await planStuckFreezeRelease({ includeOrphaned: true });
@@ -231,7 +231,7 @@ describe("release stuck freezes", () => {
         id: jobId,
         userId,
         projectId: project.id,
-        pipelineId: "biogenius-v1",
+        pipelineId: "biomni-v1",
         adapter: "agent-runtime",
         externalId: "agent-runtime:run-rel-chat",
         status: "queued",

@@ -56,7 +56,7 @@ async function seed(){
  const instance=`instance-${principalId}`,deploymentId="isolated-test-deployment",signerId="synthetic-executor",kid="synthetic-outcome-key";
  await prisma.user.create({data:{id:userId,nickname:"grant fixture",orgName:"test",phone:`fixture-${userId}`,wallet:{create:{availableFen:1000,frozenFen:0}}}});await prisma.project.create({data:{id:projectId,userId,name:"owned fixture"}});
  const params={execution:"a1",inputFileIds:[],outputFiles:[]};
- const plan=await prisma.analysisPlan.create({data:{userId,projectId,status:"locked",pipelineId:"biogenius-v1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1,estimateFen:100}});
+ const plan=await prisma.analysisPlan.create({data:{userId,projectId,status:"locked",pipelineId:"biomni-v1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1,estimateFen:100}});
  const inputHash=hashPlan(plan,[]),binding={runId,revisionId,userId,projectId,revision:1,inputHash};
  const planJson=JSON.stringify({planId:plan.id,pipelineId:plan.pipelineId,params,cpus:1,memMb:256,timeSec:10,sampleCount:1}),budgetJson=JSON.stringify({cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:100});
  await prisma.agentPlanRevision.create({data:{id:revisionId,runId,revision:1,status:"approved",approvedByUserId:userId,approvedAt:new Date(),inputHash,planJson,budgetJson}});

@@ -142,7 +142,7 @@ and `biomni_e1/bin` (`sqlite3`) on `PATH`; the compute node's own `python3` is
 | third (job 6086111) | 843 | 837 | 5 |
 | final (job 6086122, all fixes, `exit=0`) | 844 | 842 | 0 (2 skipped) |
 
-The two skips are the tests' own rule for `biogenius-v1`, which needs the
+The two skips are the tests' own rule for `biomni-v1`, which needs the
 BioGenius gateway on :43128; it is not running on the cluster.
 
 Real defects this found, all fixed:

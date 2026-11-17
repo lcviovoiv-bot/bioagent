@@ -266,7 +266,7 @@ async function seedOrdinaryJob() {
 async function seedRuntime() {
   const account = await seedAccount();
   const plan = await appPrisma.analysisPlan.create({ data: {
-    ...account, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}",
+    ...account, pipelineId: "biomni-v1", status: "locked", paramsJson: "{}",
     cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
   } });
   const run = await appPrisma.agentRun.create({ data: {

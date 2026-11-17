@@ -2,7 +2,7 @@
 
 > 历史审计。正文记录 2026-09-17 的代码基线 `06ac5ee`，用于追溯当时的实现和结论。当前产品行为请查对应源码与部署记录。
 
-- **基线**：仓库 `main` @ `06ac5ee`（`fix(biogenius): plan before confirm for biogenius-v1 demo (#49)`）。
+- **基线**：仓库 `main` @ `06ac5ee`（`fix(biogenius): plan before confirm for biomni-v1 demo (#49)`）。
 - **方法**：对照 `README.md`、`docs/FLOW-REVIEW.md`、`docs/layer-role.md`、`docs/chain-decomposition.md`，再按真实函数追踪代码（含目录/UI、CLI/vendor、网关、编排旅程、鉴权与账本五条并行核对）。未实现的行为不写成已上线。
 - **范围**：产品运行时 = 仓库根 `src/`、`prisma/`、`pipelines/`、`cli/`、`integrations/biogenius/`、`vendor/biogenius/`。`upstream/` 是只读快照；产品 **不** 把 Biomni / BioMaster 当运行时 import（唯一例外：`src/lib/pipelines/bioskills.ts` 读 `upstream/biomaster/.opencode/bioskills/*/SKILL.md` 做检索索引）。
 - **本文不是**：改前端、去掉积分冻结、把 upstream 整树当运行时。只描述现状。
@@ -11,7 +11,7 @@
 
 ## 0. 执行摘要（TL;DR）
 
-智生云算是一套 **Next.js 工作台 + SQLite 账本 + FastAPI BioGenius 网关** 的演示/首期产品：用户登录后与「智生」对话或点选目录，起草 `AnalysisPlan`（draft，不冻钱），确认后预冻结积分并提交作业。真正能跑出非占位结果的路径很少——**Plot Agent、Bulk RNA-Seq counts 演示、可选的本地 FASTQ QC-lite**；其余约 48 个 SKU 走 `runPipelineStub` 写占位表。复杂课题（ChIP / scRNA / Hi-C / 多 Skill 链）走 **`biogenius-v1` 或带 `chainSteps` 的编排 hub**，经 `integrations/biogenius/gateway.py` 做 Plan → Confirm → Execute → Debug → Check。无 LLM key 时，`useDemoData` 可走 Class-1 模板 PLAN（两步本地 stub）；生产路径仍要 `DEEPSEEK_API_KEY` / `LLM_API_KEY`。
+智生云算是一套 **Next.js 工作台 + SQLite 账本 + FastAPI BioGenius 网关** 的演示/首期产品：用户登录后与「智生」对话或点选目录，起草 `AnalysisPlan`（draft，不冻钱），确认后预冻结积分并提交作业。真正能跑出非占位结果的路径很少——**Plot Agent、Bulk RNA-Seq counts 演示、可选的本地 FASTQ QC-lite**；其余约 48 个 SKU 走 `runPipelineStub` 写占位表。复杂课题（ChIP / scRNA / Hi-C / 多 Skill 链）走 **`biomni-v1` 或带 `chainSteps` 的编排 hub**，经 `integrations/biogenius/gateway.py` 做 Plan → Confirm → Execute → Debug → Check。无 LLM key 时，`useDemoData` 可走 Class-1 模板 PLAN（两步本地 stub）；生产路径仍要 `DEEPSEEK_API_KEY` / `LLM_API_KEY`。
 
 **今天已经成立的产品承诺**
 
@@ -49,8 +49,8 @@
 | 钱包 `/wallet`（微信/支付宝/企微/云闪付沙箱） | 通道目录与沙箱 HMAC 入账已实现；`LIVE_PAYMENTS=0` 时不调真实商户 SDK。`POST /api/wallet` 演示加款已 **410 移除**。 |
 | 开票 `/invoices` · 运维 `/ops` | 有；开票靠运维手工回填号码（税控是 stub）。`/ops` 现需 `admin` / `admin123` 独立会话。 |
 | 网关 `npm run biogenius:gateway`（`:43128`） | `scripts/biogenius-gateway.sh` → uvicorn `gateway:app`。成立。缺 `python3-venv` 会起不来 → 前端 `fetch failed`。 |
-| ChIP / 单细胞 / Hi-C 走 Plan Agent | 对话 `classifyZhishengQuery === "biogenius"` 会调网关 `/plan` 并起草 `biogenius-v1`。成立。 |
-| `biogenius-v1` 确认前必须 `/plan`；`useDemoData` 用 Class-1 模板 | `confirmAndSubmit` 在无 `taskId` 时总会 `biogeniusPlan`；demo 写入 `plot-agent-v1` + `enrichment-v1` 两步。成立。 |
+| ChIP / 单细胞 / Hi-C 走 Plan Agent | 对话 `classifyZhishengQuery === "biogenius"` 会调网关 `/plan` 并起草 `biomni-v1`。成立。 |
+| `biomni-v1` 确认前必须 `/plan`；`useDemoData` 用 Class-1 模板 | `confirmAndSubmit` 在无 `taskId` 时总会 `biogeniusPlan`；demo 写入 `plot-agent-v1` + `enrichment-v1` 两步。成立。 |
 | 未确认不扣费；完成后按核时 + Token **多退少补** | 未确认不扣费成立。**仅 local/mock/tianhe 的 `syncJob` 适配器终态**会 `settleBill`：`charge = min(actual, frozen)`，溢出不扣 available。`biogenius` 逐步编排完成/失败 **不结算**（冻结残留）。README「少补」已过时。 |
 | 欠费熔断不会把可用余额清零 | `forfeitBill` + watchdog 在冻结帽处跳闸。成立。 |
 | 充值写 `RechargeOrder`，可申请增值税发票 | 支付入账与 seed 充值都建 `RechargeOrder`。注册赠送 50 积分 **不写** ledger / RechargeOrder。 |
@@ -145,7 +145,7 @@ sequenceDiagram
   else classify biogenius
     ZS->>GW: POST /plan
     GW-->>ZS: taskId + PLAN.json
-    ZS->>API: createDraftPlan biogenius-v1
+    ZS->>API: createDraftPlan biomni-v1
   else retrieve 命中 SKU
     ZS->>API: createDraftPlan(catalog SKU)
   end
@@ -153,7 +153,7 @@ sequenceDiagram
   U->>API: POST /api/plans/:id/confirm { useDemoData? }
   API->>API: status draft→confirming（CAS）
   API->>W: freezeForJob
-  alt biogenius-v1 或 chainSteps+编排 hub
+  alt biomni-v1 或 chainSteps+编排 hub
     API->>GW: /plan（若尚无 taskId）→ /confirm → 逐步 /execute-step /debug /check
   else 其它 SKU
     API->>HPC: local | mock | tianhe-yh submit
@@ -191,14 +191,14 @@ queued → running → needs_review（瞬间）→ completed
 
 `needs_review` 只在 `syncJob` 完成瞬间写入再立刻改 `completed`，轮询通常看不到。schema 注释里的 `planning | orchestrating` 是预留，确认路径主要写 `queued/running` + `workflowStage`。
 
-### 3.3 Catalog SKU 轨道 vs `biogenius-v1` 复杂轨道
+### 3.3 Catalog SKU 轨道 vs `biomni-v1` 复杂轨道
 
 这是理解本仓库最重要的分叉。
 
 | | **目录 / retrieve 短路径** | **复杂轨道（网关编排）** |
 | --- | --- | --- |
 | 如何进入 | 中间栏点选；对话 retrieve；`POST /api/plans` | 对话命中 `classify === "biogenius"`；或 `decomposeQuery` 产出 `chainSteps` 且 primary 为编排 hub |
-| `pipelineId` | 任意 live SKU（人源 WGS/WES 除外） | 通常 `biogenius-v1`，或 `tme-immune-v1` / `spatial-agent-v1` / `st-agent-v1` / `ngs-analysis-v1`（后四者需 **带 chainSteps**） |
+| `pipelineId` | 任意 live SKU（人源 WGS/WES 除外） | 通常 `biomni-v1`，或 `tme-immune-v1` / `spatial-agent-v1` / `st-agent-v1` / `ngs-analysis-v1`（后四者需 **带 chainSteps**） |
 | 适配器 | `HPC_ADAPTER`（默认 `local`） | 强制 `biogenius` |
 | 确认时 | `adapter.submit` 一次跑完 | 无 `taskId` 先 `POST /plan`，再 `advanceBiogeniusOrchestration`：`/confirm` → 逐步 execute/debug/check |
 | 计算诚实度 | plot/bulk 真跑演示算法；fastq 有条件；其余 stub 占位文件 | 有 LLM：vendor 智能体写 bash 并 `subprocess.run`；无 LLM 且 demo：Class-1 stub JSON |
@@ -210,13 +210,13 @@ queued → running → needs_review（瞬间）→ completed
 1. 目录里点 `tme-immune-v1` **没有** `chainSteps` → `chainOrchestration` 为假 → 走 **local stub**，不进网关。
 2. 对话「肺癌空间单细胞微环境」→ 模板 `lung-cancer-tme-demo`，`primarySku=tme-immune-v1` **带 chainSteps** → 走网关。
 3. 模板 `scrna-only` 的 `primarySku=scrna-seq-v1`，而 `usesStepOrchestration("scrna-seq-v1") === false` → 即使有 `chainSteps` 也 **不** 进网关，确认后 local stub。
-4. 对话「单细胞 RNA」在 `runZhisheng` 里：先链式分解（orchestrate 模式默认倾向 chain）。若只落到 classify `biogenius`（分解未成链），则起草 `biogenius-v1` 而 **不是** Bulk。FLOW-REVIEW 里「scRNA 会起草 Bulk」已经 **过时**。
+4. 对话「单细胞 RNA」在 `runZhisheng` 里：先链式分解（orchestrate 模式默认倾向 chain）。若只落到 classify `biogenius`（分解未成链），则起草 `biomni-v1` 而 **不是** Bulk。FLOW-REVIEW 里「scRNA 会起草 Bulk」已经 **过时**。
 
 `usesStepOrchestration`（`src/lib/workflow/stages.ts`）白名单：
 
-`biogenius-v1` | `ngs-analysis-v1` | `spatial-agent-v1` | `st-agent-v1` | `tme-immune-v1`
+`biomni-v1` | `ngs-analysis-v1` | `spatial-agent-v1` | `st-agent-v1` | `tme-immune-v1`
 
-`confirmAndSubmit` 只有 `(pipelineId === "biogenius-v1") || (chainSteps.length && usesStepOrchestration(pipelineId))` 才切到网关。
+`confirmAndSubmit` 只有 `(pipelineId === "biomni-v1") || (chainSteps.length && usesStepOrchestration(pipelineId))` 才切到网关。
 
 ---
 
@@ -282,13 +282,13 @@ Next 侧镜像：`src/lib/workflow/stages.ts`（`assertCanConfirm` / `assertCanA
 
 `LLM_REQUIRED_SKUS`：
 
-`biogenius-v1`、`spatial-agent-v1`、`st-agent-v1`、`tme-immune-v1`、`tooluniverse-bus-v1`、`sc-cellagent-v1`、`sc-foundation-v1`
+`biomni-v1`、`spatial-agent-v1`、`st-agent-v1`、`tme-immune-v1`、`tooluniverse-bus-v1`、`sc-cellagent-v1`、`sc-foundation-v1`
 
 步骤的 `tools` 字段若命中上述 SKU（或 biomni / spatialagent / stagent 等子串）→ `make_manager`（空 key 直接 RuntimeError）。否则 `run_class1_local_step`：写一份 `stats: true` 的 DEBUG JSON，文案明确 **local-stub-no-llm，不是生产生信**。
 
 Demo 模板（`src/lib/biogenius/demo-plan.ts`）故意用 `plot-agent-v1` + `enrichment-v1`，避开 LLM_REQUIRED_SKUS，所以 `useDemoData=true` 无 key 也能过门。
 
-`useDemoData` 还有：跳过 `assertExternalDepsConfigured`（否则 `biogenius-v1` 的 `api_key` 依赖会挡住确认）。
+`useDemoData` 还有：跳过 `assertExternalDepsConfigured`（否则 `biomni-v1` 的 `api_key` 依赖会挡住确认）。
 
 ### 5.4 Vendor agents 实际做什么
 
@@ -370,7 +370,7 @@ frozen = max(ceil(coreHourFen * 1.3), coreHourFen) + tokenEstimateFen + pipeline
 
 起草与冻结都传 `tokenEstimateFen: 15`。
 
-目录价：`per_sample` × sampleCount；`per_hour` × ceil(time/3600)；否则按次。特例常量：Plot 40 fen；Bulk 600 fen/样本；`biogenius-v1` 800 fen/次。
+目录价：`per_sample` × sampleCount；`per_hour` × ceil(time/3600)；否则按次。特例常量：Plot 40 fen；Bulk 600 fen/样本；`biomni-v1` 800 fen/次。
 
 例子（默认参数）：
 
@@ -378,7 +378,7 @@ frozen = max(ceil(coreHourFen * 1.3), coreHourFen) + tokenEstimateFen + pipeline
 | --- | --- | --- | --- | --- |
 | Plot 1 核 × 120s | 40 | 1 → `ceil(1×1.3)=2` | 15 | **57 fen ≈ 0.57 积分** |
 | Bulk 6 样本，4 核 × 600s | 3600 | 4 → `ceil(4×1.3)=6` | 15 | **3621 fen ≈ 36.21 积分** |
-| biogenius-v1 8 核 × 3600s | 800 | 40 → `ceil(40×1.3)=52` | 15 | **867 fen ≈ 8.67 积分** |
+| biomni-v1 8 核 × 3600s | 800 | 40 → `ceil(40×1.3)=52` | 15 | **867 fen ≈ 8.67 积分** |
 
 （`coreHourFen = ceil(cpus × seconds × 5 / 3600)`，再对缓冲做第二次 `ceil`。）
 
@@ -392,7 +392,7 @@ frozen = max(ceil(coreHourFen * 1.3), coreHourFen) + tokenEstimateFen + pipeline
 
 失败结算（**仅适配器路径**）：`compute + token`（不含流程价）。用户取消：只结 `tokenFen`。
 
-**复杂轨道不到结算函数。** `syncJob` 在 `adapter==="biogenius"` 且（`biogenius-v1` 或 `chainSteps`）时调用 `advanceBiogeniusOrchestration` 后立刻 return，不会走到后面的 `completed → settleBill` / `failed → settleBill`。看门狗只扫 `queued|running|staging_out`，Job 一旦被标完成或失败，冻结不会被熔断清掉。用户点取消仍走 `cancelJob` → 只收 token。
+**复杂轨道不到结算函数。** `syncJob` 在 `adapter==="biogenius"` 且（`biomni-v1` 或 `chainSteps`）时调用 `advanceBiogeniusOrchestration` 后立刻 return，不会走到后面的 `completed → settleBill` / `failed → settleBill`。看门狗只扫 `queued|running|staging_out`，Job 一旦被标完成或失败，冻结不会被熔断清掉。用户点取消仍走 `cancelJob` → 只收 token。
 
 ### 7.3 充值 / 支付
 
@@ -471,7 +471,7 @@ frozen = max(ceil(coreHourFen * 1.3), coreHourFen) + tokenEstimateFen + pipeline
 | ---: | ---: | --- |
 | demo | 2 | `plot-agent-v1`、`bulk-rnaseq-v1` |
 | local-fastq | 1 | `bulk-rnaseq-fastq-v1` |
-| hybrid | 18 | `biogenius-v1`、`scrna-seq-v1`、`plot-pro-v1`、`spatial-tx-v1`、`sc-annotation-v1` + 13 个独立链 SKU |
+| hybrid | 18 | `biomni-v1`、`scrna-seq-v1`、`plot-pro-v1`、`spatial-tx-v1`、`sc-annotation-v1` + 13 个独立链 SKU |
 | stub | 48 | 其余（含 WGS/WES/Hi-C/96核等） |
 
 正交轴 `formalUseOfSku`（`src/lib/pipelines/formal-use.ts`，与成熟度不是同一集合）：
@@ -479,7 +479,7 @@ frozen = max(ceil(coreHourFen * 1.3), coreHourFen) + tokenEstimateFen + pipeline
 | formalUse | 数量 | 含义 |
 | ---: | ---: | --- |
 | ready | 10 | plot/bulk/fastq、ngs hub、空间邻域/统计/结构域/通讯/反卷积、`plot-pro-v1` |
-| needs_env | 11 | `biogenius-v1`、scrna/spatial hubs、注释三层、TME、ToolUniverse、bulk-bridge 等（要 conda/API） |
+| needs_env | 11 | `biomni-v1`、scrna/spatial hubs、注释三层、TME、ToolUniverse、bulk-bridge 等（要 conda/API） |
 | stub | 46 | 占位交付 |
 | blocked | 2 | `wgs-v1`、`wes-v1`（人源默认不可提交） |
 

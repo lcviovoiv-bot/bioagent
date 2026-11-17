@@ -13,7 +13,7 @@
 
 ### A.0 架构
 
-浏览器只打 Next。确认后的短路径作业由 Next 进程里的适配器执行；复杂轨道（`biogenius-v1`，或带 `chainSteps` 的编排 hub）由 Next 调本机 Python 网关。天河登录节点上的 agent **只出站拉取**，不在登录节点监听端口。分析镜像（scanpy / R）与控制面分开，compose 不负责把 Next 或网关拉起来。
+浏览器只打 Next。确认后的短路径作业由 Next 进程里的适配器执行；复杂轨道（`biomni-v1`，或带 `chainSteps` 的编排 hub）由 Next 调本机 Python 网关。天河登录节点上的 agent **只出站拉取**，不在登录节点监听端口。分析镜像（scanpy / R）与控制面分开，compose 不负责把 Next 或网关拉起来。
 
 ```mermaid
 flowchart LR
@@ -112,7 +112,7 @@ Next 同时是 UI 和全部业务 API。没有独立的 Node 业务服务。
 | HPC agent | `/api/agents/claim`、`/api/agents/jobs/[id]/status`、`upload`、`/api/agents/metrics` |
 | 目录索引 | `/api/bioskills`、`/api/openclaw-coverage` |
 
-目录价格不经过独立 REST。69 个 live SKU 在进程内：`CORE_PIPELINES`（`catalog.ts`）+ `UPSTREAM_PROJECTS` + `INDEPENDENT_PROJECTS`。`COMING_SOON` 为空数组。成熟度：`demo`（plot、bulk counts）、`local-fastq`、`hybrid`、`stub`。生产默认拒绝未接线的 stub/hybrid（`productionComputeWired` 只放行 demo、local-fastq、`biogenius-v1`）。
+目录价格不经过独立 REST。69 个 live SKU 在进程内：`CORE_PIPELINES`（`catalog.ts`）+ `UPSTREAM_PROJECTS` + `INDEPENDENT_PROJECTS`。`COMING_SOON` 为空数组。成熟度：`demo`（plot、bulk counts）、`local-fastq`、`hybrid`、`stub`。生产默认拒绝未接线的 stub/hybrid（`productionComputeWired` 只放行 demo、local-fastq、`biomni-v1`）。
 
 #### Prisma 5.22.0 + SQLite
 
@@ -154,11 +154,11 @@ Next 同时是 UI 和全部业务 API。没有独立的 Node 业务服务。
 
 #### 复杂轨道结算（核对结论）
 
-`usesStepOrchestration`（`src/lib/workflow/stages.ts`）为真的 SKU：`biogenius-v1`、`ngs-analysis-v1`、`spatial-agent-v1`、`st-agent-v1`、`tme-immune-v1`。
+`usesStepOrchestration`（`src/lib/workflow/stages.ts`）为真的 SKU：`biomni-v1`、`ngs-analysis-v1`、`spatial-agent-v1`、`st-agent-v1`、`tme-immune-v1`。
 
 适配器选择（`confirmAndSubmit`）：
 
-- `biogenius-v1`，或「编排 hub **且** `params.chainSteps` 非空」→ 适配器强制 `biogenius`，走 `advanceBiogeniusOrchestration`（`/confirm` → 逐步 `/execute-step` `/debug` `/check`）
+- `biomni-v1`，或「编排 hub **且** `params.chainSteps` 非空」→ 适配器强制 `biogenius`，走 `advanceBiogeniusOrchestration`（`/confirm` → 逐步 `/execute-step` `/debug` `/check`）
 - 目录里点选上述 hub **但没有** `chainSteps` → 走 `HPC_ADAPTER`（默认 `local`）的短路径 stub，不进网关
 - `scrna-seq-v1` 即使 params 里有 `chainSteps` 也不进网关（`usesStepOrchestration` 为假）
 - 环境变量 `BIOGENIUS_AGENT_PIPELINES` 命中 → `hpc-agent`
@@ -179,7 +179,7 @@ Next 同时是 UI 和全部业务 API。没有独立的 Node 业务服务。
 1. `advanceBiogeniusOrchestration` / `failJob` 自己不碰钱包，只靠随后的 `syncJob`。
 2. `confirmAndSubmit` 在编排返回后**无条件**把 Job 写成 `status=running`。若确认过程中单步已经跑到终态，这次 UPDATE 会把它盖回 `running`，结算推迟到下一次 `syncJob`（右栏轮询或 `biogenius-worker`）。进程若停在这两步之间，冻结要等下次拉状态。
 3. 租约没抢到时编排分支直接 return，不结算。这是对的：当时还不是终态。
-4. 网关 `JOBS` 在内存里。网关重启后逐步状态丢、PLAN 文件还在盘上，Next 侧 Job 可能停在 `running`。看门狗只在「核时+token ≥ 冻结额」时熔断，而冻结额含流程价，`biogenius-v1` 默认约 **867 fen**（流程价 800 + 缓冲核时 52 + token 15），熔断很慢。取消只结 `tokenFen`。
+4. 网关 `JOBS` 在内存里。网关重启后逐步状态丢、PLAN 文件还在盘上，Next 侧 Job 可能停在 `running`。看门狗只在「核时+token ≥ 冻结额」时熔断，而冻结额含流程价，`biomni-v1` 默认约 **867 fen**（流程价 800 + 缓冲核时 52 + token 15），熔断很慢。取消只结 `tokenFen`。
 
 结算上限：收费是 `min(实际, 冻结)`，没用完的冻结退回，溢出不从 available 扣。README 按这个实现来写。Go 迁移要复制这个上限，不要做成从可用余额补扣。
 
@@ -392,7 +392,7 @@ Next 在 P3 之前继续拥有 `/api/*`。切换时用环境变量 `BIOGENIUS_CO
 **退出**
 
 - 二进制在空环境下 `serve` 能回答 health
-- 69 个 id 与 TS 导出一致，含 `biogenius-v1` 的 800 fen、`plot-agent-v1` 的 40 fen、`bulk-rnaseq-v1` 的按样本价
+- 69 个 id 与 TS 导出一致，含 `biomni-v1` 的 800 fen、`plot-agent-v1` 的 40 fen、`bulk-rnaseq-v1` 的按样本价
 - 没有任何写库、没有任何对 `:43128` 的调用
 
 **回滚**
@@ -424,7 +424,7 @@ Next 在 P3 之前继续拥有 `/api/*`。切换时用环境变量 `BIOGENIUS_CO
 **测试**
 
 - 把 `tests/billing.test.ts` 的三条不变量移植为 Go table test：余额不足不扣款、熔断不清零 available、溢出不扣 available
-- 新增一条**现在 TS 套件没有**的回归，并在切流前先在 TS 侧补上（允许的唯一产品改动，且应单独 PR）：`biogenius-v1` 或带 `chainSteps` 的 hub 在 `syncJob` 看到 `completed` 后，`TaskBill.status=settled` 且该账单的冻结额已从 `frozenFen` 释放
+- 新增一条**现在 TS 套件没有**的回归，并在切流前先在 TS 侧补上（允许的唯一产品改动，且应单独 PR）：`biomni-v1` 或带 `chainSteps` 的 hub 在 `syncJob` 看到 `completed` 后，`TaskBill.status=settled` 且该账单的冻结额已从 `frozenFen` 释放
 - 失败路径：交付缺文件、`failJob`、用户取消，账单都不得停留在 `running`
 - 会话：错误 token 401；`X-User-Id` 与 session 不一致 401；过期与 `revokedAt` 拒绝
 

@@ -1,6 +1,6 @@
 # BioAgent SKU end-to-end gap ledger
 
-Product brand is BioAgent. Catalog ids still use the `biogenius-v1` slug. This ledger is the inventory for the online-SKU smoke gap. It does not delist or ban any SKU.
+Product brand is BioAgent. Catalog ids still use the `biomni-v1` slug. This ledger is the inventory for the online-SKU smoke gap. It does not delist or ban any SKU.
 
 ## How a SKU was counted
 
@@ -90,7 +90,7 @@ Recorded HTTP bodies live in `tests/fixtures/sku-batch-b/http/`. They were captu
 | structure-query-v1 | `runLocalPipeline` | `structures.tsv` (PDB 4HHB and AlphaFold P04637, pLDDT 75.06) |
 | pharmacology-admet-v1 | `runLocalPipeline` | `safety.tsv` (openFDA event FATIGUE count 38666, warfarin label interactions) |
 | plot-pro-v1 | `pipelines/tianhe/run_task.sh` | `kind=pca`: `figures/pca.result.tsv`, `figures/pca.svg`, `figures/qa.json` with `pass: true`. `panel`, `volcano`, `heatmap`, `box`, `survival`: same entry exits non-zero with `拒绝执行` when the R packages are absent |
-| biogenius-v1 | `integrations/biogenius/gateway.py` via the TypeScript client | demo confirm, then `out/results/enrichment_results.tsv` |
+| biomni-v1 | `integrations/biogenius/gateway.py` via the TypeScript client | demo confirm, then `out/results/enrichment_results.tsv` |
 
 `plot-pro-v1` happy-path hit is `kind=pca` only. `render.py` will not draw anything, including PCA, unless `ZS_VIZ_PREFIX` contains both `bin/Rscript` and `bin/python`. CI does not have the Tianhe figure-engine R packages. The smoke builds a prefix whose Python is the system interpreter with numpy, matplotlib, and pypdf, and whose Rscript only prints `CI probe, not a figure engine`. The PCA template and `figure_qa.py` are the real files.
 
@@ -100,7 +100,7 @@ When a prefix's Rscript does report `ZS_R_STATUS ok` for ggplot2, ComplexHeatmap
 
 Package list (not an install record): `deploy/tianhe/plot-pro-r-packages.txt`. Probe or off-cluster create: `deploy/tianhe/install-plot-pro-r.sh`. Core packages the templates load: ggplot2, jsonlite, systemfonts, svglite, ragg, ggrepel, scales, ComplexHeatmap, circlize, ggbeeswarm, survival, survminer, plus a cairo device. `heatmap --norm voom` also needs edgeR and limma, searched in the prefix and then `ZS_EXTRA_RLIB` / `r_bio`. DESeq2, clusterProfiler, Seurat, and EnhancedVolcano are not loaded by these templates. The ln2 module R 4.2.2 is a different interpreter and is not selected by `ZS_VIZ_PREFIX`.
 
-`biogenius-v1` does not read a production token or an LLM key. The test starts the gateway on a free loopback port with `BIOGENIUS_GATEWAY_TOKEN=ci-batch-b-gateway-token`, sends the demo chain (`biogenius-demo-local`), and asserts confirm, then execute/debug/check through to `status=completed`. Class-1 steps do not call the LLM. `tests/biogenius-demo-flow.test.ts` still skips when nothing is already listening.
+`biomni-v1` does not read a production token or an LLM key. The test starts the gateway on a free loopback port with `BIOGENIUS_GATEWAY_TOKEN=ci-batch-b-gateway-token`, sends the demo chain (`biogenius-demo-local`), and asserts confirm, then execute/debug/check through to `status=completed`. Class-1 steps do not call the LLM. `tests/biogenius-demo-flow.test.ts` still skips when nothing is already listening.
 
 Also not a hit, and not one of the six, because the local lite path is now covered: the Tianhe STAR / featureCounts execution of `bulk-rnaseq-fastq-v1`. A follow-up can smoke `pipelines/run_rna_seq.local.sh` or the yhbatch FASTQ script where the binaries and the reference index exist.
 

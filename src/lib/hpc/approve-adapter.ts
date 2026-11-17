@@ -48,7 +48,7 @@ export function resolveApproveAdapter(input: {
   pipelineId: string;
   chainOrchestration: boolean;
 }): AdapterName {
-  if (input.pipelineId === "biogenius-v1" || input.chainOrchestration) return "biogenius";
+  if (input.pipelineId === "biomni-v1" || input.chainOrchestration) return "biogenius";
   const configured = configuredAdapter();
   // PubMed, UniProt/GEO/ClinVar, PDB/AlphaFold, and openFDA need the public
   // internet. Tianhe nodes do not have it, so production keeps these four on

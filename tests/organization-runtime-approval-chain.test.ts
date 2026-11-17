@@ -91,7 +91,7 @@ async function seed() {
   const { insertRuntimeFundingEpoch, insertRuntimeFundingOrigin } = await import("./fixtures/runtime-schema-setup");
   const epochId = await insertRuntimeFundingEpoch(prisma, { userId, projectId: project.id });
   const params = { organizationId };
-  const plan = await prisma.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1, estimateFen: 0 } });
+  const plan = await prisma.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biomni-v1", status: "locked", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1, estimateFen: 0 } });
   const inputHash = await store.hashPlanInputs(plan);
   const snapshot = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC };
   const run = await prisma.agentRun.create({

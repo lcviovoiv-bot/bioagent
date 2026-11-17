@@ -48,7 +48,7 @@ await prisma.user.create({
 });
 const project = await prisma.project.create({ data: { userId: "u-wb1b-browser", name: "wb1b" } });
 await prisma.analysisPlan.create({
-  data: { userId: "u-wb1b-browser", projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 },
+  data: { userId: "u-wb1b-browser", projectId: project.id, conversationId: null, pipelineId: "biomni-v1", status: "locked", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 },
 });
 // Sentinel: inherited-data marker the harness must leave untouched.
 await prisma.$executeRawUnsafe("CREATE TABLE wb1r_sentinel (id TEXT PRIMARY KEY, note TEXT)");

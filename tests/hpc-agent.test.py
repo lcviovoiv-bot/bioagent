@@ -213,7 +213,7 @@ class HpcAgentTest(unittest.TestCase):
 
     def test_submit_refuses_non_allowlisted_pipeline_including_arbitrary_a1(self) -> None:
         agent, job, work, _ = self.submission_fixture()
-        for pipeline in ("biogenius-v1", "unknown-pipeline"):
+        for pipeline in ("biomni-v1", "unknown-pipeline"):
             with self.subTest(pipeline=pipeline):
                 with mock.patch.object(AGENT.subprocess, "run") as run:
                     with self.assertRaisesRegex(ValueError, "pipeline is not installed"):

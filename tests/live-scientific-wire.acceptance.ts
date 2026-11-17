@@ -90,7 +90,7 @@ test("LIVE: Node adapter ↔ WSL Python RPC input receipts, replay, and artifact
     const input = {
       runId, inputHash, revision: 1, budget: { cpuSeconds: 10, memoryMb: 256, maxToolCalls: 1 },
       userId, projectId, signal: new AbortController().signal,
-      plan: { planId: "fixture-plan", pipelineId: "biogenius-v1", params: { execution: "a1", inputFileIds: [fileId], outputFiles: ["result.json"] } },
+      plan: { planId: "fixture-plan", pipelineId: "biomni-v1", params: { execution: "a1", inputFileIds: [fileId], outputFiles: ["result.json"] } },
       stagedInputs: snapshot, onEvent: async (event: string, details: unknown) => {
         if (event === "scientific_remote_dispatch" && details && typeof details === "object") {
           dispatchDigest = String((details as Record<string, unknown>).requestDigest ?? "");

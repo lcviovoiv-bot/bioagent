@@ -10,7 +10,7 @@ const RETIRED = /BioGenius|biogenius\.online|support@phylo\.bio|Biomni/gi;
 // Product copy and actual upstream names may share the same source file.
 const EXEMPTIONS = [
   // Existing API pipeline identifier inside the click handler; not UI copy.
-  { path: "src/components/workbench/ResearchRunPane.tsx", context: "attribute:onclick", text: "biogenius-v1", match: "biogenius" },
+  { path: "src/components/workbench/ResearchRunPane.tsx", context: "attribute:onclick", text: "biomni-v1", match: "biogenius" },
 ];
 
 // Match JSX's line-whitespace rules before combining static sibling chunks.
