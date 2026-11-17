@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import {
   RUN_UTTERANCE_COPY,
   applyRunUtterance,
@@ -217,7 +218,7 @@ describe("a spoken verb starts the run, not a plan", () => {
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.userId } });
     assert.equal(wallet.frozenFen, 0);
     assert.equal(wallet.availableFen, 100_000_000);
-    assert.equal(await prisma.analysisPlan.count({ where: { userId: f.userId } }), 0);
+    await assertNoPlanLayer(prisma);
   });
 
   it("approves revision 1 once, freezes once, and writes no AnalysisPlan", async () => {
@@ -238,9 +239,9 @@ describe("a spoken verb starts the run, not a plan", () => {
     // settles on measured tokens, so its pre-freeze can legitimately be 0.
     const job = await prisma.job.findUniqueOrThrow({ where: { id: `ar_${f.runId}` } });
     assert.equal(job.adapter, "agent-runtime");
-    assert.equal(job.planId, null, "the funded Job carries no planId");
+    assert.equal("planId" in job, false, "the funded Job carries no planId");
     assert.equal(await prisma.taskBill.count({ where: { jobId: job.id } }), 1);
-    assert.equal(await prisma.analysisPlan.count({ where: { userId: f.userId } }), 0);
+    await assertNoPlanLayer(prisma);
 
     // A second verb is not a second freeze: the run already left approval.
     const again = await applyRunUtterance({
@@ -266,6 +267,6 @@ describe("a spoken verb starts the run, not a plan", () => {
     });
     assert.equal(outcome?.approved, true, outcome?.reply);
     assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: f.runId } })).status, "queued");
-    assert.equal(await prisma.analysisPlan.count({ where: { userId: f.userId } }), 0);
+    await assertNoPlanLayer(prisma);
   });
 });

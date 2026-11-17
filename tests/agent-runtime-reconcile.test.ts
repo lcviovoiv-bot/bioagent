@@ -20,11 +20,11 @@ import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { coreHourFen, estimateFrozenFen } from "../src/lib/money";
 import { pipelinePriceFen } from "../src/lib/pipelines/catalog";
+import { hashRunSpecRecords, type RunSpec } from "../src/lib/agent/runtime/run-spec";
 
 let appPrisma: import("@prisma/client").PrismaClient;
 let computeRpcRequestDigest: typeof import("../services/biomni-worker/worker").computeRpcRequestDigest;
 let workOneAgentRun: typeof import("../services/biomni-worker/worker").workOneAgentRun;
-let hashPlanInputs: typeof import("../src/lib/agent/runtime/store").hashPlanInputs;
 let resolveRunArtifactBytes: typeof import("../src/lib/agent/runtime/artifact-storage").resolveRunArtifactBytes;
 let stageRunArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
 
@@ -66,7 +66,6 @@ before(async () => {
   setFundingFixtureResolverForTests(async identity => ({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
   appPrisma = (await import("../src/lib/db")).prisma;
   ({ computeRpcRequestDigest, workOneAgentRun } = await import("../services/biomni-worker/worker"));
-  ({ hashPlanInputs } = await import("../src/lib/agent/runtime/store"));
   ({ resolveRunArtifactBytes, stageRunArtifact } = await import("../src/lib/agent/runtime/artifact-storage"));
 });
 
@@ -93,13 +92,12 @@ async function seedUnknown(label: string, options: { provenance?: boolean } = {}
     user: { create: { id: userId, nickname: "runtime reconcile", orgName: "test", phone: `137${String(process.pid).padStart(8, "0").slice(-8)}${userSequence}`, wallet: { create: { availableFen: 2_000, frozenFen: 1_000 } } } },
     name: `reconcile ${label}`,
   } });
-  const plan = await appPrisma.analysisPlan.create({ data: {
-    userId, projectId: project.id, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ inputFileIds: [] }),
-    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
-  } });
-  const requestPlan = { planId: plan.id, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec };
+  // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify({ inputFileIds: [] }), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const requestPlan = { specId: plan.id, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 };
-  const inputHash = await hashPlanInputs(plan);
+  const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = hashRunSpecRecords(spec, []);
   const revision = await appPrisma.agentPlanRevision.create({ data: {
     runId, revision: 1, status: "approved", planJson: JSON.stringify(requestPlan), inputHash, budgetJson: JSON.stringify(budget), approvedByUserId: userId,
   } });
@@ -111,7 +109,7 @@ async function seedUnknown(label: string, options: { provenance?: boolean } = {}
   // Build the synthetic history through the real guarded origin/freeze APIs.
   await appPrisma.$transaction(async tx => {
     await tx.agentRun.create({ data: {
-      id: runId, userId, projectId: project.id, planId: plan.id, status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
+      id: runId, userId, projectId: project.id, status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
       idempotencyKey: `reconcile-${label}-${userSequence}`, inputHash, approvedPlanRevisionId: revision.id,
       budgetJson: JSON.stringify({ maxCostFen: 1000 }),
     } });
@@ -119,7 +117,7 @@ async function seedUnknown(label: string, options: { provenance?: boolean } = {}
     if (options.provenance !== false) await tx.$executeRawUnsafe("INSERT INTO RuntimeExecutionProvenance(runId,userId,projectId,protocol,state) VALUES (?,?,?,'dispatch-provenance-v1','pristine')", runId, userId, project.id);
   });
   await appPrisma.job.create({ data: {
-    id: jobId, userId, projectId: project.id, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
+    id: jobId, userId, projectId: project.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
     externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute",
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }), cpus: 1, memMb: 512, timeSec: 30,
   } });
@@ -153,9 +151,10 @@ async function seedReviewedUnknown(label: string, options: { receipt?: boolean; 
   } });
   const params = { inputFileIds: [file.id], execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", biomniArgs: { enzymes: ["EcoRI"], is_circular: false } };
   const approvedPlan = { ...seeded.plan, params };
-  await appPrisma.analysisPlan.update({ where: { id: String(seeded.plan.planId) }, data: { paramsJson: JSON.stringify(params) } });
-  const canonicalPlan = await appPrisma.analysisPlan.findFirstOrThrow({ where: { id: String(seeded.plan.planId) } });
-  const inputHash = await hashPlanInputs(canonicalPlan);
+  // The plan layer is retired (S4): hash the sealed spec against the same file
+  // record the approval transaction would have read.
+  const spec: RunSpec = { specId: seeded.plan.specId, projectId: seeded.run.projectId, pipelineId: seeded.plan.pipelineId, params, cpus: seeded.plan.cpus, memMb: seeded.plan.memMb, timeSec: seeded.plan.timeSec, sampleCount: seeded.plan.sampleCount };
+  const inputHash = hashRunSpecRecords(spec, [{ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, size: file.size, sha256: file.sha256 }]);
   const revision = await appPrisma.agentPlanRevision.findFirstOrThrow({ where: { runId: seeded.run.id, revision: 1 } });
   await appPrisma.agentPlanRevision.update({ where: { id: revision.id }, data: { planJson: JSON.stringify(approvedPlan), inputHash } });
   await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { inputHash } });
@@ -189,13 +188,13 @@ describe("remote execution outcome reconciliation", () => {
       revision: 7,
       budget: { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 },
       plan: {
-        planId: "plan-1", pipelineId: "biogenius-v1",
+        specId: "plan-1", pipelineId: "biogenius-v1",
         params: { large: 1000000000000000100, exponent: 1e21, small: 1e-6, decimal: 0.05, "\ue000": 2, "😀": 1 },
         cpus: 1, memMb: 512, timeSec: 30,
       },
     });
     // Independently generated with Python json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False).
-    assert.equal(actual, "6aa67662d8ce67271e05e96dfaffaf7d1d3755defa0d7c5f2c04cb0174b1bc53");
+    assert.equal(actual, "a36e351dffac471f08914e1dd585472383713fe679960b146f1ec6d088497580");
   });
 
   it("keeps an authorized-v2 completion unknown until terminal evidence is integrated", async () => {

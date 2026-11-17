@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { assertNoPlanLayer } from "./support/plan-layer";
 process.env.NODE_ENV = "test";
 process.env.BIOGENIUS_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
@@ -142,7 +143,7 @@ test("every routed tool seals an owned, visible run with no legacy dispatch alia
     const run = await prisma.agentRun.findUniqueOrThrow({ where: { id } });
     assert.equal(run.status, "waiting_for_approval");
     // The draft is the run: no plan row stands between the tool and execution.
-    assert.equal(run.planId, null); assert.equal(run.conversationId, f.conversation.id);
+    assert.equal("planId" in run, false); assert.equal(run.conversationId, f.conversation.id);
     const params = (await sealedSnapshot(id)).params;
     assert.equal(params.execution, "a1"); assert.equal(params.biomniTool, undefined); assert.equal(params.biomniArgs, undefined);
     if (tool.name === "propose_official_biomni_research") {
@@ -153,19 +154,18 @@ test("every routed tool seals an owned, visible run with no legacy dispatch alia
       assert.deepEqual(params.requestedBiomniArgs, argsFor(tool));
     }
   }
-  assert.equal(await prisma.analysisPlan.count(), 0);
+  await assertNoPlanLayer(prisma);
   assert.equal(await prisma.job.count({ where: { userId: f.user.id } }), 0);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen, 0);
 });
 
 test("clarify/read-only tool turn never creates an A1 proposal; invalid arguments and cross-owner projects reject", async () => {
   const f = await owner(), other = await owner(); const tool = registry.BIOAGENT_TOOLS.find(t => t.kind === "routed")!;
-  const before = await prisma.analysisPlan.count();
   await engine.dispatchAgentTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: f.project.id, userId: f.user.id, mayDraft: false });
   assert.match(await registry.runBiomniTool(tool.name, "{}", { projectId: f.project.id, userId: f.user.id }), /请先补充/);
   assert.match(await registry.runBiomniTool(tool.name, "null", { projectId: f.project.id, userId: f.user.id }), /JSON 对象/);
   assert.match(await registry.runBiomniTool(tool.name, JSON.stringify(argsFor(tool)), { projectId: other.project.id, userId: f.user.id }), /错误/);
-  assert.equal(await prisma.analysisPlan.count(), before);
+  await assertNoPlanLayer(prisma);
 });
 
 test("an official source tool outside the curated registry reaches a visible A1 proposal without fake in-process dispatch", async () => {
@@ -176,7 +176,7 @@ test("an official source tool outside the curated registry reaches a visible A1 
   assert.equal(params.execution,"a1");assert.equal(params.biomniTool,undefined);
   assert.deepEqual((params.a1ResearchContext as Record<string,unknown>).requestedOfficialTools,["annotate_open_reading_frames"]);
   assert.match(String(params.goal),/annotate_open_reading_frames/);
-  assert.equal((await prisma.agentRun.findUniqueOrThrow({where:{id}})).planId,null);
+  assert.equal("planId" in (await prisma.agentRun.findUniqueOrThrow({where:{id}})), false);
   let emptyId = "";
   const empty = await engine.dispatchAgentTool("propose_official_biomni_research", JSON.stringify({ goal: "Let official A1 select the appropriate tools", tool_names: [] }), { projectId:f.project.id, userId:f.user.id, conversationId:f.conversation.id, mayDraft:true, onProposal:async planId=>{emptyId=planId;} });
   assert.match(empty,/BioAgent A1/);assert.ok(emptyId);
@@ -214,12 +214,12 @@ test("explicit approval funds the run and reaches the same runtime worker gate",
   const { run } = await response.json() as { run: { id: string; status: string } };
   assert.equal(run.status, "queued");
   const job = await prisma.job.findUniqueOrThrow({ where: { id: `ar_${proposed.runId}` } });
-  assert.equal(job.adapter, "agent-runtime"); assert.equal(job.planId, null);
+  assert.equal(job.adapter, "agent-runtime"); assert.equal("planId" in job, false);
   assert.equal(await prisma.taskBill.count({ where: { jobId: job.id } }), 1);
   // Approval is not repeatable: a second click must not fund a second job.
   assert.equal((await approve(proposed.runId, f.token)).status, 409);
   assert.equal(await prisma.taskBill.count({ where: { jobId: job.id } }), 1);
-  assert.equal(await prisma.analysisPlan.count(), 0);
+  await assertNoPlanLayer(prisma);
 
   assert.equal(await work(), true);
   // #345 fail-closed: policy approval is not a model registration acknowledgement,

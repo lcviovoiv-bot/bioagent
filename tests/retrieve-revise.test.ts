@@ -163,26 +163,11 @@ describe("engine: revise creates draft without freeze", () => {
     });
 
     const project = await prisma.project.create({ data: { userId: uid, name: "p" } });
-    const failedPlan = await prisma.analysisPlan.create({
-      data: {
-        userId: uid,
-        projectId: project.id,
-        pipelineId: "bulk-rnaseq-v1",
-        status: "confirmed",
-        paramsJson: JSON.stringify({ species: "mouse", treatGroup: "treat", ctrlGroup: "ctrl" }),
-        cpus: 4,
-        memMb: 8192,
-        timeSec: 600,
-        sampleCount: 2,
-        estimateFen: 100,
-      },
-    });
     await prisma.job.create({
       data: {
         id: "job-revise-p0",
         userId: uid,
         projectId: project.id,
-        planId: failedPlan.id,
         pipelineId: "bulk-rnaseq-v1",
         adapter: "mock",
         status: "failed",

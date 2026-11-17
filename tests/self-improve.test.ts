@@ -44,15 +44,11 @@ async function seedFailedJob(prisma: import("@prisma/client").PrismaClient, jobI
     },
   });
   const project = await prisma.project.create({ data: { userId: uid, name: "t" } });
-  const plan = await prisma.analysisPlan.create({
-    data: { userId: uid, projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1", paramsJson: "{}" },
-  });
   await prisma.job.create({
     data: {
       id: jobId,
       userId: uid,
       projectId: project.id,
-      planId: plan.id,
       pipelineId: "bulk-rnaseq-fastq-v1",
       adapter: "hpc-agent",
       status: "failed",

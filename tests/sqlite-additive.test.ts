@@ -204,10 +204,14 @@ describe("AnalysisPlan.species additive sqlite", () => {
     try {
       const report = await ensureAdditiveSqliteColumns(prisma);
       assert.equal(report.find((row) => row.table === "AnalysisPlan" && row.column === "species")?.action, "added");
-      const plan = await prisma.analysisPlan.findUnique({ where: { id: "plan_old" } });
-      assert.equal(plan?.species, "");
-      assert.equal(plan?.paramsJson, '{"species":"mouse"}');
-      assert.equal(plan?.pipelineId, "bulk-rnaseq-fastq-v1");
+      assert.equal(prisma.analysisPlan, undefined, "the plan layer is retired: Prisma exposes no analysisPlan model");
+      const rows = await prisma.$queryRawUnsafe<Array<{ species: string; paramsJson: string; pipelineId: string }>>(
+        `SELECT species, paramsJson, pipelineId FROM "AnalysisPlan" WHERE id = 'plan_old'`,
+      );
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].species, "");
+      assert.equal(rows[0].paramsJson, '{"species":"mouse"}');
+      assert.equal(rows[0].pipelineId, "bulk-rnaseq-fastq-v1");
     } finally {
       await prisma.$disconnect();
     }

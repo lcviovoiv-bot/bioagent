@@ -87,8 +87,7 @@ async function seed(availableFen = 100_000, org: { maxConcurrent?: number; timez
   const project = await db.project.create({ data: { userId, name: `wb03b-project-${s}` } });
   // Synthetic epoch for this user/project, owned test DB only.
   { const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup"); await insertRuntimeFundingEpoch(db, { userId, projectId: project.id }); }
-  const planRow = await db.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify({ organizationId }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 } });
-  const plan: Plan = { id: planRow.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: JSON.stringify({ organizationId }) };
+  const plan: Plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, pipelineId: "biogenius-v1", projectId: project.id, cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, paramsJson: JSON.stringify({ organizationId }) };
   return { db, userId, organizationId, projectId: project.id, plan };
 }
 
@@ -98,7 +97,7 @@ async function approve(db: PrismaClient, f: { userId: string; plan: Plan }, key:
   // exists for the close revision digest.
   const created = await db.agentRun.create({
     data: {
-      userId: f.userId, projectId: f.plan.projectId, planId: f.plan.id, status: "waiting_for_approval",
+      userId: f.userId, projectId: f.plan.projectId, status: "waiting_for_approval",
       engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: key,
       inputHash: "b".repeat(64), budgetJson: JSON.stringify({ maxCostFen: billing.runtimeCostCeiling(f.plan) }),
     },
@@ -115,7 +114,6 @@ describe("organization runtime billing real chain (WB-03b)", () => {
     try {
       const original = billing.runtimeCostCeiling(f.plan);
       f.plan.paramsJson = JSON.stringify({ organizationId: f.organizationId, execution: "a1" });
-      await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
       const estimate = billing.runtimeCostCeiling(f.plan);
       assert.equal(original - estimate, 15);
       const run = await approve(f.db, f, `a1-org-${seq}`);

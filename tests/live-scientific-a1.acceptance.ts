@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AIRWAY_LOCK, AIRWAY_SAMPLES, validateAirwayCounts, validateAirwayMetadata } from "../src/lib/agent/airway-freeze";
 import { assertAirwaySignificantGeneSetMatchesResults } from "./helpers/airway-significance";
+import { assertNoPlanLayer } from "./support/plan-layer";
 
 const repoRoot = process.cwd();
 const testRoot = mkdtempSync(join(tmpdir(), "biogenius-live-airway-a1-"));
@@ -279,7 +280,7 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(created.run.status, "waiting_for_approval");
-  assert.equal(await prisma.analysisPlan.count(), 0, "a run is sealed without an AnalysisPlan row");
+  await assertNoPlanLayer(prisma, "a run is sealed without an AnalysisPlan row");
   const sealedRevision = await prisma.agentPlanRevision.findUniqueOrThrow({ where: { runId_revision: { runId: created.run.id, revision: 1 } } });
   const sealedSnapshot = JSON.parse(sealedRevision.planJson) as { cpus: number; memMb: number; timeSec: number };
   assert.equal(sealedSnapshot.cpus, 1);

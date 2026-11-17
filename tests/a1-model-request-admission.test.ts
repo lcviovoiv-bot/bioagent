@@ -22,7 +22,7 @@ let prisma:typeof import("../src/lib/db").prisma;
 let authority:typeof import("../src/lib/agent/runtime/a1-grant-authority");
 let model:typeof import("../src/lib/agent/runtime/a1-model-policy");
 let policy:typeof import("../src/lib/agent/runtime/a1-execution-policy-snapshot");
-let hashPlan:typeof import("../src/lib/agent/runtime/store").hashPlanInputRecords;
+let hashRunSpecRecords:typeof import("../src/lib/agent/runtime/run-spec").hashRunSpecRecords;
 let claim:typeof import("../src/app/api/internal/a1/grants/[dispatchId]/claim/route").POST;
 let closingSeal:typeof claim,modelRegister:typeof claim,modelBootstrap:typeof claim,renew:typeof claim,status:typeof claim,bootstrap:typeof claim,admit:typeof claim,report:typeof claim,execAdmit:typeof claim,execReport:typeof claim;
 const key=generateKeyPairSync("ec",{namedCurve:"prime256v1"}),pub=key.publicKey.export({type:"spki",format:"pem"}).toString(),priv=key.privateKey.export({type:"pkcs8",format:"pem"}).toString();
@@ -42,7 +42,7 @@ before(async()=>{
  db.prepare("INSERT INTO A1RuntimeOutcomeKey VALUES(?,?,?,?,?,?,?,?)").run("synthetic-outcome-key","isolated-test-deployment","synthetic-executor",outcomePair.publicKey.export({type:"spki",format:"pem"}).toString(),outcomeFingerprint,"active",1,Date.parse("2099-01-01"));
  db.exec("COMMIT");}finally{db.close();}
  setFundingFixtureResolverForTests(async identity=>({epochId:`fixture-${identity.userId}`,options:{testOnlyVerifier:fixtureVerifier}}));
- ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashPlanInputRecords:hashPlan}=await import("../src/lib/agent/runtime/store"));
+ ({prisma}=await import("../src/lib/db"));authority=await import("../src/lib/agent/runtime/a1-grant-authority");model=await import("../src/lib/agent/runtime/a1-model-policy");policy=await import("../src/lib/agent/runtime/a1-execution-policy-snapshot");({hashRunSpecRecords}=await import("../src/lib/agent/runtime/run-spec"));
  ({POST:closingSeal}=await import("../src/app/api/internal/a1/grants/[dispatchId]/closing-seal/route"));
  ({POST:execAdmit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-admit/route"));({POST:execReport}=await import("../src/app/api/internal/a1/grants/[dispatchId]/exec-report/route"));
  ({POST:admit}=await import("../src/app/api/internal/a1/grants/[dispatchId]/effect-admit/route"));({POST:report}=await import("../src/app/api/internal/a1/grants/[dispatchId]/fence-report/route"));
@@ -59,15 +59,16 @@ async function seed(){
  const instance=`instance-${principalId}`,deploymentId="isolated-test-deployment",signerId="synthetic-executor",kid="synthetic-outcome-key";
  await prisma.user.create({data:{id:userId,nickname:"grant fixture",orgName:"test",phone:`fixture-${userId}`,wallet:{create:{availableFen:1000,frozenFen:0}}}});await prisma.project.create({data:{id:projectId,userId,name:"owned fixture"}});
  const params={execution:"a1",inputFileIds:[],outputFiles:[]};
- const plan=await prisma.analysisPlan.create({data:{userId,projectId,status:"locked",pipelineId:"biogenius-v1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1,estimateFen:100}});
- const inputHash=hashPlan(plan,[]),binding={runId,revisionId,userId,projectId,revision:1,inputHash};
- const planJson=JSON.stringify({planId:plan.id,pipelineId:plan.pipelineId,params,cpus:1,memMb:256,timeSec:10,sampleCount:1}),budgetJson=JSON.stringify({cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:100});
+ const plan={id:`rs_${randomUUID().replace(/-/g,"")}`,userId,projectId,pipelineId:"biogenius-v1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1};
+ const spec={specId:plan.id,projectId:plan.projectId,pipelineId:plan.pipelineId,params,cpus:1,memMb:256,timeSec:10,sampleCount:1} as import("../src/lib/agent/runtime/run-spec").RunSpec;
+ const inputHash=hashRunSpecRecords(spec,[]),binding={runId,revisionId,userId,projectId,revision:1,inputHash};
+ const planJson=JSON.stringify({specId:plan.id,pipelineId:plan.pipelineId,params,cpus:1,memMb:256,timeSec:10,sampleCount:1}),budgetJson=JSON.stringify({cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:100});
  await prisma.agentPlanRevision.create({data:{id:revisionId,runId,revision:1,status:"approved",approvedByUserId:userId,approvedAt:new Date(),inputHash,planJson,budgetJson}});
  const epochId=`fixture-${userId}`,scopeJson=JSON.stringify({projectId,userId,version:1}),evidenceJson=JSON.stringify({deploymentId:"synthetic-grant-route",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-grant-route"});
  const epoch={epochId,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
  await prisma.$transaction(async tx=>{
- await tx.agentRun.create({data:{id:runId,userId,projectId,planId:plan.id,status:"waiting_for_approval",engineVersion:"synthetic-grant-test",idempotencyKey:runId,inputHash,approvedPlanRevisionId:revisionId,budgetJson}});
+ await tx.agentRun.create({data:{id:runId,userId,projectId,status:"waiting_for_approval",engineVersion:"synthetic-grant-test",idempotencyKey:runId,inputHash,approvedPlanRevisionId:revisionId,budgetJson}});
  await insertNewFundingOrigin(closeGrantSql(tx),{runId,jobId:`ar_${runId}`,userId,projectId,epochId},{testOnlyVerifier:fixtureVerifier});
  await tx.$executeRawUnsafe("INSERT INTO RuntimeExecutionProvenance VALUES(?,?,?,'dispatch-provenance-v1','pristine')",runId,userId,projectId);
  await tx.agentRun.update({where:{id:runId},data:{status:"approving"}});
@@ -77,7 +78,7 @@ async function seed(){
  await tx.agentRunEvent.create({data:{runId,seq:1,type:"approval_evidence",payloadJson:JSON.stringify({revision:1,inputHash,approvedByUserId:userId,stagedInputs:{schema:1,runId,revision:1,inputHash,ownerId:userId,projectId,inputs:[]},executionPolicy:snapshot})}});
  });
  const jobId=`ar_${runId}`,billId=`bill_${runId}`;
- await prisma.job.create({data:{id:jobId,userId,projectId,planId:plan.id,pipelineId:plan.pipelineId,adapter:"agent-runtime",externalId:`agent-runtime:${runId}`,status:"running",workflowMetaJson:JSON.stringify({agentRuntimeRunId:runId,billingAuthority:"local"}),cpus:1,memMb:256,timeSec:10}});
+ await prisma.job.create({data:{id:jobId,userId,projectId,pipelineId:plan.pipelineId,adapter:"agent-runtime",externalId:`agent-runtime:${runId}`,status:"running",workflowMetaJson:JSON.stringify({agentRuntimeRunId:runId,billingAuthority:"local"}),cpus:1,memMb:256,timeSec:10}});
  await prisma.$transaction(async tx=>{
  await tx.agentRun.update({where:{id:runId},data:{billingJobId:jobId}});
  await tx.taskBill.create({data:{id:billId,userId,jobId,estimateFen:100,frozenFen:100,status:"running",billingAuthority:"local"}});
@@ -93,7 +94,7 @@ async function seed(){
  const holder:Holder={executionId:randomUUID(),instance,startNonce:randomUUID(),epoch:1},requestDigest=sha(`synthetic-effect-${runId}`);
  await prisma.$executeRawUnsafe("INSERT INTO RuntimeExecutionOutcomeDispatchBinding VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",runId,revisionId,grant.dispatchId,1,userId,projectId,grant.approvedContentDigest,requestDigest,deploymentId,signerId,kid,outcomeFingerprint,holder.executionId,holder.instance,holder.startNonce,holder.epoch);
  const now=Date.now(),ticketPayload:ExecutionTicket={version:2,action:"execute",issuer:"bioagent-control",audience:"a1-worker",kid:"synthetic-control-key",jti:randomUUID(),dispatchId:grant.dispatchId,runId,revisionId,userId,projectId,approvedContentDigest:grant.approvedContentDigest,issuedAt:now,notBefore:now,expiresAt:now+60000};
- const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,deploymentId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,planId:plan.id,epochId};
+ const ticket=signExecutionTicket(ticketPayload,priv);return {runId,userId,projectId,revisionId,principalId,deploymentId,nodeLease,bearer,grant,holder,requestDigest,ticket,ticketPayload,billId,jobId,epochId};
 }
 type Fixture=Awaited<ReturnType<typeof seed>>;
 function request(f:Fixture,operation:"closing-seal"|"model-register"|"model-bootstrap"|"claim"|"renew"|"status"|"bootstrap"|"effect-admit"|"fence-report",changes:Record<string,unknown>={},headers:Record<string,string>={}){

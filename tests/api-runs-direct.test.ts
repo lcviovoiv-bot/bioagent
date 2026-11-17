@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { assertNoPlanLayer } from "./support/plan-layer";
 
 const root = mkdtempSync(join(tmpdir(), "api-runs-direct-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
@@ -118,15 +119,14 @@ const A1_PARAMS = { execution: "a1", goal: "synthetic direct-run test", memMb: 2
 test("a run can be submitted, approved and funded with no AnalysisPlan row anywhere", async () => {
   const f = await owner();
   await seedFundingEpoch(f.user.id, f.project.id);
-  const before = await prisma.analysisPlan.count();
 
   const response = await submitRun(submit(f.token, { pipelineId: "biogenius-v1", cpus: 1, memMb: 1280, timeSec: 600, params: A1_PARAMS }));
   assert.equal(response.status, 201, await response.clone().text());
-  const created = await response.json() as { run: { id: string; planId: string | null; status: string; inputHash: string }; planRevision: { revision: number; inputHash: string; budget: { maxCostFen: number; cpuSeconds: number; memoryMb: number; maxToolCalls: number } } };
+  const created = await response.json() as { run: { id: string; status: string; inputHash: string }; planRevision: { revision: number; inputHash: string; budget: { maxCostFen: number; cpuSeconds: number; memoryMb: number; maxToolCalls: number } } };
 
   assert.equal(created.run.status, "waiting_for_approval");
-  assert.equal(created.run.planId, null, "no plan is created or referenced");
-  assert.equal(await prisma.analysisPlan.count(), before, "submission writes no AnalysisPlan row");
+  assert.equal("planId" in created.run, false, "the run carries no plan binding");
+  await assertNoPlanLayer(prisma, "submission writes no plan row");
 
   // The revision is self-describing: spec id + resources + params, no planId.
   const revision = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: created.run.id } });
@@ -146,11 +146,11 @@ test("a run can be submitted, approved and funded with no AnalysisPlan row anywh
 
   const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: created.run.id } });
   assert.equal(run.status, "queued");
-  assert.equal(run.planId, null);
+  assert.equal("planId" in run, false);
   const job = await prisma.job.findUniqueOrThrow({ where: { id: `ar_${created.run.id}` } });
-  assert.equal(job.planId, null, "the funded Job carries no planId");
+  assert.equal("planId" in job, false, "the funded Job carries no planId");
   assert.equal(job.pipelineId, "biogenius-v1");
-  assert.equal(await prisma.analysisPlan.count(), before, "the whole lifecycle leaves the plan table untouched");
+  await assertNoPlanLayer(prisma, "the whole lifecycle leaves the plan table untouched");
 });
 
 test("the same idempotency key replays the same run instead of creating a second one", async () => {

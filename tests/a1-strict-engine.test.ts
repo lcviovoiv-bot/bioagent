@@ -14,6 +14,7 @@
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -210,7 +211,7 @@ describe("strict A1 through runZhisheng with a fixture DB", () => {
     assert.equal(deletes[0].path, `/v1/chat/a1/session/${conversation.id}`);
 
     // Nothing plan-shaped was persisted for this user or thread.
-    assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+    await assertNoPlanLayer(client, "strict A1 writes no plan row");
     const assistant = await client.message.findFirstOrThrow({
       where: { conversationId: conversation.id, role: "assistant" },
       orderBy: { createdAt: "desc" },
@@ -310,7 +311,7 @@ describe("explicit A1 transport with missing connection settings", () => {
         const { messageTraceEvents } = await import("../src/lib/agent/chat-message-view");
         assert.ok(messageTraceEvents(assistant.payload).some(event =>
           event.type === "error" && event.code === "a1_configuration_unavailable"));
-        assert.equal(await client.analysisPlan.count({ where: { conversationId: result.conversationId } }), 0);
+        await assertNoPlanLayer(client, "the run is not bound to a plan");
         assert.equal(await client.job.count({ where: { userId: USER } }), 0);
         assert.equal(await client.agentRun.count({ where: { userId: USER } }), 0);
         assert.deepEqual(await client.userWallet.findUnique({ where: { userId: USER } }), wallet);
@@ -368,7 +369,7 @@ describe("kernel provider balance errors", () => {
       assert.doesNotMatch(ordinary.reply, /额度不足/);
       assert.doesNotMatch(JSON.stringify(ordinary) + JSON.stringify(logs), new RegExp(sensitive));
       assert.equal(posted, 2);
-      assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+      await assertNoPlanLayer(client, "strict A1 writes no plan row");
     } finally {
       globalThis.fetch = previousFetch;
       console.error = previousError;
@@ -426,7 +427,7 @@ describe("kernel transport through runZhisheng", () => {
       assert.equal(posted[0].query, "What is 40 + 2? Use the kernel.");
       assert.equal(llmRequests.length, llmBefore, "the kernel owns the model call; the web process makes none");
       assert.equal(worker.requests.length, workerBefore, "kernel mode never touches the loop worker");
-      assert.equal(await client.analysisPlan.count({ where: { userId: USER } }), 0);
+      await assertNoPlanLayer(client, "strict A1 writes no plan row");
       const stored = await client.message.findFirstOrThrow({
         where: { conversationId: result.conversationId, role: "assistant" },
         orderBy: { createdAt: "desc" },

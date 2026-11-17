@@ -114,13 +114,8 @@ describe("hpc-agent claim/resume", () => {
   it("claims a fresh job with resume=false and immutable startedAt", async () => {
     const prisma = new PrismaClient();
     const project = await seedUser(prisma, "u-claim-fresh", "13900000071");
-    const plan = await prisma.analysisPlan.create({ data: {
-      userId: "u-claim-fresh", projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1",
-      cpus: 4, memMb: 8000, timeSec: 3600, estimateFen: 100,
-      paramsJson: JSON.stringify({ script: "/untrusted/override.sh" }),
-    } });
     await prisma.job.create({
-      data: jobData({ id: "job_claim_fresh", userId: "u-claim-fresh", projectId: project.id, planId: plan.id, externalId: "agent-job_claim_fresh" }),
+      data: jobData({ id: "job_claim_fresh", userId: "u-claim-fresh", projectId: project.id, externalId: "agent-job_claim_fresh" }),
     });
     const res = await postClaim({ maxJobs: 1 });
     assert.equal(res.status, 200);
@@ -145,17 +140,11 @@ describe("hpc-agent claim/resume", () => {
     const prisma = new PrismaClient();
     const project = await seedUser(prisma, "u-claim-resume", "13900000072");
     const startedAt = new Date("2026-01-02T03:04:05.000Z");
-    const plan = await prisma.analysisPlan.create({ data: {
-      userId: "u-claim-resume", projectId: project.id, pipelineId: "bulk-rnaseq-fastq-v1",
-      cpus: 4, memMb: 8000, timeSec: 3600, estimateFen: 100,
-      paramsJson: JSON.stringify({ script: "/untrusted/resume-override.sh" }),
-    } });
     await prisma.job.create({
       data: jobData({
         id: "job_resume",
         userId: "u-claim-resume",
         projectId: project.id,
-        planId: plan.id,
         status: "running",
         externalId: "yh-424242",
         agentId: AGENT_ID,

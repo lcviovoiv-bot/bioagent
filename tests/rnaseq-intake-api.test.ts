@@ -9,6 +9,7 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 const fixtureVerifier: FundingEpochVerifier = async claim => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -83,7 +84,7 @@ it("returns all four questions and accepts saved preferences without a draft/err
   assert.equal(continued.decision.action, "inspect");
   assert.doesNotMatch(continued.reply, /还差一项|起草.*失败|ProposalNotReady/);
   const { prisma } = await import("../src/lib/db");
-  assert.equal(await prisma.analysisPlan.count(), 0);
+  await assertNoPlanLayer(prisma);
   assert.equal(await prisma.job.count(), 0);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: owner } })).frozenFen, 0);
 });
@@ -127,7 +128,7 @@ it("accepts the legacy free-text table answer with no table without hitting the 
   } });
   assert.equal(accepted.decision.action, "inspect");
   assert.doesNotMatch(accepted.reply, /还差一项|起草.*失败|ProposalNotReady/);
-  assert.equal(await (await import("../src/lib/db")).prisma.analysisPlan.count(), 0);
+  await assertNoPlanLayer((await import("../src/lib/db")).prisma);
 });
 
 it("includes inherited strict/report choices in the proposal while a successor card is processing", async () => {
@@ -149,12 +150,12 @@ it("includes inherited strict/report choices in the proposal while a successor c
   assert.ok(planCard, JSON.stringify(result));
   // The card's id is the run id now: the draft writes no plan row, so the
   // inherited choices are read back off the sealed revision 1 of that run.
-  const drafted = await prisma.agentRun.findUniqueOrThrow({ where: { id: planCard.plan.id }, select: { planId: true } });
-  assert.equal(drafted.planId, null);
+  const drafted = await prisma.agentRun.findUniqueOrThrow({ where: { id: planCard.plan.id }, select: { id: true, status: true } });
+  assert.equal("planId" in drafted, false);
   const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: planCard.plan.id, revision: 1 } });
   const params = (JSON.parse(sealed.planJson) as { params: { goal: string; a1ResearchContext: { answers: { questionId: string; optionIds: string[]; significance?: unknown }[] } } }).params;
   const context = params.a1ResearchContext as { answers: { questionId: string; optionIds: string[]; significance?: unknown }[] };
-  assert.equal(await prisma.analysisPlan.count(), 0);
+  await assertNoPlanLayer(prisma);
   const answer = (id: string) => context.answers.find(a => a.questionId === id)!;
   assert.equal(answer("thresholds").optionIds[0], "strict");
   assert.equal(answer("deliverables").optionIds[0], "report");
