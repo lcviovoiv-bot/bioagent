@@ -110,16 +110,20 @@ export const CAPABILITY_DISCIPLINES: readonly string[] = [
   "Genomics & Genetics", "Literature", "Molecular Design", "Multi-omics", "Proteomics & Metabolomics", "Transcriptomics",
 ];
 
-/** Frozen global feature-flag keys (27), extracted verbatim from the raw
- * `flags` dict. User-level feature_flags are a separate, non-global concern. */
-export const FLAG_KEYS: readonly string[] = [
-  "composer-suggestion", "compute-utilization-billing", "compute-utilization-collection", "credit-queue-removal",
-  "enable-ach-checkout", "enable-general-subagents", "enable-gpt-apply-patch", "enable-html-decks",
-  "enable-review-cache-fork", "enable-safeguard-review", "example-experiment", "example-feature",
-  "literature-title-matching-v2", "max-profile-model", "model_region_enforcement", "nextflow-pipelines",
-  "prepaid-credits", "product-nps", "show_glm", "show_glm_flash", "standard-profile-model", "unified-share",
-  "is_file_upload_ui_disabled", "is_public_api_org_enabled", "is_internal_org", "is_molecular_code_screen_enabled", "session-search",
-];
+/**
+ * Frozen global feature-flag keys (27), now the exact key set of upstream
+ * `GET /v2/flags` (2026-11-17 capture, see `flag-truth.ts`). User-level
+ * feature_flags are a separate, non-global concern.
+ *
+ * History: this list used to hold five keys upstream does not serve
+ * (`FLAG_SNAPSHOT_DRIFT_KEYS` in `flag-truth.ts`) and lacked five keys upstream
+ * added later — both sides sized 27, so the drift hid behind the count. The
+ * values and reasons live in `FLAG_TRUTH`; nothing is invented here.
+ */
+export { FLAG_SNAPSHOT_DRIFT_KEYS } from "./flag-truth";
+import { FLAG_TRUTH } from "./flag-truth";
+
+export const FLAG_KEYS: readonly string[] = FLAG_TRUTH.map((entry) => entry.key);
 
 /** The frozen counts — the numbers the contract asserts and tests lock in. */
 export const ROUND51_CONTRACT = {

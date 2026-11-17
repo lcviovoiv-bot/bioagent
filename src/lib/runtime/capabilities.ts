@@ -44,13 +44,29 @@ export type RuntimeCapabilities = {
   enterpriseExternalIntegrations: boolean;
 };
 
+/**
+ * Defaults follow Biomni's configuration where evidence exists, and keep
+ * today's behaviour (clearly unverified) where it does not — full per-key
+ * provenance in `../agent/biomni/build-flag-truth.ts`:
+ *
+ * - `apps` / `cloudStorage` / `hpcPipelines` / `drawMolecule` = true — Biomni's
+ *   UI captures prove the features are active (apps iframe, files page,
+ *   pipelines tab, and the full 'Draw molecule' Ketcher modal). `drawMolecule`
+ *   used to default to false ("today's behaviour"); 2026-11-17 evidence flips
+ *   it. Our side still ships SMILES input only — the canvas is B6-8, a feature
+ *   gap, not a config gap.
+ * - `sessionDetailSource` / `docsUrl` / `autoMode` / `cronJobs` / `subagentTrace`
+ *   / `enterpriseExternalIntegrations` — no upstream value evidence
+ *   (build-time env, "只知存在，不知取值"); the values below are our own
+ *   defaults and make no claim about Biomni.
+ */
 const DEFAULTS: RuntimeCapabilities = {
   apps: true,
   cloudStorage: true,
   hpcPipelines: true,
   sessionDetailSource: "a1",
   docsUrl: "/docs",
-  drawMolecule: false,
+  drawMolecule: true,
   autoMode: true,
   cronJobs: true,
   subagentTrace: false,

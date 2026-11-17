@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readCapabilities } from "../src/lib/runtime/capabilities";
 
-test("defaults match today's behaviour", () => {
+test("defaults follow Biomni's configuration where evidenced (build-flag-truth)", () => {
   assert.deepEqual(readCapabilities({}), {
     apps: true,
     cloudStorage: true,
     hpcPipelines: true,
     sessionDetailSource: "a1",
     docsUrl: "/docs",
-    drawMolecule: false,
+    drawMolecule: true,
     autoMode: true,
     cronJobs: true,
     subagentTrace: false,
@@ -25,10 +25,12 @@ test("boolean flags accept the usual spellings and fall back on junk", () => {
   assert.equal(readCapabilities({ ENABLE_APPS: "maybe" }).apps, true);
 });
 
-test("molecular drawing is off unless explicitly enabled", () => {
-  assert.equal(readCapabilities({}).drawMolecule, false);
-  assert.equal(readCapabilities({ DRAW_MOLECULE: "true" }).drawMolecule, true);
-  assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_DRAW_MOLECULE: "1" }).drawMolecule, true);
+test("molecular drawing is on by default (Biomni config, 2026-11-17 evidence) and can be switched off", () => {
+  assert.equal(readCapabilities({}).drawMolecule, true);
+  assert.equal(readCapabilities({ DRAW_MOLECULE: "false" }).drawMolecule, false);
+  assert.equal(readCapabilities({ NEXT_PUBLIC_ENABLE_DRAW_MOLECULE: "0" }).drawMolecule, false);
+  // Junk falls back to the default instead of silently disabling the feature.
+  assert.equal(readCapabilities({ DRAW_MOLECULE: "maybe" }).drawMolecule, true);
 });
 
 test("auto mode follows the flag, defaulting on like today's toggle", () => {
