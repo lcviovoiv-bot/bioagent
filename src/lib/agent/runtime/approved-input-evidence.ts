@@ -1,14 +1,38 @@
 import type { Prisma } from "@prisma/client";
 import { hashPlanInputRecords } from "./store";
+import { hashRunSpecRecords, type RunSpec } from "./run-spec";
 import { selectedInputFileIds, type StagedInputsSnapshot } from "./input-staging";
 
-/** Identity-only approval evidence. Filesystem bytes are checked at execution. */
+/**
+ * Identity-only approval evidence. Filesystem bytes are checked at execution.
+ *
+ * Two sources, one artifact. A legacy run freezes its params on the AnalysisPlan
+ * row and is re-hashed with `hashPlanInputRecords`. A run submitted through
+ * `POST /api/runs` has no plan row and carries the identical facts on its own
+ * spec, re-hashed with `hashRunSpecRecords`. Both read the same projectFile rows
+ * in the same transaction, so the tamper check is equally strict either way.
+ */
 export async function captureApprovedInputEvidence(tx: Prisma.TransactionClient, input: {
-  planId: string; runId: string; revision: number; ownerId: string; projectId: string; inputHash: string;
+  /** Legacy: the plan row is the source of the frozen params. */
+  planId?: string | null;
+  /** Plan-less runs carry the same facts on the run's own spec snapshot. */
+  spec?: RunSpec;
+  runId: string; revision: number; ownerId: string; projectId: string; inputHash: string;
 }): Promise<StagedInputsSnapshot> {
-  const plan = await tx.analysisPlan.findFirst({ where: { id: input.planId, userId: input.ownerId, projectId: input.projectId, status: "locked" } });
-  if (!plan) throw new Error("approval_input_metadata_changed");
-  const params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+  let params: Record<string, unknown>;
+  let legacyPlan: { id: string; paramsJson: string; projectId: string; pipelineId: string; cpus: number; memMb: number; timeSec: number; sampleCount: number | null } | null = null;
+
+  if (input.spec) {
+    if (input.spec.projectId !== input.projectId) throw new Error("approval_input_metadata_changed");
+    params = input.spec.params;
+  } else {
+    if (!input.planId) throw new Error("approval_input_metadata_changed");
+    const plan = await tx.analysisPlan.findFirst({ where: { id: input.planId, userId: input.ownerId, projectId: input.projectId, status: "locked" } });
+    if (!plan) throw new Error("approval_input_metadata_changed");
+    legacyPlan = plan;
+    params = JSON.parse(plan.paramsJson || "{}") as Record<string, unknown>;
+  }
+
   const ids = selectedInputFileIds(params);
   if (ids.length > 12 || new Set(ids).size !== ids.length) throw new Error("approval_input_metadata_changed");
   const files = ids.length ? await tx.projectFile.findMany({
@@ -16,7 +40,10 @@ export async function captureApprovedInputEvidence(tx: Prisma.TransactionClient,
     select: { id: true, name: true, kind: true, relPath: true, size: true, sha256: true }, orderBy: { id: "asc" },
   }) : [];
   try {
-    if (hashPlanInputRecords(plan, files) !== input.inputHash) throw new Error("approval_input_metadata_changed");
+    const actual = input.spec
+      ? hashRunSpecRecords(input.spec, files)
+      : hashPlanInputRecords({ ...legacyPlan!, sampleCount: legacyPlan!.sampleCount ?? undefined }, files);
+    if (actual !== input.inputHash) throw new Error("approval_input_metadata_changed");
   } catch {
     throw new Error("approval_input_metadata_changed");
   }

@@ -93,7 +93,6 @@ export function ResearchRunPane() {
   const [acknowledgedWarnings, setAcknowledgedWarnings] = useState<string[]>([]);
   const [sequenceFile, setSequenceFile] = useState<File | null>(null);
   const [enzymes, setEnzymes] = useState("EcoRI, BamHI");
-  const [reviewedDraft, setReviewedDraft] = useState<Plan | null>(null);
   const [selectedArtifacts, setSelectedArtifacts] = useState<string[]>([]);
   const [downloading, setDownloading] = useState("");
   const pendingCreate = useRef<{ planId: string; key: string } | null>(null);
@@ -295,9 +294,9 @@ export function ResearchRunPane() {
       <aside className="space-y-5">
         <section className="space-y-3 rounded-lg border border-border bg-card p-4">
           <h2 className="font-medium"><T>{"限制酶位点分析"}</T></h2>
-          <p className="text-sm text-muted-foreground"><T>{"使用 BioAgent 工具分析单条 DNA 序列。上传 FASTA，生成草稿后检查并锁定，再审核执行预算。"}</T></p>
-          <input aria-label="DNA 序列文件" type="file" accept=".fa,.fasta,.txt" disabled={busy} onChange={(event) => { setSequenceFile(event.target.files?.[0] ?? null); setReviewedDraft(null); }} className="w-full text-sm" />
-          <label className="block text-sm"><T>{"限制酶（英文逗号分隔）"}</T><input value={enzymes} onChange={(event) => { setEnzymes(event.target.value); setReviewedDraft(null); }} disabled={busy} className="mt-1 w-full rounded-md border border-input bg-background p-2" /></label>
+          <p className="text-sm text-muted-foreground"><T>{"使用 BioAgent 工具分析单条 DNA 序列。上传 FASTA，直接建立待审核运行，确认预算后执行。"}</T></p>
+          <input aria-label="DNA 序列文件" type="file" accept=".fa,.fasta,.txt" disabled={busy} onChange={(event) => { setSequenceFile(event.target.files?.[0] ?? null); }} className="w-full text-sm" />
+          <label className="block text-sm"><T>{"限制酶（英文逗号分隔）"}</T><input value={enzymes} onChange={(event) => { setEnzymes(event.target.value); }} disabled={busy} className="mt-1 w-full rounded-md border border-input bg-background p-2" /></label>
           <button type="button" className={button} disabled={busy || !sequenceFile} onClick={() => void action(async () => {
             const names = enzymes.split(",").map((name) => name.trim()).filter(Boolean);
             if (!names.length || names.length > 16 || names.some((name) => !/^[A-Z][A-Za-z0-9]{0,31}$/.test(name)) || new Set(names).size !== names.length) throw new Error("请输入 1–16 个不同的限制酶名称");
@@ -306,14 +305,17 @@ export function ResearchRunPane() {
             const response = await fetch("/api/files", { method: "POST", credentials: "same-origin", headers: authHeaders(), body: form });
             const uploaded = await response.json() as { file?: { id: string }; error?: string };
             if (!response.ok || !uploaded.file) throw new Error(uploaded.error || "上传失败");
-            const draft = await api<{ plan: Plan }>("/api/plans", { method: "POST", body: JSON.stringify({ pipelineId: "biogenius-v1", cpus: 1, sampleCount: 1, params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [uploaded.file.id], biomniArgs: { enzymes: names, is_circular: false } } }) });
-            setReviewedDraft(draft.plan);
-          })}><T>{"生成分析草稿"}</T></button>
-          {reviewedDraft && <div className="space-y-2 text-sm"><p><T>{"草稿"}</T>{reviewedDraft.id.slice(-8)} · {sequenceFile?.name} <T>{"· 线性 DNA ·"}</T>{enzymes}</p><button type="button" className={button} disabled={busy} onClick={() => void action(async () => {
-            const locked = await api<{ plan: Plan }>(`/api/plans/${encodeURIComponent(reviewedDraft.id)}/lock`, { method: "POST" });
-            setPlans((previous) => [locked.plan, ...previous.filter((plan) => plan.id !== locked.plan.id)]);
-            setPlanId(locked.plan.id); pendingCreate.current = null; setReviewedDraft(null);
-          })}><T>{"检查后锁定此计划"}</T></button></div>}
+            // One call: the spec is resolved, priced and sealed into revision 1.
+            // There is no draft plan and no lock step — the run is the object
+            // the reviewer sees, and approval is the only remaining gate.
+            const created = await api<{ run: Run }>("/api/runs", { method: "POST", body: JSON.stringify({ pipelineId: "biogenius-v1", cpus: 1, sampleCount: 1, idempotencyKey: crypto.randomUUID(), params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [uploaded.file.id], biomniArgs: { enzymes: names, is_circular: false } } }) });
+            const previousRunId = selectedRunRef.current;
+            selectedRunRef.current = created.run.id;
+            try { await refresh(created.run.id); }
+            catch (error) { if (selectedRunRef.current === created.run.id) { selectedRunRef.current = previousRunId; if (previousRunId) await refresh(previousRunId).catch(() => undefined); } throw error; }
+            setRuns((previous) => [created.run, ...previous.filter((run) => run.id !== created.run.id)]);
+            setPlanId("");
+          })}><T>{"建立待审核运行"}</T></button>
         </section>
         <section className="space-y-3 rounded-lg border border-border bg-card p-4">
           <h2 className="font-medium"><T>{"从已锁定计划开始"}</T></h2>
