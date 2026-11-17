@@ -11,7 +11,7 @@
 | 部署态 | 两台同版本 | 腾讯云 `2d6ae02e`（13:32）、GCP `2d6ae02e`（14:04），`BUILD_ID` 均 `YOyHONhCkpx5mFTD1zzb5` |
 | 落差 | 生产与 `main` 只差文档 / 运维脚本提交 | 计划层删除**两台均已生效** |
 | 生产能力 | `/api/plans` GET/POST 两台全 404、路由文件已删；`POST /api/runs` 幂等重放；A1 三语通道正常 | 实测成立（见第三节） |
-| 剩余工作 | S4（删 `AnalysisPlan` 存储本身）+ 合并 PR #667 | S4 未开始，前置约束已探明（见第五节） |
+| 剩余工作 | S4（删 `AnalysisPlan` 存储本身） | 未开始，前置约束已探明（见第五节）；`agent-guards` 红灯已全部清零 |
 
 一句话：**两台生产都跑 `2d6ae02e`，对话起草已经不带 plan（`/api/plans` 全 404，路由文件删除）。下一块硬骨头是 S4 —— 把 `AnalysisPlan` 存储本身删掉。**
 
@@ -67,7 +67,7 @@ GCP 沿用上午那套「CI 构建树」捷径：`builds/2d6ae02e…/src` 自带
 - 前两处同源，都是 S3 留下的「半迁移」测试：仍只用 `prisma db push` 建库（缺 canonical runtime DDL + funding epoch → 起草抛错，回复退化成 notice 卡），仍从 `AnalysisPlan` 读回草稿（而对话已经不写 plan 行）。
 - **WB1B 不是竞态，是 composer 契约漂移**：`clarification-message-order.test.tsx` 4 例挂在 `assert.ok(textarea)` —— 输入框自 `61ba6756`（11-12，Biomni parity）起是 contenteditable（`data-testid="task-composer-input"`），测试还在查 `<textarea>`；凡是发消息的用例全灭，不碰 composer 的 3 例照常通过。另 jsdom 27 不实现 `innerText`，测试文档需自带 shim。
 - 修法统一是**测试迁移到产品既有契约**（`installCanonicalRuntimeSchema` + funding fixture；断言改读 run；选择器改 testid），`src/` 零改动。
-- 逐轮验证：run `44029958945`（修订转绿，WB1A 红）→ `44030814383`（WB1A 换点又红）→ `44031440478`（WB1A 转绿，WB1B 红）→ **`44034438919`（`agent-guards` 整链全绿，全部步骤 success）**。
+- 逐轮验证：run `44029958945`（修订转绿，WB1A 红）→ `44030814383`（WB1A 换点又红）→ `44031440478`（WB1A 转绿，WB1B 红）→ `44034438919`（分支上整链全绿）。**PR #667 已合并（合并提交 `7e8bfed6`），`main` 上复跑 run `44036493045` 同样整链 success** —— 三处红灯在主线上验收关闭。
 - 旧的 frozen-bundle 那例（`approval route accepts a DB round-tripped frozen bundle…`）确已在 `2f15c7eb` 修掉：分支上对应步骤为绿。
 
 ## 五、S4 前置硬约束（sqlite，实测在生产库副本上）
@@ -94,7 +94,7 @@ S4 还需一并清掉 5 处读取方：
 
 ## 七、下一步
 
-1. 合并 **PR #667**（分支上 `agent-guards` 已整链全绿，run `44034438919`；`src/` 零改动，纯测试迁移），然后在 `main` 上复跑一次确认。
+1. ~~合并 PR #667 并在 `main` 上复跑~~ —— 已完成：合并提交 `7e8bfed6`，run `44036493045` 整链 success。
 2. S4 第一刀：清掉 5 处读取方（第五节），这一步不改库结构，可以先合。
 3. S4 第二刀：`Job` 整表重建 + `AgentRun.planId` 删列，并与库里 9 张遗留 A1 运行表的清理合并成一次。生产库要先跑 [`scripts/align-sqlite-additive.py`](../scripts/align-sqlite-additive.py) 的干跑对照，`db push` 会半废库。
 4. 文档别再写会当场过期的 sha 与提交数 —— 活的数字归仓库 About 简介（有定时任务刷），正文只写"合并提交 `2d6ae02e`""PR #666 批次"这类稳定锚点。
