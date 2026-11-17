@@ -4,7 +4,23 @@ import { prisma } from "@/lib/db";
 import { isRunAdmissionKey, isRunAdmissionValue } from "@/lib/ops/biomni/run-admission-policy";
 
 export const dynamic = "force-dynamic";
-const ALLOWED_NAMESPACES = new Set(["flags", "model-routing", "skills", "capabilities", "a1-execution"]);
+// Governance-surface namespaces (20261117): the read-only /api/admin/* endpoints
+// document this route as their write path, so every namespace they read must be
+// writable here — otherwise the documented write path would 400 unsupported_namespace.
+const ALLOWED_NAMESPACES = new Set([
+  "flags",
+  "model-routing",
+  "skills",
+  "capabilities",
+  "a1-execution",
+  "apps",
+  "auto-onboarding",
+  "customer-buckets",
+  "gpu-machine-limits",
+  "iteration-limits",
+  "model-overrides",
+  "team-profiles",
+]);
 const PUT_FIELDS = new Set(["namespace", "key", "value", "reason", "requestId", "expectedVersion"]);
 
 class ReauthorizationFailed extends Error {

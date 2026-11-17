@@ -63,7 +63,10 @@ model OrganizationMember {
 model OrganizationInvitation {
   id               String    @id @default(cuid())
   organizationId   String
-  inviteePhone     String
+  inviteePhone     String    @default("")
+  /// 20261117: 邮箱邀请通道（自助面 users/invitations）。与 inviteePhone 双通道共存，
+  /// phone 邀请走管理面 organizations/[id]/invitations，email 邀请走用户自助面。
+  email            String    @default("")
   role             String    @default("member")
   status           String    @default("pending")
   tokenHash        String    @unique
@@ -75,6 +78,7 @@ model OrganizationInvitation {
 
   @@index([organizationId, status, createdAt])
   @@index([inviteePhone, status])
+  @@index([email, status])
 }
 
 // Append-only tenant audit snapshots. Actor IDs are historical identities, not
@@ -156,6 +160,8 @@ model User {
   department   String   @default("")
   contactName  String   @default("")
   phone        String
+  /// 20261117: 账号邮箱。注册仍是手机号+短信，邮箱是可选绑定，
+  /// 因此默认空串而不是 null —— 上游 users/me/email/* 三个端点靠它判断"是否已绑定"。
   email        String   @default("")
   passwordHash String   @default("")
   createdAt    DateTime @default(now())
@@ -188,6 +194,7 @@ model User {
   subscriptionUsage SubscriptionUsage[]
 
   @@index([phone])
+  @@index([email])
 }
 
 /// WP7-f: one recurring agent task. Execution is done by the scheduler script;
@@ -1173,7 +1180,18 @@ model UserProfile {
 // Settings → Privacy. A missing row means the reference default (opt in).
 model UserPreference {
   userId            String   @id
+  /// origin/main 的体验改善开关
   improveExperience Boolean  @default(true)
+  /// surface 自助面：用户偏好全集
+  locale            String   @default("zh-CN")
+  timezone          String   @default("Asia/Shanghai")
+  theme             String   @default("system")
+  autoMode          Boolean  @default(false)
+  defaultOrgId      String   @default("")
+  /// {inApp:boolean,email:boolean,product:boolean}
+  notificationsJson String   @default("{}")
+  version           Int      @default(1)
+  createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -1544,4 +1562,150 @@ model BiomniResultFile {
   @@index([taskId, createdAt])
   @@index([publicResultId])
   @@index([projectId])
+}
+
+
+model ChangelogEntry {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  title            String
+  summary          String    @default("")
+  bodyMarkdown     String    @default("")
+  /// draft | published | archived
+  status           String    @default("draft")
+  version          String    @default("")
+  /// [{name,objectKey,bytes,contentType}] —— 附件元数据，不是文件本体
+  assetsJson       String    @default("[]")
+  publishedAt      DateTime?
+  createdByAdminId String    @default("")
+  updatedByAdminId String    @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model ChangelogImport {
+  id            String    @id @default(cuid())
+  /// url | file | api
+  sourceKind    String
+  sourceRef     String    @default("")
+  /// pending | imported | failed
+  status        String    @default("pending")
+  importedCount Int       @default(0)
+  skippedCount  Int       @default(0)
+  error         String    @default("")
+  adminUserId   String    @default("")
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([status, createdAt])
+}
+
+model InvitationCode {
+  code            String    @id
+  createdByUserId String    @default("")
+  maxUses         Int       @default(1)
+  usedCount       Int       @default(0)
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+}
+
+model InvitationCodeRedemption {
+  id         String   @id @default(cuid())
+  code       String
+  userId     String
+  redeemedAt DateTime @default(now())
+
+  @@unique([code, userId])
+  @@index([userId, redeemedAt])
+}
+
+model SkillPublicationRequest {
+  id                String    @id @default(cuid())
+  skillId           String
+  requestedByUserId String
+  /// pending | approved | rejected
+  status            String    @default("pending")
+  note              String    @default("")
+  decisionNote      String    @default("")
+  decidedByAdminId  String    @default("")
+  decidedAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@unique([skillId, requestedByUserId, status])
+  @@index([status, createdAt])
+}
+
+model UserEmailChange {
+  id          String    @id @default(cuid())
+  userId      String
+  newEmail    String
+  tokenHash   String    @unique
+  /// pending | confirmed | cancelled | expired
+  status      String    @default("pending")
+  expiresAt   DateTime
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, status])
+}
+
+model UserExternalApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  keyPrefix  String
+  keyHash    String    @unique
+  scopesJson String    @default("[]")
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+}
+
+model UserMemoryNote {
+  id                   String   @id @default(cuid())
+  userId               String
+  /// fact | preference | instruction
+  kind                 String   @default("fact")
+  text                 String
+  sourceConversationId String   @default("")
+  pinned               Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+model UserOnboarding {
+  userId             String    @id
+  step               String    @default("welcome")
+  completedStepsJson String    @default("[]")
+  dismissedAt        DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model UserPersonalization {
+  userId             String   @id
+  displayName        String   @default("")
+  jobTitle           String   @default("")
+  researchArea       String   @default("")
+  customInstructions String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model UserTosAcceptance {
+  id         String   @id @default(cuid())
+  userId     String
+  version    String
+  acceptedAt DateTime @default(now())
+  ip         String   @default("")
+
+  @@unique([userId, version])
 }
