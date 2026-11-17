@@ -1,10 +1,20 @@
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// Only authorizes synthetic epochs in this newly owned fixture database.
+const fixtureVerifier: FundingEpochVerifier = async claim => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ClarificationCard } from "../src/lib/agent/clarification-contract";
+import { removeTempDir } from "./support/temp-cleanup";
 
 let root: string;
 const owner = "rna-intake-owner";
@@ -20,15 +30,35 @@ before(async () => {
   // Default A1 gate is biomni (D1); this suite exercises clarification intake.
   process.env.BIOGENIUS_A1_GATE = "frozen";
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], { stdio: "pipe", timeout: 30000 });
+  // `db push` cannot express the runtime CHECK constraints and triggers: the
+  // draft path seals provenance and reads a funding epoch inside its own
+  // transaction, and both compare `sqlite_master` text against the canonical
+  // DDL. Replay that SQL on the freshly pushed, still-empty database.
+  const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
+  const { DatabaseSync } = await import("node:sqlite");
+  const migrated = new DatabaseSync(dbPath);
+  try { installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]); } finally { migrated.close(); }
+  setFundingFixtureResolverForTests(async identity => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
   const { prisma } = await import("../src/lib/db");
   await prisma.user.create({ data: { id: owner, nickname: owner, orgName: "test", phone: "13900009991", wallet: { create: { availableFen: 50000 } } } });
   const project = await prisma.project.create({ data: { userId: owner, name: "RNA intake" } });
   projectId = project.id;
+  // Synthetic funding epoch for this fixture database only; a chat draft now
+  // carries its funding origin from creation, exactly like `POST /api/runs`.
+  const scopeJson = JSON.stringify({ projectId, userId: owner, version: 1 });
+  const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
+  const epoch = { epochId: `fixture-${owner}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
+  await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
   token = await (await import("../src/lib/auth")).createUserSession(owner);
 });
 after(async () => {
+  setFundingFixtureResolverForTests(undefined);
+  for (const key of fixtureEnvNames) {
+    const previous = originalFixtureEnv[key];
+    if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
+  }
   await (await import("../src/lib/db")).prisma.$disconnect();
-  if (root) await rm(root, { recursive: true, force: true });
+  if (root) await removeTempDir(root);
 });
 
 async function chat(body: object) {
@@ -115,14 +145,20 @@ it("includes inherited strict/report choices in the proposal while a successor c
   ];
   await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: "Follow-up", payload: JSON.stringify({ cards: [card], clarification: { cardId: card.id, status: "pending", topic: "rnaseq_generic:counts.tsv", contextAnswers: inherited } }) } });
   const result = await chat({ conversationId: conversation.id, clarification: { cardId: card.id, submissionId: "successor", answers: [{ questionId: "comparison", optionIds: [], text: "treated vs control" }] } });
-  const planCard = result.cards.find((c: { kind: string }) => c.kind === "plan");
+  const planCard = result.cards.find((c: { kind: string }) => c.kind === "plan") as { plan: { id: string; params: Record<string, unknown> } } | undefined;
   assert.ok(planCard, JSON.stringify(result));
-  const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: planCard.plan.id } });
-  const params = JSON.parse(plan.paramsJson);
-  const context = params.a1ResearchContext;
-  assert.equal(context.answers.find((a: { questionId: string }) => a.questionId === "thresholds").optionIds[0], "strict");
-  assert.equal(context.answers.find((a: { questionId: string }) => a.questionId === "deliverables").optionIds[0], "report");
-  assert.deepEqual(context.answers.find((a: { questionId: string }) => a.questionId === "thresholds").significance, { fdrLessThan: 0.01, absoluteLog2FCGreaterThan: 2 });
+  // The card's id is the run id now: the draft writes no plan row, so the
+  // inherited choices are read back off the sealed revision 1 of that run.
+  const drafted = await prisma.agentRun.findUniqueOrThrow({ where: { id: planCard.plan.id }, select: { planId: true } });
+  assert.equal(drafted.planId, null);
+  const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: planCard.plan.id, revision: 1 } });
+  const params = (JSON.parse(sealed.planJson) as { params: { goal: string; a1ResearchContext: { answers: { questionId: string; optionIds: string[]; significance?: unknown }[] } } }).params;
+  const context = params.a1ResearchContext as { answers: { questionId: string; optionIds: string[]; significance?: unknown }[] };
+  assert.equal(await prisma.analysisPlan.count(), 0);
+  const answer = (id: string) => context.answers.find(a => a.questionId === id)!;
+  assert.equal(answer("thresholds").optionIds[0], "strict");
+  assert.equal(answer("deliverables").optionIds[0], "report");
+  assert.deepEqual(answer("thresholds").significance, { fdrLessThan: 0.01, absoluteLog2FCGreaterThan: 2 });
   assert.match(params.goal, /fdrLessThan.*0\.01/);
   assert.match(params.goal, /absoluteLog2FCGreaterThan.*2/);
   assert.match(params.goal, /GO\/pathway enrichment/);
