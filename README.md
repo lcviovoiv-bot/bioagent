@@ -6,10 +6,10 @@
 
 | 层 | 结论 |
 |---|---|
-| 生产 | **两台不同版本**：腾讯云 `1.117.65.211` = `2d6ae02e`（13:32 上线，`/api/plans` 全 404）；GCP `35.201.147.195` = `f940dc607`（未升级，仍写 plan）。上午的升级记录见 [`docs/releases/20261117-ALL-SERVERS-UPGRADE.md`](docs/releases/20261117-ALL-SERVERS-UPGRADE.md) |
-| 代码 | `main` 已合入 PR #666（合并提交 `2d6ae02e`）：计划层从代码中清除（100 文件 +2356/−8490），CI 六项全绿；腾讯云已同步，GCP 落后整个 PR #666 批次 |
-| A1 执行 | 零 plan 直接提交 run 已在生产实测通过；腾讯云的对话起草已切到 run（`/api/plans` 404），GCP 仍写 `AnalysisPlan`；见 [`docs/a1-execution-status-20261117.md`](docs/a1-execution-status-20261117.md) |
-| 待办 | ① GCP 拉到 `2d6ae02e`（库结构只能用 `scripts/align-sqlite-additive.py` 补）；② S4 删 `AnalysisPlan` 存储，sqlite 外键约束要求 `Job` 整表重建 |
+| 生产 | 两台均为 `2d6ae02e`（腾讯云 13:32、GCP 14:04 上线，`BUILD_ID` 均 `YOyHONhCkpx5mFTD1zzb5`），`/api/plans` 全 404。上午那次全服对齐见 [`docs/releases/20261117-ALL-SERVERS-UPGRADE.md`](docs/releases/20261117-ALL-SERVERS-UPGRADE.md) |
+| 代码 | `main` 已合入 PR #666（合并提交 `2d6ae02e`）：计划层从代码中清除（100 文件 +2356/−8490），CI 六项全绿；其后的提交只动文档与运维脚本，两台生产已同步 |
+| A1 执行 | 对话起草已切到 run：`/api/plans` GET/POST 两台全 404，`POST /api/runs` 幂等重放；A1 三语通道实测 python/bash/cli 200 + ruby 422；见 [`docs/a1-execution-status-20261117.md`](docs/a1-execution-status-20261117.md) |
+| 待办 | ① S4 删 `AnalysisPlan` 存储（先清 5 处读取方，`Job` 因 sqlite 外键须整表重建）；② `agent-guards` 那 1 例待复跑验收 |
 
 判据提醒：沙箱 `bound=0` 是 `9750a78f8` 之后的设计行为，**不再用 `bound=52` 判断 M5 是否生效**。
 

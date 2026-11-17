@@ -8,21 +8,21 @@
 | 项 | 状态 | 值 |
 |---|---|---|
 | 代码态 | 计划层已从代码中清除（S1 + S3 全部合入） | `main` 含 PR #666 合并提交 `2d6ae02e`（2026-11-17 04:41Z），其上只有文档提交 |
-| 部署态 | **两台不同版本** | 腾讯云 `2d6ae02e`（13:32 上线，S3 生效）；GCP 仍 `f940dc607`（只有 S1） |
-| 落差 | GCP 落后整个 PR #666 批次；腾讯云只差文档提交 | 计划层删除**腾讯云已生效，GCP 未上** |
-| 生产能力 | 腾讯云 `/api/plans` GET/POST 均 404、路由文件已删；`POST /api/runs` 幂等重放 | 实测成立（见第三节） |
-| 剩余工作 | GCP 升级 + S4（删 `AnalysisPlan` 存储本身） | S4 未开始，前置约束已探明（见第五节） |
+| 部署态 | 两台同版本 | 腾讯云 `2d6ae02e`（13:32）、GCP `2d6ae02e`（14:04），`BUILD_ID` 均 `YOyHONhCkpx5mFTD1zzb5` |
+| 落差 | 生产与 `main` 只差文档 / 运维脚本提交 | 计划层删除**两台均已生效** |
+| 生产能力 | `/api/plans` GET/POST 两台全 404、路由文件已删；`POST /api/runs` 幂等重放；A1 三语通道正常 | 实测成立（见第三节） |
+| 剩余工作 | S4（删 `AnalysisPlan` 存储本身）+ `agent-guards` 复跑 | S4 未开始，前置约束已探明（见第五节） |
 
-一句话：**腾讯云的对话起草已经不带 plan 了（路由文件删除，`/api/plans` 全 404），GCP 还在旧版写 plan —— 两台现在不同版本，这是当前最该拉平的一处。**
+一句话：**两台生产都跑 `2d6ae02e`，对话起草已经不带 plan（`/api/plans` 全 404，路由文件删除）。下一块硬骨头是 S4 —— 把 `AnalysisPlan` 存储本身删掉。**
 
 ## 二、链路变更（S1 → S3）
 
 | 阶段 | 提交 | 做了什么 | 上线 |
 |---|---|---|---|
 | S1 | `a4431597`（PR #665） | `POST /api/runs` 不经 `AnalysisPlan` 提交 run | 两台都已上 |
-| S3-1 | `d2579bbe` | 对话起草改走 `createA1RunProposal` → `submitRunSpec`；计划卡的 `id` 变成 **run id**；`ChatPane` 直接打 `POST /api/agent-runs/{id}/plans/1/approve` 并回传 sealed `inputHash` + `budget`，lock 步骤消失；`plan-intent.ts` + `plan-utterance.ts` 合并为 `run-utterance.ts`（「确认计划」/「开始执行」同一动作）；`submitRunSpec` 新增 `autoApprovable`（对话当轮即批准，`POST /api/runs` 仍需显式批准）；新增 `src/lib/agent/runtime/run-card.ts` 把 run + revision 1 投射成计划卡 | 已上腾讯云，GCP 未上 |
-| S3-2 | `2f15c7eb` | 删 5 条 `/api/plans` 路由、`PlanPane`、`plan/lock.ts`、`chat-confirm`、`plan-intent`、`plan-utterance`、`run-sync`；worker 同时校验 legacy plan 与 sealed `RunSpec` 并各自重算哈希；`a1-grant-authority` 改比 `j.planId IS r.planId`（SQL NULL 语义），用量分支重查 funding epoch；`a1-approved-content-resolver` 兼容两种快照；`POST /api/runs` 在调用方无会话时补建 thread；审阅过的工具强制 1 CPU / 512 MiB / 30 s；审批路由拒绝非对象 JSON。**100 文件 +2356/−8490** | 已上腾讯云，GCP 未上 |
-| S3-3 | `4f78bfda` | `rnaseq-intake-api` 第 3 例 `provenance_schema_not_ready`：起因是起草路径在同一事务里校 provenance DDL + 读 funding epoch，而该套件只用 `prisma db push` 建库。修法是 `installCanonicalRuntimeSchema`（tests/fixtures）+ 合成 epoch + `setFundingFixtureResolverForTests`，断言改读 run 的 revision 1 | 已上腾讯云，GCP 未上 |
+| S3-1 | `d2579bbe` | 对话起草改走 `createA1RunProposal` → `submitRunSpec`；计划卡的 `id` 变成 **run id**；`ChatPane` 直接打 `POST /api/agent-runs/{id}/plans/1/approve` 并回传 sealed `inputHash` + `budget`，lock 步骤消失；`plan-intent.ts` + `plan-utterance.ts` 合并为 `run-utterance.ts`（「确认计划」/「开始执行」同一动作）；`submitRunSpec` 新增 `autoApprovable`（对话当轮即批准，`POST /api/runs` 仍需显式批准）；新增 `src/lib/agent/runtime/run-card.ts` 把 run + revision 1 投射成计划卡 | 两台已上 |
+| S3-2 | `2f15c7eb` | 删 5 条 `/api/plans` 路由、`PlanPane`、`plan/lock.ts`、`chat-confirm`、`plan-intent`、`plan-utterance`、`run-sync`；worker 同时校验 legacy plan 与 sealed `RunSpec` 并各自重算哈希；`a1-grant-authority` 改比 `j.planId IS r.planId`（SQL NULL 语义），用量分支重查 funding epoch；`a1-approved-content-resolver` 兼容两种快照；`POST /api/runs` 在调用方无会话时补建 thread；审阅过的工具强制 1 CPU / 512 MiB / 30 s；审批路由拒绝非对象 JSON。**100 文件 +2356/−8490** | 两台已上 |
+| S3-3 | `4f78bfda` | `rnaseq-intake-api` 第 3 例 `provenance_schema_not_ready`：起因是起草路径在同一事务里校 provenance DDL + 读 funding epoch，而该套件只用 `prisma db push` 建库。修法是 `installCanonicalRuntimeSchema`（tests/fixtures）+ 合成 epoch + `setFundingFixtureResolverForTests`，断言改读 run 的 revision 1 | 两台已上 |
 | S4 | — | 删 `AnalysisPlan` 存储本身 | 未开始 |
 
 `AnalysisPlan` 不是运行时需要，只是存储：真正干活的角色（sealed revision、execution grant、admission、model policy、worker）读的都是封存后的 revision —— 这是 S3-2 能整层删掉的前提。
@@ -42,18 +42,22 @@
 
 库面终态：`AnalysisPlan 30 / AgentRun 28（其中 planId-null 1）/ jobs 27 / bills 27 / frozen 0` —— **零 plan 写入拿到了直接证据**，且不影响既有 plan 侧数据。
 
-### 3.1 上线后校验（腾讯云 `2d6ae02e`，13:32 发布）
+### 3.1 上线后校验（两台分别发布，同一套检查项）
 
-| 检查 | 结果 |
-|---|---|
-| `/opt/biogenius/app/VERSION` | `2d6ae02eb1e01baf42f74857cf6d5d5d37c189c5` |
-| `src/app/api/plans` | 目录已不存在 |
-| `GET /api/plans` | 404 |
-| `POST /api/plans` | 404 |
-| `GET /` | 200 |
-| 发布库备份 | `pre-deploy-20261117-133212.db.gz` |
+| 检查 | 腾讯云（13:32） | GCP（14:04） |
+|---|---|---|
+| `VERSION` | `2d6ae02eb1e…` | `2d6ae02eb1e…` |
+| `.next/BUILD_ID` | `YOyHONhCkpx5mFTD1zzb5` | `YOyHONhCkpx5mFTD1zzb5` |
+| `src/app/api/plans` | 目录已删 | 目录已删 |
+| `GET` / `POST /api/plans` | 404 / 404 | 404 / 404 |
+| `GET /`、`/login` | 200 | 200 / 200 |
+| A1 通道 | — | python 200（`42`）、bash 200、cli 200、ruby 422 |
+| 7 个 unit | — | 全 active，`-p err` 近 4 分钟 0 条 |
+| 停止前状态 | — | 库备份 `pre-deploy-20261117-133212.db.gz`（腾讯云）；GCP 备份在 `backups/upgrade-20261117-pm`（3.1G，源码 tar + 旧 `.next` + `dev.db.old`） |
 
-GCP 同时间仍是 `f940dc607`，`/api/plans` 尚在 —— 两台的差距就是这一层。
+GCP 沿用上午那套「CI 构建树」捷径：`builds/2d6ae02e…/src` 自带 `.next`（`BUILD_ID` 与腾讯云逐字符相同）和 `node_modules`，`prisma/schema.prisma` 与线上同为 `dff25d1a` → **库没有任何结构变更**，所以这次没碰数据库，只同步源 + `node_modules` + `.next` 并重启 4 个服务，停服窗口约 4 分钟。
+
+同步后 `git status` 有 271 个脏文件，但 `git diff --numstat` 里 `add != del` 的条数是 **0** —— 全是 CRLF 行尾噪音，与本轮无关。
 
 ## 四、CI 现状
 
@@ -85,7 +89,7 @@ S4 还需一并清掉 5 处读取方：
 
 ## 七、下一步
 
-1. 把 GCP 拉到 `2d6ae02e`：备份 → 同步源与 `.next` → sqlite 只用 [`scripts/align-sqlite-additive.py`](../scripts/align-sqlite-additive.py) 补结构（该库有遗留表与触发器，`db push` 会半废库）→ 重启 7 个 unit。腾讯云不需要再动。
-2. GCP 上线后复验：`/api/plans` GET/POST 404、计划卡 `id` 为 run id、审批命中 `/api/agent-runs/{id}/plans/1/approve`、A1 通道 python/bash/cli 200 + ruby 422。
-3. 在 `main` 上手动触发一次 `agent-guards`，确认那 1 例 frozen-gate 已随 `2f15c7eb` 转绿（目前仍是"已修未验收"）。
-4. 最后动 S4：先清 5 处读取方，再按「`Job` 整表重建 + `AgentRun.planId` 删列」的顺序迁移，与库里 9 张遗留 A1 运行表的清理合并成一次。
+1. 在 `main` 上手动触发一次 `agent-guards`，确认那 1 例 frozen-gate 已随 `2f15c7eb` 转绿（目前仍是"已修未验收"，生产提交 `f940dc60` 上的失败记录还在）。
+2. S4 第一刀：清掉 5 处读取方（第五节），这一步不改库结构，可以先合。
+3. S4 第二刀：`Job` 整表重建 + `AgentRun.planId` 删列，并与库里 9 张遗留 A1 运行表的清理合并成一次。生产库要先跑 [`scripts/align-sqlite-additive.py`](../scripts/align-sqlite-additive.py) 的干跑对照，`db push` 会半废库。
+4. 文档别再写会当场过期的 sha 与提交数 —— 活的数字归仓库 About 简介（有定时任务刷），正文只写"合并提交 `2d6ae02e`""PR #666 批次"这类稳定锚点。
