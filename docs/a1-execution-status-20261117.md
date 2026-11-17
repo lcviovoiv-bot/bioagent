@@ -63,7 +63,11 @@ GCP 沿用上午那套「CI 构建树」捷径：`builds/2d6ae02e…/src` 自带
 
 - PR #666 合并提交 `2d6ae02e`：`ci` / `ci-linux` / `ci-gcp` / `biomni-integration` / `public-brand` / `sku-matrix` 六个 workflow 全绿。
 - PR #666 合并前 10 个检查项全绿（含 `release gate (biomni-a1)`、`node-integration`、`go-owned-postgres`）。
-- **生产提交 `f940dc60` 的 `agent-guards`（nightly）有 1 例失败**：`approval route accepts a DB round-tripped frozen bundle and rejects a corrupted frozen list`（14 例中 13 通过）。`2f15c7eb` 的提交说明点名了同一处 —— frozen-gate 套件现在自行 pin `BIOGENIUS_A1_GATE`，不再从 runner 继承。该修复已在 `main`，但 nightly 未在 `main` 上复跑，不能算已验收。
+- **`agent-guards` 在 `main` 上是红的，而且不止一例。** 14:07 手动触发 `fd04a622`：172 pass / 1 fail，红灯落在 `tests/retrieve-revise.test.ts:199`（`assert.ok(revCard && revCard.kind === "plan")`）。
+- 这两处红灯同源，都是 S3 留下的「半迁移」测试：仍只用 `prisma db push` 建库（缺 canonical runtime DDL + funding epoch → 起草抛错，回复退化成 notice 卡），仍从 `AnalysisPlan` 读回草稿（而对话已经不写 plan 行）。
+- 已在 **PR #667**（分支 `test/retrieve-revise-runtime-fixture`）修好并逐轮验证：修订套件、WB1A 澄清多轮套件先后转绿（run `44029958945` / `44030814383` / `44031440478`）。
+- 下一处红灯是 **WB1B** `clarification-message-order.test.tsx`（33 例挂 4 例，`assert.ok(textarea)`），属渲染/竞态面，与计划层无关，需单独诊断。
+- 旧的 frozen-bundle 那例（`approval route accepts a DB round-tripped frozen bundle…`）确已在 `2f15c7eb` 修掉：分支上对应步骤为绿。
 
 ## 五、S4 前置硬约束（sqlite，实测在生产库副本上）
 
