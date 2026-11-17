@@ -7,7 +7,7 @@ The four runners that already worked are unchanged:
 - `plot-agent-v1` (server SVG)
 - `bulk-rnaseq-v1` (server counts differential expression)
 - `bulk-rnaseq-fastq-v1` (Tianhe `HPC_ADAPTER=tianhe-yh`, `yhbatch`)
-- `biogenius-v1` (Python gateway)
+- `biomni-v1` (Python gateway)
 
 `BIOGENIUS_ALLOW_STUB_PRODUCTION` must stay unset or `0`. SKUs without a real runner fail closed with a coming-soon error and do not write placeholder tables.
 

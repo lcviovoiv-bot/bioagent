@@ -96,7 +96,7 @@ async function seed(options: {
   } });
   await seedFunding(userId, projectId, runId, jobId);
   await prisma.job.create({ data: {
-    id: jobId, userId, projectId, pipelineId: "biogenius-v1",
+    id: jobId, userId, projectId, pipelineId: "biomni-v1",
     adapter: "agent-runtime", externalId: `agent-runtime:${runId}`, status: "running",
     cpus: 1, memMb: 512, timeSec: 10,
     workflowMetaJson: JSON.stringify({

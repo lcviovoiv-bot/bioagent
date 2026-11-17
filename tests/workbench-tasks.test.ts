@@ -152,7 +152,7 @@ describe("workbench task list keeps finished analyses", () => {
     const res = await call(POST, "http://localhost/api/runs", {
       method: "POST",
       body: {
-        pipelineId: "biogenius-v1",
+        pipelineId: "biomni-v1",
         conversationId: created.conversationId,
         cpus: 1,
         memMb: 1280,

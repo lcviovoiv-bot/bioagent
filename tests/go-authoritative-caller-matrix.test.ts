@@ -265,7 +265,7 @@ async function seedOrdinaryJob() {
 
 async function seedRuntime() {
   const account = await seedAccount();
-  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, ...account, pipelineId: "biogenius-v1", paramsJson: "{}",
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, ...account, pipelineId: "biomni-v1", paramsJson: "{}",
     cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1 };
   const run = await appPrisma.agentRun.create({ data: {
     ...account, status: "waiting_for_approval",

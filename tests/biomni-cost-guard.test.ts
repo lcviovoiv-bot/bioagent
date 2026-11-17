@@ -90,7 +90,7 @@ async function seedSettledUsage(input: {
   const runId = `cost-prev-run-${n}`;
   const jobId = `ar_${runId}`;
   await prisma.job.create({ data: {
-    id: jobId, userId: input.userId, projectId: input.projectId, pipelineId: "biogenius-v1",
+    id: jobId, userId: input.userId, projectId: input.projectId, pipelineId: "biomni-v1",
     adapter: "agent-runtime", externalId: `agent-runtime:${runId}`, status: "completed",
     cpus: 1, memMb: 512, timeSec: 10,
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: input.billingAuthority ?? "usage" }),
@@ -241,7 +241,7 @@ describe("fundApprovedRuntime under the biomni gate", () => {
     const f = await seedUser({ availableFen: 0 });
     process.env.BIOGENIUS_A1_GATE = "biomni";
     const conversationId = await seedConversation(f.userId, f.projectId);
-    const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId: f.userId, projectId: f.projectId, pipelineId: "biogenius-v1",
+    const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId: f.userId, projectId: f.projectId, pipelineId: "biomni-v1",
       paramsJson: JSON.stringify({ execution: "a1" }),
       cpus: 1, memMb: 512, timeSec: 60, sampleCount: 1 };
     const runId = `cost-run-${f.userId}`;
@@ -280,7 +280,7 @@ describe("fundApprovedRuntime under the biomni gate", () => {
     process.env[guard.TURN_COST_LIMIT_ENV] = "1000";
     const conversationId = await seedConversation(f.userId, f.projectId);
     const plan = {
-      id: `cost-plan-${f.userId}`, pipelineId: "biogenius-v1", projectId: f.projectId,
+      id: `cost-plan-${f.userId}`, pipelineId: "biomni-v1", projectId: f.projectId,
       cpus: 8, memMb: 4096, timeSec: 360_000, sampleCount: 1,
       paramsJson: JSON.stringify({ execution: "a1" }),
     };

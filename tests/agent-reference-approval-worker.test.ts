@@ -127,7 +127,7 @@ test("real approve POST refuses valid non-empty references before freezing or qu
     const referenceBinding = await writeReferenceFixture(userId, project.id);
     const params = { referenceBindings: [referenceBinding] };
     // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-    const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+    const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
     const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
     const inputHash = hashRunSpecRecords(spec, []);
     const run = await prisma.agentRun.create({ data: {
@@ -164,7 +164,7 @@ test("real worker rejects forged approval evidence before calling its execution 
   const referenceBinding = await writeReferenceFixture(userId, project.id);
   const params = { referenceBindings: [referenceBinding] };
   // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
   const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const inputHash = hashRunSpecRecords(spec, []);
   const runId = randomUUID();

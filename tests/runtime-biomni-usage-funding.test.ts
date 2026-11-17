@@ -114,12 +114,12 @@ async function seed(options: {
     await db.organizationEntitlement.create({ data: { organizationId, timezone: "Asia/Shanghai", dailyLimitFen: 100_000, maxConcurrent: 5 } });
   }
   // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId, pipelineId: "biogenius-v1", paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool", ...(organizationId ? { organizationId } : {}) }), cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1 };
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId, pipelineId: "biomni-v1", paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool", ...(organizationId ? { organizationId } : {}) }), cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1 };
   const createJob = !runtime || options.precreatedJob !== false;
   if (createJob) {
     await db.job.create({
       data: {
-        id: jobId, userId, projectId, pipelineId: "biogenius-v1",
+        id: jobId, userId, projectId, pipelineId: "biomni-v1",
         adapter: runtime ? "agent-runtime" : "mock", externalId: runtime ? `agent-runtime:${runId}` : "",
         status: "queued", cpus: 1, memMb: 512, timeSec: 1,
         workflowMetaJson: JSON.stringify(runtime ? { agentRuntimeRunId: runId, billingAuthority: "usage" } : {}),
@@ -299,7 +299,7 @@ test("fundApprovedRuntime funds a usage bill under control authority and closes 
   try {
     await seedFundingOrigin(f);
     const plan = {
-      id: f.specId, pipelineId: "biogenius-v1", projectId: f.projectId,
+      id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
       cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
       paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool" }),
     };
@@ -355,7 +355,7 @@ test("a usage bill whose only meter is the per-turn token accrual settles that a
   try {
     await seedFundingOrigin(f);
     const plan = {
-      id: f.specId, pipelineId: "biogenius-v1", projectId: f.projectId,
+      id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
       cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
       paramsJson: JSON.stringify({ execution: "strict-a1" }),
     };
@@ -385,7 +385,7 @@ test("biomni keeps the daily organization quota and closes it by actual usage", 
   process.env.BIOGENIUS_A1_GATE = "biomni";
   await seedFundingOrigin(f);
   const plan = {
-    id: f.specId, pipelineId: "biogenius-v1", projectId: f.projectId,
+    id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
     cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
     paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool", organizationId: f.organizationId }),
   };
@@ -420,7 +420,7 @@ async function fundedUsageRun() {
   const f = await seed({ precreatedJob: false });
   await seedFundingOrigin(f);
   const plan = {
-    id: f.specId, pipelineId: "biogenius-v1", projectId: f.projectId,
+    id: f.specId, pipelineId: "biomni-v1", projectId: f.projectId,
     cpus: 1, memMb: 512, timeSec: 1, sampleCount: 1,
     paramsJson: JSON.stringify({ execution: "reviewed-upstream-tool" }),
   };

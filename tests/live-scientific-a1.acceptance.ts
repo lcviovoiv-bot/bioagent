@@ -255,7 +255,7 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   ].join("\n");
   const idempotencyKey = `live-airway-${identity}-run`;
   const runBody = {
-    pipelineId: "biogenius-v1",
+    pipelineId: "biomni-v1",
     sampleCount: AIRWAY_LOCK.nSamples,
     cpus: 1,
     memMb: 1280,

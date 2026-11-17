@@ -144,7 +144,7 @@ describe("external dependency profiles", () => {
     delete process.env.DEEPSEEK_API_KEY;
     delete process.env.LLM_API_KEY;
     assert.throws(
-      () => assertExternalDepsConfigured("biogenius-v1", ["api_key"]),
+      () => assertExternalDepsConfigured("biomni-v1", ["api_key"]),
       /LLM API Key/,
     );
     if (prev) process.env.DEEPSEEK_API_KEY = prev;

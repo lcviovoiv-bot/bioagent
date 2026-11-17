@@ -103,7 +103,7 @@ async function seed(params: Record<string, unknown> = {}) {
   const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
   await db.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
   // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify({ inputFileIds: [], ...params }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1 };
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify({ inputFileIds: [], ...params }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1 };
   const token = await createUserSession(userId);
   return { db, userId, projectId: project.id, plan, token };
 }

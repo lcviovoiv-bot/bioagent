@@ -341,7 +341,7 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
   await writeFile(full, content);
   try {
     const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
+    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
     const response = await approveRun(proposed, f.token);
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");
@@ -407,7 +407,7 @@ for (const scenario of ["no-grant", "historical", "event-failure"] as const) tes
   await writeFile(full, content);
   try {
     const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
+    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
     const response = await approveRun(proposed, f.token);
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");

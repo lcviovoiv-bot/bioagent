@@ -60,7 +60,7 @@ await prisma.analysisPlan.create({
     userId: "u-wb2s-browser",
     projectId: project.id,
     conversationId: null,
-    pipelineId: "biogenius-v1",
+    pipelineId: "biomni-v1",
     status: "locked",
     paramsJson: JSON.stringify({ execution: "a1", goal: "wb2s-browser-blocked-run" }),
     cpus: 1,

@@ -43,7 +43,7 @@ def _plan(operations: list[dict] | None, outputs: list[str]) -> dict:
     params = {"execution": "a1", "goal": "bind the approved input", "inputFileIds": ["sample1"], "outputFiles": outputs}
     if operations is not None:
         params["dataPlane"] = {"schema": 1, "operations": operations}
-    return {"planId": "plan1", "pipelineId": "biogenius-v1", "params": params}
+    return {"planId": "plan1", "pipelineId": "biomni-v1", "params": params}
 
 
 class LoopbackDataPlaneTests(unittest.TestCase):

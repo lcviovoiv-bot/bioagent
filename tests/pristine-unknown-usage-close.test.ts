@@ -85,7 +85,7 @@ async function seed(): Promise<Seed> {
   });
   await db.job.create({
     data: {
-      id: jobId, userId, projectId, pipelineId: "biogenius-v1", adapter: "agent-runtime",
+      id: jobId, userId, projectId, pipelineId: "biomni-v1", adapter: "agent-runtime",
       externalId: `agent-runtime:${runId}`, status: "running", cpus: 1, memMb: 512, timeSec: 60,
       workflowStage: "execute",
       workflowMetaJson: JSON.stringify({

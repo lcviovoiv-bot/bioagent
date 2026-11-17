@@ -187,9 +187,9 @@ const CORE_PIPELINES: PipelineDef[] = [
     domain: "support_tools",
   },
   {
-    id: "biogenius-v1",
-    name: "BioAgent 多智能体分析",
-    description: "Plan / Execute / Debug / Check（Patterns 论文实现）；ChIP / scRNA / Hi-C 对话走此计划",
+    id: "biomni-v1",
+    name: "BioAgent 自主分析",
+    description: "A1 依据研究目标自主规划并执行工具链；单细胞、ChIP-seq、Hi-C 等通用分析入口",
     priceFen: BIOGENIUS_PRICE_FEN,
     priceMode: "per_run",
     priceCopy: creditsCopy(BIOGENIUS_PRICE_FEN, "次"),
@@ -645,7 +645,7 @@ const HYBRID_CHAIN_IDS = new Set([
   "spatial-agent-v1",
   "tooluniverse-bus-v1",
   "tme-immune-v1",
-  "biogenius-v1",
+  "biomni-v1",
   "plot-pro-v1",
   /** Wired OpenClaw hubs — hybrid maturity; formalUse=needs_env (sc-base), not stub. */
   "scrna-seq-v1",
@@ -689,7 +689,7 @@ export function pipelineCapabilityStatus(id: string): PipelineCapabilityStatus {
 export function pipelineEvidenceKind(id: string): PipelineEvidenceKind {
   if (pipelineCapabilityStatus(id) === "stub") return "template";
   if (pipelineCapabilityStatus(id) === "demo" || pipelineCapabilityStatus(id) === "live") return "real_tool";
-  if (id === "biogenius-v1") return "external_agent";
+  if (id === "biomni-v1") return "external_agent";
   if (id === "bulk-rnaseq-fastq-v1") return "real_tool";
   return "generated_script";
 }
@@ -713,7 +713,7 @@ export const USER_RUNNABLE_PIPELINE_IDS = [
   "plot-agent-v1",
   "bulk-rnaseq-v1",
   "bulk-rnaseq-fastq-v1",
-  "biogenius-v1",
+  "biomni-v1",
 ] as const;
 
 export function userRunnablePipelineLabel(): string {
@@ -735,7 +735,7 @@ export function userFacingPipelineId(id: string): string {
   // Keep the id so chat does not silently reroute a GPU/weight refusal onto BioGenius.
   if (isGpuWeightSku(id)) return id;
   if (productionComputeWired(id)) return id;
-  return "biogenius-v1";
+  return "biomni-v1";
 }
 
 /**
@@ -911,7 +911,7 @@ export function defaultPlanSteps(p: PipelineDef): string[] {
       "取回 counts 与 task.log",
     ];
   }
-  if (p.id === "biogenius-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
+  if (p.id === "biomni-v1") return ["Plan Agent 生成步骤", "确认后 Execute / Debug / Check"];
   if (p.id === "ngs-analysis-v1") {
     return ["识别峰表 / ATAC / miRNA / 甲基化 / WGS / WES", "WGS/WES 已呼叫 VCF 在这里汇总，FASTQ 走天河", "路由到已接通 runner", "生产机不改跑重表"];
   }

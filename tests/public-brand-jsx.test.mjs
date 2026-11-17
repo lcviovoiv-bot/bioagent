@@ -59,10 +59,10 @@ test("ignores comments, regex, generic code and protocol or machine attributes",
 
 test("compatibility exception is exact and cannot hide other retired copy", () => {
   const path = "src/components/workbench/ResearchRunPane.tsx";
-  const valid = 'const v = <button onClick={() => call("biogenius-v1")}>BioAgent</button>;';
+  const valid = 'const v = <button onClick={() => call("biomni-v1")}>BioAgent</button>;';
   assert.equal(inspectJsx(valid, path).length, 0);
   assert.ok(inspectJsx(valid, "src/components/other.tsx").length, "exception must be path-specific");
-  const mixed = 'const v = <button onClick={() => call("biogenius-v1", "support@phylo.bio")}>BioAgent</button>;';
+  const mixed = 'const v = <button onClick={() => call("biomni-v1", "support@phylo.bio")}>BioAgent</button>;';
   assert.ok(inspectJsx(mixed, path).length, "an allowed identifier cannot hide a separate violation");
   assert.ok(scan('const v = <a href="/api/ops/biomni/console">BioAgent</a>;').length, "unknown protocol uses require an explicit review");
 });

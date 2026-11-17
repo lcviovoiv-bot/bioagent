@@ -95,7 +95,7 @@ sudo /opt/biogenius/preflight-env.sh /opt/biogenius/biogenius.env production
 
 ## Plan/Execute 网关
 
-`biogenius-v1` 和多步流水线要有本机网关（`scripts/biogenius-gateway.sh` → uvicorn）。`install.sh` 安装 `biogenius-gateway.service` 并 `enable`；`deploy.sh` 每次发布刷新 unit、`restart` 网关和 Next，并请求 `http://127.0.0.1:43128/health`。
+`biomni-v1` 和多步流水线要有本机网关（`scripts/biogenius-gateway.sh` → uvicorn）。`install.sh` 安装 `biogenius-gateway.service` 并 `enable`；`deploy.sh` 每次发布刷新 unit、`restart` 网关和 Next，并请求 `http://127.0.0.1:43128/health`。
 
 - 用户 `biogenius`，`EnvironmentFile=/opt/biogenius/biogenius.env`，`ReadWritePaths=/opt/biogenius`
 - unit 里的 `Environment=BIOGENIUS_GATEWAY_HOST=127.0.0.1` 覆盖 env 文件，不会绑到 `0.0.0.0`

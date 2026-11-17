@@ -363,12 +363,12 @@
 | Biomni 工具 | 用途 | BioAgent SKU | 代码位置 | 状态 | 差距 |
 |---|---|---|---|---|---|
 | `perform_flux_balance_analysis` | 读取 SBML/JSON 代谢模型做通量平衡分析（FBA），可加反应边界约束、指定目标反应并导出各反应通量。 | fba-metabolic-v1 | `src/lib/pipelines/real/runners/batch-j.ts` | 部分复刻 | 仅用进程内两阶段单纯形解 ≤12 反应、≤8 内部代谢物、24 物种的小 SBML，目标只能取 SBML 自带向量，不接受 genome-scale、JSON 模型和 objective_reaction 参数；纯 CPU 可复刻（扩 LP 求解器 + SBML FBC 解析），不依赖外部 API。 |
-| `run_python_repl` | 在 notebook 环境中执行给定的 Python 命令并返回输出结果。 | biogenius-v1 | `services/biomni-worker/a1_sandbox_session.py` | 部分复刻 | 有真实持久、无网络的 REPL（A1SandboxSession.execute 支持 python/bash/r、单次超时、cgroup 限额并返回文本输出），但未注册成 Biomni 式可调用工具，不经 SKU 契约与计费。可复刻：把 execute 暴露为工具并补审计与富输出。 |
+| `run_python_repl` | 在 notebook 环境中执行给定的 Python 命令并返回输出结果。 | biomni-v1 | `services/biomni-worker/a1_sandbox_session.py` | 部分复刻 | 有真实持久、无网络的 REPL（A1SandboxSession.execute 支持 python/bash/r、单次超时、cgroup 限额并返回文本输出），但未注册成 Biomni 式可调用工具，不经 SKU 契约与计费。可复刻：把 execute 暴露为工具并补审计与富输出。 |
 | `model_protein_dimerization_network` | 依据单体初始浓度、二聚体亲和常数（Ka）与网络拓扑，求解二聚化网络中各二聚体的平衡浓度。 | fba-metabolic-v1 | `src/lib/pipelines/real/runners/batch-j.ts` | 明确拒绝 | fbaRunner 对 mode 含 dimer 直接拒绝（明示“信号网络、扰动、基因敲除和 COBRApy 未接通”）；需解耦合非线性平衡方程组，纯 CPU 可复刻。 |
 | `simulate_metabolic_network_perturbation` | 基于 COBRA 模型构建动力学代谢网络，模拟指定时刻对某代谢物施加扰动后的时间响应。 | fba-metabolic-v1 | `src/lib/pipelines/real/runners/batch-j.ts` | 明确拒绝 | perturb/ode/simul 模式被 fbaRunner 显式拒绝，不做动力学仿真；需自写 ODE 积分器（RK4/隐式），纯 CPU 可复刻，不依赖 COBRApy。 |
 | `simulate_protein_signaling_network` | 用归一化 Hill 函数的 ODE 逻辑建模，模拟蛋白信号网络的动力学。 | fba-metabolic-v1 | `src/lib/pipelines/real/runners/batch-j.ts` | 明确拒绝 | signal/ode 模式被 fbaRunner 显式拒绝；Hill 逻辑 ODE 与小型积分器可复刻，纯 CPU，无外部依赖。 |
 | `simulate_renin_angiotensin_system_dynamics` | 模拟肾素-血管紧张素系统（RAS）各组分随时间变化的浓度，含 AT1R/Mas 反馈项。 | fba-metabolic-v1 | `src/lib/pipelines/real/runners/batch-j.ts` | 明确拒绝 | renin 模式被 fbaRunner 显式拒绝；六组分 RAS ODE 含反馈项可复刻，纯 CPU，无需外部数据。 |
 | `compare_protein_structures` | 比较两个 PDB 结构，按链识别结构差异与构象变化并输出比对结果。 | structure-query-v1 | `` | 未实现 | 无 PDB 坐标解析与叠合/RMSD 实现；structure-query-v1 只按 PDB/AlphaFold id 取条目元数据（标题、实验方法、分辨率），不读结构文件。可复刻（PDB 解析 + Kabsch/TM-align），纯 CPU。 |
 | `query_chatnt` | 用 ChatNT 模型回答有关 DNA 序列功能与属性的问题，需指定推理设备。 | database-query-v1 | `` | 未实现 | 无 ChatNT 模型与推理路径；database-query-v1 白名单只有 UniProt/GEO/ClinVar，DNA 序列问答会整单失败。依赖 GPU 与 ChatNT 权重（外部模型下载），本仓库不可复刻。 |
-| `read_function_source_code` | 按完整模块路径读取任意函数的源代码。 | biogenius-v1 | `services/biomni-worker/offline_tools.py#read_function_source_code` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
-| `download_synapse_data` | 按 Synapse entity ID 下载文件/数据集/文件夹/项目，需 SYNAPSE_AUTH_TOKEN 认证。 | biogenius-v1 | `services/biomni-worker/offline_tools.py#download_synapse_data` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |
+| `read_function_source_code` | 按完整模块路径读取任意函数的源代码。 | biomni-v1 | `services/biomni-worker/offline_tools.py#read_function_source_code` | 完全复刻 | A1 离线镜像与上游函数语义等价，配 upstream oracle 向量对照。 |
+| `download_synapse_data` | 按 Synapse entity ID 下载文件/数据集/文件夹/项目，需 SYNAPSE_AUTH_TOKEN 认证。 | biomni-v1 | `services/biomni-worker/offline_tools.py#download_synapse_data` | 明确拒绝 | 精确 fail-closed 条目：依赖缺失按上游错误语义失败，不返回占位。 |

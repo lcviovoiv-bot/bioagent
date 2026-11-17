@@ -90,7 +90,7 @@ export const HOST_OFFLOAD_RUNNER_IDS = [
 
 export const TIANHE_FASTQ_SCRIPT_ID = "bulk-rnaseq-fastq-v1";
 
-export const SIDECAR_PIPELINE_ID = "biogenius-v1";
+export const SIDECAR_PIPELINE_ID = "biomni-v1";
 
 /**
  * Public HTTP APIs. Tianhe compute nodes have no internet, so these four
@@ -150,7 +150,7 @@ export function productionInProcessRefusal(pipelineId: string, env: NodeJS.Proce
     );
   }
   if (pipelineId === SIDECAR_PIPELINE_ID) {
-    return "biogenius-v1 走多智能体 sidecar，不在生产机进程里做分析计算。";
+    return "biomni-v1 走多智能体 sidecar，不在生产机进程里做分析计算。";
   }
   if (hasTianheRunTask(pipelineId) || isTianheFastqScript(pipelineId)) {
     return `${pipelineId} 的计算提交到天河。生产机只批准、冻结、提交、轮询和取回，不在本进程内分析。`;

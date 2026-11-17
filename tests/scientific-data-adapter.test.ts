@@ -316,7 +316,7 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   const userId = fixture.user.id;
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
-  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params),
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
   const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const inputHash = await hashRunSpec(spec);
@@ -396,7 +396,7 @@ test("scientific input upload refusal sends no execute request and leaves no dis
   const userId = fixture.user.id;
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
-  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params),
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
   const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const inputHash = await hashRunSpec(spec);
@@ -490,7 +490,7 @@ test("scientific controller failure stays unknown until authorized-v2 terminal e
   const fixture = await createFixture();
   const runId = fixture.runId, userId = fixture.user.id, projectId = fixture.project.id;
   const params = { execution: "a1", goal: "approved computation", inputFileIds: [], outputFiles: [] };
-  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biogenius-v1",
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biomni-v1",
     paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
   const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const inputHash = await hashRunSpec(spec);

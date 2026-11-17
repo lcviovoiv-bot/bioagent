@@ -120,7 +120,7 @@ test("a run can be submitted, approved and funded with no AnalysisPlan row anywh
   const f = await owner();
   await seedFundingEpoch(f.user.id, f.project.id);
 
-  const response = await submitRun(submit(f.token, { pipelineId: "biogenius-v1", cpus: 1, memMb: 1280, timeSec: 600, params: A1_PARAMS }));
+  const response = await submitRun(submit(f.token, { pipelineId: "biomni-v1", cpus: 1, memMb: 1280, timeSec: 600, params: A1_PARAMS }));
   assert.equal(response.status, 201, await response.clone().text());
   const created = await response.json() as { run: { id: string; status: string; inputHash: string }; planRevision: { revision: number; inputHash: string; budget: { maxCostFen: number; cpuSeconds: number; memoryMb: number; maxToolCalls: number } } };
 
@@ -149,14 +149,14 @@ test("a run can be submitted, approved and funded with no AnalysisPlan row anywh
   assert.equal("planId" in run, false);
   const job = await prisma.job.findUniqueOrThrow({ where: { id: `ar_${created.run.id}` } });
   assert.equal("planId" in job, false, "the funded Job carries no planId");
-  assert.equal(job.pipelineId, "biogenius-v1");
+  assert.equal(job.pipelineId, "biomni-v1");
   await assertNoPlanLayer(prisma, "the whole lifecycle leaves the plan table untouched");
 });
 
 test("the same idempotency key replays the same run instead of creating a second one", async () => {
   const f = await owner();
   await seedFundingEpoch(f.user.id, f.project.id);
-  const body = { pipelineId: "biogenius-v1", cpus: 1, params: A1_PARAMS, idempotencyKey: "runs:replay-0001" };
+  const body = { pipelineId: "biomni-v1", cpus: 1, params: A1_PARAMS, idempotencyKey: "runs:replay-0001" };
   const first = await submitRun(submit(f.token, body));
   assert.equal(first.status, 201, await first.clone().text());
   const firstRun = (await first.json() as { run: { id: string; inputHash: string } }).run;
@@ -176,12 +176,12 @@ test("an invalid resource envelope or a retired execution mode is refused before
   const runs = await prisma.agentRun.count();
 
   for (const limits of [{ memMb: 15 }, { memMb: 4097 }, { memMb: 1.5 }, { timeSec: 0 }, { timeSec: 3601 }]) {
-    const response = await submitRun(submit(f.token, { pipelineId: "biogenius-v1", params: A1_PARAMS, ...limits }));
+    const response = await submitRun(submit(f.token, { pipelineId: "biomni-v1", params: A1_PARAMS, ...limits }));
     assert.equal(response.status, 400, JSON.stringify(limits));
     assert.deepEqual(await response.json(), { error: "invalid_a1_resource_limits" });
   }
 
-  const retired = await submitRun(submit(f.token, { pipelineId: "biogenius-v1", params: { goal: "no execution mode" } }));
+  const retired = await submitRun(submit(f.token, { pipelineId: "biomni-v1", params: { goal: "no execution mode" } }));
   assert.equal(retired.status, 410);
   assert.deepEqual(await retired.json(), { error: "sku_track_removed" });
 
@@ -195,7 +195,7 @@ test("an invalid resource envelope or a retired execution mode is refused before
 test("the approved input hash is bound to the spec, so a tampered snapshot is refused", async () => {
   const f = await owner();
   await seedFundingEpoch(f.user.id, f.project.id);
-  const response = await submitRun(submit(f.token, { pipelineId: "biogenius-v1", cpus: 1, params: A1_PARAMS }));
+  const response = await submitRun(submit(f.token, { pipelineId: "biomni-v1", cpus: 1, params: A1_PARAMS }));
   assert.equal(response.status, 201, await response.clone().text());
   const created = await response.json() as { run: { id: string }; planRevision: { inputHash: string; budget: unknown } };
 

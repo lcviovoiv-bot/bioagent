@@ -71,7 +71,7 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
         startRun: async (idempotencyKey: string) => {
           return createRun(new Request("http://localhost/api/runs", {
             method: "POST", headers, body: JSON.stringify({
-              pipelineId: "biogenius-v1", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1,
+              pipelineId: "biomni-v1", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1,
               params: { execution: "a1", inputFileIds: [], nextflowFiles }, idempotencyKey,
             }),
           }));

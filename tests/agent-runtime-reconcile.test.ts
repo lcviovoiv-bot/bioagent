@@ -93,7 +93,7 @@ async function seedUnknown(label: string, options: { provenance?: boolean } = {}
     name: `reconcile ${label}`,
   } });
   // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify({ inputFileIds: [] }), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify({ inputFileIds: [] }), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
   const requestPlan = { specId: plan.id, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 };
   const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
@@ -188,7 +188,7 @@ describe("remote execution outcome reconciliation", () => {
       revision: 7,
       budget: { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 },
       plan: {
-        specId: "plan-1", pipelineId: "biogenius-v1",
+        specId: "plan-1", pipelineId: "biomni-v1",
         params: { large: 1000000000000000100, exponent: 1e21, small: 1e-6, decimal: 0.05, "\ue000": 2, "😀": 1 },
         cpus: 1, memMb: 512, timeSec: 30,
       },
