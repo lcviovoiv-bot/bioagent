@@ -284,7 +284,8 @@ export async function runZhisheng(input: {
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
   mode?: WorkbenchMode;
   /** Plan the workbench is showing, so 「确认计划」locks that draft. */
-  planId?: string;
+  /** The run this turn is focused on, when the user names one. */
+  runId?: string;
   /**
    * The HTTP request that carried this turn. Required to start a plan: the A1
    * approval re-uses it for session and billing authority — the engine alone
@@ -558,7 +559,7 @@ export async function runZhisheng(input: {
       query: q,
       userId: input.userId,
       conversationId: conv.id,
-      runId: input.planId,
+      runId: input.runId,
       billingRequest: input.billingRequest,
     });
     if (outcome) {
@@ -1060,8 +1061,9 @@ export async function runZhisheng(input: {
         reply = `暂时无法起草复现计划：${draft.error}`;
         cards.push({ kind: "notice", tone: "warn", text: reply });
       } else {
-        const plan = await prisma.analysisPlan.findUnique({ where: { id: draft.draft.planId } });
-        if (plan) cards.push(toPlanCard(plan, draft.draft.steps));
+        // The reproduction draft *is* a run: project its sealed revision 1 onto
+        // the same card the keyword cascade uses.
+        cards.push(toPlanCard(runCardRowFromSpec(draft.draft.runId, draft.draft.spec), draft.draft.steps));
         // Override (not ||=): the pre-branch LLM cannot draft a provenance-bound
         // reproduction plan — the deterministic action result is the truth.
         reply = `${draft.draft.summary}` + `已起草为复现计划。`;

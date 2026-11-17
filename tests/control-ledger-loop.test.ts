@@ -177,91 +177,60 @@ describe("demo seed alignment", () => {
 });
 
 describe("proxy ledger closed loop", () => {
-  it("flag off still freezes and settles Prisma", async () => {
-    resetGo();
-    process.env.BIOGENIUS_CONTROL_PROXY = "0";
-    process.env.HPC_ADAPTER = "mock";
-    const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
-    const { lockChatPlan } = await import("../src/lib/plan/lock");
-    const uid = "u-ledger-local";
-    const { prisma, project } = await seed(uid, "13900001901");
-    const plan = await createDraftPlan({
-      userId: uid,
-      projectId: project.id,
-      pipelineId: "plot-agent-v1",
-      sampleCount: 1,
-    });
-    await lockChatPlan(plan.id, uid);
-    const before = hits.length;
-    const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true });
-    assert.equal(hits.length, before);
-    const frozen = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-    assert.ok(frozen.frozenFen > 0);
-    assert.ok(frozen.availableFen < 20000);
-    assert.ok(frozen.availableFen > 0);
-    await prisma.job.update({ where: { id: job.id }, data: { status: "completed" } });
-    await syncJob(job.id);
-    const settled = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
-    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: job.id } });
-    assert.equal(bill.status, "settled");
-    assert.equal(bill.billingAuthority, "local");
-    assert.equal(settled.frozenFen, 0);
-    assert.ok(settled.availableFen > 0);
-    assert.equal(hits.length, before);
-    await prisma.$disconnect();
-  });
-
-  it("proxy on freezes Go, settles Go on terminal, and leaves Prisma untouched", async () => {
+  it("settles a control-billed job in Go on terminal and leaves Prisma untouched", async () => {
     resetGo();
     process.env.BIOGENIUS_CONTROL_PROXY = "1";
     process.env.HPC_ADAPTER = "mock";
-    const { createDraftPlan, confirmAndSubmit, syncJob } = await import("../src/lib/hpc/jobs");
-    const { lockChatPlan } = await import("../src/lib/plan/lock");
+    const { syncJob } = await import("../src/lib/hpc/jobs");
     const uid = "u-ledger-go";
     const { prisma, project } = await seed(uid, "13900001902");
-    const plan = await createDraftPlan({
-      userId: uid,
-      projectId: project.id,
-      pipelineId: "plot-agent-v1",
-      sampleCount: 1,
+    // The state a Go-side freeze leaves behind: the money sits in the Go
+    // ledger, so the Prisma wallet is untouched from freeze to settlement.
+    const jobId = "control-billed-settle";
+    const controlBillId = `go-${jobId}`;
+    const frozenFen = 500;
+    await prisma.job.create({
+      data: {
+        id: jobId, userId: uid, projectId: project.id, pipelineId: "plot-agent-v1",
+        adapter: "mock", status: "running", cpus: 2, memMb: 1024, timeSec: 60,
+        workflowStage: "execute",
+        workflowMetaJson: JSON.stringify({ billingAuthority: "control", controlBilled: true, controlBillId }),
+        bill: { create: {
+          userId: uid, estimateFen: frozenFen, frozenFen,
+          status: "running", billingAuthority: "control", controlBillId,
+        } },
+      },
     });
-    await lockChatPlan(plan.id, uid);
-    const req = new Request("http://localhost/api/plans/x/confirm", {
-      method: "POST",
-      headers: { cookie: "zs_session=sess-go", "content-type": "application/json" },
-    });
-    const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true, billingRequest: req });
-    assert.equal(job.adapter, "mock");
-    assert.equal(hits.some((hit) => hit.url === "/v1/wallet/freeze"), true);
+    goBills.set(jobId, { id: controlBillId, jobId, frozen: frozenFen, status: "running", actual: 0 });
+    goFrozen = frozenFen;
+    goAvailable -= frozenFen;
+
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(wallet.availableFen, 20000);
     assert.equal(wallet.frozenFen, 0);
-    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: job.id } });
+    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId } });
     assert.equal(bill.status, "running");
     assert.equal(bill.billingAuthority, "control");
-    assert.equal(bill.controlBillId, `go-${job.id}`);
-    const meta = JSON.parse(job.workflowMetaJson || "{}") as { billingAuthority?: string; controlBilled?: boolean; controlBillId?: string };
-    assert.equal(meta.billingAuthority, "control");
-    assert.equal(meta.controlBilled, true);
-    assert.equal(meta.controlBillId, `go-${job.id}`);
-    assert.equal(goFrozen, 500);
-    assert.equal(goAvailable, 19500);
+    assert.equal(bill.controlBillId, controlBillId);
+    assert.equal(goFrozen, frozenFen);
+    assert.equal(goAvailable, 20000 - frozenFen);
 
-    await prisma.job.update({ where: { id: job.id }, data: { status: "failed" } });
+    await prisma.job.update({ where: { id: jobId }, data: { status: "failed" } });
     const settleHits = hits.length;
-    await syncJob(job.id);
+    await syncJob(jobId);
     assert.equal(hits.slice(settleHits).some((hit) => hit.url === "/v1/internal/wallet/settle"), true);
     assert.equal(hits.slice(settleHits).some((hit) => hit.service === "svc-ledger"), true);
     const after = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(after.availableFen, 20000);
     assert.equal(after.frozenFen, 0);
-    const closed = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: job.id } });
+    const closed = await prisma.taskBill.findUniqueOrThrow({ where: { jobId } });
     assert.equal(closed.status, "settled");
     assert.equal(goFrozen, 0);
     assert.ok(goAvailable > 0);
-    assert.equal(goAvailable, 20000 - (goBills.get(job.id)?.actual ?? 0));
+    assert.equal(goAvailable, 20000 - (goBills.get(jobId)?.actual ?? 0));
+    // Settlement is idempotent: a second sync must not touch the Go ledger.
     const again = hits.length;
-    await syncJob(job.id);
+    await syncJob(jobId);
     assert.equal(hits.length, again);
     await prisma.$disconnect();
   });
@@ -324,32 +293,38 @@ describe("proxy ledger closed loop", () => {
     resetGo();
     process.env.BIOGENIUS_CONTROL_PROXY = "1";
     process.env.HPC_ADAPTER = "mock";
-    const { createDraftPlan, confirmAndSubmit } = await import("../src/lib/hpc/jobs");
-    const { lockChatPlan } = await import("../src/lib/plan/lock");
     const { tickWatchdog } = await import("../src/lib/billing/watchdog");
     const uid = "u-ledger-watch";
     const { prisma, project } = await seed(uid, "13900001904");
-    const plan = await createDraftPlan({
-      userId: uid,
-      projectId: project.id,
-      pipelineId: "plot-agent-v1",
-      sampleCount: 1,
+    const jobId = "control-billed-watch";
+    const controlBillId = `go-${jobId}`;
+    const frozenFen = 500;
+    await prisma.job.create({
+      data: {
+        id: jobId, userId: uid, projectId: project.id, pipelineId: "plot-agent-v1",
+        adapter: "mock", status: "running", cpus: 2, memMb: 1024, timeSec: 60,
+        workflowStage: "execute", forceAccruedFen: 10000,
+        workflowMetaJson: JSON.stringify({ billingAuthority: "control", controlBilled: true, controlBillId }),
+        bill: { create: {
+          userId: uid, estimateFen: frozenFen, frozenFen,
+          status: "running", billingAuthority: "control", controlBillId,
+        } },
+      },
     });
-    await lockChatPlan(plan.id, uid);
-    const req = new Request("http://localhost/api/plans/x/confirm", {
-      headers: { cookie: "zs_session=sess-watch" },
-    });
-    const job = await confirmAndSubmit(plan.id, uid, { useDemoData: true, billingRequest: req });
-    await prisma.job.update({ where: { id: job.id }, data: { forceAccruedFen: 10000, status: "running" } });
-    const results = await tickWatchdog(job.id);
+    goBills.set(jobId, { id: controlBillId, jobId, frozen: frozenFen, status: "running", actual: 0 });
+    goFrozen = frozenFen;
+    goAvailable -= frozenFen;
+
+    // Accrued cost above the Go freeze must forfeit there, never credit Prisma.
+    const results = await tickWatchdog(jobId);
     assert.equal(results.some((row) => row.action === "paused_forfeit"), true);
     assert.equal(hits.some((hit) => hit.url === "/v1/internal/wallet/forfeit"), true);
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: uid } });
     assert.equal(wallet.availableFen, 20000);
     assert.equal(wallet.frozenFen, 0);
-    const row = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });
+    const row = await prisma.job.findUniqueOrThrow({ where: { id: jobId } });
     assert.equal(row.status, "paused_forfeit");
-    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: job.id } });
+    const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId } });
     assert.equal(bill.status, "forfeit");
     assert.ok(goAvailable > 0);
     assert.equal(goFrozen, 0);

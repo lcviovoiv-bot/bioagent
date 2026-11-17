@@ -4,23 +4,20 @@ import { getPipeline } from "@/lib/pipelines/catalog";
 /**
  * Sidebar task list.
  *
- * The workbench used to list `AnalysisPlan` rows only, which meant a thread
- * that never produced a plan (or produced it in a previous session) had no
- * presence in the left rail at all — starting a new analysis silently dropped
- * the previous one out of reach. A "task" is now the conversation itself, with
- * the plan it produced attached when there is one. Plans created before this
- * pairing existed have `conversationId = null` and are still surfaced on their
- * own so no history disappears after the migration.
+ * A task is a thread plus the newest run it produced. There is no plan row any
+ * more: the run *is* the unit of work, so the rail reads `AgentRun` directly and
+ * takes the pipeline identity from its sealed revision 1. Threads that never
+ * drafted a run still show up — a row per conversation is what makes them
+ * reachable again after a session ends.
  */
 export type WorkbenchTask = {
-  /** Stable row key: the conversation id, or `plan:<id>` for a plan with no thread. */
+  /** Stable row key: the conversation id. */
   id: string;
-  /** Empty when the row is a legacy plan with no conversation attached. */
   conversationId: string;
-  /** Empty while the thread has not drafted a plan yet. */
-  planId: string;
+  /** Empty while the thread has not drafted a run yet. */
+  runId: string;
   title: string;
-  /** AnalysisPlan.status when a plan exists, otherwise "chat". */
+  /** AgentRun.status when a run exists, otherwise "chat". */
   status: string;
   pipelineId: string;
   projectId: string;
@@ -33,8 +30,8 @@ export type WorkbenchTask = {
   done: boolean;
 };
 
-/** Plan states that are still running (or waiting on an approval) for the user. */
-const ACTIVE_PLAN_STATUSES = new Set(["draft", "confirmed", "running", "pending", "awaiting_approval", "queued"]);
+/** Run states that are still the user's problem (running, or awaiting a click). */
+const ACTIVE_RUN_STATUSES = new Set(["queued", "running", "waiting_for_approval", "execution_unknown"]);
 
 const TITLE_MAX = 28;
 
@@ -53,11 +50,16 @@ function pipelineLabel(pipelineId: string): string {
   }
 }
 
-/**
- * Tasks for one account, newest first. Conversations and orphan plans are
- * merged so the rail keeps a single ordering regardless of which side of the
- * pairing a row came from.
- */
+/** The pipeline a run was sealed with, read from its revision 1 snapshot. */
+function pipelineOf(planJson: string): string {
+  try {
+    const snapshot = JSON.parse(planJson) as { pipelineId?: unknown };
+    return typeof snapshot.pipelineId === "string" ? snapshot.pipelineId : "";
+  } catch {
+    return "";
+  }
+}
+
 export async function listWorkbenchTasks(userId: string, take = 50): Promise<WorkbenchTask[]> {
   const conversations = await prisma.conversation.findMany({
     where: { userId },
@@ -85,59 +87,53 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
     }
   }
 
-  // Newest plan per conversation (a thread can draft several over a revision).
-  const planByConv = new Map<string, { id: string; status: string; pipelineId: string }>();
+  // Newest run per conversation: a thread may draft a run per turn.
+  const runByConv = new Map<string, { id: string; status: string }>();
   if (convIds.length) {
-    const plans = await prisma.analysisPlan.findMany({
+    const runs = await prisma.agentRun.findMany({
       where: { userId, conversationId: { in: convIds } },
       orderBy: { createdAt: "desc" },
-      select: { id: true, status: true, pipelineId: true, conversationId: true },
+      select: { id: true, status: true, conversationId: true },
       take: 200,
     });
-    for (const p of plans) {
-      if (!p.conversationId || planByConv.has(p.conversationId)) continue;
-      planByConv.set(p.conversationId, { id: p.id, status: p.status, pipelineId: p.pipelineId });
+    for (const run of runs) {
+      if (!run.conversationId || runByConv.has(run.conversationId)) continue;
+      runByConv.set(run.conversationId, { id: run.id, status: run.status });
     }
   }
 
-  const tasks: WorkbenchTask[] = conversations.map((c) => {
-    const plan = planByConv.get(c.id);
-    const at = lastByConv.get(c.id) || c.createdAt;
-    const answered = lastRoleByConv.get(c.id) === "assistant";
-    const stillRunning = Boolean(plan && ACTIVE_PLAN_STATUSES.has(plan.status));
-    return {
-      id: c.id,
-      conversationId: c.id,
-      planId: plan?.id || "",
-      title: c.title || taskTitleFromQuery(firstByConv.get(c.id) || ""),
-      status: plan?.status || "chat",
-      pipelineId: plan?.pipelineId || "",
-      projectId: c.projectId ?? "",
-      createdAt: at.toISOString(),
-      done: answered && !stillRunning,
-    };
-  });
-
-  // Legacy plans (drafted before threads were recorded) still deserve a row.
-  const orphanPlans = await prisma.analysisPlan.findMany({
-    where: { userId, conversationId: null },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, status: true, pipelineId: true, projectId: true, createdAt: true },
-    take,
-  });
-  for (const p of orphanPlans) {
-    tasks.push({
-      id: `plan:${p.id}`,
-      conversationId: "",
-      planId: p.id,
-      title: pipelineLabel(p.pipelineId),
-      status: p.status,
-      pipelineId: p.pipelineId,
-      projectId: p.projectId ?? "",
-      createdAt: p.createdAt.toISOString(),
-      done: !ACTIVE_PLAN_STATUSES.has(p.status),
+  // One query for the sealed snapshots of exactly those runs.
+  const pipelineByRun = new Map<string, string>();
+  if (runByConv.size) {
+    const revisions = await prisma.agentPlanRevision.findMany({
+      where: { runId: { in: [...runByConv.values()].map((r) => r.id) }, revision: 1 },
+      select: { runId: true, planJson: true },
     });
+    for (const revision of revisions) pipelineByRun.set(revision.runId, pipelineOf(revision.planJson));
   }
 
-  return tasks.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, take);
+  return conversations
+    .map((c) => {
+      const run = runByConv.get(c.id);
+      const at = lastByConv.get(c.id) || c.createdAt;
+      const answered = lastRoleByConv.get(c.id) === "assistant";
+      const stillRunning = Boolean(run && ACTIVE_RUN_STATUSES.has(run.status));
+      return {
+        id: c.id,
+        conversationId: c.id,
+        runId: run?.id || "",
+        title: c.title || taskTitleFromQuery(firstByConv.get(c.id) || ""),
+        status: run?.status || "chat",
+        // An unsealed run has no pipeline yet; fall back to a neutral label.
+        pipelineId: run ? pipelineByRun.get(run.id) || "" : "",
+        projectId: c.projectId ?? "",
+        createdAt: at.toISOString(),
+        done: answered && !stillRunning,
+      };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, take);
 }
+
+/** Kept for callers that only need a human label for a pipeline id. */
+export { pipelineLabel };

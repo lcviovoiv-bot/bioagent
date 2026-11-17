@@ -194,13 +194,11 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   const metadataBytes = readPrivateInput("metadata.tsv");
   const { expectedGenes, sampleIds } = checkAirwayInputs(countsBytes, metadataBytes);
 
-  const [db, auth, uploadApi, createPlan, lockPlan, createRun, approvePlan, worker, downloadArtifact] = await Promise.all([
+  const [db, auth, uploadApi, submitRun, approvePlan, worker, downloadArtifact] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
     import("../src/app/api/files/route"),
-    import("../src/app/api/plans/route"),
-    import("../src/app/api/plans/[id]/lock/route"),
-    import("../src/app/api/agent-runs/route"),
+    import("../src/app/api/runs/route"),
     import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
     import("../services/biomni-worker/worker"),
     import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route"),
@@ -254,51 +252,43 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     "Write exactly airway_results.tsv (all genes with gene_id, baseMean, log2FoldChange, lfcSE, stat, pvalue, padj), airway_significant.tsv (data-derived subset with the same columns), airway_pca.tsv (one row per approved sample), and airway_session.txt (R, DESeq2, apeglm and execution session details). Do not claim a predetermined number of significant genes or a predetermined PCA separation.",
     "Use at most three provider requests; stop if that limit is reached. Do not install packages, access network resources, read unapproved files, or disclose unrelated data.",
   ].join("\n");
-  const draftResponse = await createPlan.POST(new Request("http://localhost/api/plans", {
-    method: "POST",
-    headers: { "x-auth-token": userToken, "content-type": "application/json" },
-    body: JSON.stringify({
-      pipelineId: "biogenius-v1",
-      sampleCount: AIRWAY_LOCK.nSamples,
-      cpus: 1,
-      memMb: 1280,
-      timeSec: 600,
-      params: {
-        execution: "a1",
-        goal,
-        inputFileIds: uploaded.map((file) => file.fileId),
-        outputFiles: [...outputNames],
-      },
-    }),
-  }));
-  assert.equal(draftResponse.status, 200, await draftResponse.clone().text());
-  const draft = await draftResponse.json() as { plan: { id: string; status: string; cpus: number; memMb: number; timeSec: number; estimateFen: number } };
-  assert.equal(draft.plan.status, "draft");
-  assert.equal(draft.plan.cpus, 1);
-  assert.equal(draft.plan.memMb, 1280);
-  assert.equal(draft.plan.timeSec, 600);
-
-  const lockResponse = await lockPlan.POST(new Request(`http://localhost/api/plans/${draft.plan.id}/lock`, { method: "POST", headers: { "x-auth-token": userToken } }), { params: Promise.resolve({ id: draft.plan.id }) });
-  assert.equal(lockResponse.status, 200, await lockResponse.clone().text());
-  const locked = (await lockResponse.json() as { plan: { id: string; status: string } }).plan;
-  assert.equal(locked.status, "locked");
-
   const idempotencyKey = `live-airway-${identity}-run`;
-  const createResponse = await createRun.POST(new Request("http://localhost/api/agent-runs", {
+  const runBody = {
+    pipelineId: "biogenius-v1",
+    sampleCount: AIRWAY_LOCK.nSamples,
+    cpus: 1,
+    memMb: 1280,
+    timeSec: 600,
+    idempotencyKey,
+    params: {
+      execution: "a1",
+      goal,
+      inputFileIds: uploaded.map((file) => file.fileId),
+      outputFiles: [...outputNames],
+    },
+  };
+  // One call seals the spec into revision 1: no draft plan, no lock step.
+  const submitted = await submitRun.POST(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": userToken, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: locked.id, idempotencyKey }),
+    body: JSON.stringify(runBody),
   }));
-  assert.equal(createResponse.status, 201, await createResponse.clone().text());
-  const created = await createResponse.json() as {
+  assert.equal(submitted.status, 201, await submitted.clone().text());
+  const created = await submitted.json() as {
     run: { id: string; inputHash: string; status: string };
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(created.run.status, "waiting_for_approval");
-  const replay = await createRun.POST(new Request("http://localhost/api/agent-runs", {
+  assert.equal(await prisma.analysisPlan.count(), 0, "a run is sealed without an AnalysisPlan row");
+  const sealedRevision = await prisma.agentPlanRevision.findUniqueOrThrow({ where: { runId_revision: { runId: created.run.id, revision: 1 } } });
+  const sealedSnapshot = JSON.parse(sealedRevision.planJson) as { cpus: number; memMb: number; timeSec: number };
+  assert.equal(sealedSnapshot.cpus, 1);
+  assert.equal(sealedSnapshot.memMb, 1280);
+  assert.equal(sealedSnapshot.timeSec, 600);
+  const replay = await submitRun.POST(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": userToken, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: locked.id, idempotencyKey }),
+    body: JSON.stringify(runBody),
   }));
   assert.equal(replay.status, 200, await replay.clone().text());
   const replayBody = await replay.json() as { idempotentReplay: boolean; run: { id: string } };
@@ -306,7 +296,7 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
   assert.equal(replayBody.run.id, created.run.id, "replay must not create a second execution");
   beginEvidence(created.run.id, uploaded.map((file) => ({ name: file.name, fileId: file.fileId, sha256: file.sha256, sizeBytes: file.bytes.byteLength })), created.planRevision.budget);
   if (evidenceReceipt) {
-    evidenceReceipt.workflowMetadata = { state: "awaiting_approval", projectId, planId: locked.id, revision: 1, inputHash: created.run.inputHash };
+    evidenceReceipt.workflowMetadata = { state: "awaiting_approval", projectId, runId: created.run.id, revision: 1, inputHash: created.run.inputHash };
     persistEvidenceReceipt();
   }
   assert.equal(created.planRevision.budget.cpuSeconds, 600);

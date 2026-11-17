@@ -134,7 +134,10 @@ export function normalizeA1OutputFiles(raw: unknown): string[] {
   return names;
 }
 
-type PlanDraftInput = Parameters<typeof import("@/lib/hpc/jobs").createDraftPlan>[0];
+/** A draft names a thread as well as a spec; the run is created against both. */
+type PlanDraftInput = Parameters<typeof import("@/lib/hpc/jobs").resolvePlanSpec>[0] & {
+  conversationId?: string;
+};
 
 /** Project/thread ownership gate shared by both proposal exits. */
 async function assertProposalScope(input: PlanDraftInput): Promise<void> {
@@ -162,12 +165,6 @@ async function prepareA1Params(input: PlanDraftInput): Promise<Record<string, un
   if (outputs.length) params.outputFiles = outputs;
   else delete params.outputFiles;
   return a1ProposalParams(params, input.message);
-}
-
-export async function createA1Proposal(input: PlanDraftInput) {
-  await assertProposalScope(input);
-  const { createDraftPlan } = await import("@/lib/hpc/jobs");
-  return createDraftPlan({ ...input, params: await prepareA1Params(input) });
 }
 
 export type ProposedRun = {

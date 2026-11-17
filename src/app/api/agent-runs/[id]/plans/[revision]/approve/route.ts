@@ -55,6 +55,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   if (!Number.isSafeInteger(revisionNumber) || revisionNumber < 1) return NextResponse.json({ error: "invalid_revision" }, { status: 400 });
   let body: { inputHash?: unknown; budget?: unknown; acknowledgedWarnings?: unknown };
   try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
+  // `null` and `[]` parse as valid JSON but carry no fields; without this guard
+  // reading `body.inputHash` below throws and turns a bad request into a 500.
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "invalid_json_object" }, { status: 400 });
   const run = await prisma.agentRun.findFirst({ where: { id, userId } });
   if (!run) return NextResponse.json({ error: "run_not_found" }, { status: 404 });
   const planRevision = await prisma.agentPlanRevision.findFirst({ where: { runId: id, revision: revisionNumber } });

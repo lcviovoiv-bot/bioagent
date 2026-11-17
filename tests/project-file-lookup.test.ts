@@ -179,42 +179,49 @@ describe("old DEG table stays visible in a large project", () => {
     assert.match(volcanoOnly, new RegExp(VOLCANO_JOB));
     assert.doesNotMatch(volcanoOnly, new RegExp(CRISPR_JOB));
 
-    const { createDraftPlan } = await import("../src/lib/hpc/jobs");
-    const plan = await createDraftPlan({
+    // The run spec resolver owns the binding now: a plan row used to be the
+    // place inputs lived, so `resolvePlanSpec` is the surface under test.
+    const { resolvePlanSpec } = await import("../src/lib/hpc/jobs");
+    const plan = await resolvePlanSpec({
       userId: UID,
       projectId: project.id,
       pipelineId: "plot-agent-v1",
     });
-    const bound = JSON.parse(plan.paramsJson) as { inputFileIds?: string[] };
+    const bound = plan.params as { inputFileIds?: string[] };
     assert.deepEqual(bound.inputFileIds, [deg.id]);
     assert.equal(bound.inputFileIds?.includes(foreign.id), false);
     assert.equal(bound.inputFileIds?.includes(normalized.id), false);
 
-    const { createUserSession } = await import("../src/lib/auth");
-    const { GET } = await import("../src/app/api/plans/[id]/route");
-    const token = await createUserSession(UID);
-    const headers = { cookie: `zs_session=${token}` };
-    const res = await GET(new Request(`http://localhost/api/plans/${plan.id}`, { headers }), {
-      params: Promise.resolve({ id: plan.id }),
+    // An explicit pick wins over the auto-bind and still cannot reach into
+    // another project's files.
+    const explicit = await resolvePlanSpec({
+      userId: UID,
+      projectId: project.id,
+      pipelineId: "plot-agent-v1",
+      params: { inputFileIds: [normalized.id] },
     });
-    assert.equal(res.status, 200, await res.clone().text());
-    const body = (await res.json()) as { bindableFiles: { id: string; name: string; label: string; jobId: string | null }[] };
-    assert.ok(body.bindableFiles.some((file) => file.id === deg.id));
+    assert.deepEqual((explicit.params as { inputFileIds?: string[] }).inputFileIds, [normalized.id]);
+
+    const foreignAttempt = await resolvePlanSpec({
+      userId: UID,
+      projectId: project.id,
+      pipelineId: "plot-agent-v1",
+      params: { inputFileIds: [foreign.id] },
+    });
     assert.equal(
-      body.bindableFiles.some((file) => file.name.includes("analysis_steps")),
+      (foreignAttempt.params as { inputFileIds?: string[] }).inputFileIds?.includes(foreign.id) ?? false,
+      false,
+      "a file from another project is never bound",
+    );
+
+    // The picker list behind the old plan card: intermediate tables stay out.
+    const { selectAutoBoundFiles } = await import("../src/lib/uploads/project-files");
+    const bindable = await selectAutoBoundFiles({ projectId: project.id, pipelineId: "plot-agent-v1" });
+    assert.ok(bindable.some((file) => file.id === deg.id));
+    assert.equal(
+      bindable.some((file) => file.name.includes("analysis_steps")),
       false,
     );
-    const degOption = body.bindableFiles.find((file) => file.id === deg.id);
-    assert.match(degOption?.label || "", /当前绑定/);
-    assert.match(degOption?.label || "", new RegExp(DEG_JOB));
-
-    const searched = await GET(new Request(`http://localhost/api/plans/${plan.id}?q=normalized_counts`, { headers }), {
-      params: Promise.resolve({ id: plan.id }),
-    });
-    const searchedBody = (await searched.json()) as { bindableFiles: { id: string; name: string }[] };
-    const searchedIds = searchedBody.bindableFiles.map((file) => file.id);
-    assert.ok(searchedIds.includes(deg.id), "search must keep the currently bound file");
-    assert.ok(searchedIds.includes(normalized.id));
 
     await prisma.projectFile.create({
       data: {
@@ -227,21 +234,21 @@ describe("old DEG table stays visible in a large project", () => {
         createdAt: new Date("2026-10-01T00:00:00Z"),
       },
     });
-    const newestDeg = await createDraftPlan({
+    const newestDeg = await resolvePlanSpec({
       userId: UID,
       projectId: project.id,
       pipelineId: "plot-agent-v1",
     });
-    const newestBound = JSON.parse(newestDeg.paramsJson) as { inputFileIds?: string[] };
+    const newestBound = newestDeg.params as { inputFileIds?: string[] };
     assert.deepEqual(newestBound.inputFileIds, ["pf_de_results"]);
 
-    const named = await createDraftPlan({
+    const named = await resolvePlanSpec({
       userId: UID,
       projectId: project.id,
       pipelineId: "plot-agent-v1",
       message: "请用 job_526d6fb53629 的 deg.tsv 画火山图",
     });
-    const namedBound = JSON.parse(named.paramsJson) as { inputFileIds?: string[] };
+    const namedBound = named.params as { inputFileIds?: string[] };
     assert.deepEqual(namedBound.inputFileIds, [deg.id]);
 
     await prisma.$disconnect();

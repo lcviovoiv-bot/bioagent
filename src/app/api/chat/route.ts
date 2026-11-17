@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     query?: string;
     conversationId?: string;
     mode?: string;
-    planId?: string;
+    runId?: string;
     skills?: unknown;
     clarification?: unknown;
     autoStart?: unknown;
@@ -75,8 +75,8 @@ export async function POST(req: Request) {
   if (body.clarification !== undefined && (!body.clarification || typeof body.clarification !== "object" || Array.isArray(body.clarification))) {
     return NextResponse.json({ error: "invalid clarification" }, { status: 400 });
   }
-  if (body.planId !== undefined && typeof body.planId !== "string") {
-    return NextResponse.json({ error: "invalid planId" }, { status: 400 });
+  if (body.runId !== undefined && typeof body.runId !== "string") {
+    return NextResponse.json({ error: "invalid runId" }, { status: 400 });
   }
   if (body.mode !== undefined && typeof body.mode !== "string") {
     return NextResponse.json({ error: "invalid mode" }, { status: 400 });
@@ -164,7 +164,7 @@ export async function POST(req: Request) {
     userId,
     conversationId: body.conversationId,
     mode,
-    planId: body.planId,
+    runId: body.runId,
     skills,
     attachmentIds,
     billingRequest: req,

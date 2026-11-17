@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { createApprovedContentResolver } from "./a1-approved-content-resolver";
 import { readFrozenExecutionPolicySnapshot } from "./a1-execution-policy-snapshot";
 import { hashPlanInputRecords } from "./store";
+import { hashRunSpecRecords } from "./run-spec";
 import { verifyA1ModelPolicy } from "./a1-model-policy";
 import { ExecutionGrantStore, type GrantDatabase, type GrantSql } from "./a1-execution-grant-store";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
@@ -12,7 +13,7 @@ import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 /** Real database snapshot/input/model verification. No caller-supplied manifest authority. */
 export function createRuntimeGrantStore(db: GrantDatabase, now: () => number = Date.now): ExecutionGrantStore {
   return new ExecutionGrantStore(db, createApprovedContentResolver({
-    readSnapshot: readFrozenExecutionPolicySnapshot, hashPlanInputRecords, verifyA1ModelPolicy,
+    readSnapshot: readFrozenExecutionPolicySnapshot, hashPlanInputRecords, hashRunSpecRecords, verifyA1ModelPolicy,
   }), now);
 }
 /** The caller's FIRST SQL statement must acquire its run write lock before any authority read.
@@ -41,7 +42,7 @@ export async function assertRuntimeGrantFunded(tx: GrantSql, runId: string): Pro
   const rows=await tx.query<{userId:string;projectId:string;jobId:string;billId:string;frozenFen:number|bigint;workflowMetaJson:string}>(
     `SELECT r.userId,r.projectId,j.id AS jobId,b.id AS billId,b.frozenFen,j.workflowMetaJson
      FROM AgentRun r JOIN Job j ON j.id=r.billingJobId JOIN TaskBill b ON b.jobId=j.id
-     WHERE r.id=? AND j.userId=r.userId AND j.projectId=r.projectId AND j.planId=r.planId
+     WHERE r.id=? AND j.userId=r.userId AND j.projectId=r.projectId AND j.planId IS r.planId
        AND j.adapter='agent-runtime' AND j.externalId=('agent-runtime:'||r.id)
        AND b.userId=r.userId AND b.status='running' AND b.billingAuthority='local' AND b.controlBillId=''`,runId);
   if(rows.length===1){
@@ -71,7 +72,7 @@ export async function assertRuntimeGrantFunded(tx: GrantSql, runId: string): Pro
   const usage=await tx.query<{userId:string;projectId:string;jobId:string;billId:string;frozenFen:number|bigint;workflowMetaJson:string}>(
     `SELECT r.userId,r.projectId,j.id AS jobId,b.id AS billId,b.frozenFen,j.workflowMetaJson
      FROM AgentRun r JOIN Job j ON j.id=r.billingJobId JOIN TaskBill b ON b.jobId=j.id
-     WHERE r.id=? AND j.userId=r.userId AND j.projectId=r.projectId AND j.planId=r.planId
+     WHERE r.id=? AND j.userId=r.userId AND j.projectId=r.projectId AND j.planId IS r.planId
        AND j.adapter='agent-runtime' AND j.externalId=('agent-runtime:'||r.id)
        AND b.userId=r.userId AND b.status='running' AND b.billingAuthority='usage' AND b.frozenFen=0`,runId);
   if(usage.length!==1)throw Error("runtime_financial_binding_required");
@@ -83,4 +84,9 @@ export async function assertRuntimeGrantFunded(tx: GrantSql, runId: string): Pro
     ||(metadata as Record<string,unknown>).controlBilled===true
     ||(metadata as Record<string,unknown>).controlBillId)throw Error("runtime_financial_binding_required");
   await assertNoRuntimeCloseIntent(tx,{runId,jobId:row.jobId,billId:row.billId});
+  // Usage-funded does not mean unguarded: the same epoch authority that backs a
+  // freeze also backs metered execution, so a quarantined epoch refuses here too.
+  const context=await resolveFundingContext({runId,userId:row.userId,projectId:row.projectId}, tx.query);
+  const origin=await readFundingOrigin(tx,runId,context.options);
+  if(origin.epochId!==context.epochId||origin.jobId!==row.jobId)throw Error("runtime_funding_epoch_mismatch");
 }

@@ -141,14 +141,15 @@ describe("A1 proposals bind the cloud drive", () => {
   };
 
   it("pins the newest uploads and tells the agent to read /inputs/", async () => {
-    const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+    const { bindA1Inputs } = await import("../src/lib/agent/runtime/a1-input-binding");
+    const { readFileSync } = await import("node:fs");
     process.env.BIOGENIUS_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
     try {
-      const plan = await createA1Proposal({
-        userId: UID, projectId: PID, pipelineId: "biogenius-v1",
-        params: { goal: "检查我刚上传的数据" }, sampleCount: 1, routeSource: "test:a1-binding",
-      });
-      const params = JSON.parse(plan.paramsJson) as { inputFileIds?: string[]; goal?: string };
+      // Drafting a run calls this binding before it seals the spec; the rule
+      // itself is what matters here, so it is exercised directly.
+      assert.match(readFileSync("src/lib/agent/runtime/a1-proposal.ts", "utf8"), /await bindA1Inputs\(/);
+      const params: Record<string, unknown> = { goal: "检查我刚上传的数据" };
+      await bindA1Inputs({ projectId: PID, hint: "检查我刚上传的数据", params });
       const ids = await idsByFile();
       // Newest first; the empty file and the analysis_steps bookkeeping table are
       // dropped, and the VCF would never be bound by the generic table/read picker.
@@ -179,13 +180,10 @@ describe("A1 proposals bind the cloud drive", () => {
   });
 
   it("does not extend binding to other kinds while the policy is off", async () => {
-    const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+    const { bindA1Inputs } = await import("../src/lib/agent/runtime/a1-input-binding");
     delete process.env.BIOGENIUS_A1_DATA_POLICY;
-    const plan = await createA1Proposal({
-      userId: UID, projectId: PID, pipelineId: "biogenius-v1",
-      params: { goal: "检查我刚上传的数据" }, sampleCount: 1, routeSource: "test:a1-binding-off",
-    });
-    const params = JSON.parse(plan.paramsJson) as { inputFileIds?: string[] };
+    const params: Record<string, unknown> = { goal: "检查我刚上传的数据" };
+    await bindA1Inputs({ projectId: PID, hint: "检查我刚上传的数据", params });
     const ids = await idsByFile();
     // Without the sealed policy a bound plan fails closed, so the generic
     // table/read auto-bind stays as it was and the VCF is left out.

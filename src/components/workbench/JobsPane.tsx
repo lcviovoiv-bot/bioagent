@@ -14,9 +14,7 @@ import {
   usesStepOrchestration,
   type WorkflowStage,
 } from "@/lib/workflow/stages";
-import { CONFIRM_COPY, PLAN_STATUS } from "@/lib/plan/status";
-import { readPlanSummary } from "@/lib/plan/summary";
-import { PlanSummaryList } from "@/components/workbench/PlanSummaryList";
+import { CONFIRM_COPY } from "@/lib/plan/status";
 import { T } from "@/lib/i18n";
 
 type Job = {
@@ -111,149 +109,110 @@ function plotsForJob(jobId: string, plots: ListedFile[]): ListedFile[] {
   return jobFigurePreviews(jobId, plots);
 }
 
-type FocusedPlan = {
+/** A run awaiting its approval, plus the snapshot sealed in revision 1. */
+type PendingRun = {
   id: string;
-  pipelineId: string;
   status: string;
-  /** Null for catalog drafts created before thread pairing — see orphan handling below. */
-  conversationId?: string | null;
-  estimateFen: number;
-  paramsJson: string;
-  cpus: number;
-  memMb: number;
-  timeSec: number;
-  sampleCount: number;
+  inputHash: string;
+  budgetJson: string;
 };
 
-/** Pipelines whose bundled demo data cannot complete (must match the server's fail-fast list). */
-const DEMO_UNSUITABLE_PIPELINES = new Set<string>();
+type RunSnapshot = {
+  pipelineId?: string;
+  cpus?: number;
+  memMb?: number;
+  timeSec?: number;
+  sampleCount?: number;
+  estimateFen?: number;
+  scientificReview?: { warnings?: string[] };
+};
+
+type RunRevision = {
+  revision: number;
+  status: string;
+  inputHash: string;
+  budgetJson: string;
+  planJson: string;
+};
 
 /**
- * Right-hand task card. Shows the chat-locked plan for a second review.
- * 批准 is the only control that freezes credits and starts orchestration.
+ * Right-hand card for a run that is waiting for its approval.
+ *
+ * There is no lock step and no second draft: the run and its sealed revision 1
+ * *are* the plan. The card echoes back exactly the hash and budget the server
+ * sealed, and the approve route re-verifies both before it queues anything —
+ * so what the user sees here is what gets executed.
  */
-function LockedPlanTaskCard({
-  planId,
+function PendingRunCard({
+  runId,
   tick,
   onApproved,
 }: {
-  planId: string;
+  runId: string;
   tick: number;
   onApproved: () => void;
 }) {
-  const [plan, setPlan] = useState<FocusedPlan | null>(null);
+  const [run, setRun] = useState<PendingRun | null>(null);
+  const [revision, setRevision] = useState<RunRevision | null>(null);
+  const [snapshot, setSnapshot] = useState<RunSnapshot>({});
   const [busy, setBusy] = useState(false);
-  const [useDemoData, setUseDemoData] = useState(false);
   const [note, setNote] = useState("");
-  const [bindingNote, setBindingNote] = useState("");
-  const [bindableFiles, setBindableFiles] = useState<{ id: string; name: string; label?: string }[]>([]);
-  const [rebindFileId, setRebindFileId] = useState("");
-  const [fileQuery, setFileQuery] = useState("");
 
   useEffect(() => {
-    setFileQuery("");
-    setRebindFileId("");
-  }, [planId]);
-
-  useEffect(() => {
-    if (!planId) {
-      setPlan(null);
+    if (!runId) {
+      setRun(null);
+      setRevision(null);
       return;
     }
     let alive = true;
-    const handle = setTimeout(() => {
-      void (async () => {
-        const q = fileQuery.trim();
-        const url = q ? `/api/plans/${planId}?q=${encodeURIComponent(q)}` : `/api/plans/${planId}`;
-        const res = await fetch(url, { headers: authHeaders() });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!alive) return;
-        setPlan(data.plan || null);
-        if (typeof data.inputBindingNotice === "string" && data.inputBindingNotice) {
-          setBindingNote(data.inputBindingNotice);
+    void (async () => {
+      const res = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}`, { headers: authHeaders() });
+      if (!res.ok) return;
+      const data = (await res.json()) as { run?: PendingRun; revisions?: RunRevision[] };
+      if (!alive) return;
+      setRun(data.run ?? null);
+      const sealed = (data.revisions ?? []).find((item) => item.revision === 1) ?? null;
+      setRevision(sealed);
+      if (sealed) {
+        try {
+          setSnapshot(JSON.parse(sealed.planJson) as RunSnapshot);
+        } catch {
+          setSnapshot({});
         }
-        setBindableFiles(Array.isArray(data.bindableFiles) ? data.bindableFiles : []);
-      })();
-    }, 200);
+      }
+    })();
     return () => {
       alive = false;
-      clearTimeout(handle);
     };
-  }, [planId, tick, fileQuery]);
+  }, [runId, tick]);
 
-  if (!plan || plan.status === PLAN_STATUS.confirmed || plan.status === PLAN_STATUS.confirming) return null;
-  const summary = readPlanSummary(plan);
-  const ready = plan.status === PLAN_STATUS.locked;
-  /** Draft with no chat thread: nothing can lock it from the pane, so offer the fix here. */
-  const orphan = !ready && !plan.conversationId;
-  /** Demo inputs that provably cannot finish this pipeline — block them up front. */
-  const demoUnusable = DEMO_UNSUITABLE_PIPELINES.has(plan.pipelineId);
+  if (!run || run.status !== "waiting_for_approval" || !revision) return null;
 
-  /**
-   * Give a threadless draft its own conversation, then lock it in one go.
-   * Without this the card can only say "请先在对话中锁定计划" — an instruction
-   * the user has no way to carry out.
-   */
-  async function attachAndLock() {
-    if (!plan || !orphan) return;
-    setBusy(true);
-    setNote("");
-    try {
-      const attach = await fetch(`/api/plans/${plan.id}/attach-conversation`, {
-        method: "POST",
-        headers: authHeaders(),
-      });
-      const attachData = await attach.json().catch(() => ({}));
-      if (!attach.ok) {
-        toast.error(attachData.error || "无法为计划创建会话");
-        return;
-      }
-      const lock = await fetch(`/api/plans/${plan.id}/lock`, { method: "POST", headers: authHeaders() });
-      const lockData = await lock.json().catch(() => ({}));
-      if (!lock.ok) {
-        toast.error(lockData.error || "锁定失败");
-        return;
-      }
-      setPlan({ ...plan, status: PLAN_STATUS.locked });
-      toast.success("已创建会话并锁定计划，现在可批准执行");
-      onApproved();
-    } finally {
-      setBusy(false);
-    }
-  }
+  const warnings = snapshot.scientificReview?.warnings ?? [];
 
   async function approve() {
-    if (!plan || !ready) return;
+    if (!run || !revision) return;
     setBusy(true);
     setNote("");
     try {
-      const res = await fetch(`/api/plans/${plan.id}/confirm`, {
+      const res = await fetch(`/api/agent-runs/${encodeURIComponent(run.id)}/plans/1/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
-          useDemoData,
-          ...(rebindFileId && !useDemoData ? { inputFileIds: [rebindFileId] } : {}),
+          inputHash: revision.inputHash,
+          // The sealed budget, not a re-derivation: the route compares it.
+          budget: JSON.parse(revision.budgetJson || "{}"),
+          // Clicking 批准 is the acknowledgement; the warnings stay visible above.
+          acknowledgedWarnings: warnings,
         }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        const message = data.error || "批准失败";
-        setBindingNote(message);
-        toast.error(message);
+        setNote(data.error || "批准失败");
+        toast.error(data.error || "批准失败");
         return;
       }
-      const target = String(data.computeTarget || data.job?.adapter || "");
-      const where =
-        target === "tianhe-yh" || target === "hpc-agent"
-          ? "已提交天河。"
-          : target === "biogenius"
-            ? "已进入分析网关逐步编排。"
-            : "";
-      const healed = typeof data.inputBindingNotice === "string" ? data.inputBindingNotice : "";
-      setBindingNote("");
-      setNote(`${CONFIRM_COPY.approvedDetail} ${where} ${healed}`.trim());
-      toast.success(`${CONFIRM_COPY.approvedDetail} ${where}`.trim());
+      toast.success(CONFIRM_COPY.approvedDetail);
       onApproved();
     } finally {
       setBusy(false);
@@ -264,99 +223,58 @@ function LockedPlanTaskCard({
     <Card className="border border-emerald-600/40 bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <Typography type="body-xs" weight="medium">
-          {pipelineTitle(plan.pipelineId)}
+          {pipelineTitle(snapshot.pipelineId || "")}
         </Typography>
-        <Chip size="sm" color={ready ? "warning" : "default"} variant="soft">
-          {ready ? "待批准" : "未锁定"}
+        <Chip size="sm" color="warning" variant="soft">
+          待批准
         </Chip>
       </div>
-      <PlanSummaryList summary={summary} title={ready ? "待批准任务" : "计划摘要"} />
       <Typography type="body-xs" color="muted" className="mt-2">
-        <T>{"核数"}</T>{plan.cpus} <T>{"· 内存"}</T>{plan.memMb} <T>{"MB · 约"}</T>{Math.round(plan.timeSec / 60)} <T>{"分钟 · 样本"}</T>{plan.sampleCount}
+        <T>{"核数"}</T>{snapshot.cpus ?? 1} <T>{"· 内存"}</T>{snapshot.memMb ?? 1024}
+        <T>{" MB · 约"}</T>{Math.round((snapshot.timeSec ?? 600) / 60)} <T>{"分钟 · 样本"}</T>{snapshot.sampleCount ?? 1}
       </Typography>
-      <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
-        {ready ? CONFIRM_COPY.lockedHint : CONFIRM_COPY.draftHint}
+      <Typography type="body-xs" color="muted" className="mt-1">
+        <T>{"预估消耗"}</T>{(snapshot.estimateFen ?? 0) / 100} <T>{"元（按实际用量结算）"}</T>
       </Typography>
-      <label className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
-        <input
-          type="checkbox"
-          className="mt-0.5"
-          checked={useDemoData}
-          onChange={(e) => setUseDemoData(e.target.checked)}
-          disabled={!ready || demoUnusable}
-        />
-        <span>
-          {demoUnusable
-            ? "本流程不支持演示数据，请上传真实数据后再批准。"
-            : "未上传文件时，使用内置演示数据（FASTQ 流程为质粒模拟双端读段，会在日志里标明）"}
-        </span>
-      </label>
-      {bindingNote ? (
-        <Typography type="body-xs" className="mt-2 text-amber-800 dark:text-amber-200/90">
-          {bindingNote}
-        </Typography>
-      ) : null}
-      {bindableFiles.length || fileQuery ? (
-        <label className="mt-2 block text-xs text-muted-foreground">
-          <T>{"改用本项目文件"}</T><input
-            type="search"
-            value={fileQuery}
-            onChange={(e) => setFileQuery(e.target.value)}
-            placeholder="搜索文件名或作业号，例如 deg.tsv"
-            className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
-          />
-          <select
-            className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
-            value={rebindFileId}
-            onChange={(e) => setRebindFileId(e.target.value)}
-          >
-            <option value=""><T>{"不更换（保留当前绑定，含较旧的文件）"}</T></option>
-            {bindableFiles.map((file) => (
-              <option key={file.id} value={file.id}>
-                {file.label || file.name}
-              </option>
+      {warnings.length ? (
+        <div className="mt-2 rounded-md bg-amber-50 p-2 dark:bg-amber-950/40">
+          <Typography type="body-xs" className="text-amber-800 dark:text-amber-200/90">
+            <T>{"设计审查提示（批准即视为确认）"}</T>
+          </Typography>
+          <ul className="mt-1 list-disc pl-4 text-[11px] text-amber-800 dark:text-amber-200/90">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
             ))}
-          </select>
-        </label>
+          </ul>
+        </div>
       ) : null}
-      {orphan ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void attachAndLock()}
-          className="mt-3 w-full rounded-lg bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
-          {busy ? "正在挂载会话…" : "锁定并挂载会话"}
-        </button>
-      ) : (
-        <button
-          type="button"
-          disabled={busy || !ready}
-          onClick={() => void approve()}
-          className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
-          {ready ? (busy ? CONFIRM_COPY.approving : CONFIRM_COPY.approveButton) : CONFIRM_COPY.lockFirst}
-        </button>
-      )}
       {note ? (
-        <Typography type="body-xs" className="mt-2 text-emerald-700">
+        <Typography type="body-xs" className="mt-2 text-destructive">
           {note}
         </Typography>
       ) : null}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void approve()}
+        className="mt-3 w-full rounded-lg bg-emerald-600 py-2 text-sm font-medium text-white disabled:opacity-50"
+      >
+        {busy ? CONFIRM_COPY.approving : CONFIRM_COPY.approveButton}
+      </button>
     </Card>
   );
 }
 
 export function JobsPane({
   tick,
-  focusPlanId = "",
+  focusRunId = "",
   onWallet,
   onApproved,
   onRequestRevise,
   plots = [],
 }: {
   tick: number;
-  focusPlanId?: string;
+  focusRunId?: string;
   onWallet: () => void;
   onApproved?: () => void;
   onRequestRevise?: () => void;
@@ -473,13 +391,13 @@ export function JobsPane({
         </div>
       )}
       <ScrollShadow className="min-h-0 flex-1 space-y-3 p-3">
-        {focusPlanId ? (
-          <LockedPlanTaskCard planId={focusPlanId} tick={tick} onApproved={() => onApproved?.()} />
+        {focusRunId ? (
+          <PendingRunCard runId={focusRunId} tick={tick} onApproved={() => onApproved?.()} />
         ) : null}
-        {jobs.length === 0 && !current && !focusPlanId ? (
+        {jobs.length === 0 && !current && !focusRunId ? (
           <EmptyState className="rounded-xl border border-border bg-card py-8 text-center">
             <Typography type="body-sm" color="muted">
-              <T>{"暂无任务。在对话中锁定计划并在此批准后，任务会出现在这里。"}</T></Typography>
+              <T>{"暂无任务。在对话里起草分析并批准后，任务会出现在这里。"}</T></Typography>
           </EmptyState>
         ) : null}
         {jobs.map((j) => (

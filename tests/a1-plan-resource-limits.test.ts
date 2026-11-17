@@ -9,8 +9,9 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { approveRun } from "./support/approve-run";
 import { mkdtempSync, readFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { removeTempDir } from "./support/temp-cleanup";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -27,9 +28,7 @@ process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:43129";
 process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 let prisma: typeof import("../src/lib/db").prisma;
 let createSession: typeof import("../src/lib/auth").createUserSession;
-let post: typeof import("../src/app/api/plans/route").POST;
-let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
-let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
+let post: typeof import("../src/app/api/runs/route").POST;
 const blobDirs: string[] = [];
 
 before(async () => {
@@ -78,9 +77,7 @@ before(async () => {
         cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
   } });
   ({ createUserSession: createSession } = await import("../src/lib/auth"));
-  ({ POST: post } = await import("../src/app/api/plans/route"));
-  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
-  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
+  ({ POST: post } = await import("../src/app/api/runs/route"));
 });
 
 after(async () => {
@@ -90,8 +87,8 @@ after(async () => {
     if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
   }
   await prisma?.$disconnect();
-  await Promise.all(blobDirs.map((dir) => rm(dir, { recursive: true, force: true })));
-  await rm(root, { recursive: true, force: true });
+  await Promise.all(blobDirs.map((dir) => removeTempDir(dir)));
+  await removeTempDir(root);
 });
 
 
@@ -107,26 +104,31 @@ async function owner() {
   const id = randomUUID();
   const user = await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test", wallet: { create: { availableFen: 100_000_000 } } } });
   const token = await createSession(id);
-  return { user, token };
+  // ensureProject() reuses the oldest project, so seeding one here makes the
+  // funding epoch's project scope knowable before the first submission.
+  const project = await prisma.project.create({ data: { userId: id, name: "默认项目" } });
+  await seedFundingEpoch(id, project.id);
+  return { user, token, project };
 }
 
 function request(token: string, body: unknown) {
-  return new Request("http://localhost/api/plans", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  return new Request("http://localhost/api/runs", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
-test("A1 top-level resource limits persist into the frozen approval and run budget", async () => {
+test("A1 top-level resource limits persist into the sealed revision and run budget", async () => {
   const f = await owner();
   const response = await post(request(f.token, { pipelineId: "biogenius-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
-  assert.equal(response.status, 200, await response.clone().text());
-  const { plan } = await response.json();
-  assert.equal(plan.cpus, 1); assert.equal(plan.memMb, 1280); assert.equal(plan.timeSec, 600);
-  assert.equal(JSON.parse(plan.paramsJson).memMb, 256, "body.params is opaque and cannot override top-level resource input");
+  assert.equal(response.status, 201, await response.clone().text());
+  const created = await response.json() as {
+    run: { id: string; projectId: string };
+    planRevision: { inputHash: string; budget: unknown };
+  };
+  const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: created.run.id, revision: 1 } });
+  const snapshot = JSON.parse(sealed.planJson);
+  assert.equal(snapshot.cpus, 1); assert.equal(snapshot.memMb, 1280); assert.equal(snapshot.timeSec, 600);
+  assert.equal(snapshot.params.memMb, 256, "body.params is opaque and cannot override top-level resource input");
 
-  await seedFundingEpoch(f.user.id, plan.projectId);
-  await lock(plan.id, f.user.id);
-  const approved = await confirm(new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
-    method: "POST", headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" }, body: "{}",
-  }), { params: Promise.resolve({ id: plan.id }) });
+  const approved = await approveRun({ runId: created.run.id, inputHash: created.planRevision.inputHash, budget: created.planRevision.budget }, f.token);
   assert.equal(approved.status, 200, await approved.clone().text());
   const { run } = await approved.json();
   const budget = JSON.parse(run.budgetJson);
@@ -143,17 +145,17 @@ test("invalid A1 resource values reject before any project, conversation, or pla
     { timeSec: 0 }, { timeSec: 3601 }, { timeSec: 1.5 }, { timeSec: null },
   ];
   for (const limits of cases) {
-    const before = [await prisma.project.count(), await prisma.conversation.count(), await prisma.analysisPlan.count()];
+    const before = [await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()];
     const response = await post(request(f.token, { pipelineId: "biogenius-v1", params: { execution: "a1" }, ...limits }));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: "invalid_a1_resource_limits" });
-    assert.deepEqual([await prisma.project.count(), await prisma.conversation.count(), await prisma.analysisPlan.count()], before);
+    assert.deepEqual([await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()], before);
   }
 });
 
 test("reviewed upstream tool keeps its fixed 512 MiB and 30 second contract", async () => {
   const f = await owner();
-  const project = await prisma.project.create({ data: { userId: f.user.id, name: "reviewed fixture" } });
+  const project = f.project;
   const bytes = Buffer.from(">synthetic\nGAATTC\n");
   const relPath = `${f.user.id}/${project.id}/input.fa`;
   const blobDir = resolve("blobs", f.user.id, project.id); blobDirs.push(resolve("blobs", f.user.id));
@@ -163,7 +165,9 @@ test("reviewed upstream tool keeps its fixed 512 MiB and 30 second contract", as
     pipelineId: "biogenius-v1", cpus: 8, memMb: 2048, timeSec: 900,
     params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [file.id], biomniArgs: { enzymes: ["EcoRI"], is_circular: false } },
   }));
-  assert.equal(response.status, 200, await response.clone().text());
-  const { plan } = await response.json();
-  assert.equal(plan.cpus, 1); assert.equal(plan.memMb, 512); assert.equal(plan.timeSec, 30);
+  assert.equal(response.status, 201, await response.clone().text());
+  const created = await response.json() as { run: { id: string } };
+  const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: created.run.id, revision: 1 } });
+  const snapshot = JSON.parse(sealed.planJson);
+  assert.equal(snapshot.cpus, 1); assert.equal(snapshot.memMb, 512); assert.equal(snapshot.timeSec, 30);
 });

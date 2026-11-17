@@ -182,16 +182,25 @@ async function defaultLoadParentContext(task: SubagentTaskRecord): Promise<strin
   const { prisma } = await import("@/lib/db");
   const run = await prisma.agentRun.findFirst({
     where: { id: task.parentRunId, userId: task.userId },
-    select: { planId: true },
+    select: { status: true },
   });
-  if (!run?.planId) return "";
-  const plan = await prisma.analysisPlan.findFirst({
-    where: { id: run.planId, userId: task.userId },
-    select: { pipelineId: true, paramsJson: true, status: true },
+  if (!run) return "";
+  // The parent's contract is its sealed revision 1 — there is no plan row.
+  const revision = await prisma.agentPlanRevision.findUnique({
+    where: { runId_revision: { runId: task.parentRunId, revision: 1 } },
+    select: { planJson: true },
   });
-  if (!plan) return "";
-  const params = plan.paramsJson.length > 400 ? `${plan.paramsJson.slice(0, 400)}…` : plan.paramsJson;
-  return trimTo(`pipeline=${plan.pipelineId}; status=${plan.status}; params=${params}`, MAX_PARENT_CONTEXT_CHARS);
+  if (!revision) return "";
+  let snapshot: { pipelineId?: unknown; params?: unknown } = {};
+  try {
+    snapshot = JSON.parse(revision.planJson) as { pipelineId?: unknown; params?: unknown };
+  } catch {
+    return "";
+  }
+  const pipelineId = typeof snapshot.pipelineId === "string" ? snapshot.pipelineId : "";
+  const paramsJson = JSON.stringify(snapshot.params ?? {});
+  const params = paramsJson.length > 400 ? `${paramsJson.slice(0, 400)}…` : paramsJson;
+  return trimTo(`pipeline=${pipelineId}; status=${run.status}; params=${params}`, MAX_PARENT_CONTEXT_CHARS);
 }
 
 /**

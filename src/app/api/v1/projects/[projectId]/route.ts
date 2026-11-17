@@ -74,11 +74,11 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ projectId: s
 
   const existing = await prisma.project.findFirst({ where: { id: projectId, userId: identity.userId }, select: { id: true } });
   if (!existing) return apiError("project_not_found", 404);
-  const [plans, jobs] = await Promise.all([
-    prisma.analysisPlan.count({ where: { projectId } }),
+  const [runs, jobs] = await Promise.all([
+    prisma.agentRun.count({ where: { projectId } }),
     prisma.job.count({ where: { projectId } }),
   ]);
-  if (plans > 0 || jobs > 0) return apiError("project_not_empty", 409);
+  if (runs > 0 || jobs > 0) return apiError("project_not_empty", 409);
 
   await prisma.project.delete({ where: { id: projectId } });
   return apiJson({ type: "project_deleted", id: projectId });

@@ -13,9 +13,11 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { link, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { removeTempDir } from "./support/temp-cleanup";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { approveRun } from "./support/approve-run";
 import { createServer, type Server } from "node:http";
 import { randomUUID, createHash } from "node:crypto";
 
@@ -29,8 +31,6 @@ process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-creden
 process.env.SESSION_SECRET = "synthetic-a1-staging-session-only";
 let prisma: typeof import("../src/lib/db").prisma;
 let auth: typeof import("../src/lib/auth");
-let confirm: typeof import("../src/app/api/plans/[id]/confirm/route").POST;
-let lock: typeof import("../src/lib/plan/lock").lockChatPlan;
 let work: typeof import("../services/biomni-worker/worker").workOneAgentRun;
 let staging: typeof import("../src/lib/agent/runtime/input-staging");
 let rpc: Server;
@@ -85,8 +85,6 @@ before(async () => {
         cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
   } });
   auth = await import("../src/lib/auth");
-  ({ POST: confirm } = await import("../src/app/api/plans/[id]/confirm/route"));
-  ({ lockChatPlan: lock } = await import("../src/lib/plan/lock"));
   ({ workOneAgentRun: work } = await import("../services/biomni-worker/worker"));
   staging = await import("../src/lib/agent/runtime/input-staging");
   // REAL loopback HTTP transport; a labeled RPC refusal fixture, NOT A1.
@@ -107,7 +105,7 @@ after(async () => {
     if (previous === undefined) delete process.env[key]; else process.env[key] = previous;
   }
   if (rpc) await new Promise<void>(resolve => rpc.close(() => resolve()));
-  await prisma?.$disconnect(); await rm(root, { recursive: true, force: true });
+  await prisma?.$disconnect(); await removeTempDir(root);
 });
 
 
@@ -126,9 +124,6 @@ async function owner() {
   await seedFundingEpoch(id, project.id);
   const conversation = await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "test" } });
   return { user, project, conversation, token: await auth.createUserSession(id) };
-}
-function request(token: string, body: unknown = {}) {
-  return new Request("http://localhost/api/plans/test/confirm", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 const sha = (buf: Buffer | string) => createHash("sha256").update(buf).digest("hex");
 
@@ -337,7 +332,7 @@ test("staging refuses a hardlink substitution on the source file", async (t) => 
 
 test("an approved A1 plan with input files verifies staging then fails closed (no RPC submission, funds stay frozen)", async () => {
   const f = await owner();
-  const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  const { createA1RunProposal } = await import("../src/lib/agent/runtime/a1-proposal");
   // Real bytes under the real blobs root the worker reads via blobRoot().
   const content = Buffer.from(">seq\nACGTACGTACGT\n");
   const rel = `${f.user.id}/${f.project.id}/in/seq.fa`;
@@ -346,10 +341,8 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
   await writeFile(full, content);
   try {
     const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-    const plan = await createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
-    assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409, "draft must lock first");
-    await lock(plan.id, f.user.id);
-    const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
+    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
+    const response = await approveRun(proposed, f.token);
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");
     // Supply the preceding registration gate so this case actually exercises
@@ -405,7 +398,7 @@ for (const scenario of ["no-grant", "historical", "event-failure"] as const) tes
   const eventFailure = scenario === "event-failure";
   received.length = 0;
   const f = await owner();
-  const { createA1Proposal } = await import("../src/lib/agent/runtime/a1-proposal");
+  const { createA1RunProposal } = await import("../src/lib/agent/runtime/a1-proposal");
   // Real bytes under the real blobs root the worker reads via blobRoot().
   const content = Buffer.from(">seq\nACGTACGTACGT\n");
   const rel = `${f.user.id}/${f.project.id}/in/seq.fa`;
@@ -414,10 +407,8 @@ for (const scenario of ["no-grant", "historical", "event-failure"] as const) tes
   await writeFile(full, content);
   try {
     const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-    const plan = await createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
-    assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409, "draft must lock first");
-    await lock(plan.id, f.user.id);
-    const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
+    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
+    const response = await approveRun(proposed, f.token);
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");
     // Supply the preceding registration gate so this case actually exercises
@@ -552,7 +543,7 @@ test("selected reviewed sandbox sends verified DNA bytes and never falls back to
     if (savedPython === undefined) delete process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON; else process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON = savedPython;
     const ownRoot = join(blobs, f.user.id);
     assert.ok(ownRoot.startsWith(blobs + require("node:path").sep));
-    await rm(ownRoot, { recursive: true, force: true });
+    await removeTempDir(ownRoot);
   });
   const snapshot = {
     schema: 1 as const, runId: "sandbox-reviewed-run", ownerId: f.user.id, projectId: f.project.id,

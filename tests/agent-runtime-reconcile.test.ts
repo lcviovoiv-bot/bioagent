@@ -8,6 +8,7 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Only authorizes synthetic epochs in this newly owned fixture database.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { closeGrantSql } from "../src/lib/agent/runtime/runtime-billing-close-guard";
+import { removeTempDir } from "./support/temp-cleanup";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
@@ -79,8 +80,8 @@ after(async () => {
   const fs = await import("node:fs/promises");
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
-  await fs.rm(artifactRoot, { recursive: true, force: true });
-  for (const path of ownedBlobRoots) await fs.rm(path, { recursive: true, force: true });
+  await removeTempDir(artifactRoot);
+  for (const path of ownedBlobRoots) await removeTempDir(path);
 });
 
 let userSequence = 0;
