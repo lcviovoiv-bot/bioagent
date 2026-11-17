@@ -7,9 +7,9 @@
 
 | 项 | 状态 | 值 |
 |---|---|---|
-| 代码态 | 计划层已从代码中清除（S1 + S3 全部合入） | `main` = `2d6ae02e`（PR #666 合并，2026-11-17 04:41Z） |
+| 代码态 | 计划层已从代码中清除（S1 + S3 全部合入） | `main` 含 PR #666 合并提交 `2d6ae02e`（2026-11-17 04:41Z），其上只有文档提交 |
 | 部署态 | 只到 S1 | 腾讯云与 GCP 均 `f940dc607`（PR #665 合并提交） |
-| 落差 | `main` 领先生产 3 个提交 + 1 个合并提交 | 计划层删除**已写进仓库，未上线** |
+| 落差 | `compare` 实测 `main` 领先生产 **5 个提交** | 计划层删除**已写进仓库，未上线** |
 | 生产能力 | `POST /api/runs` 已可零 plan 直接提交 run | 实测成立（见第三节） |
 | 剩余工作 | S4（删 `AnalysisPlan` 存储本身） | 未开始，前置约束已探明（见第五节） |
 
@@ -44,7 +44,7 @@
 
 ## 四、CI 现状
 
-- `main` = `2d6ae02e`：`ci` / `ci-linux` / `ci-gcp` / `biomni-integration` / `public-brand` / `sku-matrix` 六个 workflow 全绿。
+- PR #666 合并提交 `2d6ae02e`：`ci` / `ci-linux` / `ci-gcp` / `biomni-integration` / `public-brand` / `sku-matrix` 六个 workflow 全绿。
 - PR #666 合并前 10 个检查项全绿（含 `release gate (biomni-a1)`、`node-integration`、`go-owned-postgres`）。
 - **生产提交 `f940dc60` 的 `agent-guards`（nightly）有 1 例失败**：`approval route accepts a DB round-tripped frozen bundle and rejects a corrupted frozen list`（14 例中 13 通过）。`2f15c7eb` 的提交说明点名了同一处 —— frozen-gate 套件现在自行 pin `BIOGENIUS_A1_GATE`，不再从 runner 继承。该修复已在 `main`，但 nightly 未在 `main` 上复跑，不能算已验收。
 
