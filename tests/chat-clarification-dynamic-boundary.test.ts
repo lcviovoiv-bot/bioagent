@@ -61,13 +61,14 @@ async function call(
 }
 
 async function counts(prisma: PrismaClient) {
-  const [plans, jobs, bills, wallet] = await Promise.all([
+  const [plans, runs, jobs, bills, wallet] = await Promise.all([
     prisma.analysisPlan.count({ where: { userId: OWNER } }),
+    prisma.agentRun.count({ where: { userId: OWNER } }),
     prisma.job.count({ where: { userId: OWNER } }),
     prisma.taskBill.count({ where: { userId: OWNER } }),
     prisma.userWallet.findUniqueOrThrow({ where: { userId: OWNER } }),
   ]);
-  return { plans, jobs, bills, frozen: wallet.frozenFen };
+  return { plans, runs, jobs, bills, frozen: wallet.frozenFen };
 }
 
 function factsWith(over: Partial<ProjectFacts>): ProjectFacts {
@@ -299,15 +300,20 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     assert.ok(planCard?.plan, `a complete resumed flow drafts a plan: ${JSON.stringify(resumedBody)}`);
     assert.equal(planCard?.plan?.status, "draft");
     assert.equal(planCard?.plan?.pipelineId, "bulk-rnaseq-v1");
-    const persistedA1 = await prisma.analysisPlan.findFirstOrThrow({ where: { userId: OWNER }, orderBy: { createdAt: "desc" } });
-    const a1Params = JSON.parse(persistedA1.paramsJson);
+    // The draft is a run: the plan card's id *is* the run id, and the inherited
+    // answers live on the sealed revision 1 rather than on an AnalysisPlan row.
+    const drafted = await prisma.agentRun.findUniqueOrThrow({ where: { id: planCard!.plan!.id }, select: { planId: true } });
+    assert.equal(drafted.planId, null, "a continuation draft writes a run, not a plan row");
+    const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: planCard!.plan!.id, revision: 1 } });
+    const a1Params = (JSON.parse(sealed.planJson) as { params: Record<string, unknown> }).params;
     assert.equal(a1Params.execution, "a1");
     assert.match(a1Params.goal, /rnaseq_generic/);
     assert.match(a1Params.goal, /wb1a_counts.tsv/);
     assert.equal(a1Params.a1ResearchContext.family, "rnaseq_generic");
 
     const snapshot = await counts(prisma);
-    assert.equal(snapshot.plans, 1);
+    assert.equal(snapshot.runs, 1, "the continuation drafts exactly one run");
+    assert.equal(snapshot.plans, 0, "and still writes no AnalysisPlan row");
     assert.equal(snapshot.jobs, 0, "a continuation draft is not a submitted job");
     assert.equal(snapshot.bills, 0);
     assert.equal(snapshot.frozen, 0, "continuing never freezes credits");
