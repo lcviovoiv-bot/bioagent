@@ -19,7 +19,7 @@ export type RunBudget = {
 };
 
 export type SubmittedRun = {
-  run: { id: string; status: string; inputHash: string; projectId: string; conversationId: string | null; planId: null };
+  run: { id: string; status: string; inputHash: string; projectId: string; conversationId: string | null };
   revision: { id: string; revision: number; status: string; inputHash: string };
   inputHash: string;
   budget: RunBudget;
@@ -111,7 +111,6 @@ export async function submitRunSpec(input: {
     const run = await tx.agentRun.create({ data: {
       id: runId, userId: input.userId, projectId: input.projectId,
       conversationId: input.conversationId ?? null,
-      planId: null,
       status: "waiting_for_approval", engineVersion: AGENT_ENGINE_VERSION,
       idempotencyKey: input.idempotencyKey, inputHash, budgetJson: JSON.stringify(budget),
     } });
@@ -127,7 +126,7 @@ export async function submitRunSpec(input: {
   await appendRunEvent(runId, "plan_review", { revision: 1, status: "awaiting_approval", inputHash, budget });
 
   return {
-    run: { id: runId, status: "waiting_for_approval", inputHash, projectId: input.projectId, conversationId: input.conversationId ?? null, planId: null },
+    run: { id: runId, status: "waiting_for_approval", inputHash, projectId: input.projectId, conversationId: input.conversationId ?? null },
     revision: { id: revisionId, revision: 1, status: "awaiting_approval", inputHash },
     inputHash,
     budget,

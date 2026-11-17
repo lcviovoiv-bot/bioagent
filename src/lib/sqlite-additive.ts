@@ -3,7 +3,7 @@ import { join } from "path";
 import { PrismaClient } from "@prisma/client";
 
 /**
- * Additive SQLite columns introduced with AnalysisPlan.species.
+ * Additive SQLite columns for production databases that predate them.
  * Keep this string identical to prisma/sql/20261009_analysis_plan_species.sql.
  * Statements are constant-default ADD COLUMN only: SQLite does not rewrite
  * existing rows, and this module never drops or rebuilds a table.
@@ -17,7 +17,7 @@ import { PrismaClient } from "@prisma/client";
  * Prisma's SQLite connector stores DateTime as an INTEGER, so the DATETIME
  * affinity is compatible with the generated client.
  */
-export const ADDITIVE_SQLITE_SQL = `-- Additive SQLite columns for production databases that predate AnalysisPlan.species.
+export const ADDITIVE_SQLITE_SQL = `-- Additive SQLite columns for production databases that predate them.
 -- The same text is checked against ADDITIVE_SQLITE_SQL in src/lib/sqlite-additive.ts.
 --
 -- Apply with deploy/tencent-cloud/ensure-sqlite-additive.sh (idempotent).
@@ -25,12 +25,10 @@ export const ADDITIVE_SQLITE_SQL = `-- Additive SQLite columns for production da
 --
 -- ALTER TABLE ADD COLUMN with a constant DEFAULT does not rewrite existing rows.
 -- Legacy rows read as ''. The organism copy in paramsJson is left unchanged.
-
--- column AnalysisPlan.species
-ALTER TABLE "AnalysisPlan" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';
-
--- column AnalysisPlan.genomeBuild
-ALTER TABLE "AnalysisPlan" ADD COLUMN "genomeBuild" TEXT NOT NULL DEFAULT '';
+--
+-- AnalysisPlan.species / genomeBuild used to be listed here. The table was
+-- dropped in S4, so they are gone from both sides instead of being reported as
+-- skipped-no-table forever.
 
 -- column Project.species
 ALTER TABLE "Project" ADD COLUMN "species" TEXT NOT NULL DEFAULT '';
@@ -98,8 +96,8 @@ export function parseAdditiveSqliteSql(sql: string): AdditiveColumn[] {
     columns.push({ table: alter[1], column: alter[2], alterSql: line });
     pending = null;
   }
-  if (!columns.some((column) => column.table === "AnalysisPlan" && column.column === "species")) {
-    throw new Error("additive SQL is missing AnalysisPlan.species");
+  if (!columns.some((column) => column.table === "Project" && column.column === "species")) {
+    throw new Error("additive SQL is missing Project.species");
   }
   if (pending) {
     throw new Error(`dangling column marker ${pending.table}.${pending.column}`);
@@ -202,8 +200,8 @@ function shouldInstallGuard(): boolean {
 }
 
 /**
- * Before the first query, add AnalysisPlan.species (and the sibling columns)
- * when an older production file is missing them. Skipped in tests.
+ * Before the first query, add the additive columns when an older production
+ * file is missing them. Skipped in tests.
  */
 export function installSqliteAdditiveGuard(client: PrismaClient): void {
   if (!shouldInstallGuard()) return;

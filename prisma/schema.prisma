@@ -163,7 +163,6 @@ model User {
   wallet        UserWallet?
   projects      Project[]
   conversations Conversation[]
-  plans         AnalysisPlan[]
   jobs          Job[]
   bills         TaskBill[]
   ledger        WalletLedger[]
@@ -463,7 +462,6 @@ model Project {
   createdAt DateTime @default(now())
   files     ProjectFile[]
   datasets  Dataset[]
-  plans     AnalysisPlan[]
   jobs      Job[]
   uploads   UploadSession[]
 }
@@ -581,49 +579,12 @@ model Message {
   createdAt      DateTime     @default(now())
 }
 
-model AnalysisPlan {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  projectId   String
-  project     Project  @relation(fields: [projectId], references: [id])
-  /// Owning chat thread. Set at draft time so the sidebar task list can pair a
-  /// conversation with the plan it produced (legacy plans stay null).
-  conversationId String?
-  pipelineId  String
-  /// Reference organism for this plan (human, mouse, …). Empty on legacy rows.
-  /// Production SQLite adds this with prisma/sql/20261009_analysis_plan_species.sql
-  /// (ensure-sqlite-additive.sh). Do not use `prisma db push --accept-data-loss`.
-  species     String   @default("")
-  genomeBuild String   @default("")
-  /// draft | locked | confirming | confirmed | planning | orchestrating | done (see src/lib/plan/status.ts)
-  status      String   @default("draft")
-  paramsJson  String   @default("{}")
-  cpus        Int      @default(4)
-  memMb       Int      @default(8192)
-  timeSec     Int      @default(1800)
-  sampleCount Int      @default(1)
-  estimateFen Int      @default(0)
-  /// plan | confirm | execute | debug | check | revise_draft | completed
-  workflowStage String @default("plan")
-  workflowMetaJson String @default("{}")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  jobs        Job[]
-
-  @@index([userId, status])
-  @@index([userId, workflowStage])
-  @@index([userId, conversationId])
-}
-
 model Job {
   id          String    @id @default(cuid())
   userId      String
   user        User      @relation(fields: [userId], references: [id])
   projectId   String
   project     Project   @relation(fields: [projectId], references: [id])
-  planId      String?
-  plan        AnalysisPlan? @relation(fields: [planId], references: [id])
   pipelineId  String
   adapter     String    @default("mock")
   externalId  String    @default("")
@@ -639,7 +600,7 @@ model Job {
   error       String    @default("")
   /// Test hook: if > 0, watchdog uses this as accrued compute fen
   forceAccruedFen Int   @default(0)
-  /// Mirrors AnalysisPlan workflow gate; persisted across refresh.
+  /// Persisted review/execution stage so it survives a refresh.
   workflowStage String @default("plan")
   workflowMetaJson String @default("{}")
   /// Short-lived claim used by the BioGenius worker and API polling to serialize one phase.
@@ -671,7 +632,6 @@ model AgentRun {
   userId                String
   projectId             String
   conversationId        String?
-  planId                String?
   status                String    @default("queued")
   engineVersion         String
   idempotencyKey        String

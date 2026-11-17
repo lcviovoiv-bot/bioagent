@@ -90,7 +90,7 @@ export async function tickWatchdog(jobId?: string) {
             const { finalizeTerminalJob } = await import("@/lib/hpc/jobs");
             const fresh = await prisma.job.findUnique({
               where: { id: job.id },
-              include: { bill: true, plan: true },
+              include: { bill: true },
             });
             if (fresh) await finalizeTerminalJob(fresh);
             results.push({ jobId: job.id, action: st.status });

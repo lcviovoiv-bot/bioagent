@@ -8,7 +8,7 @@ import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { appendRunEvent, digest, hashPlanInputs } from "@/lib/agent/runtime/store";
+import { appendRunEvent, digest } from "@/lib/agent/runtime/store";
 import { hashRunSpec, type RunSpec } from "@/lib/agent/runtime/run-spec";
 import { collectReviewedResult, prepareReviewedTool, ReviewedExecutionStopped } from "./reviewed-adapter";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
@@ -142,27 +142,14 @@ export async function workOneAgentRun(
       .catch(()=>controller.abort()).finally(()=>{heartbeatBusy=false;});
   },15_000);
   try {
-    // The sealed revision is the approved contract. A legacy run still points at
-    // a plan row and is checked against it; a run drafted onto its own spec is
-    // checked against the spec, because there is no plan row to compare with.
-    const approvedPlan = candidate.planId ? await prisma.analysisPlan.findFirst({ where: { id: candidate.planId, userId: candidate.userId, projectId: candidate.projectId } }) : null;
-    if (approvedPlan) {
-      if (approvedPlan.status !== "locked" && approvedPlan.status !== "confirmed") throw new Error(`approved_plan_status_${approvedPlan.status}`);
-      // The approved snapshot is authoritative. Biomni-mode approval happens in the
-      // same request that creates the plan, so the row may be normalised afterwards
-      // (paramsJson re-serialisation, defaulted resources) and a recomputation would
-      // always disagree. Accept the hash frozen in approval_evidence; the stricter
-      // sealed-vs-current checks still run in a1-approved-content-resolver.
-      const recomputed = await hashPlanInputs(approvedPlan);
-      if (!await sealedHashMatches(candidate.id, candidate.inputHash, recomputed)) throw new Error("approved_plan_hash_mismatch");
-    } else {
-      const spec = runSpecFromSnapshot(plan, candidate.projectId);
-      if (!spec) throw new Error("approved_plan_invalid");
-      // A file that disappeared since approval fails the recomputation; only the
-      // hash frozen by the approval transaction can still vouch for this run.
-      const recomputed = await hashRunSpec(spec).catch(() => "");
-      if (!await sealedHashMatches(candidate.id, candidate.inputHash, recomputed)) throw new Error("approved_plan_hash_mismatch");
-    }
+    // The sealed revision is the approved contract: rebuild the spec from it and
+    // re-hash, because there is no plan row to compare against.
+    const spec = runSpecFromSnapshot(plan, candidate.projectId);
+    if (!spec) throw new Error("approved_plan_invalid");
+    // A file that disappeared since approval fails the recomputation; only the
+    // hash frozen by the approval transaction can still vouch for this run.
+    const recomputed = await hashRunSpec(spec).catch(() => "");
+    if (!await sealedHashMatches(candidate.id, candidate.inputHash, recomputed)) throw new Error("approved_plan_hash_mismatch");
     const params = plan.params && typeof plan.params === "object" ? plan.params as Record<string, unknown> : {};
     const effectiveToolName = typeof plan.biomniTool === "string" ? plan.biomniTool
       : typeof params.biomniTool === "string" ? params.biomniTool : "";
@@ -248,15 +235,9 @@ export async function workOneAgentRun(
       }
     }
     // Recompute from the frozen fields — not from the caller's request — so a
-    // snapshot edited after approval cannot execute. A plan-less run hashes its
-    // rebuilt spec, which is what its input hash was derived from.
-    const snapshotHash = approvedPlan
-      ? await hashPlanInputs({ ...approvedPlan, pipelineId: String(plan.pipelineId), paramsJson: JSON.stringify(params), cpus: Number(plan.cpus), memMb: Number(plan.memMb), timeSec: Number(plan.timeSec) })
-      : await (async () => {
-          const spec = runSpecFromSnapshot(plan, candidate.projectId);
-          if (!spec) throw new Error("approved_plan_invalid");
-          return hashRunSpec(spec);
-        })();
+    // snapshot edited after approval cannot execute. The rebuilt spec is what the
+    // input hash was derived from.
+    const snapshotHash = await hashRunSpec(spec);
     if (snapshotHash !== candidate.inputHash) throw new Error("approved_snapshot_changed");
     verifyRuntimeSubmission(params, plan.submissionBundle);
     // WB5B: reconcile reference mounts against the approval evidence and

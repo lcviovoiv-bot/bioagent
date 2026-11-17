@@ -3,6 +3,7 @@ import { diagnoseFailurePreferred } from "@/lib/agent/revise";
 import { failureSignatureWithFallback, recordFailureTune } from "@/lib/ops/param-tune";
 import { LESSONS_ROOT, lessonExistsForJob, searchLessons, writeLesson } from "@/lib/ops/lessons";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
+import { frozenRunFactsForJob } from "@/lib/agent/runtime/run-facts";
 import type { LessonSourceInput } from "@/lib/rag/corpus";
 
 /**
@@ -34,12 +35,10 @@ export type PostmortemResult = {
 };
 
 export async function buildPostmortem(jobId: string): Promise<PostmortemResult | null> {
-  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { plan: true } });
+  const job = await prisma.job.findUnique({ where: { id: jobId } });
   if (!job) return null;
   const meta = parseWorkflowMeta(job.workflowMetaJson);
-  const planParams = job.plan
-    ? (JSON.parse(job.plan.paramsJson || "{}") as Record<string, unknown>)
-    : {};
+  const planParams = (await frozenRunFactsForJob(job.id).catch(() => null))?.params ?? {};
 
   // Real delivery evidence for the diagnoser — prevents LLM hallucination
   // about what was (not) delivered.

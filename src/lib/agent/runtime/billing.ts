@@ -21,23 +21,14 @@ import { getActiveProSubscription, PRO_HPC_PRIORITY } from "@/lib/billing/pro-su
 const PRO_PRIORITY = PRO_HPC_PRIORITY;
 
 /**
- * The pricing identity of one approved submission.
- *
- * `id` used to also be the ``Job.planId``. Runs submitted through
- * ``POST /api/runs`` have no plan row at all, so the two are separable now:
- * leave ``jobPlanId`` undefined and the legacy behaviour (``Job.planId = id``)
- * is preserved bit for bit, or pass ``null`` to fund a plan-less run.
+ * The pricing identity of one approved submission: the frozen spec the caller
+ * reviewed. It is not a database row, and no ``Job.planId`` is derived from it.
  */
 type ApprovedPlan = {
   id: string;
   pipelineId: string; projectId: string; cpus: number; memMb: number; timeSec: number;
   sampleCount: number; paramsJson: string;
-  jobPlanId?: string | null;
 };
-
-function jobPlanIdOf(plan: ApprovedPlan): string | null {
-  return plan.jobPlanId === undefined ? plan.id : plan.jobPlanId;
-}
 
 function runtimeTokenEstimate(paramsJson?: string): number {
   if (paramsJson === undefined) return 15;
@@ -106,7 +97,7 @@ export async function fundApprovedRuntime(input: {
       const prior = parseWorkflowMeta(existing.workflowMetaJson) as ReturnType<typeof parseWorkflowMeta> & { runtimeFundingInputHash?: string };
       if (prior.runtimeModelMeter === "broker") metadata.runtimeModelMeter = "broker";
       if (existing.userId !== input.userId || existing.projectId !== input.plan.projectId ||
-        existing.planId !== jobPlanIdOf(input.plan) || existing.pipelineId !== input.plan.pipelineId ||
+        existing.pipelineId !== input.plan.pipelineId ||
         existing.adapter !== "agent-runtime" || existing.externalId !== `agent-runtime:${input.runId}` ||
         existing.cpus !== input.plan.cpus || existing.memMb !== input.plan.memMb || existing.timeSec !== input.plan.timeSec ||
         existing.status !== "queued" || prior.runtimeFundingInputHash !== runtimeFundingInputHash || prior.agentRuntimeRunId !== input.runId ||
@@ -133,7 +124,7 @@ export async function fundApprovedRuntime(input: {
       } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
     } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
     else await tx.job.create({ data: {
-      id: jobId, userId: input.userId, projectId: input.plan.projectId, planId: jobPlanIdOf(input.plan),
+      id: jobId, userId: input.userId, projectId: input.plan.projectId,
       pipelineId: input.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${input.runId}`,
       status: "queued", workflowStage: "confirm", workflowMetaJson: JSON.stringify(metadata),
       cpus: input.plan.cpus, memMb: input.plan.memMb, timeSec: input.plan.timeSec,
@@ -188,7 +179,7 @@ export async function assertRuntimeFunded(runId: string) {
 export async function closeRuntimeBilling(runId: string, status: "completed" | "failed" | "cancelled", request?: Request) {
   const run = await prisma.agentRun.findUnique({ where: { id: runId } });
   if (!run || run.status !== status || run.billingSettledAt || !run.billingJobId) return;
-  const job = await prisma.job.findUnique({ where: { id: run.billingJobId }, include: { bill: true, plan: true } });
+  const job = await prisma.job.findUnique({ where: { id: run.billingJobId }, include: { bill: true } });
   if (!job) throw new Error("runtime_billing_job_missing");
   // A control freeze may have succeeded before its local mirror was persisted.
   // Never mark it settled based only on the absence of that mirror.
