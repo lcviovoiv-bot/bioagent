@@ -10,7 +10,7 @@ import {
 const SPEC: RunSpec = {
   specId: "rs_0123456789abcdef0123456789abcdef",
   projectId: "proj_1",
-  pipelineId: "biogenius-v1",
+  pipelineId: "biomni-v1",
   params: { execution: "a1", inputFileIds: ["file_a", "file_b"] },
   cpus: 2,
   memMb: 1024,

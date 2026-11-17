@@ -214,7 +214,7 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
     assert.match(signals.methodsText, /Seurat/);
   });
 
-  it("maps scRNA evidence onto scrna-seq-v1 and generic work onto biogenius-v1", async () => {
+  it("maps scRNA evidence onto scrna-seq-v1 and generic work onto biomni-v1", async () => {
     const { mapPaperToPipeline } = await import("../src/lib/literature/reproduce");
     const sc = mapPaperToPipeline(
       { title: "t", doiList: [], geoAccessions: [], sraAccessions: [], software: ["Seurat"], methodsText: "single-cell RNA-seq clustering" },
@@ -230,7 +230,7 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
       { title: "t", doiList: [], geoAccessions: [], sraAccessions: [], software: [], methodsText: "" },
       "a clinical retrospective study",
     );
-    assert.equal(generic.pipelineId, "biogenius-v1");
+    assert.equal(generic.pipelineId, "biomni-v1");
   });
 
   it("detects reproduction and reading intents deterministically", async () => {

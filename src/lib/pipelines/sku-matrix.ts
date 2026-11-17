@@ -19,7 +19,7 @@ export type SkuMatrixRow = {
 
 export const SKU_MATRIX: Record<string, SkuMatrixRow> = {
   "plot-agent-v1": { phase: "live", runner: "real", inputs: "DEG or numeric table", needs: "Node SVG renderer (already shipped)", compute: "server", effort: "S", priority: "P0" },
-  "biogenius-v1": { phase: "live", runner: "gateway", inputs: "plan files / demo counts", needs: "Python BioAgent gateway process and its credentials", compute: "gateway", effort: "L", priority: "P0" },
+  "biomni-v1": { phase: "live", runner: "gateway", inputs: "plan files / demo counts", needs: "Python BioAgent gateway process and its credentials", compute: "gateway", effort: "L", priority: "P0" },
   "bulk-rnaseq-v1": { phase: "live", runner: "real", inputs: "counts.tsv + metadata.tsv", needs: "in-process DESeq-like Welch test (already shipped)", compute: "server", effort: "S", priority: "P0" },
   "bulk-rnaseq-fastq-v1": { phase: "live", runner: "hpc", inputs: "paired FASTQ", needs: "Tianhe SSH yhbatch, STAR/featureCounts image, E. coli K-12 index today", compute: "hpc", effort: "L", priority: "P0" },
   "enrichment-v1": { phase: "1", runner: "real", inputs: "deg.tsv or gene list", needs: "bundled GMT; optional BIOGENIUS_GENE_SET_GMT", compute: "server", effort: "S", priority: "P0" },

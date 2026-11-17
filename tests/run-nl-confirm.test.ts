@@ -171,7 +171,7 @@ async function draftedTurn() {
     userId,
     projectId: project.id,
     conversationId: conversation.id,
-    pipelineId: "biogenius-v1",
+    pipelineId: "biomni-v1",
     message: "绘制火山图",
     params: { goal: "绘制火山图" },
     // Matches the synthetic docker policy: 512 MiB / 30 s / 30 CPU-seconds is

@@ -92,7 +92,7 @@ function isAgentRuntime(job: { adapter: string; externalId: string; workflowMeta
 
 function isSkuOrphan(job: { status: string; adapter: string; pipelineId: string; workflowMetaJson: string }): boolean {
   if (job.status !== "queued") return false;
-  if (job.adapter === "biogenius" || job.pipelineId === "biogenius-v1") return true;
+  if (job.adapter === "biogenius" || job.pipelineId === "biomni-v1") return true;
   try {
     const meta = JSON.parse(job.workflowMetaJson || "{}") as { orchestration?: unknown };
     return meta.orchestration === true;

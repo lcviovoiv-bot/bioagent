@@ -371,7 +371,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     kind: "routed",
     summary: "在受控 Python 沙箱中执行代码片段。",
     needs: ["python"],
-    pipelineId: "biogenius-v1",
+    pipelineId: "biomni-v1",
     params: [{ name: "command", type: "string", required: true, description: "要执行的 Python 代码" }],
   },
   {
@@ -400,7 +400,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
   {
     name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
     summary: "生成交给 BioAgent A1 的研究计划；计划生成后由对话立即提交执行并预冻结积分。",
-    needs: ["python"], pipelineId: "biogenius-v1",
+    needs: ["python"], pipelineId: "biomni-v1",
     params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"},
       {name:"output_files",type:"string[]",description:"可选：本计划要产出的文件名（csv/tsv/json/txt/png/pdf，最多16个）。A1 只导出这里声明的文件，跑完会回到云盘；不填则不回传任何产物。"}],
   },
@@ -458,7 +458,7 @@ function pipelineFor(module: string, name: string): string {
   if (/hic|chromatin_interaction/.test(n)) return "hic-v1";
   if (/esm|embedding|structure|fold/.test(n)) return "structure-query-v1";
   if (/knockout|sgrna|clone|primer|oligo|assembly/.test(n)) return "molbio-clone-v1";
-  return "biogenius-v1";
+  return "biomni-v1";
 }
 
 function toRoutedParam(p: { name: string; type: string; description: string }, required: boolean): BioAgentParam {
@@ -1204,7 +1204,7 @@ async function routeToA1Proposal(
     const { createA1RunProposal } = await import("@/lib/agent/runtime/a1-proposal");
     const proposed = await createA1RunProposal({
       userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
-      pipelineId: meta.pipelineId || "biogenius-v1",
+      pipelineId: meta.pipelineId || "biomni-v1",
       params: officialProposal
         ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate",
           ...(Array.isArray(args.output_files) && args.output_files.length ? { outputFiles: args.output_files } : {}) }

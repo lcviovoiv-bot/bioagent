@@ -19,7 +19,7 @@ before(async()=>{const {DatabaseSync}=await import('node:sqlite');const initial=
 after(async()=>{if(db)await db.$disconnect();rmSync(dir,{recursive:true,force:true});});
 let seq=0;
 async function seed(){const n=++seq,userId=`approve-fence-${n}`;await db.user.create({data:{id:userId,nickname:userId,orgName:'test',phone:`135${String(n).padStart(8,'0')}`,wallet:{create:{availableFen:50000,frozenFen:0}}}});
- const project=await db.project.create({data:{userId,name:'test'}});const plan=await db.analysisPlan.create({data:{userId,projectId:project.id,pipelineId:'biogenius-v1',status:'locked',paramsJson:JSON.stringify({inputFileIds:[]}),cpus:2,memMb:1024,timeSec:30,sampleCount:1,estimateFen:0}});const token=await createSession(userId);
+ const project=await db.project.create({data:{userId,name:'test'}});const plan=await db.analysisPlan.create({data:{userId,projectId:project.id,pipelineId:'biomni-v1',status:'locked',paramsJson:JSON.stringify({inputFileIds:[]}),cpus:2,memMb:1024,timeSec:30,sampleCount:1,estimateFen:0}});const token=await createSession(userId);
  // The create route binds a funding origin through a trigger that needs an
  // active epoch for this user/project (synthetic, owned test DB only).
  const {insertRuntimeFundingEpoch}=await import('./fixtures/runtime-schema-setup');await insertRuntimeFundingEpoch(db,{userId,projectId:project.id});

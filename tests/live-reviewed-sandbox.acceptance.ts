@@ -117,7 +117,7 @@ test("LIVE: authenticated upload through approval, remote Linux sandbox, settlem
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
-      pipelineId: "biogenius-v1",
+      pipelineId: "biomni-v1",
       sampleCount: 1,
       cpus: 2,
       idempotencyKey: `reviewed-e2e-${process.pid}-run`,

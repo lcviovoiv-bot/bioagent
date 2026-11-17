@@ -317,7 +317,7 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
   const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
+    userId, projectId, pipelineId: "biomni-v1", status: "locked", paramsJson: JSON.stringify(params),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
   } });
   const inputHash = await store.hashPlanInputs(plan);
@@ -398,7 +398,7 @@ test("scientific input upload refusal sends no execute request and leaves no dis
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
   const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
+    userId, projectId, pipelineId: "biomni-v1", status: "locked", paramsJson: JSON.stringify(params),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
   } });
   const inputHash = await store.hashPlanInputs(plan);
@@ -492,7 +492,7 @@ test("scientific controller failure stays unknown until authorized-v2 terminal e
   const fixture = await createFixture();
   const runId = fixture.runId, userId = fixture.user.id, projectId = fixture.project.id;
   const params = { execution: "a1", goal: "approved computation", inputFileIds: [], outputFiles: [] };
-  const plan = await prisma.analysisPlan.create({ data: { userId, projectId, pipelineId: "biogenius-v1", status: "locked",
+  const plan = await prisma.analysisPlan.create({ data: { userId, projectId, pipelineId: "biomni-v1", status: "locked",
     paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000 } });
   const inputHash = await store.hashPlanInputs(plan);
   const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: 1, memMb: 512, timeSec: 30,

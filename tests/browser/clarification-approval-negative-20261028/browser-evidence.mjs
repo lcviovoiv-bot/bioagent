@@ -245,7 +245,7 @@ try {
   // Independent fixture: submit a stale hash to an existing pending revision.
   // The clarification above does not mutate or invalidate this revision.
   const plan = await prisma.analysisPlan.create({ data: {
-    userId: fixture.ids.owner, projectId: fixture.ids.project, pipelineId: "biogenius-v1", status: "locked",
+    userId: fixture.ids.owner, projectId: fixture.ids.project, pipelineId: "biomni-v1", status: "locked",
     paramsJson: "{}", cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 0,
   } });
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 1, maxCostFen: 100 };

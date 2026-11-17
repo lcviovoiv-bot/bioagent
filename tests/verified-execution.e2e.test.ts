@@ -244,7 +244,7 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
-      pipelineId: "biogenius-v1",
+      pipelineId: "biomni-v1",
       sampleCount: 1,
       cpus: 2,
       params: {
@@ -357,7 +357,7 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
       method: "POST",
       headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({
-        pipelineId: "biogenius-v1", sampleCount: 1, cpus: 2, idempotencyKey: key,
+        pipelineId: "biomni-v1", sampleCount: 1, cpus: 2, idempotencyKey: key,
         params: { ...baseParams, ...(scientificDesign ? { scientificDesign } : {}) },
       }),
     }));
@@ -459,7 +459,7 @@ test("cancellation arriving after reviewed child exit and artifact loss refunds 
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
-      pipelineId: "biogenius-v1", sampleCount: 1, cpus: 2,
+      pipelineId: "biomni-v1", sampleCount: 1, cpus: 2,
       idempotencyKey: `reviewed-artifact-cancel-${process.pid}`,
       params: {
         execution: "reviewed-upstream-tool",

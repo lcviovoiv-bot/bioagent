@@ -186,7 +186,7 @@ test("an official source tool outside the curated registry reaches a visible A1 
 });
 async function proposal(f: Awaited<ReturnType<typeof owner>>) {
   const { createA1RunProposal } = await import("../src/lib/agent/runtime/a1-proposal");
-  return createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Explain synthetic test result" } });
+  return createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Explain synthetic test result" } });
 }
 
 /**

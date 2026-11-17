@@ -19,7 +19,7 @@ describe("production gating", () => {
       assert.ok(assertPipelineSubmittable("tme-immune-v1", {}));
       assert.ok(assertPipelineSubmittable("spatial-neighbors-v1", {}));
       assert.ok(assertPipelineSubmittable("scrna-seq-v1", {}));
-      assert.ok(assertPipelineSubmittable("biogenius-v1", {}));
+      assert.ok(assertPipelineSubmittable("biomni-v1", {}));
       assert.ok(assertPipelineSubmittable("plot-agent-v1", {}));
       assert.ok(assertPipelineSubmittable("bulk-rnaseq-fastq-v1", {}));
       assert.equal(assertPipelineSubmittable("wgs-v1", { species: "human" }).id, "wgs-v1");

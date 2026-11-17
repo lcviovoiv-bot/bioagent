@@ -21,8 +21,8 @@ test("pipeline capability states mark catalog SKUs as runnable", () => {
   assert.equal(pipelineCapabilityStatus("enrichment-v1"), "live");
   assert.equal(pipelineCapabilityStatus("scrna-seq-v1"), "live");
   assert.equal(pipelineIsBillable("tme-immune-v1"), true);
-  assert.equal(pipelineIsBillable("biogenius-v1"), true);
-  assert.equal(pipelineCapabilityStatus("biogenius-v1"), "configured");
+  assert.equal(pipelineIsBillable("biomni-v1"), true);
+  assert.equal(pipelineCapabilityStatus("biomni-v1"), "configured");
 });
 
 test("data contract blocks mismatched counts and metadata", () => {

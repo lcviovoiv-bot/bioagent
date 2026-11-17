@@ -12,7 +12,7 @@ const CODE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".json"])
 // Why a match may stay:
 // - An identifier that starts with BIOGENIUS_ is an env name or a header
 //   constant, not the public brand.
-// - The pipeline id biogenius-v1 stays. Chat and billing route on that id.
+// - The pipeline id biomni-v1 stays. Chat and billing route on that id.
 // - Paths under vendor/ and upstream/ are third-party trees. They are outside
 //   these roots. The path check blocks a later root change from pulling them in.
 // - Public copy must not name the former registry host. PATTERN still matches
@@ -230,8 +230,8 @@ function lineAt(text, index) {
 function allowed(rel, text, index) {
   const token = tokenAt(text, index);
   if (token.startsWith("BIOGENIUS_")) return true;
-  const idStart = text.lastIndexOf("biogenius-v1", index);
-  if (idStart !== -1 && index >= idStart && index < idStart + "biogenius-v1".length) return true;
+  const idStart = text.lastIndexOf("biomni-v1", index);
+  if (idStart !== -1 && index >= idStart && index < idStart + "biomni-v1".length) return true;
 
   const line = lineAt(text, index);
   if (token === "BioGeniusDaily" && (rel === "public/llms.txt" || rel === "src/lib/geo/facts.ts" || rel === "src/lib/i18n/text-en.ts")) return true;

@@ -88,7 +88,7 @@ Chain templates: deconv as **parallel branch**; viz last on main Python path bef
 | gpu_helpful | multiomics, bulk-bridge, TME agent, mapping, agents |
 | gpu_required | scFoundation / universal annotator FM weights |
 
-`biogenius-v1` → gpu_helpful (heavy Biomni paths optional GPU).
+`biomni-v1` → gpu_helpful (heavy Biomni paths optional GPU).
 
 Plan drafts include `gpuTier` / `gpuHint` in params when available.
 
@@ -100,7 +100,7 @@ Code: `src/lib/pipelines/external-deps.ts` + `FI_ALIAS_TO_SKU.externalDeps`
 
 | Example | Flags |
 | --- | --- |
-| biomni / biogenius-v1 | api_key, sandbox, model_download (11GB lake **NOT** default) |
+| biomni / biomni-v1 | api_key, sandbox, model_download (11GB lake **NOT** default) |
 | sc-annotation-v1 | model_download (CellTypist first run) |
 | ToolUniverse | api_key, external_db, sandbox |
 | literature-search-v1 | public_api |

@@ -105,7 +105,7 @@ async function seed(jobTag?: string) {
   });
   const project = await appPrisma.project.create({ data: { userId, name: "wb3s" } });
   const plan = await appPrisma.analysisPlan.create({
-    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, estimateFen: 0 },
+    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biomni-v1", status: "locked", paramsJson: "{}", cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, estimateFen: 0 },
   });
   const run = await appPrisma.agentRun.create({
     data: {
@@ -114,14 +114,14 @@ async function seed(jobTag?: string) {
       inputHash: "b".repeat(64), budgetJson: JSON.stringify({ maxCostFen: 10_000_000 }),
     },
   });
-  const planInput = { id: plan.id, pipelineId: "biogenius-v1", projectId: project.id, cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, paramsJson: "{}" } as Plan;
+  const planInput = { id: plan.id, pipelineId: "biomni-v1", projectId: project.id, cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, paramsJson: "{}" } as Plan;
   let jobId: string | undefined;
   if (jobTag) {
     jobId = jobIdFor(jobTag);
     await appPrisma.job.create({
       data: {
         id: jobId, userId, projectId: project.id, planId: plan.id,
-        pipelineId: "biogenius-v1", adapter: "agent-runtime", externalId: `agent-runtime:${run.id}`,
+        pipelineId: "biomni-v1", adapter: "agent-runtime", externalId: `agent-runtime:${run.id}`,
         status: "queued", workflowStage: "confirm", workflowMetaJson: "{}",
         cpus: 1, memMb: 1024, timeSec: 1,
       },

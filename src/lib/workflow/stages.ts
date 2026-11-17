@@ -92,7 +92,7 @@ export const WORKFLOW_STAGE_LABELS: Record<WorkflowStage, string> = {
 /** Complex assays use stepwise gateway orchestration; simple pipelines auto-pass debug/check. */
 export function usesStepOrchestration(pipelineId: string): boolean {
   return (
-    pipelineId === "biogenius-v1" ||
+    pipelineId === "biomni-v1" ||
     pipelineId === "ngs-analysis-v1" ||
     pipelineId === "spatial-agent-v1" ||
     pipelineId === "tme-immune-v1"

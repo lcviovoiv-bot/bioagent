@@ -11,9 +11,9 @@ describe("getAdapter", () => {
 });
 
 describe("biogenius pipeline catalog", () => {
-  it("exposes biogenius-v1 at the per-run list price", () => {
-    assert.ok(PIPELINES.some((p) => p.id === "biogenius-v1"));
-    const p = getPipeline("biogenius-v1");
+  it("exposes biomni-v1 at the per-run list price", () => {
+    assert.ok(PIPELINES.some((p) => p.id === "biomni-v1"));
+    const p = getPipeline("biomni-v1");
     assert.equal(p.priceFen, BIOGENIUS_PRICE_FEN);
     assert.equal(p.priceMode, "per_run");
   });

@@ -39,7 +39,7 @@ const HYBRID_SKU_IDS = new Set([
   "spatial-agent-v1",
   "tooluniverse-bus-v1",
   "tme-immune-v1",
-  "biogenius-v1",
+  "biomni-v1",
   "plot-pro-v1",
   "scrna-seq-v1",
   "spatial-tx-v1",

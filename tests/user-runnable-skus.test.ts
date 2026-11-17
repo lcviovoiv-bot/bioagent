@@ -11,7 +11,7 @@ import {
 describe("user-runnable SKUs", () => {
   it("first-class hubs remain listed and billable", () => {
     assert.deepEqual([...USER_RUNNABLE_PIPELINE_IDS].sort(), [
-      "biogenius-v1",
+      "biomni-v1",
       "bulk-rnaseq-fastq-v1",
       "bulk-rnaseq-v1",
       "plot-agent-v1",

@@ -126,7 +126,7 @@ test("real approve POST refuses valid non-empty references before freezing or qu
     const referenceBinding = await writeReferenceFixture(userId, project.id);
     const params = { referenceBindings: [referenceBinding] };
     const plan = await prisma.analysisPlan.create({ data: {
-      userId, projectId: project.id, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
+      userId, projectId: project.id, pipelineId: "biomni-v1", status: "locked", paramsJson: JSON.stringify(params),
       cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 0,
     } });
     const inputHash = await store.hashPlanInputs(plan);
@@ -164,7 +164,7 @@ test("real worker rejects forged approval evidence before calling its execution 
   const referenceBinding = await writeReferenceFixture(userId, project.id);
   const params = { referenceBindings: [referenceBinding] };
   const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId: project.id, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
+    userId, projectId: project.id, pipelineId: "biomni-v1", status: "locked", paramsJson: JSON.stringify(params),
     cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 0,
   } });
   const inputHash = await store.hashPlanInputs(plan);

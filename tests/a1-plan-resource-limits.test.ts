@@ -117,7 +117,7 @@ function request(token: string, body: unknown) {
 
 test("A1 top-level resource limits persist into the sealed revision and run budget", async () => {
   const f = await owner();
-  const response = await post(request(f.token, { pipelineId: "biogenius-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
+  const response = await post(request(f.token, { pipelineId: "biomni-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
   assert.equal(response.status, 201, await response.clone().text());
   const created = await response.json() as {
     run: { id: string; projectId: string };
@@ -146,7 +146,7 @@ test("invalid A1 resource values reject before any project, conversation, or pla
   ];
   for (const limits of cases) {
     const before = [await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()];
-    const response = await post(request(f.token, { pipelineId: "biogenius-v1", params: { execution: "a1" }, ...limits }));
+    const response = await post(request(f.token, { pipelineId: "biomni-v1", params: { execution: "a1" }, ...limits }));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: "invalid_a1_resource_limits" });
     assert.deepEqual([await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()], before);
@@ -162,7 +162,7 @@ test("reviewed upstream tool keeps its fixed 512 MiB and 30 second contract", as
   await mkdir(blobDir, { recursive: true }); await writeFile(resolve(blobDir, "input.fa"), bytes);
   const file = await prisma.projectFile.create({ data: { projectId: project.id, kind: "sequence", name: "input.fa", relPath, size: BigInt(bytes.length), sha256: createHash("sha256").update(bytes).digest("hex") } });
   const response = await post(request(f.token, {
-    pipelineId: "biogenius-v1", cpus: 8, memMb: 2048, timeSec: 900,
+    pipelineId: "biomni-v1", cpus: 8, memMb: 2048, timeSec: 900,
     params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [file.id], biomniArgs: { enzymes: ["EcoRI"], is_circular: false } },
   }));
   assert.equal(response.status, 201, await response.clone().text());

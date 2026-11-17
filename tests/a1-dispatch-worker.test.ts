@@ -145,7 +145,7 @@ async function runWorkerCase(quarantine:boolean,redirectStatus?:307|308) {
  const f=await owner();
  const {createA1RunProposal}=await import("../src/lib/agent/runtime/a1-proposal");
  const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
- const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+ const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
  const response=await approveRun(proposed,f.token);
  assert.equal(response.status,200,await response.clone().text());const data=await response.json();assert.equal(data.run.status,"queued");
  const {signRegistrationReceipt}=await import("../src/lib/agent/runtime/a1-model-registration");
@@ -204,7 +204,7 @@ test("environment receipt checked before a competing fence cannot dispatch after
   const { sealPrestartFailure } = await import("../src/lib/agent/runtime/runtime-prestart-failure-close");
   const { closeGrantSql } = await import("../src/lib/agent/runtime/runtime-billing-close-guard");
   const f=await owner(), priorRequests=received.length;
-  const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"synthetic",inputFileIds:[]}});
+  const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"synthetic",inputFileIds:[]}});
   const response=await approveRun(proposed,f.token);
   assert.equal(response.status,200,await response.clone().text());
   const data=await response.json(), approval=await prisma.agentModelApproval.findUniqueOrThrow({where:{runId:data.run.id}});
@@ -271,7 +271,7 @@ test("auto-issued v2 receipt carries frozen routing and reaches the adapter", as
     await prisma.platformConfig.create({data:{namespace:"model-routing",key:"a1-platform-model-routing",version:1,updatedByAdminId:"synthetic-test",valueJson:JSON.stringify(routingConfig)}});
     const {createA1RunProposal}=await import("../src/lib/agent/runtime/a1-proposal");
     const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
- const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+ const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
     const response=await approveRun(proposed,f.token);
     assert.equal(response.status,200,await response.clone().text());
     const data=await response.json();
@@ -336,7 +336,7 @@ test("a tampered frozen routing fact keeps dispatch at zero", async () => {
     await prisma.platformConfig.create({data:{namespace:"model-routing",key:"a1-platform-model-routing",version:1,updatedByAdminId:"synthetic-test",valueJson:JSON.stringify(routingConfig)}});
     const {createA1RunProposal}=await import("../src/lib/agent/runtime/a1-proposal");
     const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
- const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
+ const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
     const response=await approveRun(proposed,f.token);
     assert.equal(response.status,200,await response.clone().text());
     const data=await response.json();
