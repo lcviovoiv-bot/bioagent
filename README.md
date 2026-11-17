@@ -7,7 +7,7 @@
 | 层 | 结论 |
 |---|---|
 | 生产 | **两台不同版本**：腾讯云 `1.117.65.211` = `2d6ae02e`（13:32 上线，`/api/plans` 全 404）；GCP `35.201.147.195` = `f940dc607`（未升级，仍写 plan）。上午的升级记录见 [`docs/releases/20261117-ALL-SERVERS-UPGRADE.md`](docs/releases/20261117-ALL-SERVERS-UPGRADE.md) |
-| 代码 | `main` 已合入 PR #666（合并提交 `2d6ae02e`）：计划层从代码中清除（100 文件 +2356/−8490），CI 六项全绿；腾讯云已同步，GCP 落后 6 个提交 |
+| 代码 | `main` 已合入 PR #666（合并提交 `2d6ae02e`）：计划层从代码中清除（100 文件 +2356/−8490），CI 六项全绿；腾讯云已同步，GCP 落后整个 PR #666 批次 |
 | A1 执行 | 零 plan 直接提交 run 已在生产实测通过；腾讯云的对话起草已切到 run（`/api/plans` 404），GCP 仍写 `AnalysisPlan`；见 [`docs/a1-execution-status-20261117.md`](docs/a1-execution-status-20261117.md) |
 | 待办 | ① GCP 拉到 `2d6ae02e`（库结构只能用 `scripts/align-sqlite-additive.py` 补）；② S4 删 `AnalysisPlan` 存储，sqlite 外键约束要求 `Job` 整表重建 |
 
