@@ -129,7 +129,7 @@ function assertGpuWeightGate(id: string): void {
   if (refusal) throw new Error(refusal);
 }
 
-export async function createDraftPlan(input: {
+export type PlanSpecInput = {
   userId: string;
   projectId: string;
   pipelineId: string;
@@ -140,11 +140,33 @@ export async function createDraftPlan(input: {
   timeSec?: number;
   /** Optional route provenance (BioMaster selected_route_id parity). */
   routeSource?: string;
-  /** Owning chat thread, so the sidebar can list the task that produced this plan. */
-  conversationId?: string;
   /** User message, so a named file or job id can be bound even when it is old. */
   message?: string;
-}) {
+};
+
+/** Everything a run needs in order to be hashed, priced and dispatched. */
+export type ResolvedPlanSpec = {
+  pipelineId: string;
+  params: Record<string, unknown>;
+  species: string;
+  genomeBuild: string;
+  cpus: number;
+  memMb: number;
+  timeSec: number;
+  sampleCount: number;
+  estimateFen: number;
+};
+
+/**
+ * Resolve a submittable spec **without** writing an AnalysisPlan row.
+ *
+ * `createDraftPlan` used to compute the whole spec and persist it in one pass,
+ * which made the plan row the only place a run's inputs could live. Splitting
+ * the computation out lets `POST /api/runs` submit straight to the runtime:
+ * the same input binding, genome resolution, GPU gate and price ceiling, just
+ * carried on the run instead of on an intermediate plan object.
+ */
+export async function resolvePlanSpec(input: PlanSpecInput): Promise<ResolvedPlanSpec> {
   const params: Record<string, unknown> = {
     ...hubHierarchyParams(input.pipelineId, input.params),
     ...(input.params || {}),
@@ -264,21 +286,39 @@ export async function createDraftPlan(input: {
     timeSec,
     tokenEstimateFen: 15,
   });
+  return {
+    pipelineId: pipe.id,
+    params,
+    species: genome.species,
+    genomeBuild: genome.build,
+    cpus,
+    memMb,
+    timeSec,
+    sampleCount,
+    estimateFen,
+  };
+}
+
+export async function createDraftPlan(input: PlanSpecInput & {
+  /** Owning chat thread, so the sidebar can list the task that produced this plan. */
+  conversationId?: string;
+}) {
+  const spec = await resolvePlanSpec(input);
   return prisma.analysisPlan.create({
     data: {
       userId: input.userId,
       projectId: input.projectId,
-      pipelineId: pipe.id,
-      species: genome.species,
-      genomeBuild: genome.build,
+      pipelineId: spec.pipelineId,
+      species: spec.species,
+      genomeBuild: spec.genomeBuild,
       conversationId: input.conversationId || null,
       status: "draft",
-      paramsJson: JSON.stringify(params),
-      cpus,
-      memMb,
-      timeSec,
-      sampleCount,
-      estimateFen,
+      paramsJson: JSON.stringify(spec.params),
+      cpus: spec.cpus,
+      memMb: spec.memMb,
+      timeSec: spec.timeSec,
+      sampleCount: spec.sampleCount,
+      estimateFen: spec.estimateFen,
       workflowStage: initialWorkflowStage(),
     },
   });

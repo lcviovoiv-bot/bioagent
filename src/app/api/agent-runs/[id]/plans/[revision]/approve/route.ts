@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { appendRunEvent, hashPlanInputs } from "@/lib/agent/runtime/store";
+import { hashRunSpec, type RunSpec } from "@/lib/agent/runtime/run-spec";
 import { fundApprovedRuntime, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { CostLimitError, PaymentRequiredError } from "@/lib/agent/runtime/biomni-cost-guard";
 import { preflightReferenceBindings } from "@/lib/references/registry";
@@ -60,27 +61,52 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   if (!planRevision) return NextResponse.json({ error: "revision_not_found" }, { status: 404 });
   if (run.status !== "waiting_for_approval" || planRevision.status !== "awaiting_approval") return NextResponse.json({ error: "revision_not_approvable", status: planRevision.status }, { status: 409 });
   if (body.inputHash !== run.inputHash || body.inputHash !== planRevision.inputHash) return NextResponse.json({ error: "input_hash_mismatch" }, { status: 409 });
-  let snapshot: { planId?: string; pipelineId?: string; params?: unknown; cpus?: number; memMb?: number; timeSec?: number };
+  let snapshot: { planId?: string; specId?: string; pipelineId?: string; params?: unknown; cpus?: number; memMb?: number; timeSec?: number; sampleCount?: number };
   let budget: Budget;
   try {
     snapshot = JSON.parse(planRevision.planJson) as typeof snapshot;
     budget = JSON.parse(planRevision.budgetJson) as Budget;
   } catch { return NextResponse.json({ error: "revision_snapshot_invalid" }, { status: 409 }); }
   if (!isBudget(body.budget) || body.budget.cpuSeconds !== budget.cpuSeconds || body.budget.memoryMb !== budget.memoryMb || body.budget.maxToolCalls !== budget.maxToolCalls || body.budget.maxCostFen !== budget.maxCostFen) return NextResponse.json({ error: "budget_mismatch" }, { status: 409 });
-  if (!snapshot.planId || !Number.isInteger(snapshot.cpus) || !Number.isInteger(snapshot.memMb) || !Number.isInteger(snapshot.timeSec) || snapshot.cpus! * snapshot.timeSec! > budget.cpuSeconds || snapshot.memMb! > budget.memoryMb || budget.maxToolCalls < 1 || budget.maxToolCalls > toolCallBudgetCeiling()) {
+  if (!Number.isInteger(snapshot.cpus) || !Number.isInteger(snapshot.memMb) || !Number.isInteger(snapshot.timeSec) || snapshot.cpus! * snapshot.timeSec! > budget.cpuSeconds || snapshot.memMb! > budget.memoryMb || budget.maxToolCalls < 1 || budget.maxToolCalls > toolCallBudgetCeiling()) {
     return NextResponse.json({ error: "budget_exceeded" }, { status: 409 });
   }
-  const plan = await prisma.analysisPlan.findFirst({ where: { id: snapshot.planId, userId, projectId: run.projectId } });
-  if (!plan || plan.status !== "locked") return NextResponse.json({ error: "approved_plan_unavailable" }, { status: 409 });
-  const freshHash = await hashPlanInputs(plan).catch(() => "");
+  /**
+   * Two shapes are approvable. A legacy revision names the AnalysisPlan that
+   * froze its params. A run submitted through POST /api/runs has no plan row:
+   * its snapshot is self-describing and is re-hashed against the same
+   * projectFile rows, so "the inputs changed after review" is detected exactly
+   * as before. Anything that is neither is refused rather than guessed at.
+   */
+  const runSpec: RunSpec | null = !snapshot.planId && typeof snapshot.specId === "string" && typeof snapshot.pipelineId === "string"
+    ? {
+        specId: snapshot.specId,
+        projectId: run.projectId,
+        pipelineId: snapshot.pipelineId,
+        params: (snapshot.params && typeof snapshot.params === "object" && !Array.isArray(snapshot.params) ? snapshot.params : {}) as Record<string, unknown>,
+        cpus: snapshot.cpus!, memMb: snapshot.memMb!, timeSec: snapshot.timeSec!,
+        ...(Number.isInteger(snapshot.sampleCount) ? { sampleCount: snapshot.sampleCount } : {}),
+      }
+    : null;
+  if (!runSpec && !snapshot.planId) return NextResponse.json({ error: "revision_snapshot_invalid" }, { status: 409 });
+  let plan: Awaited<ReturnType<typeof prisma.analysisPlan.findFirst>> = null;
+  let freshHash: string;
+  if (runSpec) {
+    freshHash = await hashRunSpec(runSpec).catch(() => "");
+  } else {
+    plan = await prisma.analysisPlan.findFirst({ where: { id: snapshot.planId!, userId, projectId: run.projectId } });
+    if (!plan || plan.status !== "locked") return NextResponse.json({ error: "approved_plan_unavailable" }, { status: 409 });
+    freshHash = await hashPlanInputs(plan).catch(() => "");
+    if (!freshHash || freshHash !== planRevision.inputHash || freshHash !== run.inputHash) return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
+    const snapshotHash = await hashPlanInputs({ ...plan, pipelineId: String(snapshot.pipelineId), paramsJson: JSON.stringify(snapshot.params ?? {}), cpus: Number(snapshot.cpus), memMb: Number(snapshot.memMb), timeSec: Number(snapshot.timeSec) }).catch(() => "");
+    if (snapshotHash !== freshHash) return NextResponse.json({ error: "approved_snapshot_changed" }, { status: 409 });
+  }
   if (!freshHash || freshHash !== planRevision.inputHash || freshHash !== run.inputHash) return NextResponse.json({ error: "plan_inputs_changed" }, { status: 409 });
-  const snapshotHash = await hashPlanInputs({ ...plan, pipelineId: String(snapshot.pipelineId), paramsJson: JSON.stringify(snapshot.params ?? {}), cpus: Number(snapshot.cpus), memMb: Number(snapshot.memMb), timeSec: Number(snapshot.timeSec) }).catch(() => "");
-  if (snapshotHash !== freshHash) return NextResponse.json({ error: "approved_snapshot_changed" }, { status: 409 });
   let scientificReview: ReturnType<typeof reviewRuntimePlan>;
   let referenceMounts: ReturnType<typeof buildApprovedReferenceMounts> | null = null;
   let isA1 = false;
   try {
-    const params = JSON.parse(plan.paramsJson) as Record<string, unknown>;
+    const params = (runSpec ? runSpec.params : JSON.parse(plan!.paramsJson)) as Record<string, unknown>;
     if (params.execution === "a1") {
       isA1 = true;
       const configurationError = a1WorkerConfigurationError();
@@ -106,7 +132,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
       await assertApprovalUnfenced(tx,id,userId,false);
       const latest = await tx.agentPlanRevision.findFirst({ where: { runId: id }, orderBy: { revision: "desc" }, select: { id: true } });
       if (latest?.id !== planRevision.id) throw new Error("revision_superseded");
-      const stagedInputs = await captureApprovedInputEvidence(tx, { planId: plan.id, runId: id, revision: revisionNumber,
+      const stagedInputs = await captureApprovedInputEvidence(tx, { ...(runSpec ? { spec: runSpec } : { planId: plan!.id }), runId: id, revision: revisionNumber,
         inputHash: freshHash, ownerId: userId, projectId: run.projectId });
       const changed = await tx.agentPlanRevision.updateMany({ where: { id: planRevision.id, status: "awaiting_approval" }, data: { status: "approved", approvedByUserId: userId, approvedAt: new Date() } });
       if (changed.count !== 1) throw new Error("revision_approval_race");
@@ -144,7 +170,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     throw error;
   }
   try {
-    await fundApprovedRuntime({ runId: id, userId, plan, request: req, conversationId: run.conversationId });
+    // A plan-less run prices from the frozen spec and funds a Job with no planId.
+    const fundingPlan = runSpec
+      ? { id: runSpec.specId, jobPlanId: null, pipelineId: runSpec.pipelineId, projectId: run.projectId,
+          cpus: runSpec.cpus, memMb: runSpec.memMb, timeSec: runSpec.timeSec,
+          sampleCount: runSpec.sampleCount ?? 1, paramsJson: JSON.stringify(runSpec.params) }
+      : plan!;
+    await fundApprovedRuntime({ runId: id, userId, plan: fundingPlan, request: req, conversationId: run.conversationId });
     await prisma.$transaction(async tx => {
       await assertApprovalUnfenced(tx,id,userId,true);
       const funded = await tx.agentRun.updateMany({ where: { id, userId, status: "approving", cancelRequestedAt: null }, data: { status: "queued" } });
@@ -189,11 +221,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   await appendRunEvent(id, "queued", { message: "已批准，等待受控 worker 领取" });
   // Task-card / Research pane both require plan.status==="locked" to approve.
   // Flip to confirmed once the runtime job is funded so LockedPlanTaskCard hides
-  // and a second freeze cannot be started from the same plan card.
-  await prisma.analysisPlan.updateMany({
-    where: { id: plan.id, userId, status: "locked" },
-    data: { status: "confirmed", workflowStage: "execute" },
-  });
+  // and a second freeze cannot be started from the same plan card. A plan-less
+  // run has no card and nothing to flip.
+  if (plan) {
+    await prisma.analysisPlan.updateMany({
+      where: { id: plan.id, userId, status: "locked" },
+      data: { status: "confirmed", workflowStage: "execute" },
+    });
+  }
   const updatedRun = await prisma.agentRun.findFirstOrThrow({ where: { id, userId } });
   return NextResponse.json({ run: updatedRun, revision: revisionNumber });
 }
