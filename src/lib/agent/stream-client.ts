@@ -81,7 +81,8 @@ export type ChatTurnBody = {
   query: string;
   conversationId?: string;
   mode?: string;
-  planId?: string;
+  /** The run this turn is focused on (a card id in the transcript). */
+  runId?: string;
   /**
    * Q1: project-file IDs of the uploads attached to THIS message. The kernel
    * stages exactly these files; the server rejects a non-string/oversized list.

@@ -290,11 +290,10 @@ export function ChatPane({
   loadConversationId = "",
   /** Bumped together with `loadConversationId` so re-clicking replays again. */
   loadConversationNonce = 0,
-  focusPlanId = "",
-  focusPlanStatus = "",
-  onPlan,
-  onPlanLocked,
-  onPlanApproved,
+  focusRunId = "",
+  focusRunStatus = "",
+  onRun,
+  onRunApproved,
   onNeedLogin,
   /** Fired once when a brand-new thread gets its id, so the rail can list it. */
   onThreadCreated,
@@ -311,15 +310,14 @@ export function ChatPane({
   loadConversationId?: string;
   /** Bumped per rail click so the same id can be re-opened after edits. */
   loadConversationNonce?: number;
-  /** Plan the right dock is showing, so 「确认计划」can lock it. */
-  focusPlanId?: string;
-  focusPlanStatus?: string;
-  onPlan: (id: string) => void;
-  onPlanLocked: (id: string) => void;
-  onPlanApproved?: (id: string) => void;
+  /** Run the chat is focused on, so its approval state is reflected here. */
+  focusRunId?: string;
+  focusRunStatus?: string;
+  onRun: (id: string) => void;
+  onRunApproved?: (id: string) => void;
   onNeedLogin: () => void;
   onThreadCreated?: (conversationId: string) => void;
-  onThreadRestored?: (info: { conversationId: string; planId: string }) => void;
+  onThreadRestored?: (info: { conversationId: string; runId: string }) => void;
   onFilesChanged?: () => void | Promise<void>;
 }) {
   const router = useRouter();
@@ -360,7 +358,7 @@ export function ChatPane({
     });
   }, []);
   /** Draft or locked plan this thread is talking about. */
-  const [activePlan, setActivePlan] = useState<{ id: string; status: string } | null>(null);
+  const [activeRun, setActiveRun] = useState<{ id: string; status: string } | null>(null);
   /** True while the stored thread is being replayed, so the greeting does not flash. */
   const [restoring, setRestoring] = useState(true);
   /** Live progress stages for the in-flight turn (BioMaster "thinking" parity). */
@@ -452,12 +450,12 @@ export function ChatPane({
   }, [messages]);
 
   useEffect(() => {
-    if (!focusPlanId) return;
-    setActivePlan((prev) => {
-      if (prev?.id === focusPlanId && prev.status) return prev;
-      return { id: focusPlanId, status: focusPlanStatus || "" };
+    if (!focusRunId) return;
+    setActiveRun((prev) => {
+      if (prev?.id === focusRunId && prev.status) return prev;
+      return { id: focusRunId, status: focusRunStatus || "" };
     });
-  }, [focusPlanId, focusPlanStatus]);
+  }, [focusRunId, focusRunStatus]);
 
   useEffect(() => {
     if (!reviseNonce) return;
@@ -516,8 +514,8 @@ export function ChatPane({
           if (key) localStorage.setItem(key, id);
           setMessages([]);
           setProgress([]);
-          setActivePlan(null);
-          onThreadRestoredRef.current?.({ conversationId: id, planId: "" });
+          setActiveRun(null);
+          onThreadRestoredRef.current?.({ conversationId: id, runId: "" });
         }
         return;
       }
@@ -547,8 +545,8 @@ export function ChatPane({
           break;
         }
       }
-      setActivePlan(carried);
-      onThreadRestoredRef.current?.({ conversationId: id, planId: carried?.id || "" });
+      setActiveRun(carried);
+      onThreadRestoredRef.current?.({ conversationId: id, runId: carried?.id || "" });
     } catch {
       /* A failed restore just means a fresh thread. */
     } finally {
@@ -592,32 +590,46 @@ export function ChatPane({
     setCid("");
     setMessages([]);
     setProgress([]);
-    setActivePlan(null);
+    setActiveRun(null);
     setLoading(false);
   }
 
   /**
-   * Start a plan from the conversation: lock (idempotent) then submit.
-   * Same endpoints as the right dock, so there is one billing path.
+   * Start a run from the conversation: approve its sealed revision.
+   *
+   * A plan card's `id` is the run id. The approval endpoint re-verifies the input
+   * hash and the reviewed budget, so the client echoes exactly what the server
+   * sealed instead of re-deriving it — one billing path, no separate lock step.
    */
-  async function startPlan(planId: string): Promise<boolean> {
-    const locked = await fetch(`/api/plans/${planId}/lock`, { method: "POST", headers: authHeaders() });
-    if (!locked.ok && locked.status !== 409) {
-      const data = await locked.json().catch(() => ({}));
-      toast.error(data.error || "无法锁定计划");
+  async function startPlan(runId: string): Promise<boolean> {
+    const review = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}`, { headers: authHeaders() });
+    if (!review.ok) {
+      toast.error("无法读取这次运行的计划快照");
       return false;
     }
-    const res = await fetch(`/api/plans/${planId}/confirm`, {
+    const detail = await review.json().catch(() => ({})) as {
+      revisions?: { revision: number; inputHash: string; budgetJson: string }[];
+    };
+    const revision = (detail.revisions ?? []).find((item) => item.revision === 1);
+    if (!revision) {
+      toast.error("这次运行没有可批准的计划版本");
+      return false;
+    }
+    const res = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}/plans/1/approve`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({}),
+      body: JSON.stringify({
+        inputHash: revision.inputHash,
+        budget: JSON.parse(revision.budgetJson),
+        acknowledgedWarnings: [],
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       toast.error(data.error || "提交执行失败");
       return false;
     }
-    onPlanApproved?.(planId);
+    onRunApproved?.(runId);
     toast.success("已提交执行，积分已预冻结。");
     return true;
   }
@@ -665,10 +677,10 @@ export function ChatPane({
       if (finalCards.length) {
         const plan = (finalCards as Card[]).find((c) => c.kind === "plan")?.plan;
         if (plan?.id) {
-          setActivePlan({ id: plan.id, status: plan.status || "" });
-          if (plan.status === "locked") onPlanLocked(plan.id);
-          else if (plan.status === "confirmed" || plan.status === "confirming") onPlanApproved?.(plan.id);
-          else onPlan(plan.id);
+          // A plan card's id is the run id; there is no lock state any more.
+          setActiveRun({ id: plan.id, status: plan.status || "" });
+          if (plan.status === "confirmed" || plan.status === "confirming") onRunApproved?.(plan.id);
+          else onRun(plan.id);
         }
       }
       setLoading(false);
@@ -679,7 +691,7 @@ export function ChatPane({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: cid, mode, planId: activePlan?.id || undefined, skills: selectedSkill ? [selectedSkill.id] : undefined },
+      { query, conversationId: cid, mode, runId: activeRun?.id || undefined, skills: selectedSkill ? [selectedSkill.id] : undefined },
       {
         onStage: (s) =>
           setProgress((prev) => {
@@ -834,7 +846,7 @@ export function ChatPane({
                       key={i}
                       className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-2 py-2 text-xs text-sky-800 dark:border-sky-700/50 dark:bg-slate-950 dark:text-sky-200"
                     >
-                      <button type="button" className="block w-full text-left" onClick={() => onPlan(c.plan!.id)}>
+                      <button type="button" className="block w-full text-left" onClick={() => onRun(c.plan!.id)}>
                         <T>{"计划"}</T>{c.plan.name} <T>{"· 预估"}</T>{c.plan.estimateCredits} <T>{"积分"}</T></button>
                       <PlanCardSteps plan={c.plan} />
                       {c.plan.status === "confirmed" || c.plan.status === "confirming" ? (

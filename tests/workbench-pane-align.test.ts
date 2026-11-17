@@ -35,8 +35,6 @@ describe("workbench pane divider alignment", () => {
   it("keeps the centre tab row and dock headers on the shared 37px baseline", () => {
     const chat = read("src/components/workbench/ChatPane.tsx");
     assert.match(chat, /border-b border-border px-3 py-2"/);
-    const plan = read("src/components/workbench/PlanPane.tsx");
-    assert.match(plan, /border-b border-border px-3 py-2"/);
     const jobs = read("src/components/workbench/JobsPane.tsx");
     assert.match(jobs, /border-b border-border px-3 py-2"/);
   });

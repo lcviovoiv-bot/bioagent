@@ -14,10 +14,10 @@
 #      HPC_ADAPTER=mock          # or tianhe-stub to approve with no login node
 #   3. Seed the same demo phone on both sides (13800138000 / demo1234), then npm run dev.
 #      Re-login after flipping the proxy so zs_session matches the issuer.
-#   4. In 智生对话, draft a Plot Agent plan and click 锁定.
+#   4. In 智生对话, describe the analysis so the turn drafts a run.
 #      The wallet must not move. The task card shows 待批准.
-#   5. Check 使用小鼠演示数据 and click 批准.
-#      Network: POST /api/plans/:id/confirm, then Go POST /v1/wallet/freeze.
+#   5. Click 批准 on that card.
+#      Network: POST /api/agent-runs/:id/plans/1/approve, then Go POST /v1/wallet/freeze.
 #      The job adapter is mock or tianhe-stub. No yhbatch SSH.
 #   6. Leave the 任务 tab open. It polls GET /api/jobs/:id.
 #      When the job is completed, Next calls Go settle (session cookie, or the

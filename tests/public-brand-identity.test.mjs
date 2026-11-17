@@ -17,7 +17,6 @@ test("product messages and the contact link use BioAgent identity", () => {
   assert.match(pricing, /import \{[^}]*SUPPORT_MAILTO[^}]*\} from "@\/lib\/brand"/);
   assert.match(pricing, />\s*bioagent@mail\.grokbot\.com\s*</);
   const copy = [
-    "src/components/workbench/PlanPane.tsx",
     "src/components/workbench/ResearchRunPane.tsx",
     "src/lib/agent/engine.ts",
     "src/lib/agent/biomni/registry.ts",

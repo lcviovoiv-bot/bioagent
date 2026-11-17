@@ -18,7 +18,6 @@ const WORKBENCH_COMPONENTS = [
   "src/components/workbench/ChatPane.tsx",
   "src/components/workbench/JobsPane.tsx",
   "src/components/workbench/WorkflowPipeline.tsx",
-  "src/components/workbench/PlanPane.tsx",
   "src/components/workbench/PlanSummaryList.tsx",
   "src/components/workbench/PipelineCatalog.tsx",
   "src/components/workbench/native-ui.tsx",

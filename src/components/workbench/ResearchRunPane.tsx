@@ -14,7 +14,6 @@ type Revision = { revision: number; status: string; inputHash: string; budgetJso
 type ScientificCheck = { name: string; status: "pass" | "warn" | "fail"; detail: string };
 type ScientificReview = { checks: ScientificCheck[]; warnings: string[]; acknowledgedWarnings: string[]; submittable: boolean };
 type Detail = { run: Run; revisions: Revision[]; lastEventSeq: number; artifacts: { id: string; name: string; sha256: string; sizeBytes: string }[] };
-type Plan = { id: string; pipelineId: string; status: string };
 
 /**
  * WB4A: the run's durable event stream is subscribed EXACTLY ONCE, via the
@@ -83,8 +82,6 @@ async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export function ResearchRunPane() {
   const [projectId, setProjectId] = useState("");
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [planId, setPlanId] = useState("");
   const [runs, setRuns] = useState<Run[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState("");
@@ -95,7 +92,6 @@ export function ResearchRunPane() {
   const [enzymes, setEnzymes] = useState("EcoRI, BamHI");
   const [selectedArtifacts, setSelectedArtifacts] = useState<string[]>([]);
   const [downloading, setDownloading] = useState("");
-  const pendingCreate = useRef<{ planId: string; key: string } | null>(null);
   // A terminal event may refresh an older run while the user selects another.
   // Only the latest request for the currently selected run may update detail.
   const selectedRunRef = useRef<string | null>(null);
@@ -152,11 +148,9 @@ export function ResearchRunPane() {
     let active = true;
     void (async () => {
       try {
-        const data = await api<{ project: { id: string }; plans: Plan[] }>("/api/projects");
+        const data = await api<{ project: { id: string } }>("/api/projects");
         if (!active) return;
         setProjectId(data.project.id);
-        setPlans(data.plans);
-        setPlanId(data.plans.find((p) => p.status === "locked")?.id ?? "");
         const history = await api<{ runs: Run[] }>(`/api/agent-runs?projectId=${encodeURIComponent(data.project.id)}&take=30`);
         if (!active) return;
         setRuns(history.runs);
@@ -314,23 +308,6 @@ export function ResearchRunPane() {
             try { await refresh(created.run.id); }
             catch (error) { if (selectedRunRef.current === created.run.id) { selectedRunRef.current = previousRunId; if (previousRunId) await refresh(previousRunId).catch(() => undefined); } throw error; }
             setRuns((previous) => [created.run, ...previous.filter((run) => run.id !== created.run.id)]);
-            setPlanId("");
-          })}><T>{"建立待审核运行"}</T></button>
-        </section>
-        <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-          <h2 className="font-medium"><T>{"从已锁定计划开始"}</T></h2>
-          <select aria-label="分析计划" value={planId} onChange={(e) => { setPlanId(e.target.value); pendingCreate.current = null; }} className="w-full rounded-md border border-input bg-background p-2 text-sm">
-            <option value=""><T>{"选择计划"}</T></option>{plans.filter((p) => p.status === "locked").map((p) => <option key={p.id} value={p.id}>{p.pipelineId} · {p.id.slice(-8)}</option>)}
-          </select>
-          {!plans.some((p) => p.status === "locked") && <p className="text-sm text-muted-foreground"><T>{"先在对话工作台检查输入并锁定一份分析计划。"}</T></p>}
-          <button type="button" disabled={busy || !planId} className={`${button} w-full bg-primary text-primary-foreground`} onClick={() => void action(async () => {
-            if (pendingCreate.current?.planId !== planId) pendingCreate.current = { planId, key: crypto.randomUUID() };
-            const created = await api<{ run: Run }>("/api/agent-runs", { method: "POST", body: JSON.stringify({ projectId, planId, idempotencyKey: pendingCreate.current.key }) });
-            const previousRunId = selectedRunRef.current;
-            selectedRunRef.current = created.run.id;
-            try { await refresh(created.run.id); }
-            catch (error) { if (selectedRunRef.current === created.run.id) { selectedRunRef.current = previousRunId; if (previousRunId) await refresh(previousRunId).catch(() => undefined); } throw error; }
-            setRuns((previous) => [created.run, ...previous.filter((r) => r.id !== created.run.id)]);
           })}><T>{"建立待审核运行"}</T></button>
         </section>
         <section><h2 className="mb-2 font-medium"><T>{"运行记录"}</T></h2><ul className="space-y-1">{runs.map((run) => <li key={run.id}><button type="button" className={`${button} w-full text-left ${run.id === runId ? "bg-sidebar-accent" : ""}`} disabled={busy} onClick={() => void action(async () => { const previousRunId = selectedRunRef.current; selectedRunRef.current = run.id; try { await refresh(run.id); } catch (error) { if (selectedRunRef.current === run.id) { selectedRunRef.current = previousRunId; if (previousRunId) await refresh(previousRunId).catch(() => undefined); } throw error; } })}><span className="block truncate">{run.id.slice(-12)}</span><span className="text-xs text-muted-foreground">{run.id === runId ? LABELS[detail?.run.status ?? run.status] ?? detail?.run.status ?? run.status : LABELS[run.status] ?? run.status}</span></button></li>)}</ul></section>

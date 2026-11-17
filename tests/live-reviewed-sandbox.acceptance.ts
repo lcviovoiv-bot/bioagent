@@ -73,13 +73,11 @@ function restoreEnv(key: string, value: string | undefined) {
 }
 
 test("LIVE: authenticated upload through approval, remote Linux sandbox, settlement and artifact download", async () => {
-  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: createPlan }, { POST: lockPlan }, { POST: createRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
+  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: submitRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
     import("../src/app/api/files/route"),
-    import("../src/app/api/plans/route"),
-    import("../src/app/api/plans/[id]/lock/route"),
-    import("../src/app/api/agent-runs/route"),
+    import("../src/app/api/runs/route"),
     import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
     import("../services/biomni-worker/worker"),
     import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route"),
@@ -114,13 +112,15 @@ test("LIVE: authenticated upload through approval, remote Linux sandbox, settlem
 
   const projectId = uploadBody.file.projectId;
   uploadedProjectId = projectId;
-  const planResponse = await createPlan(new Request("http://localhost/api/plans", {
+  // One call seals the spec into revision 1: no draft plan, no lock step.
+  const submitted = await submitRun(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
       pipelineId: "biogenius-v1",
       sampleCount: 1,
       cpus: 2,
+      idempotencyKey: `reviewed-e2e-${process.pid}-run`,
       params: {
         execution: "reviewed-upstream-tool",
         reviewedTool: "find_restriction_sites",
@@ -129,27 +129,13 @@ test("LIVE: authenticated upload through approval, remote Linux sandbox, settlem
       },
     }),
   }));
-  assert.equal(planResponse.status, 200, await planResponse.clone().text());
-  const draft = await planResponse.json() as { plan: { id: string; status: string } };
-  const lockResponse = await lockPlan(new Request(`http://localhost/api/plans/${draft.plan.id}/lock`, {
-    method: "POST",
-    headers: { "x-auth-token": token },
-  }), { params: Promise.resolve({ id: draft.plan.id }) });
-  assert.equal(lockResponse.status, 200, await lockResponse.clone().text());
-  const plan = (await lockResponse.json() as { plan: { id: string; status: string } }).plan;
-  assert.equal(plan.status, "locked");
-
-  const created = await createRun(new Request("http://localhost/api/agent-runs", {
-    method: "POST",
-    headers: { "x-auth-token": token, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: plan.id, idempotencyKey: `reviewed-e2e-${process.pid}-run` }),
-  }));
-  assert.equal(created.status, 201, await created.clone().text());
-  const createdBody = await created.json() as {
+  assert.equal(submitted.status, 201, await submitted.clone().text());
+  const createdBody = await submitted.json() as {
     run: { id: string; inputHash: string; status: string };
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(createdBody.run.status, "waiting_for_approval");
+  assert.equal(await prisma.analysisPlan.count(), 0);
 
   const approve = await approvePlan(new Request("http://localhost/approve", {
     method: "POST",

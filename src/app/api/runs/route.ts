@@ -8,16 +8,9 @@ import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capabilit
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { ensureProject, resolvePlanSpec } from "@/lib/hpc/jobs";
 import { inferSampleCountFromFastq } from "@/lib/data/fastq";
-import { AGENT_ENGINE_VERSION, appendRunEvent } from "@/lib/agent/runtime/store";
-import { hashRunSpec, specIdFromIdempotencyKey } from "@/lib/agent/runtime/run-spec";
-import { runtimeCostCeiling } from "@/lib/agent/runtime/billing";
-import { runMaxToolCalls } from "@/lib/agent/loop-budget";
-import { freezeRuntimeSubmission, reviewRuntimePlan } from "@/lib/agent/runtime/preflight";
+import { getPipeline } from "@/lib/pipelines/catalog";
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
-import { insertNewRunProvenance } from "@/lib/agent/runtime/runtime-execution-provenance";
-import { resolveFundingContext } from "@/lib/agent/runtime/runtime-funding-context";
-import { insertNewFundingOrigin } from "@/lib/agent/runtime/runtime-funding-origin";
-import { closeGrantSql } from "@/lib/agent/runtime/runtime-billing-close-guard";
+import { submitRunSpec } from "@/lib/agent/runtime/submit-run";
 import { assertProConcurrency, assertProDailyUsage, ProLimitError } from "@/lib/billing/pro-subscription";
 
 export const dynamic = "force-dynamic";
@@ -180,14 +173,15 @@ export async function POST(req: Request) {
     if (!conversation) return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
   }
 
-  const specId = specIdFromIdempotencyKey(idempotencyKey);
+  // The specId is derived inside `submitRunSpec` from the same idempotency key,
+  // so the replay check below only needs the key itself.
   const prior = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
   if (prior) {
     // A replay must be the same submission. Returning the old run for a
     // different project would hide a caller bug, so that is a conflict.
     if (prior.projectId !== project.id) return NextResponse.json({ error: "idempotency_key_conflict" }, { status: 409 });
     const revision = await prisma.agentPlanRevision.findFirst({ where: { runId: prior.id }, orderBy: { revision: "desc" } });
-    return NextResponse.json({ run: prior, planRevision: revision, idempotentReplay: true });
+    return NextResponse.json({ run: prior, conversationId: prior.conversationId, planRevision: revision, idempotentReplay: true });
   }
 
   try {
@@ -207,7 +201,9 @@ export async function POST(req: Request) {
       projectId: project.id,
       pipelineId: body.pipelineId,
       params,
-      cpus: typeof body.cpus === "number" ? body.cpus : undefined,
+      // A reviewed upstream tool is a fixed contract: one core, 512 MiB, 30s.
+      // The caller may not widen it, exactly as the old draft path pinned it.
+      cpus: reviewed ? 1 : (typeof body.cpus === "number" ? body.cpus : undefined),
       // No explicit count: infer from the reads staged in the project, the same
       // way the old draft path did, instead of freezing a catalog default.
       sampleCount: reviewed ? 1 : (typeof body.sampleCount === "number" && body.sampleCount > 0 ? body.sampleCount : (await inferSampleCountFromFastq(project.id)) || undefined),
@@ -219,84 +215,65 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "plan_invalid" }, { status: 409 });
   }
 
-  const runSpec = {
-    specId,
-    projectId: project.id,
-    pipelineId: spec.pipelineId,
-    params: spec.params,
-    cpus: spec.cpus,
-    memMb: spec.memMb,
-    timeSec: spec.timeSec,
-    sampleCount: spec.sampleCount,
-  };
-  let inputHash: string;
-  try {
-    inputHash = await hashRunSpec(runSpec);
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "plan_input_binding_invalid" }, { status: 409 });
+  if (reviewed) {
+    try { await readReviewedSequence({ userId, projectId: project.id, params: spec.params }); }
+    catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_preflight_failed" }, { status: 409 }); }
   }
 
-  const budget = {
-    cpuSeconds: spec.cpus * spec.timeSec,
-    memoryMb: spec.memMb,
-    maxToolCalls: runMaxToolCalls(),
-    maxCostFen: runtimeCostCeiling({
-      pipelineId: spec.pipelineId,
-      sampleCount: spec.sampleCount,
-      cpus: spec.cpus,
-      timeSec: spec.timeSec,
-      paramsJson: JSON.stringify(spec.params),
-    }),
-  };
-  let submissionBundle: ReturnType<typeof freezeRuntimeSubmission>;
-  let scientificReview: ReturnType<typeof reviewRuntimePlan>;
-  try {
-    submissionBundle = freezeRuntimeSubmission(spec.params);
-    scientificReview = reviewRuntimePlan(spec.params);
-    if (reviewed) await readReviewedSequence({ userId, projectId: project.id, params: spec.params });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_preflight_failed" }, { status: 409 });
-  }
-
-  const runId = randomUUID();
-  try {
-    const created = await prisma.$transaction(async (tx) => {
-      const run = await tx.agentRun.create({ data: {
-        id: runId, userId, projectId: project.id,
-        conversationId: typeof body.conversationId === "string" ? body.conversationId : null,
-        planId: null,
-        status: "waiting_for_approval", engineVersion: AGENT_ENGINE_VERSION,
-        idempotencyKey, inputHash, budgetJson: JSON.stringify(budget),
-      } });
-      await insertNewRunProvenance(closeGrantSql(tx), run);
-      const funding = await resolveFundingContext({ runId: run.id, userId: run.userId, projectId: run.projectId }, closeGrantSql(tx).query);
-      await insertNewFundingOrigin(closeGrantSql(tx), { runId: run.id, jobId: `ar_${run.id}`, userId: run.userId, projectId: run.projectId, epochId: funding.epochId }, funding.options);
-      await tx.agentPlanRevision.create({ data: {
-        id: randomUUID(), runId, revision: 1, status: "awaiting_approval",
-        planJson: JSON.stringify({
-          specId, pipelineId: spec.pipelineId, params: spec.params,
-          cpus: spec.cpus, memMb: spec.memMb, timeSec: spec.timeSec,
-          sampleCount: spec.sampleCount, estimateFen: spec.estimateFen,
-          submissionBundle, scientificReview,
-          requiresExplicitApproval: true,
-        }),
-        inputHash, budgetJson: JSON.stringify(budget),
-      } });
-      return run;
+  /**
+   * A catalog submission arrives with no thread id. The sidebar is a list of
+   * threads, so a run without one is unreachable after the tab is reloaded —
+   * the old draft path gave such a plan its own thread at birth for exactly
+   * this reason. Do it here too, once every validation has already passed so a
+   * rejected submission cannot leave an empty thread behind.
+   */
+  let threadId: string | null = typeof body.conversationId === "string" ? body.conversationId : null;
+  let createdThreadId: string | null = null;
+  if (!threadId) {
+    let label = "分析计划";
+    try { label = getPipeline(body.pipelineId)?.name || label; } catch { /* unknown pipeline id: keep the fallback label */ }
+    const thread = await prisma.conversation.create({
+      data: { userId, projectId: project.id, title: label },
+      select: { id: true },
     });
-    await appendRunEvent(created.id, "plan_review", { revision: 1, status: "awaiting_approval", inputHash, budget });
+    threadId = thread.id;
+    createdThreadId = thread.id;
+  }
+
+  try {
+    const submitted = await submitRunSpec({
+      userId,
+      projectId: project.id,
+      conversationId: threadId,
+      spec,
+      idempotencyKey,
+    });
     return NextResponse.json({
-      run: created,
-      planRevision: { revision: 1, status: "awaiting_approval", inputHash, budget, scientificReview, estimateFen: spec.estimateFen },
+      run: submitted.run,
+      conversationId: threadId,
+      planRevision: {
+        revision: submitted.revision.revision,
+        status: submitted.revision.status,
+        inputHash: submitted.inputHash,
+        budget: submitted.budget,
+        scientificReview: submitted.scientificReview,
+        estimateFen: submitted.estimateFen,
+      },
     }, { status: 201 });
   } catch (error) {
+    // A thread we minted for a run that never materialised would sit in the
+    // sidebar forever; drop it before surfacing the failure.
+    if (createdThreadId) await prisma.conversation.deleteMany({ where: { id: createdThreadId, userId } }).catch(() => {});
     if (error instanceof Error && /^funding_/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 503 });
     if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "P2002") {
       const raced = await prisma.agentRun.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
       if (raced) {
         const revision = await prisma.agentPlanRevision.findFirst({ where: { runId: raced.id }, orderBy: { revision: "desc" } });
-        return NextResponse.json({ run: raced, planRevision: revision, idempotentReplay: true });
+        return NextResponse.json({ run: raced, conversationId: raced.conversationId, planRevision: revision, idempotentReplay: true });
       }
+    }
+    if (error instanceof Error && /^(plan_|runtime_preflight|scientific_review)/.test(error.message)) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
     }
     throw error;
   }

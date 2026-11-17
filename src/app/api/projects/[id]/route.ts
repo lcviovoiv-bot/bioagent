@@ -67,7 +67,6 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
 
   await prisma.$transaction([
     prisma.job.deleteMany({ where: { projectId: id } }),
-    prisma.analysisPlan.deleteMany({ where: { projectId: id } }),
     prisma.projectFile.deleteMany({ where: { projectId: id } }),
     prisma.dataset.deleteMany({ where: { projectId: id } }),
     prisma.uploadSession.deleteMany({ where: { projectId: id } }),

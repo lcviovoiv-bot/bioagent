@@ -10,6 +10,10 @@ import { CLOSE_EVIDENCE_DDL, CLOSE_INTENT_DDL, CLOSE_INDEX_DDLS } from "../src/l
 import { FUNDING_TABLE_DDLS, FUNDING_INDEX_DDLS, FUNDING_TRIGGER_DDLS, fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// This route contract is the frozen gate's: an explicit approval funds and
+// queues. Pin the gate so a runner exporting `biomni` cannot auto-approve
+// first and turn the approval into `revision_not_approvable`.
+process.env.BIOGENIUS_A1_GATE = "frozen";
 
 test("approval route accepts a DB round-tripped frozen bundle and rejects a corrupted frozen list", async () => {
   const root = mkdtempSync(join(tmpdir(), "nextflow-approval-"));

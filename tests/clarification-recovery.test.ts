@@ -142,14 +142,14 @@ async function simulateStuckTurn(input: {
 }
 
 async function counts(prisma: PrismaClient, conversationId: string) {
-  const [messages, plans, jobs, bills, wallet] = await Promise.all([
+  const [messages, runs, jobs, bills, wallet] = await Promise.all([
     prisma.message.count({ where: { conversationId } }),
-    prisma.analysisPlan.count({ where: { userId: OWNER } }),
+    prisma.agentRun.count({ where: { userId: OWNER } }),
     prisma.job.count({ where: { userId: OWNER } }),
     prisma.taskBill.count({ where: { userId: OWNER } }),
     prisma.userWallet.findUniqueOrThrow({ where: { userId: OWNER } }),
   ]);
-  return { messages, plans, jobs, bills, frozen: wallet.frozenFen, available: wallet.availableFen };
+  return { messages, runs, jobs, bills, frozen: wallet.frozenFen, available: wallet.availableFen };
 }
 
 async function call(
@@ -365,7 +365,7 @@ describe("recoverClarificationIfComplete", () => {
 
     const after = await counts(prisma, otherConversationId);
     assert.equal(after.messages, before.messages, "recovery must not write a new message");
-    assert.equal(after.plans, before.plans, "recovery must not create a plan");
+    assert.equal(after.runs, before.runs, "recovery must not draft another run");
     assert.equal(after.jobs, before.jobs, "recovery must not create a job");
     assert.equal(after.bills, before.bills, "recovery must not create a bill");
     assert.equal(after.frozen, before.frozen, "recovery must not freeze credits");
@@ -692,14 +692,22 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     return prisma.project.findFirstOrThrow({ where: { userId: OWNER } });
   }
 
+  /** A sealed run is what a plan card points at now; only the id matters here. */
+  async function createRunRow(prisma: PrismaClient, input: { userId: string; projectId: string; conversationId?: string | null }) {
+    const id = `run_${crypto.randomUUID()}`;
+    await prisma.agentRun.create({ data: {
+      id, userId: input.userId, projectId: input.projectId, conversationId: input.conversationId ?? null,
+      status: "waiting_for_approval", engineVersion: "test", idempotencyKey: `idem-${id}`, inputHash: "a".repeat(64),
+    } });
+    return id;
+  }
+
   it("refuses to recover when the durable result references a foreign plan", async () => {
     const prisma = new PrismaClient();
     const recovery = await import("../src/lib/agent/clarification-recovery");
     const state = await import("../src/lib/agent/clarification-state");
     const intruderProject = await prisma.project.create({ data: { userId: INTRUDER, name: "intruder-p" } });
-    const foreignPlan = await prisma.analysisPlan.create({
-      data: { userId: INTRUDER, projectId: intruderProject.id, pipelineId: "bulk-rnaseq-v1" },
-    });
+    const foreignRunId = await createRunRow(prisma, { userId: INTRUDER, projectId: intruderProject.id });
     const cardId = "cl_rec_own_foreign_1";
     await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
     const claim = await claimCard(prisma, otherConversationId, cardId);
@@ -709,7 +717,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
         role: "assistant",
         content: "x",
         payload: JSON.stringify({
-          cards: [{ kind: "plan", plan: { id: foreignPlan.id } }],
+          cards: [{ kind: "plan", plan: { id: foreignRunId } }],
           clarificationResult: v2Marker(claim, cardId),
         }),
       },
@@ -734,9 +742,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     const prisma = new PrismaClient();
     const recovery = await import("../src/lib/agent/clarification-recovery");
     const project = await ownerProject(prisma);
-    const unboundPlan = await prisma.analysisPlan.create({
-      data: { userId: OWNER, projectId: project.id, pipelineId: "bulk-rnaseq-v1" },
-    });
+    const unboundRunId = await createRunRow(prisma, { userId: OWNER, projectId: project.id });
     const cardId = "cl_rec_own_bind_1";
     await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
     const claim = await claimCard(prisma, otherConversationId, cardId);
@@ -746,7 +752,7 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
         role: "assistant",
         content: "x",
         payload: JSON.stringify({
-          cards: [{ kind: "plan", plan: { id: unboundPlan.id } }],
+          cards: [{ kind: "plan", plan: { id: unboundRunId } }],
           clarificationResult: v2Marker(claim, cardId),
         }),
       },
@@ -762,9 +768,9 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     assert.equal(result.kind, "recovered");
     if (result.kind === "recovered") assert.equal(result.state.status, "submitted");
 
-    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: unboundPlan.id } });
-    assert.equal(plan.conversationId, otherConversationId, "recovery binds the unclaimed plan to the thread");
-    assert.equal(await prisma.analysisPlan.count({ where: { userId: OWNER } }), 1, "no second plan was drafted");
+    const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: unboundRunId } });
+    assert.equal(run.conversationId, otherConversationId, "recovery binds the unclaimed run to the thread");
+    assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, projectId: project.id } }), 1, "no second run was drafted");
     await prisma.$disconnect();
   });
 
@@ -810,25 +816,23 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     const prisma = new PrismaClient();
     const recovery = await import("../src/lib/agent/clarification-recovery");
     const project = await ownerProject(prisma);
-    const unboundPlan = await prisma.analysisPlan.create({
-      data: { userId: OWNER, projectId: project.id, pipelineId: "bulk-rnaseq-v1" },
-    });
+    const unboundRunId = await createRunRow(prisma, { userId: OWNER, projectId: project.id });
     const cardId = "cl_rec_own_bind_loser_1";
     await createCardMessage({ prisma, conversationId: otherConversationId, cardId });
     const claim = await claimCard(prisma, otherConversationId, cardId);
     const resultPayload = {
-      cards: [{ kind: "plan", plan: { id: unboundPlan.id } }],
+      cards: [{ kind: "plan", plan: { id: unboundRunId } }],
       clarificationResult: v2Marker(claim, cardId),
     };
     await prisma.message.create({
       data: { conversationId: otherConversationId, role: "assistant", content: "x", payload: JSON.stringify(resultPayload) },
     });
 
-    // Simulate the concurrent winner: another recovery bound the null plan to this
-    // very thread before our call runs. Our `updateMany` will match zero rows, and
-    // the fix re-reads the DB to accept this exact same-user/same-thread outcome.
-    await prisma.analysisPlan.updateMany({
-      where: { id: unboundPlan.id, userId: OWNER, conversationId: null },
+    // Simulate the concurrent winner: another recovery bound the thread-less run
+    // to this very thread before our call runs. Our `updateMany` will match zero
+    // rows, and the re-read must accept this same-user/same-thread outcome.
+    await prisma.agentRun.updateMany({
+      where: { id: unboundRunId, userId: OWNER, conversationId: null },
       data: { conversationId: otherConversationId },
     });
 
@@ -842,8 +846,8 @@ describe("CTRL-230-finalization — ownership-verified idempotent recovery", () 
     assert.equal(result.kind, "recovered", "a lost null-plan CAS must re-read and accept the same-thread winner");
     if (result.kind === "recovered") assert.equal(result.state.status, "submitted");
 
-    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: unboundPlan.id } });
-    assert.equal(plan.conversationId, otherConversationId);
+    const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: unboundRunId } });
+    assert.equal(run.conversationId, otherConversationId);
     await prisma.$disconnect();
   });
 

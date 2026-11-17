@@ -1201,8 +1201,8 @@ async function routeToA1Proposal(
     return "错误：请求包含未在锁定官方源码目录中登记的工具；未创建计划。";
   }
   try {
-    const { createA1Proposal } = await import("@/lib/agent/runtime/a1-proposal");
-    const plan = await createA1Proposal({
+    const { createA1RunProposal } = await import("@/lib/agent/runtime/a1-proposal");
+    const proposed = await createA1RunProposal({
       userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
       pipelineId: meta.pipelineId || "biogenius-v1",
       params: officialProposal
@@ -1211,8 +1211,8 @@ async function routeToA1Proposal(
         : { goal: ctx.query || `使用 BioAgent A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
       sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
     });
-    await ctx.onProposal?.(plan.id);
-    return `已生成 BioAgent A1 执行计划 ${plan.id}；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
+    await ctx.onProposal?.(proposed.runId);
+    return `已生成 BioAgent A1 执行计划（运行 ${proposed.runId}）；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
   } catch {
     return "错误：暂时无法创建 BioAgent A1 计划；未执行或提交旧网关。";
   }

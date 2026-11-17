@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { toolCallBudgetCeiling } from "@/lib/agent/loop-budget";
 import { validateApprovedContent, type ApprovedContent } from "./a1-approved-content";
+import type { HashableInputFile } from "./store";
+import type { RunSpec } from "./run-spec";
 import type { GrantSql, ReadApprovedManifest } from "./a1-execution-grant-store";
 
 type Authority = Parameters<ReadApprovedManifest>[1];
@@ -19,6 +21,8 @@ export type ResolverDependencies = {
   readSnapshot(tx: GrantSql, authority: Authority): Promise<ApprovedExecutionSnapshot | null>;
   /** Production must pass runtime/store.ts hashPlanInputRecords unchanged. */
   hashPlanInputRecords(plan: InputPlan, files: readonly InputFile[]): string;
+  /** Production must pass runtime/run-spec.ts hashRunSpecRecords unchanged. */
+  hashRunSpecRecords(spec: RunSpec, files: readonly HashableInputFile[]): string;
   /** Production must pass runtime/a1-model-policy.ts verifyA1ModelPolicy unchanged. */
   verifyA1ModelPolicy(row: ModelApproval | null, binding: Binding): void;
 };
@@ -71,28 +75,44 @@ export function createApprovedContentResolver(deps: ResolverDependencies): ReadA
     const binding: Binding={runId:a.runId,revisionId:a.revisionId,revision:integer(a.revision),userId:a.userId,projectId:a.projectId,inputHash:a.inputHash};
     if (a.approvedPlanRevisionId!==a.revisionId || a.revisionStatus!=="approved" || a.approvedByUserId!==a.userId || a.approvedAt==null) fail("approval_missing");
     const plan=parse(a.planJson), budget=parse(a.budgetJson), params=obj(plan.params);
-    if (params.execution!=="a1" || typeof plan.planId!=="string") fail("plan_invalid");
+    if (params.execution!=="a1") fail("plan_invalid");
+    // Two shapes carry the same contract: a legacy snapshot names its plan row,
+    // a run drafted onto its own spec names the spec. Exactly one must be here.
+    const legacyPlanId=typeof plan.planId==="string"?plan.planId:null;
+    const specId=typeof plan.specId==="string"?plan.specId:null;
+    if ((legacyPlanId===null)===(specId===null)) fail("plan_invalid");
     const [run]=await tx.query<{inputHash:string;planId:string|null}>("SELECT inputHash,planId FROM AgentRun WHERE id=?",a.runId);
-    if (!run || run.inputHash!==a.inputHash || run.planId!==plan.planId) fail("run_plan_changed");
+    if (!run || run.inputHash!==a.inputHash) fail("run_plan_changed");
+    if (legacyPlanId ? run.planId!==legacyPlanId : run.planId!==null) fail("run_plan_changed");
     const rawIds=params.inputFileIds ?? [];
     if (!Array.isArray(rawIds) || rawIds.length>12 || rawIds.some(x=>typeof x!=="string" || !/^[A-Za-z0-9_-]{1,128}$/.test(x)) || new Set(rawIds).size!==rawIds.length) fail("inputs_invalid");
     const ids=rawIds as string[];
-    const [current]=await tx.query<InputPlan & {userId:string;status:string}>(`SELECT id,userId,projectId,status,pipelineId,paramsJson,cpus,memMb,timeSec,sampleCount
-      FROM AnalysisPlan WHERE id=? AND userId=? AND projectId=?`,plan.planId,a.userId,a.projectId);
     const [project]=await tx.query<{userId:string}>("SELECT userId FROM Project WHERE id=?",a.projectId);
-    // Biomni mode auto-approves in place and leaves the plan `confirmed`; the
-    // frozen flow uses `locked`. Both mean "approved and immutable" here, and
-    // the approval evidence/input-hash checks below still bind the exact bytes.
-    if (!current || (current.status!=="locked" && current.status!=="confirmed") || project?.userId!==a.userId) fail("plan_owner_invalid");
-    const inputPlan: InputPlan={id:current.id,projectId:current.projectId,pipelineId:current.pipelineId,paramsJson:current.paramsJson,
-      cpus:integer(current.cpus),memMb:integer(current.memMb),timeSec:integer(current.timeSec),sampleCount:integer(current.sampleCount)};
+    if (project?.userId!==a.userId) fail("plan_owner_invalid");
     const rows=ids.length ? await tx.query<InputFile>(`SELECT f.id,f.name,f.kind,f.relPath,f.size,f.sha256 FROM ProjectFile f
       JOIN Project p ON p.id=f.projectId WHERE f.projectId=? AND p.userId=? AND f.id IN (${ids.map(()=>"?").join(",")}) ORDER BY f.id ASC`,a.projectId,a.userId,...ids) : [];
     const files=rows.map(f=>({...f,size:BigInt(integer(f.size))}));
-    if (files.length!==ids.length || deps.hashPlanInputRecords(inputPlan,files)!==a.inputHash) fail("inputs_changed:current");
-    const sealedPlan={...inputPlan,pipelineId:String(plan.pipelineId),paramsJson:JSON.stringify(params),cpus:integer(plan.cpus),memMb:integer(plan.memMb),timeSec:integer(plan.timeSec),sampleCount:integer(plan.sampleCount)};
-    if (deps.hashPlanInputRecords(sealedPlan,files)!==a.inputHash) fail("plan_changed:sealed");
-    if (sealedPlan.cpus*sealedPlan.timeSec>integer(budget.cpuSeconds) || sealedPlan.memMb>integer(budget.memoryMb)
+    if (files.length!==ids.length) fail("inputs_changed:current");
+    const sealed={pipelineId:String(plan.pipelineId),cpus:integer(plan.cpus),memMb:integer(plan.memMb),timeSec:integer(plan.timeSec),sampleCount:integer(plan.sampleCount)};
+    if (legacyPlanId) {
+      const [current]=await tx.query<InputPlan & {userId:string;status:string}>(`SELECT id,userId,projectId,status,pipelineId,paramsJson,cpus,memMb,timeSec,sampleCount
+        FROM AnalysisPlan WHERE id=? AND userId=? AND projectId=?`,legacyPlanId,a.userId,a.projectId);
+      // Biomni mode auto-approves in place and leaves the plan `confirmed`; the
+      // frozen flow uses `locked`. Both mean "approved and immutable" here, and
+      // the approval evidence/input-hash checks below still bind the exact bytes.
+      if (!current || (current.status!=="locked" && current.status!=="confirmed")) fail("plan_owner_invalid");
+      const inputPlan: InputPlan={id:current.id,projectId:current.projectId,pipelineId:current.pipelineId,paramsJson:current.paramsJson,
+        cpus:integer(current.cpus),memMb:integer(current.memMb),timeSec:integer(current.timeSec),sampleCount:integer(current.sampleCount)};
+      if (deps.hashPlanInputRecords(inputPlan,files)!==a.inputHash) fail("inputs_changed:current");
+      const sealedPlan={...inputPlan,...sealed,paramsJson:JSON.stringify(params)};
+      if (deps.hashPlanInputRecords(sealedPlan,files)!==a.inputHash) fail("plan_changed:sealed");
+    } else {
+      // A plan-less run has no second row to compare against: the sealed spec in
+      // the revision must itself hash to the approved input hash.
+      const spec: RunSpec={specId:specId as string,projectId:a.projectId,params,...sealed};
+      if (deps.hashRunSpecRecords(spec,files)!==a.inputHash) fail("plan_changed:sealed");
+    }
+    if (sealed.cpus*sealed.timeSec>integer(budget.cpuSeconds) || sealed.memMb>integer(budget.memoryMb)
       || integer(budget.maxToolCalls)>toolCallBudgetCeiling()) fail("budget_invalid");
     integer(budget.maxCostFen,0);
     const events=await tx.query<{payloadJson:string}>("SELECT payloadJson FROM AgentRunEvent WHERE runId=? AND type='approval_evidence' ORDER BY seq ASC",a.runId);

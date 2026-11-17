@@ -33,6 +33,10 @@ const previousEnv = {
 process.env.NODE_ENV = "test";
 process.env.BIOGENIUS_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// This suite asserts the frozen gate's contract at financial close (the bill
+// stays running and the freeze is retained), so pin the gate here instead of
+// inheriting whatever the runner happens to export.
+process.env.BIOGENIUS_A1_GATE = "frozen";
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON ||= "python";
 process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
@@ -191,13 +195,11 @@ test("local staged inputs stay refused even when a fixed Python interpreter is c
 });
 
 test("authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, keeps the artifact downloadable and fails closed at financial close", async () => {
-  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: createPlan }, { POST: lockPlan }, { POST: createRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
+  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: submitRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
     import("../src/app/api/files/route"),
-    import("../src/app/api/plans/route"),
-    import("../src/app/api/plans/[id]/lock/route"),
-    import("../src/app/api/agent-runs/route"),
+    import("../src/app/api/runs/route"),
     import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
     import("../services/biomni-worker/worker"),
     import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route"),
@@ -236,7 +238,9 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
   // active epoch for this user+project. Synthetic, owned test DB only.
   const { insertRuntimeFundingEpoch } = await import("./fixtures/runtime-schema-setup");
   await insertRuntimeFundingEpoch(prisma, { userId, projectId });
-  const planResponse = await createPlan(new Request("http://localhost/api/plans", {
+  // One call seals the spec, prices it and writes revision 1: the run *is* the
+  // proposal, so there is no draft plan and no lock step to walk through.
+  const submitResponse = await submitRun(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
@@ -251,37 +255,18 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
       },
     }),
   }));
-  assert.equal(planResponse.status, 200, await planResponse.clone().text());
-  const draft = await planResponse.json() as { plan: { id: string; status: string } };
-  const lockResponse = await lockPlan(new Request(`http://localhost/api/plans/${draft.plan.id}/lock`, {
-    method: "POST",
-    headers: { "x-auth-token": token },
-  }), { params: Promise.resolve({ id: draft.plan.id }) });
-  assert.equal(lockResponse.status, 200, await lockResponse.clone().text());
-  const plan = (await lockResponse.json() as { plan: { id: string; status: string } }).plan;
-  assert.equal(plan.status, "locked");
-
-  const { POST: confirmPlan } = await import("../src/app/api/plans/[id]/confirm/route");
-  const legacyConfirm = await confirmPlan(new Request(`http://localhost/api/plans/${plan.id}/confirm`, {
-    method: "POST",
-    headers: { "x-auth-token": token, "content-type": "application/json" },
-    body: "{}",
-  }), { params: Promise.resolve({ id: plan.id }) });
-  assert.equal(legacyConfirm.status, 409);
-  assert.equal((await legacyConfirm.json()).error, "reviewed_plan_requires_runtime_approval");
-  assert.equal(await prisma.job.count({ where: { planId: plan.id } }), 0);
-
-  const created = await createRun(new Request("http://localhost/api/agent-runs", {
-    method: "POST",
-    headers: { "x-auth-token": token, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: plan.id, idempotencyKey: `reviewed-e2e-${process.pid}-run` }),
-  }));
-  assert.equal(created.status, 201, await created.clone().text());
-  const createdBody = await created.json() as {
-    run: { id: string; inputHash: string; status: string };
+  assert.equal(submitResponse.status, 201, await submitResponse.clone().text());
+  const createdBody = await submitResponse.json() as {
+    run: { id: string; inputHash: string; status: string; planId: string | null };
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(createdBody.run.status, "waiting_for_approval");
+  assert.equal(createdBody.run.planId, null, "a reviewed run never carries an AnalysisPlan");
+  assert.equal(await prisma.analysisPlan.count(), 0);
+  // The reviewed tool keeps its fixed envelope however wide the caller asks.
+  const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: createdBody.run.id, revision: 1 } });
+  const sealedSnapshot = JSON.parse(sealed.planJson) as { cpus: number; memMb: number; timeSec: number };
+  assert.equal(sealedSnapshot.cpus, 1); assert.equal(sealedSnapshot.memMb, 512); assert.equal(sealedSnapshot.timeSec, 30);
 
   const approve = await approvePlan(new Request("http://localhost/approve", {
     method: "POST",
@@ -340,11 +325,9 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
 
 test("scientific warnings require acknowledgment, forced significance stays blocked, and changed uploads fail before completion", async () => {
   assert.ok(uploadedFileId && uploadedProjectId && uploadedUserId && userToken, "the successful upload test must seed shared fixtures first");
-  const [{ prisma }, { POST: createPlan }, { POST: lockPlan }, { POST: createRun }, { POST: approvePlan }, { POST: cancelRun }, { runAgentWorker }] = await Promise.all([
+  const [{ prisma }, { POST: submitRun }, { POST: approvePlan }, { POST: cancelRun }, { runAgentWorker }] = await Promise.all([
     import("../src/lib/db"),
-    import("../src/app/api/plans/route"),
-    import("../src/app/api/plans/[id]/lock/route"),
-    import("../src/app/api/agent-runs/route"),
+    import("../src/app/api/runs/route"),
     import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
     import("../src/app/api/agent-runs/[id]/cancel/route"),
     import("../services/biomni-worker/worker"),
@@ -369,28 +352,14 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
     biomniArgs: { enzymes: ["EcoRI", "BamHI"], is_circular: false },
   };
 
-  async function createLockedPlan(params: Record<string, unknown>) {
-    const draftResponse = await createPlan(new Request("http://localhost/api/plans", {
-      method: "POST",
-      headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ pipelineId: "biogenius-v1", sampleCount: 1, cpus: 2, params }),
-    }));
-    assert.equal(draftResponse.status, 200, await draftResponse.clone().text());
-    const draft = await draftResponse.json() as { plan: { id: string } };
-    const lockedResponse = await lockPlan(new Request(`http://localhost/api/plans/${draft.plan.id}/lock`, {
-      method: "POST",
-      headers: { "x-auth-token": token },
-    }), { params: Promise.resolve({ id: draft.plan.id }) });
-    assert.equal(lockedResponse.status, 200, await lockedResponse.clone().text());
-    return (await lockedResponse.json() as { plan: { id: string; status: string } }).plan;
-  }
-
   async function makeRun(key: string, scientificDesign?: Record<string, unknown>) {
-    const plan = await createLockedPlan({ ...baseParams, ...(scientificDesign ? { scientificDesign } : {}) });
-    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+    const response = await submitRun(new Request("http://localhost/api/runs", {
       method: "POST",
       headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId: plan.id, idempotencyKey: key }),
+      body: JSON.stringify({
+        pipelineId: "biogenius-v1", sampleCount: 1, cpus: 2, idempotencyKey: key,
+        params: { ...baseParams, ...(scientificDesign ? { scientificDesign } : {}) },
+      }),
     }));
     assert.equal(response.status, 201, await response.clone().text());
     return await response.json() as {
@@ -473,11 +442,9 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
 
 test("cancellation arriving after reviewed child exit and artifact loss refunds once instead of hanging unknown", async () => {
   assert.ok(uploadedFileId && uploadedProjectId && uploadedUserId && userToken, "the successful upload test must seed shared fixtures first");
-  const [{ prisma }, { POST: createPlan }, { POST: lockPlan }, { POST: createRun }, { POST: approvePlan }, { runAgentWorker }] = await Promise.all([
+  const [{ prisma }, { POST: submitRun }, { POST: approvePlan }, { runAgentWorker }] = await Promise.all([
     import("../src/lib/db"),
-    import("../src/app/api/plans/route"),
-    import("../src/app/api/plans/[id]/lock/route"),
-    import("../src/app/api/agent-runs/route"),
+    import("../src/app/api/runs/route"),
     import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
     import("../services/biomni-worker/worker"),
   ]);
@@ -488,13 +455,12 @@ test("cancellation arriving after reviewed child exit and artifact loss refunds 
   const inputPath = resolve(process.cwd(), "blobs", ...file.relPath.split(/[\\/]/));
   await writeFile(inputPath, originalFasta, "utf8");
 
-  const draftResponse = await createPlan(new Request("http://localhost/api/plans", {
+  const created = await submitRun(new Request("http://localhost/api/runs", {
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
-      pipelineId: "biogenius-v1",
-      sampleCount: 1,
-      cpus: 2,
+      pipelineId: "biogenius-v1", sampleCount: 1, cpus: 2,
+      idempotencyKey: `reviewed-artifact-cancel-${process.pid}`,
       params: {
         execution: "reviewed-upstream-tool",
         reviewedTool: "find_restriction_sites",
@@ -502,21 +468,6 @@ test("cancellation arriving after reviewed child exit and artifact loss refunds 
         biomniArgs: { enzymes: ["EcoRI", "BamHI"], is_circular: false },
       },
     }),
-  }));
-  assert.equal(draftResponse.status, 200, await draftResponse.clone().text());
-  const draft = await draftResponse.json() as { plan: { id: string } };
-  const lockResponse = await lockPlan(new Request(`http://localhost/api/plans/${draft.plan.id}/lock`, {
-    method: "POST",
-    headers: { "x-auth-token": token },
-  }), { params: Promise.resolve({ id: draft.plan.id }) });
-  assert.equal(lockResponse.status, 200, await lockResponse.clone().text());
-  const plan = (await lockResponse.json() as { plan: { id: string; status: string } }).plan;
-  assert.equal(plan.status, "locked");
-
-  const created = await createRun(new Request("http://localhost/api/agent-runs", {
-    method: "POST",
-    headers: { "x-auth-token": token, "content-type": "application/json" },
-    body: JSON.stringify({ projectId, planId: plan.id, idempotencyKey: `reviewed-artifact-cancel-${process.pid}` }),
   }));
   assert.equal(created.status, 201, await created.clone().text());
   const createdBody = await created.json() as {
@@ -630,7 +581,9 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
   try {
     const runs = await import("../src/app/api/agent-runs/route");
     assert.equal((await runs.GET(new Request(`http://localhost/api/agent-runs?projectId=${run.projectId}`, { headers }))).status, 200);
-    assert.equal((await runs.POST(new Request("http://localhost/api/agent-runs", { method: "POST", headers, body: JSON.stringify({ projectId: run.projectId, planId: run.planId, idempotencyKey: run.idempotencyKey }) }))).status, 200);
+    // The plan-scoped create route is a legacy reader: it resolves the session
+    // first, then refuses a body with no plan to attach to.
+    assert.equal((await runs.POST(new Request("http://localhost/api/agent-runs", { method: "POST", headers, body: JSON.stringify({ projectId: run.projectId, planId: run.planId, idempotencyKey: run.idempotencyKey }) }))).status, 400);
     const detail = await import("../src/app/api/agent-runs/[id]/route");
     assert.equal((await detail.GET(new Request("http://localhost/run", { headers }), context)).status, 200);
     const listing = await import("../src/app/api/agent-runs/[id]/artifacts/route");

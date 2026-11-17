@@ -7,7 +7,7 @@
  * restart. Keep concurrency low on the memory-constrained analysis host.
  */
 import { prisma } from "../src/lib/db";
-import { finalizeOpenTerminalBills, recoverStuckConfirmations, syncJob } from "../src/lib/hpc/jobs";
+import { finalizeOpenTerminalBills, syncJob } from "../src/lib/hpc/jobs";
 
 const pollMs = Math.max(1000, Number(process.env.BIOGENIUS_WORKER_POLL_MS || 5000));
 const batchSize = Math.max(1, Number(process.env.BIOGENIUS_WORKER_BATCH_SIZE || 1));
@@ -15,13 +15,12 @@ const once = process.env.BIOGENIUS_WORKER_ONCE === "1";
 let stopping = false;
 
 async function runOnce() {
-  // Heal confirms interrupted after the freeze, and terminal jobs whose bill
-  // was never closed, even when this process has no BioGenius step to advance.
+  // Heal terminal jobs whose bill was never closed, even when this process has
+  // no BioGenius step to advance.
   try {
-    const recovered = await recoverStuckConfirmations();
     const closed = await finalizeOpenTerminalBills();
-    if (recovered || closed) {
-      console.log(`[biogenius-worker] recovered confirming=${recovered} closedTerminalBills=${closed}`);
+    if (closed) {
+      console.log(`[biogenius-worker] closedTerminalBills=${closed}`);
     }
   } catch (error) {
     console.error(

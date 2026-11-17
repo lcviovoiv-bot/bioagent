@@ -106,17 +106,6 @@ describe("native workbench wave (post-HeroUI)", () => {
     assert.doesNotMatch(jobs, /<Button[\s\S]*修订并再确认/);
   });
 
-  it("Plan keeps Heading titles/muted text; confirm + upload + checkbox unchanged", () => {
-    const plan = read("src/components/workbench/PlanPane.tsx");
-    assert.match(plan, NATIVE_IMPORT);
-    assert.doesNotMatch(plan, /@heroui/);
-    assert.match(plan, /Typography\.Heading/);
-    assert.match(plan, /FileUploader/);
-    assert.match(plan, /type="checkbox"/);
-    assert.match(plan, /\/api\/plans\/\$\{plan\.id\}\/confirm/);
-    assert.match(plan, /bg-emerald-600/);
-  });
-
   it("does not invent a second type scale in globals", () => {
     const css = read("src/app/globals.css");
     assert.doesNotMatch(css, /--heroui-font-size|--type-scale/);

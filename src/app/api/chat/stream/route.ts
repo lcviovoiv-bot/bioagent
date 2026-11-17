@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     query?: string;
     conversationId?: string;
     mode?: string;
-    planId?: string;
+    runId?: string;
     skills?: unknown;
     clarification?: unknown;
     autoStart?: unknown;
@@ -84,8 +84,8 @@ export async function POST(req: Request) {
   if (body.clarification !== undefined && (!body.clarification || typeof body.clarification !== "object" || Array.isArray(body.clarification))) {
     return jsonError("invalid clarification", 400);
   }
-  if (body.planId !== undefined && typeof body.planId !== "string") {
-    return jsonError("invalid planId", 400);
+  if (body.runId !== undefined && typeof body.runId !== "string") {
+    return jsonError("invalid runId", 400);
   }
   if (body.mode !== undefined && typeof body.mode !== "string") {
     return jsonError("invalid mode", 400);
@@ -210,7 +210,7 @@ export async function POST(req: Request) {
             userId,
             conversationId,
             mode,
-            planId: body.planId,
+            runId: body.runId,
             skills,
             attachmentIds,
             billingRequest: req,

@@ -507,41 +507,35 @@ describe("flag-gated routes", () => {
     process.env.BIOGENIUS_CONTROL_URL = url;
   });
 
-  it("does not hand plan approve to Go job create when the local user is missing", async () => {
+  it("does not hand run approval to Go job create when the local user is missing", async () => {
     hits.length = 0;
-    const { POST } = await import("../src/app/api/plans/[id]/confirm/route");
+    const { POST } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route");
+    const ctx = { params: Promise.resolve({ id: "run_abc", revision: "1" }) };
     process.env.BIOGENIUS_CONTROL_PROXY = "0";
     const before = hits.length;
-    const off = await POST(new Request("http://localhost/api/plans/plan_abc/confirm", { method: "POST" }), {
-      params: Promise.resolve({ id: "plan_abc" }),
-    });
+    const off = await POST(new Request("http://localhost/api/agent-runs/run_abc/plans/1/approve", { method: "POST" }), ctx);
     assert.equal(off.status, 401);
     assert.equal(hits.length, before);
 
     process.env.BIOGENIUS_CONTROL_PROXY = "1";
-    const bad = await POST(new Request("http://localhost/api/plans/../x/confirm", { method: "POST" }), {
-      params: Promise.resolve({ id: "../x" }),
-    });
-    assert.equal(bad.status, 400);
-    assert.equal(hits.length, before);
-
     const missing = await POST(
-      new Request("http://localhost/api/plans/plan_abc/confirm", {
+      new Request("http://localhost/api/agent-runs/run_abc/plans/1/approve", {
         method: "POST",
         headers: { "content-type": "application/json", cookie: "zs_session=sess-token" },
         body: JSON.stringify({ useDemoData: true }),
       }),
-      { params: Promise.resolve({ id: "plan_abc" }) },
+      ctx,
     );
     const missingBody = (await missing.json()) as { error?: string };
     assert.ok(missing.status === 404 || missing.status === 409 || missing.status === 503);
     assert.ok(
-      missingBody.error === "计划不存在" ||
+      missingBody.error === "run_not_found" ||
         missingBody.error === "control_user_missing" ||
         missingBody.error === "control_user_lookup_failed",
     );
+    // Approval is a local transaction; it must never create a Go job or plan.
     assert.equal(
-      hits.some((hit) => hit.url.includes("/v1/plans/")),
+      hits.some((hit) => hit.url.includes("/v1/plans/") || hit.url.includes("/v1/jobs")),
       false,
     );
     process.env.BIOGENIUS_CONTROL_PROXY = "1";

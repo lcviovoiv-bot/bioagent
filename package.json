@@ -9,7 +9,7 @@
     "start": "next start --port 43127 --hostname 0.0.0.0",
     "lint": "eslint",
     "test": "cross-env NODE_ENV=test BIOGENIUS_TEST_MODE=1 tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/*.test.ts",
-    "test:settle-loop": "tsx --test --test-concurrency=1 tests/settle-loop.e2e.test.ts",
+    "test:settle-loop": "tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/control-ledger-loop.test.ts",
     "check:catalog-drift": "tsx scripts/check-catalog-drift.ts",
     "parity:manifest": "node scripts/biomni-parity-manifest.mjs",
     "parity:controls": "node scripts/parity-runtime-controls.mjs",

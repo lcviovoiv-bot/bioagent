@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import
 import type {PrismaClient} from '@prisma/client';
 import {EXECUTION_GRANT_SQLITE_DDL} from '../src/lib/agent/runtime/a1-execution-grant-schema';
 import {CLOSE_EVIDENCE_DDL,CLOSE_INTENT_DDL,CLOSE_INDEX_DDLS} from '../src/lib/agent/runtime/runtime-billing-close-intent';
-const dir=mkdtempSync(join(tmpdir(),'approval-fence-')),path=join(dir,'owned.sqlite');process.env.DATABASE_URL=`file:${path.replaceAll('\\','/')}`;process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';
+const dir=mkdtempSync(join(tmpdir(),'approval-fence-')),path=join(dir,'owned.sqlite');process.env.DATABASE_URL=`file:${path.replaceAll('\\','/')}`;process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';process.env.BIOGENIUS_A1_GATE='frozen';
 let db:PrismaClient,createSession:typeof import('../src/lib/auth').createUserSession,createRun:typeof import('../src/app/api/agent-runs/route').POST,approve:typeof import('../src/app/api/agent-runs/[id]/plans/[revision]/approve/route').POST;
 before(async()=>{const {DatabaseSync}=await import('node:sqlite');const initial=new DatabaseSync(path);initial.close();execFileSync(process.execPath,[resolve('node_modules/prisma/build/index.js'),'db','push','--skip-generate'],{env:process.env,stdio:'pipe'});
  db=(await import('../src/lib/db')).prisma;

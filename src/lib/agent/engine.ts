@@ -43,7 +43,8 @@ import { resolveTierModel, type ModelTier } from "@/lib/agent/biomni/model-tier"
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
-import { createA1Proposal } from "@/lib/agent/runtime/a1-proposal";
+import { createA1RunProposal } from "@/lib/agent/runtime/a1-proposal";
+import { runCardRowFromRun, runCardRowFromSpec, type RunCardRow } from "@/lib/agent/runtime/run-card";
 import { a1InputBindingEnabled } from "@/lib/agent/runtime/a1-input-binding";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
 import { loadAttachmentImages, resolveAttachmentMeta, visionUserContent } from "@/lib/agent/attachment-images";
@@ -52,7 +53,7 @@ import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
-import { attachPlanRun, createDraftPlan, ensureProject } from "@/lib/hpc/jobs";
+import { ensureProject, type PlanSpecInput, type ResolvedPlanSpec } from "@/lib/hpc/jobs";
 import { extractPdfText } from "@/lib/literature/pdf";
 import {
   draftPaperReproductionPlan,
@@ -128,9 +129,8 @@ import {
 } from "@/lib/pipelines/external-deps";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
-import { classifyPlanUtterance, scrubUncommittedRunClaims } from "@/lib/agent/plan-intent";
-import { applyPlanUtterance } from "@/lib/agent/plan-utterance";
-import { startChatPlan, type PlanStartOutcome } from "@/lib/agent/chat-autostart";
+import { applyRunUtterance, classifyRunUtterance, scrubUncommittedRunClaims } from "@/lib/agent/run-utterance";
+import { startChatRun, type RunStartOutcome } from "@/lib/agent/chat-autostart";
 import { summarizePlan } from "@/lib/plan/summary";
 import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
@@ -284,7 +284,8 @@ export async function runZhisheng(input: {
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
   mode?: WorkbenchMode;
   /** Plan the workbench is showing, so 「确认计划」locks that draft. */
-  planId?: string;
+  /** The run this turn is focused on, when the user names one. */
+  runId?: string;
   /**
    * The HTTP request that carried this turn. Required to start a plan: the A1
    * approval re-uses it for session and billing authority — the engine alone
@@ -551,14 +552,14 @@ export async function runZhisheng(input: {
   let modelHandled = false;
   // A clarification answer is research context, not an approval: 「确认/批准」
   // typed inside an answer must never reach the lock-plan path.
-  const utterance = input.clarification ? null : classifyPlanUtterance(q);
+  const utterance = input.clarification ? null : classifyRunUtterance(q);
   if (utterance) {
     // Deterministic lock/approve. Do not let the model claim the job is queued.
-    const outcome = await applyPlanUtterance({
+    const outcome = await applyRunUtterance({
       query: q,
       userId: input.userId,
       conversationId: conv.id,
-      planId: input.planId,
+      runId: input.runId,
       billingRequest: input.billingRequest,
     });
     if (outcome) {
@@ -665,9 +666,12 @@ export async function runZhisheng(input: {
             projectId: project.id, userId: input.userId, conversationId: conv.id,
             query: researchGoal, researchContext: a1ResearchContext,
             mayDraft: mode !== "explore" && mode !== "catalog", signal: input.signal,
-            onProposal: async (planId) => {
-              const proposal = await prisma.analysisPlan.findFirstOrThrow({ where: { id: planId, userId: input.userId, projectId: project.id, conversationId: conv.id } });
-              cards.push(await planCardWithRun(proposal, defaultPlanSteps(getPipeline(proposal.pipelineId))));
+            onProposal: async (runId) => {
+              // A routed tool drafts by creating the run itself, so the card is
+              // projected from that run's sealed revision 1.
+              const proposal = await prisma.agentRun.findFirstOrThrow({ where: { id: runId, userId: input.userId, projectId: project.id, conversationId: conv.id }, select: { id: true, status: true } });
+              const row = await runCardRowFromRun(proposal);
+              if (row) cards.push(toPlanCard(row, defaultPlanSteps(getPipeline(row.pipelineId))));
             },
           }),
         });
@@ -880,9 +884,9 @@ export async function runZhisheng(input: {
 
   const mayPropose = decision.action === "propose";
   /** The single gate every draft-producing path must pass. */
-  const draftPlan = async (args: Parameters<typeof createDraftPlan>[0]) => {
+  const draftPlan = async (args: PlanSpecInput): Promise<DraftedRun> => {
     if (!mayPropose) throw new ProposalNotReadyError(decision);
-    return createA1Proposal({ ...args, conversationId: conv.id, message: `研究任务 ${decision.family}：${q}`, params: { ...args.params, a1ResearchContext } });
+    return createA1RunProposal({ ...args, conversationId: conv.id, message: `研究任务 ${decision.family}：${q}`, params: { ...args.params, a1ResearchContext } });
   };
   if (modelHandled) {
     // The model response/card is authoritative for this dialogue turn.
@@ -999,7 +1003,6 @@ export async function runZhisheng(input: {
             userId: input.userId,
             message: q,
             projectId: project.id,
-            conversationId: conv.id,
             pipelineId: pipe.id,
             // _1/_2 is one sample — never bill it as two.
             sampleCount: pairs.length,
@@ -1029,7 +1032,7 @@ export async function runZhisheng(input: {
     // 文献复现：上传的 PDF → 抽取方法学/数据源 → 确认门控的复现计划（草稿）。
     // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
     // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
-    // 锁定/批准/冻结都在提交路径上完成（见 startChatPlan），不绕过账务。
+    // 批准/冻结都在提交路径上完成（见 startChatRun），不绕过账务。
     // 复现计划同样必须过提案门禁：非 propose 轮（例如仅被关键词命中但
     // 决策停在 inspect/clarify）不得起草，否则间接 createDraftPlan 绕门禁。
     const pdfFiles = await listProjectPdfs(project.id, q);
@@ -1058,8 +1061,9 @@ export async function runZhisheng(input: {
         reply = `暂时无法起草复现计划：${draft.error}`;
         cards.push({ kind: "notice", tone: "warn", text: reply });
       } else {
-        const plan = await prisma.analysisPlan.findUnique({ where: { id: draft.draft.planId } });
-        if (plan) cards.push(toPlanCard(plan, draft.draft.steps));
+        // The reproduction draft *is* a run: project its sealed revision 1 onto
+        // the same card the keyword cascade uses.
+        cards.push(toPlanCard(runCardRowFromSpec(draft.draft.runId, draft.draft.spec), draft.draft.steps));
         // Override (not ||=): the pre-branch LLM cannot draft a provenance-bound
         // reproduction plan — the deterministic action result is the truth.
         reply = `${draft.draft.summary}` + `已起草为复现计划。`;
@@ -1324,7 +1328,7 @@ export async function runZhisheng(input: {
   // confirmation is the user's own request — no task card sits between a draft
   // and its execution. Billing authority still comes from the HTTP request
   // (session + wallet), never from model text.
-  if (input.autoStart && utterance !== "start" && input.billingRequest) {
+  if (input.autoStart && !utterance && input.billingRequest) {
     // A turn should propose once; if the model proposed more, start only the
     // newest plan so one message can never freeze two budgets.
     const startable = cards
@@ -1335,10 +1339,11 @@ export async function runZhisheng(input: {
       .slice(-1);
     if (startable.length) {
       const meta = new Map(startable.map((card) => [card.plan.id, { name: card.plan.name, credits: card.plan.estimateCredits }]));
-      const outcomes: PlanStartOutcome[] = [];
+      const outcomes: RunStartOutcome[] = [];
       for (const card of startable) {
-        const outcome = await startChatPlan({
-          planId: card.plan.id,
+        // `card.plan.id` is the run id; approving revision 1 is the start.
+        const outcome = await startChatRun({
+          runId: card.plan.id,
           userId: input.userId,
           req: input.billingRequest,
           conversationId: conv.id,
@@ -1346,15 +1351,15 @@ export async function runZhisheng(input: {
         outcomes.push(outcome);
         if (outcome.ok) {
           card.plan.status = "confirmed";
-          if (outcome.runId) cards.push({ kind: "run", runId: outcome.runId, status: outcome.status });
+          cards.push({ kind: "run", runId: outcome.runId, status: outcome.status });
         }
       }
       const summary = outcomes
         .map((outcome) => {
-          const item = meta.get(outcome.planId);
+          const item = meta.get(outcome.runId);
           const label = item?.name ? `「${item.name}」` : "计划";
           return outcome.ok
-            ? `${label}已提交执行，预冻结 ${item?.credits ?? "?"} 积分${outcome.runId ? `（运行 ${outcome.runId}）` : ""}。执行日志会实时回到这条对话。`
+            ? `${label}已提交执行，预冻结 ${item?.credits ?? "?"} 积分（运行 ${outcome.runId}）。执行日志会实时回到这条对话。`
             : `${label}已生成，但没有开始执行：${outcome.reason ?? "原因未知"}`;
         })
         .join("\n");
@@ -1513,18 +1518,11 @@ export async function runZhisheng(input: {
     await supersedePendingCards({ conversationId: conv.id, userId: input.userId, topic: decision.topic });
   }
 
-  // Pair plans drafted this turn with the thread so the sidebar task list can
-  // offer them back; only unclaimed plans are touched, so a plan already owned
-  // by another thread keeps its owner.
+  // Every run this turn drafted already carries its `conversationId` (it is set
+  // when the run is sealed), so there is nothing to pair afterwards. The fault
+  // seam stays: the crash-window test needs a throw at this exact point.
   if (clarificationFinalizeFaults.has("plan-bind")) {
     throw new Error("injected plan-bind fault (CTRL-230-finalization)");
-  }
-  const draftedPlanIds = cards.flatMap((c) => (c.kind === "plan" ? [c.plan.id] : []));
-  if (draftedPlanIds.length) {
-    await prisma.analysisPlan.updateMany({
-      where: { id: { in: draftedPlanIds }, conversationId: null },
-      data: { conversationId: conv.id },
-    });
   }
 
   return {
@@ -2035,36 +2033,22 @@ async function attachKnowHow(query: string, reply: string, cards: ChatCard[], li
   return reply;
 }
 
+/** A run drafted this turn, as the draft paths hand it to the card builder. */
+type DraftedRun = { runId: string; spec: ResolvedPlanSpec; inputHash: string };
+
 /**
- * Build a plan card, first giving the plan its step contract and run state.
+ * Build the plan card for a run the chat just drafted.
  *
- * Every drafted plan therefore carries machine-checkable acceptance criteria
- * and a real state machine (see lib/agent/orchestrator.ts) instead of bare
- * labels — that is the difference between 智生 holding a run and 智生 printing
- * a list. Attachment is best-effort: a plan is still usable without it.
+ * The card's `id` is the run id and the card is already *submittable*: the
+ * workbench approves the run's revision 1 through
+ * `POST /api/agent-runs/{id}/plans/1/approve`. There is no plan row behind it and
+ * no lock step between drafting and executing.
  */
-async function planCardWithRun(
-  plan: Parameters<typeof toPlanCard>[0],
-  steps: string[],
-): Promise<ChatCard> {
-  await attachPlanRun(plan.id, steps).catch(() => undefined);
-  return toPlanCard(plan, steps);
+async function planCardWithRun(draft: DraftedRun, steps: string[]): Promise<ChatCard> {
+  return toPlanCard(runCardRowFromSpec(draft.runId, draft.spec), steps);
 }
 
-function toPlanCard(
-  plan: {
-    id: string;
-    pipelineId: string;
-    status: string;
-    cpus: number;
-    memMb: number;
-    timeSec: number;
-    sampleCount: number;
-    estimateFen: number;
-    paramsJson: string;
-  },
-  steps: string[],
-): ChatCard {
+function toPlanCard(plan: RunCardRow, steps: string[]): ChatCard {
   const pipe = PIPELINES.find((p) => p.id === plan.pipelineId);
   return {
     kind: "plan",
