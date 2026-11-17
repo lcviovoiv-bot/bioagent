@@ -21,7 +21,7 @@ import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
  * SSE progress stream (BioMaster "thinking process" parity).
  *
  * BioMaster shows worker calls + status cards as the four-agent pipeline runs.
- * BioGenius previously returned a single synchronous `cards` payload, so the
+ * BioAgent previously returned a single synchronous `cards` payload, so the
  * user saw nothing until the whole turn finished. This endpoint emits the same
  * work as an ordered event stream so the chat can render the thinking process:
  *
@@ -233,7 +233,7 @@ export async function POST(req: Request) {
       const runIdRaw = (runCard as { runId?: unknown } | undefined)?.runId;
       const runId: string | null = typeof runIdRaw === "string" ? runIdRaw : null;
       if (runId) {
-        const followMs = Number(process.env.BIOGENIUS_CHAT_FOLLOW_RUN_MS || 120_000);
+        const followMs = Number(process.env.BIOMNI_CHAT_FOLLOW_RUN_MS || 120_000);
         await followRunEvents({
           runId,
           signal,

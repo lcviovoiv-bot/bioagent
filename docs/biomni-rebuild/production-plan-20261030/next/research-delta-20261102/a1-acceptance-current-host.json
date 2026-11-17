@@ -21,7 +21,7 @@
     "imageUser": "65534:65534",
     "imageEntrypoint": "/opt/bioagent/bin/a1-payload",
     "launcherUnitTestsAreProductionAcceptance": false,
-    "createdContainer": "biogenius-candidate-c34cb44e-full",
+    "createdContainer": "biomni-candidate-c34cb44e-full",
     "cgroupVersion": "2",
     "listenersFound": 0
   },

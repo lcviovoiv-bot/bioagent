@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) BioGenius / BioAgent. Upstream Biomni source attribution, license
+# Copyright (c) Biomni / BioAgent. Upstream Biomni source attribution, license
 # and hashes are preserved by the integrating product; this file is additive.
 """Read-only Linux isolation capability inventory probe (QC-02a, Qclaw).
 

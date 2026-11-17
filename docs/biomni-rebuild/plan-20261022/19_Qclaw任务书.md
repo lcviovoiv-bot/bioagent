@@ -30,7 +30,7 @@
 - 当前脚本只在本机生成 job 脚本，然后让远端直接执行该路径；不要假设共享文件系统。显式 stage 到独立远端 run 目录，路径和参数安全引用，拒绝不合法 queue/account 等参数。
 - 输出路径不能硬编码 `$HOME/hpc-smoke/success`。使用唯一 run 输出目录，成功后下载真实 `probe.out`，校验预期字节、size、SHA256，与 run/externalId 绑定。
 - 解析 submit 成功后立即原子保存 `submitted.json`（runId、externalId、bundle hash、预期路径、状态），再开始 poll；恢复读取此记录并只查询既有作业，不重复 yhbatch。模拟 submit 后进程退出，重启后只发生一次 submit。状态写入前发生不确定提交，必须留 unknown 并对账，不能盲目重投。
-- dry-run 不写本机/远端业务目录，不 SSH、不提交。用 fake ssh/scp/yhbatch/yhacct/yhqueue 测试脚本真实退出码；不通过设置真实 `BIOGENIUS_HPC_BUDGET_AUTHORIZED=1` 绕过预算授权。
+- dry-run 不写本机/远端业务目录，不 SSH、不提交。用 fake ssh/scp/yhbatch/yhacct/yhqueue 测试脚本真实退出码；不通过设置真实 `BIOMNI_HPC_BUDGET_AUTHORIZED=1` 绕过预算授权。
 - #201 EVIDENCE 声称发生过 live success/fail/cancel 和 externalId reread。本轮主控未独立复核；补脱敏 run ID/时间窗、原始命令退出码、stdout/stderr、artifact hash、scheduler 记录和预算来源。重查询取消作业不能称 crash-restart 或 Nextflow cache resume。不要删除历史失败结果。
 
 ### QC-01c：回调与挂载门禁边界

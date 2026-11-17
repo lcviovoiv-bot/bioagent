@@ -1,5 +1,5 @@
 Prisma schema loaded from prisma\schema.prisma
-Datasource "db": SQLite database "chat-clarification.db" at "file:D:/Bioserver/biogenius-wb123-review-20261023/prisma/chat-clarification.db"
+Datasource "db": SQLite database "chat-clarification.db" at "file:D:/Bioserver/biomni-wb123-review-20261023/prisma/chat-clarification.db"
 
 Your database is now in sync with your Prisma schema. Done in 1.19s
 
@@ -25,7 +25,7 @@ test at tests\coordinator-wb1-partial-write.test.ts:2:18743
   
   2 !== 1
   
-      at TestContext.<anonymous> (D:\Bioserver\biogenius-wb123-review-20261023\tests\coordinator-wb1-partial-write.test.ts:539:14)
+      at TestContext.<anonymous> (D:\Bioserver\biomni-wb123-review-20261023\tests\coordinator-wb1-partial-write.test.ts:539:14)
       at async Test.run (node:internal/test_runner/test:1208:7)
       at async Promise.all (index 0)
       at async Suite.run (node:internal/test_runner/test:1619:7)

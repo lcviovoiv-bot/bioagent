@@ -1,8 +1,8 @@
-# BioGenius 综合测试报告
+# BioAgent 综合测试报告
 
 ## 1. 结论
 
-本轮已完成 BioGenius 的架构、Agent 规则树、数据工具、计划生命周期、BioMNI/BioMaster 能力差距和 PDF 文献链路测试。
+本轮已完成 BioAgent 的架构、Agent 规则树、数据工具、计划生命周期、BioMNI/BioMaster 能力差距和 PDF 文献链路测试。
 
 结论：用户上传 PDF → 服务端抽取正文 → 分析方法学/数据源 → 映射平台流程 → 生成确认门控复现计划，已经可以工作。复现计划只写入草稿，不会在聊天阶段冻结积分、创建作业或声称已提交计算。
 
@@ -203,7 +203,7 @@
 
 ### 已补齐
 
-| 能力 | BioMNI | BioMaster | BioGenius 当前状态 |
+| 能力 | BioMNI | BioMaster | BioAgent 当前状态 |
 |---|---|---|---|
 | 用户 PDF 上传 | 非完整上传流 | 附件/ingest | 已支持 |
 | PDF 正文抽取 | URL PDF | pdftotext | 已支持本地上传和 URL |
@@ -252,7 +252,7 @@
 ### P1
 
 - 实现 PDF 图注/表格/引用结构化。
-- 将 BioMaster 的 `/bioskills/ingest` 转换成 BioGenius 可编辑 Skill 草稿。
+- 将 BioMaster 的 `/bioskills/ingest` 转换成 BioAgent 可编辑 Skill 草稿。
 - 增加 paper → dataset download → checksum → input manifest 的完整链路。
 - 扩展 PubMed/arXiv 外的 Crossref、Europe PMC 和 GEO 元数据工具。
 

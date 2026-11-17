@@ -11,10 +11,10 @@ import { PrismaClient } from "@prisma/client";
  * Every negative case asserts database side effects, not just reply text: no
  * AnalysisPlan, AgentRun, Job or TaskBill appears and the wallet stays put.
  */
-const dbUrl = "file:D:/Bioserver/biogenius-wb123-review-20261023/prisma/chat-clarification.db";
+const dbUrl = "file:D:/Bioserver/biomni-wb123-review-20261023/prisma/chat-clarification.db";
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
 process.env.HPC_ADAPTER = "mock";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;

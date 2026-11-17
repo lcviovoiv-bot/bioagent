@@ -98,7 +98,7 @@ async function approve(db: PrismaClient, f: { userId: string; plan: Plan }, key:
   const created = await db.agentRun.create({
     data: {
       userId: f.userId, projectId: f.plan.projectId, status: "waiting_for_approval",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: key,
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: key,
       inputHash: "b".repeat(64), budgetJson: JSON.stringify({ maxCostFen: billing.runtimeCostCeiling(f.plan) }),
     },
   });
@@ -251,7 +251,7 @@ await billing.closeRuntimeBilling(run.id, status);
     try {
       // control 模式下 freeze 走 Go 权威账本。stub transport 只证明协议分支：
       // 模拟「请求已发出、响应丢失」，真实 Go 资金服务仍未验证。
-      process.env.BIOGENIUS_CONTROL_PROXY = "1";
+      process.env.BIOMNI_CONTROL_PROXY = "1";
       globalThis.fetch = (async () => { throw new Error("upstream response lost"); }) as typeof fetch;
       const run = await approve(f.db, f, `chain-unknown-${seq}`);
       // 真实入口 fundApprovedRuntime：内部先 job.create → reserveOrganizationUsage →
@@ -287,7 +287,7 @@ await billing.closeRuntimeBilling(run.id, status);
       assert.equal((await f.db.organizationUsageReservation.findUniqueOrThrow({ where: { jobId } })).status, "reserved");
       assert.equal((await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).billingSettledAt, null);
     } finally {
-      delete process.env.BIOGENIUS_CONTROL_PROXY;
+      delete process.env.BIOMNI_CONTROL_PROXY;
       globalThis.fetch = originalFetch;
       await f.db.$disconnect().catch(() => undefined);
     }

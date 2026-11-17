@@ -1,4 +1,4 @@
-module github.com/lcviovoiv-bot/BioGenius/control
+module github.com/lcviovoiv-bot/Biomni/control
 
 go 1.24.4
 

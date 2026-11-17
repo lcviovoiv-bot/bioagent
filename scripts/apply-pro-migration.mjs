@@ -1,7 +1,7 @@
 /**
  * Apply the additive Pro subscription schema to the SQLite database.
  *
- * Production runs with BIOGENIUS_SKIP_DB_PUSH=1, so DDL is applied separately.
+ * Production runs with BIOMNI_SKIP_DB_PUSH=1, so DDL is applied separately.
  * Every step is idempotent and no existing column or row is rewritten.
  *
  *   node scripts/apply-pro-migration.mjs [--db <path>]

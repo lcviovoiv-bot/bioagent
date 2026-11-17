@@ -31,7 +31,7 @@ All four compile commands exited 0. See `compile-*.log` for exact output artifac
 - Preliminary job `7282848` did not execute tests: Slurm `JobLaunchFailure`, exit `0:53`, elapsed 0. Its requested `results/` directory had not been created. After creating the dedicated directory and verifying remote SHA values, job `7282849` ran.
 - The job initialized its PostgreSQL cluster under `/tmp/funding-isolation-v4-7282849` and bound port `57849` to `127.0.0.1`. Its log recorded PG16.4 and the exact runtime URLs (no credentials):
   - `BIOAGENT_FUNDING_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57849/bioagent_funding_test_7282849?sslmode=disable`
-  - `BIOGENIUS_GO_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57849/bioagent_wb4r_7282849?sslmode=disable`
+  - `BIOMNI_GO_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57849/bioagent_wb4r_7282849?sslmode=disable`
   - `WB4R_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57849/bioagent_wb4r_7282849?sslmode=disable`
   - `BIOAGENT_ISOLATED_PG_CLUSTER=1` was set for each executable. Billing/jobs/auth ran their complete test binaries, not restricted regexes.
 - No production/shared DB URL was configured by the job script. No production service or additional resource was used.

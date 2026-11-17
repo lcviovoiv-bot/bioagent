@@ -4,7 +4,7 @@
 
 - routed 工具生成 owned A1 proposal，并通过内部 onProposal 形成真实可见卡片；去除会选择本地执行器的 biomniTool/biomniArgs，改为已批准的 requested tool 上下文。
 - 对话所有 draftPlan 分支与论文首次 INSERT 使用相同 A1 创建函数，保留 project/thread、当前输入事实、动态澄清答案及研究主题。继续不会只把“继续”送给 A1。
-- 删除对话中旧 biogeniusPlan 网关计划调用和虚构 demo 输入回退。普通只读查询/澄清不创建运行、不冻结、不调度；原生只读工具保留。
+- 删除对话中旧 biomniPlan 网关计划调用和虚构 demo 输入回退。普通只读查询/澄清不创建运行、不冻结、不调度；原生只读工具保留。
 - 任务卡明确批准转入已有鉴权 create AgentRun → approve revision → 原账务 → worker → A1 RPC。没有聊天自动批准。稳定 plan 级幂等键防止重试创建新执行；原始 hash、run hash、revision hash 一致才可批准。
 - 输入 hash 纳入 sampleCount，阻止同金额/批准上限内换计费输入。非法 JSON/null/array 在任何写入前拒绝；demo/rebind 不能覆盖锁定输入。未配置 A1 在冻结前 503，不回退旧调度。
 - 旧聊天无 conversation FK 的计划按 owner 范围分页核查原始卡片，扫描达到上限保守要求 A1 复核；20 条引用后第21条 plan card 的反例已覆盖。已有运行记录不静默改写。

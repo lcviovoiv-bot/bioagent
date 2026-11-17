@@ -1,4 +1,4 @@
-Datasource "db": SQLite database "clarification-state.db" at "file:D:/Bioserver/biogenius-v34-release-integration-20261023/prisma/clarification-state.db"
+Datasource "db": SQLite database "clarification-state.db" at "file:D:/Bioserver/biomni-v34-release-integration-20261023/prisma/clarification-state.db"
 
 Your database is now in sync with your Prisma schema. Done in 679ms
 

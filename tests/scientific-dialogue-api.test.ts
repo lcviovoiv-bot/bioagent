@@ -18,7 +18,7 @@ before(async () => {
   await writeFile(db, "");
   process.env.DATABASE_URL = `file:${db.replace(/\\/g, "/")}`;
   for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
-  Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "synthetic-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "synthetic-key" });
+  Object.assign(process.env, { BIOMNI_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "synthetic-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "synthetic-key" });
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], { stdio: "pipe", timeout: 60000 });
   const { prisma } = await import("../src/lib/db");
   await prisma.user.create({ data: { id: owner, nickname: owner, orgName: "test", phone: "13900009992", wallet: { create: { availableFen: 50000 } } } });

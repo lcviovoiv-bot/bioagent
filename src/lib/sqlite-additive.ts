@@ -191,10 +191,10 @@ type RawClient = {
   $executeRawUnsafe(query: string): Promise<number>;
 };
 
-const additiveState = globalThis as unknown as { biogeniusSqliteAdditive?: Promise<void> };
+const additiveState = globalThis as unknown as { biomniSqliteAdditive?: Promise<void> };
 
 function shouldInstallGuard(): boolean {
-  if (process.env.NODE_ENV === "test" || process.env.BIOGENIUS_TEST_MODE === "1") return false;
+  if (process.env.NODE_ENV === "test" || process.env.BIOMNI_TEST_MODE === "1") return false;
   if (process.env.NEXT_PHASE === "phase-production-build") return false;
   return (process.env.DATABASE_URL || "").startsWith("file:");
 }
@@ -206,10 +206,10 @@ function shouldInstallGuard(): boolean {
 export function installSqliteAdditiveGuard(client: PrismaClient): void {
   if (!shouldInstallGuard()) return;
   client.$use(async (_params, next) => {
-    if (!additiveState.biogeniusSqliteAdditive) {
+    if (!additiveState.biomniSqliteAdditive) {
       let resolveReady: () => void = () => undefined;
       let rejectReady: (error: unknown) => void = () => undefined;
-      additiveState.biogeniusSqliteAdditive = new Promise<void>((resolve, reject) => {
+      additiveState.biomniSqliteAdditive = new Promise<void>((resolve, reject) => {
         resolveReady = resolve;
         rejectReady = reject;
       });
@@ -219,20 +219,20 @@ export function installSqliteAdditiveGuard(client: PrismaClient): void {
           const added = results.filter((row) => row.action === "added");
           if (added.length) {
             console.log(
-              `[biogenius] sqlite additive: ${added.map((row) => `${row.table}.${row.column}`).join(", ")}`,
+              `[biomni] sqlite additive: ${added.map((row) => `${row.table}.${row.column}`).join(", ")}`,
             );
           }
           resolveReady();
         })
         .catch((error: unknown) => {
-          additiveState.biogeniusSqliteAdditive = undefined;
+          additiveState.biomniSqliteAdditive = undefined;
           rejectReady(error);
         })
         .finally(() => {
           void migrator.$disconnect();
         });
     }
-    await additiveState.biogeniusSqliteAdditive;
+    await additiveState.biomniSqliteAdditive;
     return next(_params);
   });
 }

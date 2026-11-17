@@ -3,7 +3,7 @@ package billing
 import (
 	"context"
 	"errors"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
 	"strings"
 	"time"
 

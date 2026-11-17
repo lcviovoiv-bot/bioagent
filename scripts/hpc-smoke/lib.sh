@@ -6,7 +6,7 @@
 # 真实退出码；生产环境由真实集群命令承接。本文件不真正提交作业，也不访问网络。
 #
 # 关键 fail-closed 语义：
-#   - 预算未授权（BIOGENIUS_HPC_BUDGET_AUTHORIZED != 1）时，任何 submit 类脚本
+#   - 预算未授权（BIOMNI_HPC_BUDGET_AUTHORIZED != 1）时，任何 submit 类脚本
 #     只打印它「会」执行的命令并 exit 0，绝不写业务目录、绝不 SSH、绝不提交；
 #   - queue / account / gateway host / user 必须是安全 token（字母数字 + 少量
 #     标点），拒绝含空格、换行、shell 元字符的值，防止命令注入；
@@ -41,7 +41,7 @@ require_safe_token() {
 # ------------------------------------------------------------------ #
 
 budget_authorized() {
-  [[ "${BIOGENIUS_HPC_BUDGET_AUTHORIZED:-0}" == "1" ]]
+  [[ "${BIOMNI_HPC_BUDGET_AUTHORIZED:-0}" == "1" ]]
 }
 
 # ------------------------------------------------------------------ #

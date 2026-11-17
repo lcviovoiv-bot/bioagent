@@ -5,8 +5,8 @@ import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
 import type { RunBudget } from "./submit-run";
 
 export function a1WorkerConfigurationError(): string | undefined {
-  const base = process.env.BIOGENIUS_A1_WORKER_URL?.trim();
-  const token = process.env.BIOGENIUS_A1_WORKER_TOKEN?.trim();
+  const base = process.env.BIOMNI_A1_WORKER_URL?.trim();
+  const token = process.env.BIOMNI_A1_WORKER_TOKEN?.trim();
   if (!base || !token || token.length < 32) return "a1_adapter_unconfigured";
   try {
     const url = new URL(base);

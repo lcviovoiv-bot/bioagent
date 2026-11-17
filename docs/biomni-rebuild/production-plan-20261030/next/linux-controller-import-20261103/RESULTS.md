@@ -3,7 +3,7 @@
 ## Tested state and source identity
 
 - Workspace checked: `E:\ResDomain`; not a Git worktree. No source or shared environment files were edited.
-- Local source: `E:\ResDomain\BioGeniusIntegration\upstream\biomni`.
+- Local source: `E:\ResDomain\BioAgentIntegration\upstream\biomni`.
 - Verified lock: `D:\BioAgent-authorized-execution-20261102\services\biomni-worker\SOURCE.lock.json`, SHA256 `7b35b95b982f8879104d016284c1aedcaa73fdfe9ef00ce0437a9066ba633531`; normalized source tree SHA256 `7cddddea7dda7f7284dfdcfd58e8592bedaeb4fc9f2809c0589b6459ea7d9f7d`; 194 files.
 - Local exact lock verification passed before packaging. Frozen source snapshot `source-freeze.zip` is 826,188 bytes, SHA256 `8ad23e2cd19eadba3841ffd8bb8cc731ecb0b6b5ef234093266bc30049c99a34`; it contains only lock-listed source files plus the lock and verifier. No `.env` path was included.
 - The existing Tianhe Python `biomni` spec points to `/vol8/home/hnyy_lc/biomni/upstream/biomni`. Strict `a1_executor.verify_source_lock` passed for this actual tree using the authorized lock copy. Batch job 7283239 also passed both actual-source and frozen-snapshot verification (194/194, same tree hash).

@@ -1,7 +1,7 @@
 {
  "schema": "bioagent.parity-evidence/v3",
  "generatedAt": "2026-11-13",
- "source": "产机 /opt/biogenius/app/vendor/biogenius/.venv (Python 3.12.3, numpy 1.26.4, biopython 1.88)",
+ "source": "产机 /opt/biomni/app/vendor/biomni/.venv (Python 3.12.3, numpy 1.26.4, biopython 1.88)",
  "method": "逐工具调用 upstream/biomni 原函数对照冻结夹具；时钟冻结 2026-11-05T12:00:00；seed 1；--restore-types；namedtuple 按 _asdict 归一化",
  "counts": {
   "verified_full": 34,

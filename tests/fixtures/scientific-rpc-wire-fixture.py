@@ -21,8 +21,8 @@ from scientific_data import ScientificDataStore
 
 
 def main() -> None:
-    token = os.environ["BIOGENIUS_TEST_RPC_TOKEN"]
-    owner_root = Path(tempfile.mkdtemp(prefix="biogenius-scientific-wire-"))
+    token = os.environ["BIOMNI_TEST_RPC_TOKEN"]
+    owner_root = Path(tempfile.mkdtemp(prefix="biomni-scientific-wire-"))
     data_root = owner_root / "data"
     store = ScientificDataStore(data_root)
     execution_count = 0

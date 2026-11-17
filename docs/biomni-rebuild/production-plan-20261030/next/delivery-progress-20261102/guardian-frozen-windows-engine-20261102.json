@@ -8,7 +8,7 @@
     "unittest",
     "discover",
     "-s",
-    "D:\\BioGenius-A1\\verify-guardian-20261102-sha705d972a\\tests",
+    "D:\\Biomni-A1\\verify-guardian-20261102-sha705d972a\\tests",
     "-p",
     "test_a1_guardian_docker_engine.py",
     "-v"

@@ -70,10 +70,10 @@ kernel_files_in_prod_app=0
 === env hash (unchanged across redeploy) ===
 61e4b4ea4b7b24d9eba7f299d45920c8c82dd3277edb813dd2a1286f33cc94b0  /etc/biomni-worker/a1-kernel-proto.env
 === deployed hashes ===
-a51491e4f612937d66efe500a98800fdfe9b01e8064fbd41d35983d496ad3a01  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_adapter.py
-8fe43610f38e80dbc3f4283f7d4479de8559e300eb590722adc4a41c6352a414  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_contract.py
-2629288a084cec137f28b80068570e3ca029bbf54253d7518c2c6dcbe0779dc9  /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
-f85d15b4e5bee0e60686c9311c399dcfdf2f0ebbbda7f6912cad256385512758  /opt/biogenius/a1-kernel-prototype/responses.json
+a51491e4f612937d66efe500a98800fdfe9b01e8064fbd41d35983d496ad3a01  /opt/biomni/a1-kernel-prototype/app/a1_kernel_adapter.py
+8fe43610f38e80dbc3f4283f7d4479de8559e300eb590722adc4a41c6352a414  /opt/biomni/a1-kernel-prototype/app/a1_kernel_contract.py
+2629288a084cec137f28b80068570e3ca029bbf54253d7518c2c6dcbe0779dc9  /opt/biomni/a1-kernel-prototype/app/a1_kernel_server.py
+f85d15b4e5bee0e60686c9311c399dcfdf2f0ebbbda7f6912cad256385512758  /opt/biomni/a1-kernel-prototype/responses.json
 === python unit tests on host (deployed files, real upstream) ===
 test_upstream_parser_emits_exact_correction_for_untagged_response (test_a1_kernel_adapter.A1KernelAdapterTest.test_upstream_parser_emits_exact_correction_for_untagged_response) ... ok
 test_adapter_events_map_to_existing_a1_stream_shape (test_a1_kernel_server.KernelContractTest.test_adapter_events_map_to_existing_a1_stream_shape) ... ok

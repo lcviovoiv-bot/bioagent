@@ -64,10 +64,10 @@ worker hostname is `localhost` or `127.0.0.1`. A remote `http://` URL fails with
 
 | Variable | Role | Default / gate |
 |----------|------|----------------|
-| `BIOGENIUS_A1_WORKER_URL` | Node → worker base URL | unset; remote must be `https://…`; loopback may use `http://127.0.0.1:8765` |
-| `BIOGENIUS_A1_WORKER_TOKEN` | Node bearer | same value as RPC token; deliver via secret store / `EnvironmentFile`, never commit |
+| `BIOMNI_A1_WORKER_URL` | Node → worker base URL | unset; remote must be `https://…`; loopback may use `http://127.0.0.1:8765` |
+| `BIOMNI_A1_WORKER_TOKEN` | Node bearer | same value as RPC token; deliver via secret store / `EnvironmentFile`, never commit |
 | `BIOMNI_RPC_TOKEN` | RPC bearer (`Authorization: Bearer …`) | required to start; same value as Node token |
-| `BIOGENIUS_A1_ENABLED` | RPC enable switch (`=="1"` only) | **`0` / unset (default off)** |
+| `BIOMNI_A1_ENABLED` | RPC enable switch (`=="1"` only) | **`0` / unset (default off)** |
 | `BIOMNI_RPC_HOST` / `BIOMNI_RPC_PORT` | listen | `127.0.0.1` / `8765` |
 | `BIOMNI_RPC_DB` | SQLite path | operator-writable path |
 | `BIOMNI_SOURCE_ROOT` / `BIOMNI_DATA_PATH` | locked source + data | per `biomni-worker.service.example` |
@@ -77,14 +77,14 @@ Hard gates in code (do **not** flip to `True` in this PR):
 - `A1_TOOL_CALL_COUNTER_SUPPORTED`
 - `A1_PROCESS_TREE_EXIT_PROVEN`
 
-Also leave `BIOGENIUS_A1_DATA_ENABLED`, `BIOGENIUS_A1_BROKER_ENABLED`, and related
+Also leave `BIOMNI_A1_DATA_ENABLED`, `BIOMNI_A1_BROKER_ENABLED`, and related
 data/broker switches off unless a separate reviewed gate says otherwise.
 
 ## Dry-run acceptance (ENABLED=0)
 
 Script: `./dry-run-acceptance.sh` (Linux; needs `python3`, `curl`).
 
-It starts `rpc_server.py` on loopback with `BIOGENIUS_A1_ENABLED=0`, a disposable
+It starts `rpc_server.py` on loopback with `BIOMNI_A1_ENABLED=0`, a disposable
 local token, and a temp SQLite DB, then checks:
 
 | Step | Request | Expected |
@@ -104,7 +104,7 @@ script accepts either code for the good-token case and prints which one appeared
 
 ### Preprod evidence (already verified 2026-11-03 Asia/Shanghai on `biomni-a1`)
 
-- `biomni-rpc.service` loopback `127.0.0.1:8765`, `BIOGENIUS_A1_ENABLED=0`
+- `biomni-rpc.service` loopback `127.0.0.1:8765`, `BIOMNI_A1_ENABLED=0`
 - `GET /healthz` → 200
 - execute with correct token → 503 `a1_adapter_disabled`
 - nginx `:8443` self-signed → same codes on `https://127.0.0.1:8443`

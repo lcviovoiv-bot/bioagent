@@ -12,7 +12,7 @@
  *
  * - The turn runner is **injected** (`SubagentRunner`). The real single-turn
  *   runner lives in `subagent-runner-default.ts` and is opt-in through
- *   `BIOGENIUS_SUBAGENT_RUNNER=default`; it reuses `chatCompletion()` and the
+ *   `BIOMNI_SUBAGENT_RUNNER=default`; it reuses `chatCompletion()` and the
  *   chat token-fen bill (no new billing path). Without that env flag the factory
  *   default stays fail-closed (`runner_unavailable`, task stays `queued`), so a
  *   deployment never spends by accident.
@@ -231,7 +231,7 @@ export function resolveSubagentBudget(
 }
 
 /**
- * Resolve the deployment runner from `BIOGENIUS_SUBAGENT_RUNNER` on demand.
+ * Resolve the deployment runner from `BIOMNI_SUBAGENT_RUNNER` on demand.
  *
  * Kept lazy so unit tests and the fail-closed path never load the LLM/billing
  * modules. Import failure (or any resolver error) is treated as "no runner", which
@@ -251,7 +251,7 @@ async function environmentRunner(): Promise<SubagentRunner | null> {
  *
  * `runner` is optional. Resolution order: explicit injection (tests) →
  * `configureSubagentRunner()` → the env-gated real runner
- * (`BIOGENIUS_SUBAGENT_RUNNER=default`). When none is available this returns
+ * (`BIOMNI_SUBAGENT_RUNNER=default`). When none is available this returns
  * `runner_unavailable` BEFORE any state change, so the task stays `queued` and is
  * not poisoned into `error`.
  */

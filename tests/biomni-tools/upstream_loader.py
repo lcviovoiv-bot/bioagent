@@ -63,9 +63,9 @@ def load_upstream_module(module_name: str) -> ModuleType:
     return _load_file(f"biomni_upstream_{module_name}", path)
 
 
-def load_biogenius_mirror() -> ModuleType:
+def load_biomni_mirror() -> ModuleType:
     """Import services/biomni-worker/offline_tools.py (the BioAgent-side mirror)."""
-    return _load_file("biogenius_offline_tools", OFFLINE_TOOLS_PATH)
+    return _load_file("biomni_offline_tools", OFFLINE_TOOLS_PATH)
 
 
 def module_sha256(module_name: str) -> str:

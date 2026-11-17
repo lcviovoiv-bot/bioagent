@@ -8,13 +8,13 @@ import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL", "BIOGENIUS_A1_GATE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL", "BIOMNI_A1_GATE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Approval / freeze / lease scenarios need the frozen gate (default is biomni).
-process.env.BIOGENIUS_A1_GATE = "frozen";
+process.env.BIOMNI_A1_GATE = "frozen";
 // This verifier applies only to the newly owned fixture database. It is not
 // evidence of a production funding epoch or a drained legacy control service.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
@@ -115,9 +115,9 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
   const { workOneAgentRun } = await import("../services/biomni-worker/worker");
   const { reconcileRuntimeBilling } = await import("../src/lib/agent/runtime/billing");
   const keys = [
-    "BIOGENIUS_A1_GATE", "BIOGENIUS_A1_MODEL_CLOSE", "BIOGENIUS_A1_MODEL_BROKER_URL", "BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN",
-    "BIOGENIUS_A1_WORKER_URL", "BIOGENIUS_A1_WORKER_TOKEN", "BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE",
-    "BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS",
+    "BIOMNI_A1_GATE", "BIOMNI_A1_MODEL_CLOSE", "BIOMNI_A1_MODEL_BROKER_URL", "BIOMNI_A1_BROKER_CONTROLLER_TOKEN",
+    "BIOMNI_A1_WORKER_URL", "BIOMNI_A1_WORKER_TOKEN", "BIOMNI_A1_REGISTRATION_AUTO_ISSUE",
+    "BIOMNI_A1_MODEL_REGISTRATION_SECRET", "BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS",
   ] as const;
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   let brokerState: "close_unavailable" | "usage_unavailable" | "not_ready" | "wrong_binding" | "ready" = "close_unavailable";
@@ -148,15 +148,15 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
   const { db, projectId, plan, token } = await seed({ execution: "a1" });
   const fixtureAdmin = "billing-broker-test-admin";
   try {
-    process.env.BIOGENIUS_A1_GATE = "biomni";
-    process.env.BIOGENIUS_A1_MODEL_CLOSE = "1";
-    process.env.BIOGENIUS_A1_MODEL_BROKER_URL = `http://127.0.0.1:${(broker.address() as { port: number }).port}`;
-    process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN = "isolated-model-meter-fixture-token";
-    process.env.BIOGENIUS_A1_WORKER_URL = process.env.BIOGENIUS_A1_MODEL_BROKER_URL;
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-worker-token".repeat(3);
-    process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE = "1";
-    process.env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET = "synthetic-registration-secret".repeat(3);
-    process.env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS = "unrelated";
+    process.env.BIOMNI_A1_GATE = "biomni";
+    process.env.BIOMNI_A1_MODEL_CLOSE = "1";
+    process.env.BIOMNI_A1_MODEL_BROKER_URL = `http://127.0.0.1:${(broker.address() as { port: number }).port}`;
+    process.env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN = "isolated-model-meter-fixture-token";
+    process.env.BIOMNI_A1_WORKER_URL = process.env.BIOMNI_A1_MODEL_BROKER_URL;
+    process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-worker-token".repeat(3);
+    process.env.BIOMNI_A1_REGISTRATION_AUTO_ISSUE = "1";
+    process.env.BIOMNI_A1_MODEL_REGISTRATION_SECRET = "synthetic-registration-secret".repeat(3);
+    process.env.BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS = "unrelated";
     await db.platformConfig.createMany({ data: [
       { namespace: "model-routing", key: "a1-platform-model-policy", version: 1, updatedByAdminId: fixtureAdmin,
         valueJson: JSON.stringify({
@@ -202,11 +202,11 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
     await assertPending();
     assert.equal(closeCalls, 1);
 
-    process.env.BIOGENIUS_A1_MODEL_CLOSE = "0";
+    process.env.BIOMNI_A1_MODEL_CLOSE = "0";
     await reconcileRuntimeBilling();
     await assertPending();
     assert.equal(closeCalls, 1);
-    process.env.BIOGENIUS_A1_MODEL_CLOSE = "1";
+    process.env.BIOMNI_A1_MODEL_CLOSE = "1";
     for (const state of ["usage_unavailable", "not_ready", "wrong_binding"] as const) {
       brokerState = state;
       await reconcileRuntimeBilling();
@@ -312,12 +312,12 @@ it("real worker still calls model close after billing or pending-observation fai
     else res.writeHead(503).end();
   });
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const names=['BIOGENIUS_A1_MODEL_CLOSE','BIOGENIUS_A1_MODEL_BROKER_URL','BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN','BIOGENIUS_A1_WORKER_URL','BIOGENIUS_A1_WORKER_TOKEN'] as const;
+  const names=['BIOMNI_A1_MODEL_CLOSE','BIOMNI_A1_MODEL_BROKER_URL','BIOMNI_A1_BROKER_CONTROLLER_TOKEN','BIOMNI_A1_WORKER_URL','BIOMNI_A1_WORKER_TOKEN'] as const;
   const previous=Object.fromEntries(names.map(k=>[k,process.env[k]]));
-  process.env.BIOGENIUS_A1_MODEL_CLOSE='1';
-  process.env.BIOGENIUS_A1_MODEL_BROKER_URL=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
-  process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN='isolated-test-controller-token-not-a-real-secret';
-  delete process.env.BIOGENIUS_A1_WORKER_URL;delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
+  process.env.BIOMNI_A1_MODEL_CLOSE='1';
+  process.env.BIOMNI_A1_MODEL_BROKER_URL=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
+  process.env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN='isolated-test-controller-token-not-a-real-secret';
+  delete process.env.BIOMNI_A1_WORKER_URL;delete process.env.BIOMNI_A1_WORKER_TOKEN;
   try {
     for(const observerFails of [false,true]) {
       const {db,projectId,plan,token}=await seed();
@@ -387,9 +387,9 @@ describe("persistent Agent runtime API and worker", () => {
   });
 
   it("freezes administrator model policy at A1 approval and blocks unregistered dispatch", async () => {
-    const oldUrl = process.env.BIOGENIUS_A1_WORKER_URL, oldToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
-    process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:39999";
-    process.env.BIOGENIUS_A1_WORKER_TOKEN = "x".repeat(48);
+    const oldUrl = process.env.BIOMNI_A1_WORKER_URL, oldToken = process.env.BIOMNI_A1_WORKER_TOKEN;
+    process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:39999";
+    process.env.BIOMNI_A1_WORKER_TOKEN = "x".repeat(48);
     const { db, userId, projectId, plan, token } = await seed();
     try {
       const created = await createRun(new Request("http://localhost/api/runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "a1-policy-route-test" }) }));
@@ -443,8 +443,8 @@ describe("persistent Agent runtime API and worker", () => {
       await runAgentWorker({ once: true });
       assert.equal((await db.agentRun.findUniqueOrThrow({ where: { id: run.id } })).errorCode, "a1_model_registration_unconfirmed");
     } finally {
-      if (oldUrl === undefined) delete process.env.BIOGENIUS_A1_WORKER_URL; else process.env.BIOGENIUS_A1_WORKER_URL = oldUrl;
-      if (oldToken === undefined) delete process.env.BIOGENIUS_A1_WORKER_TOKEN; else process.env.BIOGENIUS_A1_WORKER_TOKEN = oldToken;
+      if (oldUrl === undefined) delete process.env.BIOMNI_A1_WORKER_URL; else process.env.BIOMNI_A1_WORKER_URL = oldUrl;
+      if (oldToken === undefined) delete process.env.BIOMNI_A1_WORKER_TOKEN; else process.env.BIOMNI_A1_WORKER_TOKEN = oldToken;
       await db.platformConfig.deleteMany({ where: { namespace: "model-routing", key: "a1-platform-model-policy" } });
       await db.platformConfig.deleteMany({ where: { namespace: "a1-execution", key: "docker-policy" } });
       await db.$disconnect();
@@ -574,10 +574,10 @@ describe("persistent Agent runtime API and worker", () => {
   });
 
   it("fails closed when an approved A1 run has no configured isolated worker", async () => {
-    const prevUrl = process.env.BIOGENIUS_A1_WORKER_URL;
-    const prevToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
-    delete process.env.BIOGENIUS_A1_WORKER_URL;
-    delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
+    const prevUrl = process.env.BIOMNI_A1_WORKER_URL;
+    const prevToken = process.env.BIOMNI_A1_WORKER_TOKEN;
+    delete process.env.BIOMNI_A1_WORKER_URL;
+    delete process.env.BIOMNI_A1_WORKER_TOKEN;
     const { db, projectId, plan, token } = await seed();
     const response = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
@@ -607,8 +607,8 @@ describe("persistent Agent runtime API and worker", () => {
     assert.equal(bill.status, "running");
     assert.equal(await db.walletLedger.count({where:{billId:bill.id,kind:{in:["settle","forfeit"]}}}), 0);
     assert.equal(events.some((event) => event.type === "completed"), false);
-    if (prevUrl !== undefined) process.env.BIOGENIUS_A1_WORKER_URL = prevUrl;
-    if (prevToken !== undefined) process.env.BIOGENIUS_A1_WORKER_TOKEN = prevToken;
+    if (prevUrl !== undefined) process.env.BIOMNI_A1_WORKER_URL = prevUrl;
+    if (prevToken !== undefined) process.env.BIOMNI_A1_WORKER_TOKEN = prevToken;
     await db.$disconnect();
   });
 });

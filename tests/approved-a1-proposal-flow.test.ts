@@ -12,20 +12,20 @@ import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runt
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { assertNoPlanLayer } from "./support/plan-layer";
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // These flows assert the frozen gate's retained-freeze close contract, so the
 // gate is pinned here rather than inherited from the runner environment.
-process.env.BIOGENIUS_A1_GATE = "frozen";
+process.env.BIOMNI_A1_GATE = "frozen";
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 
 // Bind a new private database BEFORE loading any application module.
 const root = mkdtempSync(join(tmpdir(), "approved-a1-route-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 process.env.SESSION_SECRET = "synthetic-a1-route-session-only";
 let prisma: typeof import("../src/lib/db").prisma;
 let registry: typeof import("../src/lib/agent/biomni/registry");
@@ -104,7 +104,7 @@ before(async () => {
     res.end(JSON.stringify({ error: "tool_call_budget_enforcement_unavailable" }));
   });
   await new Promise<void>(resolve => rpc.listen(0, "127.0.0.1", resolve));
-  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
+  process.env.BIOMNI_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
 });
 after(async () => {
   if (rpc) await new Promise<void>(resolve => rpc.close(() => resolve()));
@@ -286,9 +286,9 @@ test("a sealed snapshot changed after review is not silently approved", async ()
 
 test("unconfigured A1 refuses before financial approval instead of falling back to the old scheduler", async () => {
   const f = await owner(); const proposed = await proposal(f);
-  const base = process.env.BIOGENIUS_A1_WORKER_URL; delete process.env.BIOGENIUS_A1_WORKER_URL;
+  const base = process.env.BIOMNI_A1_WORKER_URL; delete process.env.BIOMNI_A1_WORKER_URL;
   try { assert.equal((await approve(proposed.runId, f.token)).status, 503); }
-  finally { process.env.BIOGENIUS_A1_WORKER_URL = base; }
+  finally { process.env.BIOMNI_A1_WORKER_URL = base; }
   assert.equal(await prisma.job.count({ where: { userId: f.user.id } }), 0);
   assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: proposed.runId } })).status, "waiting_for_approval");
 });

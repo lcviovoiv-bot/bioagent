@@ -17,16 +17,16 @@ import { seedDatabase } from "./seed.mjs";
 
 const root = process.cwd();
 const require = createRequire(join(root, "package.json"));
-const toolDir = process.env.BIOGENIUS_PLAYWRIGHT_DIR || "C:/Users/LC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
+const toolDir = process.env.BIOMNI_PLAYWRIGHT_DIR || "C:/Users/LC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
 const { chromium } = createRequire(join(toolDir, "package.json"))("playwright-core");
-const chrome = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const chrome = process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const tempParent = realpathSync(tmpdir());
-const outputDir = process.env.BIOGENIUS_EVIDENCE_DIR
-  ? resolve(process.env.BIOGENIUS_EVIDENCE_DIR)
-  : mkdtempSync(join(tempParent, "biogenius-browser-evidence-"));
+const outputDir = process.env.BIOMNI_EVIDENCE_DIR
+  ? resolve(process.env.BIOMNI_EVIDENCE_DIR)
+  : mkdtempSync(join(tempParent, "biomni-browser-evidence-"));
 mkdirSync(outputDir, { recursive: true });
 assert.equal(readdirSync(outputDir).length, 0, "evidence directory must be empty");
-const fixtureDir = mkdtempSync(join(tempParent, "biogenius-real-clarification-"));
+const fixtureDir = mkdtempSync(join(tempParent, "biomni-real-clarification-"));
 const dbPath = join(fixtureDir, "fixture.db");
 const dbUrl = `file:${dbPath.replaceAll("\\", "/")}`;
 const git = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" });
@@ -65,7 +65,7 @@ async function freePort() {
 }
 
 async function waitForServer(url, startOffset = 0) {
-  const deadline = Date.now() + Number(process.env.BIOGENIUS_BROWSER_NAV_TIMEOUT || 300000);
+  const deadline = Date.now() + Number(process.env.BIOMNI_BROWSER_NAV_TIMEOUT || 300000);
   while (Date.now() < deadline) {
     if (next.exitCode !== null) throw new Error(`Next exited ${next.exitCode}: ${serverLog.slice(-3000)}`);
     if (/Ready in/i.test(serverLog.slice(startOffset)) && await portIsListening(Number(new URL(url).port))) return;
@@ -98,16 +98,16 @@ async function portIsListening(portNumber) {
 
 try {
   assert.equal(dirname(realpathSync(fixtureDir)), tempParent);
-  assert.match(basename(fixtureDir), /^biogenius-real-clarification-/);
+  assert.match(basename(fixtureDir), /^biomni-real-clarification-/);
   for (const name of [".env", ".env.local", ".env.development", ".env.development.local", "prisma/.env"]) {
     assert.equal(existsSync(join(root, name)), false, `refusing to load ${name}`);
   }
   const cleanEnv = Object.fromEntries(["PATH", "SystemRoot", "WINDIR", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA"].filter((key) => process.env[key]).map((key) => [key, process.env[key]]));
   Object.assign(cleanEnv, {
     DATABASE_URL: dbUrl, SESSION_SECRET: randomBytes(32).toString("hex"),
-    BIOGENIUS_TEST_MODE: "1", BIOGENIUS_GATEWAY_TEST_MODE: "0", BIOGENIUS_CONTROL_PROXY: "0",
-    BIOGENIUS_CHAT_LLM: "0", BIOGENIUS_AGENT_PIPELINES: "", BIOGENIUS_HPC_POLLER: "0",
-    BIOGENIUS_NOTIFY_ALLOW_IN_TESTS: "0", HPC_ADAPTER: "mock", NEXT_TELEMETRY_DISABLED: "1",
+    BIOMNI_TEST_MODE: "1", BIOMNI_GATEWAY_TEST_MODE: "0", BIOMNI_CONTROL_PROXY: "0",
+    BIOMNI_CHAT_LLM: "0", BIOMNI_AGENT_PIPELINES: "", BIOMNI_HPC_POLLER: "0",
+    BIOMNI_NOTIFY_ALLOW_IN_TESTS: "0", HPC_ADAPTER: "mock", NEXT_TELEMETRY_DISABLED: "1",
     NODE_ENV: "development", NO_PROXY: "localhost,127.0.0.1,::1",
   });
   writeFileSync(dbPath, "", { flag: "wx" });
@@ -357,7 +357,7 @@ try {
   writeFileSync(join(outputDir, "next-server.log"), serverLog);
   try {
     if (evidence.cleanupError) throw new Error("fixture retained because server cleanup was not confirmed");
-    if (dirname(realpathSync(fixtureDir)) !== tempParent || !/^biogenius-real-clarification-/.test(basename(fixtureDir))) throw new Error("fixture path verification failed");
+    if (dirname(realpathSync(fixtureDir)) !== tempParent || !/^biomni-real-clarification-/.test(basename(fixtureDir))) throw new Error("fixture path verification failed");
     rmSync(fixtureDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   } catch (error) { evidence.completed = false; evidence.cleanupError = String(error); process.exitCode = 1; }
   evidence.fixtureRemoved = !existsSync(fixtureDir);

@@ -12,7 +12,7 @@ const dbPath = join(process.cwd(), "prisma", "chat-memory.db").replace(/\\/g, "/
 const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 // Rule replies only, unless a test opts in by setting a key (see the LLM test).
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 
@@ -187,7 +187,7 @@ describe("conversation memory (DB)", () => {
     });
 
     // Opt this test into the LLM path and capture what the engine actually posts.
-    process.env.BIOGENIUS_CHAT_LLM = "";
+    process.env.BIOMNI_CHAT_LLM = "";
     process.env.DEEPSEEK_API_KEY = "test-key";
     const calls: { messages: { role: string; content: string }[]; response_format?: unknown }[] = [];
     const realFetch = globalThis.fetch;
@@ -236,7 +236,7 @@ describe("conversation memory (DB)", () => {
       assert.doesNotMatch(second[0].content, /做单细胞 RNA-Seq 分析/);
     } finally {
       globalThis.fetch = realFetch;
-      process.env.BIOGENIUS_CHAT_LLM = "0";
+      process.env.BIOMNI_CHAT_LLM = "0";
       delete process.env.DEEPSEEK_API_KEY;
       await prisma.$disconnect();
     }
@@ -250,7 +250,7 @@ describe("conversation memory (DB)", () => {
     let requestModel = "";
     try {
       for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
-      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "snapshot-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "snapshot-private-key", LLM_MAX_OUTPUT_TOKENS: "1024" });
+      Object.assign(process.env, { BIOMNI_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "snapshot-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "snapshot-private-key", LLM_MAX_OUTPUT_TOKENS: "1024" });
       globalThis.fetch = (async (_url, init) => {
         requestModel = JSON.parse(String(init?.body)).model;
         const message = await prisma.message.findFirst({ where: { role: "user", conversation: { userId: "u-model-snapshot" } }, orderBy: { createdAt: "desc" } });
@@ -290,7 +290,7 @@ describe("conversation memory (DB)", () => {
     });
     try {
       for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
-      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "failure-test-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "failure-test-private-key" });
+      Object.assign(process.env, { BIOMNI_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "failure-test-model", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "failure-test-private-key" });
       globalThis.fetch = (async () => { dispatched++; throw new Error("model dispatch must not occur"); }) as typeof fetch;
       const { runZhisheng } = await import("../src/lib/agent/engine");
       const result = await runZhisheng({ query: "Explain a research concept", userId: "u-model-snapshot-write-fail" });
@@ -321,7 +321,7 @@ describe("conversation memory (DB)", () => {
     let first: Promise<unknown> | undefined;
     try {
       for (const key of Object.keys(process.env)) if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_)/.test(key)) delete process.env[key];
-      Object.assign(process.env, { BIOGENIUS_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "concurrent-model-one", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "concurrent-private-key" });
+      Object.assign(process.env, { BIOMNI_CHAT_LLM: "1", BIOMNI_SOURCE: "Custom", BIOMNI_LLM: "concurrent-model-one", BIOMNI_CUSTOM_BASE_URL: "https://model.invalid/v1", BIOMNI_CUSTOM_API_KEY: "concurrent-private-key" });
       globalThis.fetch = (async (_url, init) => {
         const body = JSON.parse(String(init?.body));
         const query = body.messages.at(-1).content as string;

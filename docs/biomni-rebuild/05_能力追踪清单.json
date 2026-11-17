@@ -2,7 +2,7 @@
   "path_resolution": {
     "open_source_root": "D:\\Bioserver\\Biomni_REA逆向抓证_20261020\\05_源码与平台内容\\01_开源Biomni源码\\Biomni-main",
     "evidence_root": "D:\\Bioserver\\Biomni_REA逆向抓证_20261020",
-    "product_root": "D:\\Bioserver\\biogenius"
+    "product_root": "D:\\Bioserver\\biomni"
   },
   "note": "Report round names in source_locator are descriptive locators; exact report paths and hashes are indexed in report-reading-index.json and evidence-inventory.json. These are capability-level mappings, not a completed per-tool coverage list.",
   "capabilities": [

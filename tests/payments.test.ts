@@ -13,7 +13,7 @@ import {
   UNIONPAY_MULTI_INSTRUMENT,
 } from "../src/lib/payments/catalog";
 
-const dbDir = mkdtempSync(join(tmpdir(), "biogenius-payments-"));
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-payments-"));
 const dbFile = join(dbDir, "pay-test.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
@@ -167,11 +167,11 @@ describe("production notify", () => {
   it("refuses a missing notify secret outside test mode", async () => {
     const prevSecret = process.env.PAYMENT_NOTIFY_SECRET;
     const prevUpload = process.env.OBJECT_STORE_UPLOAD_SECRET;
-    const prevTest = process.env.BIOGENIUS_TEST_MODE;
+    const prevTest = process.env.BIOMNI_TEST_MODE;
     const prevNode = process.env.NODE_ENV;
     delete process.env.PAYMENT_NOTIFY_SECRET;
     delete process.env.OBJECT_STORE_UPLOAD_SECRET;
-    process.env.BIOGENIUS_TEST_MODE = "0";
+    process.env.BIOMNI_TEST_MODE = "0";
     process.env.NODE_ENV = "production";
     try {
       const { notifySecret } = await import("../src/lib/payments/notify");
@@ -181,7 +181,7 @@ describe("production notify", () => {
       else process.env.PAYMENT_NOTIFY_SECRET = prevSecret;
       if (prevUpload === undefined) delete process.env.OBJECT_STORE_UPLOAD_SECRET;
       else process.env.OBJECT_STORE_UPLOAD_SECRET = prevUpload;
-      process.env.BIOGENIUS_TEST_MODE = prevTest;
+      process.env.BIOMNI_TEST_MODE = prevTest;
       process.env.NODE_ENV = prevNode;
     }
   });
@@ -259,10 +259,10 @@ describe("control authority refuses sandbox payments", () => {
     await once(server, "listening");
     const addr = server.address();
     const port = addr && typeof addr === "object" ? addr.port : 0;
-    const prevUrl = process.env.BIOGENIUS_CONTROL_URL;
-    const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
-    process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${port}`;
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    const prevUrl = process.env.BIOMNI_CONTROL_URL;
+    const prevFlag = process.env.BIOMNI_CONTROL_PROXY;
+    process.env.BIOMNI_CONTROL_URL = `http://127.0.0.1:${port}`;
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     const prisma = newPrismaClient();
     try {
       const { createPaymentOrder } = await import("../src/lib/payments/orders");
@@ -312,10 +312,10 @@ describe("control authority refuses sandbox payments", () => {
       assert.equal(wallet.frozenFen, 12);
       assert.equal(await prisma.walletLedger.count({ where: { userId: uid } }), 0);
     } finally {
-      if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
-      else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
-      if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-      else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
+      if (prevUrl === undefined) delete process.env.BIOMNI_CONTROL_URL;
+      else process.env.BIOMNI_CONTROL_URL = prevUrl;
+      if (prevFlag === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+      else process.env.BIOMNI_CONTROL_PROXY = prevFlag;
       await prisma.$disconnect().catch(() => undefined);
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     }
@@ -717,13 +717,13 @@ describe("local sandbox escape hatch", () => {
   it("creates a sandbox order on the fixture ledger when explicitly enabled", async () => {
     const prev = {
       flag: process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL,
-      url: process.env.BIOGENIUS_CONTROL_URL,
-      proxy: process.env.BIOGENIUS_CONTROL_PROXY,
+      url: process.env.BIOMNI_CONTROL_URL,
+      proxy: process.env.BIOMNI_CONTROL_PROXY,
       live: process.env.LIVE_PAYMENTS,
     };
     process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = "1";
-    process.env.BIOGENIUS_CONTROL_URL = "http://127.0.0.1:9";
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_URL = "http://127.0.0.1:9";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     delete process.env.LIVE_PAYMENTS;
     const prisma = newPrismaClient();
     try {
@@ -748,10 +748,10 @@ describe("local sandbox escape hatch", () => {
     } finally {
       if (prev.flag === undefined) delete process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL;
       else process.env.PAYMENT_ALLOW_SANDBOX_UNDER_CONTROL = prev.flag;
-      if (prev.url === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
-      else process.env.BIOGENIUS_CONTROL_URL = prev.url;
-      if (prev.proxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-      else process.env.BIOGENIUS_CONTROL_PROXY = prev.proxy;
+      if (prev.url === undefined) delete process.env.BIOMNI_CONTROL_URL;
+      else process.env.BIOMNI_CONTROL_URL = prev.url;
+      if (prev.proxy === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+      else process.env.BIOMNI_CONTROL_PROXY = prev.proxy;
       if (prev.live === undefined) delete process.env.LIVE_PAYMENTS;
       else process.env.LIVE_PAYMENTS = prev.live;
       await prisma.$disconnect().catch(() => undefined);

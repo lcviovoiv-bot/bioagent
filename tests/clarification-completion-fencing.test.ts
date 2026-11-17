@@ -9,7 +9,7 @@ import { PrismaClient } from "@prisma/client";
 const dir = mkdtempSync(join(tmpdir(), "clarification-fencing-"));
 const dbUrl = `file:${join(dir, "test.db").replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 let prisma: PrismaClient;
 let conversationId: string;
 

@@ -135,7 +135,7 @@ def validate_turn_request(payload: Any, *, default_timeout_seconds: int = 600) -
     """Validate the POST body and return a normalized turn request.
 
     ``default_timeout_seconds`` comes from the server env (see
-    BIOGENIUS_A1_KERNEL_TIMEOUT_SECONDS); a client-supplied ``timeoutSeconds``
+    BIOMNI_A1_KERNEL_TIMEOUT_SECONDS); a client-supplied ``timeoutSeconds``
     still wins and is range-checked.
     """
     if not isinstance(payload, Mapping):

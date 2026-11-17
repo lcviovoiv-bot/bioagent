@@ -3,7 +3,7 @@
   "node": "VM-0-16-ubuntu",
   "job": null,
   "cgroup_membership": [
-    "0::/system.slice/biogenius-sandbox-acceptance-v46.service/supervisor"
+    "0::/system.slice/biomni-sandbox-acceptance-v46.service/supervisor"
   ],
   "cgroup2_mounts": [
     "553 551 0:29 / /sys/fs/cgroup rw,nosuid,nodev,noexec,relatime shared:445 master:9 - cgroup2 cgroup2 rw,nsdelegate,memory_recursiveprot"
@@ -29,7 +29,7 @@
     "host_canary_absent": true,
     "pid_namespace": "pid:[4026532308]",
     "net_namespace": "net:[4026532309]",
-    "apparmor_label": "biogenius_acceptance_bwrap (unconfined)",
+    "apparmor_label": "biomni_acceptance_bwrap (unconfined)",
     "nested_userns_allowed": true,
     "nested_userns_errno": 0
   },

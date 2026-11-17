@@ -31,7 +31,7 @@ function scriptArgs(argv: string[], script: string): string[] {
 
 describe("batch B NGS tables on Tianhe", () => {
   it("pins the four SKUs to ft_test, run_task.sh, and scratch $7", async () => {
-    const agent = await readFile(join(process.cwd(), "deploy/hpc-agent/biogenius_hpc_agent.py"), "utf8");
+    const agent = await readFile(join(process.cwd(), "deploy/hpc-agent/biomni_hpc_agent.py"), "utf8");
     for (const item of WIRED) {
       assert.equal(isHeavyTianheRunner(item.id), true, item.id);
       assert.equal(formalUseOfSku(item.id), "ready", item.id);

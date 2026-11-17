@@ -13,7 +13,7 @@
      7 个 pin，全部逐字取自 `fixed_env.yml`；
    - `a-batch`（**未构建**，仅声明）：`requirements-oracle-a-batch.txt`，A 批依赖的完整 pin 清单。
 2. **镜像标签**（B2 要求带日期 + upstream 提交）：
-   `biogenius/biomni-tools:20261110-400c1f36-oracle`。
+   `biomni/biomni-tools:20261110-400c1f36-oracle`。
    Dockerfile 内 `B2_WORKER_IMAGE` 与此一致；禁止 `:latest`。
 3. **基础镜像**固定为 `python:3.11.13-slim-bookworm`（`fixed_env.yml` L200 `python=3.11.13`；
    `WORKER-ENV-20261109.md` §1 第 5 条指出旧镜像 3.12 与上游不一致，本镜像改为 3.11.13）。
@@ -34,7 +34,7 @@
 ```powershell
 docker build -f services/biomni-worker/docker/worker-tools/Dockerfile `
   --build-arg STACK=min `
-  -t biogenius/biomni-tools:20261110-400c1f36-oracle .
+  -t biomni/biomni-tools:20261110-400c1f36-oracle .
 ```
 
 镜像内容（全部为 `fixed_env.yml` 的 pin，括号为 fixed_env 行号）：
@@ -65,7 +65,7 @@ docker build -f services/biomni-worker/docker/worker-tools/Dockerfile `
 默认命令跑当前全部 oracle 套件：
 
 ```powershell
-docker run --rm -v "${PWD}:/repo" biogenius/biomni-tools:20261110-400c1f36-oracle
+docker run --rm -v "${PWD}:/repo" biomni/biomni-tools:20261110-400c1f36-oracle
 ```
 
 验收证据（真实输出）：见 `E:\ResDomain\_evidence\b2\` 下的 `b2-1-build.txt`、
@@ -173,15 +173,15 @@ py -3.12 -B -S services/biomni-worker/test_worker_image_pins.py
 
 # 2) 构建 min 层镜像
 docker build -f services/biomni-worker/docker/worker-tools/Dockerfile `
-  --build-arg STACK=min -t biogenius/biomni-tools:20261110-400c1f36-oracle .
+  --build-arg STACK=min -t biomni/biomni-tools:20261110-400c1f36-oracle .
 
 # 3) 在镜像里跑 oracle 套件
-docker run --rm -v "${PWD}:/repo" biogenius/biomni-tools:20261110-400c1f36-oracle
+docker run --rm -v "${PWD}:/repo" biomni/biomni-tools:20261110-400c1f36-oracle
 
 # 4) 重新录制 oracle 回执（会写 data/biomni-tools/tool-oracle-receipts.json）
-docker run --rm -e B2_WORKER_IMAGE=biogenius/biomni-tools:20261110-400c1f36-oracle `
+docker run --rm -e B2_WORKER_IMAGE=biomni/biomni-tools:20261110-400c1f36-oracle `
   -v "${PWD}:/repo" -w /repo --entrypoint python `
-  biogenius/biomni-tools:20261110-400c1f36-oracle -B services/biomni-worker/record_oracle_receipts.py
+  biomni/biomni-tools:20261110-400c1f36-oracle -B services/biomni-worker/record_oracle_receipts.py
 ```
 
 ## 10. B2-5：C 批 44 个 fail-closed 契约（已落地）

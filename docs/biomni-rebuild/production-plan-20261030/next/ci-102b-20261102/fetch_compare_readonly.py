@@ -13,7 +13,7 @@ OLD_AUDIT = Path(r'E:\ResDomain\outputs\pr439-4866-node-log-audit-20261102')
 EXPECTED_HEAD = '102b9a115ff62a7fc7fcca795f6c523029404783'
 RUN_ID = 41470842361
 JOBS = {'node-integration': 125363672855, 'linux-contracts': 125363672491}
-REPO_API = 'repos/lcviovoiv-bot/BioGenius/'
+REPO_API = 'repos/lcviovoiv-bot/Biomni/'
 
 # Reuse the existing scoped helper credential in memory, replacing only its
 # obsolete executable path without modifying the helper file.
@@ -113,7 +113,7 @@ comparison = {
 (OUT / 'failure-comparison.json').write_text(json.dumps(comparison, indent=2), encoding='utf-8')
 
 metadata = {
-    'repository': 'lcviovoiv-bot/BioGenius', 'prNumber': 439,
+    'repository': 'lcviovoiv-bot/Biomni', 'prNumber': 439,
     'runId': RUN_ID, 'runNumber': run.get('run_number'), 'runStatus': run.get('status'),
     'runConclusion': run.get('conclusion'), 'event': run.get('event'), 'workflowName': run.get('name'),
     'runAttempt': run.get('run_attempt'), 'headSha': run.get('head_sha'), 'expectedHeadSha': EXPECTED_HEAD,

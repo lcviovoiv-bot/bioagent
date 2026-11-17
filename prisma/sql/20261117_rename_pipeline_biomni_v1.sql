@@ -1,4 +1,4 @@
--- Rename the pipeline / billing id biogenius-v1 -> biomni-v1 in stored rows.
+-- Rename the pipeline / billing id biomni-v1 -> biomni-v1 in stored rows.
 --
 -- The id carries two roles that share one string: pipeline routing key
 -- (PIPELINES[].id in src/lib/pipelines/catalog.ts) and billing SKU id
@@ -23,29 +23,29 @@
 BEGIN;
 
 -- Typed pipelineId columns.
-UPDATE "Job"           SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biogenius-v1';
-UPDATE "ParamTune"     SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biogenius-v1';
-UPDATE "MemoryEpisode" SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biogenius-v1';
+UPDATE "Job"           SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biomni-v1';
+UPDATE "ParamTune"     SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biomni-v1';
+UPDATE "MemoryEpisode" SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biomni-v1';
 
 -- Plan revisions embed the whole plan. Match the serialized key only, so a goal
 -- string that happens to mention the id is left alone.
 UPDATE "AgentPlanRevision"
-   SET "planJson" = REPLACE("planJson", '"pipelineId":"biogenius-v1"', '"pipelineId":"biomni-v1"')
- WHERE "planJson" LIKE '%"pipelineId":"biogenius-v1"%';
+   SET "planJson" = REPLACE("planJson", '"pipelineId":"biomni-v1"', '"pipelineId":"biomni-v1"')
+ WHERE "planJson" LIKE '%"pipelineId":"biomni-v1"%';
 
 -- Same, for a writer that pretty-printed the JSON with a space after the colon.
 UPDATE "AgentPlanRevision"
-   SET "planJson" = REPLACE("planJson", '"pipelineId": "biogenius-v1"', '"pipelineId": "biomni-v1"')
- WHERE "planJson" LIKE '%"pipelineId": "biogenius-v1"%';
+   SET "planJson" = REPLACE("planJson", '"pipelineId": "biomni-v1"', '"pipelineId": "biomni-v1"')
+ WHERE "planJson" LIKE '%"pipelineId": "biomni-v1"%';
 
 COMMIT;
 
 -- AnalysisPlan was dropped in S4. On a database that still has the table, run
 -- this separately, because referencing a missing table aborts the script:
--- UPDATE "AnalysisPlan" SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biogenius-v1';
+-- UPDATE "AnalysisPlan" SET "pipelineId" = 'biomni-v1' WHERE "pipelineId" = 'biomni-v1';
 
 -- Verify. Every count must be 0.
--- SELECT 'Job' AS t, count(*) AS n FROM "Job"               WHERE "pipelineId" = 'biogenius-v1'
--- UNION ALL SELECT 'ParamTune',          count(*) FROM "ParamTune"       WHERE "pipelineId" = 'biogenius-v1'
--- UNION ALL SELECT 'MemoryEpisode',      count(*) FROM "MemoryEpisode"   WHERE "pipelineId" = 'biogenius-v1'
--- UNION ALL SELECT 'AgentPlanRevision',  count(*) FROM "AgentPlanRevision" WHERE "planJson" LIKE '%biogenius-v1%';
+-- SELECT 'Job' AS t, count(*) AS n FROM "Job"               WHERE "pipelineId" = 'biomni-v1'
+-- UNION ALL SELECT 'ParamTune',          count(*) FROM "ParamTune"       WHERE "pipelineId" = 'biomni-v1'
+-- UNION ALL SELECT 'MemoryEpisode',      count(*) FROM "MemoryEpisode"   WHERE "pipelineId" = 'biomni-v1'
+-- UNION ALL SELECT 'AgentPlanRevision',  count(*) FROM "AgentPlanRevision" WHERE "planJson" LIKE '%biomni-v1%';

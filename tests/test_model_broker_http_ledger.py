@@ -133,8 +133,8 @@ class HttpLedgerFixture:
              capability: str | None = None) -> tuple[int, bytes]:
         headers = {
             "Authorization": "Bearer " + (capability or self.capability),
-            "X-Biogenius-Run-Id": RUN_ID,
-            "X-Biogenius-Revision": REVISION,
+            "X-Biomni-Run-Id": RUN_ID,
+            "X-Biomni-Revision": REVISION,
         }
         if request_id is not None:
             headers["Idempotency-Key"] = request_id
@@ -205,22 +205,22 @@ class BrokerHttpLedgerTests(unittest.TestCase):
         body = request_body()
         valid = self.fx.capability
         requests = [
-            ([f"Authorization: Bearer {'X' * 48}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: bad-cap", f"Content-Length: {len(body)}"], body, 403),
-            ([f"Authorization: Bearer {valid}", f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: duplicate-auth", f"Content-Length: {len(body)}"], body, 401),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", f"Content-Length: {len(body)}"], body, 400),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: duplicate-id", "Idempotency-Key: duplicate-id", f"Content-Length: {len(body)}"], body, 400),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: bad id", f"Content-Length: {len(body)}"], body, 400),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: " + "A" * 129, f"Content-Length: {len(body)}"], body, 400),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: missing-run", f"Content-Length: {len(body)}"], body, 403),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: wrong-{RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: wrong-scope", f"Content-Length: {len(body)}"], body, 403),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: duplicate-run", f"Content-Length: {len(body)}"], body, 403),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", "Idempotency-Key: missing-revision", f"Content-Length: {len(body)}"], body, 403),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", "X-Biogenius-Revision: wrong-revision", "Idempotency-Key: wrong-revision", f"Content-Length: {len(body)}"], body, 403),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: duplicate-scope", f"Content-Length: {len(body)}"], body, 403),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: no-length"], b"", 411),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: bad-length", "Content-Length: 2", "Content-Length: 2"], b"{}", 411),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: bad-length", "Content-Length: nope"], b"", 411),
-            ([f"Authorization: Bearer {valid}", f"X-Biogenius-Run-Id: {RUN_ID}", f"X-Biogenius-Revision: {REVISION}", "Idempotency-Key: chunked", "Transfer-Encoding: chunked"], b"0\r\n\r\n", 400),
+            ([f"Authorization: Bearer {'X' * 48}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: bad-cap", f"Content-Length: {len(body)}"], body, 403),
+            ([f"Authorization: Bearer {valid}", f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: duplicate-auth", f"Content-Length: {len(body)}"], body, 401),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", f"Content-Length: {len(body)}"], body, 400),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: duplicate-id", "Idempotency-Key: duplicate-id", f"Content-Length: {len(body)}"], body, 400),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: bad id", f"Content-Length: {len(body)}"], body, 400),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: " + "A" * 129, f"Content-Length: {len(body)}"], body, 400),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: missing-run", f"Content-Length: {len(body)}"], body, 403),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: wrong-{RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: wrong-scope", f"Content-Length: {len(body)}"], body, 403),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: duplicate-run", f"Content-Length: {len(body)}"], body, 403),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", "Idempotency-Key: missing-revision", f"Content-Length: {len(body)}"], body, 403),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", "X-Biomni-Revision: wrong-revision", "Idempotency-Key: wrong-revision", f"Content-Length: {len(body)}"], body, 403),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: duplicate-scope", f"Content-Length: {len(body)}"], body, 403),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: no-length"], b"", 411),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: bad-length", "Content-Length: 2", "Content-Length: 2"], b"{}", 411),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: bad-length", "Content-Length: nope"], b"", 411),
+            ([f"Authorization: Bearer {valid}", f"X-Biomni-Run-Id: {RUN_ID}", f"X-Biomni-Revision: {REVISION}", "Idempotency-Key: chunked", "Transfer-Encoding: chunked"], b"0\r\n\r\n", 400),
         ]
         for headers, raw_body, expected in requests:
             with self.subTest(headers=headers):
@@ -355,7 +355,7 @@ class BrokerHttpLedgerTests(unittest.TestCase):
         sock = socket.create_connection(server.server_address, timeout=3)
         sock.sendall((f"POST {PATH} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
                       f"Authorization: Bearer {self.fx.capability}\r\nIdempotency-Key: dropped-socket\r\n"
-                      f"X-Biogenius-Run-Id: {RUN_ID}\r\nX-Biogenius-Revision: {REVISION}\r\n"
+                      f"X-Biomni-Run-Id: {RUN_ID}\r\nX-Biomni-Revision: {REVISION}\r\n"
                       f"Content-Length: {len(body)}\r\n\r\n").encode() + body)
         try:
             self.assertTrue(entered.wait(timeout=3))

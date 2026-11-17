@@ -21,18 +21,18 @@
 
 ## 应用方式
 
-生产是 `BIOGENIUS_SKIP_DB_PUSH=1` 的自定义迁移模式，`prisma db push` 不会执行，必须手工应用：
+生产是 `BIOMNI_SKIP_DB_PUSH=1` 的自定义迁移模式，`prisma db push` 不会执行，必须手工应用：
 
 ```bash
 # 1. 备份（发布流程已经做过 pre-deploy 备份，这里再确认一份）
-sudo cp /opt/biogenius/app/prisma/dev.db /opt/biogenius/backups/pre-drop-analysis-plan-$(date +%Y%m%d-%H%M%S).db
-sudo sqlite3 /opt/biogenius/app/prisma/dev.db "PRAGMA integrity_check;"
+sudo cp /opt/biomni/app/prisma/dev.db /opt/biomni/backups/pre-drop-analysis-plan-$(date +%Y%m%d-%H%M%S).db
+sudo sqlite3 /opt/biomni/app/prisma/dev.db "PRAGMA integrity_check;"
 
 # 2. 应用（单次，重复执行会明确报错而不是半成功）
-sudo sqlite3 /opt/biogenius/app/prisma/dev.db < prisma/sql/20261117_drop_analysis_plan.sql
+sudo sqlite3 /opt/biomni/app/prisma/dev.db < prisma/sql/20261117_drop_analysis_plan.sql
 
 # 3. 校验
-sudo sqlite3 /opt/biogenius/app/prisma/dev.db \
+sudo sqlite3 /opt/biomni/app/prisma/dev.db \
   "SELECT name FROM sqlite_master WHERE name='AnalysisPlan';" \
   "SELECT COUNT(*) FROM pragma_table_info('Job') WHERE name='planId';" \
   "SELECT COUNT(*) FROM pragma_table_info('AgentRun') WHERE name='planId';" \

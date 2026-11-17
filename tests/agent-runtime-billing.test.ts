@@ -15,13 +15,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL", "BIOGENIUS_A1_GATE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL", "BIOMNI_A1_GATE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // This suite exercises the frozen wallet lifecycle; default gate is now biomni.
-process.env.BIOGENIUS_A1_GATE = "frozen";
+process.env.BIOMNI_A1_GATE = "frozen";
 let appPrisma: import("@prisma/client").PrismaClient;
 let assertRuntimeFunded: typeof import("../src/lib/agent/runtime/billing").assertRuntimeFunded;
 let closeRuntimeBilling: typeof import("../src/lib/agent/runtime/billing").closeRuntimeBilling;
@@ -94,7 +94,7 @@ async function approve(db: PrismaClient, f: { userId: string; projectId: string;
   const created = await db.agentRun.create({
     data: {
       userId: f.userId, projectId: f.projectId, status: "waiting_for_approval",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: key,
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: key,
       inputHash: "a".repeat(64), budgetJson: JSON.stringify({ maxCostFen }),
     },
   });
@@ -269,9 +269,9 @@ describe("agent-runtime billing bridge", () => {
   for (const status of ["cancelled", "completed"] as const) {
     it(`closes a ${status} frozen bill after the runtime gate changes`, async () => {
       const f = await seed();
-      const oldGate = process.env.BIOGENIUS_A1_GATE;
+      const oldGate = process.env.BIOMNI_A1_GATE;
       try {
-        process.env.BIOGENIUS_A1_GATE = "frozen";
+        process.env.BIOMNI_A1_GATE = "frozen";
         const run = await approve(f.db, f, `bill-gate-change-${status}-${testSeq}`, runtimeCostCeiling(f.plan));
         await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
         const billBefore = await f.db.taskBill.findUniqueOrThrow({ where: { jobId: `ar_${run.id}` } });
@@ -290,7 +290,7 @@ describe("agent-runtime billing bridge", () => {
           data: { status, startedAt: status === "completed" ? new Date(Date.now() - 120_000) : null, endedAt: new Date() },
         });
         await expectClose(f.db, run.id, status);
-        process.env.BIOGENIUS_A1_GATE = "biomni";
+        process.env.BIOMNI_A1_GATE = "biomni";
         const { attemptTerminalBillingClose } = await import("../src/lib/agent/runtime/terminal-billing");
         await attemptTerminalBillingClose(run.id, status);
         await attemptTerminalBillingClose(run.id, status);
@@ -304,8 +304,8 @@ describe("agent-runtime billing bridge", () => {
         assert.equal(walletAfter.frozenFen, 0);
         assert.equal(walletAfter.availableFen, walletBefore.availableFen + (status === "cancelled" ? billBefore.frozenFen : 0));
       } finally {
-        if (oldGate === undefined) delete process.env.BIOGENIUS_A1_GATE;
-        else process.env.BIOGENIUS_A1_GATE = oldGate;
+        if (oldGate === undefined) delete process.env.BIOMNI_A1_GATE;
+        else process.env.BIOMNI_A1_GATE = oldGate;
         await f.db.$disconnect();
       }
     });

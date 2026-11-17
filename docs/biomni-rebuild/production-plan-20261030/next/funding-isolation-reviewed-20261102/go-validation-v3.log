@@ -35,15 +35,15 @@
 === RUN   TestSchemaBodiesAndNoHTTPFence
 --- PASS: TestSchemaBodiesAndNoHTTPFence (0.00s)
 PASS
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/funding	0.204s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/funding	0.204s
 testing: warning: no tests to run
 PASS
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	0.192s [no tests to run]
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/billing	0.192s [no tests to run]
 testing: warning: no tests to run
 PASS
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/jobs	0.392s [no tests to run]
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/jobs	0.392s [no tests to run]
 testing: warning: no tests to run
 PASS
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/auth	0.183s [no tests to run]
-?   	github.com/lcviovoiv-bot/BioGenius/control/cmd/funding-admin	[no test files]
-?   	github.com/lcviovoiv-bot/BioGenius/control/cmd/biogeniusd	[no test files]
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/auth	0.183s [no tests to run]
+?   	github.com/lcviovoiv-bot/Biomni/control/cmd/funding-admin	[no test files]
+?   	github.com/lcviovoiv-bot/Biomni/control/cmd/biomnid	[no test files]

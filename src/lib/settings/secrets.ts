@@ -3,11 +3,11 @@ import { SettingsHttpError } from "./http";
 
 /**
  * Integration API keys are sealed with AES-256-GCM before they reach SQLite.
- * The key material never lives in the database: set BIOGENIUS_SETTINGS_SECRET
+ * The key material never lives in the database: set BIOMNI_SETTINGS_SECRET
  * (32+ characters) in the deployment environment. Without it the save/test
  * routes fail closed with `settings_secret_unavailable`.
  */
-const SECRET_ENV = "BIOGENIUS_SETTINGS_SECRET";
+const SECRET_ENV = "BIOMNI_SETTINGS_SECRET";
 const MIN_SECRET_LENGTH = 32;
 const VERSION = "v1";
 
@@ -18,7 +18,7 @@ export function settingsSecretConfigured(): boolean {
 function settingsKey(): Buffer {
   const raw = (process.env[SECRET_ENV] ?? "").trim();
   if (raw.length < MIN_SECRET_LENGTH) throw new SettingsHttpError(503, "settings_secret_unavailable");
-  return createHash("sha256").update(`biogenius/settings/v1/${raw}`, "utf8").digest();
+  return createHash("sha256").update(`biomni/settings/v1/${raw}`, "utf8").digest();
 }
 
 export function sealSecret(plaintext: string): string {

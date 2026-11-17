@@ -1,6 +1,6 @@
 # 天河 SKU 对照
 
-生产环境（`NODE_ENV=production`，或暂存机上的 `BIOGENIUS_FORCE_TIANHE=1`）只编排：批准、冻结、提交、轮询、取回、计费。分析在天河上跑。唯一的进程内例外是四条公网查询（`literature-search-v1`、`database-query-v1`、`structure-query-v1`、`pharmacology-admet-v1`）：计算节点没有外网，这四条留在腾讯生产机上只读调用公开 API。`BIOGENIUS_FORCE_TIANHE=0` 不会把生产进程改回进程内计算，也不会把这四条改投天河。
+生产环境（`NODE_ENV=production`，或暂存机上的 `BIOMNI_FORCE_TIANHE=1`）只编排：批准、冻结、提交、轮询、取回、计费。分析在天河上跑。唯一的进程内例外是四条公网查询（`literature-search-v1`、`database-query-v1`、`structure-query-v1`、`pharmacology-admet-v1`）：计算节点没有外网，这四条留在腾讯生产机上只读调用公开 API。`BIOMNI_FORCE_TIANHE=0` 不会把生产进程改回进程内计算，也不会把这四条改投天河。
 
 队列只有本账号已开通的 `ft_test` / `mt_test`。没有 NVIDIA 分区，下面也不会发明一个。
 
@@ -65,7 +65,7 @@ CI 用 `python3 pipelines/tianhe/analysis.py` 对演示输入做冒烟，并检�
 
 ## in-process exception
 
-这四条是生产环境允许在腾讯生产机进程内计算的全部 SKU。`resolveApproveAdapter` 在策略打开、且适配器不是 `mock` / `tianhe-stub` 时返回 `local`，包括它们出现在 `BIOGENIUS_AGENT_PIPELINES` 里的情况。没有 `analysis.py` 副本。对接引擎和本地 ADMET 模型仍然没有：请求 Vina / DiffDock 或本地 ADMET 时失败，不返回占位结果。
+这四条是生产环境允许在腾讯生产机进程内计算的全部 SKU。`resolveApproveAdapter` 在策略打开、且适配器不是 `mock` / `tianhe-stub` 时返回 `local`，包括它们出现在 `BIOMNI_AGENT_PIPELINES` 里的情况。没有 `analysis.py` 副本。对接引擎和本地 ADMET 模型仍然没有：请求 Vina / DiffDock 或本地 ADMET 时失败，不返回占位结果。
 
 | SKU | 为什么留在生产机 |
 | --- | --- |
@@ -89,11 +89,11 @@ CI 用 `python3 pipelines/tianhe/analysis.py` 对演示输入做冒烟，并检�
 
 | 变量 | 怎么设 |
 | --- | --- |
-| `HPC_ADAPTER` | `tianhe-yh`。若整站走拉取代理，用 `hpc-agent`；非空 `BIOGENIUS_AGENT_PIPELINES` 时，未列入的分析回落到 `tianhe-yh`。 |
+| `HPC_ADAPTER` | `tianhe-yh`。若整站走拉取代理，用 `hpc-agent`；非空 `BIOMNI_AGENT_PIPELINES` 时，未列入的分析回落到 `tianhe-yh`。 |
 | `RNASEQ_LOCAL_LITE` | `0`。生产策略打开时，代码也会忽略它。 |
-| `BIOGENIUS_FORCE_TIANHE` | 生产机不用设（`NODE_ENV=production` 已经打开）。暂存机若 `NODE_ENV` 不是 production，设为 `1`。不要靠设 `0` 把生产算力拉回来。 |
-| `BIOGENIUS_ALLOW_STUB_PRODUCTION` | 保持未设置。 |
-| `BIOGENIUS_ALLOW_SERVER_ANALYSIS` | 保持未设置。不要用它把重计算放回 1.9 GB 进程。 |
-| `BIOGENIUS_TIANHE_GPU_QUEUE` | 不要设成 `ft_test` 或 `mt_test`。只有真有 NVIDIA 分区时才填那个分区名。 |
+| `BIOMNI_FORCE_TIANHE` | 生产机不用设（`NODE_ENV=production` 已经打开）。暂存机若 `NODE_ENV` 不是 production，设为 `1`。不要靠设 `0` 把生产算力拉回来。 |
+| `BIOMNI_ALLOW_STUB_PRODUCTION` | 保持未设置。 |
+| `BIOMNI_ALLOW_SERVER_ANALYSIS` | 保持未设置。不要用它把重计算放回 1.9 GB 进程。 |
+| `BIOMNI_TIANHE_GPU_QUEUE` | 不要设成 `ft_test` 或 `mt_test`。只有真有 NVIDIA 分区时才填那个分区名。 |
 
-`mock` 和 `tianhe-stub` 在策略打开时仍保持原适配器，避免测试去开 SSH。生产不要把 `HPC_ADAPTER` 留在 `mock` 或 `local`：除上面四条公网查询外，分析仍走 `tianhe-yh` 或 `hpc-agent`。不要把这四条加进天河 runner，也不要指望把它们放进 `BIOGENIUS_AGENT_PIPELINES` 就会在节点上检索。
+`mock` 和 `tianhe-stub` 在策略打开时仍保持原适配器，避免测试去开 SSH。生产不要把 `HPC_ADAPTER` 留在 `mock` 或 `local`：除上面四条公网查询外，分析仍走 `tianhe-yh` 或 `hpc-agent`。不要把这四条加进天河 runner，也不要指望把它们放进 `BIOMNI_AGENT_PIPELINES` 就会在节点上检索。

@@ -9,7 +9,7 @@
       "module": "a1_proposal",
       "name": "propose_official_biomni_research",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -35,7 +35,7 @@
       "module": "biochemistry",
       "name": "analyze_circular_dichroism_spectra",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -81,7 +81,7 @@
       "module": "biochemistry",
       "name": "analyze_enzyme_kinetics_assay",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -122,7 +122,7 @@
       "module": "biochemistry",
       "name": "analyze_itc_binding_thermodynamics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -158,7 +158,7 @@
       "module": "biochemistry",
       "name": "analyze_protease_kinetics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -199,7 +199,7 @@
       "module": "biochemistry",
       "name": "analyze_protein_conservation",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -243,7 +243,7 @@
       "module": "bioengineering",
       "name": "analyze_calcium_imaging_data",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -264,7 +264,7 @@
       "module": "bioengineering",
       "name": "analyze_cell_migration_metrics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -300,7 +300,7 @@
       "module": "bioengineering",
       "name": "analyze_in_vitro_drug_release_kinetics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -336,7 +336,7 @@
       "module": "bioengineering",
       "name": "analyze_myofiber_morphology",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -372,7 +372,7 @@
       "module": "bioengineering",
       "name": "decode_behavior_from_neural_trajectories",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -403,7 +403,7 @@
       "module": "bioengineering",
       "name": "perform_crispr_cas9_genome_editing",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -429,7 +429,7 @@
       "module": "bioengineering",
       "name": "simulate_whole_cell_ode_model",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -470,7 +470,7 @@
       "module": "bioimaging",
       "name": "batch_register_images",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -536,7 +536,7 @@
       "module": "bioimaging",
       "name": "calculate_similarity_metrics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -557,7 +557,7 @@
       "module": "bioimaging",
       "name": "create_registration_visualization",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -593,7 +593,7 @@
       "module": "bioimaging",
       "name": "create_segmentation_visualization",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -619,7 +619,7 @@
       "module": "bioimaging",
       "name": "prepare_input_for_nnunet",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -645,7 +645,7 @@
       "module": "bioimaging",
       "name": "quick_affine_registration",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -706,7 +706,7 @@
       "module": "bioimaging",
       "name": "quick_deformable_registration",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -772,7 +772,7 @@
       "module": "bioimaging",
       "name": "quick_rigid_registration",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -833,7 +833,7 @@
       "module": "bioimaging",
       "name": "segment_with_nn_unet",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -899,7 +899,7 @@
       "module": "bioimaging",
       "name": "split_modalities",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -925,7 +925,7 @@
       "module": "biophysics",
       "name": "analyze_cell_morphology_and_cytoskeleton",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -951,7 +951,7 @@
       "module": "biophysics",
       "name": "analyze_tissue_deformation_flow",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -977,7 +977,7 @@
       "module": "biophysics",
       "name": "predict_protein_disorder_regions",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1003,7 +1003,7 @@
       "module": "cancer_biology",
       "name": "analyze_cell_senescence_and_apoptosis",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1019,7 +1019,7 @@
       "module": "cancer_biology",
       "name": "analyze_copy_number_purity_ploidy_and_focal_events",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1080,7 +1080,7 @@
       "module": "cancer_biology",
       "name": "analyze_ddr_network_in_cancer",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1106,7 +1106,7 @@
       "module": "cancer_biology",
       "name": "detect_and_annotate_somatic_mutations",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1142,7 +1142,7 @@
       "module": "cancer_biology",
       "name": "detect_and_characterize_structural_variations",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1178,7 +1178,7 @@
       "module": "cancer_biology",
       "name": "perform_gene_expression_nmf_analysis",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1214,7 +1214,7 @@
       "module": "cell_biology",
       "name": "analyze_flow_cytometry_immunophenotyping",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1245,7 +1245,7 @@
       "module": "cell_biology",
       "name": "analyze_mitochondrial_morphology_and_potential",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1271,7 +1271,7 @@
       "module": "cell_biology",
       "name": "perform_facs_cell_sorting",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1307,7 +1307,7 @@
       "module": "cell_biology",
       "name": "quantify_and_cluster_cell_motility",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1333,7 +1333,7 @@
       "module": "cell_biology",
       "name": "quantify_cell_cycle_phases_from_microscopy",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -1416,7 +1416,7 @@
       "module": "database",
       "name": "blast_sequence",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1442,7 +1442,7 @@
       "module": "database",
       "name": "get_genes_near_ccre",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1489,7 +1489,7 @@
       "module": "database",
       "name": "query_cbioportal",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1515,7 +1515,7 @@
       "module": "database",
       "name": "query_chembl",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1561,7 +1561,7 @@
       "module": "database",
       "name": "query_clinicaltrials",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1613,7 +1613,7 @@
       "module": "database",
       "name": "query_dailymed",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1660,7 +1660,7 @@
       "module": "database",
       "name": "query_emdb",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1686,7 +1686,7 @@
       "module": "database",
       "name": "query_encode",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1717,7 +1717,7 @@
       "module": "database",
       "name": "query_ensembl",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1759,7 +1759,7 @@
       "module": "database",
       "name": "query_gnomad",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1785,7 +1785,7 @@
       "module": "database",
       "name": "query_gtopdb",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1811,7 +1811,7 @@
       "module": "database",
       "name": "query_gwas_catalog",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1853,7 +1853,7 @@
       "module": "database",
       "name": "query_iucn",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1884,7 +1884,7 @@
       "module": "database",
       "name": "query_jaspar",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1931,7 +1931,7 @@
       "module": "database",
       "name": "query_monarch",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1962,7 +1962,7 @@
       "module": "database",
       "name": "query_mpd",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -1988,7 +1988,7 @@
       "module": "database",
       "name": "query_openfda",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2039,7 +2039,7 @@
       "module": "database",
       "name": "query_opentarget",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2070,7 +2070,7 @@
       "module": "database",
       "name": "query_paleobiology",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2112,7 +2112,7 @@
       "module": "database",
       "name": "query_pdb_identifiers",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2143,7 +2143,7 @@
       "module": "database",
       "name": "query_pride",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2169,7 +2169,7 @@
       "module": "database",
       "name": "query_pubchem",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2200,7 +2200,7 @@
       "module": "database",
       "name": "query_quickgo",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2231,7 +2231,7 @@
       "module": "database",
       "name": "query_reactome",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2267,7 +2267,7 @@
       "module": "database",
       "name": "query_regulomedb",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2293,7 +2293,7 @@
       "module": "database",
       "name": "query_remap",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2345,7 +2345,7 @@
       "module": "database",
       "name": "query_synapse",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2386,7 +2386,7 @@
       "module": "database",
       "name": "query_ucsc",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2412,7 +2412,7 @@
       "module": "database",
       "name": "query_unichem",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2454,7 +2454,7 @@
       "module": "database",
       "name": "query_worms",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2480,7 +2480,7 @@
       "module": "database",
       "name": "region_to_ccre_screen",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -2511,7 +2511,7 @@
       "module": "genetics",
       "name": "analyze_cas9_mutation_outcomes",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2542,7 +2542,7 @@
       "module": "genetics",
       "name": "analyze_crispr_genome_editing",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2573,7 +2573,7 @@
       "module": "genetics",
       "name": "analyze_protein_phylogeny",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2604,7 +2604,7 @@
       "module": "genetics",
       "name": "bayesian_finemapping_with_deep_vi",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2645,7 +2645,7 @@
       "module": "genetics",
       "name": "fit_genomic_prediction_model",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2681,7 +2681,7 @@
       "module": "genetics",
       "name": "identify_transcription_factor_binding_sites",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2712,7 +2712,7 @@
       "module": "genetics",
       "name": "liftover_coordinates",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2748,7 +2748,7 @@
       "module": "genetics",
       "name": "perform_pcr_and_gel_electrophoresis",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -2888,7 +2888,7 @@
       "module": "genomics",
       "name": "analyze_comparative_genomics_and_haplotypes",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -2915,7 +2915,7 @@
       "module": "genomics",
       "name": "analyze_genomic_region_overlap",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -3052,7 +3052,7 @@
       "module": "genomics",
       "name": "find_enriched_motifs_with_homer",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -3099,7 +3099,7 @@
       "module": "genomics",
       "name": "gene_set_enrichment_analysis",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -3374,7 +3374,7 @@
       "module": "genomics",
       "name": "interspecies_gene_conversion",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -3557,7 +3557,7 @@
       "module": "glycoengineering",
       "name": "find_n_glycosylation_motifs",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3578,7 +3578,7 @@
       "module": "glycoengineering",
       "name": "list_glycoengineering_resources",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3588,7 +3588,7 @@
       "module": "glycoengineering",
       "name": "predict_o_glycosylation_hotspots",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3619,7 +3619,7 @@
       "module": "immunology",
       "name": "analyze_atac_seq_differential_accessibility",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3660,7 +3660,7 @@
       "module": "immunology",
       "name": "analyze_bacterial_growth_curve",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3691,7 +3691,7 @@
       "module": "immunology",
       "name": "analyze_cfse_cell_proliferation",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3717,7 +3717,7 @@
       "module": "immunology",
       "name": "analyze_cns_lesion_histology",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3743,7 +3743,7 @@
       "module": "immunology",
       "name": "analyze_cytokine_production_in_cd4_tcells",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3764,7 +3764,7 @@
       "module": "immunology",
       "name": "analyze_ebv_antibody_titers",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3795,7 +3795,7 @@
       "module": "immunology",
       "name": "analyze_immunohistochemistry_image",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3821,7 +3821,7 @@
       "module": "immunology",
       "name": "estimate_cell_cycle_phase_durations",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3842,7 +3842,7 @@
       "module": "immunology",
       "name": "isolate_purify_immune_cells",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3878,7 +3878,7 @@
       "module": "immunology",
       "name": "track_immune_cells_under_flow",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3914,7 +3914,7 @@
       "module": "lab_automation",
       "name": "get_pylabrobot_documentation_liquid",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3924,7 +3924,7 @@
       "module": "lab_automation",
       "name": "get_pylabrobot_documentation_material",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3934,7 +3934,7 @@
       "module": "lab_automation",
       "name": "test_pylabrobot_script",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -3970,7 +3970,7 @@
       "module": "literature",
       "name": "advanced_web_search_claude",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -4033,7 +4033,7 @@
       "module": "literature",
       "name": "fetch_supplementary_info_from_doi",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -4096,7 +4096,7 @@
       "module": "literature",
       "name": "query_scholar",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -4112,7 +4112,7 @@
       "module": "literature",
       "name": "search_google",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -4138,7 +4138,7 @@
       "module": "microbiology",
       "name": "analyze_arsenic_speciation_hplc_icpms",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4164,7 +4164,7 @@
       "module": "microbiology",
       "name": "annotate_bacterial_genome",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4205,7 +4205,7 @@
       "module": "microbiology",
       "name": "count_bacterial_colonies",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4236,7 +4236,7 @@
       "module": "microbiology",
       "name": "enumerate_bacterial_cfu_by_serial_dilution",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4277,7 +4277,7 @@
       "module": "microbiology",
       "name": "model_bacterial_growth_dynamics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4318,7 +4318,7 @@
       "module": "microbiology",
       "name": "optimize_anaerobic_digestion_process",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4372,7 +4372,7 @@
       "module": "microbiology",
       "name": "quantify_biofilm_biomass_crystal_violet",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4403,7 +4403,7 @@
       "module": "microbiology",
       "name": "segment_and_analyze_microbial_cells",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4429,7 +4429,7 @@
       "module": "microbiology",
       "name": "segment_cells_with_deep_learning",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4460,7 +4460,7 @@
       "module": "microbiology",
       "name": "simulate_generalized_lotka_volterra_dynamics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4496,7 +4496,7 @@
       "module": "microbiology",
       "name": "simulate_microbial_population_dynamics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -4542,7 +4542,7 @@
       "module": "molecular_biology",
       "name": "align_sequences",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -4564,7 +4564,7 @@
       "module": "molecular_biology",
       "name": "annotate_open_reading_frames",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -4596,7 +4596,7 @@
       "module": "molecular_biology",
       "name": "annotate_plasmid",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -4791,7 +4791,7 @@
       "module": "molecular_biology",
       "name": "digest_sequence",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -4818,7 +4818,7 @@
       "module": "molecular_biology",
       "name": "find_restriction_enzymes",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -4890,7 +4890,7 @@
       "module": "molecular_biology",
       "name": "get_bacterial_transformation_protocol",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -4912,7 +4912,7 @@
       "module": "molecular_biology",
       "name": "get_gene_coding_sequence",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -4989,7 +4989,7 @@
       "module": "molecular_biology",
       "name": "get_plasmid_sequence",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "large-data",
         "python"
@@ -5074,7 +5074,7 @@
       "module": "pathology",
       "name": "analyze_aortic_diameter_and_geometry",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5095,7 +5095,7 @@
       "module": "pathology",
       "name": "analyze_atp_luminescence_assay",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5126,7 +5126,7 @@
       "module": "pathology",
       "name": "analyze_bone_microct_morphometry",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5152,7 +5152,7 @@
       "module": "pathology",
       "name": "analyze_intracellular_calcium_with_rhod2",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5183,7 +5183,7 @@
       "module": "pathology",
       "name": "analyze_thrombus_histology",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5204,7 +5204,7 @@
       "module": "pathology",
       "name": "quantify_corneal_nerve_fibers",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5235,7 +5235,7 @@
       "module": "pathology",
       "name": "segment_and_quantify_cells_in_multiplexed_images",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5266,7 +5266,7 @@
       "module": "pharmacology",
       "name": "analyze_accelerated_stability_of_pharmaceutical_formulations",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5292,7 +5292,7 @@
       "module": "pharmacology",
       "name": "analyze_fda_safety_signals",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5318,7 +5318,7 @@
       "module": "pharmacology",
       "name": "analyze_interaction_mechanisms",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5344,7 +5344,7 @@
       "module": "pharmacology",
       "name": "analyze_pixel_distribution",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5360,7 +5360,7 @@
       "module": "pharmacology",
       "name": "analyze_radiolabeled_antibody_biodistribution",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5381,7 +5381,7 @@
       "module": "pharmacology",
       "name": "analyze_western_blot",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5417,7 +5417,7 @@
       "module": "pharmacology",
       "name": "analyze_xenograft_tumor_growth_inhibition",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5458,7 +5458,7 @@
       "module": "pharmacology",
       "name": "calculate_physicochemical_properties",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5474,7 +5474,7 @@
       "module": "pharmacology",
       "name": "check_drug_combination_safety",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5505,7 +5505,7 @@
       "module": "pharmacology",
       "name": "check_fda_drug_recalls",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5531,7 +5531,7 @@
       "module": "pharmacology",
       "name": "docking_autodock_vina",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5567,7 +5567,7 @@
       "module": "pharmacology",
       "name": "estimate_alpha_particle_radiotherapy_dosimetry",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5593,7 +5593,7 @@
       "module": "pharmacology",
       "name": "find_alternative_drugs_ddinter",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5624,7 +5624,7 @@
       "module": "pharmacology",
       "name": "find_roi_from_image",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5660,7 +5660,7 @@
       "module": "pharmacology",
       "name": "get_fda_drug_label_info",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5681,7 +5681,7 @@
       "module": "pharmacology",
       "name": "grade_adverse_events_using_vcog_ctcae",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5697,7 +5697,7 @@
       "module": "pharmacology",
       "name": "perform_mwas_cyp2c19_metabolizer_status",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5733,7 +5733,7 @@
       "module": "pharmacology",
       "name": "predict_admet_properties",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5754,7 +5754,7 @@
       "module": "pharmacology",
       "name": "predict_binding_affinity_protein_1d_sequence",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5780,7 +5780,7 @@
       "module": "pharmacology",
       "name": "query_drug_interactions",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5811,7 +5811,7 @@
       "module": "pharmacology",
       "name": "query_fda_adverse_events",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5847,7 +5847,7 @@
       "module": "pharmacology",
       "name": "retrieve_topk_repurposing_drugs_from_disease_txgnn",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5873,7 +5873,7 @@
       "module": "pharmacology",
       "name": "run_3d_chondrogenic_aggregate_assay",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5904,7 +5904,7 @@
       "module": "pharmacology",
       "name": "run_autosite",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5930,7 +5930,7 @@
       "module": "pharmacology",
       "name": "run_diffdock_with_smiles",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5966,7 +5966,7 @@
       "module": "physiology",
       "name": "analyze_abr_waveform_p1_metrics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -5987,7 +5987,7 @@
       "module": "physiology",
       "name": "analyze_ciliary_beat_frequency",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6023,7 +6023,7 @@
       "module": "physiology",
       "name": "analyze_endolysosomal_calcium_dynamics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6064,7 +6064,7 @@
       "module": "physiology",
       "name": "analyze_fatty_acid_composition_by_gc",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6095,7 +6095,7 @@
       "module": "physiology",
       "name": "analyze_hemodynamic_data",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6121,7 +6121,7 @@
       "module": "physiology",
       "name": "analyze_protein_colocalization",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6152,7 +6152,7 @@
       "module": "physiology",
       "name": "calculate_brain_adc_map",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6183,7 +6183,7 @@
       "module": "physiology",
       "name": "perform_cosinor_analysis",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6209,7 +6209,7 @@
       "module": "physiology",
       "name": "quantify_amyloid_beta_plaques",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6245,7 +6245,7 @@
       "module": "physiology",
       "name": "reconstruct_3d_face_from_mri",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6276,7 +6276,7 @@
       "module": "physiology",
       "name": "simulate_thyroid_hormone_pharmacokinetics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6307,7 +6307,7 @@
       "module": "protocols",
       "name": "get_protocol_details",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -6328,7 +6328,7 @@
       "module": "protocols",
       "name": "list_local_protocols",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -6344,7 +6344,7 @@
       "module": "protocols",
       "name": "read_local_protocol",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -6365,7 +6365,7 @@
       "module": "protocols",
       "name": "search_protocols",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "network"
       ],
@@ -6400,7 +6400,7 @@
       "module": "support_tools",
       "name": "download_synapse_data",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6441,7 +6441,7 @@
       "module": "support_tools",
       "name": "read_function_source_code",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6457,7 +6457,7 @@
       "module": "support_tools",
       "name": "run_python_repl",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6473,7 +6473,7 @@
       "module": "synthetic_biology",
       "name": "analyze_bacterial_growth_rate",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6504,7 +6504,7 @@
       "module": "synthetic_biology",
       "name": "analyze_barcode_sequencing_data",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6545,7 +6545,7 @@
       "module": "synthetic_biology",
       "name": "analyze_bifurcation_diagram",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6576,7 +6576,7 @@
       "module": "synthetic_biology",
       "name": "create_biochemical_network_sbml_model",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6602,7 +6602,7 @@
       "module": "synthetic_biology",
       "name": "engineer_bacterial_genome_for_therapeutic_delivery",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6623,7 +6623,7 @@
       "module": "synthetic_biology",
       "name": "identify_fas_functional_domains",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6649,7 +6649,7 @@
       "module": "synthetic_biology",
       "name": "optimize_codons_for_heterologous_expression",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6670,7 +6670,7 @@
       "module": "synthetic_biology",
       "name": "simulate_gene_circuit_with_growth_feedback",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6744,7 +6744,7 @@
       "module": "systems_biology",
       "name": "model_protein_dimerization_network",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6770,7 +6770,7 @@
       "module": "systems_biology",
       "name": "perform_flux_balance_analysis",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6801,7 +6801,7 @@
       "module": "systems_biology",
       "name": "query_chatnt",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6827,7 +6827,7 @@
       "module": "systems_biology",
       "name": "simulate_metabolic_network_perturbation",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6863,7 +6863,7 @@
       "module": "systems_biology",
       "name": "simulate_protein_signaling_network",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],
@@ -6899,7 +6899,7 @@
       "module": "systems_biology",
       "name": "simulate_renin_angiotensin_system_dynamics",
       "kind": "routed",
-      "pipelineId": "biogenius-v1",
+      "pipelineId": "biomni-v1",
       "needs": [
         "python"
       ],

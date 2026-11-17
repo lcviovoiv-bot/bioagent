@@ -128,7 +128,7 @@ def get_raw(fixture, path: str) -> tuple[int, bytes]:
 
 @contextlib.contextmanager
 def work_root(tmp_dir: str):
-    with mock.patch.dict(os.environ, {"BIOGENIUS_A1_KERNEL_WORK_DIR": tmp_dir}):
+    with mock.patch.dict(os.environ, {"BIOMNI_A1_KERNEL_WORK_DIR": tmp_dir}):
         yield Path(tmp_dir)
 
 
@@ -381,13 +381,13 @@ class ChunkedUploadTest(unittest.TestCase):
 
     def test_input_cap_env_parsing_defaults_or_clamps(self):
         base = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN}
-        config = server.KernelServerConfig.from_env({**base, "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES": "4096"})
+        config = server.KernelServerConfig.from_env({**base, "BIOMNI_A1_KERNEL_INPUT_MAX_BYTES": "4096"})
         self.assertEqual(config.input_max_bytes, 4096)
         config = server.KernelServerConfig.from_env(base)
         self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
         for bad in ("0", "-1", "nope", str(server.MAX_INPUT_BYTES + 1)):
             with self.subTest(value=bad):
-                config = server.KernelServerConfig.from_env({**base, "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES": bad})
+                config = server.KernelServerConfig.from_env({**base, "BIOMNI_A1_KERNEL_INPUT_MAX_BYTES": bad})
                 self.assertEqual(config.input_max_bytes, server.MAX_INPUT_BYTES)
 
 

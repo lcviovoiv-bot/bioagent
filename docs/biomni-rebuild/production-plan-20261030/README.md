@@ -4,7 +4,7 @@
 
 最新实现/证据进度见 [2026-10-30 逐任务复核](progress-20261030/README.md)：41 个整项任务暂为已验收 0、部分完成 31、未完成 2、受阻 8。1686 个工作项完整关联但仍待逐条件证据审定；不得据此宣称全面改造完成。候选 `d2bebf3c` 尚无同 SHA 全绿证据，生产保持不切换。下一批任务见 [所有权与验收](progress-20261030/next-batch.json)。
 
-研究档案固定基线：GitHub `lcviovoiv-bot/BioGenius` main `bff7cbd92dd6b0d412fc23de3a2c0865a8b1e739`。本页补充原计划，不能取代原 T00–T38、A01–A17、G0–G7、28 个后台入口、10 类参考库，以及后续新增产品范围。
+研究档案固定基线：GitHub `lcviovoiv-bot/BioAgent` main `bff7cbd92dd6b0d412fc23de3a2c0865a8b1e739`。本页补充原计划，不能取代原 T00–T38、A01–A17、G0–G7、28 个后台入口、10 类参考库，以及后续新增产品范围。
 
 ## 全文与来源覆盖
 
@@ -59,12 +59,12 @@ N01/N02 已分别绑定产品增量的 Atlas/T2T 正文段。验收包括版本�
 
 ## 提交前远端复查
 
-main 更新至 `1b22ab67b12fcabd59c4c9d842231a20ad3fa76e`（[PR #361](https://github.com/lcviovoiv-bot/BioGenius/pull/361)）。与研究固定基线相比仅修改 4 个 A1 实现/测试文件，两套研究档案未变，覆盖校验仍有效。该 PR 检查快照见 [remote-progress.json](remote-progress.json)：存在失败与排队项，尚不能据此判定候选提交可生产。下一批任务先核对最新提交和失败日志，再针对真实缺口实施。
+main 更新至 `1b22ab67b12fcabd59c4c9d842231a20ad3fa76e`（[PR #361](https://github.com/lcviovoiv-bot/BioAgent/pull/361)）。与研究固定基线相比仅修改 4 个 A1 实现/测试文件，两套研究档案未变，覆盖校验仍有效。该 PR 检查快照见 [remote-progress.json](remote-progress.json)：存在失败与排队项，尚不能据此判定候选提交可生产。下一批任务先核对最新提交和失败日志，再针对真实缺口实施。
 
 ## 2026-10-30 离线 KMS 安全修复与 823 追查更新
 
 最新专项证据见 [结构化进展](offline-kms-and-823-progress-20261030.json) 与
-[代码及审查 PR #372](https://github.com/lcviovoiv-bot/BioGenius/pull/372)。复用 #370
+[代码及审查 PR #372](https://github.com/lcviovoiv-bot/BioAgent/pull/372)。复用 #370
 后修复了算法实际类型、模型/配置绑定、时间窗口、密钥状态、规范化和错误脱敏问题；
 16 项 KMS 测试、8 项撤权兼容测试、专项类型检查通过，独立自动安全审查未发现剩余可操作问题。
 这不是人工 CODEOWNER 批准、全仓 CI 或真实 KMS/Worker 联调通过。
@@ -79,7 +79,7 @@ main 更新至 `1b22ab67b12fcabd59c4c9d842231a20ad3fa76e`（[PR #361](https://gi
 
 ## 2026-10-30 WIF → STS → KMS 与实际运行环境
 
-[PR #378](https://github.com/lcviovoiv-bot/BioGenius/pull/378) / `91759bac` 提交
+[PR #378](https://github.com/lcviovoiv-bot/BioAgent/pull/378) / `91759bac` 提交
 离线传输适配、37项通过测试、严格专项类型检查和独立自动安全审查记录。
 [结构化进展及五项联调缺口](wif-sts-kms-progress-20261030.json) 逐项给出责任领域与验收标准。
 

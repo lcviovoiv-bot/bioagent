@@ -44,7 +44,7 @@ export function overRepresentation(queryGenes: string[], universeGenes: string[]
     });
   }
   if (!rows.length) {
-    throw new Error("查询基因与离线基因集没有重叠。请使用人类 Gene Symbol，或通过 BIOGENIUS_GENE_SET_GMT 替换基因集。");
+    throw new Error("查询基因与离线基因集没有重叠。请使用人类 Gene Symbol，或通过 BIOMNI_GENE_SET_GMT 替换基因集。");
   }
   const padj = bhAdjust(rows.map((r) => r.pvalue));
   return rows

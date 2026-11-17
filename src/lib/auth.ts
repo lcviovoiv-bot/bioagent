@@ -35,7 +35,7 @@ function sessionSigningSecret(): string {
   if (fromEnv) return fromEnv;
   // Ephemeral Vercel demo only — durable prod must set SESSION_SECRET.
   if (process.env.VERCEL === "1" || process.env.VERCEL_ENV) {
-    return "biogenius-vercel-demo-session-v1";
+    return "biomni-vercel-demo-session-v1";
   }
   return "";
 }

@@ -14,8 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-MODULE = Path(__file__).resolve().parents[1] / "deploy" / "hpc-agent" / "biogenius_hpc_agent.py"
-SPEC = importlib.util.spec_from_file_location("biogenius_hpc_agent", MODULE)
+MODULE = Path(__file__).resolve().parents[1] / "deploy" / "hpc-agent" / "biomni_hpc_agent.py"
+SPEC = importlib.util.spec_from_file_location("biomni_hpc_agent", MODULE)
 assert SPEC and SPEC.loader
 AGENT = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(AGENT)
@@ -23,16 +23,16 @@ SPEC.loader.exec_module(AGENT)
 
 def fresh_agent(**overrides: Any) -> AGENT.Agent:
     """Construct an Agent with a clean, minimal environment (plus overrides)."""
-    os.environ.pop("BIOGENIUS_SHARED_ARTIFACT_ROOT", None)
-    os.environ.pop("BIOGENIUS_AGENT_STATE_DIR", None)
-    os.environ.pop("BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES", None)
+    os.environ.pop("BIOMNI_SHARED_ARTIFACT_ROOT", None)
+    os.environ.pop("BIOMNI_AGENT_STATE_DIR", None)
+    os.environ.pop("BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES", None)
     env = {
-        "BIOGENIUS_CLOUD_URL": "http://localhost:9999",
-        "BIOGENIUS_AGENT_ID": "test-agent",
-        "BIOGENIUS_AGENT_TOKEN": "test-token",
-        "BIOGENIUS_AGENT_PIPELINES": "bulk-rnaseq-fastq-v1",
-        "BIOGENIUS_SCRATCH_ROOT": tempfile.mkdtemp(prefix="bg-scratch-"),
-        "BIOGENIUS_AGENT_DRY_RUN": "0",
+        "BIOMNI_CLOUD_URL": "http://localhost:9999",
+        "BIOMNI_AGENT_ID": "test-agent",
+        "BIOMNI_AGENT_TOKEN": "test-token",
+        "BIOMNI_AGENT_PIPELINES": "bulk-rnaseq-fastq-v1",
+        "BIOMNI_SCRATCH_ROOT": tempfile.mkdtemp(prefix="bg-scratch-"),
+        "BIOMNI_AGENT_DRY_RUN": "0",
     }
     env.update({key: str(value) for key, value in overrides.items()})
     os.environ.update(env)
@@ -77,11 +77,11 @@ class HpcAgentTest(unittest.TestCase):
 
     def test_upload_artifacts_payload(self) -> None:
         """upload_artifacts should send a manifest + verified base64 direct files."""
-        os.environ["BIOGENIUS_CLOUD_URL"] = "http://localhost:9999"
-        os.environ["BIOGENIUS_AGENT_ID"] = "test-agent"
-        os.environ["BIOGENIUS_AGENT_TOKEN"] = "test-token"
-        os.environ["BIOGENIUS_AGENT_PIPELINES"] = "bulk-rnaseq-fastq-v1"
-        os.environ["BIOGENIUS_SCRATCH_ROOT"] = tempfile.mkdtemp()
+        os.environ["BIOMNI_CLOUD_URL"] = "http://localhost:9999"
+        os.environ["BIOMNI_AGENT_ID"] = "test-agent"
+        os.environ["BIOMNI_AGENT_TOKEN"] = "test-token"
+        os.environ["BIOMNI_AGENT_PIPELINES"] = "bulk-rnaseq-fastq-v1"
+        os.environ["BIOMNI_SCRATCH_ROOT"] = tempfile.mkdtemp()
         a = AGENT.Agent()
         captured: dict[str, Any] = {}
         a.request = (
@@ -107,7 +107,7 @@ class HpcAgentTest(unittest.TestCase):
 
     def test_callback_carries_dry_run_markers(self) -> None:
         for dry, mode in (("0", "live"), ("1", "dry_run")):
-            a = fresh_agent(BIOGENIUS_AGENT_DRY_RUN=dry)
+            a = fresh_agent(BIOMNI_AGENT_DRY_RUN=dry)
             captured: dict[str, Any] = {}
             a.request = lambda method, path, payload: captured.update({"payload": payload}) or {}
             a.callback("job_test", "lease_1", "running", external_id="yh-1", elapsed_sec=2)
@@ -115,7 +115,7 @@ class HpcAgentTest(unittest.TestCase):
             self.assertEqual(captured["payload"]["executionMode"], mode)
 
     def test_heavy_stage1_scripts_use_run_task(self) -> None:
-        a = fresh_agent(BIOGENIUS_AGENT_PIPELINES="scrna-seq-v1,proteomics-v1")
+        a = fresh_agent(BIOMNI_AGENT_PIPELINES="scrna-seq-v1,proteomics-v1")
         script = a.script_map["scrna-seq-v1"]
         self.assertTrue(script.as_posix().endswith("pipelines/tianhe/run_task.sh"), str(script))
         for pipeline in (
@@ -149,12 +149,12 @@ class HpcAgentTest(unittest.TestCase):
         script.write_text("#!/bin/sh\nexit 0\n", encoding="ascii")
         with mock.patch.dict(os.environ, {}, clear=True):
             agent = fresh_agent(
-                BIOGENIUS_SCRATCH_ROOT=root / "scratch",
-                BIOGENIUS_SCRIPT_BULK_RNASEQ_FASTQ_V1=script,
-                BIOGENIUS_ALLOWED_QUEUES="ft_test",
-                BIOGENIUS_MAX_CPUS=4,
-                BIOGENIUS_MAX_MEM_MB=4096,
-                BIOGENIUS_MAX_TIME_SEC=600,
+                BIOMNI_SCRATCH_ROOT=root / "scratch",
+                BIOMNI_SCRIPT_BULK_RNASEQ_FASTQ_V1=script,
+                BIOMNI_ALLOWED_QUEUES="ft_test",
+                BIOMNI_MAX_CPUS=4,
+                BIOMNI_MAX_MEM_MB=4096,
+                BIOMNI_MAX_TIME_SEC=600,
             )
         work = root / "work"
         work.mkdir()
@@ -244,19 +244,19 @@ class HpcAgentTest(unittest.TestCase):
         self.assertIsNone(a._effective_started_at("job_test", {"startedAt": ""}, {}))
 
     def test_large_artifact_requires_shared_storage(self) -> None:
-        a = fresh_agent(BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536)
+        a = fresh_agent(BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             big = out / "big.bam"
             big.write_bytes(b"x" * 70000)
-            with self.assertRaisesRegex(RuntimeError, "BIOGENIUS_SHARED_ARTIFACT_ROOT"):
+            with self.assertRaisesRegex(RuntimeError, "BIOMNI_SHARED_ARTIFACT_ROOT"):
                 a._publish_reference("job_test", "big.bam", big)
 
     def test_upload_artifacts_publishes_large_as_reference(self) -> None:
         shared = tempfile.mkdtemp(prefix="bg-shared-")
         a = fresh_agent(
-            BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536,
-            BIOGENIUS_SHARED_ARTIFACT_ROOT=shared,
+            BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536,
+            BIOMNI_SHARED_ARTIFACT_ROOT=shared,
         )
         captured: dict[str, Any] = {}
         fake = {"jobId": "job_test", "written": [], "referenced": ["big.bam"], "failed": []}
@@ -280,8 +280,8 @@ class HpcAgentTest(unittest.TestCase):
     def test_upload_accepts_object_shaped_referenced_echo(self) -> None:
         """The control plane echoes referenced as rich objects; paths must still match."""
         a = fresh_agent(
-            BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536,
-            BIOGENIUS_SHARED_ARTIFACT_ROOT=tempfile.mkdtemp(prefix="bg-shared-"),
+            BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536,
+            BIOMNI_SHARED_ARTIFACT_ROOT=tempfile.mkdtemp(prefix="bg-shared-"),
         )
         # Rich-object echo, as produced by the control plane upload route.
         fake = {
@@ -337,8 +337,8 @@ class HpcAgentTest(unittest.TestCase):
         """An old control plane that ignores `references` must never look delivered."""
         shared = tempfile.mkdtemp(prefix="bg-shared-")
         a = fresh_agent(
-            BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536,
-            BIOGENIUS_SHARED_ARTIFACT_ROOT=shared,
+            BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES=65536,
+            BIOMNI_SHARED_ARTIFACT_ROOT=shared,
         )
         # Old server response: no "referenced" key at all.
         a.request = lambda method, path, payload: {"jobId": "job_test", "written": [], "failed": []}
@@ -355,7 +355,7 @@ class HpcAgentTest(unittest.TestCase):
         itself (reads return the ~55-byte target string), so a symlink stage-in
         hands the pipeline empty inputs even though the source is intact.
         """
-        a = fresh_agent(BIOGENIUS_ALLOWED_INPUT_ROOTS=tempfile.gettempdir())
+        a = fresh_agent(BIOMNI_ALLOWED_INPUT_ROOTS=tempfile.gettempdir())
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "sample_R1.fastq.gz"
             src.write_bytes(b"real-bytes-not-a-link")
@@ -380,7 +380,7 @@ class HpcAgentTest(unittest.TestCase):
         old regex only knew terminal states and ran out the missing-poll clock
         against a healthy cluster run.
         """
-        a = fresh_agent(BIOGENIUS_HPC_ACCOUNT="hnyy_lc")
+        a = fresh_agent(BIOMNI_HPC_ACCOUNT="hnyy_lc")
 
         class FakeRun:
             def __init__(self, stdout: str) -> None:

@@ -2,14 +2,14 @@
 
 Status: the adapter, server, and TypeScript transport described below are on
 main. `strictA1Transport()` selects the explicitly enabled upstream kernel
-first, then the TS loop when `BIOGENIUS_AGENT_PROTOCOL=biomni-a1`, and defaults
+first, then the TS loop when `BIOMNI_AGENT_PROTOCOL=biomni-a1`, and defaults
 to `"off"` (`src/lib/agent/biomni/a1-turn.ts`). `deploy/a1-kernel/README.md`
 records the formal unit as an uninstalled draft. This note began as a
 prototype on `feat/biomni-a1-kernel-20261105`.
 
 ## Production status (2026-11-12)
 
-`BIOGENIUS_A1_KERNEL=upstream` is a supported production transport, not a
+`BIOMNI_A1_KERNEL=upstream` is a supported production transport, not a
 prototype. The path is `engine.ts` -> `runStrictA1Turn` -> `runKernelA1Turn`
 (`a1-kernel-transport.ts`) -> `a1_kernel_server.py` -> `a1_kernel_adapter.py`
 -> upstream `A1`, with generated code executed by the worker over
@@ -64,13 +64,13 @@ upstream A1 turn:
 
 Both sides are flag-gated. The Python worker module is not imported by
 a1_chat_server.py; the TypeScript selector is default-off. With both
-BIOGENIUS_A1_KERNEL and BIOGENIUS_AGENT_PROTOCOL unset, the existing native
+BIOMNI_A1_KERNEL and BIOMNI_AGENT_PROTOCOL unset, the existing native
 dialogue is unchanged.
 
 ## Files
 
 * services/biomni-worker/a1_kernel_adapter.py
-  - KernelDisabledError / upstream_kernel_enabled (BIOGENIUS_A1_KERNEL)
+  - KernelDisabledError / upstream_kernel_enabled (BIOMNI_A1_KERNEL)
   - ScriptedChatModel (duck-typed .invoke)
   - SubprocessPythonExecutor (local demo/test executor)
   - HttpChatSandboxExecutor (existing worker contract)
@@ -123,7 +123,7 @@ never freezes credits.
 
 ## Flag and CLI
 
-Flag: BIOGENIUS_A1_KERNEL=upstream (also 1/true/biomni-a1-upstream), or the
+Flag: BIOMNI_A1_KERNEL=upstream (also 1/true/biomni-a1-upstream), or the
 CLI --enable-upstream-kernel. With the flag off, run_turn raises
 KernelDisabledError and the CLI exits 2.
 
@@ -170,7 +170,7 @@ PROVEN by tests:
   execute, observation, solution, parse_error), persists a turn record with
   history, and maps DELETE/timeout to turn_cancelled/turn_timeout.
 * History is seeded before the current query and is not replayed as events.
-* The TypeScript kernel path is selected only when BIOGENIUS_A1_KERNEL is set;
+* The TypeScript kernel path is selected only when BIOMNI_A1_KERNEL is set;
   it maps SSE a1/reply/done/error to A1Event + StrictA1TurnResult, ignores the
   loop worker, and is default-off.
 * AbortSignal -> DELETE, client deadline -> a1_kernel_timeout, server
@@ -258,10 +258,10 @@ History and persistence shape:
 
 ## Run the local route
 
-    $env:BIOGENIUS_A1_KERNEL = "upstream"
+    $env:BIOMNI_A1_KERNEL = "upstream"
     $env:BIOMNI_CHAT_A1_TOKEN = "<at least 32 characters>"
-    $env:BIOGENIUS_A1_KERNEL_RESPONSES_FILE = "C:\path\responses.json"
-    $env:BIOGENIUS_A1_KERNEL_EXECUTOR = "subprocess"   # or "http" + BIOGENIUS_A1_KERNEL_HTTP_URL
+    $env:BIOMNI_A1_KERNEL_RESPONSES_FILE = "C:\path\responses.json"
+    $env:BIOMNI_A1_KERNEL_EXECUTOR = "subprocess"   # or "http" + BIOMNI_A1_KERNEL_HTTP_URL
     .venv-a1\Scripts\python.exe services\biomni-worker\a1_kernel_server.py --port 18793
 
 responses.json is a JSON array of scripted assistant strings, for example
@@ -277,11 +277,11 @@ request to DELETE /v1/chat/a1/kernel/turn/demo-1 cancels a running turn.
 
 ## Test commands
 
-From E:\BioGenius-a1-kernel-20261105:
+From E:\BioAgent-a1-kernel-20261105:
 
     py -3 -m venv .venv-a1
     .venv-a1\Scripts\python.exe -m pip install langgraph langchain-openai pandas python-dotenv requests tqdm
-    Copy-Item E:\BioGenius-a1-strict-20261105\upstream\biomni upstream\biomni -Recurse
+    Copy-Item E:\BioAgent-a1-strict-20261105\upstream\biomni upstream\biomni -Recurse
 
     $env:PYTHONIOENCODING = "utf-8"
     Set-Location services\biomni-worker
@@ -294,7 +294,7 @@ faster.
 
 TypeScript transport/selection tests:
 
-    Set-Location E:\BioGenius-a1-kernel-20261105
+    Set-Location E:\BioAgent-a1-kernel-20261105
     .\node_modules\.bin\tsx.cmd --test --test-concurrency=1 tests/a1-kernel-transport.test.ts tests/a1-turn.test.ts tests/a1-e2e-harness.test.ts
 
 Expected: 15 tests, all pass (8 kernel transport + 4 strict turn + 3 e2e).
@@ -303,8 +303,8 @@ Expected: 15 tests, all pass (8 kernel transport + 4 strict turn + 3 e2e).
 
 Two real a1_kernel_server.py processes were started with the C-drive prototype
 venv: port 18794 with a fast scripted response, port 18795 with a slow
-(4-second) execute. Both ran with BIOGENIUS_A1_KERNEL=upstream,
-BIOGENIUS_A1_KERNEL_EXECUTOR=subprocess, a 32+ char bearer token and a
+(4-second) execute. Both ran with BIOMNI_A1_KERNEL=upstream,
+BIOMNI_A1_KERNEL_EXECUTOR=subprocess, a 32+ char bearer token and a
 scripted responses JSON file.
 
     # normal: real POST through runStrictA1Turn / runKernelA1Turn
@@ -339,16 +339,16 @@ worktree because src/lib/data/profile and other modules are not materialized.
 
 strictA1Transport(env) in a1-turn.ts returns:
 
-* "kernel" when BIOGENIUS_A1_KERNEL is upstream/1/true/biomni-a1-upstream.
-  Kernel wins even when BIOGENIUS_AGENT_PROTOCOL=biomni-a1.
-* "loop" when only BIOGENIUS_AGENT_PROTOCOL=biomni-a1 is set.
+* "kernel" when BIOMNI_A1_KERNEL is upstream/1/true/biomni-a1-upstream.
+  Kernel wins even when BIOMNI_AGENT_PROTOCOL=biomni-a1.
+* "loop" when only BIOMNI_AGENT_PROTOCOL=biomni-a1 is set.
 * "off" otherwise (the existing native dialogue is unchanged).
 
 The kernel branch of runStrictA1Turn:
 
 * resolves URL/token/timeout via kernelA1Config from
-  BIOGENIUS_A1_KERNEL_URL/TOKEN/TIMEOUT_MS, with the existing
-  BIOGENIUS_A1_CHAT_URL/TOKEN/TIMEOUT_MS names as fallbacks;
+  BIOMNI_A1_KERNEL_URL/TOKEN/TIMEOUT_MS, with the existing
+  BIOMNI_A1_CHAT_URL/TOKEN/TIMEOUT_MS names as fallbacks;
 * POSTs {conversationId, query, history, turnId, timeoutSeconds} to
   /v1/chat/a1/kernel/turn and parses event:a1/reply/done/error;
 * forwards each event:a1 to the existing onEvent(A1Event) callback, then maps
@@ -373,13 +373,13 @@ Cancellation and timeout:
 
 Enable:
 
-    BIOGENIUS_A1_KERNEL=upstream
-    BIOGENIUS_A1_KERNEL_URL=http://127.0.0.1:18793
-    BIOGENIUS_A1_KERNEL_TOKEN=<at least 32 characters>
-    BIOGENIUS_A1_KERNEL_TIMEOUT_MS=900000
+    BIOMNI_A1_KERNEL=upstream
+    BIOMNI_A1_KERNEL_URL=http://127.0.0.1:18793
+    BIOMNI_A1_KERNEL_TOKEN=<at least 32 characters>
+    BIOMNI_A1_KERNEL_TIMEOUT_MS=900000
 
-Default is off. Unset BIOGENIUS_A1_KERNEL to roll back to the TypeScript loop
-(BIOGENIUS_AGENT_PROTOCOL=biomni-a1) or native dialogue.
+Default is off. Unset BIOMNI_A1_KERNEL to roll back to the TypeScript loop
+(BIOMNI_AGENT_PROTOCOL=biomni-a1) or native dialogue.
 
 An explicitly selected kernel or strict-loop worker with missing connection
 settings returns a configuration error before reading the project's file
@@ -419,7 +419,7 @@ SSH local-forward and proved `a1`/`reply`/`done`, history round-trip, DELETE
 cancellation, AbortSignal cancellation, server timeout, auth/404 edges and
 `workerCalls=0`; 16 host Python tests and 12 local TS tests passed on the
 restarted unit. Production stayed default-off: no flag in
-`/opt/biogenius/biogenius.env`, no production unit restart, no nginx/TLS
+`/opt/biomni/biomni.env`, no production unit restart, no nginx/TLS
 exposure, and the unit is not enabled at boot.
 
 * Deployment, exact env, systemd and rollback:

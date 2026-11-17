@@ -9,7 +9,7 @@
  * second account (single artifact / HTML report / ZIP — all 404, no leak).
  *
  *   node tests/browser/v35-wb4/browser-evidence.mjs
- * (seed.mjs + dev server on BIOGENIUS_BASE_URL must be up; see receipt.)
+ * (seed.mjs + dev server on BIOMNI_BASE_URL must be up; see receipt.)
  */
 import { readFileSync, writeFileSync, mkdirSync, chmodSync, rmSync, existsSync, lstatSync, realpathSync, mkdtempSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -30,39 +30,39 @@ function freshDirectory(envPath, label) {
         mkdirSync(target, { recursive: false, mode: 0o700 });
         return target;
       })()
-    : mkdtempSync(join(tmpdir(), `biogenius-${label}-`));
+    : mkdtempSync(join(tmpdir(), `biomni-${label}-`));
   const stat = lstatSync(path);
   if (!stat.isDirectory() || stat.isSymbolicLink() || realpathSync(path) !== path) {
     throw new Error(`${label} must be a new real directory without symlink parents`);
   }
   return path;
 }
-const evidenceDir = freshDirectory(process.env.BIOGENIUS_EVIDENCE_DIR, "wb4b-evidence");
+const evidenceDir = freshDirectory(process.env.BIOMNI_EVIDENCE_DIR, "wb4b-evidence");
 const shots = join(evidenceDir, "screenshots");
 const downloads = join(evidenceDir, "downloads");
 mkdirSync(shots, { recursive: true });
 mkdirSync(downloads, { recursive: true });
 
 const requireRepo = createRequire(join(repoRoot, "package.json"));
-const playwrightDir = process.env.BIOGENIUS_PLAYWRIGHT_DIR;
+const playwrightDir = process.env.BIOMNI_PLAYWRIGHT_DIR;
 let requireTools = requireRepo;
 if (playwrightDir) {
-  if (!isAbsolute(playwrightDir)) throw new Error("BIOGENIUS_PLAYWRIGHT_DIR must be absolute");
+  if (!isAbsolute(playwrightDir)) throw new Error("BIOMNI_PLAYWRIGHT_DIR must be absolute");
   requireTools = createRequire(join(resolve(playwrightDir), "package.json"));
 }
 const { chromium } = requireTools("playwright-core");
 const JSZip = requireRepo("jszip");
 
-const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const BASE_URL = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:4391";
+const CHROME = process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const BASE_URL = process.env.BIOMNI_BASE_URL || "http://127.0.0.1:4391";
 const base = new URL(BASE_URL);
 if (!(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)) ||
     !["http:", "https:"].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
-  throw new Error("BIOGENIUS_BASE_URL must be a credential-free HTTP(S) loopback URL");
+  throw new Error("BIOMNI_BASE_URL must be a credential-free HTTP(S) loopback URL");
 }
 const HEAD = execSync("git rev-parse HEAD", { cwd: repoRoot, encoding: "utf8" }).trim();
-const seedPath = process.env.BIOGENIUS_WB4B_SEED_OUTPUT;
-if (!seedPath || !isAbsolute(seedPath)) throw new Error("set BIOGENIUS_WB4B_SEED_OUTPUT to the fresh seed output path");
+const seedPath = process.env.BIOMNI_WB4B_SEED_OUTPUT;
+if (!seedPath || !isAbsolute(seedPath)) throw new Error("set BIOMNI_WB4B_SEED_OUTPUT to the fresh seed output path");
 const seedPathStat = lstatSync(seedPath);
 if (!seedPathStat.isFile() || seedPathStat.isSymbolicLink()) throw new Error("seed output must be a regular file");
 const seed = JSON.parse(readFileSync(seedPath, "utf8"));
@@ -219,7 +219,7 @@ for (const entry of manifest.entries) {
   });
 }
 const archiveOk =
-  manifest.schema === "biogenius-artifact-archive-v1" &&
+  manifest.schema === "biomni-artifact-archive-v1" &&
   manifest.runId === seed.runId &&
   manifest.artifactCount === seed.artifacts.length &&
   entryResults.every((r) => r.matchesManifest && r.bytesMatch && r.matchesSeeded);

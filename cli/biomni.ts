@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * BioGenius CLI — TB-scale data: prefer register-path; sync to object store when needed.
+ * Biomni CLI — TB-scale data: prefer register-path; sync to object store when needed.
  *
- *   npx tsx cli/biogenius.ts login --phone 13800138000 --password demo1234
- *   npx tsx cli/biogenius.ts dataset create --name WGS-cohort
- *   npx tsx cli/biogenius.ts dataset register-path /data/wgs/sample_R1.fastq.gz
- *   npx tsx cli/biogenius.ts sync ./fastq --dataset <id>
+ *   npx tsx cli/biomni.ts login --phone 13800138000 --password demo1234
+ *   npx tsx cli/biomni.ts dataset create --name WGS-cohort
+ *   npx tsx cli/biomni.ts dataset register-path /data/wgs/sample_R1.fastq.gz
+ *   npx tsx cli/biomni.ts sync ./fastq --dataset <id>
  */
 import { createHash } from "crypto";
 import { createReadStream, statSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
@@ -16,12 +16,12 @@ import { SLOGAN_ZH } from "@/lib/brand";
 
 type Config = { apiBase: string; userId: string; token: string };
 
-const CONFIG_DIR = join(homedir(), ".biogenius");
+const CONFIG_DIR = join(homedir(), ".biomni");
 const CONFIG_PATH = join(CONFIG_DIR, "config.json");
 
 function loadConfig(): Config {
   if (!existsSync(CONFIG_PATH)) {
-    throw new Error("未登录。先运行: biogenius login --phone <手机号> --password <密码>");
+    throw new Error("未登录。先运行: biomni login --phone <手机号> --password <密码>");
   }
   return JSON.parse(readFileSync(CONFIG_PATH, "utf8")) as Config;
 }
@@ -34,7 +34,7 @@ function saveConfig(cfg: Config) {
 function apiBaseFromArgs(args: string[]) {
   const i = args.indexOf("--api");
   if (i >= 0 && args[i + 1]) return args[i + 1].replace(/\/$/, "");
-  return process.env.BIOGENIUS_API || "http://127.0.0.1:43127";
+  return process.env.BIOMNI_API || "http://127.0.0.1:43127";
 }
 
 function flag(args: string[], name: string) {
@@ -60,7 +60,7 @@ async function api(cfg: Config, path: string, init?: RequestInit) {
 async function cmdLogin(args: string[]) {
   const phone = flag(args, "--phone");
   const password = flag(args, "--password");
-  if (!phone || !password) throw new Error("用法: biogenius login --phone <手机号> --password <密码> [--api URL]");
+  if (!phone || !password) throw new Error("用法: biomni login --phone <手机号> --password <密码> [--api URL]");
   const base = apiBaseFromArgs(args);
   const res = await fetch(`${base}/api/auth/login`, {
     method: "POST",
@@ -93,7 +93,7 @@ async function cmdDataset(args: string[]) {
   }
   if (sub === "register-path") {
     const path = args[1];
-    if (!path) throw new Error("用法: biogenius dataset register-path /abs/path.fastq.gz [--name NAME] [--dataset ID]");
+    if (!path) throw new Error("用法: biomni dataset register-path /abs/path.fastq.gz [--name NAME] [--dataset ID]");
     let sizeBytes = 0;
     let sha256 = flag(args, "--sha256") || "";
     const local = path.replace(/^hpc:\/\//, "").replace(/^file:\/\//, "");
@@ -119,7 +119,7 @@ async function cmdDataset(args: string[]) {
     console.log(JSON.stringify(data, null, 2));
     return;
   }
-  throw new Error("用法: biogenius dataset <create|list|register-path>");
+  throw new Error("用法: biomni dataset <create|list|register-path>");
 }
 
 async function hashFile(filePath: string) {
@@ -147,7 +147,7 @@ async function listFilesRecursive(dir: string): Promise<string[]> {
 async function cmdSync(args: string[]) {
   const cfg = loadConfig();
   const target = args[0];
-  if (!target) throw new Error("用法: biogenius sync <file-or-dir> [--dataset ID] [--dataset-name NAME]");
+  if (!target) throw new Error("用法: biomni sync <file-or-dir> [--dataset ID] [--dataset-name NAME]");
   const abs = resolve(target);
   if (!existsSync(abs)) throw new Error(`不存在: ${abs}`);
   let datasetId = flag(args, "--dataset");
@@ -207,16 +207,16 @@ function help() {
   console.log(`${SLOGAN_ZH}
 
 优先就近计算（不搬 TB 数据）:
-  biogenius login --phone 13800138000 --password demo1234
-  biogenius dataset register-path /data/wgs/sample_R1.fastq.gz
+  biomni login --phone 13800138000 --password demo1234
+  biomni dataset register-path /data/wgs/sample_R1.fastq.gz
 
 必须集中到平台对象存储时:
-  biogenius dataset create --name cohort-A
-  biogenius sync ./fastq --dataset <id>
+  biomni dataset create --name cohort-A
+  biomni sync ./fastq --dataset <id>
 
 其他:
-  biogenius dataset list
-  biogenius login --api http://127.0.0.1:43127 --phone ... --password ...
+  biomni dataset list
+  biomni login --api http://127.0.0.1:43127 --phone ... --password ...
 `);
 }
 

@@ -3,9 +3,9 @@
 Runs Chrome against the actual local Next HTTP routes and a new private temporary SQLite database. Login uses the real session API; only external-origin browser requests are blocked. Run in a separate checkout with installed dependencies and generated Prisma client, no Next development `.env` files or `prisma/.env`. This test owns and stops its Next process tree, and removes the private database only after verifying shutdown. It records revision, file hashes, assertions, screenshots and server logs in a new empty evidence directory.
 
 ```powershell
-$env:BIOGENIUS_PLAYWRIGHT_DIR='C:/path/to/node_modules'
-$env:BIOGENIUS_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
-$env:BIOGENIUS_EVIDENCE_DIR='E:/path/to/new/empty/evidence-directory'
+$env:BIOMNI_PLAYWRIGHT_DIR='C:/path/to/node_modules'
+$env:BIOMNI_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
+$env:BIOMNI_EVIDENCE_DIR='E:/path/to/new/empty/evidence-directory'
 node tests/browser/resource-decision-20261028/browser-evidence.mjs
 ```
 

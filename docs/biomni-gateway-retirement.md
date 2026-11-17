@@ -1,4 +1,4 @@
-# Retiring the BioGenius gateway and SKU track
+# Retiring the BioAgent gateway and SKU track
 
 [ADR 0001](adr/0001-single-product-path.md) selects upstream Biomni A1 as the
 product path. Admission and retirement are separate release changes.

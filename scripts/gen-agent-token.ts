@@ -6,4 +6,4 @@
 import { randomBytes } from "node:crypto";
 
 const token = randomBytes(32).toString("hex");
-console.log("BIOGENIUS_AGENT_TOKEN=" + token);
+console.log("BIOMNI_AGENT_TOKEN=" + token);

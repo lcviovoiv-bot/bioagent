@@ -5,7 +5,7 @@
 Secret：
 
 ```text
-projects/81413412308/secrets/biogenius-preprod-controller-token
+projects/81413412308/secrets/biomni-preprod-controller-token
 createTime: 2026-10-30T08:23:41Z
 ```
 
@@ -37,7 +37,7 @@ IAM policy：
 如果走 WIF 直接资源访问，需要类似：
 
 ```text
-principalSet://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/...
+principalSet://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/...
 ```
 
 具体 `attribute.subject/...` 或 `providers/broker-runtime/*` 取决于：

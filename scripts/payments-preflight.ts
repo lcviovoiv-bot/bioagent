@@ -12,7 +12,7 @@
  *
  * 用法（在 app 目录，默认读 .env）：
  *   npx tsx scripts/payments-preflight.ts
- *   npx tsx scripts/payments-preflight.ts --env /opt/biogenius/biogenius.env
+ *   npx tsx scripts/payments-preflight.ts --env /opt/biomni/biomni.env
  *   npx tsx scripts/payments-preflight.ts --channel wechat
  */
 import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
@@ -255,15 +255,15 @@ async function main() {
     note("PAYMENT_SANDBOX 未设置，非生产环境默认开启沙箱");
   }
 
-  const publicUrl = (process.env.BIOGENIUS_PUBLIC_URL || "").trim();
+  const publicUrl = (process.env.BIOMNI_PUBLIC_URL || "").trim();
   if (!publicUrl) {
-    fail("BIOGENIUS_PUBLIC_URL 未设置：回调地址无法拼出，支付宝/微信下单会直接报错");
+    fail("BIOMNI_PUBLIC_URL 未设置：回调地址无法拼出，支付宝/微信下单会直接报错");
   } else if (!publicUrl.startsWith("https://")) {
-    fail(`BIOGENIUS_PUBLIC_URL=${publicUrl}：必须是公网 HTTPS 地址，渠道服务器要能访问回调`);
+    fail(`BIOMNI_PUBLIC_URL=${publicUrl}：必须是公网 HTTPS 地址，渠道服务器要能访问回调`);
   } else if (/localhost|127\.0\.0\.1|0\.0\.0\.0/.test(publicUrl)) {
-    fail(`BIOGENIUS_PUBLIC_URL=${publicUrl}：渠道服务器无法回调本机地址，必须是对外可访问的域名`);
+    fail(`BIOMNI_PUBLIC_URL=${publicUrl}：渠道服务器无法回调本机地址，必须是对外可访问的域名`);
   } else {
-    ok(`BIOGENIUS_PUBLIC_URL=${publicUrl}`);
+    ok(`BIOMNI_PUBLIC_URL=${publicUrl}`);
     note(`回调地址：${publicUrl.replace(/\/$/, "")}/api/payments/notify/{wechat|alipay}`);
   }
 

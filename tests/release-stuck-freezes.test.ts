@@ -13,8 +13,8 @@ const dbDir = mkdtempSync(join(tmpdir(), "release-stuck-freezes-"));
 const dbFile = join(dbDir, "ledger.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_LOCAL_WALLET = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_LOCAL_WALLET = "1";
 
 before(async () => {
   new DatabaseSync(dbFile).close();
@@ -66,7 +66,7 @@ async function seedJob(input: {
       userId: input.userId,
       projectId: project.id,
       pipelineId: input.pipelineId ?? "biomni-v1",
-      adapter: input.adapter ?? "biogenius",
+      adapter: input.adapter ?? "biomni",
       status: input.status,
       cpus: 2,
       memMb: 4096,
@@ -172,7 +172,7 @@ describe("release stuck freezes", () => {
       status: "running",
       frozenFen: 400,
       availableFen: 0,
-      adapter: "biogenius",
+      adapter: "biomni",
       pipelineId: "biomni-v1",
     });
     const { planStuckFreezeRelease, applyStuckFreezeRelease } = await import("../src/lib/billing/release-stuck-freezes");
@@ -344,7 +344,7 @@ it("default CLI dry-run leaves an older SQLite file byte-for-byte unchanged", ()
     resolve("node_modules/tsx/dist/cli.mjs"), "scripts/release-stuck-freezes.ts", "--database",
     `file:${oldDbPath.replaceAll("\\", "/")}`,
   ], {
-    env: { ...process.env, NODE_ENV: "production", BIOGENIUS_TEST_MODE: "0" },
+    env: { ...process.env, NODE_ENV: "production", BIOMNI_TEST_MODE: "0" },
     encoding: "utf8", timeout: 15_000,
   });
   assert.match(output, /dry-run: no wallet rows were written/);

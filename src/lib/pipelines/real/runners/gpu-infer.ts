@@ -19,7 +19,7 @@ type InferenceMeta = {
 };
 
 function timeoutMs(): number {
-  const raw = Number(process.env.BIOGENIUS_GPU_INFER_TIMEOUT_SEC ?? "");
+  const raw = Number(process.env.BIOMNI_GPU_INFER_TIMEOUT_SEC ?? "");
   const sec = Number.isFinite(raw) && raw >= 1 ? Math.min(24 * 3600, Math.floor(raw)) : 3600;
   return sec * 1000;
 }
@@ -33,8 +33,8 @@ async function runGpuInference(ctx: RunnerContext): Promise<RunnerSuccess> {
   const env = { ...process.env };
   const tool = String(ctx.params.tool || ctx.params.method || "").trim();
   const task = String(ctx.params.task || "").trim();
-  if (tool && !env.BIOGENIUS_PROTEIN_DESIGN_TOOL) env.BIOGENIUS_PROTEIN_DESIGN_TOOL = tool;
-  if (task && !env.BIOGENIUS_SC_FOUNDATION_TASK) env.BIOGENIUS_SC_FOUNDATION_TASK = task;
+  if (tool && !env.BIOMNI_PROTEIN_DESIGN_TOOL) env.BIOMNI_PROTEIN_DESIGN_TOOL = tool;
+  if (task && !env.BIOMNI_SC_FOUNDATION_TASK) env.BIOMNI_SC_FOUNDATION_TASK = task;
 
   const ran = spawnSync("python3", [SCRIPT, "--data-dir", ctx.workDir, "--pipeline", ctx.pipelineId], {
     encoding: "utf8",
@@ -72,8 +72,8 @@ async function runGpuInference(ctx: RunnerContext): Promise<RunnerSuccess> {
       ? `调用 ${meta.toolPath || meta.tool || "蛋白设计程序"}，权重 ${meta.weights || ""}。只收录该程序写出的 FASTA、分数表或结构清单。`
       : `调用 ${meta.toolPath || meta.tool || "单细胞基础模型程序"}，权重 ${meta.weights || ""}。只收录该程序写出的 embeddings.tsv 或 cell_types.tsv。`,
     limitations: design
-      ? "本仓库不捆绑 LigandMPNN、BindCraft 或 ProteinMPNN。生产机约 1.9 GB，未设置 BIOGENIUS_GPU_IN_PROCESS=1 时不在本进程加载 CUDA，也不把作业改投到 ft_test。程序没写出序列就失败，不会编造氨基酸。"
-      : "本仓库不捆绑 scGPT、scFoundation 或 Geneformer。注释任务没有 cell_types.tsv 就失败，不用 marker 均值冒充基础模型。未设置 BIOGENIUS_GPU_IN_PROCESS=1 时不在本进程加载 CUDA，也不改投 ft_test。",
+      ? "本仓库不捆绑 LigandMPNN、BindCraft 或 ProteinMPNN。生产机约 1.9 GB，未设置 BIOMNI_GPU_IN_PROCESS=1 时不在本进程加载 CUDA，也不把作业改投到 ft_test。程序没写出序列就失败，不会编造氨基酸。"
+      : "本仓库不捆绑 scGPT、scFoundation 或 Geneformer。注释任务没有 cell_types.tsv 就失败，不用 marker 均值冒充基础模型。未设置 BIOMNI_GPU_IN_PROCESS=1 时不在本进程加载 CUDA，也不改投 ft_test。",
     outputs,
   };
 }
@@ -87,7 +87,7 @@ export const proteinDesignRunner: RealRunner = {
 
 export const scFoundationRunner: RealRunner = {
   pipelineId: "sc-foundation-v1",
-  deps: [{ id: "python3", kind: "python", required: true, command: "python3", purpose: "调用 scGPT embed_data 或 BIOGENIUS_SC_FOUNDATION" }],
+  deps: [{ id: "python3", kind: "python", required: true, command: "python3", purpose: "调用 scGPT embed_data 或 BIOMNI_SC_FOUNDATION" }],
   demoFiles: [],
   run: runGpuInference,
 };

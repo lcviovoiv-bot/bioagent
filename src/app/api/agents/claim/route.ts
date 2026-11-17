@@ -30,7 +30,7 @@ const CLAIM_MINUTES = 15;
 
 function allowedPipelines() {
   return new Set(
-    (process.env.BIOGENIUS_AGENT_PIPELINES || "bulk-rnaseq-fastq-v1")
+    (process.env.BIOMNI_AGENT_PIPELINES || "bulk-rnaseq-fastq-v1")
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
@@ -58,7 +58,7 @@ function jobPayload(job: ClaimableJob, leaseToken: string, now: Date, params: Re
   const queue =
     typeof params.queue === "string"
       ? params.queue
-      : process.env.BIOGENIUS_HPC_DEFAULT_QUEUE || pin.queue;
+      : process.env.BIOMNI_HPC_DEFAULT_QUEUE || pin.queue;
   const submitted = isSchedulerExternalId(job.externalId);
   return {
     jobId: job.id,

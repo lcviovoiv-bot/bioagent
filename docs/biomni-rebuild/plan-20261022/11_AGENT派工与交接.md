@@ -46,13 +46,13 @@
 - 首选真实实现基线是 #187 的 `8594b25080ffb6ed0b47b13db72de9c6a5bd2da0`；开工时重新查询，不使用该 SHA 永久替代刷新。
 - 初始任务分支有的 base=#164，#187 base=#168；#187 已吸收一些修复内容，不能机械 merge 全部旧合同或把旧原文件覆写进去。
 - 只读审查使用 `git show <verified_sha>:<path>` 或导出精确字节快照。运行会写 DB/文件的验证前，主控准备隔离 worktree/临时目录并给明确路径。
-- 用户原目录 `D:\Bioserver\biogenius` 及别的 agent 工作树禁止 reset/clean/删除/覆盖。任务自己的临时文件清理前也先核对绝对路径；不跨 shell 拼删除命令。
+- 用户原目录 `D:\Bioserver\biomni` 及别的 agent 工作树禁止 reset/clean/删除/覆盖。任务自己的临时文件清理前也先核对绝对路径；不跨 shell 拼删除命令。
 - `git fetch` 可能只写 FETCH_HEAD、不建立 remote-tracking ref；实际核对 `git rev-parse FETCH_HEAD`，不假定 `origin/<branch>` 一定存在。
 
 只读查询示例（repo 名与 PR 号明确）：
 
 ```powershell
-gh pr view 187 --repo lcviovoiv-bot/BioGenius --json headRefOid,baseRefName,state,isDraft,statusCheckRollup
+gh pr view 187 --repo lcviovoiv-bot/BioAgent --json headRefOid,baseRefName,state,isDraft,statusCheckRollup
 git fetch origin refs/pull/187/head
 git rev-parse FETCH_HEAD
 git show FETCH_HEAD:docs/biomni-rebuild/VERIFIED-EXECUTION.md
@@ -75,9 +75,9 @@ node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-
 
 用户已允许本任务所需的依赖下载和 `pnpm exec`，这不代表授权全局更新软件、升级 lock、安装外部 MCP、下载整个数据湖/大型权重或用付费模型。确需依赖时使用独立安装目录/工作树、匹配锁文件、固定版本并记录；未涵盖的下载需先列明具体包和用途，继续不依赖它的工作。禁止为跑测试偷偷启动另一 CLI agent。
 
-固定工具验证用 `BIOGENIUS_BIOMNI_TOOL_PYTHON` 指向已准备的解释器；本机有 `D:\Bioserver\.venvs\biomni-verified\Scripts\python.exe`，不要将这个 Windows 路径硬编码为 Linux CI 配置。依赖在 `services/biomni-worker/requirements-reviewed.txt`，完整 A1/R 需要另外盘点，不能认为这个 venv 已满足。
+固定工具验证用 `BIOMNI_BIOMNI_TOOL_PYTHON` 指向已准备的解释器；本机有 `D:\Bioserver\.venvs\biomni-verified\Scripts\python.exe`，不要将这个 Windows 路径硬编码为 Linux CI 配置。依赖在 `services/biomni-worker/requirements-reviewed.txt`，完整 A1/R 需要另外盘点，不能认为这个 venv 已满足。
 
-Windows 测试需要 Prisma engine 时可引用现有 `D:\Bioserver\biogenius\node_modules\@prisma\engines` 文件位置，不复制敏感配置。SQLite 测试使用独立 temp DB 并先创建文件，再调用已安装 Prisma `db push --skip-generate`；不得对生产 DB 执行 `--accept-data-loss`。使用 `scripts/test-env.ts` 阻断真实外部通知，显式设定 test DB；不要打印环境凭据。
+Windows 测试需要 Prisma engine 时可引用现有 `D:\Bioserver\biomni\node_modules\@prisma\engines` 文件位置，不复制敏感配置。SQLite 测试使用独立 temp DB 并先创建文件，再调用已安装 Prisma `db push --skip-generate`；不得对生产 DB 执行 `--accept-data-loss`。使用 `scripts/test-env.ts` 阻断真实外部通知，显式设定 test DB；不要打印环境凭据。
 
 验证应由小到大：原缺陷反例 → 本模块正反例 → 真正调用链 → 受影响旧回归/tsc → CI。新改动/失败/未解决风险才追加检查；同一批次不反复跑来凑次数。PR 上给测试名、命令、退出码和 CI head，不报“应该通过”。
 

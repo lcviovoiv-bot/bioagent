@@ -1,12 +1,12 @@
 ---
-name: biogenius-ai-ops
+name: biomni-ai-ops
 description: >-
-  Operate BioGenius / 智生云算 admin config via the ai-ops CLI with mandatory
+  Operate BioAgent / 智生云算 admin config via the ai-ops CLI with mandatory
   human approval. Use when changing ops config, wallets, invoices, customers,
   or any admin mutation through AI — never bypass approval or paste secrets.
 ---
 
-# BioGenius AI Ops（三重防护）
+# BioAgent AI Ops（三重防护）
 
 通过 **CLI + 审批** 做运维变更。完整方案见仓库外 Project `docs/ai-ops-cli-plan.md`（或本仓 PR 说明）。
 
@@ -17,7 +17,7 @@ description: >-
 
 ## Triple protection
 
-1. `ai-ops login` — 仅 `role=super`，会话有 TTL（`~/.biogenius/ops.json`）
+1. `ai-ops login` — 仅 `role=super`，会话有 TTL（`~/.biomni/ops.json`）
 2. 先 `propose`，人工批准后才 `apply`（带 approvalToken）
 3. 用户数据/钱包/开票：`--sensitive --reason "..."`，进 `/ops/reviews`
 

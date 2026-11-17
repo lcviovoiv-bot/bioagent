@@ -26,7 +26,7 @@ journalctl 近 2 小时 ByteString 报错 2 条
 | `c66712d3` | A1 收据绑定审批快照 + 幂等签发、`a1_registration_refused` 事件、运维 CLI（`npm run a1:receipt`）、runbook |
 | 文档 | Start 流程报告、源码摘录、索引、0.2.3 部署记录 |
 
-A1 那部分在线上是**关闭态**：`BIOGENIUS_A1_MODEL_REGISTRATION_*` 四个变量都没有设置，按文档说明「留在未设置即保持 A1 dispatch 关闭」，因此本版对线上行为的影响只有 admin 修复。
+A1 那部分在线上是**关闭态**：`BIOMNI_A1_MODEL_REGISTRATION_*` 四个变量都没有设置，按文档说明「留在未设置即保持 A1 dispatch 关闭」，因此本版对线上行为的影响只有 admin 修复。
 
 ## 3. 版本与产物
 
@@ -35,8 +35,8 @@ A1 那部分在线上是**关闭态**：`BIOGENIUS_A1_MODEL_REGISTRATION_*` 四�
 | 版本 / tag | `0.2.4` / `v0.2.4`（`77d033823fe95e41b6c574a5f045a5f00e0adeea`） |
 | BUILD_ID | `H4eqv1qAbhNrV5ZqldWeq` |
 | 产物 | 188.1 MB / 3225 文件 / 0 软链；tar.gz 46.6 MB，sha256 `59f22507995e42c401d60669775e287a483de7c41855409903c95e567fe2243d` |
-| 回滚点 | `/opt/biogenius/releases/pre-0.2.4-20261105-152028`（125M，`c66712d3` 的产物） |
-| worker 发布 | `/opt/biogenius/worker-releases/77d03382…`（947 文件 / 7.9 MB，manifest 记录同一个 sha） |
+| 回滚点 | `/opt/biomni/releases/pre-0.2.4-20261105-152028`（125M，`c66712d3` 的产物） |
+| worker 发布 | `/opt/biomni/worker-releases/77d03382…`（947 文件 / 7.9 MB，manifest 记录同一个 sha） |
 | 数据库 / 环境变量 / 依赖 | 无变更（`package.json` 只新增了两个 npm script，依赖未动） |
 
 ## 4. 门禁
@@ -54,8 +54,8 @@ A1 那部分在线上是**关闭态**：`BIOGENIUS_A1_MODEL_REGISTRATION_*` 四�
 3. 上传后远端 `sha256sum` 与本地一致。
 4. 回滚点 `pre-0.2.4-20261105-152028` 先建好；落位前确认没有别的 rsync 在跑。
 5. `rsync -a --delete --exclude '/cache/'` → `BUILD_ID=H4eqv1q…`、3225 文件、0 软链；`VERSION=77d03382…`。
-6. `systemctl restart biogenius` → active。
-7. `scripts/install-worker-release.sh --sha 77d03382…` → 一次性库冒烟 `SMOKE_OK` → 切 `/opt/biogenius/worker` → 重启 broker 与 agent-worker；两者 cwd 落在新发布目录，`[agent-worker] started pollMs=2000`。
+6. `systemctl restart biomni` → active。
+7. `scripts/install-worker-release.sh --sha 77d03382…` → 一次性库冒烟 `SMOKE_OK` → 切 `/opt/biomni/worker` → 重启 broker 与 agent-worker；两者 cwd 落在新发布目录，`[agent-worker] started pollMs=2000`。
 
 ## 6. 冒烟（阻断式）
 
@@ -78,13 +78,13 @@ A1 那部分在线上是**关闭态**：`BIOGENIUS_A1_MODEL_REGISTRATION_*` 四�
 
 ```bash
 sudo rsync -a --delete --exclude '/cache/' \
-  /opt/biogenius/releases/pre-0.2.4-20261105-152028/ /opt/biogenius/app/.next/
-sudo chown -R biogenius:biogenius /opt/biogenius/app/.next
-echo c66712d3bf2deb5c9993eafe4566259fab4a6b35 | sudo tee /opt/biogenius/app/VERSION
-sudo systemctl restart biogenius
+  /opt/biomni/releases/pre-0.2.4-20261105-152028/ /opt/biomni/app/.next/
+sudo chown -R biomni:biomni /opt/biomni/app/.next
+echo c66712d3bf2deb5c9993eafe4566259fab4a6b35 | sudo tee /opt/biomni/app/VERSION
+sudo systemctl restart biomni
 # worker 一起回
-sudo ln -sfn /opt/biogenius/worker-releases/c66712d3bf2deb5c9993eafe4566259fab4a6b35 /opt/biogenius/worker
-sudo systemctl restart biogenius-broker biogenius-agent-worker
+sudo ln -sfn /opt/biomni/worker-releases/c66712d3bf2deb5c9993eafe4566259fab4a6b35 /opt/biomni/worker
+sudo systemctl restart biomni-broker biomni-agent-worker
 ```
 
 注意：回滚到 `c66712d3` 会把 admin 的 500 一起带回来。
@@ -113,11 +113,11 @@ sudo systemctl restart biogenius-broker biogenius-agent-worker
 
 | 能力 | 用法 |
 |---|---|
-| 构建前断言 | `build --deployed <40位sha>`，或 `BIOGENIUS_RELEASE_DEPLOYED_SHA=<sha>`；值写 `ssh` 则读 `/opt/biogenius/app/VERSION`（可配 `BIOGENIUS_RELEASE_HOST`、`BIOGENIUS_RELEASE_SSH_IDENTITY`） |
+| 构建前断言 | `build --deployed <40位sha>`，或 `BIOMNI_RELEASE_DEPLOYED_SHA=<sha>`；值写 `ssh` 则读 `/opt/biomni/app/VERSION`（可配 `BIOMNI_RELEASE_HOST`、`BIOMNI_RELEASE_SSH_IDENTITY`） |
 | 只查不构建 | `verify-lineage --deployed ssh` |
 | 失败码 | `release_lineage_diverged`（并列出「线上有、本次会丢」的提交）、`release_deployed_sha_unknown`、`release_deployed_sha_invalid`、`release_deployed_sha_unreadable`、`release_deployed_sha_required` |
 
-不传 `--deployed` 时只打印 warning（保持向后兼容），所以**发版流程必须显式传**；已写进 `skills/biogenius-release-to-prod/SKILL.md` §2.4。
+不传 `--deployed` 时只打印 warning（保持向后兼容），所以**发版流程必须显式传**；已写进 `skills/biomni-release-to-prod/SKILL.md` §2.4。
 
 实测：
 
@@ -125,7 +125,7 @@ sudo systemctl restart biogenius-broker biogenius-agent-worker
 $ node ... verify-lineage --deployed ssh
 [release] lineage=ancestor deployed=77d033823fe95e41b6c574a5f045a5f00e0adeea head=1cbe5bcc…
 
-$ BIOGENIUS_RELEASE_DEPLOYED_SHA=5837d246… node ... verify-lineage      # 0.2.0 那条分支
+$ BIOMNI_RELEASE_DEPLOYED_SHA=5837d246… node ... verify-lineage      # 0.2.0 那条分支
 [release] release_lineage_diverged:deployed 5837d246… is not an ancestor of HEAD;
  this build would drop commits that are live now:
   5837d246 feat(data-service): unify four data roots on data:// (0.2.0)
@@ -133,4 +133,4 @@ $ BIOGENIUS_RELEASE_DEPLOYED_SHA=5837d246… node ... verify-lineage      # 0.2.
 
 `tests/release-provenance.test.ts` 新增 4 例（祖先通过、分裂拒绝并列出被丢提交、非法/未知 sha、`verify-lineage` 只查不构建），全套 16 例：15 通过、1 跳过（Windows 不支持文件软链）、0 失败。
 
-顺带把 `skills/biogenius-release-to-prod/`（SKILL.md + reference.md）收进仓库：此前只作为未跟踪文件存在于 `_wt-prod`，和那个未入库的 worker 入口脚本一样，一次 `git clean` 就会丢。
+顺带把 `skills/biomni-release-to-prod/`（SKILL.md + reference.md）收进仓库：此前只作为未跟踪文件存在于 `_wt-prod`，和那个未入库的 worker 入口脚本一样，一次 `git clean` 就会丢。

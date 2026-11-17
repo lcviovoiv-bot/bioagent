@@ -8,13 +8,13 @@
       "users": 28,
       "organizations": 28
     },
-    "dbUrl": "file:E:/workbuddy/biogenius/wt-v31-wb2/prisma/admin-browser-evidence.db"
+    "dbUrl": "file:E:/workbuddy/biomni/wt-v31-wb2/prisma/admin-browser-evidence.db"
   },
   "fixture": {
     "resourceId": "star",
     "version": "2.7.11b",
     "manifestSha256": "edba33c6c4415ab8c5b39be3f68d99385d5e8c16f4ae77bee9ed7869537b8771",
-    "registryRoot": "E:/workbuddy/biogenius/wt-v31-wb2/docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/fixtures/reference-registry"
+    "registryRoot": "E:/workbuddy/biomni/wt-v31-wb2/docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-2/fixtures/reference-registry"
   },
   "results": {
     "login": {
@@ -128,17 +128,17 @@
     ]
   },
   "screenshots": [
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\A-dashboard-desktop.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\B-resources-unverified-detail.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\B-enterprise-orgs.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\C-resources-detail-8field.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-resources-empty.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-resources-malformed.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-detail-409.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\F-403-clears-data.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\F-out-of-order.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\G-org-plans-desktop.png",
-    "E:\\workbuddy\\biogenius\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\G-org-plans-390.png"
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\A-dashboard-desktop.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\B-resources-unverified-detail.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\B-enterprise-orgs.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\C-resources-detail-8field.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-resources-empty.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-resources-malformed.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\E-detail-409.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\F-403-clears-data.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\F-out-of-order.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\G-org-plans-desktop.png",
+    "E:\\workbuddy\\biomni\\wt-v31-wb2\\docs\\biomni-rebuild\\evidence\\wave6-20261023\\workbuddy-2\\screenshots\\G-org-plans-390.png"
   ],
   "consoleLines": [
     "[A-login] error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",

@@ -29,14 +29,14 @@ const ROOT = process.cwd();
 const API = join(ROOT, "src", "app", "api");
 const MANIFEST = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261105.json");
 
-const directory = mkdtempSync(join(tmpdir(), "biogenius-route-smoke-"));
+const directory = mkdtempSync(join(tmpdir(), "biomni-route-smoke-"));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.DATABASE_URL = "file:" + join(directory, "smoke.db").replaceAll("\\", "/");
-process.env.BIOGENIUS_AGENT_TOKEN = "route-smoke-agent-token-0123456789";
-process.env.BIOGENIUS_AGENT_ID = "route-smoke-agent";
-delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+process.env.BIOMNI_AGENT_TOKEN = "route-smoke-agent-token-0123456789";
+process.env.BIOMNI_AGENT_ID = "route-smoke-agent";
+delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
 
 after(() => {
   rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

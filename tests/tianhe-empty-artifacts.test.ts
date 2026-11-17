@@ -17,8 +17,8 @@ const dbUrl = "file:./tianhe-empty-artifacts.db";
 process.env.DATABASE_URL = dbUrl;
 process.env.TIANHE_EMPTY_ARTIFACT_POLLS = "2";
 process.env.HPC_ADAPTER = "tianhe-yh";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 function setHisEnv() {
   process.env.HPC_GATEWAY_HOST = "25.8.100.22";

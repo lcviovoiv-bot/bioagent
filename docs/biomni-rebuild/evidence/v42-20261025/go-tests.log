@@ -2,15 +2,15 @@
 [ci-owned-postgres] start issued (127.0.0.1:65256); waiting for readiness
 [ci-owned-postgres] cluster ready (127.0.0.1:65256)
 [ci-owned-postgres] database variables bound; running inner command
-?   	github.com/lcviovoiv-bot/BioGenius/control/cmd/bgctl	[no test files]
-?   	github.com/lcviovoiv-bot/BioGenius/control/cmd/biogeniusd	[no test files]
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/auth	3.631s
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	10.633s
-?   	github.com/lcviovoiv-bot/BioGenius/control/internal/biogeniusclient	[no test files]
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/catalog	1.166s
-?   	github.com/lcviovoiv-bot/BioGenius/control/internal/config	[no test files]
-?   	github.com/lcviovoiv-bot/BioGenius/control/internal/db	[no test files]
-?   	github.com/lcviovoiv-bot/BioGenius/control/internal/hpc	[no test files]
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/jobs	3.960s
+?   	github.com/lcviovoiv-bot/Biomni/control/cmd/bgctl	[no test files]
+?   	github.com/lcviovoiv-bot/Biomni/control/cmd/biomnid	[no test files]
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/auth	3.631s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/billing	10.633s
+?   	github.com/lcviovoiv-bot/Biomni/control/internal/biomniclient	[no test files]
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/catalog	1.166s
+?   	github.com/lcviovoiv-bot/Biomni/control/internal/config	[no test files]
+?   	github.com/lcviovoiv-bot/Biomni/control/internal/db	[no test files]
+?   	github.com/lcviovoiv-bot/Biomni/control/internal/hpc	[no test files]
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/jobs	3.960s
 [ci-owned-postgres] inner command exited 0
 [ci-owned-postgres] cluster stopped and owned dir removed

@@ -7,7 +7,7 @@ import { attachAiExportDeclaration } from "../src/lib/runtime/eu-ai-act-export";
 import { EU_EXPORT_DECLARATION_FILENAME } from "../src/lib/runtime/eu-ai-act-view";
 
 async function withTempDir<T>(run: (dir: string) => Promise<T>): Promise<T> {
-  const dir = await mkdtemp(join(tmpdir(), "biogenius-eu-export-"));
+  const dir = await mkdtemp(join(tmpdir(), "biomni-eu-export-"));
   try {
     return await run(dir);
   } finally {

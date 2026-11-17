@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# UNIQUE FI skill install entry for BioGenius scRNA → Spatial → TME deploy.
+# UNIQUE FI skill install entry for Biomni scRNA → Spatial → TME deploy.
 # =============================================================================
 # Sparse-checkout FreedomIntelligence/OpenClaw-Medical-Skills skills/, then copy
 # ONLY the selected Phase list (PHASE1..6). Never install the full ~869 tree.
@@ -22,7 +22,7 @@ set -euo pipefail
 
 FI_REPO_URL="${FI_REPO_URL:-https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills.git}"
 FI_REF="${FI_REF:-main}"
-CACHE_DIR="${CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/biogenius/openclaw-medical-skills}"
+CACHE_DIR="${CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/biomni/openclaw-medical-skills}"
 DEST="${DEST:-$HOME/openclaw-bio/skills}"
 PHASE="${PHASE:-all}"   # all | 1 | 2 | 3 | 4 | 5 | 6
 DRY_RUN="${DRY_RUN:-0}"

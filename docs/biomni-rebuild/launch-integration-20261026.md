@@ -116,7 +116,7 @@ are preserved under `evidence/launch-integration-20261026/`.
 
 - GitHub run `40296764698` did not start either hosted job. Check annotations
   explicitly report failed recent account payments or a spending limit that
-  needs increasing. The existing `biogenius-win-runner` is offline and the
+  needs increasing. The existing `biomni-win-runner` is offline and the
   original workflows remain queued. This is an infrastructure/account block,
   not an executed test failure. The user subsequently selected local and Tianhe
   validation instead of account remediation. Report those executions with their
@@ -138,7 +138,7 @@ this integration work.
 
 The confirmed deployment target in `deploy/tencent-cloud/README.md` is
 `1.117.65.211`, domain `bioagent.cloud`, application directory
-`/opt/biogenius/app`. The local `biogenius` SSH alias names that same address;
+`/opt/biomni/app`. The local `biomni` SSH alias names that same address;
 current DNS A lookup also returns it. Public HTTPS probes returned 200 for `/`
 and `/login`, and 401 for unauthenticated `/api/wallet`. These probes used the
 local HTTP proxy; they do not establish the deployed commit, gateway health,
@@ -148,9 +148,9 @@ enabled read-only inspection through the already-online TAT agent. No credential
 contents, new SSH key or permission changes were needed.
 
 API inventory matched exactly one existing instance to that public address:
-Shanghai (`ap-shanghai`), Lighthouse `lhins-qjfyga9u` (`BioGenius`), Ubuntu 24.04,
+Shanghai (`ap-shanghai`), Lighthouse `lhins-qjfyga9u` (`BioAgent`), Ubuntu 24.04,
 2 CPUs and 2 GiB RAM, running. TAT invocation `inv-1ad3q806i4`, executed as
-`biogenius` at 2026-10-26 09:34 UTC, reported host `VM-0-16-ubuntu`, x86_64,
+`biomni` at 2026-10-26 09:34 UTC, reported host `VM-0-16-ubuntu`, x86_64,
 checkout `12c8a97ce86301ca165bd595ad12111bfcb3ea3a`, and build ID
 `Msqnju_LRI03hGeMsapzx`. The checkout is an ancestor of this candidate, with no
 unstaged tracked changes. This does not independently bind the running build
@@ -396,9 +396,9 @@ digest values are omitted, and the original receipts remain in local outputs.
 ### No-proc fixed-tool check
 
 The first no-proc r5 runner did not start the target unit. Its profile loader
-derived the misnamed `biogenius-isolation-check-c0465ef9` path from the unit
+derived the misnamed `biomni-isolation-check-c0465ef9` path from the unit
 name, while the start guard checked the canonical
-`biogenius-isocheck-c0465ef9` path; the guard raised `FileNotFoundError` before
+`biomni-isocheck-c0465ef9` path; the guard raised `FileNotFoundError` before
 `systemctl start`. Run invocation `inv-0ad9jh0jgg` exited 2. Cleanup invocation
 `inv-1ad9mqg2sm` archived the exact misnamed profile file and confirmed that no
 profile label remained. The r5 runner restored the prior probe, manifest and

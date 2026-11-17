@@ -31,7 +31,7 @@ def build_execution_session(request: dict, budget: dict, *, container_env, sandb
                             container_factory=None):
     """P4' seam: host bwrap/cgroup stays the default, tenant container optional.
 
-    The frozen host path is untouched. When ``BIOGENIUS_A1_CONTAINER_RUNTIME=1``
+    The frozen host path is untouched. When ``BIOMNI_A1_CONTAINER_RUNTIME=1``
     the same generated-code calls are served by one persistent tenant container
     whose boundary is the container itself (no bubblewrap inside it).
     """

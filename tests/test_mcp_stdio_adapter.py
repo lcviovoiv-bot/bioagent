@@ -18,7 +18,7 @@ class McpFixtureTests(unittest.TestCase):
         return result
 
     def test_real_initialize_discover_and_call_preserves_all_contents(self):
-        with patch.dict(os.environ, {"BIOGENIUS_MCP_SECRET_SENTINEL": "must-not-be-forwarded"}):
+        with patch.dict(os.environ, {"BIOMNI_MCP_SECRET_SENTINEL": "must-not-be-forwarded"}):
             result = self.run_case("success")
         self.assertEqual(result["status"], "completed")
         self.assertEqual(result["calls_observed"], 1)

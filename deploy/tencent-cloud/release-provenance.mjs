@@ -138,7 +138,7 @@ function verifyInstalledPrismaSchema(root) {
 }
 
 function ensurePrismaClientGenerated(root) {
-  if (process.env.BIOGENIUS_RELEASE_REUSE_PRISMA_CLIENT === "1") {
+  if (process.env.BIOMNI_RELEASE_REUSE_PRISMA_CLIENT === "1") {
     verifyInstalledPrismaSchema(root);
     console.log("[release] using installed schema-matched Prisma client; generation skipped");
     return;
@@ -185,17 +185,17 @@ function gitText(root, ...args) {
 
 /**
  * Which commit is live right now? Accepts a 40-hex commit through
- * `--deployed <sha>` or `BIOGENIUS_RELEASE_DEPLOYED_SHA`, or the literal `ssh`
- * to read `/opt/biogenius/app/VERSION` off `BIOGENIUS_RELEASE_HOST`.
+ * `--deployed <sha>` or `BIOMNI_RELEASE_DEPLOYED_SHA`, or the literal `ssh`
+ * to read `/opt/biomni/app/VERSION` off `BIOMNI_RELEASE_HOST`.
  */
 export function resolveDeployedSha(root, argv = process.argv.slice(2)) {
   const flag = argv.indexOf("--deployed");
-  const requested = flag >= 0 ? argv[flag + 1] : process.env.BIOGENIUS_RELEASE_DEPLOYED_SHA;
+  const requested = flag >= 0 ? argv[flag + 1] : process.env.BIOMNI_RELEASE_DEPLOYED_SHA;
   if (!requested) return null;
   if (requested === "ssh") {
-    const host = process.env.BIOGENIUS_RELEASE_HOST || "ubuntu@1.117.65.211";
-    const identity = process.env.BIOGENIUS_RELEASE_SSH_IDENTITY;
-    const sshArgs = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", ...(identity ? ["-i", identity] : []), host, "cat /opt/biogenius/app/VERSION"];
+    const host = process.env.BIOMNI_RELEASE_HOST || "ubuntu@1.117.65.211";
+    const identity = process.env.BIOMNI_RELEASE_SSH_IDENTITY;
+    const sshArgs = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15", ...(identity ? ["-i", identity] : []), host, "cat /opt/biomni/app/VERSION"];
     let live = "";
     try {
       live = execFileSync("ssh", sshArgs, { encoding: "utf8" }).trim();
@@ -243,7 +243,7 @@ export async function buildRelease(root = process.cwd()) {
   const deployed = resolveDeployedSha(root);
   const lineage = assertDeployedIsAncestor(root, deployed);
   if (!lineage) {
-    console.warn("[release] warning: lineage guard skipped — set BIOGENIUS_RELEASE_DEPLOYED_SHA=<live commit> (or =ssh) so this build cannot drop commits that are already live");
+    console.warn("[release] warning: lineage guard skipped — set BIOMNI_RELEASE_DEPLOYED_SHA=<live commit> (or =ssh) so this build cannot drop commits that are already live");
   }
   const before = await sourceIdentity(root);
   // Match `npm run build`: generate Prisma when available.
@@ -251,7 +251,7 @@ export async function buildRelease(root = process.cwd()) {
   // On a real ship tree, generate repairs stub clients (`PrismaClient = any`)
   // left after a failed secondary binaryTarget download under strict TS.
   ensurePrismaClientGenerated(root);
-  const result = spawnSync(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "build", ...(process.env.BIOGENIUS_RELEASE_WEBPACK === "1" ? ["--webpack"] : [])], {
+  const result = spawnSync(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "build", ...(process.env.BIOMNI_RELEASE_WEBPACK === "1" ? ["--webpack"] : [])], {
     cwd: root, stdio: "inherit", env: process.env,
   });
   if (result.error || result.status !== 0) throw new Error("release_build_failed");
@@ -294,7 +294,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const usage = "usage: release-provenance.mjs build|verify|stage <dir>|verify-payload <dir> <sha>|verify-prisma-client|verify-lineage [--deployed <sha>]";
     if (command === "verify-lineage") {
       const deployed = resolveDeployedSha(process.cwd());
-      if (!deployed) throw new Error("release_deployed_sha_required:pass --deployed <sha> or BIOGENIUS_RELEASE_DEPLOYED_SHA");
+      if (!deployed) throw new Error("release_deployed_sha_required:pass --deployed <sha> or BIOMNI_RELEASE_DEPLOYED_SHA");
       const lineage = assertDeployedIsAncestor(process.cwd(), deployed);
       console.log(`[release] lineage=${lineage.relation} deployed=${lineage.deployedSha} head=${gitText(process.cwd(), "rev-parse", "HEAD")}`);
     } else if (command === "build") {

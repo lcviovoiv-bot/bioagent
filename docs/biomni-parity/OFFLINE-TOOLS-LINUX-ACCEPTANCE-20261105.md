@@ -2,7 +2,7 @@
 
 Host: biomni-a1 (GCE asia-east1-c, 34.80.31.64), Ubuntu 22.04, kernel 6.8.0-1070-gcp.
 
-Artifact: /opt/biogenius/app/services/biomni-worker/offline_tools.py (CRLF
+Artifact: /opt/biomni/app/services/biomni-worker/offline_tools.py (CRLF
 checkout, 86,183 bytes; CRLF-stripped sha256
 0d81c45e8b99e278708f252637f94f00722b3fa0a0a8be42539979a85ee92e5c, identical to
 commit b629c3f9 in feat/biomni-offline-tools2-20261105).

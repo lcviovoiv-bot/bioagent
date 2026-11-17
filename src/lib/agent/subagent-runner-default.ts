@@ -26,7 +26,7 @@
  * has no running bill (no chat job / bill already closed) the runner fails closed
  * with `billing_unavailable` instead of producing an unrecorded model charge.
  *
- * Enablement: `BIOGENIUS_SUBAGENT_RUNNER=default`. Anything else (including
+ * Enablement: `BIOMNI_SUBAGENT_RUNNER=default`. Anything else (including
  * unset) keeps the executor fail-closed.
  */
 
@@ -45,9 +45,9 @@ import { resolveTierModel, type ModelTier } from "./biomni/model-tier";
 import { MAX_PROMPT_CHARS } from "./subagent";
 import type { SubagentRunner, SubagentRunnerResult, SubagentTaskRecord } from "./subagent-executor";
 
-export const SUBAGENT_RUNNER_ENV = "BIOGENIUS_SUBAGENT_RUNNER";
-export const SUBAGENT_TIER_ENV = "BIOGENIUS_SUBAGENT_MODEL_TIER";
-export const SUBAGENT_MAX_OUTPUT_ENV = "BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS";
+export const SUBAGENT_RUNNER_ENV = "BIOMNI_SUBAGENT_RUNNER";
+export const SUBAGENT_TIER_ENV = "BIOMNI_SUBAGENT_MODEL_TIER";
+export const SUBAGENT_MAX_OUTPUT_ENV = "BIOMNI_SUBAGENT_MAX_OUTPUT_TOKENS";
 
 /** Cost conversion mirror of `tokenFenFromUsage` (1 fen per 200 tokens). */
 export const TOKENS_PER_FEN = 200;
@@ -325,7 +325,7 @@ export function createDefaultSubagentRunner(deps: DefaultSubagentRunnerDeps = {}
 }
 
 /**
- * Enablement gate. `BIOGENIUS_SUBAGENT_RUNNER=default` (trimmed, case-insensitive)
+ * Enablement gate. `BIOMNI_SUBAGENT_RUNNER=default` (trimmed, case-insensitive)
  * → real runner; anything else → null so the executor stays fail-closed.
  */
 export function subagentRunnerFromEnv(

@@ -31,7 +31,7 @@ class StderrWitnessTests(unittest.TestCase):
                     and isinstance(node.func, ast.Attribute) and node.func.attr == 'execute_reviewed']
         self.assertEqual(fixed_call(original), fixed_call(diagnostic))
         self.assertEqual(len(fixed_call(diagnostic)), 1)
-        self.assertEqual(hashlib.sha256((BUNDLE / 'biogenius-isolation-check-c0465ef9.service').read_bytes()).hexdigest(),
+        self.assertEqual(hashlib.sha256((BUNDLE / 'biomni-isolation-check-c0465ef9.service').read_bytes()).hexdigest(),
                          'b329e34e3194e4651dd16383f0479b659ec88258e7d747a41e8e7662df3f4800')
         manifest = json.loads((BUNDLE / 'source-manifest.json').read_bytes())
         for relative, expected in manifest['files'].items():

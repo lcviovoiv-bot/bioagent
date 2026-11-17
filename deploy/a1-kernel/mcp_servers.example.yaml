@@ -5,7 +5,7 @@
 # appear verbatim in MCP_STDIO_ALLOWLIST. Copy it to a root:root 0600 path
 # (e.g. /etc/biomni-worker/mcp_servers.yaml), enable exactly the servers you
 # have reviewed, add their command[0] to MCP_STDIO_ALLOWLIST, then set
-# BIOGENIUS_A1_MCP_CONFIG to that path and restart a1-kernel.service.
+# BIOMNI_A1_MCP_CONFIG to that path and restart a1-kernel.service.
 #
 # Upstream reads: mcp_servers mapping; per server command (list), enabled,
 # env (optional, "${ENV_VAR}" expanded from the kernel process env), and tools
@@ -23,7 +23,7 @@ mcp_servers:
   local_pubmed:
     enabled: false
     description: "Upstream example PubMed MCP server (stdio)"
-    command: ["/opt/biogenius/a1-kernel/venv/bin/python", "-m", "biomni.tool.example_mcp_tools.pubmed_mcp"]
+    command: ["/opt/biomni/a1-kernel/venv/bin/python", "-m", "biomni.tool.example_mcp_tools.pubmed_mcp"]
     tools:
       - biomni_name: search_pubmed
         description: "Search PubMed"

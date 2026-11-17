@@ -21,7 +21,7 @@ Traceback (most recent call last):
   File "D:\BioAgent-authorized-execution-20261102-evidence\model-registration-client-20261102-10\source\services\biomni-worker\a1_node_grant_client.py", line 94, in _post_json
     try: ok,value=results.get(timeout=timeout_seconds)
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "E:\workbuddy\biogenius\_runner-work\_tool\Python\3.12.10\x64\Lib\queue.py", line 179, in get
+  File "E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\Lib\queue.py", line 179, in get
     raise Empty
 _queue.Empty
 

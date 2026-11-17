@@ -4,7 +4,7 @@
 
 ## 整合范围
 
-核对 main 8420fb55：#383、#394、#395、#398 已合并。#390–#393 等原始草稿仍 open，不能仅凭 PR 状态认定代码未整合；其已有实现经集成 PR 进入 main。最新集成分支 codex/llm-phase2-integration-20261030 基于该 main，精确候选 3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e，已 push 草稿 [PR #400](https://github.com/lcviovoiv-bot/BioGenius/pull/400)：
+核对 main 8420fb55：#383、#394、#395、#398 已合并。#390–#393 等原始草稿仍 open，不能仅凭 PR 状态认定代码未整合；其已有实现经集成 PR 进入 main。最新集成分支 codex/llm-phase2-integration-20261030 基于该 main，精确候选 3cd76d22fc56a17b4b3e9ea5cf50615f28307e2e，已 push 草稿 [PR #400](https://github.com/lcviovoiv-bot/BioAgent/pull/400)：
 
 - #396 参数提交 6cb9d0a1 → 46c5fbc7：显式输出上限、兼容协议 reasoning effort 校验。
 - #397 配置快照 190b406a → 004db1e4：脱敏 model/provider/参数/版本及 hash 绑定发起消息，持久化成功后发请求，同轮配置固定。

@@ -10,7 +10,7 @@ import { once } from "node:events";
 import { promisify } from "node:util";
 import { assertNoPlanLayer } from "./support/plan-layer";
 
-const testRoot = mkdtempSync(join(tmpdir(), "biogenius-reviewed-e2e-"));
+const testRoot = mkdtempSync(join(tmpdir(), "biomni-reviewed-e2e-"));
 const dbFile = join(testRoot, "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const originalFasta = ">reviewed-sites\nAAAAGAATTCAAAAGGATCCAAAA\n";
@@ -18,29 +18,29 @@ const repoRoot = process.cwd();
 const prismaEngines = resolve("node_modules/@prisma/engines");
 const previousEnv = {
   databaseUrl: process.env.DATABASE_URL,
-  python: process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON,
-  artifactRoot: process.env.BIOGENIUS_ARTIFACT_ROOT,
+  python: process.env.BIOMNI_BIOMNI_TOOL_PYTHON,
+  artifactRoot: process.env.BIOMNI_ARTIFACT_ROOT,
   schemaEngine: process.env.PRISMA_SCHEMA_ENGINE_BINARY,
   queryEngine: process.env.PRISMA_QUERY_ENGINE_LIBRARY,
-  policy: process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY,
-  workerUrl: process.env.BIOGENIUS_A1_WORKER_URL,
-  workerToken: process.env.BIOGENIUS_A1_WORKER_TOKEN,
+  policy: process.env.BIOMNI_REVIEWED_SANDBOX_POLICY,
+  workerUrl: process.env.BIOMNI_A1_WORKER_URL,
+  workerToken: process.env.BIOMNI_A1_WORKER_TOKEN,
   nodeEnv: process.env.NODE_ENV,
-  testMode: process.env.BIOGENIUS_TEST_MODE,
+  testMode: process.env.BIOMNI_TEST_MODE,
   fundingEpochFixture: process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE,
 };
 // The funding gate and the canonical runtime schema are read while the create
 // route runs, so both have to be in place before any `src/` module is imported.
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // This suite asserts the frozen gate's contract at financial close (the bill
 // stays running and the freeze is retained), so pin the gate here instead of
 // inheriting whatever the runner happens to export.
-process.env.BIOGENIUS_A1_GATE = "frozen";
+process.env.BIOMNI_A1_GATE = "frozen";
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON ||= "python";
-process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
+process.env.BIOMNI_BIOMNI_TOOL_PYTHON ||= "python";
+process.env.BIOMNI_ARTIFACT_ROOT = join(testRoot, "artifacts");
 if (process.platform === "win32") {
   process.env.PRISMA_SCHEMA_ENGINE_BINARY ||= join(prismaEngines, "schema-engine-windows.exe");
   process.env.PRISMA_QUERY_ENGINE_LIBRARY ||= join(prismaEngines, "query_engine-windows.dll.node");
@@ -54,7 +54,7 @@ let userToken: string | undefined;
 let fixtureServer: ReturnType<typeof createServer> | undefined;
 let fixtureExecutions = 0;
 const fixtureToken = "synthetic-reviewed-protocol-token-0001";
-const fixturePython = process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
+const fixturePython = process.env.BIOMNI_BIOMNI_TOOL_PYTHON;
 const fixturePythonEnv = {
   PATH: process.env.PATH,
   SystemRoot: process.env.SystemRoot,
@@ -135,9 +135,9 @@ before(async () => {
   await once(fixtureServer, "listening");
   const address = fixtureServer.address();
   assert.ok(address && typeof address === "object");
-  process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
-  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${address.port}`;
-  process.env.BIOGENIUS_A1_WORKER_TOKEN = fixtureToken;
+  process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+  process.env.BIOMNI_A1_WORKER_URL = `http://127.0.0.1:${address.port}`;
+  process.env.BIOMNI_A1_WORKER_TOKEN = fixtureToken;
 });
 
 after(async () => {
@@ -155,18 +155,18 @@ after(async () => {
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
   restoreEnv("DATABASE_URL", previousEnv.databaseUrl);
-  restoreEnv("BIOGENIUS_BIOMNI_TOOL_PYTHON", previousEnv.python);
-  restoreEnv("BIOGENIUS_ARTIFACT_ROOT", previousEnv.artifactRoot);
+  restoreEnv("BIOMNI_BIOMNI_TOOL_PYTHON", previousEnv.python);
+  restoreEnv("BIOMNI_ARTIFACT_ROOT", previousEnv.artifactRoot);
   restoreEnv("PRISMA_SCHEMA_ENGINE_BINARY", previousEnv.schemaEngine);
   restoreEnv("PRISMA_QUERY_ENGINE_LIBRARY", previousEnv.queryEngine);
-  restoreEnv("BIOGENIUS_REVIEWED_SANDBOX_POLICY", previousEnv.policy);
-  restoreEnv("BIOGENIUS_A1_WORKER_URL", previousEnv.workerUrl);
-  restoreEnv("BIOGENIUS_A1_WORKER_TOKEN", previousEnv.workerToken);
+  restoreEnv("BIOMNI_REVIEWED_SANDBOX_POLICY", previousEnv.policy);
+  restoreEnv("BIOMNI_A1_WORKER_URL", previousEnv.workerUrl);
+  restoreEnv("BIOMNI_A1_WORKER_TOKEN", previousEnv.workerToken);
   // Reset while the fixture gate is still on: the setter refuses otherwise.
   const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
   setFundingFixtureResolverForTests(undefined);
   restoreEnv("NODE_ENV", previousEnv.nodeEnv);
-  restoreEnv("BIOGENIUS_TEST_MODE", previousEnv.testMode);
+  restoreEnv("BIOMNI_TEST_MODE", previousEnv.testMode);
   restoreEnv("BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", previousEnv.fundingEpochFixture);
 });
 
@@ -177,8 +177,8 @@ function restoreEnv(key: string, value: string | undefined) {
 
 test("local staged inputs stay refused even when a fixed Python interpreter is configured", async () => {
   const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
-  const policy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-  delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
+  const policy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+  delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
   const before = fixtureExecutions;
   try {
     await assert.rejects(executeApprovedPlan({
@@ -192,7 +192,7 @@ test("local staged inputs stay refused even when a fixed Python interpreter is c
         inputs: [{ fileId: "upload", name: "input.fa", sha256: "b".repeat(64), sizeBytes: 10, isolation: "contract_only" }] },
     }), /staged_inputs_require_isolated_worker/);
     assert.equal(fixtureExecutions, before);
-  } finally { restoreEnv("BIOGENIUS_REVIEWED_SANDBOX_POLICY", policy); }
+  } finally { restoreEnv("BIOMNI_REVIEWED_SANDBOX_POLICY", policy); }
 });
 
 test("authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, keeps the artifact downloadable and fails closed at financial close", async () => {
@@ -499,7 +499,7 @@ test("cancellation arriving after reviewed child exit and artifact loss refunds 
         const payload = JSON.parse(String(data.payloadJson)) as { sha256?: unknown };
         assert.equal(typeof payload.sha256, "string");
         assert.match(payload.sha256 as string, /^[a-f0-9]{64}$/);
-        const staged = join(process.env.BIOGENIUS_ARTIFACT_ROOT!, runId, payload.sha256 as string);
+        const staged = join(process.env.BIOMNI_ARTIFACT_ROOT!, runId, payload.sha256 as string);
         const fs = await import("node:fs/promises");
         await fs.chmod(staged, 0o600);
         await fs.unlink(staged);
@@ -560,8 +560,8 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
   const user = await prisma.user.findUniqueOrThrow({ where: { id: uploadedUserId! } });
   const run = await prisma.agentRun.findFirstOrThrow({ where: { userId: user.id, status: "completed" } });
   const artifact = await prisma.agentArtifact.findFirstOrThrow({ where: { runId: run.id } });
-  const savedFlag = process.env.BIOGENIUS_CONTROL_PROXY;
-  const savedUrl = process.env.BIOGENIUS_CONTROL_URL;
+  const savedFlag = process.env.BIOMNI_CONTROL_PROXY;
+  const savedUrl = process.env.BIOMNI_CONTROL_URL;
   let meCalls = 0;
   const server = createServer((req, res) => {
     if (req.url !== "/v1/me" || req.headers.cookie !== "zs_session=go-runtime-only") {
@@ -575,8 +575,8 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
   await once(server, "listening");
   const address = server.address();
   assert.ok(address && typeof address === "object");
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
-  process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${address.port}`;
+  process.env.BIOMNI_CONTROL_PROXY = "1";
+  process.env.BIOMNI_CONTROL_URL = `http://127.0.0.1:${address.port}`;
   const headers = { cookie: "zs_session=go-runtime-only", "content-type": "application/json" };
   const context = { params: Promise.resolve({ id: run.id }) };
   try {
@@ -602,8 +602,8 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
     assert.equal(await prisma.user.count({ where: { phone: user.phone } }), 1);
     assert.equal(await prisma.taskBill.count({ where: { jobId: run.billingJobId! } }), 1);
   } finally {
-    restoreEnv("BIOGENIUS_CONTROL_PROXY", savedFlag);
-    restoreEnv("BIOGENIUS_CONTROL_URL", savedUrl);
+    restoreEnv("BIOMNI_CONTROL_PROXY", savedFlag);
+    restoreEnv("BIOMNI_CONTROL_URL", savedUrl);
     server.closeAllConnections();
     await new Promise<void>((done) => server.close(() => done()));
   }

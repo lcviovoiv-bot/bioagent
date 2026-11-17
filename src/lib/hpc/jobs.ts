@@ -32,7 +32,7 @@ import { TianheEmptyArtifactsError, tianheEmptyArtifactPollLimit } from "@/lib/h
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
-import { advanceBiogeniusOrchestration } from "@/lib/hpc/orchestration";
+import { advanceBiomniOrchestration } from "@/lib/hpc/orchestration";
 
 type ChainStepRef = { sku?: string };
 import {
@@ -509,7 +509,7 @@ async function stageInputs(
       // any extra file, so the generic BioAgent snippets must not be added next to it.
       runnerStagedDemo = true;
     } else if (pipelineId === "biomni-v1") {
-      throw new Error("biogenius_gateway_removed");
+      throw new Error("biomni_gateway_removed");
     } else if (pipelineId === "bulk-rnaseq-fastq-v1") {
       // Real paired reads simulated from the plasmid the Tianhe STAR index is
       // built from (data/demo/ref/lentiCRISPRv2.fa). The previous 4-record demo
@@ -635,18 +635,18 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
   const hasChainSteps = Array.isArray(planParams.chainSteps) && planParams.chainSteps.length > 0;
   if (
     meta.orchestration &&
-    job.adapter === "biogenius" &&
+    job.adapter === "biomni" &&
     (job.pipelineId === "biomni-v1" || hasChainSteps)
   ) {
-    const lease = await claimBiogeniusLease(job.id);
+    const lease = await claimBiomniLease(job.id);
     if (!lease) {
       return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
     }
-    const taskId = String(planParams.taskId || job.externalId.replace(/^biogenius-/, "") || job.id).slice(0, 24);
+    const taskId = String(planParams.taskId || job.externalId.replace(/^biomni-/, "") || job.id).slice(0, 24);
     const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
     const workDir = jobWorkDir(job.userId, job.projectId, job.id);
     try {
-      await advanceBiogeniusOrchestration({
+      await advanceBiomniOrchestration({
         jobId: job.id,
         userId: job.userId,
         taskId,
@@ -655,7 +655,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         confirmToken: meta.confirmToken || "",
       });
     } finally {
-      await releaseBiogeniusLease(job.id, lease);
+      await releaseBiomniLease(job.id, lease);
     }
     const advanced = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
     if (["completed", "failed", "cancelled"].includes(advanced.status)) await finalizeTerminalJob(advanced, opts);
@@ -779,7 +779,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
     await writeDeliveryProvenance(job, { status: st.status, elapsedSec: st.elapsedSec });
     await indexJobOutputs(job.userId, job.projectId, job.id);
   } else if (st.status === "failed" || st.status === "cancelled") {
-    const revise = job.adapter === "biogenius";
+    const revise = job.adapter === "biomni";
     await prisma.job.update({
       where: { id: job.id },
       data: {
@@ -885,7 +885,7 @@ async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: s
     }
   }
   const provenance = {
-    schema: "biogenius.delivery-provenance/v1",
+    schema: "biomni.delivery-provenance/v1",
     jobId: job.id,
     pipelineId: job.pipelineId,
     pipelineName: pipe.name,
@@ -983,7 +983,7 @@ async function buildCheckReport(workDir: string, pipelineId: string): Promise<Ch
     }
   }
   return {
-    schema: "biogenius.check-report/v1",
+    schema: "biomni.check-report/v1",
     ok: missing.length === 0 && empty.length === 0,
     required,
     missing,
@@ -1075,7 +1075,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       deliveryCheckReport ||
       (dryRun
         ? {
-            schema: "biogenius.check-report/v1" as const,
+            schema: "biomni.check-report/v1" as const,
             ok: true,
             required: [] as string[],
             missing: [] as string[],
@@ -1127,7 +1127,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       },
       cost: job.bill ? { tokenFen: job.bill.tokenFen } : undefined,
       checkReport: deliveryCheckReport || {
-        schema: "biogenius.check-report/v1",
+        schema: "biomni.check-report/v1",
         ok: false,
         required: [],
         missing: [],
@@ -1149,14 +1149,14 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
  * Serialize gateway phase transitions across the worker and browser polling.
  * A lease expires after a process crash so a later worker can resume the task.
  */
-async function claimBiogeniusLease(jobId: string): Promise<string | null> {
+async function claimBiomniLease(jobId: string): Promise<string | null> {
   const token = nanoid(24);
   const now = new Date();
   const until = new Date(now.getTime() + 15 * 60 * 1000);
   const claimed = await prisma.job.updateMany({
     where: {
       id: jobId,
-      adapter: "biogenius",
+      adapter: "biomni",
       status: { in: ["queued", "running"] },
       OR: [{ workerLeaseUntil: null }, { workerLeaseUntil: { lt: now } }],
     },
@@ -1165,7 +1165,7 @@ async function claimBiogeniusLease(jobId: string): Promise<string | null> {
   return claimed.count === 1 ? token : null;
 }
 
-async function releaseBiogeniusLease(jobId: string, token: string) {
+async function releaseBiomniLease(jobId: string, token: string) {
   await prisma.job.updateMany({
     where: { id: jobId, workerLeaseToken: token },
     data: { workerLeaseUntil: null, workerLeaseToken: null },

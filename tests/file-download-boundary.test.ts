@@ -14,8 +14,8 @@ const tempParent = realpathSync(tmpdir());
 const temp = mkdtempSync(join(tempParent, "file-download-boundary-"));
 const dbPath = join(temp, "fixture.db");
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.DATABASE_URL = `file:${dbPath.replaceAll("\\", "/")}`;
 process.env.SESSION_SECRET = "file-download-boundary-fixture";
 

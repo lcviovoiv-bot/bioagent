@@ -12,11 +12,11 @@ import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runt
 // frozen clarification lifecycle, so each test starts on the explicit rollback
 // switch; tests that need the biomni gate wrap themselves in withBiomniGate().
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 const fixtureVerifier: FundingEpochVerifier = async (claim) => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 beforeEach(() => {
-  process.env.BIOGENIUS_A1_GATE = "frozen";
+  process.env.BIOMNI_A1_GATE = "frozen";
 });
 
 /**
@@ -33,8 +33,8 @@ beforeEach(() => {
 const dbPath = join(process.cwd(), "prisma", "chat-clarification.db").replace(/\\/g, "/");
 const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
 process.env.HPC_ADAPTER = "mock";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
@@ -821,13 +821,13 @@ describe("biomni gate keeps clarification available", () => {
   };
 
   async function withBiomniGate<T>(fn: () => Promise<T>): Promise<T> {
-    const previous = process.env.BIOGENIUS_A1_GATE;
-    process.env.BIOGENIUS_A1_GATE = "biomni";
+    const previous = process.env.BIOMNI_A1_GATE;
+    process.env.BIOMNI_A1_GATE = "biomni";
     try {
       return await fn();
     } finally {
-      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-      else process.env.BIOGENIUS_A1_GATE = previous;
+      if (previous === undefined) delete process.env.BIOMNI_A1_GATE;
+      else process.env.BIOMNI_A1_GATE = previous;
     }
   }
 
@@ -869,10 +869,10 @@ describe("biomni gate keeps clarification available", () => {
 
   it("frozen gate keeps its clarification lifecycle (no biomni refusal code)", async () => {
     const prisma = new PrismaClient();
-    const previous = process.env.BIOGENIUS_A1_GATE;
+    const previous = process.env.BIOMNI_A1_GATE;
     // The default gate is biomni since D1; the frozen lifecycle needs the
     // explicit rollback switch.
-    process.env.BIOGENIUS_A1_GATE = "frozen";
+    process.env.BIOMNI_A1_GATE = "frozen";
     try {
       const conversationId = await newConversation(prisma);
       const before = await counts(prisma);
@@ -881,8 +881,8 @@ describe("biomni gate keeps clarification available", () => {
       assert.notEqual(body.code, "clarification_disabled_in_biomni_mode");
       assert.deepEqual(await counts(prisma), before, "a rejected clarification never drafts/charges");
     } finally {
-      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-      else process.env.BIOGENIUS_A1_GATE = previous;
+      if (previous === undefined) delete process.env.BIOMNI_A1_GATE;
+      else process.env.BIOMNI_A1_GATE = previous;
       await prisma.$disconnect();
     }
   });

@@ -14,11 +14,11 @@ const skipShell = process.platform === "win32" && !process.env.RELEASE_TEST_BASH
 
 function productionEnv(extra: Record<string, string> = {}) {
   const values: Record<string, string> = {
-    BIOGENIUS_WORK_DIR_ROOTS: "/opt/biogenius/app/blobs",
+    BIOMNI_WORK_DIR_ROOTS: "/opt/biomni/app/blobs",
     SMS_SANDBOX: "0",
     SMS_PROVIDER: "tencent",
     PAYMENT_SANDBOX: "0",
-    DATABASE_URL: "file:/tmp/biogenius-preflight-missing/prisma/dev.db",
+    DATABASE_URL: "file:/tmp/biomni-preflight-missing/prisma/dev.db",
     PAYMENT_NOTIFY_SECRET: "replace-with-a-real-secret",
     ...extra,
   };
@@ -31,7 +31,7 @@ function productionEnv(extra: Record<string, string> = {}) {
 function runPreflight(body: string, force = "production") {
   const dir = mkdtempSync(join(tmpdir(), "preflight-env-"));
   try {
-    const file = join(dir, "biogenius.env");
+    const file = join(dir, "biomni.env");
     writeFileSync(file, body);
     const env: NodeJS.ProcessEnv = { ...process.env, PYTHONIOENCODING: "utf-8" };
     if (env.RELEASE_TEST_PYTHON) {
@@ -57,17 +57,17 @@ test("notifySecret requires a dedicated production key even if test mode is set"
   const prev = {
     secret: process.env.PAYMENT_NOTIFY_SECRET,
     upload: process.env.OBJECT_STORE_UPLOAD_SECRET,
-    test: process.env.BIOGENIUS_TEST_MODE,
+    test: process.env.BIOMNI_TEST_MODE,
     node: process.env.NODE_ENV,
     app: process.env.APP_ENV,
-    bio: process.env.BIOGENIUS_ENV,
+    bio: process.env.BIOMNI_ENV,
     agent: process.env.BIOAGENT_ENV,
   };
   delete process.env.OBJECT_STORE_UPLOAD_SECRET;
   delete process.env.APP_ENV;
-  delete process.env.BIOGENIUS_ENV;
+  delete process.env.BIOMNI_ENV;
   delete process.env.BIOAGENT_ENV;
-  process.env.BIOGENIUS_TEST_MODE = "1";
+  process.env.BIOMNI_TEST_MODE = "1";
   process.env.NODE_ENV = "production";
   process.env.PAYMENT_NOTIFY_SECRET = DEV_PAY_NOTIFY_SECRET;
   try {
@@ -94,10 +94,10 @@ test("notifySecret requires a dedicated production key even if test mode is set"
     };
     restore("PAYMENT_NOTIFY_SECRET", prev.secret);
     restore("OBJECT_STORE_UPLOAD_SECRET", prev.upload);
-    restore("BIOGENIUS_TEST_MODE", prev.test);
+    restore("BIOMNI_TEST_MODE", prev.test);
     restore("NODE_ENV", prev.node);
     restore("APP_ENV", prev.app);
-    restore("BIOGENIUS_ENV", prev.bio);
+    restore("BIOMNI_ENV", prev.bio);
     restore("BIOAGENT_ENV", prev.agent);
   }
 });

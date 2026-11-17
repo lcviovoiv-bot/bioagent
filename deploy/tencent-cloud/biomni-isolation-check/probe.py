@@ -12,9 +12,9 @@ import os
 from pathlib import Path
 import sys
 
-BASE = Path("/opt/biogenius-isolation-check-c0465ef9")
-STATE = Path("/var/lib/biogenius-isolation-check-c0465ef9")
-CGROUP = Path("/sys/fs/cgroup/system.slice/biogenius-isolation-check-c0465ef9.service")
+BASE = Path("/opt/biomni-isolation-check-c0465ef9")
+STATE = Path("/var/lib/biomni-isolation-check-c0465ef9")
+CGROUP = Path("/sys/fs/cgroup/system.slice/biomni-isolation-check-c0465ef9.service")
 
 
 def main() -> int:

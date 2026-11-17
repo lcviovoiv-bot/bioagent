@@ -10,7 +10,7 @@ type Config struct {
 func Load() Config {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		url = "postgres://biogenius:biogenius@127.0.0.1:5432/biogenius?sslmode=disable"
+		url = "postgres://biomni:biomni@127.0.0.1:5432/biomni?sslmode=disable"
 	}
 	addr := os.Getenv("LISTEN_ADDR")
 	if addr == "" {

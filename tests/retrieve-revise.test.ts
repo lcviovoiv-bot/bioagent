@@ -21,10 +21,10 @@ process.env.DATABASE_URL = dbUrl;
 // provide the LLM key under either name — force the rule engine in tests.
 process.env.DEEPSEEK_API_KEY = "";
 delete process.env.LLM_API_KEY;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 // Hermetic lesson store: diagnosis now retrieves historical lessons, and the
 // repo's real data/lessons must not leak into assertion-sensitive reasons.
-process.env.BIOGENIUS_LESSONS_ROOT = mkdtempSync(join(tmpdir(), "bg-lessons-revise-"));
+process.env.BIOMNI_LESSONS_ROOT = mkdtempSync(join(tmpdir(), "bg-lessons-revise-"));
 
 describe("lexicalScore", () => {
   it("ranks longer exact alias hits above weak keyword overlap", () => {

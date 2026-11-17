@@ -80,7 +80,7 @@ import { classifyZhishengQuery } from "@/lib/agent/classify";
 import {
   chainStepLabels,
   chainStepsByGroup,
-  chainStepsToBiogeniusPlan,
+  chainStepsToComputePlan,
 } from "@/lib/agent/chain-templates";
 import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
@@ -293,7 +293,7 @@ export async function runZhisheng(input: {
   /**
    * Biomni-style start: a plan drafted in this turn is locked and submitted
    * immediately instead of waiting for a task-card approval. The chat routes
-   * pass `BIOGENIUS_CHAT_AUTO_START !== "0"`; direct callers (tests, CLI) keep
+   * pass `BIOMNI_CHAT_AUTO_START !== "0"`; direct callers (tests, CLI) keep
    * the explicit two-step path.
    */
   autoStart?: boolean;
@@ -366,10 +366,10 @@ export async function runZhisheng(input: {
   // Accept either env name for the LLM key (matches hasLlmApiKeyConfigured /
   // summarize.ts); the chat entry previously hardcoded DEEPSEEK_API_KEY, so a
   // deployment configuring only LLM_API_KEY never woke the LLM in chat.
-  // BIOGENIUS_CHAT_LLM=0 force-disables the LLM (rule replies only) — used by
+  // BIOMNI_CHAT_LLM=0 force-disables the LLM (rule replies only) — used by
   // tests that assert on deterministic canned text and by ops wanting a
   // deterministic assistant.
-  const llmDisabled = process.env.BIOGENIUS_CHAT_LLM === "0";
+  const llmDisabled = process.env.BIOMNI_CHAT_LLM === "0";
   const modelDriven = !llmDisabled;
 
   // Real project state for the turn plan: never inferred from the transcript.
@@ -1148,7 +1148,7 @@ export async function runZhisheng(input: {
         const pipe = getPipeline(decomposed.primarySku);
         const matchedSkills = bioskillsForPipeline(q, pipe.id);
         const stepLabels = chainStepLabels(decomposed.steps);
-        const templatePlan = chainStepsToBiogeniusPlan(decomposed.steps, q);
+        const templatePlan = chainStepsToComputePlan(decomposed.steps, q);
         const grouped = chainStepsByGroup(decomposed.steps);
         const chainSkuIds = decomposed.steps.map((s) => s.sku);
         const externalDeps = mergeExternalDeps(
@@ -1208,7 +1208,7 @@ export async function runZhisheng(input: {
         cards.push({ kind: "notice", tone: "warn", text: reply });
         cards.push({ kind: "pipelines", items: catalogListItems() });
       }
-    } else if (mode === "orchestrate" && classifyZhishengQuery(q) !== "biogenius") {
+    } else if (mode === "orchestrate" && classifyZhishengQuery(q) !== "biomni") {
       // Orchestrate without a chain hit: still draft retrieved SKU but nudge toward timeline SKUs.
       const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
       if (retrieved) {
@@ -1240,7 +1240,7 @@ export async function runZhisheng(input: {
           "【分析模式】请描述你的课题（例如肺癌空间单细胞微环境），或从目录点选分析流程。确认后才冻结积分。";
         cards.push({ kind: "pipelines", items: catalogListItems() });
       }
-    } else if (classifyZhishengQuery(q) === "biogenius") {
+    } else if (classifyZhishengQuery(q) === "biomni") {
       try {
         const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
         const pipe = getPipeline(decision.pipelineId ?? retrieved?.pipelineId ?? "biomni-v1");

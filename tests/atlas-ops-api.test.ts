@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 const dir = mkdtempSync(join(tmpdir(), "atlas-ops-"));
 const file = join(dir, "db.sqlite");
 process.env.DATABASE_URL = `file:${file.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 delete process.env.BIOMNI_ATLAS_DATA_ROOT;
 delete process.env.BIOMNI_ATLAS_DATA_SHA256;
 let db: typeof import("../src/lib/db").prisma;

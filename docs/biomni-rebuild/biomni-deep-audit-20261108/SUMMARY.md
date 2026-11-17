@@ -1,7 +1,7 @@
 # Biomni 审计 PR #488 / #489 / #490 深挖总报
 
 - 生成时间：2026-11-08（Asia/Shanghai）
-- 仓库：`lcviovoiv-bot/BioGenius`（私有）
+- 仓库：`lcviovoiv-bot/BioAgent`（私有）
 - 对象：三个已合并的 docs-only PR，均落在 `docs/biomni-rebuild/biomni-full-audit-20261107/`
 - 方法：GitHub API 取元数据与文件清单 → `git fetch` 三个 merge commit → `git archive` 取树 → 解析 openapi / APP_DIFF / 技能目录 / 前端 bundle → 交叉核对哈希
 

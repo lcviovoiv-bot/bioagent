@@ -2,7 +2,7 @@
   "date": "2026-10-30",
   "code_baseline": "f9764eb6bf090e2d01607d3f0b7ef37e3e5aa460",
   "code_commit": "91759bac",
-  "code_pr": "https://github.com/lcviovoiv-bot/BioGenius/pull/378",
+  "code_pr": "https://github.com/lcviovoiv-bot/Biomni/pull/378",
   "runtime_evidence": "docs/biomni-rebuild/next/WIF_RUNTIME_EVIDENCE_20261030.json in PR #378",
   "full_report": "docs/biomni-rebuild/next/WIF_STS_KMS_OFFLINE_PLAN_20261030.md in PR #378",
   "observations": {

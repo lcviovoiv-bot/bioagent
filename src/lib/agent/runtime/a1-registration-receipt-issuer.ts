@@ -127,7 +127,7 @@ export async function issueRegistrationReceiptForApproval(
 ): Promise<{ receiptId: string; schemaVersion: 1 | 2 } | null> {
   // Explicit opt-in: the four existing a1_model_registration_unconfirmed
   // assertions must keep passing when this wiring is not enabled.
-  if (process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE !== "1") return null;
+  if (process.env.BIOMNI_A1_REGISTRATION_AUTO_ISSUE !== "1") return null;
   const secret = registrationSecret();
   if (secret === null) return null; // fail-closed: a missing/weak key skips issuance
 
@@ -177,7 +177,7 @@ export async function issueRegistrationReceiptForApproval(
       model, configVersion, issuedAt, validUntil, receiptId,
     };
   } else {
-    const configured = process.env.BIOGENIUS_A1_REGISTRATION_KEY_ID?.trim();
+    const configured = process.env.BIOMNI_A1_REGISTRATION_KEY_ID?.trim();
     const keyId = configured && configured.length > 0 ? configured : KEY_ID_FALLBACK;
     if (!KEY_ID_PATTERN.test(keyId)) throw new Error("a1_model_registration_key_unavailable");
     // Schema 2: v1's 9 fields plus the 6 frozen routing facts, locked always true.

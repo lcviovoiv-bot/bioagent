@@ -12,7 +12,7 @@
  * types for explain/clarify/clarification-submit/replay, the shared
  * ClarificationError envelope, and the historical clarification-evidence read
  * model. It runs against a throwaway SQLite fixture DB (prisma db push) and a
- * deterministic rule-engine turn (BIOGENIUS_CHAT_LLM=0) — no provider, no worker.
+ * deterministic rule-engine turn (BIOMNI_CHAT_LLM=0) — no provider, no worker.
  *
  * Route modules under test (kept as import strings so the parity manifest can
  * see which routes this file covers):
@@ -27,17 +27,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const directory = mkdtempSync(join(tmpdir(), "biogenius-chat-contract-"));
+const directory = mkdtempSync(join(tmpdir(), "biomni-chat-contract-"));
 const dbFile = join(directory, "chat-contract.db");
 const dbUrl = "file:" + dbFile.replaceAll("\\", "/");
 
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.DATABASE_URL = dbUrl;
 process.env.SESSION_SECRET = "chat-contract-session-secret";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
 process.env.HPC_ADAPTER = "mock";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;

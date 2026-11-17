@@ -16,14 +16,14 @@ function canonicalDirectory(path, label) {
 }
 
 /** Create a new private root. An explicit root must be a new absolute path. */
-export function createFixtureRoot(envRoot = process.env.BIOGENIUS_TEST_FIXTURE_ROOT) {
+export function createFixtureRoot(envRoot = process.env.BIOMNI_TEST_FIXTURE_ROOT) {
   let requested;
   if (envRoot) {
-    if (!isAbsolute(envRoot)) throw new Error("BIOGENIUS_TEST_FIXTURE_ROOT must be an absolute path");
+    if (!isAbsolute(envRoot)) throw new Error("BIOMNI_TEST_FIXTURE_ROOT must be an absolute path");
     requested = resolve(envRoot);
     mkdirSync(requested, { recursive: false, mode: 0o700 });
   } else {
-    requested = mkdtempSync(join(tmpdir(), "biogenius-wb4b-"));
+    requested = mkdtempSync(join(tmpdir(), "biomni-wb4b-"));
   }
   return canonicalDirectory(requested, "fixture root");
 }

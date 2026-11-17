@@ -16,9 +16,9 @@
  *   DELETE edges   -> unknown turn 404, missing bearer 401
  *
  * Usage (server already running, e.g. SSH forward of 127.0.0.1:18796):
- *   BIOGENIUS_A1_KERNEL=upstream \
- *   BIOGENIUS_A1_KERNEL_URL=http://127.0.0.1:18796 \
- *   BIOGENIUS_A1_KERNEL_TOKEN=... \
+ *   BIOMNI_A1_KERNEL=upstream \
+ *   BIOMNI_A1_KERNEL_URL=http://127.0.0.1:18796 \
+ *   BIOMNI_A1_KERNEL_TOKEN=... \
  *   node_modules\\.bin\\tsx.cmd scripts/a1-kernel-proto-e2e.ts
  *
  * The script only prints turn ids, event names, codes and counts. It never
@@ -54,7 +54,7 @@ const HISTORY = [
 
 function config(): KernelA1TransportConfig {
   const resolved = kernelA1Config();
-  if (!resolved) throw new Error("BIOGENIUS_A1_KERNEL_URL/TOKEN are required");
+  if (!resolved) throw new Error("BIOMNI_A1_KERNEL_URL/TOKEN are required");
   return resolved;
 }
 
@@ -439,7 +439,7 @@ async function deleteEdges(): Promise<void> {
 
 async function main(): Promise<void> {
   if (!kernelA1Config()) {
-    throw new Error("BIOGENIUS_A1_KERNEL_URL/TOKEN are required");
+    throw new Error("BIOMNI_A1_KERNEL_URL/TOKEN are required");
   }
   await healthz();
   await auth();

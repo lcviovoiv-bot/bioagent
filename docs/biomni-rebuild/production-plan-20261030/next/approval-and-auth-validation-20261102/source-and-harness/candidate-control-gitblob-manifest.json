@@ -35,7 +35,7 @@
     {
       "blob_sha": "4b8a1149a4a3d6ad2517984ff44579f52b8895bd",
       "mode": "100644",
-      "path": "control/cmd/biogeniusd/main.go"
+      "path": "control/cmd/biomnid/main.go"
     },
     {
       "blob_sha": "2c6e5f6f22403e20632458d116f6aac3489032cf",
@@ -145,7 +145,7 @@
     {
       "blob_sha": "7ae6e5eabd9dfd885b85d7b3fea10ff694dbfcfc",
       "mode": "100644",
-      "path": "control/internal/biogeniusclient/doc.go"
+      "path": "control/internal/biomniclient/doc.go"
     },
     {
       "blob_sha": "3c1fb32821da857a70e72bfee9c37d1ddc54fe1a",
@@ -267,7 +267,7 @@
     {
       "blob_sha": "ae2739667e80063f0319ceef0edd5b9f1702dce5",
       "mode": "100644",
-      "path": "control/cmd/biogeniusd/main.go",
+      "path": "control/cmd/biomnid/main.go",
       "size": 3472
     },
     {
@@ -417,7 +417,7 @@
     {
       "blob_sha": "7ae6e5eabd9dfd885b85d7b3fea10ff694dbfcfc",
       "mode": "100644",
-      "path": "control/internal/biogeniusclient/doc.go",
+      "path": "control/internal/biomniclient/doc.go",
       "size": 96
     },
     {
@@ -545,7 +545,7 @@
     {
       "blob_sha": "ae2739667e80063f0319ceef0edd5b9f1702dce5",
       "mode": "100644",
-      "path": "control/cmd/biogeniusd/main.go"
+      "path": "control/cmd/biomnid/main.go"
     },
     {
       "blob_sha": "6247a9fd89fb042af7f5159e1b3ea4e49b99b533",

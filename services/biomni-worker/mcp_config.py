@@ -29,7 +29,7 @@ adds a fail-closed gate that upstream does not have:
 
 Nothing in ``command``/``args``/``env`` ever comes from a user prompt, a
 project, an API request or the database: the only input is the operator's env
-(``BIOGENIUS_A1_MCP_CONFIG`` + ``MCP_STDIO_ALLOWLIST``) and a root-only file.
+(``BIOMNI_A1_MCP_CONFIG`` + ``MCP_STDIO_ALLOWLIST``) and a root-only file.
 
 When the YAML parser (PyYAML) is missing, loading is rejected with
 ``mcp_yaml_module_missing`` instead of guessing. Tests can inject a parser
@@ -44,7 +44,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-CONFIG_ENV = "BIOGENIUS_A1_MCP_CONFIG"
+CONFIG_ENV = "BIOMNI_A1_MCP_CONFIG"
 ALLOWLIST_ENV = "MCP_STDIO_ALLOWLIST"
 
 # Defensive bounds; upstream has none. Keep the per-turn discovery cost finite.
@@ -120,7 +120,7 @@ def load_plan(
 ) -> McpLoadPlan:
     """Validate the operator MCP document without side effects.
 
-    Unset ``BIOGENIUS_A1_MCP_CONFIG`` is the normal "MCP off" state: it returns
+    Unset ``BIOMNI_A1_MCP_CONFIG`` is the normal "MCP off" state: it returns
     ``enabled=False`` with no errors and the caller must not call ``add_mcp``.
     Any other failure returns ``enabled=False`` plus stable error codes; the
     kernel keeps serving turns (fail-closed for MCP, not fatal for the turn).

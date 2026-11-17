@@ -1,23 +1,23 @@
 [Unit]
-Description=BioGenius Tianhe SSH job status poller
-Documentation=https://github.com/lcviovoiv-bot/BioGenius
-After=network.target biogenius.service
+Description=Biomni Tianhe SSH job status poller
+Documentation=https://github.com/lcviovoiv-bot/Biomni
+After=network.target biomni.service
 
 [Service]
 Type=simple
 User=__APP_USER__
 Group=__APP_USER__
 WorkingDirectory=__APP_DIR__
-EnvironmentFile=__APP_ROOT__/biogenius.env
+EnvironmentFile=__APP_ROOT__/biomni.env
 Environment=NODE_ENV=production
 # Web process already polls when HPC_ADAPTER=tianhe-yh. Enable this unit only
-# after setting BIOGENIUS_HPC_POLLER=0 on biogenius.service, so two pollers
+# after setting BIOMNI_HPC_POLLER=0 on biomni.service, so two pollers
 # do not SSH the login node at once.
 # Do not also run the unscoped credit sweep here. syncJob already ticks the
 # one job it syncs. The sweep of every running job lives in the Next process
-# (BIOGENIUS_WATCHDOG_SWEEP unset) or in biogenius-scheduled-tasks
-# (BIOGENIUS_WATCHDOG_SWEEP=external in the shared biogenius.env).
-Environment=BIOGENIUS_HPC_POLLER=0
+# (BIOMNI_WATCHDOG_SWEEP unset) or in biomni-scheduled-tasks
+# (BIOMNI_WATCHDOG_SWEEP=external in the shared biomni.env).
+Environment=BIOMNI_HPC_POLLER=0
 ExecStart=/usr/bin/npx tsx scripts/hpc-status-poller.ts
 Restart=always
 RestartSec=5
@@ -30,7 +30,7 @@ ReadWritePaths=__APP_ROOT__
 
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=biogenius-hpc-poller
+SyslogIdentifier=biomni-hpc-poller
 
 [Install]
 WantedBy=multi-user.target

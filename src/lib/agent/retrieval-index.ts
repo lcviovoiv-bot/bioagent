@@ -21,7 +21,7 @@ export const PIPELINE_RETRIEVAL: Record<
     keywords: ["fastq", "fastp", "featurecounts"],
   },
   "biomni-v1": {
-    aliases: ["biogenius", "多智能体", "chip-seq", "hi-c", "单细胞规划"],
+    aliases: ["biomni", "多智能体", "chip-seq", "hi-c", "单细胞规划"],
     keywords: ["plan agent", "execute", "debug", "check"],
   },
   "scrna-seq-v1": {

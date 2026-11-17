@@ -64,7 +64,7 @@ export type BioAgentToolMeta = {
   /** Requirements the official A1 environment must satisfy. */
   needs?: ("network" | "python" | "gpu" | "large-data")[];
   /**
-   * For a `routed` tool: the BioGenius SKU that can actually run it. Routing is
+   * For a `routed` tool: the Biomni SKU that can actually run it. Routing is
    * the difference between "we know about this tool" and "you can use it" —
    * a routed tool without a SKU is still unreachable, and says so.
    */
@@ -650,7 +650,7 @@ export type BioAgentContext = {
   onProposal?: (planId: string) => Promise<void>;
 };
 
-const USER_AGENT = "BioGenius-Zhisheng/1.0 (biomni bridge)";
+const USER_AGENT = "Biomni-Zhisheng/1.0 (biomni bridge)";
 
 function isBlockedIpv4(host: string): boolean {
   const octets = host.split(".").map(Number);

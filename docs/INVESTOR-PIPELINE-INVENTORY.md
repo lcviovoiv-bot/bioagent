@@ -1,6 +1,6 @@
 # 三平台生信分析项目清单（投资人可读）
 
-> 只根据仓库代码与官方文档整理，**不发明能力**。BioGenius 条目带产品成熟度与 `formalUse`；Biomni / BioMaster 写的是上游工具或技能本身，不等于智生云算已经能按同样深度交付。
+> 只根据仓库代码与官方文档整理，**不发明能力**。BioAgent 条目带产品成熟度与 `formalUse`；Biomni / BioMaster 写的是上游工具或技能本身，不等于智生云算已经能按同样深度交付。
 >
 > 基线：本仓库目录代码（`src/lib/pipelines/`）+ vendored `upstream/biomni`、`upstream/biomaster`。控制面与计费以 [`control/README.md`](../control/README.md) 和根 [`README.md`](../README.md) 为准。本清单只列分析项目。
 
@@ -8,11 +8,11 @@
 
 | 平台 | 单位 | 数量（本仓库能核对到的） | 对实验室意味着什么 |
 | --- | --- | ---: | --- |
-| **智生云算 BioGenius** | 可点选的分析 SKU | 68（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioGenius 为一级路径，其余 SKU 走真实 runner 或本地数据驱动分析。人源 WGS/WES 已呼叫 VCF 只汇总；FASTQ/BAM 在天河做 BWA-MEM、samtools 与 GATK。`productionComputeWired` 对已注册目录为 true。 |
+| **智生云算 BioAgent** | 可点选的分析 SKU | 68（`COMING_SOON` 为空） | 产品目录。全目录可走确认→运行→下载：Plot / Bulk / FASTQ / BioAgent 为一级路径，其余 SKU 走真实 runner 或本地数据驱动分析。人源 WGS/WES 已呼叫 VCF 只汇总；FASTQ/BAM 在天河做 BWA-MEM、samtools 与 GATK。`productionComputeWired` 对已注册目录为 true。 |
 | **Biomni**（Stanford snap-stanford/Biomni，Apache 2.0） | `read_module2api()` 学科工具 | 224 个函数，22 个学科桶 | 通用生物医学 AI 智能体的工具表。智生**运行时不 import** `biomni` Python 包，也不默认下载约 11GB data lake。 |
 | **BioMaster**（ai4nucleome/BioMaster 快照） | bioskills + 3 条种子路由 | 185 条技能（146 可检索 + 39 条 `openclaw-*` 专有槽）；3 条 `pipeline_routes` | SOP/索引知识。智生只检索 `SKILL.md`，**不把技能当独立可执行产品**。 |
 
-**成熟度（仅 BioGenius）**
+**成熟度（仅 BioAgent）**
 
 - `demo`：演示口径的 counts 差异和简易 SVG。生产计算在天河，见 [`tianhe-sku-matrix.md`](tianhe-sku-matrix.md)。
 - `local-fastq`：目录里的成熟度名称。生产环境提交天河 yhbatch（fastp → HISAT2 → featureCounts），生产机不跑读段盘点。
@@ -30,7 +30,7 @@
 
 ---
 
-## 一、智生云算（BioGenius）
+## 一、智生云算（BioAgent）
 
 来源：`src/lib/pipelines/catalog.ts`（CORE 27）+ `upstream-projects.ts`（28）+ `independent-projects.ts`（13）。意图路由见 `intents.ts`。成熟度见 `pipelineMaturity`；formalUse 见 `formalUseOfSku`。
 
@@ -298,7 +298,7 @@
 - **Plot Agent 科研画图** / Plot Agent (scientific plotting)（`plot-agent-v1`）
   - 成熟度 **demo（演示）** · formalUse **ready（可运行）** · 辅助工具 · 核心 28
   - 例：把一张差异基因表画成火山图，马上看到哪些基因显著上调或下调。
-- **BioGenius 多智能体分析** / BioGenius multi-agent analysis（`biomni-v1`）
+- **BioAgent 多智能体分析** / BioAgent multi-agent analysis（`biomni-v1`）
   - 成熟度 **hybrid（混合编排）** · formalUse **needs_env（需环境）** · 辅助工具 · 核心 28
   - 例：用对话说「帮我规划 ChIP-seq / 单细胞 / Hi-C」，系统先出计划再逐步执行（需 LLM 与 env-biomni）。
 - **发表级图版扩展** / Publication-grade figure pack（`plot-pro-v1`）
@@ -1740,14 +1740,14 @@ Pantheon 6 条的 `description` 在 SKILL.md 中是空占位 `|`，下列举例�
 - 智生目录用 Biomni 的 **22 个学科桶**做唯一分组，把缺失的分析补成 `UPSTREAM_PROJECTS` SKU。
 - `BIOMNI_TOOLS` 把 224 个工具 id 映射到某个产品 SKU；**映射 ≠ 该 SKU 已调用该 Python 函数**。
 - `BIOMASTER_SKILLS` 把 185 条技能映射到产品 SKU，供检索和计划起草；**检索命中 ≠ 已安装对应 conda 环境**。
-- 产品运行时走 Next 工作台 + `integrations/biogenius/gateway.py` + `vendor/biogenius` 多智能体。`upstream/` 是只读快照（bioskills 索引是唯一读取例外）。
+- 产品运行时走 Next 工作台 + `integrations/biomni/gateway.py` + `vendor/biomni` 多智能体。`upstream/` 是只读快照（bioskills 索引是唯一读取例外）。
 - 公开 BioMaster 仓库：<https://github.com/ai4nucleome/BioMaster>（以本仓库 vendored 快照为准）。
 
 ## 五、资料来源
 
 | 内容 | 路径 |
 | --- | --- |
-| BioGenius SKU / 成熟度 | `src/lib/pipelines/catalog.ts` |
+| BioAgent SKU / 成熟度 | `src/lib/pipelines/catalog.ts` |
 | 上游补齐 SKU | `src/lib/pipelines/upstream-projects.ts` |
 | 独立链 SKU | `src/lib/pipelines/independent-projects.ts` |
 | 对话意图 | `src/lib/pipelines/intents.ts` |
@@ -1757,7 +1757,7 @@ Pantheon 6 条的 `description` 在 SKILL.md 中是空占位 `|`，下列举例�
 | Biomni 领域顺序 | `upstream/biomni/biomni/utils.py` `read_module2api()` |
 | BioMaster 技能 | `upstream/biomaster/.opencode/bioskills/*/SKILL.md` |
 | BioMaster 路由 | `upstream/biomaster/.opencode/runtime/biomaster/knowledge/seed_routes.py` |
-| 深潜（PR 分支） | `docs/BIOGENIUS-DEEP-DIVE.md`（PR #50） |
+| 深潜（PR 分支） | `docs/BIOMNI-DEEP-DIVE.md`（PR #50） |
 
 
 ---

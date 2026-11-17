@@ -58,11 +58,11 @@ describe("strict A1 turn", () => {
 
   it("builds a worker config only when both URL and token exist", () => {
     assert.equal(strictA1WorkerConfig("c1", {}), undefined);
-    assert.equal(strictA1WorkerConfig("c1", { BIOGENIUS_A1_CHAT_URL: "http://127.0.0.1:18792" }), undefined);
+    assert.equal(strictA1WorkerConfig("c1", { BIOMNI_A1_CHAT_URL: "http://127.0.0.1:18792" }), undefined);
     const config = strictA1WorkerConfig("c1", {
-      BIOGENIUS_A1_CHAT_URL: "http://127.0.0.1:18792",
-      BIOGENIUS_A1_CHAT_TOKEN: "x".repeat(32),
-      BIOGENIUS_A1_CHAT_TIMEOUT_MS: "1234",
+      BIOMNI_A1_CHAT_URL: "http://127.0.0.1:18792",
+      BIOMNI_A1_CHAT_TOKEN: "x".repeat(32),
+      BIOMNI_A1_CHAT_TIMEOUT_MS: "1234",
     });
     assert.equal(config?.baseUrl, "http://127.0.0.1:18792");
     assert.equal(config?.sessionId, "c1");

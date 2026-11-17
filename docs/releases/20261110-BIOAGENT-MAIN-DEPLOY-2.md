@@ -1,6 +1,6 @@
 # BioAgent 生产发布记录（2026-11-10，第二批）
 
-目标：`https://bioagent.cloud`（腾讯云 `1.117.65.211`，`/opt/biogenius/app`）。
+目标：`https://bioagent.cloud`（腾讯云 `1.117.65.211`，`/opt/biomni/app`）。
 本批把线上从 `d661d52c` 升到 `d12dd9c0`（B6-6、B1-3 合并后的 `main`）。
 
 ## 发布版本
@@ -24,8 +24,8 @@
 
 ## 备份（发布前）
 
-- 数据库：`/opt/biogenius/backups/db-20261110-112715.db.gz`（681 KB，`sqlite3 .backup` 热备）
-- 旧构建：`/opt/biogenius/backups/next-before-20261110-112716.tgz`（66 MB，排除 `.next/cache`）
+- 数据库：`/opt/biomni/backups/db-20261110-112715.db.gz`（681 KB，`sqlite3 .backup` 热备）
+- 旧构建：`/opt/biomni/backups/next-before-20261110-112716.tgz`（66 MB，排除 `.next/cache`）
 - 发布前线上库 sha256：`ee4924b505fa97a43deeeaad170cf3e94c361f013417b642509a011a15cb9eec`（运行中会随会话写入变化，仅作当时记录）
 
 ## 依赖与 schema 差异
@@ -41,15 +41,15 @@
 ## 发布步骤
 
 1. 构建前确认 `git status` 干净，`HEAD = d12dd9c0`；`tsc --noEmit` 通过。
-2. `CODEBUDDY_SAFE_DELETE_ENABLED=0 BIOGENIUS_RELEASE_DEPLOYED_SHA=d661d52c… node deploy/tencent-cloud/release-provenance.mjs build`
+2. `CODEBUDDY_SAFE_DELETE_ENABLED=0 BIOMNI_RELEASE_DEPLOYED_SHA=d661d52c… node deploy/tencent-cloud/release-provenance.mjs build`
    - 输出 `source=d12dd9c0… build=ZVKNjaZ9hJFD1JiA5GGjw`，`lineage=ancestor deployed=d661d52c…`。
 3. `release-provenance.mjs stage`：4155 个文件（含清单自身），0 reparse point；打包上传 `~/next-ship.tgz`。
 4. 线上：
-   - `sudo rsync -a --delete --exclude '/cache/' ~/next-ship/ /opt/biogenius/app/.next/`
-   - `printf '%s\n' d12dd9c0… | sudo tee /opt/biogenius/app/VERSION`
-   - `sudo chown -R biogenius:biogenius /opt/biogenius/app/.next /opt/biogenius/app/VERSION`
-   - `sudo systemctl restart biogenius && sudo systemctl restart biogenius-gateway`
-5. `git -C /opt/biogenius/app fetch` 后 `reset --hard d12dd9c0`，使 git、`VERSION`、`.next` 三者一致。
+   - `sudo rsync -a --delete --exclude '/cache/' ~/next-ship/ /opt/biomni/app/.next/`
+   - `printf '%s\n' d12dd9c0… | sudo tee /opt/biomni/app/VERSION`
+   - `sudo chown -R biomni:biomni /opt/biomni/app/.next /opt/biomni/app/VERSION`
+   - `sudo systemctl restart biomni && sudo systemctl restart biomni-gateway`
+5. `git -C /opt/biomni/app fetch` 后 `reset --hard d12dd9c0`，使 git、`VERSION`、`.next` 三者一致。
 6. 清理 `~/next-ship` 与 `~/next-ship.tgz`。
 
 ## 验收（发布后实测）
@@ -61,30 +61,30 @@
 | 网关 `http://127.0.0.1:43128/health` | 200 |
 | `/api/about` | `version=d12dd9c0…`，`buildId=ZVKNjaZ9hJFD1JiA5GGjw` |
 | `.next/release-provenance.json` | 与本地构建的 source/payload 摘要逐项一致 |
-| `journalctl -u biogenius` | 4 分钟内 0 条 `Cannot find module` / `PrismaClientInitializationError` |
-| `systemctl is-active biogenius biogenius-gateway` | active / active |
+| `journalctl -u biomni` | 4 分钟内 0 条 `Cannot find module` / `PrismaClientInitializationError` |
+| `systemctl is-active biomni biomni-gateway` | active / active |
 | 行数（发布后） | User=6，Project=6，AnalysisPlan=30，Conversation=58 |
 
 ## 回滚
 
 1. 构建：
    ```bash
-   sudo rm -rf /opt/biogenius/app/.next
-   sudo tar xzf /opt/biogenius/backups/next-before-20261110-112716.tgz -C /opt/biogenius/app
-   sudo chown -R biogenius:biogenius /opt/biogenius/app/.next
+   sudo rm -rf /opt/biomni/app/.next
+   sudo tar xzf /opt/biomni/backups/next-before-20261110-112716.tgz -C /opt/biomni/app
+   sudo chown -R biomni:biomni /opt/biomni/app/.next
    ```
 2. 代码与版本：
    ```bash
-   echo d661d52cb76c757994a6932e45c952da5d5033f9 | sudo tee /opt/biogenius/app/VERSION
-   sudo -u biogenius git -C /opt/biogenius/app reset --hard d661d52c
-   sudo systemctl restart biogenius biogenius-gateway
+   echo d661d52cb76c757994a6932e45c952da5d5033f9 | sudo tee /opt/biomni/app/VERSION
+   sudo -u biomni git -C /opt/biomni/app reset --hard d661d52c
+   sudo systemctl restart biomni biomni-gateway
    ```
 3. 数据库（仅在确认数据损坏时）：
    ```bash
-   sudo systemctl stop biogenius
-   gunzip -c /opt/biogenius/backups/db-20261110-112715.db.gz > /opt/biogenius/app/prisma/dev.db
-   sudo chown biogenius:biogenius /opt/biogenius/app/prisma/dev.db
-   sudo systemctl start biogenius
+   sudo systemctl stop biomni
+   gunzip -c /opt/biomni/backups/db-20261110-112715.db.gz > /opt/biomni/app/prisma/dev.db
+   sudo chown biomni:biomni /opt/biomni/app/prisma/dev.db
+   sudo systemctl start biomni
    ```
 4. 按上表重新冒烟。
 

@@ -22,7 +22,7 @@ HOLDER={'executionId':'execution','instance':'instance','startNonce':'nonce','ep
 REQUEST={'runId':'4f519a5e-85fb-4ba0-9a7e-10fd2c33dc53','revision':1,'inputHash':H,'plan':{'planId':'plan','pipelineId':'biomni-v1','params':{'execution':'a1','goal':'bounded test'}},'budget':{'cpuSeconds':30,'memoryMb':256,'maxToolCalls':1}}
 def headers():
     h=Message()
-    for k,v in {'X-Biogenius-Execution-Ticket':'BAEG2.synthetic.transport','X-Biogenius-Dispatch-Id':H,'X-Biogenius-Execution-Holder':json.dumps(HOLDER),'X-Biogenius-Request-Digest':dispatch.canonical_digest(REQUEST)}.items():h[k]=v
+    for k,v in {'X-Biomni-Execution-Ticket':'BAEG2.synthetic.transport','X-Biomni-Dispatch-Id':H,'X-Biomni-Execution-Holder':json.dumps(HOLDER),'X-Biomni-Request-Digest':dispatch.canonical_digest(REQUEST)}.items():h[k]=v
     return h
 
 class AuthorizedClientBoundary(unittest.TestCase):
@@ -73,7 +73,7 @@ class AuthorizedClientBoundary(unittest.TestCase):
         result=dispatch.envelope_from_headers(headers(),REQUEST)
         self.assertEqual(result['holder'],HOLDER)
         self.assertEqual(json.dumps(REQUEST,sort_keys=True),before)
-        for field in ['X-Biogenius-Execution-Ticket','X-Biogenius-Dispatch-Id','X-Biogenius-Execution-Holder','X-Biogenius-Request-Digest']:
+        for field in ['X-Biomni-Execution-Ticket','X-Biomni-Dispatch-Id','X-Biomni-Execution-Holder','X-Biomni-Request-Digest']:
             h=headers();h[field]=h[field]
             with self.assertRaises(dispatch.AuthorizedDispatchError):dispatch.envelope_from_headers(h,REQUEST)
         altered={**REQUEST,'revision':2}

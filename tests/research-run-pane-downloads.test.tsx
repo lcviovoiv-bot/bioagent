@@ -84,7 +84,7 @@ describe("WB4A ResearchRunPane downloads (jsdom real mount)", () => {
   }
 
   before(async () => {
-    const requireExt = createRequire(resolve(process.env.BIOGENIUS_TEST_DEPS_DIR || process.cwd(), "package.json"));
+    const requireExt = createRequire(resolve(process.env.BIOMNI_TEST_DEPS_DIR || process.cwd(), "package.json"));
     const { JSDOM } = requireExt("jsdom") as typeof import("jsdom");
     dom = new JSDOM("<!doctype html><html><body><div id='root'></div></body></html>", {
       url: "http://localhost/workbench/research",

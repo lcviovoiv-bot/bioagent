@@ -169,7 +169,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
 /** Feature flag for the strict A1 chat protocol. Default remains the native
  *  tool-calling dialogue until the bridge has passed the release gates. */
 export function strictA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.BIOGENIUS_AGENT_PROTOCOL === "biomni-a1";
+  return env.BIOMNI_AGENT_PROTOCOL === "biomni-a1";
 }
 
 /** Which strict transport the engine should use. Kernel wins when explicitly
@@ -186,10 +186,10 @@ export function strictA1WorkerConfig(
   conversationId: string,
   env: NodeJS.ProcessEnv = process.env,
 ): A1WorkerExecutorConfig | undefined {
-  const baseUrl = env.BIOGENIUS_A1_CHAT_URL?.trim();
-  const token = env.BIOGENIUS_A1_CHAT_TOKEN?.trim();
+  const baseUrl = env.BIOMNI_A1_CHAT_URL?.trim();
+  const token = env.BIOMNI_A1_CHAT_TOKEN?.trim();
   if (!baseUrl || !token) return undefined;
-  const timeoutMs = Number(env.BIOGENIUS_A1_CHAT_TIMEOUT_MS || 900_000);
+  const timeoutMs = Number(env.BIOMNI_A1_CHAT_TIMEOUT_MS || 900_000);
   const sessionId = (conversationId.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120) || "chat");
   return {
     baseUrl,

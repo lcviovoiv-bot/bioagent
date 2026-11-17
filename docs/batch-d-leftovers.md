@@ -30,7 +30,7 @@
 
 `fba-metabolic-v1`、`synbio-circuit-v1`、`bioengineering-v1`、`lab-liquid-handler-v1`、`pathology-image-v1` 已由 Batch J 接到进程内失败即拒绝的 runner，不再列在这里。短扩增子编辑的独立入口仍是 `crispr-edit-v1`。
 
-这些条目在 `BIOGENIUS_ALLOW_STUB_PRODUCTION` 未打开时不会返回占位表。
+这些条目在 `BIOMNI_ALLOW_STUB_PRODUCTION` 未打开时不会返回占位表。
 
 ## Batch H
 
@@ -48,6 +48,6 @@
 
 ## Batch L
 
-`protein-design-v1` 与 `sc-foundation-v1` 的 `formalUse` 仍是 `needs_env`：权重不在仓库里。GPU 与权重都到位、并且 LigandMPNN / BindCraft / ProteinMPNN 或 scGPT / `BIOGENIUS_SC_FOUNDATION` 真的写出文件时，才写结果和 `REPORT.md`。缺 GPU、权重或程序则拒绝。不返回设计序列，也不返回 Foundation-lite 标签。
+`protein-design-v1` 与 `sc-foundation-v1` 的 `formalUse` 仍是 `needs_env`：权重不在仓库里。GPU 与权重都到位、并且 LigandMPNN / BindCraft / ProteinMPNN 或 scGPT / `BIOMNI_SC_FOUNDATION` 真的写出文件时，才写结果和 `REPORT.md`。缺 GPU、权重或程序则拒绝。不返回设计序列，也不返回 Foundation-lite 标签。
 
-生产机约 1.9 GB，默认不在本进程加载 CUDA。设置 `BIOGENIUS_TIANHE_GPU_QUEUE` 且 HIS 网关接通时，作业改交天河 GPU 分区，不改投 `ft_test`。环境变量和还没接通的部分见 `docs/batch-l-gpu.md`。
+生产机约 1.9 GB，默认不在本进程加载 CUDA。设置 `BIOMNI_TIANHE_GPU_QUEUE` 且 HIS 网关接通时，作业改交天河 GPU 分区，不改投 `ft_test`。环境变量和还没接通的部分见 `docs/batch-l-gpu.md`。

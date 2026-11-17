@@ -21,7 +21,7 @@ function fixture(env) {
   return { api, get created(){return created}, get checkout(){return checkout} };
 }
 test('100 yuan is unchanged as 10000 fen with CNY snapshot and bound checkout identity', async () => {
-  const f=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
+  const f=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
   await f.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:10000});
   assert.equal(f.created.amountFen,10000); assert.equal(f.created.currency,'CNY'); assert.equal(f.created.quoteVersion,'CNY_TOPUP_V1');
   assert.equal(f.created.paymentMode,'live'); assert.equal(f.created.walletAuthority,'local'); assert.equal(f.created.merchantAppId,'app'); assert.equal(f.created.merchantId,'merchant');
@@ -31,13 +31,13 @@ test('fractional fen, unsafe amounts, unavailable mode and invalid live crypto k
   const f=fixture({NODE_ENV:'production', PAYMENT_SANDBOX:'0'});
   for (const amountFen of [100.1,NaN,Number.MAX_SAFE_INTEGER+1]) await assert.rejects(()=>f.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen}));
   await assert.rejects(()=>f.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(f.created,undefined);
-  const live=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'short',WECHAT_PAY_PUBLIC_KEY:'key'});
+  const live=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'short',WECHAT_PAY_PUBLIC_KEY:'key'});
   await assert.rejects(()=>live.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(live.created,undefined);
-  const whitespace=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant ',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
+  const whitespace=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant ',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
   await assert.rejects(()=>whitespace.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(whitespace.created,undefined);
-  const multibyte=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'é'.repeat(16),WECHAT_PAY_PUBLIC_KEY:'key'});
+  const multibyte=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'é'.repeat(16),WECHAT_PAY_PUBLIC_KEY:'key'});
   await assert.rejects(()=>multibyte.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(multibyte.created,undefined);
-  const ali=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',ALIPAY_APP_ID:'app',ALIPAY_SELLER_ID:'seller',ALIPAY_USE_SANDBOX_GATEWAY:'1'});
+  const ali=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',ALIPAY_APP_ID:'app',ALIPAY_SELLER_ID:'seller',ALIPAY_USE_SANDBOX_GATEWAY:'1'});
   await assert.rejects(()=>ali.api.createPaymentOrder({userId:'u',channel:'alipay',amountFen:100})); assert.equal(ali.created,undefined);
 });
 
@@ -46,7 +46,7 @@ test('availability uses the same readiness rules as admission', async () => {
   await assert.rejects(()=>disabled.api.resolvePaymentRoute('wechat'));
   const control = fixture({NODE_ENV:'test',PAYMENT_SANDBOX:'1',__control:'1'});
   await assert.rejects(()=>control.api.resolvePaymentRoute('wechat'),/recipient_binding_unavailable/);
-  const controlLive = fixture({LIVE_PAYMENTS:'1',BIOAGENT_CONTROL_PAYMENT_V2:'1',__control:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
+  const controlLive = fixture({LIVE_PAYMENTS:'1',BIOAGENT_CONTROL_PAYMENT_V2:'1',__control:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
   await assert.rejects(()=>controlLive.api.resolvePaymentRoute('wechat'));
   assert.equal((await controlLive.api.resolvePaymentRoute('wechat',true)).walletAuthority,'control');
   const missing = fixture({NODE_ENV:'test',PAYMENT_SANDBOX:'1',__schemaMissing:'1'});
@@ -56,11 +56,11 @@ test('availability uses the same readiness rules as admission', async () => {
   const missingUrl = fixture({LIVE_PAYMENTS:'1',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
   await assert.rejects(()=>missingUrl.api.resolvePaymentRoute('wechat'));
   for (const url of ['https://example.test/?x=1','https://example.test/?','https://example.test/#','https://example.test/#fragment','https://example.test/base',' https://example.test']) {
-    const bad = fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:url,WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
+    const bad = fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:url,WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
     await assert.rejects(()=>bad.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100}));
     assert.equal(bad.created,undefined); assert.equal(bad.checkout,undefined);
   }
-  const live = fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
+  const live = fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
   assert.equal((await live.api.resolvePaymentRoute('wechat')).paymentMode,'live');
   await assert.rejects(()=>live.api.resolvePaymentRoute('unionpay'));
 });

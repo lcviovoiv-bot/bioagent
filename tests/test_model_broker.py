@@ -190,14 +190,14 @@ class BrokerTests(unittest.TestCase):
                 unauthorized.exception.close()
                 request = Request(base + "/v1/chat/completions", data=request_body(), method="POST", headers={
                     "Authorization": "Bearer " + capability, "Idempotency-Key": "http-smoke-1",
-                    "X-Biogenius-Run-Id": approval.run_id, "X-Biogenius-Revision": approval.revision,
+                    "X-Biomni-Run-Id": approval.run_id, "X-Biomni-Revision": approval.revision,
                 })
                 with urlopen(request, timeout=2) as response:
                     self.assertEqual(response.status, 200)
                     self.assertEqual(json.load(response)["model"], MODEL)
                 missing_id = Request(base + "/v1/chat/completions", data=request_body(), method="POST", headers={
                     "Authorization": "Bearer " + capability,
-                    "X-Biogenius-Run-Id": approval.run_id, "X-Biogenius-Revision": approval.revision,
+                    "X-Biomni-Run-Id": approval.run_id, "X-Biomni-Revision": approval.revision,
                 })
                 with self.assertRaises(HTTPError) as no_id:
                     urlopen(missing_id, timeout=2)

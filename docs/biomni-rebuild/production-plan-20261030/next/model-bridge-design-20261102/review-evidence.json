@@ -1,7 +1,7 @@
 {
   "kind": "readonly_local_source_design_review",
   "sourceRoot": "D:\\BioAgent-authorized-execution-20261102",
-  "upstreamRoot": "E:\\ResDomain\\BioGeniusIntegration\\upstream\\biomni",
+  "upstreamRoot": "E:\\ResDomain\\BiomniIntegration\\upstream\\biomni",
   "sources": [
     {
       "path": "D:\\BioAgent-authorized-execution-20261102\\services\\biomni-worker\\a1_control_main.py",

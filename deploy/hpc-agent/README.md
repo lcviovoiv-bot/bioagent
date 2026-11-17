@@ -1,4 +1,4 @@
-# BioGenius 超算出站 Agent
+# BioAgent 超算出站 Agent
 
 该 Agent 运行在超算登录节点，不监听任何端口。它通过 HTTPS 主动连接云端：
 
@@ -12,15 +12,15 @@ Agent **不会执行云端传来的任意 Shell**。云端只传 pipeline ID，�
 
 ## 固定流水线执行边界
 
-该 Agent 适用于运维已审查并安装的固定流水线。`BIOGENIUS_AGENT_PIPELINES`
+该 Agent 适用于运维已审查并安装的固定流水线。`BIOMNI_AGENT_PIPELINES`
 只开放所需 pipeline；本机 `script_map` 决定实际脚本。claim 中的 `script`
 仅可省略、为空或与本机配置完全一致；任何其他值均在写入任务状态和提交调度前拒绝。
 控制面的 pull-agent claim 不再发送顶层 `script`，以便不同安装路径均由本机映射决定；
 SSH 适配器仍使用它自己的脚本 pin。旧控制面若仍回传路径，须与本机映射完全一致。
 本机脚本及依赖应由运维固定版本并保护权限，输入只能作为数据处理。
 
-资源字段必须是 JSON 整数：`cpus` 为 1 至 `BIOGENIUS_MAX_CPUS`，`memMb`
-为 512 至 `BIOGENIUS_MAX_MEM_MB`，`timeSec` 为 60 至 `BIOGENIUS_MAX_TIME_SEC`。
+资源字段必须是 JSON 整数：`cpus` 为 1 至 `BIOMNI_MAX_CPUS`，`memMb`
+为 512 至 `BIOMNI_MAX_MEM_MB`，`timeSec` 为 60 至 `BIOMNI_MAX_TIME_SEC`。
 省略时分别使用 1、512、60；非法或超过本机上限的请求直接拒绝，不静默截断批准预算。
 提交时除脚本位置参数和白名单环境外，还显式传递 `yhbatch -t <wallclock> --mem <MB>`。
 这些是调度资源请求；站点使用 `task/affinity` 且没有 cgroup 资源约束时，不能据此
@@ -33,23 +33,23 @@ SSH 适配器仍使用它自己的脚本 pin。旧控制面若仍回传路径，
 
 ## 配置
 
-复制 `biogenius-agent.env.example` 到超算侧的受保护目录，例如 `/etc/biogenius-agent.env`，设置：
+复制 `biomni-agent.env.example` 到超算侧的受保护目录，例如 `/etc/biomni-agent.env`，设置：
 
 ```text
-BIOGENIUS_CLOUD_URL=https://your-control-plane.example
-BIOGENIUS_AGENT_ID=tianhe-main
-BIOGENIUS_AGENT_TOKEN=由云端管理员生成的随机长令牌
-BIOGENIUS_AGENT_PIPELINES=bulk-rnaseq-fastq-v1
-BIOGENIUS_HPC_ACCOUNT=你的天河账号
-BIOGENIUS_SCRIPT_BULK_RNASEQ_FASTQ_V1=/opt/biogenius/pipelines/submit_rna_seq.yhbatch.sh
-# 结果回传：小文件直传的严格上限（须与云端 BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES 一致）
-BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=8388608
+BIOMNI_CLOUD_URL=https://your-control-plane.example
+BIOMNI_AGENT_ID=tianhe-main
+BIOMNI_AGENT_TOKEN=由云端管理员生成的随机长令牌
+BIOMNI_AGENT_PIPELINES=bulk-rnaseq-fastq-v1
+BIOMNI_HPC_ACCOUNT=你的天河账号
+BIOMNI_SCRIPT_BULK_RNASEQ_FASTQ_V1=/opt/biomni/pipelines/submit_rna_seq.yhbatch.sh
+# 结果回传：小文件直传的严格上限（须与云端 BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES 一致）
+BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES=8388608
 # 大文件（超过直传上限）发布到的共享存储目录，云端可见（NFS 挂载）。
 # 未配置时大文件会导致任务判定失败，而不是虚假完成。
-# BIOGENIUS_SHARED_ARTIFACT_ROOT=/mnt/shared/biogenius-artifacts
+# BIOMNI_SHARED_ARTIFACT_ROOT=/mnt/shared/biomni-artifacts
 # 恢复用的持久状态目录（已提交的调度 ID / 计时基线 / 已取消集合）。
-# 默认 <BIOGENIUS_SCRATCH_ROOT>/agent-state。
-# BIOGENIUS_AGENT_STATE_DIR=/scratch/zhisheng/agent-state
+# 默认 <BIOMNI_SCRATCH_ROOT>/agent-state。
+# BIOMNI_AGENT_STATE_DIR=/scratch/zhisheng/agent-state
 ```
 
 云端任务的默认队列应设置为超算中心实际批准的队列，例如 `ft_test`；不要使用
@@ -74,10 +74,10 @@ R2=/data/xxx/sample_R2.fastq.gz \
 手工兜底：
 
 ```bash
-python3 -m py_compile biogenius_hpc_agent.py
+python3 -m py_compile biomni_hpc_agent.py
 test -x "$(command -v yhbatch)"
 yhi
-test -f /opt/biogenius/pipelines/submit_rna_seq.yhbatch.sh
+test -f /opt/biomni/pipelines/submit_rna_seq.yhbatch.sh
 ```
 
 确认本地输入路径、参考基因组、SIF 镜像和队列已由超算中心批准后，再启动服务。
@@ -93,12 +93,12 @@ $6=queue   $7=scratch dir  $8=SIF  $9=REF_DIR
 ```
 
 对应的 `submit_rna_seq.yhbatch.sh` 已支持这些位置参数兜底。若超算上
-通过 `biogenius-agent.env` 设置了 `CONTAINER_SIF`/`REF_DIR`，Agent 提交
+通过 `biomni-agent.env` 设置了 `CONTAINER_SIF`/`REF_DIR`，Agent 提交
 的作业环境会自动带上；未设置时使用模板默认路径。
 
-真实验证的小样本提交：云端用 `BIOGENIUS_SEED_FASTQ_R1/R2` 指向超算上
+真实验证的小样本提交：云端用 `BIOMNI_SEED_FASTQ_R1/R2` 指向超算上
 真实 FASTQ（`hpc:///` 形式）造一条 queued 作业，Agent 以
-`BIOGENIUS_AGENT_DRY_RUN=0` 运行即可真实调用 `yhbatch`；任务状态通过
+`BIOMNI_AGENT_DRY_RUN=0` 运行即可真实调用 `yhbatch`；任务状态通过
 `yhqueue`/`yhacct` 轮询回传。
 
 ## systemd 用户服务
@@ -107,10 +107,10 @@ $6=queue   $7=scratch dir  $8=SIF  $9=REF_DIR
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp biogenius-agent.service ~/.config/systemd/user/
+cp biomni-agent.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now biogenius-agent
-systemctl --user status biogenius-agent
+systemctl --user enable --now biomni-agent
+systemctl --user status biomni-agent
 ```
 
 若登录节点不提供 user systemd，不要用 `nohup` 长期运行；应使用中心批准的作业/服务方式或 tmux 作为临时测试。
@@ -122,16 +122,16 @@ systemctl --user status biogenius-agent
 ```bash
 cp .env.example .env
 # .env:
-# BIOGENIUS_AGENT_ID=tianhe-main
-# BIOGENIUS_AGENT_TOKEN=<随机长令牌>
-# BIOGENIUS_AGENT_PIPELINES=bulk-rnaseq-fastq-v1
-# BIOGENIUS_HPC_DEFAULT_QUEUE=ft_test
+# BIOMNI_AGENT_ID=tianhe-main
+# BIOMNI_AGENT_TOKEN=<随机长令牌>
+# BIOMNI_AGENT_PIPELINES=bulk-rnaseq-fastq-v1
+# BIOMNI_HPC_DEFAULT_QUEUE=ft_test
 npm install
 npx prisma generate
 npm run dev
 ```
 
-若 Agent 也在本机，将 `BIOGENIUS_CLOUD_URL` 设为
+若 Agent 也在本机，将 `BIOMNI_CLOUD_URL` 设为
 `http://127.0.0.1:43127` 即可。若 Agent 在超算登录节点、控制平面在本机，
 可在本机建立临时反向 SSH 隧道：
 
@@ -140,13 +140,13 @@ ssh -NT -o ExitOnForwardFailure=yes \
   -R 43127:127.0.0.1:43127 bioserver
 ```
 
-然后在超算 Agent 上使用 `BIOGENIUS_CLOUD_URL=http://127.0.0.1:43127`。
+然后在超算 Agent 上使用 `BIOMNI_CLOUD_URL=http://127.0.0.1:43127`。
 这只适合联调，不是生产公网方案；SSH 会话断开后通道也会断。
 
 当前 Agent 回传的是调度状态、日志尾部和输出文件的 **manifest-first** 清单
 （路径 + sizeBytes + sha256）。小文件（不超过
-`BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES`，默认 8 MiB）以带 sha256 校验的
-base64 直传；更大的文件发布到 `BIOGENIUS_SHARED_ARTIFACT_ROOT` 共享存储并以
+`BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES`，默认 8 MiB）以带 sha256 校验的
+base64 直传；更大的文件发布到 `BIOMNI_SHARED_ARTIFACT_ROOT` 共享存储并以
 `share://<agentId>/<jobId>/<relpath>` 引用回传，绝不把 FASTQ/BAM/h5ad 通过
 控制平面内存转发。任一文件未能送达（超限且无共享存储、校验失败、云端未受理
 引用）都会让 Agent 回传 `failed`，而不是虚假的 `completed`。
@@ -159,29 +159,29 @@ base64 直传；更大的文件发布到 `BIOGENIUS_SHARED_ARTIFACT_ROOT` 共享
 云端」的崩溃窗口，Agent 在本地状态目录持久化已提交的外部 ID，重启后据此恢复。
 Agent 的每次状态回调都携带 `dryRun` / `executionMode` 标记；云端把
 `dry_run` 终态视为**不计费**完成（结算 0），并写入结构化事件日志
-（云端 `data/hpc-agent-events.ndjson`，可用 `BIOGENIUS_AGENT_EVENT_LOG` 覆盖）。
+（云端 `data/hpc-agent-events.ndjson`，可用 `BIOMNI_AGENT_EVENT_LOG` 覆盖）。
 
 ## 无 yhbatch 环境的 dry-run 联调
 
 在还没有超算账号权限或只想验证协议时，可让 Agent 工作在
-`BIOGENIUS_AGENT_DRY_RUN=1`：不调用 `yhbatch`/`yhqueue`/`yhacct`，
+`BIOMNI_AGENT_DRY_RUN=1`：不调用 `yhbatch`/`yhqueue`/`yhacct`，
 不校验 `/data,/scratch` 输入路径，模拟 `PD → R → CD` 状态回传，
 并产生假外部 ID `yh-900000`。适合本机跑通
 「claim → 队列/流程白名单 → 状态回传 → 结账 → 租约释放」全链路。
 
 ```bash
-export BIOGENIUS_CLOUD_URL=http://127.0.0.1:43127
-export BIOGENIUS_AGENT_ID=tianhe-main
-export BIOGENIUS_AGENT_TOKEN=<云端 .env 中同一个令牌>
-export BIOGENIUS_AGENT_PIPELINES=bulk-rnaseq-fastq-v1
-export BIOGENIUS_AGENT_DRY_RUN=1
-export BIOGENIUS_AGENT_POLL_SECONDS=1
-python3 biogenius_hpc_agent.py
+export BIOMNI_CLOUD_URL=http://127.0.0.1:43127
+export BIOMNI_AGENT_ID=tianhe-main
+export BIOMNI_AGENT_TOKEN=<云端 .env 中同一个令牌>
+export BIOMNI_AGENT_PIPELINES=bulk-rnaseq-fastq-v1
+export BIOMNI_AGENT_DRY_RUN=1
+export BIOMNI_AGENT_POLL_SECONDS=1
+python3 biomni_hpc_agent.py
 ```
 
 云端先造一条可领取的作业（参考仓库根目录 `scripts/seed-hpc-agent-job.ts`），
 `/api/agents/claim` 返回该作业后 Agent 会自动推进。任何情况下都不要把
-`BIOGENIUS_AGENT_DRY_RUN=1` 用于真实超算提交。
+`BIOMNI_AGENT_DRY_RUN=1` 用于真实超算提交。
 
 ## 结果文件回传
 
@@ -206,7 +206,7 @@ Agent 在作业完成后会把 `<scratch>/<userId>/<jobId>/out/` 下的文件通
 云端需确保：
 
 - `HPC_ADAPTER=hpc-agent`
-- `BIOGENIUS_PUBLIC_URL` 是 Agent 可达的公网地址（生产不能用 `http://127.0.0.1:43127`）
-- `BIOGENIUS_AGENT_TOKEN` 与 Agent 侧一致
-- `BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES` 与 Agent 侧一致
+- `BIOMNI_PUBLIC_URL` 是 Agent 可达的公网地址（生产不能用 `http://127.0.0.1:43127`）
+- `BIOMNI_AGENT_TOKEN` 与 Agent 侧一致
+- `BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES` 与 Agent 侧一致
 - 下载侧解析 `share://` 引用时映射到共享存储根目录（NFS 挂载路径）

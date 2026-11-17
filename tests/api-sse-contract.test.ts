@@ -46,23 +46,23 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const directory = mkdtempSync(join(tmpdir(), "biogenius-sse-contract-"));
+const directory = mkdtempSync(join(tmpdir(), "biomni-sse-contract-"));
 const dbFile = join(directory, "sse-contract.db");
 const dbUrl = "file:" + dbFile.replaceAll("\\", "/");
 
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.DATABASE_URL = dbUrl;
 process.env.SESSION_SECRET = "sse-contract-session-secret";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
 process.env.HPC_ADAPTER = "mock";
-process.env.BIOGENIUS_AGENT_TOKEN = "agent-test-token-0123456789";
-process.env.BIOGENIUS_AGENT_ID = "agent-contract";
-process.env.BIOGENIUS_EVENT_POLL_MS = "25";
-process.env.BIOGENIUS_EVENT_HEARTBEAT_MS = "60000";
-process.env.BIOGENIUS_EVENT_CONNECTION_MAX_MS = "8000";
+process.env.BIOMNI_AGENT_TOKEN = "agent-test-token-0123456789";
+process.env.BIOMNI_AGENT_ID = "agent-contract";
+process.env.BIOMNI_EVENT_POLL_MS = "25";
+process.env.BIOMNI_EVENT_HEARTBEAT_MS = "60000";
+process.env.BIOMNI_EVENT_CONNECTION_MAX_MS = "8000";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 delete process.env.OPENAI_API_KEY;
@@ -346,7 +346,7 @@ describe("POST /api/chat/stream — live frame contract", () => {
     const { prisma: singleton } = await import("../src/lib/db");
     const original = singleton.conversation.create;
     (singleton.conversation as any).create = async () => {
-      throw new Error("connect ECONNREFUSED postgres://bioagent:sup3rsecret@10.0.0.5:5432/biogenius");
+      throw new Error("connect ECONNREFUSED postgres://bioagent:sup3rsecret@10.0.0.5:5432/biomni");
     };
     let frames: Frame[];
     try {
@@ -467,15 +467,15 @@ describe("POST /api/chat/stream — strict A1 live turn through the fake worker"
       body: JSON.stringify({ status: "completed", text: "42\n" }),
     }));
     const conversationId = await newConversation();
-    const saved = { agentProtocol: process.env.BIOGENIUS_AGENT_PROTOCOL, chatLlm: process.env.BIOGENIUS_CHAT_LLM, url: process.env.BIOGENIUS_A1_CHAT_URL, token: process.env.BIOGENIUS_A1_CHAT_TOKEN, model: process.env.LLM_MODEL, source: process.env.LLM_SOURCE, base: process.env.LLM_BASE_URL, key: process.env.LLM_API_KEY };
-    process.env.BIOGENIUS_AGENT_PROTOCOL = "biomni-a1";
-    process.env.BIOGENIUS_A1_CHAT_URL = worker.baseUrl;
-    process.env.BIOGENIUS_A1_CHAT_TOKEN = WORKER_TOKEN;
+    const saved = { agentProtocol: process.env.BIOMNI_AGENT_PROTOCOL, chatLlm: process.env.BIOMNI_CHAT_LLM, url: process.env.BIOMNI_A1_CHAT_URL, token: process.env.BIOMNI_A1_CHAT_TOKEN, model: process.env.LLM_MODEL, source: process.env.LLM_SOURCE, base: process.env.LLM_BASE_URL, key: process.env.LLM_API_KEY };
+    process.env.BIOMNI_AGENT_PROTOCOL = "biomni-a1";
+    process.env.BIOMNI_A1_CHAT_URL = worker.baseUrl;
+    process.env.BIOMNI_A1_CHAT_TOKEN = WORKER_TOKEN;
     process.env.LLM_MODEL = "contract-model";
     process.env.LLM_SOURCE = "Custom";
     process.env.LLM_BASE_URL = "http://127.0.0.1:" + llmPort;
     process.env.LLM_API_KEY = LLM_TOKEN;
-    delete process.env.BIOGENIUS_CHAT_LLM;
+    delete process.env.BIOMNI_CHAT_LLM;
     try {
       const response = await callChatStream({ query: "compute 40+2", conversationId });
       assert.equal(response.status, 200);
@@ -501,15 +501,15 @@ describe("POST /api/chat/stream — strict A1 live turn through the fake worker"
       assert.ok(close, "the turn closes its worker session");
       assert.equal(frames.at(-1)?.data.conversationId, conversationId);
     } finally {
-      if (saved.agentProtocol === undefined) delete process.env.BIOGENIUS_AGENT_PROTOCOL; else process.env.BIOGENIUS_AGENT_PROTOCOL = saved.agentProtocol;
-      if (saved.chatLlm === undefined) delete process.env.BIOGENIUS_CHAT_LLM; else process.env.BIOGENIUS_CHAT_LLM = saved.chatLlm;
-      if (saved.url === undefined) delete process.env.BIOGENIUS_A1_CHAT_URL; else process.env.BIOGENIUS_A1_CHAT_URL = saved.url;
-      if (saved.token === undefined) delete process.env.BIOGENIUS_A1_CHAT_TOKEN; else process.env.BIOGENIUS_A1_CHAT_TOKEN = saved.token;
+      if (saved.agentProtocol === undefined) delete process.env.BIOMNI_AGENT_PROTOCOL; else process.env.BIOMNI_AGENT_PROTOCOL = saved.agentProtocol;
+      if (saved.chatLlm === undefined) delete process.env.BIOMNI_CHAT_LLM; else process.env.BIOMNI_CHAT_LLM = saved.chatLlm;
+      if (saved.url === undefined) delete process.env.BIOMNI_A1_CHAT_URL; else process.env.BIOMNI_A1_CHAT_URL = saved.url;
+      if (saved.token === undefined) delete process.env.BIOMNI_A1_CHAT_TOKEN; else process.env.BIOMNI_A1_CHAT_TOKEN = saved.token;
       if (saved.model === undefined) delete process.env.LLM_MODEL; else process.env.LLM_MODEL = saved.model;
       if (saved.source === undefined) delete process.env.LLM_SOURCE; else process.env.LLM_SOURCE = saved.source;
       if (saved.base === undefined) delete process.env.LLM_BASE_URL; else process.env.LLM_BASE_URL = saved.base;
       if (saved.key === undefined) delete process.env.LLM_API_KEY; else process.env.LLM_API_KEY = saved.key;
-      if (process.env.BIOGENIUS_CHAT_LLM === undefined) process.env.BIOGENIUS_CHAT_LLM = "0";
+      if (process.env.BIOMNI_CHAT_LLM === undefined) process.env.BIOMNI_CHAT_LLM = "0";
       await worker.close();
       await new Promise<void>((resolve) => llm.close(() => resolve()));
     }
@@ -647,7 +647,7 @@ describe("GET /api/agent-runs/[id]/events — durable replay/resume contract", (
 });
 
 describe("agent channel routes labelled api.sse.* are JSON endpoints, not SSE", () => {
-  const AGENT_AUTH = "Bearer " + (process.env.BIOGENIUS_AGENT_TOKEN as string);
+  const AGENT_AUTH = "Bearer " + (process.env.BIOMNI_AGENT_TOKEN as string);
 
   async function expectJson(response: Response): Promise<any> {
     assert.match(response.headers.get("content-type") ?? "", /application\/json/);
@@ -679,14 +679,14 @@ describe("agent channel routes labelled api.sse.* are JSON endpoints, not SSE", 
   });
 
   it("POST /api/agents/claim reports an unconfigured channel with 503", async () => {
-    const saved = process.env.BIOGENIUS_AGENT_TOKEN;
-    delete process.env.BIOGENIUS_AGENT_TOKEN;
+    const saved = process.env.BIOMNI_AGENT_TOKEN;
+    delete process.env.BIOMNI_AGENT_TOKEN;
     try {
       const response = await claimRoute.POST(claimRequest({ body: { agentId: "agent-contract" } }));
       assert.equal(response.status, 503);
       assert.deepEqual(await expectJson(response), { error: "agent channel is not configured" });
     } finally {
-      process.env.BIOGENIUS_AGENT_TOKEN = saved;
+      process.env.BIOMNI_AGENT_TOKEN = saved;
     }
   });
 

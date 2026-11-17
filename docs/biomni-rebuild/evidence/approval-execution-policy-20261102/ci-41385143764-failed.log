@@ -184,7 +184,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7875788Z   ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7875976Z   duration_ms: 1443.250868
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7876155Z   type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7876474Z   location: '/home/runner/work/BioGenius/BioGenius/tests/a1-plan-resource-limits.test.ts:2:4317'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7876474Z   location: '/home/runner/work/Biomni/Biomni/tests/a1-plan-resource-limits.test.ts:2:4317'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7876985Z   failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7877268Z   error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7877590Z     {"error":"a1_execution_policy_config_missing_or_ambiguous"}
@@ -197,7 +197,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7878660Z   actual: 503
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7878843Z   operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7879087Z   stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7879437Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/a1-plan-resource-limits.test.ts:76:10)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7879437Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/a1-plan-resource-limits.test.ts:76:10)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7879807Z     async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7880116Z     async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:28.7880356Z   ...
@@ -1145,7 +1145,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4133380Z   ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4133615Z   duration_ms: 105.823922
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4133813Z   type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4134282Z   location: '/home/runner/work/BioGenius/BioGenius/tests/approved-a1-input-staging.test.ts:2:15926'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4134282Z   location: '/home/runner/work/Biomni/Biomni/tests/approved-a1-input-staging.test.ts:2:15926'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4134610Z   failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4134774Z   error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4135159Z     {"error":"a1_execution_policy_config_missing_or_ambiguous"}
@@ -1158,7 +1158,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4136792Z   actual: 503
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4136977Z   operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4137119Z   stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4137432Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/approved-a1-input-staging.test.ts:265:12)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4137432Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/approved-a1-input-staging.test.ts:265:12)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4137793Z     async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4138236Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:41.4138595Z   ...
@@ -1426,7 +1426,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:47.5356025Z   type: 'test'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:47.5356385Z   ...
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:48.0890203Z # Prisma schema loaded from prisma/schema.prisma
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:48.0979635Z # Datasource "db": SQLite database "routes.db" at "file:/tmp/biogenius-hpc-agent-routes-EQHKvp/routes.db"
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:48.0979635Z # Datasource "db": SQLite database "routes.db" at "file:/tmp/biomni-hpc-agent-routes-EQHKvp/routes.db"
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:48.2994257Z # 🚀  Your database is now in sync with your Prisma schema. Done in 175ms
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:48.3679905Z # (node:3349) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:48.3686382Z # (Use `node --trace-warnings ...` to show where the warning was created)
@@ -1520,7 +1520,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:49.0831584Z   type: 'suite'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:49.0831795Z   ...
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:49.6375898Z # Prisma schema loaded from prisma/schema.prisma
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:49.6467567Z # Datasource "db": SQLite database "plan-lock.db" at "file:/tmp/biogenius-plan-lock-rtwWlw/plan-lock.db"
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:49.6467567Z # Datasource "db": SQLite database "plan-lock.db" at "file:/tmp/biomni-plan-lock-rtwWlw/plan-lock.db"
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:49.8255456Z # 🚀  Your database is now in sync with your Prisma schema. Done in 155ms
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:50.1295845Z # (node:3412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T03:50:50.1321142Z # (Use `node --trace-warnings ...` to show where the warning was created)

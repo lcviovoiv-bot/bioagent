@@ -92,7 +92,7 @@ index d5a5c56..bbabe56 100644
 +  providerTxnKey  String?   @unique
    note            String    @default("")
    paidAt          DateTime?
-   /// Go credit for `payment:<id>` when BIOGENIUS_CONTROL_PROXY=1.
+   /// Go credit for `payment:<id>` when BIOMNI_CONTROL_PROXY=1.
 diff --git a/scripts/control-order-migration.mjs b/scripts/control-order-migration.mjs
 new file mode 100644
 index 0000000..facb5fa
@@ -647,7 +647,7 @@ index bc1d4a9..f785385 100644
 +import { sessionTokenFromRequest } from "@/lib/control/proxy";
 +import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
  
- const SERVICE_HEADER = "x-biogenius-service-token";
+ const SERVICE_HEADER = "x-biomni-service-token";
  
 @@ -249,3 +251,133 @@ export async function forfeitControlJob(jobId: string, actualFen: number): Promi
    const http = await serviceCall(`/v1/internal/jobs/${jobId}/forfeit`, "POST", { actualFen });
@@ -1808,7 +1808,7 @@ index 8aa2c4e..1f349d9 100644
 +  }
 +  if (paymentMode === "live") {
 +    try {
-+      const raw = process.env.BIOGENIUS_PUBLIC_URL || "";
++      const raw = process.env.BIOMNI_PUBLIC_URL || "";
 +      const url = new URL(raw);
 +      if (raw !== raw.trim() || raw.includes("?") || raw.includes("#") || url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw new Error("invalid_public_url");
 +    } catch { throw new PaymentError("支付回调地址未配置", 503); }
@@ -2511,11 +2511,11 @@ index 0000000..9bfd389
 +// Failure injection runs in the same process; it does not simulate process death.
 +
 +test('signed encrypted notify route through actual subject runtime/store/client; synthetic SQLite and Go transport only', {timeout:15000},async()=>{
-+ const env={NODE_ENV:'test',PAYMENT_SANDBOX:'0',LIVE_PAYMENTS:'1',BIOGENIUS_CONTROL_PROXY:'1',BIOAGENT_CONTROL_PAYMENT_V2:'1',BIOGENIUS_CONTROL_SERVICE_TOKEN:'synthetic-service-only',WECHAT_PAY_PLATFORM_CERT:'',WECHAT_PAY_PLATFORM_SERIAL:'',WECHAT_PAY_SERIAL:'synthetic-serial',WECHAT_PAY_PRIVATE_KEY:'synthetic-unused-private',WECHAT_PAY_APPID:'app1',WECHAT_PAY_MCHID:'merchant1',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901'};
++ const env={NODE_ENV:'test',PAYMENT_SANDBOX:'0',LIVE_PAYMENTS:'1',BIOMNI_CONTROL_PROXY:'1',BIOAGENT_CONTROL_PAYMENT_V2:'1',BIOMNI_CONTROL_SERVICE_TOKEN:'synthetic-service-only',WECHAT_PAY_PLATFORM_CERT:'',WECHAT_PAY_PLATFORM_SERIAL:'',WECHAT_PAY_SERIAL:'synthetic-serial',WECHAT_PAY_PRIVATE_KEY:'synthetic-unused-private',WECHAT_PAY_APPID:'app1',WECHAT_PAY_MCHID:'merchant1',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901'};
 + const previous=Object.fromEntries(Object.keys(env).concat(['WECHAT_PAY_PUBLIC_KEY']).map(k=>[k,process.env[k]]));
 + const keys=crypto.generateKeyPairSync('rsa',{modulusLength:2048});env.WECHAT_PAY_PUBLIC_KEY=keys.publicKey.export({type:'spki',format:'pem'});Object.assign(process.env,env);
 + const tempRoot=fs.realpathSync(os.tmpdir());
-+ const dir=fs.mkdtempSync(path.join(tempRoot,'biogenius-control-notify-'));
++ const dir=fs.mkdtempSync(path.join(tempRoot,'biomni-control-notify-'));
 + const ownerPath=fs.realpathSync(dir),ownerStat=fs.lstatSync(dir);
 + if(ownerPath!==dir||path.dirname(ownerPath)!==tempRoot||ownerStat.isSymbolicLink()||!ownerStat.isDirectory())throw Error('temporary ownership boundary invalid');
 + let db;
@@ -2531,7 +2531,7 @@ index 0000000..9bfd389
 + };
 + const prisma=new Proxy({...raw,$transaction:async fn=>{db.exec('BEGIN IMMEDIATE');try{const result=await fn(raw);db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}},{get(target,key){if(key in target)return target[key];throw Error('unexpected ORM access: '+String(key))}});
 + const transport={sessionTokenFromRequest:()=>{throw Error('session helper not expected for callback')},callControl:async(req,url,options)=>{
-+  assert.ok(['/v2/internal/wallet/payment-credit','/v2/internal/wallet/payment-credit/lookup'].includes(url));assert.equal(req.headers.get('cookie'),null);assert.equal(req.headers.get('authorization'),null);assert.equal(options.headers['x-biogenius-service-token'],'synthetic-service-only');
++  assert.ok(['/v2/internal/wallet/payment-credit','/v2/internal/wallet/payment-credit/lookup'].includes(url));assert.equal(req.headers.get('cookie'),null);assert.equal(req.headers.get('authorization'),null);assert.equal(options.headers['x-biomni-service-token'],'synthetic-service-only');
 +  const input=JSON.parse(options.body);state.calls.push({url,input});let receipt=state.receipts.get(input.paymentKey);const replayed=!!receipt;
 +  if(receipt)for(const [k,v] of Object.entries(input))assert.equal(receipt[k],v,'stable remote key '+k);
 +  if(!receipt&&!url.endsWith('/lookup')){receipt={...input,ledgerId:'ledger-'+input.paymentKey.replaceAll(':','-'),writerEpoch:'epoch1',createdAt:'2026-11-02T01:02:03.123456789Z'};state.receipts.set(input.paymentKey,receipt)}
@@ -2553,7 +2553,7 @@ index 0000000..9bfd389
 + function request(id,txn,tamper=false){const cipher=crypto.createCipheriv('aes-256-gcm',Buffer.from(env.WECHAT_PAY_APIV3_KEY),Buffer.from('012345678901'));cipher.setAAD(Buffer.from('transaction'));const plain=JSON.stringify({out_trade_no:id,transaction_id:txn,trade_state:'SUCCESS',appid:'app1',mchid:'merchant1',amount:{total:2000,currency:'CNY'}});const ciphertext=Buffer.concat([cipher.update(plain),cipher.final(),cipher.getAuthTag()]).toString('base64');const body=JSON.stringify({resource:{ciphertext,nonce:'012345678901',associated_data:'transaction'}}),timestamp=String(Math.floor(Date.now()/1000)),nonce='offlineNonce';const signature=crypto.sign('RSA-SHA256',Buffer.from(`${timestamp}\n${nonce}\n${body}\n`),keys.privateKey).toString('base64');return new Request('http://offline.invalid/api/payments/notify/wechat',{method:'POST',body:tamper?body+' ':body,headers:{'wechatpay-timestamp':timestamp,'wechatpay-nonce':nonce,'wechatpay-signature':signature}})}
 + const post=(id,txn,tamper)=>route.POST(request(id,txn,tamper),{params:Promise.resolve({channel:'wechat'})});const row=id=>db.prepare('SELECT * FROM ControlPaymentOrder WHERE id=?').get(id);
 + const a=seed('uidA');assert.equal((await post(a,'txnA',true)).status,401);assert.equal(state.calls.length,0);assert.equal((await post(a,'txnA')).status,200);assert.equal(row(a).status,'paid');assert.equal(state.receipts.size,1);assert.equal(row(a).controlReceiptCreatedAt,'2026-11-02T01:02:03.123456789Z');
-+ process.env.BIOGENIUS_CONTROL_PROXY='0';process.env.BIOAGENT_CONTROL_PAYMENT_V2='0';process.env.PAYMENT_SANDBOX='1';assert.equal((await post(a,'txnA')).status,200);assert.ok(state.calls.at(-1).url.endsWith('/lookup'));assert.equal(state.receipts.size,1);
++ process.env.BIOMNI_CONTROL_PROXY='0';process.env.BIOAGENT_CONTROL_PAYMENT_V2='0';process.env.PAYMENT_SANDBOX='1';assert.equal((await post(a,'txnA')).status,200);assert.ok(state.calls.at(-1).url.endsWith('/lookup'));assert.equal(state.receipts.size,1);
 + const b=seed('uidB'),calls=state.calls.length;const conflict=await post(b,'txnA');assert.equal(conflict.status,503);assert.deepEqual(await conflict.json(),{error:'payment_notify_unavailable'});assert.equal(state.calls.length,calls);assert.equal(row(b).providerTxnKey,null);assert.equal((await post(b,'txnB')).status,200);assert.equal(state.calls.at(-1).input.recipientUserId,'uidB');
 + const c=seed('uidC');state.failPaid=true;const uncertain=await post(c,'txnC');assert.equal(uncertain.status,503);assert.deepEqual(await uncertain.json(),{error:'payment_notify_unavailable'});assert.equal(row(c).status,'pending');assert.equal(row(c).controlWriterEpoch,null);assert.equal(row(c).controlCreditKey,'payment:'+c);const count=state.receipts.size;state.failPaid=false;assert.equal((await post(c,'txnC')).status,200);assert.equal(row(c).status,'paid');assert.equal(state.receipts.size,count);
 + assert.equal(db.prepare('SELECT COUNT(*) n FROM PaymentOrder').get().n,0);assert.equal(db.prepare('SELECT COUNT(*) n FROM PaymentProviderClaim').get().n,3);
@@ -2814,7 +2814,7 @@ index 0000000..165043b
 +  return { api, get created(){return created}, get checkout(){return checkout} };
 +}
 +test('100 yuan is unchanged as 10000 fen with CNY snapshot and bound checkout identity', async () => {
-+  const f=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
++  const f=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
 +  await f.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:10000});
 +  assert.equal(f.created.amountFen,10000); assert.equal(f.created.currency,'CNY'); assert.equal(f.created.quoteVersion,'CNY_TOPUP_V1');
 +  assert.equal(f.created.paymentMode,'live'); assert.equal(f.created.walletAuthority,'local'); assert.equal(f.created.merchantAppId,'app'); assert.equal(f.created.merchantId,'merchant');
@@ -2824,13 +2824,13 @@ index 0000000..165043b
 +  const f=fixture({NODE_ENV:'production', PAYMENT_SANDBOX:'0'});
 +  for (const amountFen of [100.1,NaN,Number.MAX_SAFE_INTEGER+1]) await assert.rejects(()=>f.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen}));
 +  await assert.rejects(()=>f.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(f.created,undefined);
-+  const live=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'short',WECHAT_PAY_PUBLIC_KEY:'key'});
++  const live=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'short',WECHAT_PAY_PUBLIC_KEY:'key'});
 +  await assert.rejects(()=>live.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(live.created,undefined);
-+  const whitespace=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant ',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
++  const whitespace=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant ',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
 +  await assert.rejects(()=>whitespace.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(whitespace.created,undefined);
-+  const multibyte=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'é'.repeat(16),WECHAT_PAY_PUBLIC_KEY:'key'});
++  const multibyte=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'merchant',WECHAT_PAY_APIV3_KEY:'é'.repeat(16),WECHAT_PAY_PUBLIC_KEY:'key'});
 +  await assert.rejects(()=>multibyte.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100})); assert.equal(multibyte.created,undefined);
-+  const ali=fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',ALIPAY_APP_ID:'app',ALIPAY_SELLER_ID:'seller',ALIPAY_USE_SANDBOX_GATEWAY:'1'});
++  const ali=fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',ALIPAY_APP_ID:'app',ALIPAY_SELLER_ID:'seller',ALIPAY_USE_SANDBOX_GATEWAY:'1'});
 +  await assert.rejects(()=>ali.api.createPaymentOrder({userId:'u',channel:'alipay',amountFen:100})); assert.equal(ali.created,undefined);
 +});
 +
@@ -2839,7 +2839,7 @@ index 0000000..165043b
 +  await assert.rejects(()=>disabled.api.resolvePaymentRoute('wechat'));
 +  const control = fixture({NODE_ENV:'test',PAYMENT_SANDBOX:'1',__control:'1'});
 +  await assert.rejects(()=>control.api.resolvePaymentRoute('wechat'),/recipient_binding_unavailable/);
-+  const controlLive = fixture({LIVE_PAYMENTS:'1',BIOAGENT_CONTROL_PAYMENT_V2:'1',__control:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
++  const controlLive = fixture({LIVE_PAYMENTS:'1',BIOAGENT_CONTROL_PAYMENT_V2:'1',__control:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
 +  await assert.rejects(()=>controlLive.api.resolvePaymentRoute('wechat'));
 +  assert.equal((await controlLive.api.resolvePaymentRoute('wechat',true)).walletAuthority,'control');
 +  const missing = fixture({NODE_ENV:'test',PAYMENT_SANDBOX:'1',__schemaMissing:'1'});
@@ -2849,11 +2849,11 @@ index 0000000..165043b
 +  const missingUrl = fixture({LIVE_PAYMENTS:'1',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
 +  await assert.rejects(()=>missingUrl.api.resolvePaymentRoute('wechat'));
 +  for (const url of ['https://example.test/?x=1','https://example.test/?','https://example.test/#','https://example.test/#fragment','https://example.test/base',' https://example.test']) {
-+    const bad = fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:url,WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
++    const bad = fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:url,WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
 +    await assert.rejects(()=>bad.api.createPaymentOrder({userId:'u',channel:'wechat',amountFen:100}));
 +    assert.equal(bad.created,undefined); assert.equal(bad.checkout,undefined);
 +  }
-+  const live = fixture({LIVE_PAYMENTS:'1',BIOGENIUS_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
++  const live = fixture({LIVE_PAYMENTS:'1',BIOMNI_PUBLIC_URL:'https://example.test',WECHAT_PAY_APPID:'app',WECHAT_PAY_MCHID:'m',WECHAT_PAY_APIV3_KEY:'01234567890123456789012345678901',WECHAT_PAY_PUBLIC_KEY:'key'});
 +  assert.equal((await live.api.resolvePaymentRoute('wechat')).paymentMode,'live');
 +  await assert.rejects(()=>live.api.resolvePaymentRoute('unionpay'));
 +});
@@ -2945,7 +2945,7 @@ index 0000000..c43f08e
 +test('recipient forwards original session request plus service auth and validates binding',async()=>{
 +  const s=setup();s.respond(binding());const req=new Request('http://synthetic',{headers:{cookie:'zs_session=synthetic',authorization:'Bearer selected-synthetic'}});
 +  assert.deepEqual(asPlain(await s.api.resolveControlPaymentRecipientV2(req)),binding());
-+  const call=s.state.calls[0];assert.equal(call.req,req);assert.equal(call.path,'/v2/internal/wallet/payment-recipient');assert.equal(call.init.method,'GET');assert.equal(call.init.body,null);assert.equal(call.init.headers['x-biogenius-service-token'],'synthetic-service');
++  const call=s.state.calls[0];assert.equal(call.req,req);assert.equal(call.path,'/v2/internal/wallet/payment-recipient');assert.equal(call.init.method,'GET');assert.equal(call.init.body,null);assert.equal(call.init.headers['x-biomni-service-token'],'synthetic-service');
 +  await assert.rejects(()=>s.api.resolveControlPaymentRecipientV2(new Request('http://synthetic')),e=>e.status===401);assert.equal(s.state.calls.length,1);
 +  for(const row of [{...binding(),recipientSubject:'control:other:uid-one'},{...binding(),protocolVersion:1},{...binding(),ledgerInstanceId:'bad\n'}, {...binding(),unexpected:true},null,[]]){s.respond(row);await assert.rejects(()=>s.api.resolveControlPaymentRecipientV2(req),e=>e.status===503)}
 +});
@@ -2954,7 +2954,7 @@ index 0000000..c43f08e
 +  assert.deepEqual(asPlain(await s.api.creditControlPaymentV2(input())),{receipt:receipt(),replayed:false});
 +  const c=s.state.calls[0];assert.equal(c.path,'/v2/internal/wallet/payment-credit');assert.equal(c.init.method,'POST');assert.deepEqual(JSON.parse(c.init.body),input());
 +  for(const key of ['cookie','authorization','x-auth-token'])assert.equal(c.req.headers.get(key),null);
-+  assert.equal(c.init.headers['x-biogenius-service-token'],'synthetic-service');assert.equal(c.init.headers.cookie,undefined);
++  assert.equal(c.init.headers['x-biomni-service-token'],'synthetic-service');assert.equal(c.init.headers.cookie,undefined);
 +  s.respond({receipt:receipt(),replayed:true});assert.equal((await s.api.creditControlPaymentV2(input())).replayed,true);
 +});
 +test('every business receipt binding must match, metadata and envelope cannot be missing or malformed',async()=>{
@@ -2998,5 +2998,5 @@ index 0000000..c35c90f
 @@ -0,0 +1,4 @@
 +const {test}=require('node:test');const assert=require('node:assert/strict');const {readFileSync}=require('node:fs');const {join}=require('node:path');const {stripTypeScriptTypes}=require('node:module');const vm=require('node:vm');
 +function fixture(){let calls=[];const imports={'next/server':{NextResponse:class {}},'@/lib/control/config':{CONTROL_SESSION_COOKIE:'zs_session',controlBaseUrl:()=> 'http://127.0.0.1:1234'}};let src=stripTypeScriptTypes(readFileSync(join(__dirname,'../src/lib/control/proxy.ts'),'utf8'));src=src.replace(/import\s+([\s\S]*?)\s+from\s+["']([^"']+)["'];/g,(_,binding,name)=>`const ${binding}=__imports[${JSON.stringify(name)}];`).replace(/export\s+(?=(?:async\s+)?function|class|const)/g,'');let api=vm.runInNewContext(src+';({callControl})',{__imports:imports,URL,Headers,Request,Response,AbortSignal,TextDecoder,fetch:async(url,init)=>{calls.push({url,init});return new Response('{"ok":true}',{status:200,headers:{'content-type':'application/json'}})}});return {api,calls};}
-+test('only the three explicit v2 payment endpoints pass proxy routing',async()=>{let {api,calls}=fixture();let req=new Request('http://test/',{headers:{cookie:'zs_session=synthetic'}});for(const path of ['/v2/internal/wallet/payment-recipient','/v2/internal/wallet/payment-credit','/v2/internal/wallet/payment-credit/lookup']){const out=await api.callControl(req,path,{headers:{'x-biogenius-service-token':'test-token'}});assert.equal(out.kind,'http');}assert.equal(calls.length,3);for(const path of ['/v2/internal/wallet/payment-credit/other','/v2/internal/wallet/payment-credit?x=1','/v2/internal/wallet/payment-recipient/../x','/v2/internal/admin','//evil','/v1/%2e%2e/v2/internal/admin','/v1/%2E./v2/internal/admin','/v1/x%2fy','/v1/x%5cy','/v1/%252e%252e/v2/x','/v1/x#frag','/v2/internal/wallet/payment-credit#x'])assert.equal((await api.callControl(req,path)).kind,'bad_base');assert.equal(calls.length,3);});
-+test('recipient forwarding preserves the user session and explicit service header',async()=>{let {api,calls}=fixture();let req=new Request('http://test/',{headers:{cookie:'zs_session=synthetic'}});await api.callControl(req,'/v2/internal/wallet/payment-recipient',{headers:{'x-biogenius-service-token':'synthetic-service'}});assert.match(calls[0].init.headers.get('cookie'),/zs_session=synthetic/);assert.equal(calls[0].init.headers.get('x-biogenius-service-token'),'synthetic-service');});
++test('only the three explicit v2 payment endpoints pass proxy routing',async()=>{let {api,calls}=fixture();let req=new Request('http://test/',{headers:{cookie:'zs_session=synthetic'}});for(const path of ['/v2/internal/wallet/payment-recipient','/v2/internal/wallet/payment-credit','/v2/internal/wallet/payment-credit/lookup']){const out=await api.callControl(req,path,{headers:{'x-biomni-service-token':'test-token'}});assert.equal(out.kind,'http');}assert.equal(calls.length,3);for(const path of ['/v2/internal/wallet/payment-credit/other','/v2/internal/wallet/payment-credit?x=1','/v2/internal/wallet/payment-recipient/../x','/v2/internal/admin','//evil','/v1/%2e%2e/v2/internal/admin','/v1/%2E./v2/internal/admin','/v1/x%2fy','/v1/x%5cy','/v1/%252e%252e/v2/x','/v1/x#frag','/v2/internal/wallet/payment-credit#x'])assert.equal((await api.callControl(req,path)).kind,'bad_base');assert.equal(calls.length,3);});
++test('recipient forwarding preserves the user session and explicit service header',async()=>{let {api,calls}=fixture();let req=new Request('http://test/',{headers:{cookie:'zs_session=synthetic'}});await api.callControl(req,'/v2/internal/wallet/payment-recipient',{headers:{'x-biomni-service-token':'synthetic-service'}});assert.match(calls[0].init.headers.get('cookie'),/zs_session=synthetic/);assert.equal(calls[0].init.headers.get('x-biomni-service-token'),'synthetic-service');});

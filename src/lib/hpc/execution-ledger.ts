@@ -21,7 +21,7 @@ export type ExecutionLedgerInput = {
 };
 
 export type CheckReport = {
-  schema: "biogenius.check-report/v1";
+  schema: "biomni.check-report/v1";
   ok: boolean;
   required: string[];
   missing: string[];

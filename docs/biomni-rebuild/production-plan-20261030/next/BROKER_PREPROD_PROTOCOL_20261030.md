@@ -196,7 +196,7 @@ header = {"alg":"ES256","kid":"...","typ":"JWT"}
 
 | 现有实现 | 预生产接口 | 处理 |
 |---|---|---|
-| `BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL` POST `{receiptId,runId,revisionId,policyHash}` | `POST /v1/receipts/revocation` | 路径可配置；body 已一致 |
+| `BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL` POST `{receiptId,runId,revisionId,policyHash}` | `POST /v1/receipts/revocation` | 路径可配置；body 已一致 |
 | `ledgered_broker_http` `/v1/approved-runs/{runId}/revisions/{revId}/close` | `POST /v1/runs/{runId}/close` | 网关/适配层映射；不要直接删除旧路径 |
 | `ledgered_broker_http` `/v1/approved-runs/{runId}/revisions/{revId}/usage` | `POST /v1/runs/{runId}/usage` | 同上；保留旧路径为内部别名 |
 | env receipt / 本地 HMAC | `/v1/receipts/issue` + `/v1/keys` | 新增客户端 adapter；v1 HMAC 兼容 |

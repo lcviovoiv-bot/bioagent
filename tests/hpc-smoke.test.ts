@@ -175,7 +175,7 @@ function yhqueueResp(job: string, state: string): string {
 }
 
 const BASE_ENV = {
-  BIOGENIUS_HPC_BUDGET_AUTHORIZED: "1",
+  BIOMNI_HPC_BUDGET_AUTHORIZED: "1",
   HPC_SMOKE_GATEWAY_HOST: "fakegw",
   HPC_SMOKE_GATEWAY_USER: "u",
   HPC_SMOKE_ACCOUNT: "trial",
@@ -187,7 +187,7 @@ const BASE_ENV = {
 
 /* 1. dry-run */
 test("dry-run：预算未授权只打印命令并 exit 0", () => {
-  const r = runSmoke("smoke_success.sh", { BIOGENIUS_HPC_BUDGET_AUTHORIZED: "0" }, {});
+  const r = runSmoke("smoke_success.sh", { BIOMNI_HPC_BUDGET_AUTHORIZED: "0" }, {});
   assert.equal(r.code, 0);
   assert.ok(r.stdout.includes("[dry-run]"));
   assert.ok(r.stdout.includes("[fail-closed]"));
@@ -195,7 +195,7 @@ test("dry-run：预算未授权只打印命令并 exit 0", () => {
 
 test("fail/cancel 预算未授权也 exit 0", () => {
   for (const s of ["smoke_fail.sh", "smoke_cancel.sh"]) {
-    const r = runSmoke(s, { BIOGENIUS_HPC_BUDGET_AUTHORIZED: "0" }, {});
+    const r = runSmoke(s, { BIOMNI_HPC_BUDGET_AUTHORIZED: "0" }, {});
     assert.equal(r.code, 0, `${s} dry-run 应 exit 0`);
   }
 });

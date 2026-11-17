@@ -40,7 +40,7 @@ index 33fd9c88..ea884325 100644
 -      res.end(JSON.stringify({ status: "completed", text: "empty-input-context-ok", artifacts: [] }));
 +      res.writeHead(202, { "content-type": "application/json" });
 +      res.end(JSON.stringify({ status: "accepted", runId: executeBody.runId, revision: executeBody.revision,
-+        requestDigest: req.headers["x-biogenius-request-digest"], dispatchId: req.headers["x-biogenius-dispatch-id"] }));
++        requestDigest: req.headers["x-biomni-request-digest"], dispatchId: req.headers["x-biomni-dispatch-id"] }));
        return;
      }
      if (req.method === "POST") {

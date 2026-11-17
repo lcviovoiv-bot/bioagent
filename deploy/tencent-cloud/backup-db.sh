@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # ============================================================
-# BioGenius - SQLite 在线备份（无需停服）
-# 用法: sudo /opt/biogenius/backup-db.sh
-# 产物: /opt/biogenius/backups/db-YYYYmmdd-HHMM.db.gz  保留 14 天
+# Biomni - SQLite 在线备份（无需停服）
+# 用法: sudo /opt/biomni/backup-db.sh
+# 产物: /opt/biomni/backups/db-YYYYmmdd-HHMM.db.gz  保留 14 天
 # ============================================================
 set -euo pipefail
 
-APP_ROOT="${APP_ROOT:-/opt/biogenius}"
+APP_ROOT="${APP_ROOT:-/opt/biomni}"
 APP_DIR="${APP_DIR:-${APP_ROOT}/app}"
 BACKUP_DIR="${BACKUP_DIR:-${APP_ROOT}/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
-ENV_FILE="${ENV_FILE:-${APP_ROOT}/biogenius.env}"
+ENV_FILE="${ENV_FILE:-${APP_ROOT}/biomni.env}"
 
 # Prisma 把 file:./dev.db 解析到 schema 所在目录，即 ${APP_DIR}/prisma/dev.db。
 # 不要改成 prisma/prisma/dev.db（那是 DATABASE_URL=file:./prisma/dev.db 的错误结果）。
@@ -41,6 +41,6 @@ find "${BACKUP_DIR}" -name 'db-*.db.gz' -type f -mtime +"${KEEP_DAYS}" -print -d
 # ---------- 可选：同步到腾讯云 COS（异地容灾） ----------
 # 前置：安装 coscli 并完成配置 https://cloud.tencent.com/document/product/436/63144
 # if command -v coscli >/dev/null 2>&1; then
-#   coscli cp "${OUT}" "cos://<bucket>-<appid>/biogenius-backup/$(basename "${OUT}")" >/dev/null
+#   coscli cp "${OUT}" "cos://<bucket>-<appid>/biomni-backup/$(basename "${OUT}")" >/dev/null
 #   echo "[backup] 已同步到 COS"
 # fi

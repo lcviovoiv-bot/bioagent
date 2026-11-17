@@ -6,8 +6,8 @@
  *
  * Environment:
  *   SHIP_APP_URL                  default https://bioagent.cloud
- *   BIOGENIUS_CONTROL_URL         control plane base URL
- *   BIOGENIUS_CONTROL_SERVICE_TOKEN
+ *   BIOMNI_CONTROL_URL         control plane base URL
+ *   BIOMNI_CONTROL_SERVICE_TOKEN
  *   SHIP_PREFLIGHT_TIMEOUT_MS     default 10000
  */
 import { runShipPreflight } from "../src/lib/ops/ship-preflight";
@@ -16,8 +16,8 @@ async function main() {
   const timeout = Number(process.env.SHIP_PREFLIGHT_TIMEOUT_MS || 10_000);
   const result = await runShipPreflight({
     appUrl: process.env.SHIP_APP_URL || "https://bioagent.cloud",
-    controlUrl: process.env.BIOGENIUS_CONTROL_URL || null,
-    serviceToken: process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN || null,
+    controlUrl: process.env.BIOMNI_CONTROL_URL || null,
+    serviceToken: process.env.BIOMNI_CONTROL_SERVICE_TOKEN || null,
     timeoutMs: Number.isFinite(timeout) ? timeout : 10_000,
   });
   for (const check of result.checks) {

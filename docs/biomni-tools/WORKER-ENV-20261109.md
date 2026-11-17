@@ -140,7 +140,7 @@ R：
 | network | `requirements/network.txt` | 13 |
 | binaries | `requirements/binaries.txt` | 0（注释：samtools/bcftools/bwa apt + macs2 pip） |
 
-- 镜像 `biogenius/biomni-tools:cpu-20261107`：1,158,416,019 bytes，22/23 模块导入成功，唯一失败 `bioimaging → nnunet`（`evidence/cpu-image.json`、`evidence/cpu-module-smoke.json`）。
+- 镜像 `biomni/biomni-tools:cpu-20261107`：1,158,416,019 bytes，22/23 模块导入成功，唯一失败 `bioimaging → nnunet`（`evidence/cpu-image.json`、`evidence/cpu-module-smoke.json`）。
 - 静态缺口：**28 个缺失 Python 包**（`tool-runtime-remediation.json` → `summary.uniqueMissingPackages`）：DeepPurpose、FlowCytometryTools、FlowKit、PyTDC、accelerate、anthropic、arxiv、cellpose、cobra、cooler、googlesearch-python、harmonypy、msprime、opencv-python-headless、popv、pybedtools、pykalman、pyliftover、pymed、python-libsbml、python-louvain、rdkit、reportlab、scholarly、scikit-image、scvi-tools、trackpy、transformers。
   - 这些正是 A 批里 44 个工具“可离线但镜像缺包”的清单（见 `docs/biomni-tools/tool-batches-20261109.json` 每条 A 行的 `missingPackages`；A 批共 121 个，其中 44 个有缺包）。
 - **4 个缺失二进制**（同文件 `summary.uniqueMissingBinaries`）：`bcftools`、`bwa`、`macs2`、`samtools`（注意 `Dockerfile.tools.cpu:9` 已 apt 装 samtools/bcftools/bwa，`Dockerfile.core` 没有；`macs2` 需 pip）。

@@ -77,7 +77,7 @@ async function seed(options: {
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, ...(organization ? { organizationId } : {}) }),
   } });
   await prisma.agentRun.create({ data: {
-    id: runId, userId, projectId: project.id, status: "completed", engineVersion: "biogenius-biomni-runtime-v1",
+    id: runId, userId, projectId: project.id, status: "completed", engineVersion: "biomni-biomni-runtime-v1",
     idempotencyKey: runId, inputHash: "a".repeat(64), billingJobId: jobId,
     consumedJson: JSON.stringify({ actualFen: options.consumedActualFen ?? 0 }),
   } });
@@ -315,14 +315,14 @@ describe("Biomni runtime usage settlement", () => {
       },
     });
     const before = await walletSnapshot(f.userId);
-    const previous = process.env.BIOGENIUS_A1_GATE;
+    const previous = process.env.BIOMNI_A1_GATE;
     try {
-      process.env.BIOGENIUS_A1_GATE = "biomni";
+      process.env.BIOMNI_A1_GATE = "biomni";
       await attemptTerminalBillingClose(f.runId, "completed");
       await attemptTerminalBillingClose(f.runId, "completed");
     } finally {
-      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-      else process.env.BIOGENIUS_A1_GATE = previous;
+      if (previous === undefined) delete process.env.BIOMNI_A1_GATE;
+      else process.env.BIOMNI_A1_GATE = previous;
     }
     const bill = await prisma.taskBill.findUniqueOrThrow({ where: { jobId: f.jobId } });
     assert.equal(bill.status, "settled");
@@ -335,14 +335,14 @@ describe("Biomni runtime usage settlement", () => {
 
   it("keeps terminal billing pending when the funding authority is unknown", async () => {
     const f = await seed({ consumedActualFen: 42 });
-    const previous = process.env.BIOGENIUS_A1_GATE;
+    const previous = process.env.BIOMNI_A1_GATE;
     try {
-      process.env.BIOGENIUS_A1_GATE = "biomni";
+      process.env.BIOMNI_A1_GATE = "biomni";
       await attemptTerminalBillingClose(f.runId, "completed");
       await attemptTerminalBillingClose(f.runId, "completed");
     } finally {
-      if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-      else process.env.BIOGENIUS_A1_GATE = previous;
+      if (previous === undefined) delete process.env.BIOMNI_A1_GATE;
+      else process.env.BIOMNI_A1_GATE = previous;
     }
     assert.equal(await prisma.taskBill.count({ where: { jobId: f.jobId } }), 0);
     const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: f.runId } });

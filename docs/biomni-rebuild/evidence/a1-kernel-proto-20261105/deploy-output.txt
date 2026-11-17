@@ -1,4 +1,4 @@
-[1/5] install prototype files under /opt/biogenius/a1-kernel-prototype
+[1/5] install prototype files under /opt/biomni/a1-kernel-prototype
 [2/5] prototype venv (system-site-packages from biomni_e1)
 gcloud.cmd : [transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and fil
 e/data utilities can be used.

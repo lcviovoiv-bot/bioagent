@@ -16,7 +16,7 @@ import { PrismaClient } from "@prisma/client";
  * This test applies the real migration and then runs the real readiness gate,
  * so a drift fails here instead of in production.
  */
-const dir = mkdtempSync(join(tmpdir(), "biogenius-payment-schema-"));
+const dir = mkdtempSync(join(tmpdir(), "biomni-payment-schema-"));
 const file = join(dir, "schema.db");
 
 before(() => {

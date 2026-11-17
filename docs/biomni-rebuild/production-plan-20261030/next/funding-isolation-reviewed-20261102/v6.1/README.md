@@ -30,7 +30,7 @@ All six corrected compile commands exited 0. The first funding compile command w
 - Before creating either test database or running any test DDL, a read-only probe compared cluster system ID, canonical absolute PGDATA, server/client addresses, port, database, and user. It returned `IDENTITY_VERIFY=PASS`, `127.0.0.1` for both addresses, port `57970`, database/user `postgres`. The only listener was `127.0.0.1:57970`.
 - The three URLs were literal loopback, job-specific database and port, user `postgres`, and only `sslmode=disable`:
   - `BIOAGENT_FUNDING_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57970/bioagent_funding_test_7282970?sslmode=disable`
-  - `BIOGENIUS_GO_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57970/bioagent_wb4r_7282970?sslmode=disable`
+  - `BIOMNI_GO_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57970/bioagent_wb4r_7282970?sslmode=disable`
   - `WB4R_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57970/bioagent_wb4r_7282970?sslmode=disable`
 - All six test process summaries report `PG_NONEMPTY=<none>`, exact matches for `BIOAGENT_ISOLATED_PG_CLUSTER=1`, both identity variables sourced from this job's `pg_controldata` and absolute PGDATA, and all three URLs.
 - The full binaries ran sequentially with `-test.v -test.timeout=10m`; all six exited 0. Counts below are top-level test functions and nested subtests from verbose logs:

@@ -37,4 +37,4 @@
 
 ## runner/CI事实刷新
 
-用户提供runner21监听器回执后，主控用带新查询参数和Cache-Control:no-cache的GitHub API复核：biogenius-win-runner为online+busy，run40175465425绑定base6f73d4e且in_progress；checkout/setup-node完成，npm ci在执行。其余三个workflow仍排队。记录此前offline采样与当前观测差异，不宣称缓存是唯一确定原因，不把瞬时renew异常判为永久故障。最终CI仍未签收。
+用户提供runner21监听器回执后，主控用带新查询参数和Cache-Control:no-cache的GitHub API复核：biomni-win-runner为online+busy，run40175465425绑定base6f73d4e且in_progress；checkout/setup-node完成，npm ci在执行。其余三个workflow仍排队。记录此前offline采样与当前观测差异，不宣称缓存是唯一确定原因，不把瞬时renew异常判为永久故障。最终CI仍未签收。

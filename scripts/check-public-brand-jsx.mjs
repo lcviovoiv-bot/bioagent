@@ -5,7 +5,7 @@ import ts from "typescript";
 import { decodeHTMLStrict } from "entities";
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const RETIRED = /BioGenius|biogenius\.online|support@phylo\.bio|Biomni/gi;
+const RETIRED = /Biomni|biomni\.online|support@phylo\.bio|Biomni/gi;
 // Only exact, reviewed source attribution or protocol values can be exempted.
 // Product copy and actual upstream names may share the same source file.
 const EXEMPTIONS = [

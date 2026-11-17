@@ -12,12 +12,12 @@ const dbFile = join(root, "test.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const previous = {
   databaseUrl: process.env.DATABASE_URL,
-  controlProxy: process.env.BIOGENIUS_CONTROL_PROXY,
+  controlProxy: process.env.BIOMNI_CONTROL_PROXY,
   sessionSecret: process.env.SESSION_SECRET,
   cwd: process.cwd(),
 };
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.SESSION_SECRET = "synthetic-upload-preserve-bytes-test-session";
 
 let prisma: typeof import("../src/lib/db").prisma;
@@ -60,7 +60,7 @@ after(async () => {
   process.chdir(previous.cwd);
   await rm(root, { recursive: true, force: true });
   restoreEnv("DATABASE_URL", previous.databaseUrl);
-  restoreEnv("BIOGENIUS_CONTROL_PROXY", previous.controlProxy);
+  restoreEnv("BIOMNI_CONTROL_PROXY", previous.controlProxy);
   restoreEnv("SESSION_SECRET", previous.sessionSecret);
 });
 

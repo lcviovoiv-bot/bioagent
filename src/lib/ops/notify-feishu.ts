@@ -21,11 +21,11 @@
  *      custom bot. Runs `lark-cli im +messages-send` as a child process.
  *
  * Configure (see .env.example):
- *   BIOGENIUS_FEISHU_WEBHOOK_URL    https://open.feishu.cn/open-apis/bot/v2/hook/<token>
- *   BIOGENIUS_FEISHU_WEBHOOK_SECRET required only if the bot enables 签名校验
- *   BIOGENIUS_LARK_NOTIFY_USER      ou_xxx recipient for the lark-cli channel
- *   BIOGENIUS_LARK_CLI_BIN          optional lark-cli path (default: resolved from PATH)
- *   BIOGENIUS_OPS_BASE_URL          site origin, so messages carry a clickable /admin/reviews link
+ *   BIOMNI_FEISHU_WEBHOOK_URL    https://open.feishu.cn/open-apis/bot/v2/hook/<token>
+ *   BIOMNI_FEISHU_WEBHOOK_SECRET required only if the bot enables 签名校验
+ *   BIOMNI_LARK_NOTIFY_USER      ou_xxx recipient for the lark-cli channel
+ *   BIOMNI_LARK_CLI_BIN          optional lark-cli path (default: resolved from PATH)
+ *   BIOMNI_OPS_BASE_URL          site origin, so messages carry a clickable /admin/reviews link
  */
 
 import { createHmac } from "crypto";
@@ -36,17 +36,17 @@ const execFileAsync = promisify(execFile);
 const NOTIFY_TIMEOUT_MS = 10_000;
 
 export function feishuWebhookUrl(): string {
-  return (process.env.BIOGENIUS_FEISHU_WEBHOOK_URL || "").trim();
+  return (process.env.BIOMNI_FEISHU_WEBHOOK_URL || "").trim();
 }
 
 /** Recipient open_id for the lark-cli channel; empty disables that channel. */
 export function larkNotifyUser(): string {
-  return (process.env.BIOGENIUS_LARK_NOTIFY_USER || "").trim();
+  return (process.env.BIOMNI_LARK_NOTIFY_USER || "").trim();
 }
 
 /** lark-cli binary. Defaults to `lark-cli` resolved from PATH. */
 export function larkCliBin(): string {
-  return (process.env.BIOGENIUS_LARK_CLI_BIN || "lark-cli").trim();
+  return (process.env.BIOMNI_LARK_CLI_BIN || "lark-cli").trim();
 }
 
 /**
@@ -61,7 +61,7 @@ export function larkCliBin(): string {
  * undone by a later import.
  *
  * Tests that drive the transports against a stubbed fetch / stubbed child
- * process opt back in explicitly with BIOGENIUS_NOTIFY_ALLOW_IN_TESTS=1.
+ * process opt back in explicitly with BIOMNI_NOTIFY_ALLOW_IN_TESTS=1.
  *
  * The signals are deliberately independent of the launch command: the Node
  * test runner's own NODE_TEST_CONTEXT is checked alongside the `npm test`
@@ -69,21 +69,21 @@ export function larkCliBin(): string {
  * do and must not be able to deliver live messages.
  */
 export function notificationsSuppressed(): boolean {
-  if ((process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS || "").trim() === "1") return false;
+  if ((process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS || "").trim() === "1") return false;
   // Node's own test runner sets NODE_TEST_CONTEXT in every test-file child
   // process, and it is the only signal that survives being launched directly.
-  // NODE_ENV/BIOGENIUS_TEST_MODE come from the `npm test` script, so running a
+  // NODE_ENV/BIOMNI_TEST_MODE come from the `npm test` script, so running a
   // single suite by hand (`npx tsx --test tests/ai-ops.test.ts`) left the guard
   // disarmed; .env then supplied a live lark-cli recipient and the suite pushed
   // real approval notices for proposals that only ever existed in a throwaway
   // SQLite file. Never rely on how the run was started.
   if (process.env.NODE_TEST_CONTEXT) return true;
-  return process.env.NODE_ENV === "test" || (process.env.BIOGENIUS_TEST_MODE || "").trim() === "1";
+  return process.env.NODE_ENV === "test" || (process.env.BIOMNI_TEST_MODE || "").trim() === "1";
 }
 
 /** Ops console deep link, or a plain hint when no site origin is configured. */
 export function opsReviewEntry(): string {
-  const base = (process.env.BIOGENIUS_OPS_BASE_URL || "").trim().replace(/\/+$/, "");
+  const base = (process.env.BIOMNI_OPS_BASE_URL || "").trim().replace(/\/+$/, "");
   return base ? `${base}/admin/reviews` : "管理后台 /admin/reviews（超管登录）";
 }
 
@@ -101,7 +101,7 @@ export async function notifyFeishuWebhook(title: string, lines: string[]): Promi
   if (!url || notificationsSuppressed()) return false;
   const text = [title, ...lines].filter(Boolean).join("\n");
   const payload: Record<string, unknown> = { msg_type: "text", content: { text } };
-  const secret = (process.env.BIOGENIUS_FEISHU_WEBHOOK_SECRET || "").trim();
+  const secret = (process.env.BIOMNI_FEISHU_WEBHOOK_SECRET || "").trim();
   if (secret) {
     const timestampSec = Math.floor(Date.now() / 1000);
     payload.timestamp = String(timestampSec);

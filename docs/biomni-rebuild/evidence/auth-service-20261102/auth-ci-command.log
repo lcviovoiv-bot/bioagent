@@ -14,7 +14,7 @@ Your database is now in sync with your Prisma schema. Done in 298ms
 ▶ flag-gated routes
   ✔ POST /api/jobs is 405 and POST sync is 404 when the flag is off (284.0559ms)
   ✔ proxies login, me, wallet, and jobs with cookie forwarding (238.2376ms)
-  ✔ returns 502 when biogeniusd is unreachable (4.8958ms)
+  ✔ returns 502 when biomnid is unreachable (4.8958ms)
   ✔ does not hand plan approve to Go job create when the local user is missing (29.4938ms)
   ✔ passes through Go 401 without inventing a user (11.0881ms)
   ✔ keeps payment complete and ops adjust off Go when the flag is off (24.1924ms)

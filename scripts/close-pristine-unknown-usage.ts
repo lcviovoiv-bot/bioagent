@@ -11,15 +11,15 @@
  * Copy the SQLite file first. Do not point --apply at production until the
  * dry-run lists only the rows you intend to close.
  *
- *   cd /opt/biogenius/app
+ *   cd /opt/biomni/app
  *   ts=$(date +%Y%m%d-%H%M%S)
- *   mkdir -p /opt/biogenius/backups
- *   gzip -c prisma/dev.db > /opt/biogenius/backups/pre-pristine-unknown-${ts}.db.gz
- *   sudo -u biogenius env BIOGENIUS_A1_GATE=biomni \
- *     DATABASE_URL="file:/opt/biogenius/app/prisma/dev.db" \
+ *   mkdir -p /opt/biomni/backups
+ *   gzip -c prisma/dev.db > /opt/biomni/backups/pre-pristine-unknown-${ts}.db.gz
+ *   sudo -u biomni env BIOMNI_A1_GATE=biomni \
+ *     DATABASE_URL="file:/opt/biomni/app/prisma/dev.db" \
  *     npx tsx scripts/close-pristine-unknown-usage.ts
- *   sudo -u biogenius env BIOGENIUS_A1_GATE=biomni \
- *     DATABASE_URL="file:/opt/biogenius/app/prisma/dev.db" \
+ *   sudo -u biomni env BIOMNI_A1_GATE=biomni \
+ *     DATABASE_URL="file:/opt/biomni/app/prisma/dev.db" \
  *     npx tsx scripts/close-pristine-unknown-usage.ts --apply
  *
  * The running worker does not need a new build. This script talks to the
@@ -76,7 +76,7 @@ async function main(): Promise<void> {
     return;
   }
   if (a1GateMode() !== "biomni") {
-    console.error("refusing apply: BIOGENIUS_A1_GATE must be biomni. No rows were written.");
+    console.error("refusing apply: BIOMNI_A1_GATE must be biomni. No rows were written.");
     process.exitCode = 1;
     return;
   }

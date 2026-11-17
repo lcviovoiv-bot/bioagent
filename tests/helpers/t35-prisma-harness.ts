@@ -54,7 +54,7 @@ export async function temporaryPrisma() {
   const dbStat = await lstat(db, { bigint: true });
   await writeFile(path.join(root, 'owner.json'), JSON.stringify({ nonce, root, rootDev: String(initial.dev), rootIno: String(initial.ino), dbDev: String(dbStat.dev), dbIno: String(dbStat.ino) }), { flag: 'wx' });
   const env = { ...process.env, DATABASE_URL: `file:${db.replaceAll('\\', '/')}`, T35_ROOT: root, T35_NONCE: nonce,
-    PRISMA_GENERATE_SKIP_AUTOINSTALL: '1', PRISMA_SKIP_POSTINSTALL_GENERATE: '1', BIOGENIUS_TEST_MODE: '1', NODE_ENV: 'test', VERCEL: '', VERCEL_ENV: '' };
+    PRISMA_GENERATE_SKIP_AUTOINSTALL: '1', PRISMA_SKIP_POSTINSTALL_GENERATE: '1', BIOMNI_TEST_MODE: '1', NODE_ENV: 'test', VERCEL: '', VERCEL_ENV: '' };
   const cli = path.resolve('node_modules/prisma/build/index.js');
   const source = await readFile('prisma/schema.prisma', 'utf8');
   // Generator resolution walks schema ancestors; link dependencies read-only by

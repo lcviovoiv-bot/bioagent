@@ -3,37 +3,37 @@
 #
 # Required env (in the EnvironmentFile):
 #   BIOMNI_CHAT_A1_TOKEN=<32+ char service token>
-#   BIOMNI_SANDBOX_CGROUP_ROOT=/sys/fs/cgroup/biogenius
-#   BIOMNI_SANDBOX_PYTHON=/opt/biogenius/runtime/bin/python3
-#   BIOMNI_SANDBOX_RUNTIME_ROOT=/opt/biogenius/runtime
+#   BIOMNI_SANDBOX_CGROUP_ROOT=/sys/fs/cgroup/biomni
+#   BIOMNI_SANDBOX_PYTHON=/opt/biomni/runtime/bin/python3
+#   BIOMNI_SANDBOX_RUNTIME_ROOT=/opt/biomni/runtime
 #   BIOMNI_SANDBOX_BWRAP=/usr/bin/bwrap
-#   BIOMNI_SOURCE_ROOT=/opt/biogenius/worker/upstream/biomni
+#   BIOMNI_SOURCE_ROOT=/opt/biomni/worker/upstream/biomni
 #
 # Optional Tianhe R dispatch (language="r" only; default off). The service
 # user needs outbound ssh to the Tianhe login node and yhbatch access there:
 #   A1_TIANHE_R=1
 #   A1_TIANHE_R_SSH_TARGET=hnyy_lc@25.8.100.23
-#   A1_TIANHE_R_SSH_IDENTITY=/opt/biogenius/.ssh/id_ed25519
+#   A1_TIANHE_R_SSH_IDENTITY=/opt/biomni/.ssh/id_ed25519
 # Optional persistent per-session R process (requires A1_TIANHE_R=1; default
 # off, and NOT multi-tenant safe yet - see docs/tianhe-r-persistent-r.md):
 #   A1_TIANHE_R_PERSISTENT=1
 #   A1_TIANHE_R_SESSION_TENANT=<tenant-id>            # required in persistent mode
-#   A1_TIANHE_R_SESSION_TOKEN_STORE=/opt/biogenius/state/a1_r_tokens.json
+#   A1_TIANHE_R_SESSION_TOKEN_STORE=/opt/biomni/state/a1_r_tokens.json
 # See docs/tianhe-r-chat-bridge.md for the full variable list and the
 # per-job (non-persistent) R state contract; docs/tianhe-r-persistent-r.md
 # covers the tenant/token contract and the shared-Slurm-account limitation.
 [Unit]
 Description=BioAgent strict A1 chat sandbox bridge
 After=network.target
-Before=biogenius.service
+Before=biomni.service
 
 [Service]
 Type=simple
-User=biogenius
-Group=biogenius
-WorkingDirectory=/opt/biogenius/worker
-EnvironmentFile=/opt/biogenius/biogenius.env
-ExecStart=/usr/bin/python3 /opt/biogenius/worker/a1_chat_server.py
+User=biomni
+Group=biomni
+WorkingDirectory=/opt/biomni/worker
+EnvironmentFile=/opt/biomni/biomni.env
+ExecStart=/usr/bin/python3 /opt/biomni/worker/a1_chat_server.py
 Restart=on-failure
 # A bind failure (EADDRINUSE) exits 3 immediately. RestartSec=3 turned a single
 # occupied port into a silent 3-second crash loop; a longer delay plus
@@ -45,7 +45,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/sys/fs/cgroup/biogenius
+ReadWritePaths=/sys/fs/cgroup/biomni
 LimitNOFILE=8192
 
 [Install]

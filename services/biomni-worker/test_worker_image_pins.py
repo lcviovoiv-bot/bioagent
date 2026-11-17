@@ -35,7 +35,7 @@ CI_LINUX = REPO / ".github" / "workflows" / "ci-linux.yml"
 
 UPSTREAM_COMMIT = "400c1f366b96a35ca253e13c9b06c5076af41d65"
 PINNED_PYTHON = "3.11.13"
-IMAGE_TAG = "biogenius/biomni-tools:20261110-400c1f36-oracle"
+IMAGE_TAG = "biomni/biomni-tools:20261110-400c1f36-oracle"
 
 
 def read(path: Path) -> str:
@@ -120,12 +120,12 @@ class WorkerImagePinsTests(unittest.TestCase):
     def test_image_labels_carry_date_and_upstream_commit(self):
         text = read(DOCKERFILE)
         self.assertIn(f"ARG UPSTREAM_COMMIT={UPSTREAM_COMMIT}", text)
-        self.assertIn('LABEL biogenius.upstream.biomni.commit="${UPSTREAM_COMMIT}"', text)
+        self.assertIn('LABEL biomni.upstream.biomni.commit="${UPSTREAM_COMMIT}"', text)
         self.assertIn("ARG IMAGE_DATE=20261110", text)
         # Tag is assembled from the three pinned build args; check the expansion form
         # and that every component (date, commit, layer) is present.
         self.assertIn(
-            'B2_WORKER_IMAGE="biogenius/biomni-tools:${IMAGE_DATE}-${UPSTREAM_COMMIT}-oracle"',
+            'B2_WORKER_IMAGE="biomni/biomni-tools:${IMAGE_DATE}-${UPSTREAM_COMMIT}-oracle"',
             text,
         )
         tag_parts = IMAGE_TAG.split(":", 1)[1].split("-")

@@ -27,6 +27,6 @@ func TestPriceFenMatchesNextCatalog(t *testing.T) {
 	}
 	sku, ok := Lookup("biomni-v1")
 	if !ok || sku.PriceFen != 800 || sku.Maturity != "hybrid" {
-		t.Fatalf("biogenius sku %+v ok=%v", sku, ok)
+		t.Fatalf("biomni sku %+v ok=%v", sku, ok)
 	}
 }

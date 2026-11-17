@@ -215,7 +215,7 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
   const maxRounds = dialogueMaxRounds();
   for (let round = 0; ; round++) {
     // Default is Infinity (Biomni parity). This branch only runs when the
-    // operator explicitly set BIOGENIUS_DIALOGUE_MAX_ROUNDS.
+    // operator explicitly set BIOMNI_DIALOGUE_MAX_ROUNDS.
     if (Number.isFinite(maxRounds) && round >= maxRounds) {
       return finish(`This turn reached its ${maxRounds}-round operator limit. Review the observations and continue the research.`);
     }

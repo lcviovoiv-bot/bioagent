@@ -8,7 +8,7 @@
  * "This turn reached its 100-round limit", which is the bug this module now
  * removes.
  *
- * The dialogue loop is unlimited by default. `BIOGENIUS_DIALOGUE_MAX_ROUNDS` is
+ * The dialogue loop is unlimited by default. `BIOMNI_DIALOGUE_MAX_ROUNDS` is
  * an operator-only opt-in guard for a bounded deployment; it is not a product
  * ceiling and is never set by the application. The real stops are the model's
  * final answer, an abort, or the provider timeout.
@@ -45,12 +45,12 @@ function clampInt(raw: string | undefined, fallback: number, min: number, max: n
  * Rounds in one conversation turn.
  *
  * Unlimited by default (Biomni parity). A positive integer in
- * `BIOGENIUS_DIALOGUE_MAX_ROUNDS` opts into a deployment guard; `0`, a negative
+ * `BIOMNI_DIALOGUE_MAX_ROUNDS` opts into a deployment guard; `0`, a negative
  * value, a non-number or no value all mean unlimited. The value is clamped only
  * to keep an absurd operator value from overflowing counters.
  */
 export function dialogueMaxRounds(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = (env.BIOGENIUS_DIALOGUE_MAX_ROUNDS ?? "").trim();
+  const raw = (env.BIOMNI_DIALOGUE_MAX_ROUNDS ?? "").trim();
   if (!raw) return DEFAULT_DIALOGUE_MAX_ROUNDS;
   const parsed = Number.parseInt(raw, 10);
   if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_DIALOGUE_MAX_ROUNDS;
@@ -59,7 +59,7 @@ export function dialogueMaxRounds(env: NodeJS.ProcessEnv = process.env): number 
 
 /** Tool calls budget frozen into an approved plan. 1..100, default 100. */
 export function planMaxToolCalls(env: NodeJS.ProcessEnv = process.env): number {
-  return clampInt(env.BIOGENIUS_PLAN_MAX_TOOL_CALLS, DEFAULT_PLAN_MAX_TOOL_CALLS, 1, EXECUTOR_MAX_TOOL_CALLS);
+  return clampInt(env.BIOMNI_PLAN_MAX_TOOL_CALLS, DEFAULT_PLAN_MAX_TOOL_CALLS, 1, EXECUTOR_MAX_TOOL_CALLS);
 }
 
 /**

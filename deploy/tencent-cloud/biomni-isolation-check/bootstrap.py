@@ -9,7 +9,7 @@ import re
 import sys
 
 COMMIT = "c0465ef975e123a86ba91d752c3b85b80940b5e5"
-NAME = "biogenius-isolation-check-c0465ef9"
+NAME = "biomni-isolation-check-c0465ef9"
 BASE = Path("/opt") / NAME
 STATE = Path("/var/lib") / NAME
 CGROUP = Path("/sys/fs/cgroup/system.slice") / (NAME + ".service")

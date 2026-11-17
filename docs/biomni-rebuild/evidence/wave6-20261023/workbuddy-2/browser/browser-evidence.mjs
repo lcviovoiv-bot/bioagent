@@ -18,15 +18,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
-const PLAYWRIGHT_DIR = process.env.BIOGENIUS_PLAYWRIGHT_DIR || "E:/workbuddy/biogenius/evidence-tools";
+const PLAYWRIGHT_DIR = process.env.BIOMNI_PLAYWRIGHT_DIR || "E:/workbuddy/biomni/evidence-tools";
 const requireFromTools = createRequire(join(PLAYWRIGHT_DIR, "package.json"));
 const { chromium } = requireFromTools("playwright-core");
 
-const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const BASE_URL = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:43128";
+const CHROME = process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const BASE_URL = process.env.BIOMNI_BASE_URL || "http://127.0.0.1:43128";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = process.env.BIOGENIUS_EVIDENCE_OUT || join(here, "..", "screenshots");
+const outDir = process.env.BIOMNI_EVIDENCE_OUT || join(here, "..", "screenshots");
 const seed = JSON.parse(readFileSync(join(here, "seed-output.json"), "utf8"));
 const fixture = JSON.parse(readFileSync(join(here, "reference-fixture-output.json"), "utf8"));
 

@@ -10,7 +10,7 @@ import {
 
 export type SshPollResult = { jobId: string; status: string; error?: string };
 
-const LOCK = join(tmpdir(), "biogenius-tianhe-poller.lock");
+const LOCK = join(tmpdir(), "biomni-tianhe-poller.lock");
 
 async function withLock(run: () => Promise<void>): Promise<boolean> {
   try {

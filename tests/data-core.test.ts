@@ -9,7 +9,7 @@ import {
 } from "@/lib/data-service/core";
 
 const roots = {
-  objectStore: "E:/biogenius/blobs/object-store",
+  objectStore: "E:/biomni/blobs/object-store",
   dataLake: "data/biomni-data-lake",
   reference: "/vol8/home/hnyy_lc/zhisheng-test/ref",
   knowledge: "data/knowledge",

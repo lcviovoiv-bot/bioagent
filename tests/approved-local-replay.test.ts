@@ -10,10 +10,10 @@ import { after, before, test } from "node:test";
 const root = mkdtempSync(join(tmpdir(), "approved-local-replay-"));
 const oldCwd = process.cwd();
 const oldDatabase = process.env.DATABASE_URL;
-const oldArtifactRoot = process.env.BIOGENIUS_ARTIFACT_ROOT;
+const oldArtifactRoot = process.env.BIOMNI_ARTIFACT_ROOT;
 const dbFile = join(root, "test.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_ARTIFACT_ROOT = join(root, "artifact-store");
+process.env.BIOMNI_ARTIFACT_ROOT = join(root, "artifact-store");
 let prisma: typeof import("../src/lib/db").prisma;
 let replay: typeof import("../src/lib/pipelines/approved-local-replay").replayApprovedInputLocally;
 let hashSpec: typeof import("../src/lib/agent/runtime/run-spec").hashRunSpecRecords;
@@ -43,8 +43,8 @@ after(async () => {
   process.chdir(oldCwd);
   if (oldDatabase === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = oldDatabase;
-  if (oldArtifactRoot === undefined) delete process.env.BIOGENIUS_ARTIFACT_ROOT;
-  else process.env.BIOGENIUS_ARTIFACT_ROOT = oldArtifactRoot;
+  if (oldArtifactRoot === undefined) delete process.env.BIOMNI_ARTIFACT_ROOT;
+  else process.env.BIOMNI_ARTIFACT_ROOT = oldArtifactRoot;
   await rm(root, { recursive: true, force: true });
 });
 

@@ -15,7 +15,7 @@
 `tests/reference-admin-api.test.ts` 改为：**先绑定绝对临时 DATABASE_URL，再动态 import 整个单例依赖链**，让 app prisma、auth、route handler 与 seed 全部指向同一个临时库：
 
 ```ts
-const dbPath = join(mkdtempSync(join(tmpdir(), "biogenius-ref-admin-db-")), "admin.db");
+const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-ref-admin-db-")), "admin.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl; // 先绑定临时库
 

@@ -3,29 +3,29 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PATTERN = /BioGenius|biogenius\.online|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/g;
+const PATTERN = /Biomni|biomni\.online|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/g;
 
 const PROSE_EXT = new Set([".md", ".txt", ".html"]);
 const MARKUP_EXT = new Set([".svg", ".css"]);
 const CODE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".json"]);
 
 // Why a match may stay:
-// - An identifier that starts with BIOGENIUS_ is an env name or a header
+// - An identifier that starts with BIOMNI_ is an env name or a header
 //   constant, not the public brand.
 // - The pipeline id biomni-v1 stays. Chat and billing route on that id.
 // - Paths under vendor/ and upstream/ are third-party trees. They are outside
 //   these roots. The path check blocks a later root change from pulling them in.
 // - Public copy must not name the former registry host. PATTERN still matches
 //   that host so a regression fails this check.
-// - public/llms.txt lines 23 and 24 are the X account @BioGeniusDaily.
+// - public/llms.txt lines 23 and 24 are the X account @BiomniDaily.
 //   Commit 260a325 kept that account. src/lib/geo/facts.ts stores the same URLs.
-// - src/lib/geo/faq.ts line 54 names the unrelated product BioGeniusAI.
+// - src/lib/geo/faq.ts line 54 names the unrelated product BiomniAI.
 //   The disambiguation sentence names that product too.
-// - X-BioGenius-Gateway-Token is the value of BIOGENIUS_GATEWAY_TOKEN_HEADER.
+// - X-Biomni-Gateway-Token is the value of BIOMNI_GATEWAY_TOKEN_HEADER.
 //   The Python gateway compares that exact header.
-// - BioGenius/1.0 and BioGenius-Zhisheng/1.0 are HTTP User-Agent values.
+// - Biomni/1.0 and Biomni-Zhisheng/1.0 are HTTP User-Agent values.
 //   Commit 260a325 left those client identifiers.
-// - lcviovoiv-bot/BioGenius is still the GitHub repository name.
+// - lcviovoiv-bot/Biomni is still the GitHub repository name.
 
 function isSkippedPath(rel) {
   const parts = rel.split("/");
@@ -229,18 +229,18 @@ function lineAt(text, index) {
 
 function allowed(rel, text, index) {
   const token = tokenAt(text, index);
-  if (token.startsWith("BIOGENIUS_")) return true;
+  if (token.startsWith("BIOMNI_")) return true;
   const idStart = text.lastIndexOf("biomni-v1", index);
   if (idStart !== -1 && index >= idStart && index < idStart + "biomni-v1".length) return true;
 
   const line = lineAt(text, index);
-  if (token === "BioGeniusDaily" && (rel === "public/llms.txt" || rel === "src/lib/geo/facts.ts" || rel === "src/lib/i18n/text-en.ts")) return true;
-  if (token === "BioGeniusAI" && (rel === "src/lib/geo/faq.ts" || rel === "src/lib/geo/facts.ts" || rel === "public/llms.txt")) return true;
-  if (token === "BioGenius" && text.slice(Math.max(0, index - 2), index) === "X-" && line.includes("X-BioGenius-Gateway-Token")) {
+  if (token === "BiomniDaily" && (rel === "public/llms.txt" || rel === "src/lib/geo/facts.ts" || rel === "src/lib/i18n/text-en.ts")) return true;
+  if (token === "BiomniAI" && (rel === "src/lib/geo/faq.ts" || rel === "src/lib/geo/facts.ts" || rel === "public/llms.txt")) return true;
+  if (token === "Biomni" && text.slice(Math.max(0, index - 2), index) === "X-" && line.includes("X-Biomni-Gateway-Token")) {
     return true;
   }
-  if (token === "BioGenius" && /^(-Zhisheng)?\/1\.0/.test(text.slice(index + "BioGenius".length))) return true;
-  if (token === "BioGenius" && text.slice(Math.max(0, index - 20), index).endsWith("lcviovoiv-bot/")) return true;
+  if (token === "Biomni" && /^(-Zhisheng)?\/1\.0/.test(text.slice(index + "Biomni".length))) return true;
+  if (token === "Biomni" && text.slice(Math.max(0, index - 20), index).endsWith("lcviovoiv-bot/")) return true;
   return false;
 }
 

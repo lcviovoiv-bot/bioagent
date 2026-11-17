@@ -34,11 +34,11 @@ export type ScientificWireExtras = {
 };
 
 export function scientificDataPolicyEnabled(): boolean {
-  return process.env.BIOGENIUS_A1_DATA_POLICY?.trim() === SCIENTIFIC_DATA_POLICY;
+  return process.env.BIOMNI_A1_DATA_POLICY?.trim() === SCIENTIFIC_DATA_POLICY;
 }
 
 export function authorizedDataPlaneLoopback(): boolean {
-  return process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE?.trim() === "loopback";
+  return process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE?.trim() === "loopback";
 }
 
 function fail(code: string): never { throw new Error(code); }
@@ -91,7 +91,7 @@ export async function prepareScientificInputs(
 ): Promise<ScientificWireExtras> {
   if (!scientificDataPolicyEnabled()) fail("input_staging_adapter_unavailable");
   if (!UUID.test(input.runId) || !Number.isSafeInteger(input.revision) || input.revision < 1 || !SHA256.test(input.inputHash)) fail("scientific_input_identity_invalid");
-  const ownTemp = await mkdtemp(join(tmpdir(), "biogenius-a1-input-"));
+  const ownTemp = await mkdtemp(join(tmpdir(), "biomni-a1-input-"));
   try {
     const staged = await stageApprovedInputs({
       runId: input.runId, ownerId: input.userId, projectId: input.projectId, inputHash: input.inputHash,
@@ -112,7 +112,7 @@ export async function prepareScientificInputs(
       let response: Response;
       try {
         response = await fetch(new URL(`/v1/approved-runs/${input.runId}/inputs/${input.revision}/${encodeURIComponent(identity.fileId)}`, base), {
-          method: "POST", headers: { authorization: `Bearer ${token}`, "content-length": String(identity.sizeBytes), "x-biogenius-input-metadata": metadata },
+          method: "POST", headers: { authorization: `Bearer ${token}`, "content-length": String(identity.sizeBytes), "x-biomni-input-metadata": metadata },
           body: Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>, duplex: "half" as never, signal: input.signal,
         } as RequestInit);
       } catch { inputUploadFailed(); }
@@ -172,7 +172,7 @@ export async function collectScientificOutputs(input: ApprovedExecution, raw: un
     const path = `/v1/approved-runs/${input.runId}/artifacts/${input.revision}/${match[1]}`;
     let response: Response;
     try {
-      response = await fetch(new URL(path, base), { method: "GET", headers: { authorization: `Bearer ${token}`, "x-biogenius-artifact-digest": match[2] }, signal: input.signal });
+      response = await fetch(new URL(path, base), { method: "GET", headers: { authorization: `Bearer ${token}`, "x-biomni-artifact-digest": match[2] }, signal: input.signal });
     } catch { fail("a1_execution_outcome_unknown"); }
     if (!response.ok || !response.body) fail("a1_execution_outcome_unknown");
     const declared = Number(response.headers.get("content-length"));
@@ -220,8 +220,8 @@ export async function executeLoopbackAuthorizedRun(
       method: "POST", redirect: "error", signal: input.signal,
       headers: {
         authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": `${input.runId}:${input.revision}`,
-        "x-biogenius-execution-ticket": `BAEG2.${dispatchId}`, "x-biogenius-dispatch-id": dispatchId,
-        "x-biogenius-execution-holder": JSON.stringify(holder), "x-biogenius-request-digest": requestDigest,
+        "x-biomni-execution-ticket": `BAEG2.${dispatchId}`, "x-biomni-dispatch-id": dispatchId,
+        "x-biomni-execution-holder": JSON.stringify(holder), "x-biomni-request-digest": requestDigest,
       },
       body,
     });

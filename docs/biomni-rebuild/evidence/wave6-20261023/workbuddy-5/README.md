@@ -5,7 +5,7 @@
 ## 身份与版本
 
 - 包：WB5 / WB-SSE-08
-- worktree：`/e/workbuddy/biogenius/wt-v31-wb5`（Windows `E:\workbuddy\biogenius\wt-v31-wb5`）
+- worktree：`/e/workbuddy/biomni/wt-v31-wb5`（Windows `E:\workbuddy\biomni\wt-v31-wb5`）
 - branch：`workbuddy/bioagent-run-events-main-20261023`
 - base SHA：`42ca86f4e38fd08a06f0ebb0f271e7e88f09ff5f`（= main）
 - head SHA：本回执所在提交（`git rev-parse HEAD`）
@@ -25,7 +25,7 @@
 
 ## 验收结果
 
-- 测试命令：`NODE_ENV=test BIOGENIUS_TEST_MODE=1 ./node_modules/.bin/tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-events-resume.test.ts`
+- 测试命令：`NODE_ENV=test BIOMNI_TEST_MODE=1 ./node_modules/.bin/tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-events-resume.test.ts`
 - 退出码：0
 - 通过：18/18（18 tests, 2 suites, 0 fail）
 - 类型检查：`npx tsc --noEmit` 退出码 0
@@ -50,5 +50,5 @@
 
 - 未跑生产构建与 CI；CI 未启动不算通过。
 - 测试用独立临时 SQLite + 哨兵，非生产数据。
-- `tests/verified-execution.e2e.test.ts` 在本机失败，原因是其硬编码 `D:\Bioserver\biogenius\node_modules\@prisma\engines` 与 `D:\Bioserver\.venvs\biomni-verified` 不存在（该机环境路径），与本包改动无关；本包未修改该文件。
+- `tests/verified-execution.e2e.test.ts` 在本机失败，原因是其硬编码 `D:\Bioserver\biomni\node_modules\@prisma\engines` 与 `D:\Bioserver\.venvs\biomni-verified` 不存在（该机环境路径），与本包改动无关；本包未修改该文件。
 - 不宣称网络恰好一次（消费端按 id 去重；SSE 重连按 `seq > cursor` 保证不丢不重）。

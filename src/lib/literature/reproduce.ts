@@ -6,7 +6,7 @@ import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
  * 对标结论（见测试报告）：
  * - BioMNI 的 literature 工具只做检索与 URL 版 PDF 抽取，没有「上传文献→复现」流；
  * - BioMaster 的做法是 pdftotext 抽文本后把论文转成可执行 BioSkill（/bioskills/ingest）；
- * - 原版 BioGenius（vendor）用 PyPDFLoader + Chroma 做 RAG。
+ * - 原版 Biomni（vendor）用 PyPDFLoader + Chroma 做 RAG。
  *
  * 本实现走智生云算自己的路线：服务端抽文本（src/lib/literature/pdf.ts）+
  * 确定性信号抽取（DOI/GSE/软件/方法学段落）+ 可选 LLM 结构化步骤 +

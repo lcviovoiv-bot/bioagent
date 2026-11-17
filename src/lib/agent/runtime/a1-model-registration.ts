@@ -231,7 +231,7 @@ function parseRevokedIds(raw: string | undefined): ReadonlySet<string> | null {
 
 /** The signing key this process may use, or null when it is absent or too weak. */
 export function registrationSecret(env: NodeJS.ProcessEnv = process.env): string | null {
-  const secret = env.BIOGENIUS_A1_MODEL_REGISTRATION_SECRET?.trim();
+  const secret = env.BIOMNI_A1_MODEL_REGISTRATION_SECRET?.trim();
   return secret && secret.length >= MIN_SECRET_LENGTH ? secret : null;
 }
 
@@ -241,9 +241,9 @@ export function registrationSecret(env: NodeJS.ProcessEnv = process.env): string
  * callers must keep the run blocked.
  */
 export function readRegistrationRevocation(env: NodeJS.ProcessEnv = process.env): RegistrationRevocation | null {
-  const revokedReceiptIds = parseRevokedIds(env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS);
+  const revokedReceiptIds = parseRevokedIds(env.BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS);
   if (revokedReceiptIds === null) return null;
-  const revocationUrl = env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL?.trim() || undefined;
+  const revocationUrl = env.BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL?.trim() || undefined;
   if (revocationUrl !== undefined) {
     try {
       const parsed = new URL(revocationUrl);
@@ -256,7 +256,7 @@ export function readRegistrationRevocation(env: NodeJS.ProcessEnv = process.env)
     }
   }
   if (revokedReceiptIds.size === 0 && revocationUrl === undefined) return null;
-  const revocationToken = env.BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN?.trim() || undefined;
+  const revocationToken = env.BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_TOKEN?.trim() || undefined;
   return {
     revokedReceiptIds,
     ...(revocationUrl === undefined ? {} : { revocationUrl }),
@@ -271,7 +271,7 @@ export function readRegistrationRevocation(env: NodeJS.ProcessEnv = process.env)
  * the registration is still live, so callers must keep the run blocked.
  */
 export function readRegistrationEvidence(env: NodeJS.ProcessEnv = process.env): RegistrationEvidence | null {
-  const receipt = env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT?.trim();
+  const receipt = env.BIOMNI_A1_MODEL_REGISTRATION_RECEIPT?.trim();
   const secret = registrationSecret(env);
   if (!receipt || !secret) return null;
   const revocation = readRegistrationRevocation(env);

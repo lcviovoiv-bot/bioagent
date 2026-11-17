@@ -29,7 +29,7 @@ before(() => {
   privatePem = pair.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   publicPem = pair.publicKey.export({ type: "spki", format: "pem" }).toString();
 
-  process.env.BIOGENIUS_PUBLIC_URL = "https://bioagent.cloud";
+  process.env.BIOMNI_PUBLIC_URL = "https://bioagent.cloud";
   process.env.ALIPAY_APP_ID = "2021000000000000";
   process.env.ALIPAY_PRIVATE_KEY = privatePem;
   process.env.WECHAT_PAY_MCHID = "1900000000";
@@ -104,10 +104,10 @@ describe("支付宝下单签名", () => {
   });
 
   it("notify 地址必须是公网 HTTPS，缺配置时直接报错", () => {
-    const saved = process.env.BIOGENIUS_PUBLIC_URL;
-    delete process.env.BIOGENIUS_PUBLIC_URL;
-    assert.throws(() => notifyUrlFor("alipay"), /BIOGENIUS_PUBLIC_URL/);
-    process.env.BIOGENIUS_PUBLIC_URL = saved;
+    const saved = process.env.BIOMNI_PUBLIC_URL;
+    delete process.env.BIOMNI_PUBLIC_URL;
+    assert.throws(() => notifyUrlFor("alipay"), /BIOMNI_PUBLIC_URL/);
+    process.env.BIOMNI_PUBLIC_URL = saved;
   });
 });
 

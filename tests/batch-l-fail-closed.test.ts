@@ -45,7 +45,7 @@ describe("batch L GPU/weight fail-closed", () => {
     assert.equal(gpuWeightCatalogRefusal("structure-query-v1"), null);
   });
 
-  it("reports needs_env and does not bill or remap onto BioGenius", () => {
+  it("reports needs_env and does not bill or remap onto Biomni", () => {
     for (const id of OURS) {
       assert.equal(formalUseOfSku(id), "needs_env", id);
       assert.equal(productionComputeWired(id), true, id);
@@ -70,8 +70,8 @@ describe("batch L GPU/weight fail-closed", () => {
   });
 
   it("lets the client catalog submit, then the server refuses without GPU or weights", async () => {
-    const prevStub = process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
-    process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION = "1";
+    const prevStub = process.env.BIOMNI_ALLOW_STUB_PRODUCTION;
+    process.env.BIOMNI_ALLOW_STUB_PRODUCTION = "1";
     try {
       for (const id of OURS) {
         assert.equal(assertPipelineSubmittable(id).id, id);
@@ -84,8 +84,8 @@ describe("batch L GPU/weight fail-closed", () => {
         assert.equal(existsSync(join(workDir, "out", "cell_types.tsv")), false, id);
       }
     } finally {
-      if (prevStub === undefined) delete process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION;
-      else process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION = prevStub;
+      if (prevStub === undefined) delete process.env.BIOMNI_ALLOW_STUB_PRODUCTION;
+      else process.env.BIOMNI_ALLOW_STUB_PRODUCTION = prevStub;
     }
   });
 
@@ -95,19 +95,19 @@ describe("batch L GPU/weight fail-closed", () => {
     await writeFile(weights, "not-a-model", "utf8");
     const env = {
       ...process.env,
-      BIOGENIUS_GPU_PRESENT: "1",
+      BIOMNI_GPU_PRESENT: "1",
       CUDA_VISIBLE_DEVICES: "0",
-      BIOGENIUS_PROTEIN_DESIGN_WEIGHTS: weights,
-      BIOGENIUS_SC_FOUNDATION_WEIGHTS: weights,
+      BIOMNI_PROTEIN_DESIGN_WEIGHTS: weights,
+      BIOMNI_SC_FOUNDATION_WEIGHTS: weights,
     };
     for (const id of OURS) {
       const message = gpuWeightRefusal(id, env);
-      assert.match(message || "", /不能加载 CUDA|BIOGENIUS_TIANHE_GPU_QUEUE/);
+      assert.match(message || "", /不能加载 CUDA|BIOMNI_TIANHE_GPU_QUEUE/);
       assert.match(message || "", /拒绝执行/);
     }
     const cpuOnly = gpuWeightRefusal("protein-design-v1", {
       ...env,
-      BIOGENIUS_GPU_PRESENT: "1",
+      BIOMNI_GPU_PRESENT: "1",
       CUDA_VISIBLE_DEVICES: "cpu",
     });
     assert.match(cpuOnly || "", /缺少/);
@@ -165,13 +165,13 @@ describe("batch L GPU/weight fail-closed", () => {
       "utf8",
     );
     const pdb = "ATOM      1  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C\nEND\n";
-    process.env.BIOGENIUS_GPU_PRESENT = "1";
+    process.env.BIOMNI_GPU_PRESENT = "1";
     process.env.CUDA_VISIBLE_DEVICES = "0";
-    process.env.BIOGENIUS_GPU_IN_PROCESS = "1";
-    delete process.env.BIOGENIUS_TIANHE_GPU_QUEUE;
+    process.env.BIOMNI_GPU_IN_PROCESS = "1";
+    delete process.env.BIOMNI_TIANHE_GPU_QUEUE;
     try {
-      process.env.BIOGENIUS_PROTEIN_DESIGN_WEIGHTS = weights;
-      process.env.BIOGENIUS_LIGANDMPNN = ligand;
+      process.env.BIOMNI_PROTEIN_DESIGN_WEIGHTS = weights;
+      process.env.BIOMNI_LIGANDMPNN = ligand;
       const designDir = join(work, "design");
       await mkdir(join(designDir, "in"), { recursive: true });
       await writeFile(join(designDir, "in", "target.pdb"), pdb, "utf8");
@@ -197,8 +197,8 @@ describe("batch L GPU/weight fail-closed", () => {
       assert.doesNotMatch(tianheFasta, /MMMMMMMMMMMMMMMMMMMM/);
       assert.match(await readFile(join(tianheDir, "out", "REPORT.md"), "utf8"), /run\.py/);
 
-      process.env.BIOGENIUS_SC_FOUNDATION_WEIGHTS = weights;
-      process.env.BIOGENIUS_SC_FOUNDATION = embed;
+      process.env.BIOMNI_SC_FOUNDATION_WEIGHTS = weights;
+      process.env.BIOMNI_SC_FOUNDATION = embed;
       const cellDir = join(work, "cells");
       await mkdir(join(cellDir, "in"), { recursive: true });
       await writeFile(join(cellDir, "in", "counts.tsv"), "gene\tc1\nG1\t3\n", "utf8");
@@ -222,12 +222,12 @@ describe("batch L GPU/weight fail-closed", () => {
     const ligand = join(work, "run.py");
     await writeFile(weights, "checkpoint-bytes", "utf8");
     await writeFile(ligand, "import sys\nprint('>DECOY\\nACDEFGHIKLMNPQRSTVWY')\nsys.exit(0)\n", "utf8");
-    process.env.BIOGENIUS_GPU_PRESENT = "1";
+    process.env.BIOMNI_GPU_PRESENT = "1";
     process.env.CUDA_VISIBLE_DEVICES = "0";
-    process.env.BIOGENIUS_GPU_IN_PROCESS = "1";
-    process.env.BIOGENIUS_PROTEIN_DESIGN_WEIGHTS = weights;
-    process.env.BIOGENIUS_LIGANDMPNN = ligand;
-    delete process.env.BIOGENIUS_TIANHE_GPU_QUEUE;
+    process.env.BIOMNI_GPU_IN_PROCESS = "1";
+    process.env.BIOMNI_PROTEIN_DESIGN_WEIGHTS = weights;
+    process.env.BIOMNI_LIGANDMPNN = ligand;
+    delete process.env.BIOMNI_TIANHE_GPU_QUEUE;
     try {
       const designDir = join(work, "design");
       await mkdir(join(designDir, "in"), { recursive: true });
@@ -245,11 +245,11 @@ describe("batch L GPU/weight fail-closed", () => {
     const work = await mkdtemp(join(tmpdir(), "batchl-queue-"));
     const weights = join(work, "weights.pt");
     await writeFile(weights, "checkpoint-bytes", "utf8");
-    process.env.BIOGENIUS_GPU_PRESENT = "1";
-    process.env.BIOGENIUS_TIANHE_GPU_QUEUE = "gpu_a100";
-    process.env.BIOGENIUS_PROTEIN_DESIGN_WEIGHTS = weights;
-    process.env.BIOGENIUS_SC_FOUNDATION_WEIGHTS = weights;
-    delete process.env.BIOGENIUS_GPU_IN_PROCESS;
+    process.env.BIOMNI_GPU_PRESENT = "1";
+    process.env.BIOMNI_TIANHE_GPU_QUEUE = "gpu_a100";
+    process.env.BIOMNI_PROTEIN_DESIGN_WEIGHTS = weights;
+    process.env.BIOMNI_SC_FOUNDATION_WEIGHTS = weights;
+    delete process.env.BIOMNI_GPU_IN_PROCESS;
     delete process.env.CUDA_VISIBLE_DEVICES;
     const prevAdapter = process.env.HPC_ADAPTER;
     const prevHost = process.env.HPC_GATEWAY_HOST;
@@ -263,7 +263,7 @@ describe("batch L GPU/weight fail-closed", () => {
         await assert.rejects(executeRealRunner({ pipelineId: id, workDir }), /不能加载 CUDA/);
         assert.equal(existsSync(join(workDir, "out", "designs.fa")), false);
       }
-      delete process.env.BIOGENIUS_TIANHE_GPU_QUEUE;
+      delete process.env.BIOMNI_TIANHE_GPU_QUEUE;
       assert.throws(
         () =>
           buildYhbatchSpec({
@@ -276,9 +276,9 @@ describe("batch L GPU/weight fail-closed", () => {
             params: {},
             userId: "user-demo",
           }),
-        /BIOGENIUS_TIANHE_GPU_QUEUE|ft_test/,
+        /BIOMNI_TIANHE_GPU_QUEUE|ft_test/,
       );
-      process.env.BIOGENIUS_TIANHE_GPU_QUEUE = "ft_test";
+      process.env.BIOMNI_TIANHE_GPU_QUEUE = "ft_test";
       assert.throws(
         () =>
           buildYhbatchSpec({
@@ -293,7 +293,7 @@ describe("batch L GPU/weight fail-closed", () => {
           }),
         /ft_test/,
       );
-      process.env.BIOGENIUS_TIANHE_GPU_QUEUE = "gpu_a100";
+      process.env.BIOMNI_TIANHE_GPU_QUEUE = "gpu_a100";
       const spec = buildYhbatchSpec({
         jobId: "job_gpu",
         pipelineId: "protein-design-v1",
@@ -330,15 +330,15 @@ describe("batch L GPU/weight fail-closed", () => {
 });
 
 const GPU_KEYS = [
-  "BIOGENIUS_GPU_PRESENT",
+  "BIOMNI_GPU_PRESENT",
   "CUDA_VISIBLE_DEVICES",
-  "BIOGENIUS_GPU_DEVICES",
-  "BIOGENIUS_GPU_IN_PROCESS",
-  "BIOGENIUS_TIANHE_GPU_QUEUE",
-  "BIOGENIUS_PROTEIN_DESIGN_WEIGHTS",
-  "BIOGENIUS_SC_FOUNDATION_WEIGHTS",
-  "BIOGENIUS_LIGANDMPNN",
-  "BIOGENIUS_SC_FOUNDATION",
+  "BIOMNI_GPU_DEVICES",
+  "BIOMNI_GPU_IN_PROCESS",
+  "BIOMNI_TIANHE_GPU_QUEUE",
+  "BIOMNI_PROTEIN_DESIGN_WEIGHTS",
+  "BIOMNI_SC_FOUNDATION_WEIGHTS",
+  "BIOMNI_LIGANDMPNN",
+  "BIOMNI_SC_FOUNDATION",
 ] as const;
 
 function snapshotGpuEnv(): Record<string, string | undefined> {

@@ -58,7 +58,7 @@ _MAX_BODY = 1_000_000
 # downward only); chunked upload keeps each HTTP body under _MAX_BODY.
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 MAX_INPUT_CHUNK_BYTES = 1024 * 1024
-_INPUT_MAX_ENV = "BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES"
+_INPUT_MAX_ENV = "BIOMNI_A1_KERNEL_INPUT_MAX_BYTES"
 _CONVERSATIONS_DIR = "conversations"
 _CONVERSATION_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}\Z")
 _INPUT_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
@@ -66,7 +66,7 @@ _SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
 
 
 def _input_max_bytes_from_env(raw: "str | None") -> int:
-    """Parse BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES with the client's rule.
+    """Parse BIOMNI_A1_KERNEL_INPUT_MAX_BYTES with the client's rule.
 
     src/lib/agent/biomni/a1-kernel-transport.ts (`kernelInputMaxBytes`) is the
     other reader of this shared variable. Both sides now agree: plain decimal
@@ -144,7 +144,7 @@ class KernelServerConfig:
         token = source.get("BIOMNI_A1_KERNEL_TOKEN") or source.get("BIOMNI_CHAT_A1_TOKEN") or ""
         if len(token) < 32:
             raise KernelServerDisabled("a1_kernel_token_missing")
-        upstream_root = source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or None
+        upstream_root = source.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT") or None
         try:
             defaults = kernel.UpstreamConfigDefaults.load(upstream_root)
             timeout_override = source.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or source.get("BIOMNI_TIMEOUT_SECONDS")
@@ -175,10 +175,10 @@ class KernelServerConfig:
                 "upstreamConfigSha256": defaults.sha256,
                 "timeout": "deployment" if timeout_override else "upstream",
                 "useToolRetriever": "deployment" if any(key in source for key in (
-                    "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER", "BIOMNI_USE_TOOL_RETRIEVER",
+                    "BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER", "BIOMNI_USE_TOOL_RETRIEVER",
                 )) else "upstream",
                 "commercialMode": "deployment" if any(key in source for key in (
-                    "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE", "BIOMNI_COMMERCIAL_MODE",
+                    "BIOMNI_A1_KERNEL_COMMERCIAL_MODE", "BIOMNI_COMMERCIAL_MODE",
                 )) else "upstream",
             },
             enabled=True,
@@ -684,8 +684,8 @@ class HttpExecutorFactory:
     """Create one bearer-authenticated worker session per kernel turn."""
 
     def __init__(self, env: Mapping[str, str]):
-        self.url = env.get("BIOGENIUS_A1_KERNEL_HTTP_URL") or env.get("BIOGENIUS_A1_CHAT_URL") or ""
-        self.token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOGENIUS_A1_CHAT_TOKEN") or ""
+        self.url = env.get("BIOMNI_A1_KERNEL_HTTP_URL") or env.get("BIOMNI_A1_CHAT_URL") or ""
+        self.token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOMNI_A1_CHAT_TOKEN") or ""
         if not self.url or len(self.token) < 16:
             raise KernelServerDisabled("a1_kernel_http_executor_configuration_missing")
 
@@ -755,7 +755,7 @@ def _json_bytes(payload: Mapping[str, Any]) -> bytes:
 
 
 def _work_root() -> Path:
-    return Path(os.environ.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
+    return Path(os.environ.get("BIOMNI_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
 
 
 def conversation_root(conversation_id: str) -> Path | None:
@@ -1274,7 +1274,7 @@ def create_server(
 
 
 def _responses_from_env(env: Mapping[str, str]) -> list[str]:
-    path = env.get("BIOGENIUS_A1_KERNEL_RESPONSES_FILE", "")
+    path = env.get("BIOMNI_A1_KERNEL_RESPONSES_FILE", "")
     if not path:
         raise KernelServerDisabled("a1_kernel_responses_file_missing")
     try:
@@ -1287,30 +1287,30 @@ def _responses_from_env(env: Mapping[str, str]) -> list[str]:
 
 
 def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
-    kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+    kind = env.get("BIOMNI_A1_KERNEL_EXECUTOR", "subprocess")
     if kind == "http":
-        url = env.get("BIOGENIUS_A1_KERNEL_HTTP_URL") or env.get("BIOGENIUS_A1_CHAT_URL") or ""
-        token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOGENIUS_A1_CHAT_TOKEN") or ""
-        session_id = env.get("BIOGENIUS_A1_KERNEL_SESSION_ID", "kernel-http")
+        url = env.get("BIOMNI_A1_KERNEL_HTTP_URL") or env.get("BIOMNI_A1_CHAT_URL") or ""
+        token = env.get("BIOMNI_CHAT_A1_TOKEN") or env.get("BIOMNI_A1_CHAT_TOKEN") or ""
+        session_id = env.get("BIOMNI_A1_KERNEL_SESSION_ID", "kernel-http")
         return kernel.HttpChatSandboxExecutor(url, token, session_id)
     if kind == "subprocess":
-        return kernel.SubprocessPythonExecutor(cwd=env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
+        return kernel.SubprocessPythonExecutor(cwd=env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
     if kind == "persistent":
-        return kernel.PersistentPythonExecutor(cwd=env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
+        return kernel.PersistentPythonExecutor(cwd=env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
 def _provider_executor_factory(
     env: Mapping[str, str], *, work_dir: str | None = None,
 ) -> Callable[[], kernel.SandboxExecutor]:
-    kind = env.get("BIOGENIUS_A1_KERNEL_EXECUTOR", "subprocess")
+    kind = env.get("BIOMNI_A1_KERNEL_EXECUTOR", "subprocess")
     if kind == "http":
         return HttpExecutorFactory(env)
     if kind == "persistent":
-        cwd = work_dir or env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None
+        cwd = work_dir or env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None
         return lambda: kernel.PersistentPythonExecutor(cwd=cwd)
     if kind == "subprocess":
-        executor = kernel.SubprocessPythonExecutor(cwd=work_dir or env.get("BIOGENIUS_A1_KERNEL_WORK_DIR") or None)
+        executor = kernel.SubprocessPythonExecutor(cwd=work_dir or env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
         return lambda: executor
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 

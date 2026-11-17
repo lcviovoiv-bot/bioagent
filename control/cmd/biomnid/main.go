@@ -4,7 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/demopolicy"
 	"log"
 	"net/http"
 	"os"
@@ -13,27 +13,27 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/catalog"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/config"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/db"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/jobs"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/billing"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/catalog"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/config"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/db"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/hpc"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/jobs"
 )
 
 const version = "0.7.0-p7"
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintf(os.Stderr, "usage: biogeniusd <serve|migrate|seed-demo|version>\n")
+		fmt.Fprintf(os.Stderr, "usage: biomnid <serve|migrate|seed-demo|version>\n")
 		os.Exit(2)
 	}
 	cmd := os.Args[1]
 	switch cmd {
 	case "version":
-		fmt.Println("biogeniusd " + version)
+		fmt.Println("biomnid " + version)
 	case "seed-demo":
 		if !demopolicy.Allowed() {
 			log.Fatal("demo requires explicit development opt-in")
@@ -124,7 +124,7 @@ func serve() {
 				dbOK = true
 			}
 		}
-		fmt.Fprintf(w, `{"status":%q,"service":"biogeniusd","version":%q,"db":%v,"time":%q}`,
+		fmt.Fprintf(w, `{"status":%q,"service":"biomnid","version":%q,"db":%v,"time":%q}`,
 			status, version, dbOK, time.Now().UTC().Format(time.RFC3339))
 	})
 	catalog.Register(mux)
@@ -149,7 +149,7 @@ func serve() {
 	}
 
 	go func() {
-		log.Printf("biogeniusd %s listening on %s", version, *addr)
+		log.Printf("biomnid %s listening on %s", version, *addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatal(err)
 		}

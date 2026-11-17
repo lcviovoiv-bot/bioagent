@@ -10,16 +10,16 @@ import type { StoredChunk, VectorMatch } from "../src/lib/rag/store";
 
 // Set before require: lessons captures its root at module initialization.
 const lessonsRoot = mkdtempSync(join(tmpdir(), "rag-retrieval-acceptance-"));
-const envKeys = ["BIOGENIUS_EMBEDDING_PROVIDER", "BIOGENIUS_LESSONS_ROOT", "BIOGENIUS_RAG"] as const;
+const envKeys = ["BIOMNI_EMBEDDING_PROVIDER", "BIOMNI_LESSONS_ROOT", "BIOMNI_RAG"] as const;
 const previous = new Map(envKeys.map((key) => [key, process.env[key]]));
 // A future provider-resolution regression must fail locally instead of making
 // an external request; the hook also catches requests swallowed by fallback.
 const networkGuard = mock.method(globalThis, "fetch", async () => {
   throw new Error("External requests are forbidden in retrieval acceptance");
 });
-process.env.BIOGENIUS_EMBEDDING_PROVIDER = "hashed";
-process.env.BIOGENIUS_LESSONS_ROOT = lessonsRoot;
-delete process.env.BIOGENIUS_RAG;
+process.env.BIOMNI_EMBEDDING_PROVIDER = "hashed";
+process.env.BIOMNI_LESSONS_ROOT = lessonsRoot;
+delete process.env.BIOMNI_RAG;
 const { hashEmbedding, embedTexts } = require("../src/lib/rag/embedding") as typeof import("../src/lib/rag/embedding");
 const { createMemoryStore } = require("../src/lib/rag/store") as typeof import("../src/lib/rag/store");
 const { fuse, lexicalRetrieve, retrieveContext, toKnowHowHits, formatContextBlock } = require("../src/lib/rag/retrieve") as typeof import("../src/lib/rag/retrieve");

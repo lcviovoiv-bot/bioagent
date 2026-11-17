@@ -96,7 +96,7 @@ export const SCRNA_MAIN_CHAIN_ORDER = [
 /**
  * Fixed spatial Python order (Related Skills) — **compute-correct** graph prerequisite.
  *
- * BioGenius (kept): io → prep → neighbors → statistics → domains → viz → comm
+ * Biomni (kept): io → prep → neighbors → statistics → domains → viz → comm
  *   Rationale: Moran/Geary/nhood enrichment (Squidpy) and many domain methods need a
  *   spatial neighbor graph first. Changing this breaks stats/domain prerequisites.
  *
@@ -187,7 +187,7 @@ export type AliasMap = {
   fiDir: string;
 };
 
-/** 39 inventory aliases → BioGenius SKU + real FI dir (alias ≠ dir). */
+/** 39 inventory aliases → Biomni SKU + real FI dir (alias ≠ dir). */
 export const FI_ALIAS_TO_SKU: AliasMap[] = [
   { alias: "openclaw-bioinformatics-singlecell", sku: "scrna-seq-v1", layer: "single_cell", role: "hub", layerRole: "workflow", gpuTier: "cpu_ok", externalDeps: externalDepsOfAlias("openclaw-bioinformatics-singlecell"), domain: "genomics", fiDir: "bioinformatics-singlecell" },
   { alias: "openclaw-biomni", sku: "biomni-v1", layer: "agent", role: "hub", layerRole: "orchestrator", gpuTier: "gpu_helpful", externalDeps: externalDepsOfAlias("openclaw-biomni"), domain: "support_tools", fiDir: "biomni" },
@@ -414,7 +414,7 @@ export const EXISTING_SKU_RUNTIME: Record<string, SkuRuntimeMeta> = {
     fiSkillDir: "scfoundation-model-agent",
     declaredDeps: ["PyTorch", "scGPT/scFoundation weights"],
     requiredRuntimeNotes:
-      "gpu_required. Weights are not vendored. Missing GPU, weights, or an inference program refuses the job. scGPT embed_data or BIOGENIUS_SC_FOUNDATION writes embeddings or cell types. Foundation-lite labels are not written.",
+      "gpu_required. Weights are not vendored. Missing GPU, weights, or an inference program refuses the job. scGPT embed_data or BIOMNI_SC_FOUNDATION writes embeddings or cell types. Foundation-lite labels are not written.",
   },
 };
 
@@ -486,7 +486,7 @@ export const OPENCLAW_39_COVERAGE: CoverageRow[] = [
     alias: "openclaw-compbioagent-explorer",
     sku: "biomni-v1",
     status: "stub",
-    publicBasis: "FI compbioagent-explorer capability boundary; routes to biogenius Plan/Execute hub",
+    publicBasis: "FI compbioagent-explorer capability boundary; routes to biomni Plan/Execute hub",
     env: "env-biomni",
   },
   {

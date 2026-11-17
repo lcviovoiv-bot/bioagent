@@ -5,10 +5,10 @@ GOPROXY=off GOSUMDB=off
 [ci-owned-postgres] start issued (127.0.0.1:9379); waiting for readiness
 [ci-owned-postgres] cluster ready (127.0.0.1:9379)
 [ci-owned-postgres] database variables bound; running inner command
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/auth	0.705s
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	4.328s
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/catalog	0.516s
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/jobs	1.748s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/auth	0.705s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/billing	4.328s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/catalog	0.516s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/jobs	1.748s
 [ci-owned-postgres] inner command exited 0
 [ci-owned-postgres] cluster stopped and owned dir removed
 EXIT_CODE: 0

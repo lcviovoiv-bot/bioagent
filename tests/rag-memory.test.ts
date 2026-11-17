@@ -357,17 +357,17 @@ describe("hybrid retrieval behaviour", () => {
 
 describe("pubmed ingestion gating", () => {
   it("reports 'disabled' instead of reaching the network", async () => {
-    const before = process.env.BIOGENIUS_EXTERNAL_DBS;
-    delete process.env.BIOGENIUS_EXTERNAL_DBS;
+    const before = process.env.BIOMNI_EXTERNAL_DBS;
+    delete process.env.BIOMNI_EXTERNAL_DBS;
     try {
       const { ingest } = await dbModules();
       const store = createMemoryStore();
       const result = await ingest.ingestPubMed("rnaseq", store);
       assert.equal(result.reason, "disabled");
       assert.equal(result.indexed, 0);
-      assert.ok(result.detail?.includes("BIOGENIUS_EXTERNAL_DBS"));
+      assert.ok(result.detail?.includes("BIOMNI_EXTERNAL_DBS"));
     } finally {
-      if (before !== undefined) process.env.BIOGENIUS_EXTERNAL_DBS = before;
+      if (before !== undefined) process.env.BIOMNI_EXTERNAL_DBS = before;
     }
   });
 

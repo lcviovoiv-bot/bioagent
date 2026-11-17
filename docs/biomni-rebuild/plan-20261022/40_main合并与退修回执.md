@@ -10,12 +10,12 @@
 
 ## 退修与保留
 
-- #230 / CTRL-230-finalization：结果marker早于计划会话绑定等收尾；恢复可submitted但计划仍未绑定会话。修复：先完成可信幂等收尾或持久最终标记，再CAS；补故障后持久关联断言。[审查评论](https://github.com/lcviovoiv-bot/BioGenius/pull/230#issuecomment-6360196949)。
-- #230 / CTRL-230-payload-shape：扫描历史合法JSON null时读取clarificationResult抛错。修复：解析后校验object及完整结果形状；坏记录不得当完整结果。[审查评论](https://github.com/lcviovoiv-bot/BioGenius/pull/230#issuecomment-6360196949)。
-- #228 / CTRL-228-shape：isConsoleData只校验数组容器；null元素渲染崩溃。修复：校验元素结构并补未知DTO拒绝；保留null额度语义。[审查评论](https://github.com/lcviovoiv-bot/BioGenius/pull/228#issuecomment-6360197488)。
-- #225 / CTRL-225-metadata-budget：执行返回的无界name/mediaType入manifest但不计归档预算。修复：限制条目元数据与manifest/最终输出预算；超限固定错误。[审查评论](https://github.com/lcviovoiv-bot/BioGenius/pull/225#issuecomment-6360410743)。
-- #227 / CTRL-227-backpressure：持续poll/enqueue未处理慢消费者背压，单页上限不限制队列。修复：有界pull/背压等待；验证游标不丢、终态排空与取消。[审查评论](https://github.com/lcviovoiv-bot/BioGenius/pull/227#issuecomment-6360411381)。
-- #226 / CTRL-226-loader-links：TS输入读取路径使用stat/readFile跟随软链接，未履行任务读取边界。修复：读取前可信路径/链接检查；仅合成fixture测软硬链接，不读真实密钥。[审查评论](https://github.com/lcviovoiv-bot/BioGenius/pull/226#issuecomment-6360412182)。
+- #230 / CTRL-230-finalization：结果marker早于计划会话绑定等收尾；恢复可submitted但计划仍未绑定会话。修复：先完成可信幂等收尾或持久最终标记，再CAS；补故障后持久关联断言。[审查评论](https://github.com/lcviovoiv-bot/BioAgent/pull/230#issuecomment-6360196949)。
+- #230 / CTRL-230-payload-shape：扫描历史合法JSON null时读取clarificationResult抛错。修复：解析后校验object及完整结果形状；坏记录不得当完整结果。[审查评论](https://github.com/lcviovoiv-bot/BioAgent/pull/230#issuecomment-6360196949)。
+- #228 / CTRL-228-shape：isConsoleData只校验数组容器；null元素渲染崩溃。修复：校验元素结构并补未知DTO拒绝；保留null额度语义。[审查评论](https://github.com/lcviovoiv-bot/BioAgent/pull/228#issuecomment-6360197488)。
+- #225 / CTRL-225-metadata-budget：执行返回的无界name/mediaType入manifest但不计归档预算。修复：限制条目元数据与manifest/最终输出预算；超限固定错误。[审查评论](https://github.com/lcviovoiv-bot/BioAgent/pull/225#issuecomment-6360410743)。
+- #227 / CTRL-227-backpressure：持续poll/enqueue未处理慢消费者背压，单页上限不限制队列。修复：有界pull/背压等待；验证游标不丢、终态排空与取消。[审查评论](https://github.com/lcviovoiv-bot/BioAgent/pull/227#issuecomment-6360411381)。
+- #226 / CTRL-226-loader-links：TS输入读取路径使用stat/readFile跟随软链接，未履行任务读取边界。修复：读取前可信路径/链接检查；仅合成fixture测软硬链接，不读真实密钥。[审查评论](https://github.com/lcviovoiv-bot/BioAgent/pull/226#issuecomment-6360412182)。
 
 #231 源码初审无明确阻断，作者测试未独立复跑；五项CI因账户付款/Actions消费限制未启动，属于外部阻塞，不记为测试失败或通过，不要求作者改代码掩盖。#230 同有此CI阻塞；父包 #221 合并后已将 #230 base 改 main。
 

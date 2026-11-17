@@ -4,7 +4,7 @@
   "candidateManifestSha256": "5dd013f1785519fcb873a4c7aedec9ff2ba379414441f95bc144faf4ee2c1177",
   "changes": [
     {
-      "path": "control/cmd/biogeniusd/main.go",
+      "path": "control/cmd/biomnid/main.go",
       "sha256": "550ecf2dff03b0425fcefa5a9f8901435449e9914294e8d33cee53faec0ba58a",
       "baseBlob": "4b8a1149a4a3d6ad2517984ff44579f52b8895bd",
       "remoteBlob": "4b8a1149a4a3d6ad2517984ff44579f52b8895bd",

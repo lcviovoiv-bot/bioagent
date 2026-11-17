@@ -19,19 +19,19 @@ import { tmpdir } from "node:os";
 import { PrismaClient } from "@prisma/client";
 import JSZip from "jszip";
 
-const dbDirectory = mkdtempSync(join(tmpdir(), "biogenius-archive-"));
+const dbDirectory = mkdtempSync(join(tmpdir(), "biomni-archive-"));
 const dbPath = join(dbDirectory, "archive.db");
 const dbUrl = `file:${dbPath.replaceAll("\\", "/")}`;
-const artifactRoot = join(tmpdir(), `biogenius-archive-store-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+const artifactRoot = join(tmpdir(), `biomni-archive-store-${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 // Bind the isolated store and session secret before the app singleton chain is
 // dynamically imported inside `before`.
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
+process.env.BIOMNI_ARTIFACT_ROOT = artifactRoot;
 process.env.SESSION_SECRET = "archive-test-session-secret";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 let appPrisma: typeof import("../src/lib/db").prisma;
 let createUserSession: typeof import("../src/lib/auth").createUserSession;
@@ -185,7 +185,7 @@ async function runIsolatedArchiveChild(args: string[], options: { timeoutMs: num
   const tempParent = realpathSync(tmpdir());
   const childTemp = mkdtempSync(join(tempParent, "archive-isolated-child-"));
   const env: NodeJS.ProcessEnv = {
-    NODE_ENV: "test", BIOGENIUS_TEST_MODE: "1", BIOGENIUS_CONTROL_PROXY: "0",
+    NODE_ENV: "test", BIOMNI_TEST_MODE: "1", BIOMNI_CONTROL_PROXY: "0",
     TEMP: childTemp, TMP: childTemp, TMPDIR: childTemp,
   };
   for (const key of ["SystemRoot", "WINDIR", "PATH", "ComSpec"]) if (process.env[key]) env[key] = process.env[key];
@@ -584,7 +584,7 @@ describe("artifact archive route (entry-level)", () => {
     }
 
     const manifest = JSON.parse(await files["manifest.json"].async("string"));
-    assert.equal(manifest.schema, "biogenius-artifact-archive-v1");
+    assert.equal(manifest.schema, "biomni-artifact-archive-v1");
     assert.equal(manifest.runId, fx.runId);
     assert.equal(manifest.artifactCount, 3);
     assert.equal(manifest.totalBytes, bytesA.length + bytesB.length + bytesC.length);
@@ -603,7 +603,7 @@ describe("artifact archive route (entry-level)", () => {
       assert.ok(!/[\\/]/.test(entry.entry));
     }
     const serialized = JSON.stringify(manifest);
-    assert.ok(!serialized.includes("biogenius-artifact://sha256"), "manifest must not leak storage URI");
+    assert.ok(!serialized.includes("biomni-artifact://sha256"), "manifest must not leak storage URI");
     for (const artifact of [artA, artB, artC]) {
       assert.ok(!serialized.includes(artifact.uri), "manifest must not leak the stored artifact URI");
     }
@@ -749,7 +749,7 @@ describe("artifact archive route (budget and metadata)", () => {
     const art = await fx.db.agentArtifact.create({
       data: {
         runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "m.txt",
-        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("m"))}`,
+        uri: `biomni-artifact://sha256/${sha256(Buffer.from("m"))}`,
         mediaType: "text/plain;param=" + "a".repeat(64 * 1024),
         sizeBytes: BigInt(1), sha256: sha256(Buffer.from("m")),
       },
@@ -769,7 +769,7 @@ describe("artifact archive route (budget and metadata)", () => {
     const art = await fx.db.agentArtifact.create({
       data: {
         runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name: "m.txt",
-        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("m"))}`,
+        uri: `biomni-artifact://sha256/${sha256(Buffer.from("m"))}`,
         mediaType: "   ", sizeBytes: BigInt(1), sha256: sha256(Buffer.from("m")),
       },
     });
@@ -791,7 +791,7 @@ describe("artifact archive route (budget and metadata)", () => {
     const art = await fx.db.agentArtifact.create({
       data: {
         runId: fx.runId, ownerUserId: fx.ownerId, projectId: fx.projectId, name,
-        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("u"))}`,
+        uri: `biomni-artifact://sha256/${sha256(Buffer.from("u"))}`,
         mediaType: "text/plain", sizeBytes: BigInt(1), sha256: sha256(Buffer.from("u")),
       },
     });
@@ -818,7 +818,7 @@ describe("artifact archive route (negative cases)", () => {
     const artA2 = await ownerA.db.agentArtifact.create({
       data: {
         runId: runA2.id, ownerUserId: ownerA.ownerId, projectId: ownerA.projectId, name: "a2.txt",
-        uri: `biogenius-artifact://sha256/${sha256(Buffer.from("a2"))}`, mediaType: "text/plain", sizeBytes: BigInt(2), sha256: sha256(Buffer.from("a2")),
+        uri: `biomni-artifact://sha256/${sha256(Buffer.from("a2"))}`, mediaType: "text/plain", sizeBytes: BigInt(2), sha256: sha256(Buffer.from("a2")),
       },
     });
     const tokenA = await createUserSession(ownerA.ownerId);

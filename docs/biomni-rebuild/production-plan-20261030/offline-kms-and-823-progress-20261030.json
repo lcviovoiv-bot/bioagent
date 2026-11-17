@@ -1,7 +1,7 @@
 {
   "date": "2026-10-30",
   "code_baseline": "6343486b0a7f3b5a547686207799cf3b07a378ac",
-  "code_pull_request": "https://github.com/lcviovoiv-bot/BioGenius/pull/372",
+  "code_pull_request": "https://github.com/lcviovoiv-bot/Biomni/pull/372",
   "code_commit": "0311a6e4",
   "production_switch": false,
   "release_status": "NO_GO",
@@ -58,7 +58,7 @@
   ],
   "remote_ci_observation": {
     "code_commit": "0311a6e48412fe069b4436c89fa5c992f4292e0a",
-    "run": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41014120410",
+    "run": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41014120410",
     "linux_contracts": "not_started_billing_or_spending_limit",
     "node_integration": "failure_not_accepted",
     "github_annotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased.",

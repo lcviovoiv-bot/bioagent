@@ -9,8 +9,8 @@ import json
 import os
 import re
 
-base = Path('/opt/biogenius-acceptance-20261026')
-audit_root = Path('/var/lib/private/biogenius-model-acceptance-v49')
+base = Path('/opt/biomni-acceptance-20261026')
+audit_root = Path('/var/lib/private/biomni-model-acceptance-v49')
 public = base / 'scientific-public-evidence'
 public.mkdir(mode=0o755, exist_ok=True)
 summary = []
@@ -39,7 +39,7 @@ for name in ('provider-source.json', 'provider.json', 'provider-nonthinking.json
     if path.exists():
         path.unlink()
         removed.append(name)
-state = Path('/var/lib/private/biogenius-acceptance-v46')
+state = Path('/var/lib/private/biomni-acceptance-v46')
 for name in ('v49-broker-client.json', 'v49-rpc-token.txt'):
     path = state / name
     if path.is_symlink():

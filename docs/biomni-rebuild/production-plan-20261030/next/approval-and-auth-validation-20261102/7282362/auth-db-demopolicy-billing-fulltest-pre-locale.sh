@@ -110,7 +110,7 @@ export PGPASSWORD="$DBPASS"
 "$PG/bin/createdb" --host=127.0.0.1 --port="$PORT" --username="$PGUSER_NAME" --owner="$PGUSER_NAME" "$WB4R_DB"
 AUTH_DSN="postgres://$PGUSER_NAME:$DBPASS@127.0.0.1:$PORT/$AUTH_DB?sslmode=disable"
 WB4R_DSN="postgres://$PGUSER_NAME:$DBPASS@127.0.0.1:$PORT/$WB4R_DB?sslmode=disable"
-export BIOGENIUS_GO_TEST_DATABASE_URL="$AUTH_DSN"
+export BIOMNI_GO_TEST_DATABASE_URL="$AUTH_DSN"
 export WB4R_TEST_DATABASE_URL="$WB4R_DSN"
 # The Go packages receive only the two explicit loopback throwaway DSNs above.
 export PGPASSWORD="$DBPASS"

@@ -145,7 +145,7 @@ is still required; the v3 failed run is retained as evidence, not a pass.
 
 For the isolated Tianhe gate, set BIOAGENT_ISOLATED_PG_CLUSTER=1 for all binaries,
 BIOAGENT_FUNDING_TEST_DATABASE_URL to a fresh funding test DB for funding.test,
-and both BIOGENIUS_GO_TEST_DATABASE_URL and WB4R_TEST_DATABASE_URL to the dedicated
+and both BIOMNI_GO_TEST_DATABASE_URL and WB4R_TEST_DATABASE_URL to the dedicated
 loopback bootstrap test DB for billing/jobs/auth. Run all legacy tests, including
 TestFreezeAmountPlanConfirmNoGhostBill and the ordinary wallet/auth/job cases.
 Each fixture creates its own child database; no production/shared cluster is

@@ -13,7 +13,7 @@ after(async () => {
 
 describe("application stub delivery", () => {
   it("moves produced files into categories without leaving flat duplicates", async () => {
-    const outDir = await mkdtemp(join(tmpdir(), "biogenius-delivery-"));
+    const outDir = await mkdtemp(join(tmpdir(), "biomni-delivery-"));
     tempDirs.push(outDir);
     await writeFile(join(outDir, "result.tsv"), "item\tvalue\nA\t1\n", "utf8");
     await writeFile(join(outDir, "normalized_counts.tsv"), "gene\tA\nTP53\t1\n", "utf8");
@@ -36,7 +36,7 @@ describe("application stub delivery", () => {
   });
 
   it("copies figures without product text and keeps the brand in REPORT.md", async () => {
-    const outDir = await mkdtemp(join(tmpdir(), "biogenius-delivery-fig-"));
+    const outDir = await mkdtemp(join(tmpdir(), "biomni-delivery-fig-"));
     tempDirs.push(outDir);
     await writeFile(
       join(outDir, "volcano.svg"),
@@ -59,7 +59,7 @@ describe("application stub delivery", () => {
 
   it("drops product marks from PNG title chunks and keeps other text", async () => {
     const { crc32 } = await import("node:zlib");
-    const outDir = await mkdtemp(join(tmpdir(), "biogenius-delivery-png-"));
+    const outDir = await mkdtemp(join(tmpdir(), "biomni-delivery-png-"));
     tempDirs.push(outDir);
     const chunk = (type: string, data: Buffer) => {
       const name = Buffer.from(type, "latin1");

@@ -6,7 +6,7 @@
 
 在现有自管云主机上，使用已安装的 Python/systemd，无新软件下载、无购买、无模型请求：
 
-- 创建独立 transient unit `biogenius-a1-foundation-check-20261031.service`，DynamicUser=yes、Delegate=yes、MemoryMax=128M、CPUQuota=25%、TasksMax=16、RuntimeMaxSec=20。
+- 创建独立 transient unit `biomni-a1-foundation-check-20261031.service`，DynamicUser=yes、Delegate=yes、MemoryMax=128M、CPUQuota=25%、TasksMax=16、RuntimeMaxSec=20。
 - 非 root 动态用户在其**专属委派树**内创建 manager/payload 子组，将自身放入 manager，再为 payload 开启 cpu/memory/pids。
 - 实际写入并读回：cpu.max=`25000 100000`，memory.max=`67108864`，memory.swap.max=`0`，pids.max=`8`。
 - payload 的 cgroup.kill 存在，cgroup.events 显示 populated0。未运行任何 payload，故不构成压力、OOM、逃逸后代终止或完整 A1 验收。

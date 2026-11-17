@@ -6,7 +6,7 @@ import { PrismaClient } from "@prisma/client";
 const dbUrl = "file:./settings-test.db";
 process.env.DATABASE_URL = dbUrl;
 const TEST_SECRET = "settings-test-secret-0123456789abcdef";
-process.env.BIOGENIUS_SETTINGS_SECRET = TEST_SECRET;
+process.env.BIOMNI_SETTINGS_SECRET = TEST_SECRET;
 
 const UA = "u-settings-a";
 const UB = "u-settings-b";
@@ -452,14 +452,14 @@ describe("settings integrations", () => {
   });
 
   it("fails closed when the sealing secret is missing", async () => {
-    const saved = process.env.BIOGENIUS_SETTINGS_SECRET;
-    delete process.env.BIOGENIUS_SETTINGS_SECRET;
+    const saved = process.env.BIOMNI_SETTINGS_SECRET;
+    delete process.env.BIOMNI_SETTINGS_SECRET;
     try {
       const response = await integrationPut({ key: "synapse", apiKey: "synapse-key-123456" });
       assert.equal(response.status, 503);
       assert.equal(((await response.json()) as Json).error, "settings_secret_unavailable");
     } finally {
-      process.env.BIOGENIUS_SETTINGS_SECRET = saved;
+      process.env.BIOMNI_SETTINGS_SECRET = saved;
     }
   });
 

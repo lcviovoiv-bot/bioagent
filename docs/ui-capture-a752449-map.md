@@ -1,6 +1,6 @@
 # UI capture mapping: a752449
 
-Source commit: `a752449a1a24b7412cfc80f4b423423adcca5999` (`chore(ui-capture): Start flow + composer plus menu`, parent `44df7cf`, committed 2026-11-05T08:11:47Z) on `lcviovoiv-bot/BioGenius` `main`. The commit adds 17 files under `_ui_capture/pages` — 8 HTML dumps, their 8 PNGs and `_start_flow_report.json` — plus a 448-line `index.json` update, covering 8 captured states: the composer "+" menu, its Connectors submenu, and three Start capabilities in both the prompt state and the resulting task state.
+Source commit: `a752449a1a24b7412cfc80f4b423423adcca5999` (`chore(ui-capture): Start flow + composer plus menu`, parent `44df7cf`, committed 2026-11-05T08:11:47Z) on `lcviovoiv-bot/BioAgent` `main`. The commit adds 17 files under `_ui_capture/pages` — 8 HTML dumps, their 8 PNGs and `_start_flow_report.json` — plus a 448-line `index.json` update, covering 8 captured states: the composer "+" menu, its Connectors submenu, and three Start capabilities in both the prompt state and the resulting task state.
 
 The capture text is already desensitised upstream (account label, session ids and the login address are redacted). The PNGs are unmodified from the capture run.
 
@@ -32,4 +32,4 @@ The capture text is already desensitised upstream (account label, session ids an
 - Every one of the 17 new files hashes to the blob id recorded in the commit tree.
 - `_start_flow_report.json` parses and reports all 8 states as `ok: true`.
 - Both touched components pass `tsc --noEmit`; `eslint` reports no new findings (the pre-existing `react-hooks/purity` error on the shuffled capability cards is untouched).
-- The standalone `E:\ResDomain\_ui_capture` working copy is a stale capture workspace (133 HTML) and was intentionally left alone; `BioGeniusIntegration/_ui_capture` is the tracked capture library.
+- The standalone `E:\ResDomain\_ui_capture` working copy is a stale capture workspace (133 HTML) and was intentionally left alone; `BioAgentIntegration/_ui_capture` is the tracked capture library.

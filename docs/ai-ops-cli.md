@@ -18,7 +18,7 @@ AI-first ops：超管 CLI + 审批后执行。详见 Project 计划与 Skill；�
 - CLI: `cli/ai-ops.ts`
 - API: `src/app/api/ops/ai/**`
 - UI: `/ops/reviews`
-- Skill: `skills/biogenius-ai-ops/SKILL.md`
+- Skill: `skills/biomni-ai-ops/SKILL.md`
 - Models: `OpsSession`, `OpsChangeRequest`, `OpsApproval`
 
 约束：无天河/VPN 密钥；`refuseFakeCluster` 不变；开发者文案不进用户工作台。

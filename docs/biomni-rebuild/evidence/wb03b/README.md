@@ -1,7 +1,7 @@
 # WB-03b 交付证据：真实 caller 与组织预留收敛
 
 - owner：WorkBuddy
-- 独占工作树：`D:\tmp\biogenius-merge`
+- 独占工作树：`D:\tmp\biomni-merge`
 - 分支：`workbuddy/biomni-wb03b-real-chain-20261022`
 - base：`19cf6c3fce729cb9c6faa8c9986992d5c3555cab`（`git cat-file -e` 与 `git merge-base --is-ancestor` 均通过）
 - head：见提交记录（推送后以远端为准）
@@ -105,7 +105,7 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 ## 回执（按 28 号启动令门禁）
 
 - owner：WorkBuddy
-- 独占工作树：`D:/tmp/biogenius-merge`（未动他人工作树；原 WIP 保留）
+- 独占工作树：`D:/tmp/biomni-merge`（未动他人工作树；原 WIP 保留）
 - branch：`workbuddy/biomni-wb03b-real-chain-20261022`（继续原分支，未 rebase、未混入 UI/main）
 - 修复起点：`c81c64582d7f20763271546df2461717fc306ee5`（任务书固定）；本分支已推送的合法后继 `e4b75a37e45bddf4ec2a1af7c32accbbaa94cea0`（2026-10-23 03:53 由前一轮定时任务推送，仅动独占清单文件）；本轮新 head 推送后以远端为准
 - PR：仍为 #212，base `codex/biomni-review-wave207-210-20261022` 不变
@@ -165,7 +165,7 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 
 ## 回执
 
-- owner：WorkBuddy；独占工作树 `D:/tmp/biogenius-merge`
+- owner：WorkBuddy；独占工作树 `D:/tmp/biomni-merge`
 - branch：`workbuddy/biomni-wb03b-real-chain-20261022`；patch_start_sha `b6f8a2fb3cee03af2e7651fb4807f762d0187de3`；新 head 推送后以远端为准
 - PR 仍为 #212，base 不变；未碰 approve route / runtime billing / wallet / workflow / 主控 workflow
 

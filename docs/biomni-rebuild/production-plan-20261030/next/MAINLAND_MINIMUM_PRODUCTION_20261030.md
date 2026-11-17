@@ -56,7 +56,7 @@ GCP WIF/STS/KMS、A1 broker 全生命周期、A1 Worker 任意代码隔离、全
 
 仓库已有 deploy/tencent-cloud 的 systemd units、EnvironmentFile 注入、生产 preflight、SQLite 在线备份、保守加列迁移与双服务健康检查；集成树使用 sparse checkout，磁盘上未展开 deploy 不等于仓库缺失。无需重造部署系统。现有备份脚本的离机同步仅是注释，尚缺这次候选的 Web SQLite + blobs 恢复及应用版本回滚演练。
 
-服务器只读确认 Next 与 gateway 都使用 biogenius 非 root 用户，工作目录 /opt/biogenius/app；现有 env 文件权限 0600，未读取内容。磁盘大项：tmp-datalake 12 GB、releases 3.6 GB、app 2.3 GB。tmp-datalake 名称不能作为可删依据，必须核对归属、正在运行任务及可恢复来源；本轮没有删除任何数据。已有本机 backups 135 MB，但目录存在和旧备份文件不等于离机备份及恢复验收通过。
+服务器只读确认 Next 与 gateway 都使用 biomni 非 root 用户，工作目录 /opt/biomni/app；现有 env 文件权限 0600，未读取内容。磁盘大项：tmp-datalake 12 GB、releases 3.6 GB、app 2.3 GB。tmp-datalake 名称不能作为可删依据，必须核对归属、正在运行任务及可恢复来源；本轮没有删除任何数据。已有本机 backups 135 MB，但目录存在和旧备份文件不等于离机备份及恢复验收通过。
 
 ## 来源
 

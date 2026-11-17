@@ -32,7 +32,7 @@ passed through `PYTHONPATH` or added as a general import directory. Both the
 RPC preflight and child verify the locked file set and hashes. This does not
 make a mutable directory race-free: deployment must keep the upstream source
 and `SOURCE.lock.json` immutable and read-only for the entire execution.
-`BIOGENIUS_A1_ENABLED` defaults off.
+`BIOMNI_A1_ENABLED` defaults off.
 
 The Node worker queries stored status for uncertain executions without
 resubmitting them. Recovery requires the exact approved request digest and a
@@ -72,7 +72,7 @@ entered the execution queue can be refunded on its original ledger authority.
   Linux `NoNewPrivs=1`, zero effective capabilities, and an existing data path.
   The example systemd unit also imposes a dedicated service account, read-only
   source, bounded memory/tasks/CPU, private temp/devices and no privilege gains.
-- Configure the same token in the Node worker as `BIOGENIUS_A1_WORKER_TOKEN`
+- Configure the same token in the Node worker as `BIOMNI_A1_WORKER_TOKEN`
   and the RPC process as `BIOMNI_RPC_TOKEN`, using an external secret manager or
   `/etc/biomni-worker/secrets.env`. The example file contains names only and
   no credential values. Keep the RPC bound to loopback; remote deployments
@@ -122,8 +122,8 @@ separate from the legacy path described above. See the V46/V48 evidence and
 remaining release gates under `docs/biomni-rebuild/plan-20261022`.
 
 Scientific custody additionally requires Node
-`BIOGENIUS_A1_DATA_POLICY=sealed-inputs-artifacts-v1` and RPC
-`BIOGENIUS_A1_DATA_ENABLED=1`. Both default to disabled. Approval records file
+`BIOMNI_A1_DATA_POLICY=sealed-inputs-artifacts-v1` and RPC
+`BIOMNI_A1_DATA_ENABLED=1`. Both default to disabled. Approval records file
 identity inside the approval transaction. Node verifies/stages those exact
 bytes and streams them to authenticated `/v1/approved-runs/{run}/inputs/{revision}/{file}`.
 The RPC accepts identities and receipts, never caller-supplied host paths.
@@ -191,7 +191,7 @@ gateway does not proxy that path. See
 Endpoints (default loopback port 18791):
 
 - `POST /v1/approved-runs/{run}/revisions/{revision}/chat/completions` uses the
-  run's bearer capability plus `X-Biogenius-Request-Id`. Reuse the same ID and exact
+  run's bearer capability plus `X-Biomni-Request-Id`. Reuse the same ID and exact
   body for transport retries. A conflicting body is refused. Calls with settled
   cached responses never resend, including after restart.
 - `GET /v1/approved-runs/{run}/revisions/{revision}/usage` uses the same capability
@@ -220,8 +220,8 @@ to its exact `ModelBroker`, an already registered immutable approval and a
 prompt validator. Without these, startup fails closed; the standalone legacy
 `model_broker.py --config …` CLI cannot open an unledgered listener. The operator
 must not restore the old bypass to make historical acceptance scripts run.
-Each request requires a single Bearer capability, `X-Biogenius-Run-Id`,
-`X-Biogenius-Revision` and `Idempotency-Key`. Authentication and scope checks
+Each request requires a single Bearer capability, `X-Biomni-Run-Id`,
+`X-Biomni-Revision` and `Idempotency-Key`. Authentication and scope checks
 precede token validation and provider I/O. Duplicate IDs with identical bytes
 replay the stored receipt; changed bytes are refused. A process-held ledger
 lock prevents a second listener from recovering a live owner's reservations.

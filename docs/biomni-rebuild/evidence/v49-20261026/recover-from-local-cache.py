@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 
-root = Path('/opt/biogenius-acceptance-20261026')
+root = Path('/opt/biomni-acceptance-20261026')
 lock = json.loads((root / 'package-lock.json').read_text())['packages']
 replacement = root / 'gcc-verified.conda'
 package = next(item for item in lock if item['name'] == 'gcc_impl_linux-64')

@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
  * WB3S — REAL TS→HTTP→Go→PostgreSQL authoritative-caller chain.
  *
  * Unlike tests/go-authoritative-caller-matrix.test.ts (a local-HTTP boundary
- * fixture), this suite drives the REAL biogeniusd over loopback HTTP against a
+ * fixture), this suite drives the REAL biomnid over loopback HTTP against a
  * REAL dedicated PostgreSQL instance, logging in through the real auth
  * endpoint to obtain the zs_session cookie that the real freeze handler
  * requires. No mocked wallet, no mocked ledger, no skips.
@@ -44,7 +44,7 @@ const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 
 // Bind the isolated DB BEFORE anything DB-dependent can be imported.
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.DATABASE_URL = dbUrl;
 
 const CONTROL_URL = (process.env.WB3S_CONTROL_URL || "http://127.0.0.1:18080").replace(/\/+$/, "");
@@ -136,12 +136,12 @@ function jobIdFor(tag: string): string {
 }
 
 before(async () => {
-  // 1) The real biogeniusd must already be up (health, db:true) — no skips.
+  // 1) The real biomnid must already be up (health, db:true) — no skips.
   const health = await goFetch("/health");
-  assert.equal(health.status, 200, `real biogeniusd not reachable at ${CONTROL_URL}: ${JSON.stringify(health.json)}`);
+  assert.equal(health.status, 200, `real biomnid not reachable at ${CONTROL_URL}: ${JSON.stringify(health.json)}`);
   const h = health.json as { db?: boolean; service?: string };
-  assert.equal(h.db, true, "real biogeniusd reports db:false — the dedicated PostgreSQL is not healthy");
-  assert.equal(h.service, "biogeniusd");
+  assert.equal(h.db, true, "real biomnid reports db:false — the dedicated PostgreSQL is not healthy");
+  assert.equal(h.service, "biomnid");
 
   // 2) Real login through the real auth endpoint — no seeded fake cookie.
   const login = await goFetch("/v1/auth/login", {
@@ -173,9 +173,9 @@ before(async () => {
   appPrisma = (await import("../src/lib/db")).prisma;
   billing = await import("../src/lib/agent/runtime/billing");
   planConfirmFreeze = await import("../src/lib/billing/plan-confirm-freeze");
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
-  process.env.BIOGENIUS_CONTROL_URL = CONTROL_URL;
-  delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+  process.env.BIOMNI_CONTROL_PROXY = "1";
+  process.env.BIOMNI_CONTROL_URL = CONTROL_URL;
+  delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
 });
 
 after(async () => {
@@ -195,8 +195,8 @@ after(async () => {
   assert.equal(row.note, SENTINEL_NOTE, "sentinel content untouched");
   assert.equal(tables.length, 1, "sentinel schema untouched");
   await appPrisma.$disconnect().catch(() => undefined);
-  delete process.env.BIOGENIUS_CONTROL_PROXY;
-  delete process.env.BIOGENIUS_CONTROL_URL;
+  delete process.env.BIOMNI_CONTROL_PROXY;
+  delete process.env.BIOMNI_CONTROL_URL;
 });
 
 describe("WB3S real TS→HTTP→Go→PG authoritative caller", () => {

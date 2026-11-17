@@ -1619,7 +1619,7 @@
       "sha": "643577dfaef36ee8032915ef80a0f0638f7beda0"
     },
     {
-      "path": "BIOGENIUS_TEST_REPORT.md",
+      "path": "BIOMNI_TEST_REPORT.md",
       "type": "blob",
       "sha": "86bf584454b2bf0435a9f3e575752e742d2b75ec"
     },
@@ -1634,7 +1634,7 @@
       "sha": "3d8b4e73fb1a65e470d0533bd02b4f081b692987"
     },
     {
-      "path": "cli/biogenius.ts",
+      "path": "cli/biomni.ts",
       "type": "blob",
       "sha": "142ed57b2ee29a449b4ce29538dba509e1ada9e7"
     },
@@ -1669,7 +1669,7 @@
       "sha": "75f8aa422423f39c1ef0a6e919b432f6f9c8a20f"
     },
     {
-      "path": "control/cmd/biogeniusd/main.go",
+      "path": "control/cmd/biomnid/main.go",
       "type": "blob",
       "sha": "4b8a1149a4a3d6ad2517984ff44579f52b8895bd"
     },
@@ -1779,7 +1779,7 @@
       "sha": "b09b87e0a5b766dd0085e3966b9c9a5b63b8683a"
     },
     {
-      "path": "control/internal/biogeniusclient/doc.go",
+      "path": "control/internal/biomniclient/doc.go",
       "type": "blob",
       "sha": "7ae6e5eabd9dfd885b85d7b3fea10ff694dbfcfc"
     },
@@ -2549,22 +2549,22 @@
       "sha": "d1a22c1c23cfa0def3ee02a739d604a0a3da8917"
     },
     {
-      "path": "deploy/hpc-agent/biogenius_hpc_agent.py",
+      "path": "deploy/hpc-agent/biomni_hpc_agent.py",
       "type": "blob",
       "sha": "a452cbfdd70926ef1ab7e2074f78fe439a3f8227"
     },
     {
-      "path": "deploy/hpc-agent/biogenius-agent-package.tar.gz",
+      "path": "deploy/hpc-agent/biomni-agent-package.tar.gz",
       "type": "blob",
       "sha": "b07a3d3dea1415e30db7c1d07520404db6c02785"
     },
     {
-      "path": "deploy/hpc-agent/biogenius-agent.env.example",
+      "path": "deploy/hpc-agent/biomni-agent.env.example",
       "type": "blob",
       "sha": "da24fdcfef132b8ed1b1bef8473111ffbade8f19"
     },
     {
-      "path": "deploy/hpc-agent/biogenius-agent.service",
+      "path": "deploy/hpc-agent/biomni-agent.service",
       "type": "blob",
       "sha": "18b5316bf8a96fcc3f02a8a75715541605c29a82"
     },
@@ -2679,17 +2679,17 @@
       "sha": "eda65cd3a04de4ec923a5909fbe986539caf94a7"
     },
     {
-      "path": "deploy/tencent-cloud/biogenius-gateway.service",
+      "path": "deploy/tencent-cloud/biomni-gateway.service",
       "type": "blob",
       "sha": "5344d13535b37e75cfa0411c3258f23209bd63f9"
     },
     {
-      "path": "deploy/tencent-cloud/biogenius.env.example",
+      "path": "deploy/tencent-cloud/biomni.env.example",
       "type": "blob",
       "sha": "9a9c2a7eb29fcfc520293850629019281e3f37ba"
     },
     {
-      "path": "deploy/tencent-cloud/biogenius.service",
+      "path": "deploy/tencent-cloud/biomni.service",
       "type": "blob",
       "sha": "ba975ee5e6dc701aac948759d1f3e857b1a4447e"
     },
@@ -2699,7 +2699,7 @@
       "sha": "a4288a06e6c393274df6767fe4e3e7fa86b933b4"
     },
     {
-      "path": "deploy/tencent-cloud/biomni-isolation-check/biogenius-isolation-check-c0465ef9.service",
+      "path": "deploy/tencent-cloud/biomni-isolation-check/biomni-isolation-check-c0465ef9.service",
       "type": "blob",
       "sha": "69d84ac4796d82c8e68e5ca381799c781120a20b"
     },
@@ -2769,7 +2769,7 @@
       "sha": "3b4a816f2fbb1f2187a31b8dd4ea81acf0deb6bd"
     },
     {
-      "path": "deploy/tencent-cloud/nginx-biogenius.conf",
+      "path": "deploy/tencent-cloud/nginx-biomni.conf",
       "type": "blob",
       "sha": "2dd2520b8695f1566371fbe23146dd1236426837"
     },
@@ -4059,12 +4059,12 @@
       "sha": "e4d69c4a1934e53ef4571315d7dbed57a314c5be"
     },
     {
-      "path": "docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/biogenius-isolation-check-c0465ef9-netlink.service",
+      "path": "docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/biomni-isolation-check-c0465ef9-netlink.service",
       "type": "blob",
       "sha": "69d84ac4796d82c8e68e5ca381799c781120a20b"
     },
     {
-      "path": "docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/biogenius-isolation-check-c0465ef9-r3.service",
+      "path": "docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/biomni-isolation-check-c0465ef9-r3.service",
       "type": "blob",
       "sha": "00ea87ac0ad8c06ec658816fb1a3209c677345a3"
     },
@@ -4344,7 +4344,7 @@
       "sha": "3e95d9a14e1f8d062be4a12fa9d655da57f1a523"
     },
     {
-      "path": "docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/userns-r4/biogenius-isocheck-c0465ef9.profile",
+      "path": "docs/biomni-rebuild/evidence/launch-integration-20261026/tencent-isolation-check/userns-r4/biomni-isocheck-c0465ef9.profile",
       "type": "blob",
       "sha": "a4288a06e6c393274df6767fe4e3e7fa86b933b4"
     },
@@ -11294,42 +11294,42 @@
       "sha": "05e726d1b4201bc8c7716d2b058279676582e8c0"
     },
     {
-      "path": "integrations/biogenius/delivery.py",
+      "path": "integrations/biomni/delivery.py",
       "type": "blob",
       "sha": "51a6353b7f27f410b5087f7f522b281cb46136d0"
     },
     {
-      "path": "integrations/biogenius/gates.py",
+      "path": "integrations/biomni/gates.py",
       "type": "blob",
       "sha": "82dff3e9093ff564e73f8c46c6e06e10b0bbd6b2"
     },
     {
-      "path": "integrations/biogenius/gateway_auth.py",
+      "path": "integrations/biomni/gateway_auth.py",
       "type": "blob",
       "sha": "a3788fa06e0c4ea20b21e32c37952b6e4c311ad7"
     },
     {
-      "path": "integrations/biogenius/gateway.py",
+      "path": "integrations/biomni/gateway.py",
       "type": "blob",
       "sha": "57a5596d348c012ad54035fdeaa9cb961ac7a0c6"
     },
     {
-      "path": "integrations/biogenius/hash_embeddings.py",
+      "path": "integrations/biomni/hash_embeddings.py",
       "type": "blob",
       "sha": "5b844fc9082ca75a82ccb170d88fb0d4f6203c0a"
     },
     {
-      "path": "integrations/biogenius/local_analyze.py",
+      "path": "integrations/biomni/local_analyze.py",
       "type": "blob",
       "sha": "607235520f6fd6f4a2d4aa3a7ec76bbe98ff63cc"
     },
     {
-      "path": "integrations/biogenius/requirements.txt",
+      "path": "integrations/biomni/requirements.txt",
       "type": "blob",
       "sha": "1bde175461cefdbbf7fbffb25ad2fa21a6154cae"
     },
     {
-      "path": "integrations/biogenius/step_runner.py",
+      "path": "integrations/biomni/step_runner.py",
       "type": "blob",
       "sha": "a570f65aff79b8c1c032eda22d1c2dab49661a55"
     },
@@ -11544,7 +11544,7 @@
       "sha": "e7242d076312db2c34c624639dc707166a4e7b80"
     },
     {
-      "path": "public/biogenius-horizontal.svg",
+      "path": "public/biomni-horizontal.svg",
       "type": "blob",
       "sha": "c158bf4b5c6ac8b5f5548fe3fd007e33be1a2bee"
     },
@@ -11589,12 +11589,12 @@
       "sha": "823352eb897aa97eb6468b7c5eeae740c2a37939"
     },
     {
-      "path": "scripts/biogenius-gateway.sh",
+      "path": "scripts/biomni-gateway.sh",
       "type": "blob",
       "sha": "7922d6bd799c33b5dc201ae63e0d58b210d63d2d"
     },
     {
-      "path": "scripts/biogenius-worker.ts",
+      "path": "scripts/biomni-worker.ts",
       "type": "blob",
       "sha": "cc928d32c1f21eef2465d716f2bae5f1dc2225d5"
     },
@@ -12204,7 +12204,7 @@
       "sha": "eea4cd465ac735d6e22c411e23e7bfca4da309d4"
     },
     {
-      "path": "skills/biogenius-ai-ops/SKILL.md",
+      "path": "skills/biomni-ai-ops/SKILL.md",
       "type": "blob",
       "sha": "a0fd8a8af7269a4033792c606e8cdb77c02d4275"
     },
@@ -13719,12 +13719,12 @@
       "sha": "4a69eca7fd6a32b144b0f5f3e0ae6d491402f5b6"
     },
     {
-      "path": "src/lib/biogenius/client.ts",
+      "path": "src/lib/biomni/client.ts",
       "type": "blob",
       "sha": "2eee1b52c0247bfc23eff46168a68ffcb619f463"
     },
     {
-      "path": "src/lib/biogenius/demo-plan.ts",
+      "path": "src/lib/biomni/demo-plan.ts",
       "type": "blob",
       "sha": "962fe9a1618137a36071347a0626f10800950afc"
     },
@@ -13894,7 +13894,7 @@
       "sha": "b9727a3f4e9a4b4c939be7f314b2c71d3a4ce86b"
     },
     {
-      "path": "src/lib/hpc/biogenius.ts",
+      "path": "src/lib/hpc/biomni.ts",
       "type": "blob",
       "sha": "d19759aa507c252b898dac7780771dda84c1927a"
     },
@@ -15154,12 +15154,12 @@
       "sha": "f20664a5f3897600f099efffbdf869584dec1408"
     },
     {
-      "path": "tests/biogenius-client.test.ts",
+      "path": "tests/biomni-client.test.ts",
       "type": "blob",
       "sha": "29791f37e1040b23eab04845ee65758d09b990b5"
     },
     {
-      "path": "tests/biogenius-demo-flow.test.ts",
+      "path": "tests/biomni-demo-flow.test.ts",
       "type": "blob",
       "sha": "ec3465f46897424167fae2689d4467b1763230ac"
     },
@@ -52009,367 +52009,367 @@
       "sha": "a024fb8ff487cd41c6cab4e097eb5997a86ad54c"
     },
     {
-      "path": "vendor/biogenius/.readthedocs.yaml",
+      "path": "vendor/biomni/.readthedocs.yaml",
       "type": "blob",
       "sha": "1f2b89dbd65edcd1be015346ac3b36095eef63d4"
     },
     {
-      "path": "vendor/biogenius/agents/__init__.py",
+      "path": "vendor/biomni/agents/__init__.py",
       "type": "blob",
       "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
     },
     {
-      "path": "vendor/biogenius/agents/BioGenius.py",
+      "path": "vendor/biomni/agents/Biomni.py",
       "type": "blob",
       "sha": "56b3a77a02b79e71e3c61e5efcbf1952949effb8"
     },
     {
-      "path": "vendor/biogenius/agents/CheckAgent.py",
+      "path": "vendor/biomni/agents/CheckAgent.py",
       "type": "blob",
       "sha": "73af1c5469629cf02a6847ea77c9ab97ba50929a"
     },
     {
-      "path": "vendor/biogenius/agents/Knowledge.py",
+      "path": "vendor/biomni/agents/Knowledge.py",
       "type": "blob",
       "sha": "860912628ab8f6d013e28244291438ff5ac4aab4"
     },
     {
-      "path": "vendor/biogenius/agents/ollama.py",
+      "path": "vendor/biomni/agents/ollama.py",
       "type": "blob",
       "sha": "bf95e710191704b92cb5c9ad7135bef4bdeb3e70"
     },
     {
-      "path": "vendor/biogenius/agents/prompts.py",
+      "path": "vendor/biomni/agents/prompts.py",
       "type": "blob",
       "sha": "b17ac4f697b15574a8d655e52227a7c7e0374538"
     },
     {
-      "path": "vendor/biogenius/agents/ToolAgent.py",
+      "path": "vendor/biomni/agents/ToolAgent.py",
       "type": "blob",
       "sha": "895dde3e02c5a9b04604f6bc2106a876b1d370e8"
     },
     {
-      "path": "vendor/biogenius/agents/utils.py",
+      "path": "vendor/biomni/agents/utils.py",
       "type": "blob",
       "sha": "57cf8965b913d3820f6fc9125f3fdcfd713e5d08"
     },
     {
-      "path": "vendor/biogenius/config.yaml",
+      "path": "vendor/biomni/config.yaml",
       "type": "blob",
       "sha": "d8484152499e034f14a43b4636fa4376e1778409"
     },
     {
-      "path": "vendor/biogenius/data/demo-counts.tsv",
+      "path": "vendor/biomni/data/demo-counts.tsv",
       "type": "blob",
       "sha": "e8a4abf2e775b0ac985a2d8682694805b63121b3"
     },
     {
-      "path": "vendor/biogenius/data/README.md",
+      "path": "vendor/biomni/data/README.md",
       "type": "blob",
       "sha": "3054be6c7c16db490b3a44d084a93b44e6dd6e21"
     },
     {
-      "path": "vendor/biogenius/data/TruSeq3-PE.fa",
+      "path": "vendor/biomni/data/TruSeq3-PE.fa",
       "type": "blob",
       "sha": "e370ca1805107f87cbcb6d79b7d6acecc7c3ae03"
     },
     {
-      "path": "vendor/biogenius/doc/Plan_Knowledge.json",
+      "path": "vendor/biomni/doc/Plan_Knowledge.json",
       "type": "blob",
       "sha": "593f4eb5a0568014a6749ea9ce377c467785fcab"
     },
     {
-      "path": "vendor/biogenius/doc/Task_Knowledge.json",
+      "path": "vendor/biomni/doc/Task_Knowledge.json",
       "type": "blob",
       "sha": "9aac99f5b8b50636b7be882893a18283099a91ba"
     },
     {
-      "path": "vendor/biogenius/docs/make.bat",
+      "path": "vendor/biomni/docs/make.bat",
       "type": "blob",
       "sha": "747ffb7b3033659bdd2d1e6eae41ecb00358a45e"
     },
     {
-      "path": "vendor/biogenius/docs/Makefile",
+      "path": "vendor/biomni/docs/Makefile",
       "type": "blob",
       "sha": "d0c3cbf1020d5c292abdedf27627c6abe25e2293"
     },
     {
-      "path": "vendor/biogenius/docs/requirements.txt",
+      "path": "vendor/biomni/docs/requirements.txt",
       "type": "blob",
       "sha": "82133027c9eb6dd3ff20c82704ecf25650e474f5"
     },
     {
-      "path": "vendor/biogenius/docs/source/conf.py",
+      "path": "vendor/biomni/docs/source/conf.py",
       "type": "blob",
       "sha": "1e4f51f000f5ede3d80bb8484003dbe9a530f253"
     },
     {
-      "path": "vendor/biogenius/docs/source/index.rst",
+      "path": "vendor/biomni/docs/source/index.rst",
       "type": "blob",
       "sha": "2eed1f0604452ca221e7c80f058239056e6d2b30"
     },
     {
-      "path": "vendor/biogenius/docs/source/installation.rst",
+      "path": "vendor/biomni/docs/source/installation.rst",
       "type": "blob",
       "sha": "619b8250ce915a22faf1ae089936a4c82825b1ad"
     },
     {
-      "path": "vendor/biogenius/docs/source/introduction.rst",
+      "path": "vendor/biomni/docs/source/introduction.rst",
       "type": "blob",
       "sha": "0d0c7685a7e0f8ad0d658b036db469f64f75f280"
     },
     {
-      "path": "vendor/biogenius/docs/source/other.rst",
+      "path": "vendor/biomni/docs/source/other.rst",
       "type": "blob",
       "sha": "c14f5cfb4aabf73d5b92cf9a0dafe47ce0b0d97a"
     },
     {
-      "path": "vendor/biogenius/docs/source/rag.rst",
+      "path": "vendor/biomni/docs/source/rag.rst",
       "type": "blob",
       "sha": "da904df30c3a9554437780f8c17f392a5814d090"
     },
     {
-      "path": "vendor/biogenius/docs/source/usage.rst",
+      "path": "vendor/biomni/docs/source/usage.rst",
       "type": "blob",
       "sha": "85f01c188ec3169905a271eed56ab74a9bc5a174"
     },
     {
-      "path": "vendor/biogenius/examples/single-cell/example.py",
+      "path": "vendor/biomni/examples/single-cell/example.py",
       "type": "blob",
       "sha": "355db4333a4a2a322c3ca5f37985d0fb4d638749"
     },
     {
-      "path": "vendor/biogenius/examples/WGS WES/example.py",
+      "path": "vendor/biomni/examples/WGS WES/example.py",
       "type": "blob",
       "sha": "355db4333a4a2a322c3ca5f37985d0fb4d638749"
     },
     {
-      "path": "vendor/biogenius/RAGadd/nature15393.pdf",
+      "path": "vendor/biomni/RAGadd/nature15393.pdf",
       "type": "blob",
       "sha": "15cd4480ae1d3e73b52c47a37781c2b86f83b687"
     },
     {
-      "path": "vendor/biogenius/RAGadd/planRAGadd.py",
+      "path": "vendor/biomni/RAGadd/planRAGadd.py",
       "type": "blob",
       "sha": "d20fdf8fe3faaab65e6601af2bbee56afe2606b9"
     },
     {
-      "path": "vendor/biogenius/README.md",
+      "path": "vendor/biomni/README.md",
       "type": "blob",
       "sha": "454028049d3c5550a82b439de4cddba7bb947f8c"
     },
     {
-      "path": "vendor/biogenius/requirements.txt",
+      "path": "vendor/biomni/requirements.txt",
       "type": "blob",
       "sha": "97b03d07d043fcef5dc309fd8d41ac630713207b"
     },
     {
-      "path": "vendor/biogenius/run.py",
+      "path": "vendor/biomni/run.py",
       "type": "blob",
       "sha": "b7b003a1cf4e2ba62fb26ec63545abc694030d6f"
     },
     {
-      "path": "vendor/biogenius/run.sh",
+      "path": "vendor/biomni/run.sh",
       "type": "blob",
       "sha": "1f847ed019d32f73d483fd3523844e85d56ddf38"
     },
     {
-      "path": "vendor/biogenius/runv.py",
+      "path": "vendor/biomni/runv.py",
       "type": "blob",
       "sha": "91bd7dd9d83106519d084085ea1d6b13251a0394"
     },
     {
-      "path": "vendor/biogenius/scripts/alignment_stats.sh",
+      "path": "vendor/biomni/scripts/alignment_stats.sh",
       "type": "blob",
       "sha": "e53321e297ed1d6957a031d2e4b9c38e3246ad96"
     },
     {
-      "path": "vendor/biogenius/scripts/bam2fq.sh",
+      "path": "vendor/biomni/scripts/bam2fq.sh",
       "type": "blob",
       "sha": "ef01a05047aa4fe0ab0312ed54eb1df7b894d2f8"
     },
     {
-      "path": "vendor/biogenius/scripts/basecaller.sh",
+      "path": "vendor/biomni/scripts/basecaller.sh",
       "type": "blob",
       "sha": "742d67fbf2ef72917e6d822cadf48d6d28cc1f32"
     },
     {
-      "path": "vendor/biogenius/scripts/dorado_sum.sh",
+      "path": "vendor/biomni/scripts/dorado_sum.sh",
       "type": "blob",
       "sha": "5591b118615cc95b167f5550d805e63074900769"
     },
     {
-      "path": "vendor/biogenius/scripts/eventalign.sh",
+      "path": "vendor/biomni/scripts/eventalign.sh",
       "type": "blob",
       "sha": "698643a614fdd2110d6e7e2428226dc60bcfc733"
     },
     {
-      "path": "vendor/biogenius/scripts/filter.sh",
+      "path": "vendor/biomni/scripts/filter.sh",
       "type": "blob",
       "sha": "efcddd276aebe13446720d086c636e8045151e1d"
     },
     {
-      "path": "vendor/biogenius/scripts/filtered_plot.sh",
+      "path": "vendor/biomni/scripts/filtered_plot.sh",
       "type": "blob",
       "sha": "4c83210b9b25da28f7f7b0d8930e8fda6f00507a"
     },
     {
-      "path": "vendor/biogenius/scripts/host_removal.sh",
+      "path": "vendor/biomni/scripts/host_removal.sh",
       "type": "blob",
       "sha": "b5a191b721181327fc8f904a4867b2c31af8308e"
     },
     {
-      "path": "vendor/biogenius/scripts/indexbam.sh",
+      "path": "vendor/biomni/scripts/indexbam.sh",
       "type": "blob",
       "sha": "f3c352583fd94926c8ed272ede89b9d171dc2bf2"
     },
     {
-      "path": "vendor/biogenius/scripts/map_fastq2_ref.sh",
+      "path": "vendor/biomni/scripts/map_fastq2_ref.sh",
       "type": "blob",
       "sha": "da1ecd5005af2fe9356a7aa681ad3b0903928a11"
     },
     {
-      "path": "vendor/biogenius/scripts/methy_iden.sh",
+      "path": "vendor/biomni/scripts/methy_iden.sh",
       "type": "blob",
       "sha": "3691c6aac8c48922725751a040f64c22ebf8cd12"
     },
     {
-      "path": "vendor/biogenius/scripts/quantififation.sh",
+      "path": "vendor/biomni/scripts/quantififation.sh",
       "type": "blob",
       "sha": "cde8e69436beb29deb804228e38c79223260f0fb"
     },
     {
-      "path": "vendor/biogenius/scripts/raw_plot.sh",
+      "path": "vendor/biomni/scripts/raw_plot.sh",
       "type": "blob",
       "sha": "f4d5caca1e349d1e53e8b7454768a6bd3171a21c"
     },
     {
-      "path": "vendor/biogenius/scripts/result_sum.sh",
+      "path": "vendor/biomni/scripts/result_sum.sh",
       "type": "blob",
       "sha": "e7a234a1f9757ba2608457f15833ca92e21aab74"
     },
     {
-      "path": "vendor/biogenius/scripts/run-add-hicnormvector-to-mcool.sh",
+      "path": "vendor/biomni/scripts/run-add-hicnormvector-to-mcool.sh",
       "type": "blob",
       "sha": "f79757921bf50d9b2d698cc928384b1d5e802856"
     },
     {
-      "path": "vendor/biogenius/scripts/run-addfrag2pairs.sh",
+      "path": "vendor/biomni/scripts/run-addfrag2pairs.sh",
       "type": "blob",
       "sha": "06360fbe6fe164e4c6bf9116f87d49f27c0944c6"
     },
     {
-      "path": "vendor/biogenius/scripts/run-bam2pairs.sh",
+      "path": "vendor/biomni/scripts/run-bam2pairs.sh",
       "type": "blob",
       "sha": "efc413b0ef03736b6ef0f41bc14c8b095c4cba6e"
     },
     {
-      "path": "vendor/biogenius/scripts/run-bwa-mem.sh",
+      "path": "vendor/biomni/scripts/run-bwa-mem.sh",
       "type": "blob",
       "sha": "77fb9ee0eabedd4f9a8dfc5ff0c46bbc783303cb"
     },
     {
-      "path": "vendor/biogenius/scripts/run-cool2multirescool.sh",
+      "path": "vendor/biomni/scripts/run-cool2multirescool.sh",
       "type": "blob",
       "sha": "e68faac2e6c3bc13e1c2ada95cb93654f80f5d21"
     },
     {
-      "path": "vendor/biogenius/scripts/run-cooler-balance.sh",
+      "path": "vendor/biomni/scripts/run-cooler-balance.sh",
       "type": "blob",
       "sha": "b0b27b3a92970c51ecd41a5abe76a656f00537e8"
     },
     {
-      "path": "vendor/biogenius/scripts/run-cooler.sh",
+      "path": "vendor/biomni/scripts/run-cooler.sh",
       "type": "blob",
       "sha": "bb5c6321d58d48b002e7706db7f74e88b2a1d72b"
     },
     {
-      "path": "vendor/biogenius/scripts/run-fastqc.sh",
+      "path": "vendor/biomni/scripts/run-fastqc.sh",
       "type": "blob",
       "sha": "edf3148781d86b454185b6f6eeb1eb5ac29f14ff"
     },
     {
-      "path": "vendor/biogenius/scripts/run-juicebox-pre-addnorm.sh",
+      "path": "vendor/biomni/scripts/run-juicebox-pre-addnorm.sh",
       "type": "blob",
       "sha": "85b14630156b2ae8b823ba67a1d40707737dbfe3"
     },
     {
-      "path": "vendor/biogenius/scripts/run-juicebox-pre.sh",
+      "path": "vendor/biomni/scripts/run-juicebox-pre.sh",
       "type": "blob",
       "sha": "7af29fe29f36d78b677c29105741becd12707266"
     },
     {
-      "path": "vendor/biogenius/scripts/run-juicer.sh",
+      "path": "vendor/biomni/scripts/run-juicer.sh",
       "type": "blob",
       "sha": "ddd8c7da818a4a5e70f0e8abee8dfd93ac8d924f"
     },
     {
-      "path": "vendor/biogenius/scripts/run-list.sh",
+      "path": "vendor/biomni/scripts/run-list.sh",
       "type": "blob",
       "sha": "84c06aa27105e39282e20466d7c79dc3ba572765"
     },
     {
-      "path": "vendor/biogenius/scripts/run-merge-pairs.sh",
+      "path": "vendor/biomni/scripts/run-merge-pairs.sh",
       "type": "blob",
       "sha": "6355facdb7c691b5b87b15cc21ddb6180fe2dc6a"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairs-patch.sh",
+      "path": "vendor/biomni/scripts/run-pairs-patch.sh",
       "type": "blob",
       "sha": "ac24427bdc3799276fe4385ef4626180cc7867ac"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-filter.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-filter.sh",
       "type": "blob",
       "sha": "10b8163474b1997b87b2f67a2101efbf73f16638"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-markasdup.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-markasdup.sh",
       "type": "blob",
       "sha": "95a502d7ac7a5b6b66bfa85bc4dfbde85e322add"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-merge.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-merge.sh",
       "type": "blob",
       "sha": "8bd96d6fb0f9c53ef73dd6ad8ac2f5dc30ccc876"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsam-parse-sort.sh",
+      "path": "vendor/biomni/scripts/run-pairsam-parse-sort.sh",
       "type": "blob",
       "sha": "8c27c954485f94c96740af0dcf0bf08e39eee430"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsqc-merge.sh",
+      "path": "vendor/biomni/scripts/run-pairsqc-merge.sh",
       "type": "blob",
       "sha": "04e0608204cf34f4f74502f89a36656d11f4805c"
     },
     {
-      "path": "vendor/biogenius/scripts/run-pairsqc-single.sh",
+      "path": "vendor/biomni/scripts/run-pairsqc-single.sh",
       "type": "blob",
       "sha": "2123c68998734405a43f334e322f3fb5c1dcd3a0"
     },
     {
-      "path": "vendor/biogenius/scripts/run-sort-bam.sh",
+      "path": "vendor/biomni/scripts/run-sort-bam.sh",
       "type": "blob",
       "sha": "7fde891848b251841ecf4f46111f41e613c32829"
     },
     {
-      "path": "vendor/biogenius/source/BioGenius.svg",
+      "path": "vendor/biomni/source/Biomni.svg",
       "type": "blob",
       "sha": "7045094d1d9fc995b688c56b9e53d9c90b243f91"
     },
     {
-      "path": "vendor/biogenius/source/UI.png",
+      "path": "vendor/biomni/source/UI.png",
       "type": "blob",
       "sha": "7a7e46461af0f646ff958290745b7047bd2c93e9"
     },
     {
-      "path": "vendor/biogenius/source/wechat.jpg",
+      "path": "vendor/biomni/source/wechat.jpg",
       "type": "blob",
       "sha": "e7fd177799811dcd93ebd6fa35a81d6d93425400"
     },
     {
-      "path": "vendor/biogenius/VENDOR.md",
+      "path": "vendor/biomni/VENDOR.md",
       "type": "blob",
       "sha": "4f7241cb3c6e1a73b199aab49d0fc7fb98a0f06e"
     },

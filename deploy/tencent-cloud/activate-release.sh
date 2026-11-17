@@ -2,11 +2,11 @@
 # Switch a staged source, dependency and Next.js release as one recovery unit.
 set -euo pipefail
 
-APP_ROOT="${APP_ROOT:-/opt/biogenius}"
+APP_ROOT="${APP_ROOT:-/opt/biomni}"
 APP_DIR="${APP_DIR:-${APP_ROOT}/app}"
-APP_USER="${APP_USER:-biogenius}"
-SERVICE="${SERVICE:-biogenius}"
-GATEWAY_SERVICE="${GATEWAY_SERVICE:-biogenius-gateway}"
+APP_USER="${APP_USER:-biomni}"
+SERVICE="${SERVICE:-biomni}"
+GATEWAY_SERVICE="${GATEWAY_SERVICE:-biomni-gateway}"
 HEALTH_PORT="${HEALTH_PORT:-3000}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REL="${APP_ROOT}/releases"
@@ -14,9 +14,9 @@ LIVE="${APP_DIR}/.next"
 DEPS="${APP_DIR}/node_modules"
 PREV="${REL}/previous-release"
 LIVE_MODE="${REL}/service-mode"
-ENV_FILE="${ENV_FILE:-${APP_ROOT}/biogenius.env}"
+ENV_FILE="${ENV_FILE:-${APP_ROOT}/biomni.env}"
 MODE="${1:-}"
-RETIRE_GATEWAY="${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}"
+RETIRE_GATEWAY="${BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY:-0}"
 
 die() { echo "[release] $*" >&2; exit 1; }
 
@@ -195,7 +195,7 @@ elif [[ "${gateway_load}" != not-found || "${RETIRE_GATEWAY}" != 1 ]]; then
   die "无法确认旧网关单元"
 fi
 if [[ "${RETIRE_GATEWAY}" == 0 || "${old_gateway_state}" == active ]]; then
-  GATEWAY_PORT="$(. "${ENV_FILE}"; printf '%s' "${BIOGENIUS_GATEWAY_PORT:-43128}")"
+  GATEWAY_PORT="$(. "${ENV_FILE}"; printf '%s' "${BIOMNI_GATEWAY_PORT:-43128}")"
   [[ "${GATEWAY_PORT}" =~ ^[0-9]{1,5}$ ]] && ((10#${GATEWAY_PORT} > 0 && 10#${GATEWAY_PORT} <= 65535)) || die "网关端口无效"
 fi
 if [[ "${RETIRE_GATEWAY}" == 1 ]]; then
@@ -234,7 +234,7 @@ case "${MODE}" in
     (cd "${CANDIDATE_SOURCE}"; sudo -u "${APP_USER}" node "${CANDIDATE_SOURCE}/deploy/tencent-cloud/release-provenance.mjs" verify-prisma-client)
     (cd "${APP_DIR}"; bash "${CANDIDATE_SOURCE}/deploy/tencent-cloud/preflight-env.sh" "${ENV_FILE}" production)
     if [[ "${RETIRE_GATEWAY}" == 1 ]]; then
-      [[ "$(< "${CANDIDATE_SOURCE}/deploy/tencent-cloud/deploy.sh")" == *BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY* ]] \
+      [[ "$(< "${CANDIDATE_SOURCE}/deploy/tencent-cloud/deploy.sh")" == *BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY* ]] \
         || die "候选发布脚本不支持旧网关退役模式"
     fi
     ;;
@@ -275,12 +275,12 @@ mv -T -- "${CANDIDATE}" "${LIVE}"
 (cd "${APP_DIR}"; sudo -u "${APP_USER}" node "${TOOLS}/release-provenance.mjs" verify)
 if [[ "${MODE}" == "ship" ]]; then
   PREPARE_RELEASE_ONLY=1 BUILD_MODE=skip SKIP_GIT=1 SKIP_NPM=1 ENV_FILE="${ENV_FILE}" \
-    BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY="${RETIRE_GATEWAY}" \
+    BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY="${RETIRE_GATEWAY}" \
     APP_DIR="${APP_DIR}" APP_ROOT="${APP_ROOT}" APP_USER="${APP_USER}" SERVICE="${SERVICE}" GATEWAY_SERVICE="${GATEWAY_SERVICE}" \
     bash "${APP_DIR}/deploy/tencent-cloud/deploy.sh"
   start_attempted=1
   START_RELEASE_ONLY=1 DEFER_RELEASE_RECORD=1 BUILD_MODE=skip SKIP_GIT=1 SKIP_NPM=1 \
-    BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY="${RETIRE_GATEWAY}" \
+    BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY="${RETIRE_GATEWAY}" \
     APP_DIR="${APP_DIR}" APP_ROOT="${APP_ROOT}" APP_USER="${APP_USER}" SERVICE="${SERVICE}" GATEWAY_SERVICE="${GATEWAY_SERVICE}" ENV_FILE="${ENV_FILE}" \
     bash "${APP_DIR}/deploy/tencent-cloud/deploy.sh"
 else

@@ -91,7 +91,7 @@ export async function runShipPreflight(
       id: "control_configured",
       description: "控制面地址已配置",
       ok: false,
-      detail: "BIOGENIUS_CONTROL_URL is empty",
+      detail: "BIOMNI_CONTROL_URL is empty",
     });
   } else {
     const control = config.controlUrl.replace(/\/+$/, "");
@@ -108,7 +108,7 @@ export async function runShipPreflight(
         id: "control_service_token",
         description: "服务令牌被控制面接受",
         ok: false,
-        detail: "BIOGENIUS_CONTROL_SERVICE_TOKEN is empty",
+        detail: "BIOMNI_CONTROL_SERVICE_TOKEN is empty",
       });
     } else {
       // 401/403 means the app cannot move money; 404 means the token was
@@ -116,7 +116,7 @@ export async function runShipPreflight(
       const probeWallet = await probe(
         fetchImpl,
         `${control}/v1/internal/wallets/00000000000`,
-        { method: "GET", headers: { "X-Biogenius-Service-Token": config.serviceToken } },
+        { method: "GET", headers: { "X-Biomni-Service-Token": config.serviceToken } },
         timeoutMs,
       );
       const accepted = "status" in probeWallet && (probeWallet.status === 200 || probeWallet.status === 404);

@@ -30,7 +30,7 @@ All five compile commands exited 0. Exact commands and executable SHA-256 values
 - Ambient PG-prefixed names and empty/set state were recorded without values, then unset. `results/pg-ambient-7282874.txt` says `PG_NONEMPTY_AMBIENT=<none>` and `PG_UNSET_CHECK=PASS`. Each of the five executable environment summaries records `PG_NONEMPTY=<none>` and `MATCH` for all six required BIOAGENT/database URL variables.
 - All three test URLs were literal loopback IP, exact job-specific port and owned database/user, with only `sslmode=disable`:
   - `BIOAGENT_FUNDING_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57874/bioagent_funding_test_7282874?sslmode=disable`
-  - `BIOGENIUS_GO_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57874/bioagent_wb4r_7282874?sslmode=disable`
+  - `BIOMNI_GO_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57874/bioagent_wb4r_7282874?sslmode=disable`
   - `WB4R_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:57874/bioagent_wb4r_7282874?sslmode=disable`
 - Before database creation or fixture DDL, the read-only probe used `pg_catalog.host(pg_catalog.inet_server_addr())` and `pg_catalog.host(pg_catalog.inet_client_addr())`. It matched system identifier, absolute data directory, `127.0.0.1` server/client, port `57874`, database `postgres`, and user `postgres`. `results/listener-7282874.txt` contains only `127.0.0.1:57874`; PostgreSQL connection logs show client host summary `127.0.0.1` only.
 - Full test binaries ran sequentially using `-test.v -test.timeout=10m`; all tests ran, with 0 skips:

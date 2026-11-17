@@ -282,7 +282,7 @@ export async function workOneAgentRun(
     // readReviewedSequence(); staging is only required for the isolated
     // sandbox/RPC consumer. Do not stage bytes the in-process path refuses.
     const reviewedInProcess = params.execution === "reviewed-upstream-tool" &&
-      process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1";
+      process.env.BIOMNI_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1";
     if ((hasStagedInputs(params) && !reviewedInProcess) || scientificDataSelected) {
       stagedInputs = (await stageApprovedInputs({
         runId: candidate.id, ownerId: candidate.userId, projectId: candidate.projectId,
@@ -296,7 +296,7 @@ export async function workOneAgentRun(
         await appendEventTx(tx, candidate.id, "worker_observation", { adapter: "input-staging", state: "verified", inputs: stagedInputs!.inputs.map((entry) => ({ fileId: entry.fileId, name: entry.name, sha256: entry.sha256, sizeBytes: entry.sizeBytes })) });
       });
       const reviewedInlineSandbox = params.execution === "reviewed-upstream-tool" &&
-        process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
+        process.env.BIOMNI_REVIEWED_SANDBOX_POLICY?.trim() === "bwrap-cgroup-v2-deny-v1";
       approveStagedInputsOrThrow(stagedInputs, reviewedInlineSandbox ? "reviewed-inline-sandbox-v1" : scientificDataSelected ? "approved-scientific-vault-v1" : undefined);
     }
     const billingJob = await assertRuntimeFunded(candidate.id);
@@ -659,7 +659,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
       let reviewedRecovery: Awaited<ReturnType<typeof prepareReviewedRecovery>> = null;
       let scientificRecovery: Awaited<ReturnType<typeof prepareScientificRecovery>> = null;
       if (params.execution === "reviewed-upstream-tool") {
-        if (process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1") continue;
+        if (process.env.BIOMNI_REVIEWED_SANDBOX_POLICY?.trim() !== "bwrap-cgroup-v2-deny-v1") continue;
         const events = await prisma.agentRunEvent.findMany({ where: { runId: run.id, type: "reviewed_remote_dispatch" }, orderBy: { seq: "asc" }, take: 2 });
         if (events.length !== 1) continue;
         let rawReceipt: unknown;
@@ -682,7 +682,7 @@ async function reconcileUnknownExecutions(): Promise<number> {
       });
       if (scientificRecovery && outcome?.status === "completed") {
         try {
-          const artifacts = await collectScientificOutputs(scientificRecovery.approved, outcome.result.artifacts ?? [], process.env.BIOGENIUS_A1_WORKER_URL!.trim(), process.env.BIOGENIUS_A1_WORKER_TOKEN!.trim());
+          const artifacts = await collectScientificOutputs(scientificRecovery.approved, outcome.result.artifacts ?? [], process.env.BIOMNI_A1_WORKER_URL!.trim(), process.env.BIOMNI_A1_WORKER_TOKEN!.trim());
           outcome = { ...outcome, result: { text: outcome.result.text, artifacts } };
         } catch { continue; }
       }

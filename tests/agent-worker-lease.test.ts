@@ -45,12 +45,12 @@ describe("agent worker lease safety", () => {
     const project = await db.project.create({ data: { userId: user.id, name: "worker lease test" } });
     const run = await db.agentRun.create({ data: {
       id: `expired-${Date.now()}`, userId: user.id, projectId: project.id, status: "running",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: "expired-lease-run", inputHash: "hash",
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: "expired-lease-run", inputHash: "hash",
       approvedPlanRevisionId: "missing-revision", workerLeaseToken: "old-worker", workerLeaseUntil: new Date(Date.now() - 5_000), attempt: 1,
     } });
     const cancellingRun = await db.agentRun.create({ data: {
       id: `expired-cancelling-${Date.now()}`, userId: user.id, projectId: project.id, status: "cancelling",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: "expired-cancelling-run", inputHash: "hash",
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: "expired-cancelling-run", inputHash: "hash",
       approvedPlanRevisionId: "missing-revision", workerLeaseToken: "cancelled-worker", workerLeaseUntil: new Date(Date.now() - 5_000), attempt: 1,
       cancelRequestedAt: new Date(Date.now() - 10_000),
     } });

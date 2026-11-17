@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-A="$HOME/biogenius-agent/pipelines/tianhe/analysis.py"
+A="$HOME/biomni-agent/pipelines/tianhe/analysis.py"
 echo "=== pipeline_id body ==="
 grep -n "def pipeline_id" "$A"
 sed -n "$(grep -n 'def pipeline_id' "$A" | cut -d: -f1),+30p" "$A"

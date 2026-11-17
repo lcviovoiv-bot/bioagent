@@ -137,7 +137,7 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
   if (gpuQueue && !gpuQueue.queue) {
     throw new Error(
       gpuQueue.error ||
-        `${req.pipelineId} 不能在生产机进程里加载 CUDA，也没有 BIOGENIUS_TIANHE_GPU_QUEUE。不会改投 ft_test 或 mt_test。拒绝执行，不返回占位结果。`,
+        `${req.pipelineId} 不能在生产机进程里加载 CUDA，也没有 BIOMNI_TIANHE_GPU_QUEUE。不会改投 ft_test 或 mt_test。拒绝执行，不返回占位结果。`,
     );
   }
   const queue = gpuQueue?.queue
@@ -204,7 +204,7 @@ export function buildYhbatchSpec(req: SubmitRequest): YhbatchSubmitSpec {
     genome.build,
   );
   if (gpuQueue?.queue) {
-    const gres = (process.env.BIOGENIUS_TIANHE_GPU_GRES ?? "gpu:1").trim();
+    const gres = (process.env.BIOMNI_TIANHE_GPU_GRES ?? "gpu:1").trim();
     if (gres && gres !== "0" && gres.toLowerCase() !== "none") {
       const at = argv.indexOf(script);
       if (at >= 0) argv.splice(at, 0, "--gres", gres);

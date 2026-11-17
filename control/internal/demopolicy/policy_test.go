@@ -3,7 +3,7 @@ package demopolicy
 import "testing"
 
 func TestDevelopmentOptIn(t *testing.T) {
-	for _, key := range []string{"BIOAGENT_ENV", "BIOAGENT_ENABLE_DEMO", "NODE_ENV", "APP_ENV", "BIOGENIUS_ENV"} {
+	for _, key := range []string{"BIOAGENT_ENV", "BIOAGENT_ENABLE_DEMO", "NODE_ENV", "APP_ENV", "BIOMNI_ENV"} {
 		t.Setenv(key, "")
 	}
 	if Allowed() {
@@ -17,7 +17,7 @@ func TestDevelopmentOptIn(t *testing.T) {
 	if !Allowed() {
 		t.Fatal("explicit development opt-in denied")
 	}
-	for _, key := range []string{"BIOAGENT_ENV", "NODE_ENV", "APP_ENV", "BIOGENIUS_ENV"} {
+	for _, key := range []string{"BIOAGENT_ENV", "NODE_ENV", "APP_ENV", "BIOMNI_ENV"} {
 		t.Run(key, func(t *testing.T) {
 			for _, value := range []string{"production", "test", "unknown"} {
 				t.Setenv(key, value)

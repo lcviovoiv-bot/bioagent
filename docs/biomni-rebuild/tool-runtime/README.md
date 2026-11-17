@@ -95,7 +95,7 @@ From the repository root:
 ```bash
 docker build \
   -f docs/biomni-rebuild/tool-runtime/Dockerfile.tools \
-  -t biogenius/biomni-tools:20261106 .
+  -t biomni/biomni-tools:20261106 .
 ```
 
 Optional GPU layers (still not a validation):
@@ -109,13 +109,13 @@ Fast core-only smoke image (no apt/bioconda/GPU):
 ```bash
 docker build \
   -f docs/biomni-rebuild/tool-runtime/Dockerfile.core \
-  -t biogenius/biomni-tools:core-20261106 .
+  -t biomni/biomni-tools:core-20261106 .
 ```
 
 Actual core image built on GCP `biomni-a1` (2026-11-06):
 
 ```text
-image     biogenius/biomni-tools:core-20261106
+image     biomni/biomni-tools:core-20261106
 image ID  sha256:07f2c33e57c47edc46acbcf3960b6fae2802889bda7cb54b5d1f6dab4f99bd70
 size      249,829,798 bytes
 smoke     core-import-smoke-ok 3.12.16
@@ -131,7 +131,7 @@ docs/biomni-rebuild/tool-runtime/evidence/core-build.log
 Actual CPU-only tools image built on GCP `biomni-a1` (2026-11-07):
 
 ```text
-image     biogenius/biomni-tools:cpu-20261107
+image     biomni/biomni-tools:cpu-20261107
 image ID  sha256:76527c9f16eb8ec493ef1894f368196d533d1f168c41965fbf006c5d8726369e
 size      1,158,416,019 bytes
 smoke     22/23 module imports

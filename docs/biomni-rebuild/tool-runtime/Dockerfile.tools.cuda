@@ -2,10 +2,10 @@
 # Requires an NVIDIA driver + nvidia-container-toolkit on the build/run host.
 # Build:
 #   docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.tools.cuda \
-#     -t biogenius/biomni-tools:cuda-20261107 .
+#     -t biomni/biomni-tools:cuda-20261107 .
 #
 # Validate on a GPU host:
-#   docker run --rm --gpus all biogenius/biomni-tools:cuda-20261107 \
+#   docker run --rm --gpus all biomni/biomni-tools:cuda-20261107 \
 #     python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
 

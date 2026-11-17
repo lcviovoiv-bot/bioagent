@@ -13,7 +13,7 @@ const dbFile = join(testRoot, "report.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 const artifactRoot = join(testRoot, "artifacts");
-process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
+process.env.BIOMNI_ARTIFACT_ROOT = artifactRoot;
 
 let appPrisma: typeof import("../src/lib/db").prisma;
 let createUserSession: typeof import("../src/lib/auth").createUserSession;
@@ -159,7 +159,7 @@ describe("run report buildReport", () => {
         id: `strip-e-${run.id}`, runId: run.id, seq: 1, type: "probe",
         payloadJson: JSON.stringify({
           token: "super-secret", apiKey: "k", session: "s", password: "p",
-          uri: "biogenius-artifact://sha256/abc", path: "/etc/passwd", source: "https://example.invalid/x",
+          uri: "biomni-artifact://sha256/abc", path: "/etc/passwd", source: "https://example.invalid/x",
           reasoning: "private monologue", chainOfThought: "hidden", private: true,
           args: { enzyme: "EcoRI" }, arguments: [1], parameters: { a: 1 }, input: "raw",
           budget: { fen: 999 }, consumed: 5, wallet: "x", amount: 100,
@@ -190,7 +190,7 @@ describe("run report buildReport", () => {
     });
     await db.agentRunEvent.create({ data: { id: `bj-${run.id}`, runId: run.id, seq: 1, type: "broken", payloadJson: "{not-json" } });
     await db.agentArtifact.create({
-      data: { runId: run.id, ownerUserId: userId, projectId, name: "bad.txt", uri: `biogenius-artifact://sha256/${"b".repeat(64)}`, mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "b".repeat(64), metadataJson: "{broken" },
+      data: { runId: run.id, ownerUserId: userId, projectId, name: "bad.txt", uri: `biomni-artifact://sha256/${"b".repeat(64)}`, mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "b".repeat(64), metadataJson: "{broken" },
     });
     const report = await buildReport(userId, run.id);
     assert.ok(report);
@@ -209,7 +209,7 @@ describe("run report buildReport", () => {
     });
     const huge = "9007199254740993"; // 2^53 + 1: valid 64-bit integer, not a safe JS integer
     await db.agentArtifact.create({
-      data: { runId: run.id, ownerUserId: userId, projectId, name: "big.bin", uri: `biogenius-artifact://sha256/${"c".repeat(64)}`, mediaType: "application/octet-stream", sizeBytes: BigInt(huge), sha256: "c".repeat(64) },
+      data: { runId: run.id, ownerUserId: userId, projectId, name: "big.bin", uri: `biomni-artifact://sha256/${"c".repeat(64)}`, mediaType: "application/octet-stream", sizeBytes: BigInt(huge), sha256: "c".repeat(64) },
     });
     const report = await buildReport(userId, run.id);
     assert.ok(report);
@@ -328,7 +328,7 @@ describe("run report route", () => {
       data: { userId, projectId, status: "completed", engineVersion: "v1", idempotencyKey: `html-${seedCounter}`, inputHash: "a".repeat(64) },
     });
     await db.agentArtifact.create({
-      data: { runId: run.id, ownerUserId: userId, projectId, name: '<script>alert("xss")</script>.pdf', uri: `biogenius-artifact://sha256/${"d".repeat(64)}`, mediaType: "text/html", sizeBytes: BigInt(0), sha256: "d".repeat(64) },
+      data: { runId: run.id, ownerUserId: userId, projectId, name: '<script>alert("xss")</script>.pdf', uri: `biomni-artifact://sha256/${"d".repeat(64)}`, mediaType: "text/html", sizeBytes: BigInt(0), sha256: "d".repeat(64) },
     });
     await db.agentRunEvent.create({ data: { id: `html-e-${run.id}`, runId: run.id, seq: 1, type: "completed", payloadJson: JSON.stringify({ text: '<img src=x onerror=alert(1)>' }) } });
 
@@ -412,14 +412,14 @@ describe("run report origin projection and resource budgets", () => {
     });
     await db.agentArtifact.create({
       data: {
-        runId: run.id, ownerUserId: userId, projectId, name: "tool.bin", uri: `biogenius-artifact://sha256/${"1".repeat(64)}`,
+        runId: run.id, ownerUserId: userId, projectId, name: "tool.bin", uri: `biomni-artifact://sha256/${"1".repeat(64)}`,
         mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "1".repeat(64),
         metadataJson: JSON.stringify({ origin: { kind: "native-tool", runId: run.id, toolName: "aligner", revision: 7, token: "x" } }),
       },
     });
     await db.agentArtifact.create({
       data: {
-        runId: run.id, ownerUserId: userId, projectId, name: "a1.bin", uri: `biogenius-artifact://sha256/${"2".repeat(64)}`,
+        runId: run.id, ownerUserId: userId, projectId, name: "a1.bin", uri: `biomni-artifact://sha256/${"2".repeat(64)}`,
         mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "2".repeat(64),
         metadataJson: JSON.stringify({ origin: { kind: "a1-output", runId: run.id, revision: 3, toolName: "drop-me", sourceUri: "gs://x" } }),
       },
@@ -502,7 +502,7 @@ describe("run report origin projection and resource budgets", () => {
     });
     await db.agentArtifact.create({
       data: {
-        runId: run.id, ownerUserId: userId, projectId, name: "meta.txt", uri: `biogenius-artifact://sha256/${"e".repeat(64)}`,
+        runId: run.id, ownerUserId: userId, projectId, name: "meta.txt", uri: `biomni-artifact://sha256/${"e".repeat(64)}`,
         mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "e".repeat(64),
         metadataJson: JSON.stringify({ origin: { kind: "worker", runId: run.id }, blob: "z".repeat(5000) }),
       },
@@ -533,7 +533,7 @@ describe("run report origin projection and resource budgets", () => {
     });
     await db.agentArtifact.create({
       data: {
-        runId: run.id, ownerUserId: userId, projectId, name: "bigmeta.txt", uri: `biogenius-artifact://sha256/${"f".repeat(64)}`,
+        runId: run.id, ownerUserId: userId, projectId, name: "bigmeta.txt", uri: `biomni-artifact://sha256/${"f".repeat(64)}`,
         mediaType: "text/plain", sizeBytes: BigInt(0), sha256: "f".repeat(64),
         metadataJson: JSON.stringify({ origin: { kind: "worker", runId: run.id }, blob: "w".repeat(3 * 1024 * 1024) }),
       },

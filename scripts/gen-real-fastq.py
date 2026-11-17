@@ -18,7 +18,7 @@ random.seed(7)
 HOME = Path.home()
 REF_DIR = HOME / "zhisheng-test" / "ref"
 REF_DIR.mkdir(parents=True, exist_ok=True)
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else HOME / "biogenius-agent" / "plentiCRISPR.fa"
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else HOME / "biomni-agent" / "plentiCRISPR.fa"
 
 # --- read reference FASTA (single contig expected) ---
 seq = ""

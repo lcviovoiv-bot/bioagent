@@ -43,7 +43,7 @@ POST /api/chat(/stream)
 按“和 Biomni 一个样子、取消任务卡”的要求，确认动作回到对话本身：
 
 - **`src/lib/agent/chat-autostart.ts`（新增）**：`startChatPlan()` 对一个 draft 先 `lockChatPlan`，再调用既有的 `confirmA1ChatPlan`（建 AgentRun → 批 revision → 预冻结 → queued）。计费、幂等键、审批证据全部复用原路径，没有第二条提交链。
-- **`engine.ts`**：新增 `autoStart`。一轮里产生的 plan 卡在落库前逐个 `startChatPlan`；成功则卡片状态改 `confirmed` 并追加运行编号，失败则把原因写进回复（余额不足 / A1 worker 未配置 / 科学审查需确认…），不再指向任务卡。`BIOGENIUS_CHAT_AUTO_START=0` 可关掉。
+- **`engine.ts`**：新增 `autoStart`。一轮里产生的 plan 卡在落库前逐个 `startChatPlan`；成功则卡片状态改 `confirmed` 并追加运行编号，失败则把原因写进回复（余额不足 / A1 worker 未配置 / 科学审查需确认…），不再指向任务卡。`BIOMNI_CHAT_AUTO_START=0` 可关掉。
 - **`plan-utterance.ts`**：对话里说「批准 / 开始 / 执行 / 下一步」会真正提交；对 draft 会先自动锁定再提交。单独说「锁定」也能被识别。
 - **`plan-intent.ts`**：补全口语集合（锁定、开始执行、开跑、下一步…），删除“去任务卡”文案。
 - **提示词**：`scientific-dialogue.ts` 与 `engine.ts` 的 system prompt 改为“起草即提交执行，不要要求用户确认或找任务卡；不得声称已跑完”。
@@ -65,7 +65,7 @@ Biomni 的“对话即日志”来自同进程执行；BioAgent 有执行边界�
 
 - **执行位置**：Biomni 在本地 Python REPL 里跑任意代码；BioAgent 把计划交给隔离的 A1 worker，有预算上限、输入哈希和审批证据。这是账务与安全边界，没有跟着取消。
 - **粒度**：Biomni 每个 `<execute>` 和 observation 都回到对话；BioAgent 回到对话的是事件摘要，完整报告与产物仍在「科研运行」。
-- **零确认的代价**：起草即预冻结。误触发（例如一句含糊的“确认”）会直接产生冻结，完成后多退少补；这是本次明确选择的取舍，可用 `BIOGENIUS_CHAT_AUTO_START=0` 回退到对话内确认。
+- **零确认的代价**：起草即预冻结。误触发（例如一句含糊的“确认”）会直接产生冻结，完成后多退少补；这是本次明确选择的取舍，可用 `BIOMNI_CHAT_AUTO_START=0` 回退到对话内确认。
 
 ## 6. 验证
 

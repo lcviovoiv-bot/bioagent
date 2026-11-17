@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/testfunding"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/testpgconfig"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/testpgconfig"
 )
 
 // WB4R — freeze replay tests against a REAL isolated PostgreSQL through the
@@ -97,7 +97,7 @@ type wb4rEnv struct {
 // exposes the REAL billing handler (user session + service auth) over HTTP.
 func wb4rSetup(t *testing.T) *wb4rEnv {
 	pool := wb4rPool(t)
-	t.Setenv("BIOGENIUS_CONTROL_SERVICE_TOKEN", wb4rToken)
+	t.Setenv("BIOMNI_CONTROL_SERVICE_TOKEN", wb4rToken)
 
 	h := &Handler{Pool: pool}
 	authH := &auth.Handler{Pool: pool}
@@ -316,7 +316,7 @@ func TestFreezeReplayClosedBillNeverReFreezes(t *testing.T) {
 	// Settle the bill via the internal service path.
 	payload := fmt.Sprintf(`{"jobId":%q,"actualFen":0}`, jobID)
 	req := httptest.NewRequest(http.MethodPost, e.server.URL+"/v1/internal/wallet/settle", strings.NewReader(payload))
-	req.Header.Set("X-Biogenius-Service-Token", wb4rToken)
+	req.Header.Set("X-Biomni-Service-Token", wb4rToken)
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	e.server.Config.Handler.ServeHTTP(rec, req)

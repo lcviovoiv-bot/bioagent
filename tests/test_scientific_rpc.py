@@ -99,7 +99,7 @@ class ScientificRpcTests(unittest.TestCase):
                         'sha256': hashlib.sha256(payload).hexdigest(), 'sizeBytes': len(payload)}
             metadata = base64.b64encode(json.dumps(identity, separators=(',', ':')).encode()).decode()
             headers = {'Authorization': f'Bearer {config.token}', 'Content-Length': str(len(payload)),
-                       'X-Biogenius-Input-Metadata': metadata, 'Content-Type': 'application/octet-stream'}
+                       'X-Biomni-Input-Metadata': metadata, 'Content-Type': 'application/octet-stream'}
             try:
                 request = urllib.request.Request(f'{base}/v1/approved-runs/{self.run_id}/inputs/1/airway',
                                                  data=payload, headers=headers, method='POST')
@@ -125,7 +125,7 @@ class ScientificRpcTests(unittest.TestCase):
                 _, receipt_id, artifact_digest = descriptor['uri'].split(':')
                 download = urllib.request.Request(
                     f'{base}/v1/approved-runs/{self.run_id}/artifacts/1/{receipt_id}',
-                    headers={'Authorization': f'Bearer {config.token}', 'X-Biogenius-Artifact-Digest': artifact_digest})
+                    headers={'Authorization': f'Bearer {config.token}', 'X-Biomni-Artifact-Digest': artifact_digest})
                 with urllib.request.urlopen(download) as response:
                     self.assertEqual(response.headers['Content-Type'], 'text/tab-separated-values')
                     self.assertEqual(response.read(), artifact_bytes)

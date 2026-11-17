@@ -76,8 +76,8 @@
 | tumor-mut-pack-v1 | 肿瘤突变解读套餐 | 1 | 生产机进程内（已上线，有输入规模上限，超过即拒绝） | real | server | REPORT.md, task.log, outputs.json | 已给出突变表的 class/gene/sample 计数。不呼叫变异，不给用药建议。已呼叫 VCF 请提交 wgs-v1 或 wes-v1。 | S | P1 |
 | wes-v1 | WES 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 同 wgs-v1，有靶区 BED 时传给呼叫器并计算 on-target。未点名且 GATK 缺失时胚系回退 bcftools，否则失败。 | S | P1 |
 | wgs-v1 | WGS 重测序 | 1 | 天河 yhbatch（pipelines/tianhe/run_task.sh，已上线）；生产机拒绝进程内运行 | real | server | REPORT.md, task.log, outputs.json | 天河 run_task.sh：已呼叫 VCF 只汇总。FASTQ/BAM 用 manifest 的 bwa 与 fasta 做 BWA-MEM（或 BWA-MEM2）、samtools 排序索引、GATK HaplotypeCaller；肿瘤/正常用 Mutect2。未点名且 GATK 缺失时胚系回退 bcftools，否则失败，不返回占位位点。 | S | P1 |
-| protein-design-v1 | 蛋白设计 | 2 | 天河 GPU 分区（BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOGENIUS_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | stub | REPORT.md, MANIFEST.tsv | LigandMPNN、BindCraft 或 ProteinMPNN。需要 BIOGENIUS_GPU_PRESENT=1 与 BIOGENIUS_PROTEIN_DESIGN_WEIGHTS。本机不能加载 CUDA 时用 BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test。缺程序则拒绝，不返回设计序列。 | S | P2 |
-| sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河 GPU 分区（BIOGENIUS_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOGENIUS_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | hybrid | REPORT.md, MANIFEST.tsv | scGPT embed_data 或 BIOGENIUS_SC_FOUNDATION。需要 BIOGENIUS_GPU_PRESENT=1 与 BIOGENIUS_SC_FOUNDATION_WEIGHTS。本机不能加载 CUDA 时用 BIOGENIUS_TIANHE_GPU_QUEUE。缺程序则拒绝，不跑 Foundation-lite。 | S | P2 |
+| protein-design-v1 | 蛋白设计 | 2 | 天河 GPU 分区（BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOMNI_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | stub | REPORT.md, MANIFEST.tsv | LigandMPNN、BindCraft 或 ProteinMPNN。需要 BIOMNI_GPU_PRESENT=1 与 BIOMNI_PROTEIN_DESIGN_WEIGHTS。本机不能加载 CUDA 时用 BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test。缺程序则拒绝，不返回设计序列。 | S | P2 |
+| sc-foundation-v1 | 单细胞基础模型注释 | 2 | 天河 GPU 分区（BIOMNI_TIANHE_GPU_QUEUE，不改投 ft_test）或本机 BIOMNI_GPU_IN_PROCESS=1。缺 GPU、权重或推理程序时拒绝 | real | hybrid | REPORT.md, MANIFEST.tsv | scGPT embed_data 或 BIOMNI_SC_FOUNDATION。需要 BIOMNI_GPU_PRESENT=1 与 BIOMNI_SC_FOUNDATION_WEIGHTS。本机不能加载 CUDA 时用 BIOMNI_TIANHE_GPU_QUEUE。缺程序则拒绝，不跑 Foundation-lite。 | S | P2 |
 
 共 68 个 SKU。
 
@@ -85,7 +85,7 @@
 
 - 阶段 1：已经能出真实结果。轻量条目在生产机进程内；重矩阵走 `pipelines/tianhe/run_task.sh`。
 - 阶段 2：要比对、大参考、单细胞 FASTQ、空间或变异。Cell Ranger 不能在 aarch64 上跑。
-- 阶段 3：其余。生产环境 `BIOGENIUS_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。
+- 阶段 3：其余。生产环境 `BIOMNI_ALLOW_STUB_PRODUCTION=0` 时提交会被拒绝，不会返回占位文件。
 
 ## 仍未接通
 

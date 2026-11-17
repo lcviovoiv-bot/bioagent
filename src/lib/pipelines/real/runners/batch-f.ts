@@ -135,7 +135,7 @@ export const literatureSearchRunner: RealRunner = {
     const raw = file?.[1] || String(ctx.params.query ?? ctx.params.term ?? "");
     const term = (raw.split(/\r?\n/).map((line) => line.trim()).find((line) => line && !line.startsWith("#")) || "").trim();
     if (!externalDbsEnabled()) {
-      throw new RunnerUserError("文献检索需要出站访问 NCBI E-utilities（BIOGENIUS_EXTERNAL_DBS=1）。网络未开启时作业失败，不返回占位文献。");
+      throw new RunnerUserError("文献检索需要出站访问 NCBI E-utilities（BIOMNI_EXTERNAL_DBS=1）。网络未开启时作业失败，不返回占位文献。");
     }
     const retmax = Math.min(10, Math.max(1, Number(ctx.params.retmax ?? 5) || 5));
     const found = await collectPubmed(term, retmax, {

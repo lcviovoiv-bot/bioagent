@@ -150,7 +150,7 @@ def _transport(payload: bytes, api_key: str, timeout: int, response_limit: int) 
         "Authorization": "Bearer " + api_key,
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "User-Agent": "biogenius-model-broker/1",
+        "User-Agent": "biomni-model-broker/1",
     })
     # Disable process/site proxies; the only destination is the pinned HTTPS
     # endpoint. Redirects are also disabled to prevent credential forwarding.
@@ -528,8 +528,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._reply(error.status, {"error": error.code})
             return
         approval = self.server.ledgered_broker.approval
-        if (self.headers.get_all("X-Biogenius-Run-Id", []) != [approval.run_id]
-                or self.headers.get_all("X-Biogenius-Revision", []) != [approval.revision]):
+        if (self.headers.get_all("X-Biomni-Run-Id", []) != [approval.run_id]
+                or self.headers.get_all("X-Biomni-Revision", []) != [approval.revision]):
             self._reply(403, {"error": "broker_run_scope_invalid"})
             return
         request_ids = self.headers.get_all("Idempotency-Key", [])

@@ -6,10 +6,10 @@ service restart, no nginx/TLS exposure.
 
 | Item | Value |
 |---|---|
-| Worktree | `E:\BioGenius-a1-kernel-prod-20261105` |
+| Worktree | `E:\BioAgent-a1-kernel-prod-20261105` |
 | Branch | `feat/a1-kernel-prod-20261105` |
-| Base (strict tip) | `de99c190` (E:\BioGenius-a1-strict-20261105) |
-| Host | GCP `biomni-a1` (project `biogenius-preprod`, zone `asia-east1-c`, external 34.80.31.64) |
+| Base (strict tip) | `de99c190` (E:\BioAgent-a1-strict-20261105) |
+| Host | GCP `biomni-a1` (project `biomni-preprod`, zone `asia-east1-c`, external 34.80.31.64) |
 | Unit | `a1-kernel-proto.service` (temporary, delegated, **not enabled at boot**) |
 | Listener | `127.0.0.1:18796` (loopback only) |
 | Client test path | SSH local-forward Windows `127.0.0.1:18796` -> host `127.0.0.1:18796` |
@@ -19,7 +19,7 @@ service restart, no nginx/TLS exposure.
 ## What is deployed
 
 ```
-/opt/biogenius/a1-kernel-prototype/
+/opt/biomni/a1-kernel-prototype/
   app/a1_kernel_adapter.py        (sha256 a51491e4f612937d66efe500a98800fdfe9b01e8064fbd41d35983d496ad3a01)
   app/a1_kernel_contract.py       (sha256 8fe43610f38e80dbc3f4283f7d4479de8559e300eb590722adc4a41c6352a414)
   app/a1_kernel_server.py         (sha256 2629288a084cec137f28b80068570e3ca029bbf54253d7518c2c6dcbe0779dc9)
@@ -32,9 +32,9 @@ service restart, no nginx/TLS exposure.
 The deployed Python files are byte-identical to the worktree
 `services/biomni-worker/a1_kernel_*.py`. The pinned upstream kernel used at
 runtime is the host copy already used by production:
-`/opt/biogenius/app/upstream/biomni/biomni/agent/a1.py` (131,901 bytes,
+`/opt/biomni/app/upstream/biomni/biomni/agent/a1.py` (131,901 bytes,
 2026-11-04 11:26). The adapter imports it from
-`BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT`, so the deployed turn really runs
+`BIOMNI_A1_KERNEL_UPSTREAM_ROOT`, so the deployed turn really runs
 upstream's `A1` graph (`__start__ -> generate -> execute -> __end__`), not the
 TypeScript loop and not a stub.
 
@@ -48,10 +48,10 @@ The prototype venv is created from the sandbox runtime interpreter with
 Server side (`/etc/biomni-worker/a1-kernel-proto.env`, token redacted here):
 
 ```text
-BIOGENIUS_A1_KERNEL=upstream
-BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT=/opt/biogenius/app/upstream/biomni
-BIOGENIUS_A1_KERNEL_EXECUTOR=subprocess
-BIOGENIUS_A1_KERNEL_RESPONSES_FILE=/opt/biogenius/a1-kernel-prototype/responses.json
+BIOMNI_A1_KERNEL=upstream
+BIOMNI_A1_KERNEL_UPSTREAM_ROOT=/opt/biomni/app/upstream/biomni
+BIOMNI_A1_KERNEL_EXECUTOR=subprocess
+BIOMNI_A1_KERNEL_RESPONSES_FILE=/opt/biomni/a1-kernel-prototype/responses.json
 BIOMNI_A1_KERNEL_TOKEN=<openssl rand -hex 24>
 BIOMNI_A1_KERNEL_HOST=127.0.0.1
 BIOMNI_A1_KERNEL_PORT=18796
@@ -61,7 +61,7 @@ BIOMNI_A1_KERNEL_MAX_ACTIVE=4
 PYTHONIOENCODING=utf-8
 ```
 
-`BIOGENIUS_A1_KERNEL=upstream` is the flag that allows the whole prototype to
+`BIOMNI_A1_KERNEL=upstream` is the flag that allows the whole prototype to
 start; without it `a1_kernel_server.py` exits 2 with
 `{"error":"a1_upstream_kernel_disabled"}` (evidence section 10 of
 `remote-evidence-before-redeploy.txt`).
@@ -69,15 +69,15 @@ start; without it `a1_kernel_server.py` exits 2 with
 Client side (TS transport), only for the test process:
 
 ```powershell
-$env:BIOGENIUS_A1_KERNEL = "upstream"          # selects the kernel transport
-$env:BIOGENIUS_A1_KERNEL_URL = "http://127.0.0.1:18796"
-$env:BIOGENIUS_A1_KERNEL_TOKEN = "<same token, read with sudo cat on the host>"
-$env:BIOGENIUS_A1_KERNEL_TIMEOUT_MS = "120000"
+$env:BIOMNI_A1_KERNEL = "upstream"          # selects the kernel transport
+$env:BIOMNI_A1_KERNEL_URL = "http://127.0.0.1:18796"
+$env:BIOMNI_A1_KERNEL_TOKEN = "<same token, read with sudo cat on the host>"
+$env:BIOMNI_A1_KERNEL_TIMEOUT_MS = "120000"
 ```
 
-`runStrictA1Turn` -> `runKernelA1Turn` uses `BIOGENIUS_A1_KERNEL_URL/TOKEN`
-only; the transport falls back to `BIOGENIUS_A1_CHAT_URL/TOKEN` names when the
-kernel-specific ones are absent. `BIOGENIUS_AGENT_PROTOCOL=biomni-a1` is **not**
+`runStrictA1Turn` -> `runKernelA1Turn` uses `BIOMNI_A1_KERNEL_URL/TOKEN`
+only; the transport falls back to `BIOMNI_A1_CHAT_URL/TOKEN` names when the
+kernel-specific ones are absent. `BIOMNI_AGENT_PROTOCOL=biomni-a1` is **not**
 needed and was not set; the kernel flag wins over it in `strictA1Transport()`.
 
 ## systemd
@@ -91,10 +91,10 @@ After=network.target
 Type=simple
 User=ubuntu
 Group=ubuntu
-WorkingDirectory=/opt/biogenius/a1-kernel-prototype/app
+WorkingDirectory=/opt/biomni/a1-kernel-prototype/app
 EnvironmentFile=/etc/biomni-worker/a1-kernel-proto.env
 UnsetEnvironment=PYTHONPATH PYTHONHOME
-ExecStart=/opt/biogenius/a1-kernel-prototype/venv/bin/python /opt/biogenius/a1-kernel-prototype/app/a1_kernel_server.py
+ExecStart=/opt/biomni/a1-kernel-prototype/venv/bin/python /opt/biomni/a1-kernel-prototype/app/a1_kernel_server.py
 Restart=on-failure
 RestartSec=2
 Delegate=cpu memory pids
@@ -133,8 +133,8 @@ ssh biomni-a1 'sudo bash /tmp/a1k-bundle/a1-kernel-proto-deploy.sh /tmp/a1k-bund
 
 The script is idempotent: it re-installs the files and restarts the unit, keeps
 an existing token, creates the venv only when missing, and verifies
-`/healthz`. It never touches `/opt/biogenius/app`, `biogenius.env`,
-`biogenius.service` or `a1-chat.service`. `deploy-output.txt` is the actual
+`/healthz`. It never touches `/opt/biomni/app`, `biomni.env`,
+`biomni.service` or `a1-chat.service`. `deploy-output.txt` is the actual
 run; the env file sha256 was identical before and after that run
 (`61e4b4ea...`), so the token was preserved.
 
@@ -151,7 +151,7 @@ gcloud compute ssh biomni-a1 --zone=asia-east1-c --ssh-flag="-L" \
 then ran from the worktree:
 
 ```powershell
-cd E:\BioGenius-a1-kernel-prod-20261105
+cd E:\BioAgent-a1-kernel-prod-20261105
 .\node_modules\.bin\tsx.cmd scripts\a1-kernel-proto-e2e.ts
 .\node_modules\.bin\tsx.cmd scripts\a1-kernel-live-smoke.ts normal|cancel|timeout
 ```
@@ -174,8 +174,8 @@ prototype venv.
 | auth | POST/GET/DELETE without bearer | all `401 unauthorized` |
 | default off | same binary with flag unset | exit 2, `{"error":"a1_upstream_kernel_disabled"}` |
 | fail-closed config | token missing/flag missing at startup | exit 2 (unit would not start) |
-| worker calls = 0 | throwing loop executor + journal | 0 calls; `a1_chat_exec_calls_in_window=0`; `BIOGENIUS_A1_KERNEL_EXECUTOR=subprocess` |
-| production untouched | systemd + env + app dir | `a1-chat` MainPID 567027 / ActiveEnterTimestamp 14:02:48 UTC unchanged; 0 kernel flags in production env/units; 0 `a1_kernel*` files in `/opt/biogenius/app` |
+| worker calls = 0 | throwing loop executor + journal | 0 calls; `a1_chat_exec_calls_in_window=0`; `BIOMNI_A1_KERNEL_EXECUTOR=subprocess` |
+| production untouched | systemd + env + app dir | `a1-chat` MainPID 567027 / ActiveEnterTimestamp 14:02:48 UTC unchanged; 0 kernel flags in production env/units; 0 `a1_kernel*` files in `/opt/biomni/app` |
 
 Host unit tests: 16/16 pass on the host with the deployed files and the real
 pinned upstream (`test_a1_kernel_adapter` 9 + `test_a1_kernel_server` 7).
@@ -192,15 +192,15 @@ sudo systemctl stop a1-kernel-proto.service
 sudo systemctl disable a1-kernel-proto.service   # no-op; unit is not enabled
 sudo rm -f /etc/systemd/system/a1-kernel-proto.service
 sudo rm -f /etc/biomni-worker/a1-kernel-proto.env
-sudo rm -rf /opt/biogenius/a1-kernel-prototype
+sudo rm -rf /opt/biomni/a1-kernel-prototype
 sudo systemctl daemon-reload
 sudo systemctl reset-failed a1-kernel-proto.service 2>/dev/null || true
 ```
 
 Then close the SSH forward and unset the client variables. Production rollback
-is unchanged and independent: unset `BIOGENIUS_A1_KERNEL` (it was never set in
+is unchanged and independent: unset `BIOMNI_A1_KERNEL` (it was never set in
 production) — the conversation falls back to native dialogue, or to the strict
-TypeScript loop if `BIOGENIUS_AGENT_PROTOCOL=biomni-a1` is set.
+TypeScript loop if `BIOMNI_AGENT_PROTOCOL=biomni-a1` is set.
 
 ## Gaps / what this does NOT prove
 
@@ -211,7 +211,7 @@ TypeScript loop if `BIOGENIUS_AGENT_PROTOCOL=biomni-a1` is set.
    `done`.
 2. **The executor is not the production sandbox.** `subprocess` runs code with
    the host venv interpreter, not inside bwrap + cgroup v2 + no-network. For a
-   real turn point `BIOGENIUS_A1_KERNEL_EXECUTOR=http` at the existing
+   real turn point `BIOMNI_A1_KERNEL_EXECUTOR=http` at the existing
    `a1-chat` worker (`/v1/chat/a1/exec`); that is exactly the path with
    `workerCalls>0`, and it was intentionally **not** used here.
 3. **Persistence is in-memory.** TurnStore is bounded (64) and lost on restart

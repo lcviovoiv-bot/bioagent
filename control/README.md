@@ -1,12 +1,12 @@
-# biogenius-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI；P5：计划确认冻结；P6：入账 / 调账 / 熔断；P7：注册 + 目录计价 + 并发上限）
+# biomni-control（P2：Job 编排 + Mock HPC；P4：bgctl CLI；P5：计划确认冻结；P6：入账 / 调账 / 熔断；P7：注册 + 目录计价 + 并发上限）
 
 智生云算 Go 控制面：API 骨架 + Postgres + auth session + wallet + jobs（freeze → mock run → settle/forfeit）+ 计划确认冻结 + 充值入账 / 运维调账 / 作业熔断 + 注册 + 目录计价 + `bgctl` CLI。
 
 ## 已在本机验证
 
 - Go 1.24.4
-- Docker 26.1 + 容器 `biogenius-pg`（Postgres 16，端口 5432）
-- `biogeniusd` 监听 **:18080**（8080 被其他服务占用）
+- Docker 26.1 + 容器 `biomni-pg`（Postgres 16，端口 5432）
+- `biomnid` 监听 **:18080**（8080 被其他服务占用）
 - 服务版本 `0.7.0-p7`；CLI `bgctl` `0.4.0-p4`
 
 ## 启动
@@ -35,7 +35,7 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/me
 ```bash
 go build -o /tmp/bgctl ./cmd/bgctl
 
-export BIOGENIUS_API=http://127.0.0.1:18080   # default
+export BIOMNI_API=http://127.0.0.1:18080   # default
 
 /tmp/bgctl version
 /tmp/bgctl login --phone 13800138000 --password demo1234
@@ -50,7 +50,7 @@ export BIOGENIUS_API=http://127.0.0.1:18080   # default
 /tmp/bgctl logout
 ```
 
-- Session cookie `zs_session` 持久化到 `~/.biogenius/session`（home 不可用时 `/tmp/biogenius-session`）
+- Session cookie `zs_session` 持久化到 `~/.biomni/session`（home 不可用时 `/tmp/biomni-session`）
 - HTTP 非 2xx 时非零退出
 
 ## Jobs（P2）
@@ -80,32 +80,32 @@ curl -s -b /tmp/zs.ck http://127.0.0.1:18080/v1/wallet
 
 ## 目录
 
-- `cmd/biogeniusd` — serve / migrate / version
+- `cmd/biomnid` — serve / migrate / version
 - `cmd/bgctl` — ops CLI（auth / wallet / jobs）
-- `internal/{auth,billing,catalog,jobs,hpc,biogeniusclient,config,db}`
+- `internal/{auth,billing,catalog,jobs,hpc,biomniclient,config,db}`
 - `deploy/docker-compose.yml`
 - `api/openapi.yaml`
 
 ## 与 Next.js 一起跑（P3）
 
-Next 默认不调用本服务。`BIOGENIUS_CONTROL_PROXY=1` 后，工作台的注册 / 登录 / 登出 / `me`、钱包余额与充值、没有本地任务时的作业列表 / 详情 / sync / 取消，以及入账 / 调账 / Go 作业熔断转到 `biogeniusd`。计划批准仍走 Next：在 Go 上预冻结，再由现有适配器（tianhe-yh / hpc-agent / mock / biogenius sidecar）提交。任务结束或取消时 Next 调用 Go settle / forfeit，不改 Prisma 钱包里那笔冻结。聊天、计划起草与锁定、发票与税、支付下单（通道与收银台）、短信验证码、Python agent 网关继续走 Next。支付**入账**（沙箱确认、渠道 notify）只把余额写到 Go，支付订单仍在 Prisma。注册在代理打开时不写 Prisma 用户，也不建默认项目。
+Next 默认不调用本服务。`BIOMNI_CONTROL_PROXY=1` 后，工作台的注册 / 登录 / 登出 / `me`、钱包余额与充值、没有本地任务时的作业列表 / 详情 / sync / 取消，以及入账 / 调账 / Go 作业熔断转到 `biomnid`。计划批准仍走 Next：在 Go 上预冻结，再由现有适配器（tianhe-yh / hpc-agent / mock / biomni sidecar）提交。任务结束或取消时 Next 调用 Go settle / forfeit，不改 Prisma 钱包里那笔冻结。聊天、计划起草与锁定、发票与税、支付下单（通道与收银台）、短信验证码、Python agent 网关继续走 Next。支付**入账**（沙箱确认、渠道 notify）只把余额写到 Go，支付订单仍在 Prisma。注册在代理打开时不写 Prisma 用户，也不建默认项目。
 
-切换 `BIOGENIUS_CONTROL_PROXY` 后，如果浏览器里的 `zs_session` 是另一边签发的，重新登录一次。代理打开时余额在 Go。聊天、锁定和文件会按 `/v1/me` 的手机号补一条 Prisma 用户（空密码、不复制 Go 钱包），这样 Go cookie 也能起草和锁定计划。批准仍走 Next `confirmAndSubmit`，不调用 Go `ConfirmPlan`。
+切换 `BIOMNI_CONTROL_PROXY` 后，如果浏览器里的 `zs_session` 是另一边签发的，重新登录一次。代理打开时余额在 Go。聊天、锁定和文件会按 `/v1/me` 的手机号补一条 Prisma 用户（空密码、不复制 Go 钱包），这样 Go cookie 也能起草和锁定计划。批准仍走 Next `confirmAndSubmit`，不调用 Go `ConfirmPlan`。
 
 ```bash
-# 终端 A — Postgres + biogeniusd :18080
+# 终端 A — Postgres + biomnid :18080
 ./scripts/dev-up.sh
 curl -s http://127.0.0.1:18080/health
 
 # 终端 B — 仓库根的 .env
-# BIOGENIUS_CONTROL_URL=http://127.0.0.1:18080
-# BIOGENIUS_CONTROL_PROXY=1
+# BIOMNI_CONTROL_URL=http://127.0.0.1:18080
+# BIOMNI_CONTROL_PROXY=1
 # 支付 notify 入账、运维调账、作业熔断需要。浏览器不带这个头。
-# BIOGENIUS_CONTROL_SERVICE_TOKEN=replace-with-a-long-random-string
+# BIOMNI_CONTROL_SERVICE_TOKEN=replace-with-a-long-random-string
 npm run dev
 ```
 
-仅在明确开发双门禁并执行 `seed-demo` 后，冒烟可用演示账号 `13800138000` / `demo1234`，初始 20000 fen。Go 迁移不再补种。切换 `BIOGENIUS_CONTROL_PROXY` 后如果会话 cookie 的签发方变了，重新登录一次。代理打开时余额在 Go；代理关闭时余额在 Prisma。
+仅在明确开发双门禁并执行 `seed-demo` 后，冒烟可用演示账号 `13800138000` / `demo1234`，初始 20000 fen。Go 迁移不再补种。切换 `BIOMNI_CONTROL_PROXY` 后如果会话 cookie 的签发方变了，重新登录一次。代理打开时余额在 Go；代理关闭时余额在 Prisma。
 
 ```bash
 # 登录。JSON 里的 token 从 Set-Cookie zs_session 取出，供现有登录页写入 localStorage。
@@ -130,9 +130,9 @@ curl -s -b /tmp/zs.ck -X DELETE http://127.0.0.1:43127/api/jobs/<id>
 curl -s -b /tmp/zs.ck -X POST http://127.0.0.1:43127/api/auth/logout
 ```
 
-会话：cookie 名都是 `zs_session`。代理把浏览器的 `Cookie` 和 Go 的 `Set-Cookie` 转回去。Next 客户端还会把 token 放在 `X-Auth-Token`（或 `Authorization: Bearer`）；代理按 Next 的优先级（header，然后 Bearer，然后 cookie）把选中的 token 写成上游的 `zs_session`。两套库存的是不同的 session 行，切换 `BIOGENIUS_CONTROL_PROXY` 后需要重新登录。
+会话：cookie 名都是 `zs_session`。代理把浏览器的 `Cookie` 和 Go 的 `Set-Cookie` 转回去。Next 客户端还会把 token 放在 `X-Auth-Token`（或 `Authorization: Bearer`）；代理按 Next 的优先级（header，然后 Bearer，然后 cookie）把选中的 token 写成上游的 `zs_session`。两套库存的是不同的 session 行，切换 `BIOMNI_CONTROL_PROXY` 后需要重新登录。
 
-Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biogeniusd` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划起草留在 Next。代理打开时，计划确认只做冻结（见下节），不提交 Python 网关。
+Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做查询，sync 走 `POST /api/jobs/:id/sync`（`biomnid` 的 worker 仍会自己推进 mock 作业）。`GET /api/wallet` 包成 `{ wallet, ledger: [], bills: [] }`，因为 Go 的 `GET /v1/wallet` 只有余额。作业下载、postmortem、计划起草留在 Next。代理打开时，计划确认只做冻结（见下节），不提交 Python 网关。
 
 | Next | Go | 代理打开时的响应 |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 | `DELETE /api/jobs/:id` | `POST /v1/jobs/:id/cancel` | `{ job, resume: null }` |
 | `POST /api/plans/:id/confirm` | `POST /v1/wallet/freeze`（结算 `POST /v1/wallet/settle` 或服务令牌 `POST /v1/internal/wallet/settle`；取消 / 熔断走 forfeit） | 批准仍 `confirmAndSubmit`：Go 冻结，Next 适配器提交。账单带 `billingAuthority=control` 与 Go `controlBillId`。关闭时只动 Prisma。Go 的 `POST /v1/plans/:id/confirm` 仍只记账，不提交天河 |
 | `POST /api/payments/:id/complete` | `POST /v1/wallet/recharge` | `{ order, wallet, alreadyPaid }`。cookie 转发。`idempotencyKey=payment:<orderId>`。关闭时 Prisma `rechargeInTx` |
-| `POST /api/payments/notify/:channel` | `POST /v1/internal/wallet/credit` | 验签仍在 Next。入账按订单主人手机号，服务令牌 `X-Biogenius-Service-Token`。同一 `payment:<orderId>` 只入账一次。成功后 Prisma 订单 `controlCreditStatus=credited` 并记下 Go `controlLedgerId`。关闭时 Prisma `rechargeInTx`，状态保持 `none` |
+| `POST /api/payments/notify/:channel` | `POST /v1/internal/wallet/credit` | 验签仍在 Next。入账按订单主人手机号，服务令牌 `X-Biomni-Service-Token`。同一 `payment:<orderId>` 只入账一次。成功后 Prisma 订单 `controlCreditStatus=credited` 并记下 Go `controlLedgerId`。关闭时 Prisma `rechargeInTx`，状态保持 `none` |
 | `GET /api/ops/payments/reconciliation` | `POST /v1/internal/wallet/credit/lookup` | 运维会话。对照 Prisma 支付单和 Go 流水：`aligned` / `mismatch` / `failed` / `pending` / `local` / `unchecked`。收银台页面仍在 Next |
 | `POST /api/ops/customers/:id/wallet` | `POST /v1/internal/wallet/adjust` | `{ wallet, ledger, admin }`。只动 available，402 带 `needFen` / `availableFen`。关闭时 Prisma `opsAdjustAvailable` |
 | `POST /api/ops/ai/changes/:id/apply`（`wallet.adjust`） | `POST /v1/internal/wallet/adjust` | 其它 apply 动作仍在 Next。关闭时 Prisma |
@@ -162,7 +162,7 @@ Go 登录只认手机号 + 密码。`GET /api/jobs/:id` 在代理打开时只做
 
 ## 计划确认冻结（P5）
 
-Next 在 `BIOGENIUS_CONTROL_PROXY=1` 时的批准不走这条路由：它调用 `POST /v1/wallet/freeze`（jobId 是 Next 任务 id），再用 tianhe-yh / hpc-agent / mock / biogenius sidecar 提交。结束、取消、watchdog 熔断调用 `POST /v1/wallet/settle|forfeit`（有会话 cookie）或 `POST /v1/internal/wallet/settle|forfeit`（`X-Biogenius-Service-Token`，按 jobId 找到账单）。`charge = min(actual, frozen)`，退还差额，不会把 available 打成 0。Prisma 只留镜像账单（`billingAuthority=control`，`controlBillId`），不动本地钱包。
+Next 在 `BIOMNI_CONTROL_PROXY=1` 时的批准不走这条路由：它调用 `POST /v1/wallet/freeze`（jobId 是 Next 任务 id），再用 tianhe-yh / hpc-agent / mock / biomni sidecar 提交。结束、取消、watchdog 熔断调用 `POST /v1/wallet/settle|forfeit`（有会话 cookie）或 `POST /v1/internal/wallet/settle|forfeit`（`X-Biomni-Service-Token`，按 jobId 找到账单）。`charge = min(actual, frozen)`，退还差额，不会把 available 打成 0。Prisma 只留镜像账单（`billingAuthority=control`，`controlBillId`），不动本地钱包。
 
 `POST /v1/plans/{planId}/confirm` 仍是 Go 自己的冻结记录，不调用 Python agent 网关，也不走 HPC submit。
 
@@ -189,7 +189,7 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
   http://127.0.0.1:18080/v1/wallet/settle
 ```
 
-经 Next（`BIOGENIUS_CONTROL_PROXY=1`）时路径是 `POST /api/plans/plan_demo1/confirm`，cookie 同样转发。请求里已有 `pipelineId` 就原样带上，并在省略 token 时补 15。没有 `pipelineId` 时，Next 若能在 Prisma 读到该计划，会补上 `pipelineId` / `sampleCount` / `cpus` / `memMb` / `timeSec`，**不再**在 Next 里算 `pipelinePriceFen`。省略的价格由 Go 目录补上。计划起草接口仍在 Prisma。
+经 Next（`BIOMNI_CONTROL_PROXY=1`）时路径是 `POST /api/plans/plan_demo1/confirm`，cookie 同样转发。请求里已有 `pipelineId` 就原样带上，并在省略 token 时补 15。没有 `pipelineId` 时，Next 若能在 Prisma 读到该计划，会补上 `pipelineId` / `sampleCount` / `cpus` / `memMb` / `timeSec`，**不再**在 Next 里算 `pipelinePriceFen`。省略的价格由 Go 目录补上。计划起草接口仍在 Prisma。
 
 ## 迁移
 
@@ -203,7 +203,7 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
 ## 充值入账 / 运维调账 / 熔断（P6）
 
 - `POST /v1/wallet/recharge` 增加可选 `note`、`idempotencyKey`。同一用户对同一 key 再记一笔不再加 available，响应带 `alreadyCredited: true`
-- `POST /v1/internal/wallet/credit`：`{ phone, amountFen, note, idempotencyKey }`。没有用户 cookie。`BIOGENIUS_CONTROL_SERVICE_TOKEN` 为空时 **503** `control_service_unconfigured`；令牌不对 **401**
+- `POST /v1/internal/wallet/credit`：`{ phone, amountFen, note, idempotencyKey }`。没有用户 cookie。`BIOMNI_CONTROL_SERVICE_TOKEN` 为空时 **503** `control_service_unconfigured`；令牌不对 **401**
 - `POST /v1/internal/wallet/adjust`：`{ phone, amountFen, note }`。正数加 available，负数只扣 available（`available >= |amount|`），不动 frozen，不写充值单。余额不足 **402**，`余额不足：需要 N 分，可用 M 分`
 - `GET /v1/internal/wallets/{phone}`：`{ wallet, ledger }`
 - `POST /v1/internal/wallet/credit/lookup`：`{ phone, idempotencyKey }` → `{ found, ledgerId, amountFen }`。同一把服务令牌。没有用户或没有这把 key 时 `found: false`。Next 运维对账用它核对 Prisma 支付单，不搬收银台
@@ -215,7 +215,7 @@ curl -s -b /tmp/zs.ck -H 'Content-Type: application/json' \
   http://127.0.0.1:18080/v1/wallet/recharge
 
 curl -s -H 'Content-Type: application/json' \
-  -H "X-Biogenius-Service-Token: $BIOGENIUS_CONTROL_SERVICE_TOKEN" \
+  -H "X-Biomni-Service-Token: $BIOMNI_CONTROL_SERVICE_TOKEN" \
   -d '{"phone":"13800138000","amountFen":-100,"note":"运维调整：纠错"}' \
   http://127.0.0.1:18080/v1/internal/wallet/adjust
 ```
@@ -251,7 +251,7 @@ curl -s http://127.0.0.1:18080/v1/catalog/plot-agent-v1
 | 发票与税 | 不改钱包余额 |
 | `POST /api/payments` 下单 | 收银台。入账已在 Go |
 | `/api/agents/*`、Python FastAPI / LangGraph | 计算网关，不纳入这次迁移 |
-| 天河 / 本地 / BioGenius 真实提交 | 只在 Prisma 的 `confirmAndSubmit` 上跑。代理打开时确认只冻结；`POST /v1/jobs` 已走 Go 的 mock adapter |
+| 天河 / 本地 / BioAgent 真实提交 | 只在 Prisma 的 `confirmAndSubmit` 上跑。代理打开时确认只冻结；`POST /v1/jobs` 已走 Go 的 mock adapter |
 | 目录里的展示、学科、检索、BioSkills | 界面和起草。计费字段已在 Go |
 | Prisma 表 | 不整库删除 |
 
@@ -260,8 +260,8 @@ curl -s http://127.0.0.1:18080/v1/catalog/plot-agent-v1
 
 Migrations no longer create demo users or grant their balances. On a dedicated
 development database, set `BIOAGENT_ENV=development` and
-`BIOAGENT_ENABLE_DEMO=1`, then run `biogeniusd migrate` and
-`biogeniusd seed-demo`. Other nonempty NODE_ENV/APP_ENV/BIOGENIUS_ENV values
+`BIOAGENT_ENABLE_DEMO=1`, then run `biomnid migrate` and
+`biomnid seed-demo`. Other nonempty NODE_ENV/APP_ENV/BIOMNI_ENV values
 must also be development. Missing or conflicting modes deny demo access.
 The seed command is idempotent and does not reset existing passwords/balances.
 `dev-up.sh` defaults to loopback and seeds only when explicitly opted in.
@@ -272,7 +272,7 @@ Registration and password reset cannot claim these reserved numbers. Existing
 data is preserved. A historical demo UID whose phone was changed requires
 separate identity audit; this phone guard cannot identify it automatically.
 
-Auth database tests require BIOGENIUS_GO_TEST_DATABASE_URL pointing to an owned
+Auth database tests require BIOMNI_GO_TEST_DATABASE_URL pointing to an owned
 throwaway PostgreSQL database. They do not use DATABASE_URL or a default DSN;
 an explicitly configured but unreachable test database is a failure.
 
@@ -284,8 +284,8 @@ tests and end-to-end OTP verification of the deployed pair.
 ## Trusted registration and password reset
 
 Go `/v1/auth/register` and `/v1/auth/password-reset` require
-`X-Biogenius-Service-Token`, configured with the same
-`BIOGENIUS_CONTROL_SERVICE_TOKEN` in the Next and Go services. This credential
+`X-Biomni-Service-Token`, configured with the same
+`BIOMNI_CONTROL_SERVICE_TOKEN` in the Next and Go services. This credential
 must never be placed in browser JavaScript, public environment variables, URLs,
 logs, or user responses. Browser clients use Next APIs; Next verifies and
 atomically consumes the purpose-bound OTP, then forwards only the required

@@ -33,7 +33,7 @@
 2026-11-02T15:22:07.1544355Z Complete job name: linux-contracts
 2026-11-02T15:22:07.2566194Z ##[group]Run actions/checkout@v4
 2026-11-02T15:22:07.2567179Z with:
-2026-11-02T15:22:07.2567676Z   repository: lcviovoiv-bot/BioGenius
+2026-11-02T15:22:07.2567676Z   repository: lcviovoiv-bot/Biomni
 2026-11-02T15:22:07.2571716Z   token: ***
 2026-11-02T15:22:07.2572190Z   ssh-strict: true
 2026-11-02T15:22:07.2572868Z   ssh-user: git
@@ -48,18 +48,18 @@
 2026-11-02T15:22:07.2577249Z   set-safe-directory: true
 2026-11-02T15:22:07.2577801Z   allow-unsafe-pr-checkout: false
 2026-11-02T15:22:07.2578632Z ##[endgroup]
-2026-11-02T15:22:07.7250132Z Syncing repository: lcviovoiv-bot/BioGenius
+2026-11-02T15:22:07.7250132Z Syncing repository: lcviovoiv-bot/Biomni
 2026-11-02T15:22:07.7293900Z ##[group]Getting Git version info
-2026-11-02T15:22:07.7299099Z Working directory is '/home/runner/work/BioGenius/BioGenius'
+2026-11-02T15:22:07.7299099Z Working directory is '/home/runner/work/Biomni/Biomni'
 2026-11-02T15:22:07.7303848Z [command]/usr/bin/git version
 2026-11-02T15:22:07.7305101Z git version 2.56.0
 2026-11-02T15:22:07.7308796Z ##[endgroup]
 2026-11-02T15:22:07.7316660Z Temporarily overriding HOME='/home/runner/work/_temp/0efacddf-9a74-49b4-aad0-9570ff118bdf' before making global git config changes
 2026-11-02T15:22:07.7319523Z Adding repository directory to the temporary git global config as a safe directory
-2026-11-02T15:22:07.7322012Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
-2026-11-02T15:22:07.7325944Z Deleting the contents of '/home/runner/work/BioGenius/BioGenius'
+2026-11-02T15:22:07.7322012Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Biomni/Biomni
+2026-11-02T15:22:07.7325944Z Deleting the contents of '/home/runner/work/Biomni/Biomni'
 2026-11-02T15:22:07.7328178Z ##[group]Initializing the repository
-2026-11-02T15:22:07.7329687Z [command]/usr/bin/git init /home/runner/work/BioGenius/BioGenius
+2026-11-02T15:22:07.7329687Z [command]/usr/bin/git init /home/runner/work/Biomni/Biomni
 2026-11-02T15:22:07.7507765Z hint: Using 'master' as the name for the initial branch. This default branch name
 2026-11-02T15:22:07.7514032Z hint: will change to "main" in Git 3.0. To configure the initial branch name
 2026-11-02T15:22:07.7534861Z hint: to use in all of your new repositories, which will suppress this warning,
@@ -73,8 +73,8 @@
 2026-11-02T15:22:07.7552978Z hint: 	git branch -m <name>
 2026-11-02T15:22:07.7555060Z hint:
 2026-11-02T15:22:07.7556942Z hint: Disable this message with "git config set advice.defaultBranchName false"
-2026-11-02T15:22:07.7560549Z Initialized empty Git repository in /home/runner/work/BioGenius/BioGenius/.git/
-2026-11-02T15:22:07.7565876Z [command]/usr/bin/git remote add origin https://github.com/lcviovoiv-bot/BioGenius
+2026-11-02T15:22:07.7560549Z Initialized empty Git repository in /home/runner/work/Biomni/Biomni/.git/
+2026-11-02T15:22:07.7565876Z [command]/usr/bin/git remote add origin https://github.com/lcviovoiv-bot/Biomni
 2026-11-02T15:22:07.7599166Z ##[endgroup]
 2026-11-02T15:22:07.7601038Z ##[group]Disabling automatic garbage collection
 2026-11-02T15:22:07.7607397Z [command]/usr/bin/git config --local gc.auto 0
@@ -90,7 +90,7 @@
 2026-11-02T15:22:07.9666062Z ##[endgroup]
 2026-11-02T15:22:07.9667620Z ##[group]Fetching the repository
 2026-11-02T15:22:07.9669515Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +a38c6dcf86e79eeae65353cf57ffdb40901c1964:refs/remotes/pull/439/merge
-2026-11-02T15:22:11.3975261Z From https://github.com/lcviovoiv-bot/BioGenius
+2026-11-02T15:22:11.3975261Z From https://github.com/lcviovoiv-bot/Biomni
 2026-11-02T15:22:11.3976972Z  * [new ref]         a38c6dcf86e79eeae65353cf57ffdb40901c1964 -> pull/439/merge
 2026-11-02T15:22:11.3984766Z ##[endgroup]
 2026-11-02T15:22:11.3991207Z ##[group]Determining the checkout info
@@ -813,132 +813,132 @@
 2026-11-02T15:22:30.5550919Z test_fixture_flag_never_passes (test_airway_combined_acceptance.ReportTests.test_fixture_flag_never_passes) ... ok
 2026-11-02T15:22:30.5553245Z test_identical_significant_sets_do_not_hide_numeric_failure (test_airway_full_comparison.FullComparisonTests.test_identical_significant_sets_do_not_hide_numeric_failure) ... ok
 2026-11-02T15:22:30.5564746Z test_missing_nonsignificant_gene_and_na_drift_cannot_pass (test_airway_full_comparison.FullComparisonTests.test_missing_nonsignificant_gene_and_na_drift_cannot_pass) ... ok
-2026-11-02T15:22:30.5770615Z test_bad_quote_is_recorded_not_crashed (test_airway_input_inventory.HE01RFixTests.test_bad_quote_is_recorded_not_crashed) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:522: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5770615Z test_bad_quote_is_recorded_not_crashed (test_airway_input_inventory.HE01RFixTests.test_bad_quote_is_recorded_not_crashed) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:522: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5773536Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.5774876Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5776028Z ok
 2026-11-02T15:22:30.5788422Z test_broken_symlink_out_is_refused (test_airway_input_inventory.HE01RFixTests.test_broken_symlink_out_is_refused) ... ok
 2026-11-02T15:22:30.5801685Z test_counts_and_metadata_must_not_be_the_same_file (test_airway_input_inventory.HE01RFixTests.test_counts_and_metadata_must_not_be_the_same_file) ... ok
-2026-11-02T15:22:30.5809910Z test_declared_provenance_stays_unverified (test_airway_input_inventory.HE01RFixTests.test_declared_provenance_stays_unverified) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:427: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5809910Z test_declared_provenance_stays_unverified (test_airway_input_inventory.HE01RFixTests.test_declared_provenance_stays_unverified) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:427: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5812823Z   report, _ = mod.build_report(
 2026-11-02T15:22:30.5813988Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5815197Z ok
-2026-11-02T15:22:30.5820348Z test_gzip_raw_and_content_layers_are_recorded_separately (test_airway_input_inventory.HE01RFixTests.test_gzip_raw_and_content_layers_are_recorded_separately) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:401: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5820348Z test_gzip_raw_and_content_layers_are_recorded_separately (test_airway_input_inventory.HE01RFixTests.test_gzip_raw_and_content_layers_are_recorded_separately) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:401: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5823097Z   report, _ = mod.build_report(counts_path=str(gz), source="fixture")
 2026-11-02T15:22:30.5824005Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5824744Z ok
 2026-11-02T15:22:30.5837752Z test_hardlinked_output_alias_is_refused (test_airway_input_inventory.HE01RFixTests.test_hardlinked_output_alias_is_refused) ... ok
-2026-11-02T15:22:30.5845708Z test_input_bytes_unchanged_after_successful_run (test_airway_input_inventory.HE01RFixTests.test_input_bytes_unchanged_after_successful_run) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:370: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5845708Z test_input_bytes_unchanged_after_successful_run (test_airway_input_inventory.HE01RFixTests.test_input_bytes_unchanged_after_successful_run) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:370: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5848335Z   mod.build_report(counts_path=str(self.counts), source="fixture")
 2026-11-02T15:22:30.5849594Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5850689Z ok
 2026-11-02T15:22:30.5865653Z test_input_through_symlink_into_sensitive_dir_refused (test_airway_input_inventory.HE01RFixTests.test_input_through_symlink_into_sensitive_dir_refused) ... ok
-2026-11-02T15:22:30.5874294Z test_matching_pair_count_passes_the_gate (test_airway_input_inventory.HE01RFixTests.test_matching_pair_count_passes_the_gate) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:488: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5874294Z test_matching_pair_count_passes_the_gate (test_airway_input_inventory.HE01RFixTests.test_matching_pair_count_passes_the_gate) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:488: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5881478Z   report, code = mod.build_report(metadata_path=str(meta), expected_pairs=2)
 2026-11-02T15:22:30.5883243Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5884395Z ok
-2026-11-02T15:22:30.5894541Z test_misalignment_forces_nonzero_exit_under_strict (test_airway_input_inventory.HE01RFixTests.test_misalignment_forces_nonzero_exit_under_strict) ... /home/runner/work/BioGenius/BioGenius/scripts/biomni-audit/airway-input-inventory.py:1051: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5894541Z test_misalignment_forces_nonzero_exit_under_strict (test_airway_input_inventory.HE01RFixTests.test_misalignment_forces_nonzero_exit_under_strict) ... /home/runner/work/Biomni/Biomni/scripts/biomni-audit/airway-input-inventory.py:1051: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5897555Z   rdr = _HashingLineReader(opened.content_stream(), max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
 2026-11-02T15:22:30.5899064Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
-2026-11-02T15:22:30.5900940Z /home/runner/work/BioGenius/BioGenius/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+2026-11-02T15:22:30.5900940Z /home/runner/work/Biomni/Biomni/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=5>
 2026-11-02T15:22:30.5902786Z   report, code = build_report(
 2026-11-02T15:22:30.5903823Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5904842Z ok
-2026-11-02T15:22:30.5910317Z test_misalignment_is_a_rejection_gate_error (test_airway_input_inventory.HE01RFixTests.test_misalignment_is_a_rejection_gate_error) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:459: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+2026-11-02T15:22:30.5910317Z test_misalignment_is_a_rejection_gate_error (test_airway_input_inventory.HE01RFixTests.test_misalignment_is_a_rejection_gate_error) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:459: ResourceWarning: unclosed file <_io.BufferedReader name=5>
 2026-11-02T15:22:30.5913046Z   report, _ = mod.build_report(counts_path=str(self.counts), metadata_path=str(meta))
 2026-11-02T15:22:30.5914106Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5915069Z ok
-2026-11-02T15:22:30.5925471Z test_no_ready_field_becomes_true_while_validated_is_false (test_airway_input_inventory.HE01RFixTests.test_no_ready_field_becomes_true_while_validated_is_false) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:441: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5925471Z test_no_ready_field_becomes_true_while_validated_is_false (test_airway_input_inventory.HE01RFixTests.test_no_ready_field_becomes_true_while_validated_is_false) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:441: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5928344Z   report, _ = mod.build_report(
 2026-11-02T15:22:30.5929383Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5930428Z ok
-2026-11-02T15:22:30.5936218Z test_out_must_be_new_and_created_exclusively (test_airway_input_inventory.HE01RFixTests.test_out_must_be_new_and_created_exclusively) ... /home/runner/work/BioGenius/BioGenius/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5936218Z test_out_must_be_new_and_created_exclusively (test_airway_input_inventory.HE01RFixTests.test_out_must_be_new_and_created_exclusively) ... /home/runner/work/Biomni/Biomni/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5938112Z   report, code = build_report(
 2026-11-02T15:22:30.5938982Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5958257Z ok
 2026-11-02T15:22:30.5974729Z test_out_through_symlink_component_is_refused (test_airway_input_inventory.HE01RFixTests.test_out_through_symlink_component_is_refused) ... ok
-2026-11-02T15:22:30.5995355Z test_quoted_fields_with_delimiter_parse_as_single_column (test_airway_input_inventory.HE01RFixTests.test_quoted_fields_with_delimiter_parse_as_single_column) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:499: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.5995355Z test_quoted_fields_with_delimiter_parse_as_single_column (test_airway_input_inventory.HE01RFixTests.test_quoted_fields_with_delimiter_parse_as_single_column) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:499: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.5997990Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.5999051Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.5999979Z ok
-2026-11-02T15:22:30.6001996Z test_quoted_numbers_parse_as_integers (test_airway_input_inventory.HE01RFixTests.test_quoted_numbers_parse_as_integers) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:509: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6001996Z test_quoted_numbers_parse_as_integers (test_airway_input_inventory.HE01RFixTests.test_quoted_numbers_parse_as_integers) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:509: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6004707Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6005832Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6006805Z ok
-2026-11-02T15:22:30.6009539Z test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash (test_airway_input_inventory.HE01RFixTests.test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:418: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6009539Z test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash (test_airway_input_inventory.HE01RFixTests.test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:418: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6012352Z   report, _ = mod.build_report(counts_path=str(gz), source="fixture")
 2026-11-02T15:22:30.6013914Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6014957Z ok
 2026-11-02T15:22:30.6020215Z test_relative_out_alias_of_absolute_input_is_refused (test_airway_input_inventory.HE01RFixTests.test_relative_out_alias_of_absolute_input_is_refused) ... ok
 2026-11-02T15:22:30.6054194Z test_sensitive_parent_directory_component_refused (test_airway_input_inventory.HE01RFixTests.test_sensitive_parent_directory_component_refused) ... ok
-2026-11-02T15:22:30.6075361Z test_tsv_quoted_field_with_tab (test_airway_input_inventory.HE01RFixTests.test_tsv_quoted_field_with_tab) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:531: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6075361Z test_tsv_quoted_field_with_tab (test_airway_input_inventory.HE01RFixTests.test_tsv_quoted_field_with_tab) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:531: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6084076Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6085205Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6087298Z ok
-2026-11-02T15:22:30.6089308Z test_wrong_pair_count_is_rejected (test_airway_input_inventory.HE01RFixTests.test_wrong_pair_count_is_rejected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:481: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6089308Z test_wrong_pair_count_is_rejected (test_airway_input_inventory.HE01RFixTests.test_wrong_pair_count_is_rejected) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:481: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6091786Z   report, _ = mod.build_report(metadata_path=str(meta), expected_pairs=4)
 2026-11-02T15:22:30.6093248Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6094361Z ok
-2026-11-02T15:22:30.6096305Z test_decimal_counts_detected (test_airway_input_inventory.InventoryTest.test_decimal_counts_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:155: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6096305Z test_decimal_counts_detected (test_airway_input_inventory.InventoryTest.test_decimal_counts_detected) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:155: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6099002Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6100114Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6101096Z ok
-2026-11-02T15:22:30.6103344Z test_duplicate_gene_id_detected (test_airway_input_inventory.InventoryTest.test_duplicate_gene_id_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:130: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6103344Z test_duplicate_gene_id_detected (test_airway_input_inventory.InventoryTest.test_duplicate_gene_id_detected) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:130: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6105804Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6111083Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6112063Z ok
-2026-11-02T15:22:30.6114433Z test_duplicate_sample_column_detected (test_airway_input_inventory.InventoryTest.test_duplicate_sample_column_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:139: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6114433Z test_duplicate_sample_column_detected (test_airway_input_inventory.InventoryTest.test_duplicate_sample_column_detected) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:139: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6117026Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6127528Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6128535Z ok
-2026-11-02T15:22:30.6130863Z test_fixture_label_blocks_production_even_if_size_matches (test_airway_input_inventory.InventoryTest.test_fixture_label_blocks_production_even_if_size_matches) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:102: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6130863Z test_fixture_label_blocks_production_even_if_size_matches (test_airway_input_inventory.InventoryTest.test_fixture_label_blocks_production_even_if_size_matches) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:102: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6133792Z   report, code = mod.build_report(
 2026-11-02T15:22:30.6134810Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6135770Z ok
 2026-11-02T15:22:30.6136868Z test_forbidden_binary_refused (test_airway_input_inventory.InventoryTest.test_forbidden_binary_refused) ... ok
-2026-11-02T15:22:30.6139867Z test_gzip_text_input_handled (test_airway_input_inventory.InventoryTest.test_gzip_text_input_handled) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:215: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6139867Z test_gzip_text_input_handled (test_airway_input_inventory.InventoryTest.test_gzip_text_input_handled) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:215: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6142255Z   report, code = mod.build_report(counts_path=str(c), source="fixture")
 2026-11-02T15:22:30.6143731Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6144741Z ok
 2026-11-02T15:22:30.6146065Z test_help_exits_zero_and_documents_readonly (test_airway_input_inventory.InventoryTest.test_help_exits_zero_and_documents_readonly) ... ok
-2026-11-02T15:22:30.6149379Z test_legal_small_synthetic_is_structurally_ok_but_not_production (test_airway_input_inventory.InventoryTest.test_legal_small_synthetic_is_structurally_ok_but_not_production) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:79: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6149379Z test_legal_small_synthetic_is_structurally_ok_but_not_production (test_airway_input_inventory.InventoryTest.test_legal_small_synthetic_is_structurally_ok_but_not_production) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:79: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6152123Z   report, code = mod.build_report(
 2026-11-02T15:22:30.6153699Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6154714Z ok
-2026-11-02T15:22:30.6156778Z test_metadata_complete_pairing_ok (test_airway_input_inventory.InventoryTest.test_metadata_complete_pairing_ok) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:195: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6156778Z test_metadata_complete_pairing_ok (test_airway_input_inventory.InventoryTest.test_metadata_complete_pairing_ok) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:195: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6159266Z   report, _ = mod.build_report(metadata_path=str(meta), expected_samples=4)
 2026-11-02T15:22:30.6160481Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6161491Z ok
-2026-11-02T15:22:30.6163787Z test_metadata_incomplete_pairing (test_airway_input_inventory.InventoryTest.test_metadata_incomplete_pairing) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:187: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6163787Z test_metadata_incomplete_pairing (test_airway_input_inventory.InventoryTest.test_metadata_incomplete_pairing) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:187: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6166457Z   report, _ = mod.build_report(metadata_path=str(meta))
 2026-11-02T15:22:30.6167563Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6168600Z ok
-2026-11-02T15:22:30.6170745Z test_metadata_missing_required_column (test_airway_input_inventory.InventoryTest.test_metadata_missing_required_column) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:170: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6170745Z test_metadata_missing_required_column (test_airway_input_inventory.InventoryTest.test_metadata_missing_required_column) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:170: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6173248Z   report, _ = mod.build_report(metadata_path=str(m))
 2026-11-02T15:22:30.6174259Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6175235Z ok
-2026-11-02T15:22:30.6177235Z test_metadata_sample_misalignment (test_airway_input_inventory.InventoryTest.test_metadata_sample_misalignment) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:178: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+2026-11-02T15:22:30.6177235Z test_metadata_sample_misalignment (test_airway_input_inventory.InventoryTest.test_metadata_sample_misalignment) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:178: ResourceWarning: unclosed file <_io.BufferedReader name=5>
 2026-11-02T15:22:30.6179740Z   report, _ = mod.build_report(counts_path=str(counts), metadata_path=str(meta))
 2026-11-02T15:22:30.6181029Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6182028Z ok
 2026-11-02T15:22:30.6183752Z test_missing_counts_exits_nonzero_with_structured_reason (test_airway_input_inventory.InventoryTest.test_missing_counts_exits_nonzero_with_structured_reason) ... ok
-2026-11-02T15:22:30.6186961Z test_nan_and_missing_counts_detected (test_airway_input_inventory.InventoryTest.test_nan_and_missing_counts_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:161: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6186961Z test_nan_and_missing_counts_detected (test_airway_input_inventory.InventoryTest.test_nan_and_missing_counts_detected) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:161: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6189352Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6190447Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6191500Z ok
-2026-11-02T15:22:30.6193810Z test_negative_counts_detected (test_airway_input_inventory.InventoryTest.test_negative_counts_detected) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:148: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6193810Z test_negative_counts_detected (test_airway_input_inventory.InventoryTest.test_negative_counts_detected) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:148: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6196428Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6197554Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6198580Z ok
 2026-11-02T15:22:30.6205085Z test_no_input_supplied_is_refused (test_airway_input_inventory.InventoryTest.test_no_input_supplied_is_refused) ... ok
 2026-11-02T15:22:30.6389717Z test_no_network_imports (test_airway_input_inventory.InventoryTest.test_no_network_imports) ... ok
 2026-11-02T15:22:30.6400875Z test_out_must_not_overwrite_input (test_airway_input_inventory.InventoryTest.test_out_must_not_overwrite_input) ... ok
-2026-11-02T15:22:30.6408739Z test_read_only_never_mutates_input (test_airway_input_inventory.InventoryTest.test_read_only_never_mutates_input) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:205: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6408739Z test_read_only_never_mutates_input (test_airway_input_inventory.InventoryTest.test_read_only_never_mutates_input) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:205: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6411174Z   mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6412348Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6413985Z ok
 2026-11-02T15:22:30.6425673Z test_sensitive_path_refused (test_airway_input_inventory.InventoryTest.test_sensitive_path_refused) ... ok
-2026-11-02T15:22:30.6434170Z test_append_after_parse_cannot_desync_hash_and_size (test_airway_input_inventory.WB6ASameSnapshotTests.test_append_after_parse_cannot_desync_hash_and_size) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:971: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6434170Z test_append_after_parse_cannot_desync_hash_and_size (test_airway_input_inventory.WB6ASameSnapshotTests.test_append_after_parse_cannot_desync_hash_and_size) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:971: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6436894Z   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
 2026-11-02T15:22:30.6438142Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6439134Z ok
@@ -946,11 +946,11 @@
 2026-11-02T15:22:30.6444786Z   if method() is not None:
 2026-11-02T15:22:30.6445704Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6446722Z ok
-2026-11-02T15:22:30.6450421Z test_inplace_same_length_rewrite_cannot_desync_parse_and_hash (test_airway_input_inventory.WB6ASameSnapshotTests.test_inplace_same_length_rewrite_cannot_desync_parse_and_hash) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:933: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6450421Z test_inplace_same_length_rewrite_cannot_desync_parse_and_hash (test_airway_input_inventory.WB6ASameSnapshotTests.test_inplace_same_length_rewrite_cannot_desync_parse_and_hash) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:933: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6453608Z   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
 2026-11-02T15:22:30.6454847Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6455910Z ok
-2026-11-02T15:22:30.6458236Z test_raw_hash_never_re_traverses_the_descriptor (test_airway_input_inventory.WB6ASameSnapshotTests.test_raw_hash_never_re_traverses_the_descriptor) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:1000: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6458236Z test_raw_hash_never_re_traverses_the_descriptor (test_airway_input_inventory.WB6ASameSnapshotTests.test_raw_hash_never_re_traverses_the_descriptor) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:1000: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6460916Z   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
 2026-11-02T15:22:30.6462109Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6463429Z ok
@@ -964,29 +964,29 @@
 2026-11-02T15:22:30.6560494Z test_open_method_is_reported_honestly (test_airway_input_inventory.WB6LinkBoundaryTests.test_open_method_is_reported_honestly) ... ok
 2026-11-02T15:22:30.6568413Z test_parent_directory_swap_is_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_parent_directory_swap_is_refused) ... ok
 2026-11-02T15:22:30.6575763Z test_raw_and_content_hash_trace_the_same_trusted_descriptor (test_airway_input_inventory.WB6LinkBoundaryTests.test_raw_and_content_hash_trace_the_same_trusted_descriptor) ... ok
-2026-11-02T15:22:30.6584185Z test_caller_declarations_still_do_not_become_verified_with_rdata_match (test_airway_input_inventory.WB6ScienceInputTests.test_caller_declarations_still_do_not_become_verified_with_rdata_match) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:594: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6584185Z test_caller_declarations_still_do_not_become_verified_with_rdata_match (test_airway_input_inventory.WB6ScienceInputTests.test_caller_declarations_still_do_not_become_verified_with_rdata_match) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:594: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6587058Z   report, _ = mod.build_report(
 2026-11-02T15:22:30.6589931Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6590694Z ok
-2026-11-02T15:22:30.6593378Z test_complete_declaration_reports_environment_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_complete_declaration_reports_environment_unverified) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:607: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6593378Z test_complete_declaration_reports_environment_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_complete_declaration_reports_environment_unverified) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:607: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6596144Z   report, code = mod.build_report(
 2026-11-02T15:22:30.6596898Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6598432Z ok
-2026-11-02T15:22:30.6601149Z test_fixture_never_becomes_environment_unverified_or_ready (test_airway_input_inventory.WB6ScienceInputTests.test_fixture_never_becomes_environment_unverified_or_ready) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:620: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6601149Z test_fixture_never_becomes_environment_unverified_or_ready (test_airway_input_inventory.WB6ScienceInputTests.test_fixture_never_becomes_environment_unverified_or_ready) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:620: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6604562Z   report, _ = mod.build_report(
 2026-11-02T15:22:30.6605806Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6607248Z ok
 2026-11-02T15:22:30.6608944Z test_locked_rdata_match_does_not_verify_derived_matrices (test_airway_input_inventory.WB6ScienceInputTests.test_locked_rdata_match_does_not_verify_derived_matrices) ... ok
-2026-11-02T15:22:30.6613514Z test_release_contract_is_v2_and_preserves_legacy_without_passing_it (test_airway_input_inventory.WB6ScienceInputTests.test_release_contract_is_v2_and_preserves_legacy_without_passing_it) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:559: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6613514Z test_release_contract_is_v2_and_preserves_legacy_without_passing_it (test_airway_input_inventory.WB6ScienceInputTests.test_release_contract_is_v2_and_preserves_legacy_without_passing_it) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:559: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6616919Z   report, _ = mod.build_report(counts_path=str(self.counts))
 2026-11-02T15:22:30.6622539Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6623938Z ok
-2026-11-02T15:22:30.6626958Z test_streaming_bound_truncates_with_error_and_partial_hash_note (test_airway_input_inventory.WB6ScienceInputTests.test_streaming_bound_truncates_with_error_and_partial_hash_note) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:636: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6626958Z test_streaming_bound_truncates_with_error_and_partial_hash_note (test_airway_input_inventory.WB6ScienceInputTests.test_streaming_bound_truncates_with_error_and_partial_hash_note) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:636: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6629856Z   report, _ = mod.build_report(counts_path=str(c))
 2026-11-02T15:22:30.6631369Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6633215Z ok
 2026-11-02T15:22:30.6638367Z test_strict_does_not_fail_on_unverifiable_but_clean_input (test_airway_input_inventory.WB6ScienceInputTests.test_strict_does_not_fail_on_unverifiable_but_clean_input) ... ok
-2026-11-02T15:22:30.6644950Z test_unknown_source_structurally_ok_reports_source_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_unknown_source_structurally_ok_reports_source_unverified) ... /home/runner/work/BioGenius/BioGenius/tests/test_airway_input_inventory.py:551: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+2026-11-02T15:22:30.6644950Z test_unknown_source_structurally_ok_reports_source_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_unknown_source_structurally_ok_reports_source_unverified) ... /home/runner/work/Biomni/Biomni/tests/test_airway_input_inventory.py:551: ResourceWarning: unclosed file <_io.BufferedReader name=4>
 2026-11-02T15:22:30.6648057Z   report, code = mod.build_report(counts_path=str(self.counts))
 2026-11-02T15:22:30.6649730Z ResourceWarning: Enable tracemalloc to get the object allocation traceback
 2026-11-02T15:22:30.6650954Z ok
@@ -1128,7 +1128,7 @@
 2026-11-02T15:22:45.6573482Z git version 2.56.0
 2026-11-02T15:22:45.6803880Z Temporarily overriding HOME='/home/runner/work/_temp/5dda80fa-5389-432e-98d4-cf1f751660ab' before making global git config changes
 2026-11-02T15:22:45.6827523Z Adding repository directory to the temporary git global config as a safe directory
-2026-11-02T15:22:45.6844240Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
+2026-11-02T15:22:45.6844240Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Biomni/Biomni
 2026-11-02T15:22:45.7423115Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
 2026-11-02T15:22:45.7501922Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
 2026-11-02T15:22:45.8835316Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader

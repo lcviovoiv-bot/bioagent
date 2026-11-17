@@ -1,9 +1,9 @@
 /**
  * Production compute stays off the web host.
  *
- * NODE_ENV=production turns the policy on. BIOGENIUS_FORCE_TIANHE=1 turns it
+ * NODE_ENV=production turns the policy on. BIOMNI_FORCE_TIANHE=1 turns it
  * on for a staging process whose NODE_ENV is not production. Setting
- * BIOGENIUS_FORCE_TIANHE=0 does not turn a production process back into an
+ * BIOMNI_FORCE_TIANHE=0 does not turn a production process back into an
  * in-process calculator.
  *
  * This module does not import the catalog (that import cycle would pull the
@@ -110,7 +110,7 @@ const RUN_TASK = new Set<string>([...ANALYSIS_PY_RUNNER_IDS, ...HOST_OFFLOAD_RUN
 
 export function productionOffHostCompute(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.NODE_ENV === "production") return true;
-  return env.BIOGENIUS_FORCE_TIANHE === "1";
+  return env.BIOMNI_FORCE_TIANHE === "1";
 }
 
 export function hasTianheRunTask(pipelineId: string): boolean {

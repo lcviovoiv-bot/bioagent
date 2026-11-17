@@ -6,12 +6,12 @@
       "run_id": 41423687207,
       "workflow_name": "biomni-integration",
       "head_branch": "codex/a1-funding-origin-integration-20261102",
-      "run_url": "https://api.github.com/repos/lcviovoiv-bot/BioGenius/actions/runs/41423687207",
+      "run_url": "https://api.github.com/repos/lcviovoiv-bot/Biomni/actions/runs/41423687207",
       "run_attempt": 1,
       "node_id": "CR_kwDOUZvv_s8AAAAdJs1UjQ",
       "head_sha": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
-      "url": "https://api.github.com/repos/lcviovoiv-bot/BioGenius/actions/jobs/125205042317",
-      "html_url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41423687207/job/125205042317",
+      "url": "https://api.github.com/repos/lcviovoiv-bot/Biomni/actions/jobs/125205042317",
+      "html_url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41423687207/job/125205042317",
       "status": "completed",
       "conclusion": "failure",
       "created_at": "2026-11-02T09:48:47Z",
@@ -116,7 +116,7 @@
           "completed_at": "2026-11-02T09:50:43Z"
         }
       ],
-      "check_run_url": "https://api.github.com/repos/lcviovoiv-bot/BioGenius/check-runs/125205042317",
+      "check_run_url": "https://api.github.com/repos/lcviovoiv-bot/Biomni/check-runs/125205042317",
       "labels": [
         "ubuntu-latest"
       ],
@@ -130,12 +130,12 @@
       "run_id": 41423687207,
       "workflow_name": "biomni-integration",
       "head_branch": "codex/a1-funding-origin-integration-20261102",
-      "run_url": "https://api.github.com/repos/lcviovoiv-bot/BioGenius/actions/runs/41423687207",
+      "run_url": "https://api.github.com/repos/lcviovoiv-bot/Biomni/actions/runs/41423687207",
       "run_attempt": 1,
       "node_id": "CR_kwDOUZvv_s8AAAAdJs1WHQ",
       "head_sha": "521f49c146ccc4d2b6eabd0eddbaededb4d5af80",
-      "url": "https://api.github.com/repos/lcviovoiv-bot/BioGenius/actions/jobs/125205042717",
-      "html_url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41423687207/job/125205042717",
+      "url": "https://api.github.com/repos/lcviovoiv-bot/Biomni/actions/jobs/125205042717",
+      "html_url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41423687207/job/125205042717",
       "status": "completed",
       "conclusion": "success",
       "created_at": "2026-11-02T09:48:47Z",
@@ -216,7 +216,7 @@
           "completed_at": "2026-11-02T09:49:47Z"
         }
       ],
-      "check_run_url": "https://api.github.com/repos/lcviovoiv-bot/BioGenius/check-runs/125205042717",
+      "check_run_url": "https://api.github.com/repos/lcviovoiv-bot/Biomni/check-runs/125205042717",
       "labels": [
         "ubuntu-latest"
       ],

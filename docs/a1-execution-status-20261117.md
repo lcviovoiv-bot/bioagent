@@ -29,7 +29,7 @@
 
 ## 三、生产实证：零 plan 直接提交 run
 
-在**生产** `f940dc607` 上用 demo 会话发 `POST /api/runs`（`pipelineId=biogenius-v1`、`params.execution=a1`）：
+在**生产** `f940dc607` 上用 demo 会话发 `POST /api/runs`（`pipelineId=biomni-v1`、`params.execution=a1`）：
 
 | 观测点 | 结果 |
 |---|---|

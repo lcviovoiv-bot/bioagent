@@ -5,7 +5,7 @@
   "source": {
     "name": "STAR reference index",
     "version": "2.7.11b",
-    "uri": "s3://biogenius-secret-bucket/reference/star/2.7.11b/index.tar.gz",
+    "uri": "s3://biomni-secret-bucket/reference/star/2.7.11b/index.tar.gz",
     "license": "non-commercial research use only"
   },
   "species": "human",

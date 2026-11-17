@@ -8,18 +8,18 @@
 
 | 节点 | 角色 | 升级前 | 升级后 | 动作 |
 |---|---|---|---|---|
-| 腾讯云 `1.117.65.211` | 前门 Next + `biogenius-agent-worker` + broker | `f940dc607`，`BUILD_ID=Q2Df9BDC…`，`.next` 建于 08:34 | 不变 | 只核对 |
-| GCP `35.201.147.195`（`biomni-a1`） | `a1-chat` / `a1-kernel-proto` / `biomni-rpc-a1` / `a1-controller` / `a1-guardian` / `biogenius` / `biogenius-agent-worker` | `f1a41a6`（11-03），`.next` 建于 11-12，`BUILD_ID=VouScAph…`，272 处热补丁 | `f940dc607`，`BUILD_ID=Q2Df9BDC…` | 全量对齐 |
+| 腾讯云 `1.117.65.211` | 前门 Next + `biomni-agent-worker` + broker | `f940dc607`，`BUILD_ID=Q2Df9BDC…`，`.next` 建于 08:34 | 不变 | 只核对 |
+| GCP `35.201.147.195`（`biomni-a1`） | `a1-chat` / `a1-kernel-proto` / `biomni-rpc-a1` / `a1-controller` / `a1-guardian` / `biomni` / `biomni-agent-worker` | `f1a41a6`（11-03），`.next` 建于 11-12，`BUILD_ID=VouScAph…`，272 处热补丁 | `f940dc607`，`BUILD_ID=Q2Df9BDC…` | 全量对齐 |
 | 天河 `ln2` `25.8.100.22` | HPC 计算节点 | 无产品代码 | — | 不适用 |
 
 GCP 登录用 `ubuntu@` + `~/.ssh/id_ed25519`（`root@` 与 `~/.ssh/google_compute_engine` 均已不被授权）。
 
 ## 二、GCP 全量对齐做了什么
 
-关键捷径：GCP 本机 `/opt/biogenius/builds/f940dc607…/src` 是 CI 留下的干净 checkout —— `git HEAD` 一致、`git status` 干净、自带已构建 `.next`，且 `BUILD_ID` 与腾讯云生产完全相同。因此**不需要重新 `next build`**，源 + `node_modules` + `.next` 三件套同步即可，停服窗口约 3 分钟。
+关键捷径：GCP 本机 `/opt/biomni/builds/f940dc607…/src` 是 CI 留下的干净 checkout —— `git HEAD` 一致、`git status` 干净、自带已构建 `.next`，且 `BUILD_ID` 与腾讯云生产完全相同。因此**不需要重新 `next build`**，源 + `node_modules` + `.next` 三件套同步即可，停服窗口约 3 分钟。
 
-1. **备份** `/opt/biogenius/backups/upgrade-20261117/`：`app-src-f1a41a6.tar.gz`（236M）、旧 `.next`（683M）、`VERSION.old`、`env.old`、`dev.db.old`。
-2. **停服**：`biogenius`、`biogenius-agent-worker`、`a1-chat`、`biomni-rpc-a1`。
+1. **备份** `/opt/biomni/backups/upgrade-20261117/`：`app-src-f1a41a6.tar.gz`（236M）、旧 `.next`（683M）、`VERSION.old`、`env.old`、`dev.db.old`。
+2. **停服**：`biomni`、`biomni-agent-worker`、`a1-chat`、`biomni-rpc-a1`。
 3. **同步**（源 = `builds/f940dc607/src`）：
    - `node_modules/`、`.next/` 用 `rsync -a --delete` 精确对齐（避免新旧构建产物混合）；
    - 源码用 `rsync -a`（不带 `--delete`），排除 `.env*`、`.data`、`*.db`、`VERSION`、`.git`；
@@ -51,7 +51,7 @@ GCP 登录用 `ubuntu@` + `~/.ssh/id_ed25519`（`root@` 与 `~/.ssh/google_compu
 
 | 项 | 结果 |
 |---|---|
-| 服务 | 7 个 unit 全 `active`（a1-chat / a1-kernel-proto / biomni-rpc-a1 / a1-controller / a1-guardian / biogenius / biogenius-agent-worker） |
+| 服务 | 7 个 unit 全 `active`（a1-chat / a1-kernel-proto / biomni-rpc-a1 / a1-controller / a1-guardian / biomni / biomni-agent-worker） |
 | 页面 | `/` 200、`/login` 200、`/api/auth/me` 401（未登录，符合设计） |
 | A1 通道 | python 200（退出码 42）、bash 200、cli 200、ruby 422（按设计拒绝） |
 | a1 健康 | `127.0.0.1:18792/healthz` 200；nginx `:8443/healthz` 200 |
@@ -80,13 +80,13 @@ GCP 旧文件在**模块级**调用 `bind_upstream()`，所以沙箱里 `bound=5
 ## 六、回滚
 
 ```bash
-B=/opt/biogenius/backups/upgrade-20261117
-sudo systemctl stop biogenius biogenius-agent-worker a1-chat biomni-rpc-a1
-sudo tar xzf $B/app-src-f1a41a6.tar.gz -C /opt/biogenius/app
-sudo rsync -a --delete $B/next-VouScAphQUcVyqFhI5gSg/ /opt/biogenius/app/.next/
-sudo cp -a $B/dev.db.old /opt/biogenius/app/prisma/dev.db
-sudo chown -R biogenius:biogenius /opt/biogenius/app
-sudo systemctl start biomni-rpc-a1 a1-chat biogenius biogenius-agent-worker
+B=/opt/biomni/backups/upgrade-20261117
+sudo systemctl stop biomni biomni-agent-worker a1-chat biomni-rpc-a1
+sudo tar xzf $B/app-src-f1a41a6.tar.gz -C /opt/biomni/app
+sudo rsync -a --delete $B/next-VouScAphQUcVyqFhI5gSg/ /opt/biomni/app/.next/
+sudo cp -a $B/dev.db.old /opt/biomni/app/prisma/dev.db
+sudo chown -R biomni:biomni /opt/biomni/app
+sudo systemctl start biomni-rpc-a1 a1-chat biomni biomni-agent-worker
 ```
 
 备份不含 `.git`：回滚后 `git rev-parse HEAD` 仍是 `f940dc607` 而文件是 `f1a41a6`，溯源会短暂失真，需一并回滚 `.git` 或临时以 `VERSION` 为准。

@@ -10,7 +10,7 @@ func Allowed() bool {
 	if os.Getenv("BIOAGENT_ENV") != "development" || os.Getenv("BIOAGENT_ENABLE_DEMO") != "1" {
 		return false
 	}
-	for _, key := range []string{"NODE_ENV", "APP_ENV", "BIOGENIUS_ENV"} {
+	for _, key := range []string{"NODE_ENV", "APP_ENV", "BIOMNI_ENV"} {
 		if value := os.Getenv(key); value != "" && value != "development" {
 			return false
 		}

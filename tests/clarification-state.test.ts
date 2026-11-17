@@ -17,7 +17,7 @@ import { PrismaClient } from "@prisma/client";
 const dbPath = join(process.cwd(), "prisma", "clarification-state.db").replace(/\\/g, "/");
 const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 

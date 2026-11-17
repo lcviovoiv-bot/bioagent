@@ -58,7 +58,7 @@ echo
 say "结论指引"
 cat <<'TIP'
       CGNAT / 入站被封
-          -> 隧道方案（cloudflared / frp）或 云服务器做前端；详见 BioGenius-部署规划-物理机与云服务器.md
+          -> 隧道方案（cloudflared / frp）或 云服务器做前端；详见 Biomni-部署规划-物理机与云服务器.md
       有公网 IP 且入站可达
           -> 可做 DDNS + Nginx + HTTPS；但域名对外服务仍需按规完成 ICP 备案，
              且备案需由有接入资质的服务商提交（家庭/移动宽带通常不满足）

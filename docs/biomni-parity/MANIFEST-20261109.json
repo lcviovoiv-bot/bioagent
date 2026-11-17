@@ -3135,7 +3135,7 @@
    "bioagentFile": "src/lib/agent/runtime/artifact.ts; src/lib/agent/runtime/artifact-storage.ts",
    "status": "full",
    "test": "",
-   "notes": "results/tree 的 folder 前缀不一致 — BioAgent 用 artifactId + 内容哈希 URI（biogenius-artifact://sha256/...）定位，不依赖任何路径字符串拼接。"
+   "notes": "results/tree 的 folder 前缀不一致 — BioAgent 用 artifactId + 内容哈希 URI（biomni-artifact://sha256/...）定位，不依赖任何路径字符串拼接。"
   },
   {
    "id": "tool.audit.16-failed-run-不暴露失败原因",
@@ -3360,7 +3360,7 @@
    "bioagentFile": "src/lib/hpc/jobs.ts",
    "status": "full",
    "test": "",
-   "notes": "早期 run 的 info 返回体更小（字段集随代际漂移） — BioAgent 的 PROVENANCE.json 固定 schema 字段 biogenius.delivery-provenance/v1，字段集不随代际漂移。"
+   "notes": "早期 run 的 info 返回体更小（字段集随代际漂移） — BioAgent 的 PROVENANCE.json 固定 schema 字段 biomni.delivery-provenance/v1，字段集不随代际漂移。"
   },
   {
    "id": "tool.matrix.advanced_web_search_claude",
@@ -5470,7 +5470,7 @@
    "status": "fail-closed",
    "test": "",
    "gate": "gpu",
-   "notes": "gate=gpu; BLOCKED_IMAGING 明确拒绝 nnunet/segment，且 bioimagingFullSegRefusal 说明即使设置 BIOGENIUS_NNUNET_WEIGHTS 本进程也不加载权重；复刻依赖 GPU + 权重 + 影像数据湖，生产机（1.9 GB）内不可跑。"
+   "notes": "gate=gpu; BLOCKED_IMAGING 明确拒绝 nnunet/segment，且 bioimagingFullSegRefusal 说明即使设置 BIOMNI_NNUNET_WEIGHTS 本进程也不加载权重；复刻依赖 GPU + 权重 + 影像数据湖，生产机（1.9 GB）内不可跑。"
   },
   {
    "id": "tool.matrix.simulate_demographic_history",

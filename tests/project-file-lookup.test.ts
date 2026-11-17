@@ -7,8 +7,8 @@ import { isDegLikeName, isIntermediateTableName, fileMentions } from "../src/lib
 const dbUrl = "file:./project-file-lookup.db";
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 
 const UID = "u-filewin";
 const DEG_JOB = "job_526d6fb53629";

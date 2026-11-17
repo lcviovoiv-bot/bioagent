@@ -24,8 +24,8 @@
 | 位置 | 内容 |
 |---|---|
 | `services/biomni-worker/model_ledger.py` | `close_run_controller`（无 capability 的受控关闭；要求 approval 存在、无 `reserved` 调用、`INSERT OR IGNORE` 幂等）、`usage_summary_controller`（microfen 汇总，无 prompt/响应文本） |
-| `services/biomni-worker/ledgered_broker_http.py` | `POST /v1/approved-runs/{run}/revisions/{rev}/close`、控制器 `GET .../usage`；`BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN`（<32 字符或未设置 → 404，错误 token → 403） |
-| `src/lib/agent/runtime/a1-model-close.ts` | `modelCloseConfig`（`BIOGENIUS_A1_MODEL_CLOSE=1` + `BIOGENIUS_A1_MODEL_BROKER_URL` + token）、`closeModelLedger`、`readModelUsage`、`diffModelUsage`、`recordModelCloseAfterTerminal`（写 `model_ledger_closed`，永不抛）、`reconcileModelLedgerUsage`（写 `model_ledger_usage_diff`，不改账） |
+| `services/biomni-worker/ledgered_broker_http.py` | `POST /v1/approved-runs/{run}/revisions/{rev}/close`、控制器 `GET .../usage`；`BIOMNI_A1_BROKER_CONTROLLER_TOKEN`（<32 字符或未设置 → 404，错误 token → 403） |
+| `src/lib/agent/runtime/a1-model-close.ts` | `modelCloseConfig`（`BIOMNI_A1_MODEL_CLOSE=1` + `BIOMNI_A1_MODEL_BROKER_URL` + token）、`closeModelLedger`、`readModelUsage`、`diffModelUsage`、`recordModelCloseAfterTerminal`（写 `model_ledger_closed`，永不抛）、`reconcileModelLedgerUsage`（写 `model_ledger_usage_diff`，不改账） |
 | `services/biomni-worker/worker.ts` | completed/cancelled/reconcile 终态后置调用；`markExecutionUnknown` 故意不 close |
 | `src/lib/agent/runtime/billing.ts` | `reconcileRuntimeBilling` 末尾 best-effort 调用 |
 | 测试 | `tests/a1-model-close.test.ts`（6 例）、`tests/test_ledger_close_controller.py`（1 例） |
@@ -64,7 +64,7 @@
 
 ## 3. 统一接口合同（**proposed**，未实现）
 
-所有请求均要求：`Authorization: Bearer <token>`、`Idempotency-Key`（UUIDv4）、`X-Biogenius-Run-Id`、`X-Biogenius-Revision`。响应统一 `{ok:boolean, code?:string, ...}`；错误码见 §3.7。
+所有请求均要求：`Authorization: Bearer <token>`、`Idempotency-Key`（UUIDv4）、`X-Biomni-Run-Id`、`X-Biomni-Revision`。响应统一 `{ok:boolean, code?:string, ...}`；错误码见 §3.7。
 
 ### 3.1 签发 receipt（proposed）
 
@@ -145,13 +145,13 @@
 
 | 项 | 要求 |
 |---|---|
-| 存放 | 受控凭据目录（如 `/etc/biogenius/a1/`），`0400`、owner=`biogenius`、root 只读；或由 systemd `LoadCredential=` 注入临时文件 |
+| 存放 | 受控凭据目录（如 `/etc/biomni/a1/`），`0400`、owner=`biomni`、root 只读；或由 systemd `LoadCredential=` 注入临时文件 |
 | 轮换 | 双 key 窗口；`retiredAt` 后强制移除；轮换需两人审批与变更记录 |
 | 失效 | 泄露 → 立即 `retiredAt=now`、吊销所有在途 receipt、`close` 全部活跃 run、重新签发 |
 | 禁止 | 不进聊天、不进仓库、不进 CI 日志、不进错误消息、不进 `agentRunEvent` |
 | 责任边界 | **broker**：持有签发私钥/对称 key、能力表、撤权决策、usage 权威；**platform/worker**：只持验签所需 key 与控制器 token，负责消费、拒派发、close 调用、差异记录；**run 进程**：只持自己的 capability，绝不接触 receipt key |
 
-当前实现的差异：`BIOGENIUS_A1_MODEL_REGISTRATION_SECRET` 仍是**对称 HMAC key**，且与 receipt 同处部署环境——能读 env 者即可自签。合同层面建议改为**非对称签名**（broker 私钥 / 平台公钥），否则"签名"只防篡改、不防伪造。
+当前实现的差异：`BIOMNI_A1_MODEL_REGISTRATION_SECRET` 仍是**对称 HMAC key**，且与 receipt 同处部署环境——能读 env 者即可自签。合同层面建议改为**非对称签名**（broker 私钥 / 平台公钥），否则"签名"只防篡改、不防伪造。
 
 ---
 

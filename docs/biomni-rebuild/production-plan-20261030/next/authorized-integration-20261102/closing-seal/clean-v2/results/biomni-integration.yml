@@ -80,7 +80,7 @@ jobs:
       - name: Runtime watchdog preserves unsettled execution funds
         env:
           NODE_ENV: test
-          BIOGENIUS_TEST_MODE: '1'
+          BIOMNI_TEST_MODE: '1'
         run: >-
           node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts
           --test --test-concurrency=1 tests/runtime-watchdog.test.ts

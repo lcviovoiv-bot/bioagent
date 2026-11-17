@@ -70,15 +70,15 @@ export function pythonCommand(): string {
 /**
  * Interpreter that has numpy and matplotlib. The gateway venv wins when it is installed.
  *
- * The venv lives under `vendor/biogenius/.venv`, whose `bin/python3` is an absolute
+ * The venv lives under `vendor/biomni/.venv`, whose `bin/python3` is an absolute
  * symlink to `/usr/bin/python3` (outside the project root). A *statically resolvable*
- * absolute path here makes Turbopack treat `vendor/biogenius` as a DirAssetReference,
+ * absolute path here makes Turbopack treat `vendor/biomni` as a DirAssetReference,
  * scan it, and panic on that out-of-root symlink. Keep the prefix non-literal
  * (process.env) so the path is only resolved at runtime and never traced at build time.
  */
 export function plotPython(): string {
-  const venvParts = ["vendor", "biogenius", ".venv", "bin", "python"];
-  const appRoot = process.env.BIOGENIUS_APP_ROOT ?? ["/opt", "biogenius", "app"].join("/");
+  const venvParts = ["vendor", "biomni", ".venv", "bin", "python"];
+  const appRoot = process.env.BIOMNI_APP_ROOT ?? ["/opt", "biomni", "app"].join("/");
   const root = join(process.cwd(), ...venvParts);
   const gateway = join(appRoot, ...venvParts);
   for (const path of [gateway, root]) {
@@ -203,7 +203,7 @@ if __name__ == "__main__":
 
   const environment = JSON.stringify(
     {
-      schema: "biogenius.analysis-environment/v1",
+      schema: "biomni.analysis-environment/v1",
       planId: input.planId,
       pipelineId: input.pipelineId,
       pipelineName: input.pipelineName,
@@ -309,7 +309,7 @@ function figureParams(input: AnalysisScriptInput) {
     dot: "Dot plot",
     km: "Kaplan-Meier",
   };
-  const title = requested && !/智生|biogenius|云算/i.test(requested) ? requested : (defaultTitles[kind] ?? "");
+  const title = requested && !/智生|biomni|云算/i.test(requested) ? requested : (defaultTitles[kind] ?? "");
   return {
     kind,
     padj: figureNumber(params.padj ?? params.padjCutoff, 0.05),
@@ -561,7 +561,7 @@ export async function shipTianheRuntimeCode(
     join(dest, "REVISION.json"),
     JSON.stringify(
       {
-        schema: "biogenius.tianhe-code/v1",
+        schema: "biomni.tianhe-code/v1",
         platformRevision: platformRevision || "unknown",
         fileListSha256: digest,
         files,

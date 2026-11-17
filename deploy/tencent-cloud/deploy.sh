@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # ============================================================
-# 用法: sudo BUILD_MODE=skip /opt/biogenius/deploy.sh [git-ref]   # git-ref 默认 main
+# 用法: sudo BUILD_MODE=skip /opt/biomni/deploy.sh [git-ref]   # git-ref 默认 main
 # 注意: 不用 npm run build —— 该脚本绑定 Windows 专用的 prisma generate，
 #       这里直接调用 npx prisma generate（Linux 原生可用）
 # ============================================================
 set -euo pipefail
 
-APP_ROOT="${APP_ROOT:-/opt/biogenius}"
+APP_ROOT="${APP_ROOT:-/opt/biomni}"
 APP_DIR="${APP_DIR:-${APP_ROOT}/app}"
-APP_USER="${APP_USER:-biogenius}"
-ENV_FILE="${ENV_FILE:-${APP_ROOT}/biogenius.env}"
-SERVICE="${SERVICE:-biogenius}"
-GATEWAY_SERVICE="${GATEWAY_SERVICE:-biogenius-gateway}"
-RETIRE_GATEWAY="${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}"
+APP_USER="${APP_USER:-biomni}"
+ENV_FILE="${ENV_FILE:-${APP_ROOT}/biomni.env}"
+SERVICE="${SERVICE:-biomni}"
+GATEWAY_SERVICE="${GATEWAY_SERVICE:-biomni-gateway}"
+RETIRE_GATEWAY="${BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY:-0}"
 REF="${1:-${BRANCH:-main}}"
 HEALTH_PORT="${HEALTH_PORT:-3000}"
-GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
+GATEWAY_PORT="${BIOMNI_GATEWAY_PORT:-43128}"
 # 首次启动会创建 venv 并安装 Python 依赖，小机器上可能要几分钟。
 HEALTH_TRIES="${HEALTH_TRIES:-150}"
 log()  { echo -e "\033[36m[deploy]\033[0m $*"; }
@@ -42,18 +42,18 @@ fi
 [ -f "${ENV_FILE}" ] || die "环境变量文件缺失: ${ENV_FILE}"
 
 # `npm exec` spawns `sh` in the caller's cwd; sudo keeps /home/ubuntu, which the
-# biogenius user cannot write (npm error: spawn sh EACCES). Work from the app
+# biomni user cannot write (npm error: spawn sh EACCES). Work from the app
 # directory so every npm/next invocation runs where it is allowed to.
 cd "${APP_DIR}"
 
 # 载入生产环境变量（后续命令需要 DATABASE_URL 等）
 set -a; . "${ENV_FILE}"; set +a
 export NODE_ENV=production
-GATEWAY_PORT="${BIOGENIUS_GATEWAY_PORT:-43128}"
+GATEWAY_PORT="${BIOMNI_GATEWAY_PORT:-43128}"
 
-# biogenius.service 固定 NODE_ENV=production，门禁始终按生产检查。
+# biomni.service 固定 NODE_ENV=production，门禁始终按生产检查。
 PREFLIGHT_SH=""
-# 仓库里的副本跟本次代码一致。/opt/biogenius/preflight-env.sh 只是 install 时的拷贝，会落后。
+# 仓库里的副本跟本次代码一致。/opt/biomni/preflight-env.sh 只是 install 时的拷贝，会落后。
 for candidate in \
   "${APP_DIR}/deploy/tencent-cloud/preflight-env.sh" \
   "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/preflight-env.sh" \
@@ -69,8 +69,8 @@ done
 source "${PREFLIGHT_SH}"
 preflight_production_env "${ENV_FILE}" production || die "生产环境预检未通过：${ENV_FILE}"
 
-if [[ "${RETIRE_GATEWAY}" == 0 && -z "${BIOGENIUS_GATEWAY_TOKEN:-}" ]]; then
-  die "BIOGENIUS_GATEWAY_TOKEN 为空。网关拒绝无 token 启动。生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\" ，写入 ${ENV_FILE} 后重试。"
+if [[ "${RETIRE_GATEWAY}" == 0 && -z "${BIOMNI_GATEWAY_TOKEN:-}" ]]; then
+  die "BIOMNI_GATEWAY_TOKEN 为空。网关拒绝无 token 启动。生成：python3 -c \"import secrets; print(secrets.token_urlsafe(32))\" ，写入 ${ENV_FILE} 后重试。"
 fi
 
 # file:./prisma/dev.db 会被 Prisma 解析到 prisma/prisma/dev.db。若只改 URL 不搬文件，
@@ -144,12 +144,12 @@ prepare_release() {
     warn "未找到 SQLite 文件，跳过可加列（新库由后面的 prisma db push 创建）"
   fi
 
-  if [ "${BIOGENIUS_SKIP_DB_PUSH:-0}" = "1" ]; then
+  if [ "${BIOMNI_SKIP_DB_PUSH:-0}" = "1" ]; then
     # Custom-migration mode. Several runtime tables (A1*/Runtime* owner/close
     # bookkeeping) are created by reviewed SQL, not Prisma models, so
     # `prisma db push` would want to DROP them. This mode applies the reviewed
     # additive columns above, then the reviewed CREATE TABLE artifacts.
-    warn "BIOGENIUS_SKIP_DB_PUSH=1：跳过 prisma db push（自定义迁移模式：ensure-sqlite-additive + 评审 SQL 建表）"
+    warn "BIOMNI_SKIP_DB_PUSH=1：跳过 prisma db push（自定义迁移模式：ensure-sqlite-additive + 评审 SQL 建表）"
   else
     log "prisma db push（同步表结构；会丢数据的变更直接中止，不用 --accept-data-loss）"
     prisma=(npm --prefix "${APP_DIR}" exec -- prisma)
@@ -160,7 +160,7 @@ prepare_release() {
       echo "${output}" | tail -3
     else
       echo "${output}" | tail -40
-      die "prisma db push 未完成。没有使用 --accept-data-loss。备份在 ${APP_ROOT}/backups/。AnalysisPlan.species 只通过 ensure-sqlite-additive.sh 加列。看上方 diff，确认不会丢行后再处理。若库里存在评审 SQL 建的表（A1*/Runtime*），改用 BIOGENIUS_SKIP_DB_PUSH=1 的自定义迁移模式。"
+      die "prisma db push 未完成。没有使用 --accept-data-loss。备份在 ${APP_ROOT}/backups/。AnalysisPlan.species 只通过 ensure-sqlite-additive.sh 加列。看上方 diff，确认不会丢行后再处理。若库里存在评审 SQL 建的表（A1*/Runtime*），改用 BIOMNI_SKIP_DB_PUSH=1 的自定义迁移模式。"
     fi
   fi
 
@@ -185,21 +185,21 @@ fi
 # The managed release restarts the installed unit. Installing a system unit
 # here would escape the source/dependency rollback transaction.
 if [[ "${RETIRE_GATEWAY}" == 0 && "${START_RELEASE_ONLY:-0}" != 1 ]]; then
-  GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biogenius-gateway.service"
+  GATEWAY_UNIT_SRC="${APP_DIR}/deploy/tencent-cloud/biomni-gateway.service"
   if [[ -f "${GATEWAY_UNIT_SRC}" ]]; then
     sed "s#__APP_DIR__#${APP_DIR}#g; s#__APP_USER__#${APP_USER}#g; s#__APP_ROOT__#${APP_ROOT}#g" \
       "${GATEWAY_UNIT_SRC}" > "/etc/systemd/system/${GATEWAY_SERVICE}.service"
     systemctl daemon-reload
     systemctl enable "${GATEWAY_SERVICE}"
   else
-    warn "仓库已删除 BioGenius 网关，本轮不安装、不重启 ${GATEWAY_SERVICE}"
+    warn "仓库已删除 Biomni 网关，本轮不安装、不重启 ${GATEWAY_SERVICE}"
     RETIRE_GATEWAY=1
   fi
 fi
 mkdir -p "${APP_DIR}/blobs"
 chown "${APP_USER}:${APP_USER}" "${APP_DIR}/blobs"
-if [[ "${RETIRE_GATEWAY}" == 0 && -f "${APP_DIR}/scripts/biogenius-gateway.sh" ]]; then
-  chmod 0755 "${APP_DIR}/scripts/biogenius-gateway.sh"
+if [[ "${RETIRE_GATEWAY}" == 0 && -f "${APP_DIR}/scripts/biomni-gateway.sh" ]]; then
+  chmod 0755 "${APP_DIR}/scripts/biomni-gateway.sh"
 fi
 
 RECORD_SH="${APP_DIR}/deploy/tencent-cloud/record-release.sh"

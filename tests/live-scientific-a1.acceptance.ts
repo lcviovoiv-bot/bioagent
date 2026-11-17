@@ -14,23 +14,23 @@ import { assertAirwaySignificantGeneSetMatchesResults } from "./helpers/airway-s
 import { assertNoPlanLayer } from "./support/plan-layer";
 
 const repoRoot = process.cwd();
-const testRoot = mkdtempSync(join(tmpdir(), "biogenius-live-airway-a1-"));
+const testRoot = mkdtempSync(join(tmpdir(), "biomni-live-airway-a1-"));
 const dbFile = join(testRoot, "private-runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const outputNames = ["airway_results.tsv", "airway_significant.tsv", "airway_pca.tsv", "airway_session.txt"] as const;
 const previousEnv = new Map<string, string | undefined>();
-const envKeys = ["DATABASE_URL", "BIOGENIUS_A1_WORKER_URL", "BIOGENIUS_A1_WORKER_TOKEN", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_ARTIFACT_ROOT", "PRISMA_SCHEMA_ENGINE_BINARY", "PRISMA_QUERY_ENGINE_LIBRARY"];
-const evidenceRoot = process.env.BIOGENIUS_SCIENTIFIC_EVIDENCE_DIR?.trim() || undefined;
+const envKeys = ["DATABASE_URL", "BIOMNI_A1_WORKER_URL", "BIOMNI_A1_WORKER_TOKEN", "BIOMNI_A1_DATA_POLICY", "BIOMNI_ARTIFACT_ROOT", "PRISMA_SCHEMA_ENGINE_BINARY", "PRISMA_QUERY_ENGINE_LIBRARY"];
+const evidenceRoot = process.env.BIOMNI_SCIENTIFIC_EVIDENCE_DIR?.trim() || undefined;
 for (const key of envKeys) previousEnv.set(key, process.env[key]);
 
 if (
-  process.env.BIOGENIUS_LIVE_SCIENTIFIC_A1_ACCEPTANCE !== "1" ||
-  process.env.BIOGENIUS_A1_WORKER_URL !== "http://127.0.0.1:18796" ||
-  !process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE ||
-  !process.env.BIOGENIUS_AIRWAY_INPUT_DIR
+  process.env.BIOMNI_LIVE_SCIENTIFIC_A1_ACCEPTANCE !== "1" ||
+  process.env.BIOMNI_A1_WORKER_URL !== "http://127.0.0.1:18796" ||
+  !process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE ||
+  !process.env.BIOMNI_AIRWAY_INPUT_DIR
 ) throw new Error("explicit_private_scientific_acceptance_required");
 
-const tokenPath = resolve(process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE);
+const tokenPath = resolve(process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE);
 const tokenStat = lstatSync(tokenPath);
 assert.ok(tokenStat.isFile() && !tokenStat.isSymbolicLink(), "acceptance token must be a regular non-symlink file");
 assert.equal(realpathSync(tokenPath), tokenPath, "acceptance token path must not traverse a symlink");
@@ -44,7 +44,7 @@ function restoreEnv(key: string) {
 }
 
 function readPrivateInput(name: "counts.tsv" | "metadata.tsv"): Buffer {
-  const configuredRoot = resolve(process.env.BIOGENIUS_AIRWAY_INPUT_DIR!);
+  const configuredRoot = resolve(process.env.BIOMNI_AIRWAY_INPUT_DIR!);
   const rootStat = lstatSync(configuredRoot);
   assert.ok(rootStat.isDirectory() && !rootStat.isSymbolicLink(), "Airway input directory must be a real directory");
   assert.equal(realpathSync(configuredRoot), configuredRoot, "Airway input directory must not traverse a symlink");
@@ -76,7 +76,7 @@ let evidenceReceipt: EvidenceReceipt | undefined;
 
 function verifyEvidenceRoot(): string {
   assert.ok(evidenceRoot, "evidence root is optional");
-  assert.ok(resolve(evidenceRoot) === evidenceRoot, "BIOGENIUS_SCIENTIFIC_EVIDENCE_DIR must be absolute and normalized");
+  assert.ok(resolve(evidenceRoot) === evidenceRoot, "BIOMNI_SCIENTIFIC_EVIDENCE_DIR must be absolute and normalized");
   const stat = lstatSync(evidenceRoot);
   assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), "evidence root must be an existing real directory");
   assert.equal(realpathSync(evidenceRoot), evidenceRoot, "evidence root must not traverse a symlink");
@@ -156,10 +156,10 @@ let testCwd: string | undefined;
 
 before(async () => {
   process.env.DATABASE_URL = dbUrl;
-  process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:18796";
-  process.env.BIOGENIUS_A1_WORKER_TOKEN = workerToken;
-  process.env.BIOGENIUS_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
-  process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
+  process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:18796";
+  process.env.BIOMNI_A1_WORKER_TOKEN = workerToken;
+  process.env.BIOMNI_A1_DATA_POLICY = "sealed-inputs-artifacts-v1";
+  process.env.BIOMNI_ARTIFACT_ROOT = join(testRoot, "artifacts");
 
   // All upload blobs and artifacts resolve from cwd. Moving only this child
   // process makes them private to the same disposable directory as SQLite.

@@ -4,7 +4,7 @@
  * addressed 0400 blobs), so every later download/hash/manifest check verifies
  * actual product behaviour. No models, no workers, no external sends.
  *
- *   set BIOGENIUS_TEST_FIXTURE_ROOT=<new-empty-absolute-temp-directory>
+ *   set BIOMNI_TEST_FIXTURE_ROOT=<new-empty-absolute-temp-directory>
  *   node node_modules/tsx/dist/cli.mjs tests/browser/v35-wb4/seed.mjs
  *
  * Writes a fresh seed-output.json below the fixture root: ids, synthetic
@@ -46,7 +46,7 @@ if (!prismaCliStat.isFile() || prismaCliStat.isSymbolicLink()) throw new Error("
 writeFileSync(targets.dbPath, "", { flag: "wx", mode: 0o600 });
 execFileSync(process.execPath, [prismaCli, "db", "push", "--skip-generate"], {
   cwd: repoRoot,
-  env: { ...process.env, DATABASE_URL: dbUrl, BIOGENIUS_ARTIFACT_ROOT: targets.artifactRoot },
+  env: { ...process.env, DATABASE_URL: dbUrl, BIOMNI_ARTIFACT_ROOT: targets.artifactRoot },
   stdio: "inherit",
 });
 
@@ -59,8 +59,8 @@ const RUN_ID = "wb4b-run-main";
 const FOREIGN_RUN_ID = "wb4b-run-foreign";
 
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_ARTIFACT_ROOT = targets.artifactRoot;
-process.env.BIOGENIUS_WB4B_SEED_OUTPUT = targets.outputPath;
+process.env.BIOMNI_ARTIFACT_ROOT = targets.artifactRoot;
+process.env.BIOMNI_WB4B_SEED_OUTPUT = targets.outputPath;
 const prisma = new PrismaClient();
 const auth = require("../../../src/lib/auth");
 const storage = await import("../../../src/lib/agent/runtime/artifact-storage");

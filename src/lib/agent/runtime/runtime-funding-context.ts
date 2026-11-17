@@ -12,7 +12,7 @@ type FixtureResolver = (identity: Identity) => Promise<FixtureContext>;
 export type FundingContextQuery = <T>(sql: string, ...values: (string | number | null)[]) => Promise<T[]>;
 let fixtureResolver: FixtureResolver | undefined;
 function fixtureGate(): boolean {
-  return process.env.NODE_ENV === "test" && process.env.BIOGENIUS_TEST_MODE === "1" && process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE === "1";
+  return process.env.NODE_ENV === "test" && process.env.BIOMNI_TEST_MODE === "1" && process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE === "1";
 }
 /** Test harness only; no HTTP input can install or select this resolver. */
 export function setFundingFixtureResolverForTests(resolver: FixtureResolver | undefined): void {

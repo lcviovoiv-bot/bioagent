@@ -1,1 +1,1 @@
-biogenius-preprod WIF test 2026-10-30
+biomni-preprod WIF test 2026-10-30

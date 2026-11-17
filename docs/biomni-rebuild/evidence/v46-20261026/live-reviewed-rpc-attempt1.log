@@ -18,7 +18,7 @@ test at tests\live-reviewed-sandbox.acceptance.ts:2:4264
   + 'execution_unknown'
   - 'completed'
 
-      at TestContext.<anonymous> (D:\Bioserver\biogenius-v45-sandbox-20261025\tests\live-reviewed-sandbox.acceptance.ts:163:10)
+      at TestContext.<anonymous> (D:\Bioserver\biomni-v45-sandbox-20261025\tests\live-reviewed-sandbox.acceptance.ts:163:10)
       at async Test.run (node:internal/test_runner/test:1208:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
     generatedMessage: true,

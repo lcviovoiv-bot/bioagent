@@ -212,7 +212,7 @@ function isSensitiveKey(key: string): boolean {
 /** Redact strings that are URIs or absolute filesystem paths embedded in a payload value. */
 function scrubString(value: string): string {
   const trimmed = value.trim();
-  if (/^(?:file|https?|s3|gs|ftp|tcp|udp|biogenius-artifact):\/\//i.test(trimmed)) return "[redacted-uri]";
+  if (/^(?:file|https?|s3|gs|ftp|tcp|udp|biomni-artifact):\/\//i.test(trimmed)) return "[redacted-uri]";
   if (/^(?:\/\/|[A-Za-z]:[\\/]|\/)/.test(trimmed)) return "[redacted-path]";
   return value;
 }

@@ -228,8 +228,8 @@ Import traces:
 
 ./src/lib/plan/analysis-script.ts:82:16
 Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 20252 files in [project]/
-  80 |   const venvParts = ["vendor", "biogenius", ".venv", "bin", "python"];
-  81 |   const appRoot = process.env.BIOGENIUS_APP_ROOT ?? ["/opt", "biogenius", "app"].join("/");
+  80 |   const venvParts = ["vendor", "biomni", ".venv", "bin", "python"];
+  81 |   const appRoot = process.env.BIOMNI_APP_ROOT ?? ["/opt", "biomni", "app"].join("/");
 > 82 |   const root = join(process.cwd(), ...venvParts);
      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   83 |   const gateway = join(appRoot, ...venvParts);
@@ -638,7 +638,7 @@ Import traces:
 
 ./src/lib/agent/runtime/artifact-storage.ts:44:10
 Warning: The file pattern (<dynamic> | '/ROOT/.data/agent-artifacts') matches 10126 files in [project]/
-  42 |   const configured = process.env.BIOGENIUS_ARTIFACT_ROOT || join(process.cwd(), ".data", "...
+  42 |   const configured = process.env.BIOMNI_ARTIFACT_ROOT || join(process.cwd(), ".data", "...
   43 |   if (!isAbsolute(configured)) throw new ArtifactStorageError("storage_unavailable");
 > 44 |   return resolve(configured);
      |          ^^^^^^^^^^^^^^^^^^^
@@ -1069,7 +1069,7 @@ Import traces:
 
 ./src/lib/agent/runtime/artifact-storage.ts:44:10
 Warning: Dynamic filesystem access causes tracing of the whole project
-  42 |   const configured = process.env.BIOGENIUS_ARTIFACT_ROOT || join(process.cwd(), ".data", "...
+  42 |   const configured = process.env.BIOMNI_ARTIFACT_ROOT || join(process.cwd(), ".data", "...
   43 |   if (!isAbsolute(configured)) throw new ArtifactStorageError("storage_unavailable");
 > 44 |   return resolve(configured);
      |          ^^^^^^^^^^^^^^^^^^^
@@ -1564,8 +1564,8 @@ Import traces:
 
 ./src/lib/plan/analysis-script.ts:82:16
 Warning: Dynamic filesystem access causes tracing of the whole project
-  80 |   const venvParts = ["vendor", "biogenius", ".venv", "bin", "python"];
-  81 |   const appRoot = process.env.BIOGENIUS_APP_ROOT ?? ["/opt", "biogenius", "app"].join("/");
+  80 |   const venvParts = ["vendor", "biomni", ".venv", "bin", "python"];
+  81 |   const appRoot = process.env.BIOMNI_APP_ROOT ?? ["/opt", "biomni", "app"].join("/");
 > 82 |   const root = join(process.cwd(), ...venvParts);
      |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   83 |   const gateway = join(appRoot, ...venvParts);

@@ -1,4 +1,4 @@
-import { BIOGENIUS_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
+import { BIOMNI_PRICE_FEN, BULK_RNASEQ_PER_SAMPLE_FEN, PLOT_PRICE_FEN } from "@/lib/money";
 import {
   EXISTING_SKU_RUNTIME,
   gpuTierOfSku,
@@ -190,9 +190,9 @@ const CORE_PIPELINES: PipelineDef[] = [
     id: "biomni-v1",
     name: "BioAgent 自主分析",
     description: "A1 依据研究目标自主规划并执行工具链；单细胞、ChIP-seq、Hi-C 等通用分析入口",
-    priceFen: BIOGENIUS_PRICE_FEN,
+    priceFen: BIOMNI_PRICE_FEN,
     priceMode: "per_run",
-    priceCopy: creditsCopy(BIOGENIUS_PRICE_FEN, "次"),
+    priceCopy: creditsCopy(BIOMNI_PRICE_FEN, "次"),
     defaultCpus: 8,
     defaultMemMb: 16384,
     defaultTimeSec: 3600,
@@ -705,7 +705,7 @@ export function pipelineIsBillable(id: string): boolean {
  * submit ordinary analyses.
  */
 export function stubProductionSubmissionAllowed(): boolean {
-  return process.env.BIOGENIUS_ALLOW_STUB_PRODUCTION === "1";
+  return process.env.BIOMNI_ALLOW_STUB_PRODUCTION === "1";
 }
 
 /** User-facing list of SKUs that actually finish a real run today. */
@@ -728,11 +728,11 @@ export function userRunnablePipelineLabel(): string {
 
 /**
  * Remap a catalog / intent SKU onto a runnable path so chat and catalog picks
- * never strand the user on a placeholder. Everything unfinished → BioGenius
+ * never strand the user on a placeholder. Everything unfinished → Biomni
  * multi-agent hub. plot-pro-v1 is catalogued and runs on Tianhe, so it is kept.
  */
 export function userFacingPipelineId(id: string): string {
-  // Keep the id so chat does not silently reroute a GPU/weight refusal onto BioGenius.
+  // Keep the id so chat does not silently reroute a GPU/weight refusal onto Biomni.
   if (isGpuWeightSku(id)) return id;
   if (productionComputeWired(id)) return id;
   return "biomni-v1";
@@ -741,7 +741,7 @@ export function userFacingPipelineId(id: string): string {
 /**
  * SKUs that can finish confirm → run → download with a real local/gateway
  * path. The catalog local-analyze runners cover every registered pipeline.
- * Demo / FASTQ / BioGenius stay
+ * Demo / FASTQ / Biomni stay
  * first-class; hybrid/stub maturities now also compute from inputs.
  */
 export function productionComputeWired(id: string): boolean {
@@ -759,7 +759,7 @@ export function productionComputeWired(id: string): boolean {
 /**
  * Fallback delivery acceptance for SKUs whose execution path is the stub or
  * gateway delivery assembler: both organizeStubDelivery (local stub runner)
- * and integrations/biogenius/delivery.py (gateway) always write REPORT.md and
+ * and integrations/biomni/delivery.py (gateway) always write REPORT.md and
  * MANIFEST.tsv, so a completed job missing them produced nothing deliverable
  * and must not settle as a successful billed run. demo / local-fastq SKUs keep
  * their own (or no) acceptance — their runners do not assemble this envelope.
@@ -867,7 +867,7 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
  * evidence (`selected_route_id`)" — a plan must be grounded in a resolvable
  * route, not hand-picked from memory.
  *
- * BioGenius resolves routes from its own catalog registry rather than SQLite, so
+ * Biomni resolves routes from its own catalog registry rather than SQLite, so
  * the equivalent evidence is the catalog route that produced this pipeline plus
  * the intent that selected it. This gate fails closed when a plan carries neither
  * a resolvable pipeline route nor (optionally required) route provenance.

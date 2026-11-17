@@ -40,7 +40,7 @@ function manifest(overrides: Partial<ReferenceManifest> = {}): ReferenceManifest
 const tempRoots: string[] = [];
 
 async function makeRegistry(overrides: Partial<ReferenceManifest> = {}, writeFileBody = true): Promise<{ root: string; versionDir: string; manifestSha256: string }> {
-  const root = await mkdtemp(join(tmpdir(), "biogenius-ref-admin-"));
+  const root = await mkdtemp(join(tmpdir(), "biomni-ref-admin-"));
   tempRoots.push(root);
   const versionDir = join(root, "star", "test-v1");
   await mkdir(join(versionDir, "index"), { recursive: true });
@@ -69,7 +69,7 @@ function withRegistryRoot<T>(root: string | undefined, fn: () => Promise<T>): Pr
  * `prisma` 单例连到预设/真实哨兵库，而 seed 用临时库——跨库外键错误。
  * ------------------------------------------------------------------ */
 
-const dbPath = join(mkdtempSync(join(tmpdir(), "biogenius-ref-admin-db-")), "admin.db");
+const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-ref-admin-db-")), "admin.db");
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 

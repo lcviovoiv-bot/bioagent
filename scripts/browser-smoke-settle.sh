@@ -4,13 +4,13 @@
 #
 # This script does not open a browser and does not log into Tianhe.
 # The approve → Go freeze → Next adapter → Go settle path lives on the
-# control-proxy settle branch. Start biogeniusd and Next yourself, then walk
+# control-proxy settle branch. Start biomnid and Next yourself, then walk
 # the workbench once.
 #
-#   1. Postgres up, then:  (cd control && go run ./cmd/biogeniusd serve -addr :18080)
+#   1. Postgres up, then:  (cd control && go run ./cmd/biomnid serve -addr :18080)
 #   2. cp .env.example .env
-#      BIOGENIUS_CONTROL_PROXY=1
-#      BIOGENIUS_CONTROL_URL=http://127.0.0.1:18080
+#      BIOMNI_CONTROL_PROXY=1
+#      BIOMNI_CONTROL_URL=http://127.0.0.1:18080
 #      HPC_ADAPTER=mock          # or tianhe-stub to approve with no login node
 #   3. Seed the same demo phone on both sides (13800138000 / demo1234), then npm run dev.
 #      Re-login after flipping the proxy so zs_session matches the issuer.
@@ -27,12 +27,12 @@
 # Quick reachability check (does not perform the loop):
 set -euo pipefail
 NEXT_URL="${NEXT_URL:-http://127.0.0.1:43127}"
-CONTROL_URL="${BIOGENIUS_CONTROL_URL:-http://127.0.0.1:18080}"
+CONTROL_URL="${BIOMNI_CONTROL_URL:-http://127.0.0.1:18080}"
 echo "browser smoke is manual. API test: npm run test:settle-loop"
 if curl -fsS --max-time 2 "$CONTROL_URL/health" >/dev/null; then
   echo "control up: $CONTROL_URL/health"
 else
-  echo "control not reachable at $CONTROL_URL (start biogeniusd before the manual pass)"
+  echo "control not reachable at $CONTROL_URL (start biomnid before the manual pass)"
 fi
 if curl -fsS --max-time 2 "$NEXT_URL" >/dev/null; then
   echo "next up: $NEXT_URL"

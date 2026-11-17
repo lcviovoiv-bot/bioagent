@@ -4,7 +4,7 @@
   "archiveCommand": [
     "git",
     "-C",
-    "E:\\ResDomain\\BioGenius",
+    "E:\\ResDomain\\Biomni",
     "-c",
     "core.autocrlf=false",
     "archive",

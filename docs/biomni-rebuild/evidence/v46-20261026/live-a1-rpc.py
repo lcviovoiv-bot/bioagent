@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys,os,json,time,threading,secrets
-sys.path.insert(0,'/opt/biogenius-acceptance-20261025/code/services/biomni-worker')
+sys.path.insert(0,'/opt/biomni-acceptance-20261025/code/services/biomni-worker')
 import model_broker as mb
 import rpc_server as rpc
 from http.server import ThreadingHTTPServer
@@ -10,7 +10,7 @@ import a1_control_runner as runner
 import sandbox_backend as b
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
-state=Path('/var/lib/biogenius-acceptance-v46').resolve();root=Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service')
+state=Path('/var/lib/biomni-acceptance-v46').resolve();root=Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service')
 (root/'cgroup.subtree_control').write_text('+cpu +memory +pids')
 requests=[]
 def fake_transport(payload,key,timeout,limit):
@@ -21,7 +21,7 @@ token=secrets.token_hex(32)
 server=mb._Server(('127.0.0.1',0),mb.ModelBroker(mb.BrokerConfig('synthetic-only-not-a-provider-key',token,'deepseek-flash',frozenset({'deepseek-flash'}),max_requests=4,max_total_completion_tokens=8192),fake_transport))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 client=state/'client-synthetic.json';client.write_text(json.dumps({'baseUrl':'http://127.0.0.1:'+str(server.server_address[1])+'/v1','token':token,'model':'deepseek-flash'}));client.chmod(0o600)
-base=b.SandboxConfig(root,Path('/opt/biogenius-acceptance-20261025/code/upstream/biomni'),Path('/opt/biogenius-acceptance-20261025/runtime/bin/python'),Path('/opt/biogenius-acceptance-20261025/runtime'),timeout_seconds=60,max_pids=32,bwrap_executable=Path('/opt/biogenius-acceptance-20261025/bin/bwrap'))
+base=b.SandboxConfig(root,Path('/opt/biomni-acceptance-20261025/code/upstream/biomni'),Path('/opt/biomni-acceptance-20261025/runtime/bin/python'),Path('/opt/biomni-acceptance-20261025/runtime'),timeout_seconds=60,max_pids=32,bwrap_executable=Path('/opt/biomni-acceptance-20261025/bin/bwrap'))
 report={'scope':'authenticated_rpc_official_a1_real_isolation_mock_inference','real_provider_called':False,'request_payload_keys':sorted(ChatOpenAI(model='deepseek-flash',api_key=token,base_url='http://127.0.0.1:1/v1',max_tokens=2048,streaming=False,temperature=.7)._get_request_payload([HumanMessage(content='synthetic')]).keys())}
 diag=[];drain=runner._drain
 def collect(stream,limit,chunks,overflow):
@@ -31,7 +31,7 @@ try:
  cfg=rpc.Config(token=secrets.token_hex(32),db_path=state/'a1-rpc.sqlite3',enabled=True,sandbox_policy=rpc.A1_BROKER_POLICY,max_cpu_seconds=120,max_memory_mb=512,max_tool_calls=12,execution_timeout=60,duplicate_wait=70,source_root=base.source_root,data_path=state,service_uid=os.getuid(),egress_policy='broker-only-v1',https_proxy='',sandbox_cgroup_root=root,sandbox_python_executable=base.python_executable,sandbox_runtime_root=base.runtime_root,sandbox_max_pids=32,sandbox_bwrap_executable=base.bwrap_executable,a1_broker_enabled=True,a1_broker_client_config=client)
  api=ThreadingHTTPServer(('127.0.0.1',0),rpc.make_handler(rpc.RpcApplication(cfg)));threading.Thread(target=api.serve_forever,daemon=True).start()
  run_id='00000000-0000-4000-8000-000000000048';idem=run_id+':1'
- body={'runId':run_id,'revision':1,'inputHash':'a'*64,'budget':{'cpuSeconds':30,'memoryMb':384,'maxToolCalls':3,'maxCostFen':1500},'plan':{'planId':'synthetic','pipelineId':'biogenius-v1','params':{'execution':'a1','goal':'Use Python to compute 6*7 and report the observed result.'}}}
+ body={'runId':run_id,'revision':1,'inputHash':'a'*64,'budget':{'cpuSeconds':30,'memoryMb':384,'maxToolCalls':3,'maxCostFen':1500},'plan':{'planId':'synthetic','pipelineId':'biomni-v1','params':{'execution':'a1','goal':'Use Python to compute 6*7 and report the observed result.'}}}
  url='http://127.0.0.1:'+str(api.server_address[1]);headers={'Authorization':'Bearer '+cfg.token,'Content-Type':'application/json','Idempotency-Key':idem}
  def post(value):
   with urlopen(Request(url+'/v1/approved-runs/execute',data=json.dumps(value).encode(),headers=headers),timeout=70) as response:return json.load(response)

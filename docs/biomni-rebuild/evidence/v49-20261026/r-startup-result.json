@@ -2,7 +2,7 @@
   "scope": "real_isolated_r_startup",
   "providerCalled": false,
   "status": "passed",
-  "output": "R=4.5.3\nDESeq2=1.50.2\napeglm=1.32.0\nSummarizedExperiment=1.40.0\nR_HOME=/opt/biogenius-acceptance-20261026/r-runtime/lib/R\nRuntimeReadonly=true\nPrivateSiblingHidden=true\nEtcOnlyWhich=true\n",
+  "output": "R=4.5.3\nDESeq2=1.50.2\napeglm=1.32.0\nSummarizedExperiment=1.40.0\nR_HOME=/opt/biomni-acceptance-20261026/r-runtime/lib/R\nRuntimeReadonly=true\nPrivateSiblingHidden=true\nEtcOnlyWhich=true\n",
   "memory.peak": "656928768\n",
   "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n",
   "cpu.stat": "usage_usec 6578710\nuser_usec 6276631\nsystem_usec 302078\ncore_sched.force_idle_usec 0\nnr_periods 70\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",

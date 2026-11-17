@@ -27,7 +27,7 @@ export class UploadError extends Error {
 
 // Invalid configuration fails closed instead of silently relaxing the limit.
 export function uploadMaxBytes(): number {
-  const raw = process.env.BIOGENIUS_MAX_UPLOAD_BYTES;
+  const raw = process.env.BIOMNI_MAX_UPLOAD_BYTES;
   if (raw === undefined) return 50 * 1024 * 1024;
   if (!/^[1-9]\d*$/.test(raw)) throw new UploadError("上传限额配置无效", 500);
   const value = Number(raw);

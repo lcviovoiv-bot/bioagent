@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/billing"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/hpc"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/billing"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/hpc"
 )
 
 func confirmInput() ConfirmInput {

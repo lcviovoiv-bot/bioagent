@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 const root = mkdtempSync(join(tmpdir(), "a1-grant-turn-binding-"));
 const dbFile = join(root, "turn-binding.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 // The grant authority now re-reads the run's funding origin and compares its
 // epoch with the current funding context, so this fixture needs synthetic but
 // verifiable epochs (same shape as a1-dispatch-worker).
@@ -56,7 +56,7 @@ before(async () => {
 });
 
 after(async () => {
-  delete process.env.BIOGENIUS_A1_GATE;
+  delete process.env.BIOMNI_A1_GATE;
   await prisma?.$disconnect().catch(() => undefined);
   const fs = await import("node:fs/promises");
   for (let attempt = 0; ; attempt++) {
@@ -90,7 +90,7 @@ async function seed(options: {
   // it. The job and the funded status come afterwards.
   await prisma.agentRun.create({ data: {
     id: runId, userId, projectId, conversationId: null,
-    status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
+    status: "waiting_for_approval", engineVersion: "biomni-biomni-runtime-v1",
     idempotencyKey: runId, inputHash: "a".repeat(64),
     budgetJson: JSON.stringify({ maxCostFen: 10_000 }),
   } });
@@ -130,12 +130,12 @@ async function seedFunding(userId: string, projectId: string, runId: string, job
 }
 
 const withGate = async (gate: "biomni" | null, fn: () => Promise<void>) => {
-  const previous = process.env.BIOGENIUS_A1_GATE;
-  if (gate === "biomni") process.env.BIOGENIUS_A1_GATE = "biomni";
-  else process.env.BIOGENIUS_A1_GATE = "frozen";
+  const previous = process.env.BIOMNI_A1_GATE;
+  if (gate === "biomni") process.env.BIOMNI_A1_GATE = "biomni";
+  else process.env.BIOMNI_A1_GATE = "frozen";
   try { await fn(); } finally {
-    if (previous === undefined) delete process.env.BIOGENIUS_A1_GATE;
-    else process.env.BIOGENIUS_A1_GATE = previous;
+    if (previous === undefined) delete process.env.BIOMNI_A1_GATE;
+    else process.env.BIOMNI_A1_GATE = previous;
   }
 };
 

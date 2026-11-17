@@ -33,8 +33,8 @@ const temp = mkdtempSync(join(tmpdir(), "result-dock-files-"));
 const dbPath = join(temp, "result-dock.db");
 
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.DATABASE_URL = "file:" + dbPath.replaceAll("\\", "/");
 process.env.SESSION_SECRET = "result-dock-files-fixture";
 
@@ -234,10 +234,10 @@ describe("kernel artifact materialization repairs a missing blob", () => {
     const user = await owner();
     const bytes = pngBytes;
     await startKernel(bytes);
-    const previous = { kernel: process.env.BIOGENIUS_A1_KERNEL, url: process.env.BIOGENIUS_A1_KERNEL_URL, token: process.env.BIOGENIUS_A1_KERNEL_TOKEN };
-    process.env.BIOGENIUS_A1_KERNEL = "upstream";
-    process.env.BIOGENIUS_A1_KERNEL_URL = kernelUrl;
-    process.env.BIOGENIUS_A1_KERNEL_TOKEN = KERNEL_TOKEN;
+    const previous = { kernel: process.env.BIOMNI_A1_KERNEL, url: process.env.BIOMNI_A1_KERNEL_URL, token: process.env.BIOMNI_A1_KERNEL_TOKEN };
+    process.env.BIOMNI_A1_KERNEL = "upstream";
+    process.env.BIOMNI_A1_KERNEL_URL = kernelUrl;
+    process.env.BIOMNI_A1_KERNEL_TOKEN = KERNEL_TOKEN;
     try {
       const first = await collectKernelTurnArtifacts({
         userId: user.id,
@@ -267,9 +267,9 @@ describe("kernel artifact materialization repairs a missing blob", () => {
       assert.equal(response.status, 200);
       assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
     } finally {
-      if (previous.kernel === undefined) delete process.env.BIOGENIUS_A1_KERNEL; else process.env.BIOGENIUS_A1_KERNEL = previous.kernel;
-      if (previous.url === undefined) delete process.env.BIOGENIUS_A1_KERNEL_URL; else process.env.BIOGENIUS_A1_KERNEL_URL = previous.url;
-      if (previous.token === undefined) delete process.env.BIOGENIUS_A1_KERNEL_TOKEN; else process.env.BIOGENIUS_A1_KERNEL_TOKEN = previous.token;
+      if (previous.kernel === undefined) delete process.env.BIOMNI_A1_KERNEL; else process.env.BIOMNI_A1_KERNEL = previous.kernel;
+      if (previous.url === undefined) delete process.env.BIOMNI_A1_KERNEL_URL; else process.env.BIOMNI_A1_KERNEL_URL = previous.url;
+      if (previous.token === undefined) delete process.env.BIOMNI_A1_KERNEL_TOKEN; else process.env.BIOMNI_A1_KERNEL_TOKEN = previous.token;
       if (kernel) await new Promise<void>((resolve) => kernel!.close(() => resolve()));
       kernel = null;
     }

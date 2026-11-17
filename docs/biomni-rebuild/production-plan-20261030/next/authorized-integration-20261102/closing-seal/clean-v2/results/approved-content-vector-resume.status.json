@@ -39,7 +39,7 @@
     {
       "name": "approved-content-vector-resume",
       "argv": [
-        "E:\\workbuddy\\biogenius\\_runner-work\\_tool\\Python\\3.12.10\\x64\\python.exe",
+        "E:\\workbuddy\\biomni\\_runner-work\\_tool\\Python\\3.12.10\\x64\\python.exe",
         "tests/check-approved-content-vector.py"
       ],
       "exitCode": 0,

@@ -152,7 +152,7 @@ test("archive worker startup excludes parent environment and preloads", async ()
         console.log(JSON.stringify({ result, parentArgs: process.execArgv, parentOptions: process.env.NODE_OPTIONS }));
       });
     `);
-    const env = { ...process.env, NODE_ENV: "test", BIOGENIUS_TEST_MODE: "1",
+    const env = { ...process.env, NODE_ENV: "test", BIOMNI_TEST_MODE: "1",
       DATABASE_URL: `file:${join(directory, "test.db").replaceAll("\\", "/")}`,
       NODE_OPTIONS: `--require=${JSON.stringify(preloadPath)}`, ARCHIVE_WORKER_TEST_SECRET: "must-not-propagate" };
     delete env.VERCEL;

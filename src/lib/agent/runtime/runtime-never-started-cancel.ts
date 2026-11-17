@@ -39,7 +39,7 @@ export async function validateNeverStartedCloseFunding(tx:GrantSql,input:{runId:
  let decision;
  if(input.completed){decision=await readCompletedNeverStartedFundingDecision(tx,input.runId);}
  else{
-  if(process.env.NODE_ENV!=="test"||process.env.BIOGENIUS_TEST_MODE!=="1")throw Error("never_started_funding_isolation_unproven");
+  if(process.env.NODE_ENV!=="test"||process.env.BIOMNI_TEST_MODE!=="1")throw Error("never_started_funding_isolation_unproven");
   const context=await resolveFundingContext({runId:input.runId,userId:input.userId,projectId:input.projectId}, tx.query);
   decision=await readFundingDecision(tx,input.runId,context.options);
   if(!decision||decision.epochId!==context.epochId)throw Error("never_started_funding_binding_invalid");
@@ -58,7 +58,7 @@ export async function prepareNeverStartedCancellation(tx:GrantSql,runId:string,u
  // No production activation until immutable funding origin / legacy control
  // isolation is verified. Current database rows cannot prove no remote request
  // remains in flight. Only explicitly opted-in isolated test fixtures may run.
- if(process.env.NODE_ENV!=="test" || process.env.BIOGENIUS_TEST_MODE!=="1") {
+ if(process.env.NODE_ENV!=="test" || process.env.BIOMNI_TEST_MODE!=="1") {
    throw Error("never_started_funding_isolation_unproven");
  }
  if(!Number.isSafeInteger(now)||now<0)throw Error("never_started_invalid_clock");

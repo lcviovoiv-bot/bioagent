@@ -17,12 +17,12 @@ import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
-const PLAYWRIGHT_DIR = process.env.BIOGENIUS_PLAYWRIGHT_DIR || "E:/workbuddy/biogenius/evidence-tools";
+const PLAYWRIGHT_DIR = process.env.BIOMNI_PLAYWRIGHT_DIR || "E:/workbuddy/biomni/evidence-tools";
 const requireFromTools = createRequire(join(PLAYWRIGHT_DIR, "package.json"));
 const { chromium } = requireFromTools("playwright-core");
 
-const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const BASE_URL = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:4390";
+const CHROME = process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const BASE_URL = process.env.BIOMNI_BASE_URL || "http://127.0.0.1:4390";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, "screenshots");
@@ -148,7 +148,7 @@ writeFileSync(join(here, "browser-evidence.json"), JSON.stringify(evidence, null
 await browser.close();
 
 // 清理一次性 DB（路径来自环境，防止误删其它文件）
-const dbPath = process.env.BIOGENIUS_BROWSER_DB;
+const dbPath = process.env.BIOMNI_BROWSER_DB;
 if (dbPath) {
   for (const suffix of ["", "-journal", "-wal", "-shm"]) {
     try { rmSync(dbPath + suffix, { force: true }); } catch { /* ignore */ }

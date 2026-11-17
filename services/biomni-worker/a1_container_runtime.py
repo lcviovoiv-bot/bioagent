@@ -25,7 +25,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from a1_languages import LANGUAGES
 
-CONTAINER_RUNTIME_ENV = "BIOGENIUS_A1_CONTAINER_RUNTIME"
+CONTAINER_RUNTIME_ENV = "BIOMNI_A1_CONTAINER_RUNTIME"
 DATA_LAKE_ROOT = "/data"
 DATA_LAKE_MOUNT = "/data"
 CONTAINER_USER = "65534:65534"
@@ -141,11 +141,11 @@ def build_spec_from_request(
     closed instead of falling back to a shared boundary.
     """
     environment = _env(env)
-    organization_id = environment.get("BIOGENIUS_ORGANIZATION_ID") or request.get("organizationId")
-    image = (environment.get("BIOGENIUS_A1_TENANT_IMAGE")
+    organization_id = environment.get("BIOMNI_ORGANIZATION_ID") or request.get("organizationId")
+    image = (environment.get("BIOMNI_A1_TENANT_IMAGE")
              or request.get("organizationImage") or request.get("tenantImage"))
     wall = timeout_seconds or request.get("timeoutSeconds") or budget.get("cpuSeconds")
-    raw_cpus = environment.get("BIOGENIUS_A1_TENANT_CPUS")
+    raw_cpus = environment.get("BIOMNI_A1_TENANT_CPUS")
     try:
         cpus = float(raw_cpus) if raw_cpus not in (None, "") else None
     except ValueError:

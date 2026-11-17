@@ -67,15 +67,15 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_port}"
-        self._env = os.environ.get("BIOGENIUS_A1_AUTHORIZED_DATA_PLANE")
+        self._env = os.environ.get("BIOMNI_A1_AUTHORIZED_DATA_PLANE")
 
     def tearDown(self) -> None:
         self.server.shutdown()
         self.thread.join(timeout=5)
         if self._env is None:
-            os.environ.pop("BIOGENIUS_A1_AUTHORIZED_DATA_PLANE", None)
+            os.environ.pop("BIOMNI_A1_AUTHORIZED_DATA_PLANE", None)
         else:
-            os.environ["BIOGENIUS_A1_AUTHORIZED_DATA_PLANE"] = self._env
+            os.environ["BIOMNI_A1_AUTHORIZED_DATA_PLANE"] = self._env
         self.temp.cleanup()
 
     def _request(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None):
@@ -93,17 +93,17 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         return headers
 
     def test_unconfigured_plane_stays_unavailable_and_does_not_execute(self) -> None:
-        os.environ.pop("BIOGENIUS_A1_AUTHORIZED_DATA_PLANE", None)
+        os.environ.pop("BIOMNI_A1_AUTHORIZED_DATA_PLANE", None)
         status, body = self._request("POST", "/v2/authorized-runs/execute", b"{}", self._auth({
             "Content-Type": "application/json", "Idempotency-Key": f"{uuid.uuid4()}:1",
-            "X-Biogenius-Execution-Ticket": "BAEG2.not-a-grant",
+            "X-Biomni-Execution-Ticket": "BAEG2.not-a-grant",
         }))
         self.assertEqual(status, 503)
         self.assertEqual(body, {"error": "authorized_dispatch_unavailable"})
         self.assertEqual(self.calls, 0)
 
     def test_false_broker_name_is_not_a_plane(self) -> None:
-        os.environ["BIOGENIUS_A1_AUTHORIZED_DATA_PLANE"] = "https://broker-preprod.bioagent.cloud"
+        os.environ["BIOMNI_A1_AUTHORIZED_DATA_PLANE"] = "https://broker-preprod.bioagent.cloud"
         status, body = self._request("POST", "/v2/authorized-runs/execute", b"{}", self._auth({
             "Content-Type": "application/json", "Idempotency-Key": f"{uuid.uuid4()}:1",
         }))
@@ -112,13 +112,13 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         self.assertEqual(self.calls, 0)
 
     def test_bound_input_is_visible_in_the_sandbox_and_artifact_matches(self) -> None:
-        os.environ["BIOGENIUS_A1_AUTHORIZED_DATA_PLANE"] = "loopback"
+        os.environ["BIOMNI_A1_AUTHORIZED_DATA_PLANE"] = "loopback"
         run_id = str(uuid.uuid4())
         input_hash = "ab" * 32
         identity = _identity(run_id, input_hash)
         upload_headers = self._auth({
             "Content-Type": "application/octet-stream",
-            "X-Biogenius-Input-Metadata": base64.b64encode(json.dumps(identity).encode("utf-8")).decode("ascii"),
+            "X-Biomni-Input-Metadata": base64.b64encode(json.dumps(identity).encode("utf-8")).decode("ascii"),
         })
         status, receipt = self._request(
             "POST", f"/v1/approved-runs/{run_id}/inputs/1/sample1", PAYLOAD, upload_headers)
@@ -139,8 +139,8 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         encoded = json.dumps(body).encode("utf-8")
         headers = self._auth({
             "Content-Type": "application/json", "Idempotency-Key": f"{run_id}:1",
-            "X-Biogenius-Execution-Ticket": f"BAEG2.{dispatch}", "X-Biogenius-Dispatch-Id": dispatch,
-            "X-Biogenius-Execution-Holder": holder, "X-Biogenius-Request-Digest": digest,
+            "X-Biomni-Execution-Ticket": f"BAEG2.{dispatch}", "X-Biomni-Dispatch-Id": dispatch,
+            "X-Biomni-Execution-Holder": holder, "X-Biomni-Request-Digest": digest,
         })
         def boom(*_args, **_kwargs):
             raise AssertionError("model broker was contacted")
@@ -172,7 +172,7 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         self.assertEqual(replay["artifacts"], result["artifacts"])
 
     def test_missing_receipt_and_unbound_output_do_not_succeed(self) -> None:
-        os.environ["BIOGENIUS_A1_AUTHORIZED_DATA_PLANE"] = "loopback"
+        os.environ["BIOMNI_A1_AUTHORIZED_DATA_PLANE"] = "loopback"
         run_id = str(uuid.uuid4())
         input_hash = "cd" * 32
         identity = _identity(run_id, input_hash, b"other\n")
@@ -201,15 +201,15 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         holder = json.dumps({"executionId": body["runId"], "instance": "a1-loopback", "startNonce": digest, "epoch": 1}, separators=(",", ":"))
         return self._request("POST", "/v2/authorized-runs/execute", json.dumps(body).encode("utf-8"), self._auth({
             "Content-Type": "application/json", "Idempotency-Key": f"{body['runId']}:1",
-            "X-Biogenius-Execution-Ticket": f"BAEG2.{dispatch}", "X-Biogenius-Dispatch-Id": dispatch,
-            "X-Biogenius-Execution-Holder": holder, "X-Biogenius-Request-Digest": digest,
+            "X-Biomni-Execution-Ticket": f"BAEG2.{dispatch}", "X-Biomni-Dispatch-Id": dispatch,
+            "X-Biomni-Execution-Holder": holder, "X-Biomni-Request-Digest": digest,
         }))
 
     def _artifact(self, run_id: str, descriptor: dict) -> bytes:
         receipt_id, identity_digest = descriptor["uri"].removeprefix("biomni-rpc-artifact:").split(":")
         request = Request(
             f"{self.base}/v1/approved-runs/{run_id}/artifacts/1/{receipt_id}",
-            headers=self._auth({"X-Biogenius-Artifact-Digest": identity_digest}),
+            headers=self._auth({"X-Biomni-Artifact-Digest": identity_digest}),
         )
         with urlopen(request, timeout=30) as response:
             self.assertEqual(response.status, 200)

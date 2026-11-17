@@ -24,7 +24,7 @@ export type FileProfile = {
 };
 
 export type DataContract = {
-  version: "biogenius.data-contract/v1";
+  version: "biomni.data-contract/v1";
   ready: boolean;
   blockingIssues: DataIssue[];
   files: Array<{
@@ -277,7 +277,7 @@ export function buildDataContract(
   const counts = profiles.find((p) => p.detectedKind === "counts");
   const meta = profiles.find((p) => p.detectedKind === "metadata");
   return {
-    version: "biogenius.data-contract/v1",
+    version: "biomni.data-contract/v1",
     ready: blockingIssues.length === 0 && report.readyFor.length > 0,
     blockingIssues,
     files: profiles.map((profile) => ({

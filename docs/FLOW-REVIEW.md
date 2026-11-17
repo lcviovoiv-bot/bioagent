@@ -1,8 +1,8 @@
-# 智生云算（BioGenius）端到端逻辑审计
+# 智生云算（BioAgent）端到端逻辑审计
 
 > 历史审计。正文记录 2026-09-14 的代码基线 `f3814bf`。文中状态、风险及「当前」描述均对应当时的记录。
 
-> 另一份历史架构审计见 2026-09-17 的 [`BIOGENIUS-DEEP-DIVE.md`](./BIOGENIUS-DEEP-DIVE.md)。下文多条 P0（鉴权、ops 裸奔、静默 demo 矩阵、天河 throw、scRNA→Bulk）已被后续 PR 修复，请勿当现状清单。
+> 另一份历史架构审计见 2026-09-17 的 [`BIOMNI-DEEP-DIVE.md`](./BIOMNI-DEEP-DIVE.md)。下文多条 P0（鉴权、ops 裸奔、静默 demo 矩阵、天河 throw、scRNA→Bulk）已被后续 PR 修复，请勿当现状清单。
 
 - **审计对象**：仓库根产品（`src/`、`prisma/`、`pipelines/`、`tests/`），基线 `main` @ `f3814bf`（含已合并的 PR #2 `upstream/` 快照）。
 - **不在范围内**：`upstream/`（BioMaster / Biomni 第三方只读快照，产品运行时不 import）。
@@ -388,8 +388,8 @@ settleBill({ actualFen })
 | PR | 相对 main | 对「对话→确认→冻结→结算」 |
 | --- | --- | --- |
 | **#2** vendor `upstream/` | 已合入 | **无**。产品不 import `upstream/`。 |
-| **#1** BioGenius 品牌 + `vendor/biogenius` 网关 | 开放 | **有，且削弱关闭品类。** 新增 `biomni-v1` 与 `classifyZhishengQuery`：`单细胞\|wgs\|全基因组` → 调 Python Plan Agent 并起草可确认计划；`COMING_SOON` 几乎清空。冻钱仍在确认后。人源 WGS 仅当「人源.*WGS」才 `coming_soon`。 |
-| **#3** TB 登记 + CLI + 体检（基于 #1） | 开放 | **数据面有，账本无。** `hpc://` / `biogenius sync` / 表型体检；对话多 `data_qa`。确认冻结未改。scRNA/WGS 仍可能进 BioGenius 规划。 |
+| **#1** BioAgent 品牌 + `vendor/biomni` 网关 | 开放 | **有，且削弱关闭品类。** 新增 `biomni-v1` 与 `classifyZhishengQuery`：`单细胞\|wgs\|全基因组` → 调 Python Plan Agent 并起草可确认计划；`COMING_SOON` 几乎清空。冻钱仍在确认后。人源 WGS 仅当「人源.*WGS」才 `coming_soon`。 |
+| **#3** TB 登记 + CLI + 体检（基于 #1） | 开放 | **数据面有，账本无。** `hpc://` / `biomni sync` / 表型体检；对话多 `data_qa`。确认冻结未改。scRNA/WGS 仍可能进 BioAgent 规划。 |
 | **#4** 检索 / Know-How / 失败修订 / 真沙箱 | 开放（基于 main） | **Agent 层有，账本无。** `matchClosedOffering` **先拒绝** WGS/scRNA；检索选流程，正则兜底；失败只出新 draft。`runPlotInSandbox` 才有禁网+超时。`runZhisheng` 仍不在修订时建 TaskBill。 |
 | **#5** 浅色主题 | 开放 | **无。** 主题 token / 设置 Sheet。 |
 | #6 / #7（未点名） | 开放 | #6 钱包支付通道（改充值，不改冻结）。#7 大文件分片（改上传，不改结算）。#5 内容已被 #6 声明吸收。 |

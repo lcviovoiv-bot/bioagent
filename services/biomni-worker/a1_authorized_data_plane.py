@@ -22,7 +22,7 @@ import subprocess
 import tempfile
 from typing import Any, Mapping
 
-ENV = "BIOGENIUS_A1_AUTHORIZED_DATA_PLANE"
+ENV = "BIOMNI_A1_AUTHORIZED_DATA_PLANE"
 LOOPBACK = "loopback"
 PROTOCOL = "authorized-data-plane-v1"
 _OPS = frozenset({"copy", "sha256"})

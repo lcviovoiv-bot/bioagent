@@ -6,8 +6,8 @@ source = root / "source"
 results = root / "results"
 results.mkdir(exist_ok=True)
 env = os.environ.copy()
-env.update(NODE_ENV="test", BIOGENIUS_TEST_MODE="1", BIOGENIUS_CONTROL_PROXY="0",
-           BIOGENIUS_CONTROL_SERVICE_TOKEN="", PYTHONDONTWRITEBYTECODE="1",
+env.update(NODE_ENV="test", BIOMNI_TEST_MODE="1", BIOMNI_CONTROL_PROXY="0",
+           BIOMNI_CONTROL_SERVICE_TOKEN="", PYTHONDONTWRITEBYTECODE="1",
            OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1",
            PRISMA_GENERATE_SKIP_AUTOINSTALL="1", PRISMA_SKIP_POSTINSTALL_GENERATE="1",
            CHECKPOINT_DISABLE="1", NODE_OPTIONS="--max-old-space-size=8192")

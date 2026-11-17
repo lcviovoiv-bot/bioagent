@@ -100,19 +100,19 @@ const eventTypes = (events: A1Event[]) => events.map((event) => event.type);
 before(async () => {
   originalEnv = { ...process.env };
   originalFetch = globalThis.fetch;
-  dbDir = mkdtempSync(join(tmpdir(), "biogenius-a1-strict-e2e-"));
+  dbDir = mkdtempSync(join(tmpdir(), "biomni-a1-strict-e2e-"));
   const dbPath = join(dbDir, "strict.db").replace(/\\/g, "/");
   writeFileSync(dbPath, "");
 
   for (const key of Object.keys(process.env)) {
-    if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_|BIOGENIUS_AGENT_PROTOCOL|BIOGENIUS_A1_)/.test(key)) delete process.env[key];
+    if (/^(BIOMNI_|LLM_|DEEPSEEK_|ANTHROPIC_|OPENAI_|BIOMNI_AGENT_PROTOCOL|BIOMNI_A1_)/.test(key)) delete process.env[key];
   }
   Object.assign(process.env, {
     DATABASE_URL: `file:${dbPath}`,
     NODE_ENV: "test",
-    BIOGENIUS_TEST_MODE: "1",
-    BIOGENIUS_CHAT_LLM: "1",
-    BIOGENIUS_CONTROL_PROXY: "0",
+    BIOMNI_TEST_MODE: "1",
+    BIOMNI_CHAT_LLM: "1",
+    BIOMNI_CONTROL_PROXY: "0",
     BIOMNI_SOURCE: "Custom",
     BIOMNI_LLM: "a1-strict-e2e-model",
     BIOMNI_CUSTOM_BASE_URL: LLM_BASE,
@@ -124,10 +124,10 @@ before(async () => {
     return { status: 200, body: JSON.stringify({ status: "completed", text: "42\n" }) };
   });
   Object.assign(process.env, {
-    BIOGENIUS_AGENT_PROTOCOL: "biomni-a1",
-    BIOGENIUS_A1_CHAT_URL: worker.baseUrl,
-    BIOGENIUS_A1_CHAT_TOKEN: TOKEN,
-    BIOGENIUS_A1_CHAT_TIMEOUT_MS: "5000",
+    BIOMNI_AGENT_PROTOCOL: "biomni-a1",
+    BIOMNI_A1_CHAT_URL: worker.baseUrl,
+    BIOMNI_A1_CHAT_TOKEN: TOKEN,
+    BIOMNI_A1_CHAT_TIMEOUT_MS: "5000",
   });
 
   // The only provider in this process is the scripted SSE stub below; every
@@ -292,8 +292,8 @@ describe("explicit A1 transport with missing connection settings", () => {
       const requestCount = worker.requests.length;
       setScript([]);
       try {
-        delete process.env.BIOGENIUS_A1_CHAT_TOKEN;
-        process.env.BIOGENIUS_A1_KERNEL = transport === "kernel" ? "upstream" : "off";
+        delete process.env.BIOMNI_A1_CHAT_TOKEN;
+        process.env.BIOMNI_A1_KERNEL = transport === "kernel" ? "upstream" : "off";
         const query = `What is 6 × 7? Check ${transport} configuration.`;
         const result = await runZhisheng({ query, userId: USER });
         assert.match(result.reply, transport === "kernel" ? /A1 kernel connection/ : /A1 worker connection/);
@@ -327,14 +327,14 @@ describe("kernel provider balance errors", () => {
     const previousFetch = globalThis.fetch;
     const previousError = console.error;
     const savedKernel = {
-      BIOGENIUS_A1_KERNEL: process.env.BIOGENIUS_A1_KERNEL,
-      BIOGENIUS_A1_KERNEL_URL: process.env.BIOGENIUS_A1_KERNEL_URL,
-      BIOGENIUS_A1_KERNEL_TOKEN: process.env.BIOGENIUS_A1_KERNEL_TOKEN,
+      BIOMNI_A1_KERNEL: process.env.BIOMNI_A1_KERNEL,
+      BIOMNI_A1_KERNEL_URL: process.env.BIOMNI_A1_KERNEL_URL,
+      BIOMNI_A1_KERNEL_TOKEN: process.env.BIOMNI_A1_KERNEL_TOKEN,
     };
     Object.assign(process.env, {
-      BIOGENIUS_A1_KERNEL: "upstream",
-      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:9912",
-      BIOGENIUS_A1_KERNEL_TOKEN: TOKEN,
+      BIOMNI_A1_KERNEL: "upstream",
+      BIOMNI_A1_KERNEL_URL: "http://127.0.0.1:9912",
+      BIOMNI_A1_KERNEL_TOKEN: TOKEN,
     });
     const sensitive = "fixture-secret-provider-response";
     const logs: unknown[][] = [];
@@ -385,14 +385,14 @@ describe("kernel transport through runZhisheng", () => {
   it("returns the upstream kernel's solution and events with no plan, no local model call and no loop worker", async () => {
     const previousFetch = globalThis.fetch;
     const savedKernel = {
-      BIOGENIUS_A1_KERNEL: process.env.BIOGENIUS_A1_KERNEL,
-      BIOGENIUS_A1_KERNEL_URL: process.env.BIOGENIUS_A1_KERNEL_URL,
-      BIOGENIUS_A1_KERNEL_TOKEN: process.env.BIOGENIUS_A1_KERNEL_TOKEN,
+      BIOMNI_A1_KERNEL: process.env.BIOMNI_A1_KERNEL,
+      BIOMNI_A1_KERNEL_URL: process.env.BIOMNI_A1_KERNEL_URL,
+      BIOMNI_A1_KERNEL_TOKEN: process.env.BIOMNI_A1_KERNEL_TOKEN,
     };
     Object.assign(process.env, {
-      BIOGENIUS_A1_KERNEL: "upstream",
-      BIOGENIUS_A1_KERNEL_URL: "http://127.0.0.1:9912",
-      BIOGENIUS_A1_KERNEL_TOKEN: TOKEN,
+      BIOMNI_A1_KERNEL: "upstream",
+      BIOMNI_A1_KERNEL_URL: "http://127.0.0.1:9912",
+      BIOMNI_A1_KERNEL_TOKEN: TOKEN,
     });
     const kernelEvents = [
       { type: "thinking", round: 0, text: "Compute the sum." },

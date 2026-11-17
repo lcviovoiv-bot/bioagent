@@ -21,12 +21,12 @@ import {
 import { resolveFundingContext, setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 
 const saved = {
-  BIOGENIUS_FUNDING_EPOCH_DIGEST: process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST,
+  BIOMNI_FUNDING_EPOCH_DIGEST: process.env.BIOMNI_FUNDING_EPOCH_DIGEST,
   NODE_ENV: process.env.NODE_ENV,
-  BIOGENIUS_TEST_MODE: process.env.BIOGENIUS_TEST_MODE,
+  BIOMNI_TEST_MODE: process.env.BIOMNI_TEST_MODE,
   BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE: process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE,
-  BIOGENIUS_FUNDING_DEPLOYMENT_ID: process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID,
-  BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID: process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID,
+  BIOMNI_FUNDING_DEPLOYMENT_ID: process.env.BIOMNI_FUNDING_DEPLOYMENT_ID,
+  BIOMNI_FUNDING_VERIFICATION_RECORD_ID: process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID,
 };
 after(() => {
   for (const [k, v] of Object.entries(saved)) {
@@ -36,17 +36,17 @@ after(() => {
 });
 
 test("authority pins reject empty and synthetic sentinels", () => {
-  delete process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID;
-  delete process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID;
+  delete process.env.BIOMNI_FUNDING_DEPLOYMENT_ID;
+  delete process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID;
   assert.equal(readProductionFundingAuthority(), null);
-  process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID = "synthetic";
-  process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID = "ok-record";
+  process.env.BIOMNI_FUNDING_DEPLOYMENT_ID = "synthetic";
+  process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID = "ok-record";
   assert.equal(readProductionFundingAuthority(), null);
-  process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
-  process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID = "synthetic-v";
+  process.env.BIOMNI_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
+  process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID = "synthetic-v";
   assert.equal(readProductionFundingAuthority(), null);
-  process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
-  process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
+  process.env.BIOMNI_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
+  process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
   assert.deepEqual(readProductionFundingAuthority(), { deploymentId: "deploy-prod-1", verificationRecordId: "verify-prod-1" });
 });
 
@@ -76,10 +76,10 @@ CREATE TABLE UserWallet(userId TEXT PRIMARY KEY,availableFen INTEGER,frozenFen I
 
 test("production trustedEpoch + resolveFundingContext accept unique pin-bound epoch", async () => {
   process.env.NODE_ENV = "production";
-  delete process.env.BIOGENIUS_TEST_MODE;
+  delete process.env.BIOMNI_TEST_MODE;
   delete process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE;
-  process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
-  process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
+  process.env.BIOMNI_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
+  process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
   const f = ownedDb();
   try {
     const scopeJson = JSON.stringify({ projectId: "p1", userId: "u1", version: 1 });
@@ -95,12 +95,12 @@ test("production trustedEpoch + resolveFundingContext accept unique pin-bound ep
     assert.equal(ctx.epochId, "epoch-prod-u1");
     assert.equal(ctx.options.testOnlyVerifier, undefined);
     await assert.rejects(insertNewFundingOrigin(f.sql, { runId: "r1", jobId: "ar_r1", userId: "u1", projectId: "p1", epochId: ctx.epochId }, ctx.options), /funding_epoch_unverified/);
-    process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST = fundingEpochDigest(epoch);
+    process.env.BIOMNI_FUNDING_EPOCH_DIGEST = fundingEpochDigest(epoch);
     const origin = await insertNewFundingOrigin(f.sql, { runId: "r1", jobId: "ar_r1", userId: "u1", projectId: "p1", epochId: ctx.epochId }, ctx.options);
     assert.equal(origin.epochId, "epoch-prod-u1");
     const read = await readFundingOrigin(f.sql, "r1", ctx.options);
     assert.equal(read.epochId, "epoch-prod-u1");
-    process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST = fundingEpochDigest({ ...epoch, epochId: "copied-epoch", scopeJson: JSON.stringify({ projectId: "p2", userId: "u1", version: 1 }) });
+    process.env.BIOMNI_FUNDING_EPOCH_DIGEST = fundingEpochDigest({ ...epoch, epochId: "copied-epoch", scopeJson: JSON.stringify({ projectId: "p2", userId: "u1", version: 1 }) });
     await assert.rejects(readFundingOrigin(f.sql, "r1", ctx.options), /funding_epoch_unverified/);
 
   } finally {
@@ -111,14 +111,14 @@ test("production trustedEpoch + resolveFundingContext accept unique pin-bound ep
 
 test("production path denies without pins and rejects synthetic fixture evidence", async () => {
   process.env.NODE_ENV = "production";
-  delete process.env.BIOGENIUS_TEST_MODE;
+  delete process.env.BIOMNI_TEST_MODE;
   delete process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE;
-  delete process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID;
-  delete process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID;
+  delete process.env.BIOMNI_FUNDING_DEPLOYMENT_ID;
+  delete process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID;
   await assert.rejects(resolveFundingContext({ runId: "r", userId: "u", projectId: "p" }), /funding_epoch_unverified/);
 
-  process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
-  process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
+  process.env.BIOMNI_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
+  process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
   const f = ownedDb();
   try {
     const scopeJson = JSON.stringify({ projectId: "p1", userId: "u1", version: 1 });
@@ -147,10 +147,10 @@ test("production path denies without pins and rejects synthetic fixture evidence
 
 test("fixture gate still wins over production pins when test fixture is active", async () => {
   process.env.NODE_ENV = "test";
-  process.env.BIOGENIUS_TEST_MODE = "1";
+  process.env.BIOMNI_TEST_MODE = "1";
   process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
-  process.env.BIOGENIUS_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
-  process.env.BIOGENIUS_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
+  process.env.BIOMNI_FUNDING_DEPLOYMENT_ID = "deploy-prod-1";
+  process.env.BIOMNI_FUNDING_VERIFICATION_RECORD_ID = "verify-prod-1";
   const verifier: FundingEpochVerifier = async (c) => ({
     authorized: true, epochId: c.epochId, protocol: c.protocol, authority: c.authority, scopeJson: c.scopeJson, evidenceDigest: c.evidenceDigest,
   });

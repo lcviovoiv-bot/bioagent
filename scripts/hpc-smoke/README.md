@@ -40,13 +40,13 @@ exit codes.
 | `HPC_SMOKE_POLL_SECONDS` | poll interval (s) | no (default `10`) |
 | `HPC_SMOKE_POLL_MAX` | poll attempts before timeout | no (default `60`) |
 | `HPC_SMOKE_SUBMITTED_JSON` | explicit `submitted.json` path (resume) | no |
-| `BIOGENIUS_HPC_BUDGET_AUTHORIZED` | `1` to actually submit | **gate** |
+| `BIOMNI_HPC_BUDGET_AUTHORIZED` | `1` to actually submit | **gate** |
 
 ## Safety (fail-closed)
 
 - Every submit script defaults to **dry-run**: prints the command it *would* run
   and exits 0, **without writing any dir / SSHing / submitting**, when
-  `BIOGENIUS_HPC_BUDGET_AUTHORIZED != 1`.
+  `BIOMNI_HPC_BUDGET_AUTHORIZED != 1`.
 - `queue` / `account` / gateway `host` / `user` are validated as **safe tokens**
   (only `[A-Za-z0-9_.:+-]`). Values containing spaces / quotes / newlines /
   shell metacharacters are rejected before any command runs (injection guard).

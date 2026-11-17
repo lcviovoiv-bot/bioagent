@@ -85,7 +85,7 @@ export type A1LoopInput = {
   maxParseErrors?: number;
   /**
    * Operator ceiling for this turn. Defaults to dialogueMaxRounds(), which is
-   * unlimited unless the operator sets BIOGENIUS_DIALOGUE_MAX_ROUNDS. The
+   * unlimited unless the operator sets BIOMNI_DIALOGUE_MAX_ROUNDS. The
    * explicit seam exists so a bounded deployment (and tests) can stop a model
    * that keeps executing without ever answering.
    */

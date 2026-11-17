@@ -28,11 +28,11 @@ const usage: ModelUsage = {
 
 test("close and usage stay off unless the flag, broker URL and controller token are set", () => {
   assert.equal(modelCloseConfig({}), null);
-  assert.equal(modelCloseConfig({ BIOGENIUS_A1_MODEL_CLOSE: "1" }), null);
-  assert.equal(modelCloseConfig({ BIOGENIUS_A1_MODEL_CLOSE: "1", BIOGENIUS_A1_MODEL_BROKER_URL: config.baseUrl }), null);
-  assert.equal(modelCloseConfig({ BIOGENIUS_A1_MODEL_CLOSE: "1", BIOGENIUS_A1_MODEL_BROKER_URL: config.baseUrl, BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN: "short" }), null);
-  assert.equal(modelCloseConfig({ BIOGENIUS_A1_MODEL_CLOSE: "0", BIOGENIUS_A1_MODEL_BROKER_URL: config.baseUrl, BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN: token }), null);
-  const enabled = modelCloseConfig({ BIOGENIUS_A1_MODEL_CLOSE: "1", BIOGENIUS_A1_MODEL_BROKER_URL: `${config.baseUrl}/`, BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN: token });
+  assert.equal(modelCloseConfig({ BIOMNI_A1_MODEL_CLOSE: "1" }), null);
+  assert.equal(modelCloseConfig({ BIOMNI_A1_MODEL_CLOSE: "1", BIOMNI_A1_MODEL_BROKER_URL: config.baseUrl }), null);
+  assert.equal(modelCloseConfig({ BIOMNI_A1_MODEL_CLOSE: "1", BIOMNI_A1_MODEL_BROKER_URL: config.baseUrl, BIOMNI_A1_BROKER_CONTROLLER_TOKEN: "short" }), null);
+  assert.equal(modelCloseConfig({ BIOMNI_A1_MODEL_CLOSE: "0", BIOMNI_A1_MODEL_BROKER_URL: config.baseUrl, BIOMNI_A1_BROKER_CONTROLLER_TOKEN: token }), null);
+  const enabled = modelCloseConfig({ BIOMNI_A1_MODEL_CLOSE: "1", BIOMNI_A1_MODEL_BROKER_URL: `${config.baseUrl}/`, BIOMNI_A1_BROKER_CONTROLLER_TOKEN: token });
   assert.ok(enabled);
   assert.equal(enabled.baseUrl, config.baseUrl);
 });

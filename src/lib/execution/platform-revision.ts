@@ -4,11 +4,11 @@ let cached: Promise<string> | null = null;
 
 /**
  * Revision of the platform checkout that shipped the Tianhe code.
- * `BIOGENIUS_REVISION` wins (set by the deploy); otherwise ask git once.
+ * `BIOMNI_REVISION` wins (set by the deploy); otherwise ask git once.
  * Returns "unknown" instead of throwing: provenance must never block delivery.
  */
 export function platformRevision(): Promise<string> {
-  const fromEnv = (process.env.BIOGENIUS_REVISION || "").trim();
+  const fromEnv = (process.env.BIOMNI_REVISION || "").trim();
   if (fromEnv) return Promise.resolve(fromEnv);
   if (!cached) {
     cached = new Promise<string>((resolve) => {

@@ -1,7 +1,7 @@
 """Real GPU inference for protein-design-v1 and sc-foundation-v1.
 
 The production Next.js process does not load CUDA. This module runs on a host
-that can (BIOGENIUS_GPU_IN_PROCESS=1) or on a Tianhe GPU node via run_task.sh.
+that can (BIOMNI_GPU_IN_PROCESS=1) or on a Tianhe GPU node via run_task.sh.
 
 It only copies files the external program wrote. It does not invent sequences,
 embeddings, or cell-type labels. Missing GPU, weights, or a program is a
@@ -62,16 +62,16 @@ def read_task(data: Path) -> dict:
 
 
 def concrete_device() -> bool:
-    devices = (os.environ.get("CUDA_VISIBLE_DEVICES") or os.environ.get("BIOGENIUS_GPU_DEVICES") or "").strip()
+    devices = (os.environ.get("CUDA_VISIBLE_DEVICES") or os.environ.get("BIOMNI_GPU_DEVICES") or "").strip()
     return bool(devices) and not re.fullmatch(r"(none|cpu|void|-1)", devices, flags=re.IGNORECASE)
 
 
 def assert_gpu_and_weights(pipeline: str) -> Path:
-    if os.environ.get("BIOGENIUS_GPU_PRESENT") != "1":
-        fail("需要 BIOGENIUS_GPU_PRESENT=1。生产机没有随仓库捆绑 GPU。")
+    if os.environ.get("BIOMNI_GPU_PRESENT") != "1":
+        fail("需要 BIOMNI_GPU_PRESENT=1。生产机没有随仓库捆绑 GPU。")
     if not concrete_device():
-        fail("需要 CUDA_VISIBLE_DEVICES（或 BIOGENIUS_GPU_DEVICES）为具体设备，不能是 cpu、none 或 -1。")
-    key = "BIOGENIUS_PROTEIN_DESIGN_WEIGHTS" if pipeline == DESIGN_ID else "BIOGENIUS_SC_FOUNDATION_WEIGHTS"
+        fail("需要 CUDA_VISIBLE_DEVICES（或 BIOMNI_GPU_DEVICES）为具体设备，不能是 cpu、none 或 -1。")
+    key = "BIOMNI_PROTEIN_DESIGN_WEIGHTS" if pipeline == DESIGN_ID else "BIOMNI_SC_FOUNDATION_WEIGHTS"
     raw = (os.environ.get(key) or "").strip()
     if not raw:
         fail(f"未设置 {key}。权重未随仓库捆绑。")
@@ -92,7 +92,7 @@ def assert_gpu_and_weights(pipeline: str) -> Path:
 
 
 def timeout_sec() -> int:
-    raw = (os.environ.get("BIOGENIUS_GPU_INFER_TIMEOUT_SEC") or "3600").strip()
+    raw = (os.environ.get("BIOMNI_GPU_INFER_TIMEOUT_SEC") or "3600").strip()
     try:
         value = int(raw)
     except ValueError:
@@ -180,7 +180,7 @@ def ligand_checkpoint(weights: Path) -> Path:
 
 
 def batches() -> str:
-    raw = (os.environ.get("BIOGENIUS_LIGANDMPNN_BATCHES") or "1").strip()
+    raw = (os.environ.get("BIOMNI_LIGANDMPNN_BATCHES") or "1").strip()
     try:
         value = int(raw)
     except ValueError:
@@ -189,7 +189,7 @@ def batches() -> str:
 
 
 def resolve_design_tool(data: Path, weights: Path) -> tuple[str, Path]:
-    requested = (os.environ.get("BIOGENIUS_PROTEIN_DESIGN_TOOL") or str(read_task(data).get("method") or "")).strip().lower()
+    requested = (os.environ.get("BIOMNI_PROTEIN_DESIGN_TOOL") or str(read_task(data).get("method") or "")).strip().lower()
     requested = requested.replace("_", "").replace("-", "")
     known = {"ligandmpnn": "ligandmpnn", "bindcraft": "bindcraft", "proteinmpnn": "proteinmpnn"}
     if requested and requested not in known:
@@ -197,10 +197,10 @@ def resolve_design_tool(data: Path, weights: Path) -> tuple[str, Path]:
 
     def locate(kind: str) -> Path | None:
         if kind == "ligandmpnn":
-            return env_file("BIOGENIUS_LIGANDMPNN") or beside(weights, "run.py")
+            return env_file("BIOMNI_LIGANDMPNN") or beside(weights, "run.py")
         if kind == "bindcraft":
-            return env_file("BIOGENIUS_BINDCRAFT") or beside(weights, "bindcraft.py")
-        return env_file("BIOGENIUS_PROTEIN_MPNN") or beside(weights, "protein_mpnn_run.py")
+            return env_file("BIOMNI_BINDCRAFT") or beside(weights, "bindcraft.py")
+        return env_file("BIOMNI_PROTEIN_MPNN") or beside(weights, "protein_mpnn_run.py")
 
     if requested:
         path = locate(requested)
@@ -212,7 +212,7 @@ def resolve_design_tool(data: Path, weights: Path) -> tuple[str, Path]:
         if path is not None:
             return kind, path
     fail(
-        "没有 LigandMPNN（BIOGENIUS_LIGANDMPNN）、BindCraft（BIOGENIUS_BINDCRAFT）或 ProteinMPNN（BIOGENIUS_PROTEIN_MPNN）。不返回设计序列。"
+        "没有 LigandMPNN（BIOMNI_LIGANDMPNN）、BindCraft（BIOMNI_BINDCRAFT）或 ProteinMPNN（BIOMNI_PROTEIN_MPNN）。不返回设计序列。"
     )
     return "", Path()
 
@@ -295,27 +295,27 @@ def tsv_has_data(path: Path) -> bool:
 
 
 def bindcraft_cmd(script: Path, pdb: Path) -> list[str]:
-    settings = (os.environ.get("BIOGENIUS_BINDCRAFT_SETTINGS") or "").strip()
-    filters = (os.environ.get("BIOGENIUS_BINDCRAFT_FILTERS") or "").strip()
-    advanced = (os.environ.get("BIOGENIUS_BINDCRAFT_ADVANCED") or "").strip()
+    settings = (os.environ.get("BIOMNI_BINDCRAFT_SETTINGS") or "").strip()
+    filters = (os.environ.get("BIOMNI_BINDCRAFT_FILTERS") or "").strip()
+    advanced = (os.environ.get("BIOMNI_BINDCRAFT_ADVANCED") or "").strip()
     if settings:
         missing = [
             name
             for name, value in (
-                ("BIOGENIUS_BINDCRAFT_FILTERS", filters),
-                ("BIOGENIUS_BINDCRAFT_ADVANCED", advanced),
+                ("BIOMNI_BINDCRAFT_FILTERS", filters),
+                ("BIOMNI_BINDCRAFT_ADVANCED", advanced),
             )
             if not value or not Path(value).is_file()
         ]
         if not Path(settings).is_file():
-            missing.insert(0, "BIOGENIUS_BINDCRAFT_SETTINGS")
+            missing.insert(0, "BIOMNI_BINDCRAFT_SETTINGS")
         if missing:
             fail(f"BindCraft 官方入口缺少 {', '.join(missing)}。不生成结合物序列。")
         return python_cmd(script, ["--settings", settings, "--filters", filters, "--advanced", advanced])
-    if (os.environ.get("BIOGENIUS_BINDCRAFT_CLI") or "").strip() == "skill":
-        chains = (os.environ.get("BIOGENIUS_BINDCRAFT_CHAINS") or "A").strip()
-        lengths = (os.environ.get("BIOGENIUS_BINDCRAFT_LENGTHS") or "70-100").strip()
-        designs = (os.environ.get("BIOGENIUS_BINDCRAFT_NUM_DESIGNS") or "1").strip()
+    if (os.environ.get("BIOMNI_BINDCRAFT_CLI") or "").strip() == "skill":
+        chains = (os.environ.get("BIOMNI_BINDCRAFT_CHAINS") or "A").strip()
+        lengths = (os.environ.get("BIOMNI_BINDCRAFT_LENGTHS") or "70-100").strip()
+        designs = (os.environ.get("BIOMNI_BINDCRAFT_NUM_DESIGNS") or "1").strip()
         return python_cmd(
             script,
             [
@@ -330,13 +330,13 @@ def bindcraft_cmd(script: Path, pdb: Path) -> list[str]:
             ],
         )
     fail(
-        "BindCraft 需要 BIOGENIUS_BINDCRAFT_SETTINGS、BIOGENIUS_BINDCRAFT_FILTERS 和 BIOGENIUS_BINDCRAFT_ADVANCED（官方 JSON），或 BIOGENIUS_BINDCRAFT_CLI=skill。不生成结合物序列。"
+        "BindCraft 需要 BIOMNI_BINDCRAFT_SETTINGS、BIOMNI_BINDCRAFT_FILTERS 和 BIOMNI_BINDCRAFT_ADVANCED（官方 JSON），或 BIOMNI_BINDCRAFT_CLI=skill。不生成结合物序列。"
     )
     return []
 
 
 def extra_bindcraft_dirs() -> list[Path]:
-    settings = (os.environ.get("BIOGENIUS_BINDCRAFT_SETTINGS") or "").strip()
+    settings = (os.environ.get("BIOMNI_BINDCRAFT_SETTINGS") or "").strip()
     if not settings or not Path(settings).is_file():
         return []
     try:
@@ -425,7 +425,7 @@ def run_design(data: Path, weights: Path, tool_out: Path, publish: Path) -> dict
     elif kind == "proteinmpnn":
         weight_dir = weights if weights.is_dir() else None
         if weight_dir is None:
-            fail("ProteinMPNN 需要权重目录（BIOGENIUS_PROTEIN_DESIGN_WEIGHTS），不是单个文件。不返回设计序列。")
+            fail("ProteinMPNN 需要权重目录（BIOMNI_PROTEIN_DESIGN_WEIGHTS），不是单个文件。不返回设计序列。")
         cmd = python_cmd(
             script,
             [
@@ -455,7 +455,7 @@ def run_design(data: Path, weights: Path, tool_out: Path, publish: Path) -> dict
 
 def sc_task(data: Path) -> str:
     raw = (
-        os.environ.get("BIOGENIUS_SC_FOUNDATION_TASK")
+        os.environ.get("BIOMNI_SC_FOUNDATION_TASK")
         or str(read_task(data).get("task") or read_task(data).get("mode") or read_task(data).get("method") or "")
     ).strip().lower()
     if raw in {"", "embed", "embedding", "embeddings"}:
@@ -467,7 +467,7 @@ def sc_task(data: Path) -> str:
 
 
 def resolve_sc_script(weights: Path) -> Path | None:
-    script = env_file("BIOGENIUS_SC_FOUNDATION")
+    script = env_file("BIOMNI_SC_FOUNDATION")
     if script is not None:
         return script
     for name in ("foundation_predict.py", "embed.py"):
@@ -587,12 +587,12 @@ def run_foundation(data: Path, weights: Path, tool_out: Path, publish: Path) -> 
         }
     if task == "annotate":
         fail(
-            "进程内只在 scGPT 模型目录上调用 embed_data。注释需要 BIOGENIUS_SC_FOUNDATION 写出 cell_types.tsv。不从嵌入聚类出占位标签。"
+            "进程内只在 scGPT 模型目录上调用 embed_data。注释需要 BIOMNI_SC_FOUNDATION 写出 cell_types.tsv。不从嵌入聚类出占位标签。"
         )
     if looks_like_scgpt(weights):
         return run_scgpt_embed(weights, source, publish)
     fail(
-        "没有 BIOGENIUS_SC_FOUNDATION（或权重目录里的 foundation_predict.py / embed.py），也不是带 vocab.json 和 checkpoint 的 scGPT 目录。不返回 Foundation-lite 标签。"
+        "没有 BIOMNI_SC_FOUNDATION（或权重目录里的 foundation_predict.py / embed.py），也不是带 vocab.json 和 checkpoint 的 scGPT 目录。不返回 Foundation-lite 标签。"
     )
     return {}
 
@@ -618,7 +618,7 @@ def write_report(out: Path, pipeline: str, meta: dict) -> None:
 
 ## 局限
 
-权重不在仓库里。生产机约 1.9 GB，默认不在本进程加载 CUDA。天河 CPU 分区 ft_test / mt_test 不会被当成 GPU 队列。Geneformer 与 scFoundation 的进程内 API 未接，需要 BIOGENIUS_SC_FOUNDATION 脚本写出 embeddings.tsv 或 cell_types.tsv。注释任务不会用 marker 均值冒充基础模型。
+权重不在仓库里。生产机约 1.9 GB，默认不在本进程加载 CUDA。天河 CPU 分区 ft_test / mt_test 不会被当成 GPU 队列。Geneformer 与 scFoundation 的进程内 API 未接，需要 BIOMNI_SC_FOUNDATION 脚本写出 embeddings.tsv 或 cell_types.tsv。注释任务不会用 marker 均值冒充基础模型。
 
 ## 产物
 
@@ -665,9 +665,9 @@ def run_pipeline(pipeline: str, data: Path, out: Path, write_report_file: bool =
     if pipeline not in {DESIGN_ID, FOUNDATION_ID}:
         fail(f"{pipeline} 不是 GPU 权重 SKU。")
     load_gpu_json(data)
-    queue = (os.environ.get("BIOGENIUS_TIANHE_GPU_QUEUE") or "").strip()
+    queue = (os.environ.get("BIOMNI_TIANHE_GPU_QUEUE") or "").strip()
     if queue in NOT_GPU:
-        fail(f"BIOGENIUS_TIANHE_GPU_QUEUE={queue} 不是 GPU 分区。不会改投 ft_test。")
+        fail(f"BIOMNI_TIANHE_GPU_QUEUE={queue} 不是 GPU 分区。不会改投 ft_test。")
     weights = assert_gpu_and_weights(pipeline)
     work = data / "work"
     tool_out = work / "gpu-tool"

@@ -16,7 +16,7 @@ setup (see "Corrections" below).
 | Figure engine | `zs_viz`: R 4.5.3, Python 3.11, ggplot2, ComplexHeatmap, EnhancedVolcano, survminer |
 | edgeR / limma | In `r_bio` (R 4.5.3, same as `zs_viz`), **not** in `zs_viz` |
 | Scratch | `/scratch` does not exist. Use a directory under `/vol8/home/hnyy_lc/` |
-| Pipeline install | `/vol8/home/hnyy_lc/biogenius-agent/pipelines/tianhe/` |
+| Pipeline install | `/vol8/home/hnyy_lc/biomni-agent/pipelines/tianhe/` |
 
 `pipelines/tianhe/plots/env-zs_viz.yml` is a record of the engine's packages.
 It cannot be applied on the cluster, because there is no network.
@@ -143,7 +143,7 @@ and `biomni_e1/bin` (`sqlite3`) on `PATH`; the compute node's own `python3` is
 | final (job 6086122, all fixes, `exit=0`) | 844 | 842 | 0 (2 skipped) |
 
 The two skips are the tests' own rule for `biomni-v1`, which needs the
-BioGenius gateway on :43128; it is not running on the cluster.
+BioAgent gateway on :43128; it is not running on the cluster.
 
 Real defects this found, all fixed:
 
@@ -155,8 +155,8 @@ Real defects this found, all fixed:
   and similar); they are now merged when the pipeline is the same.
 - The liquid-handler syntax check used `ast.unparse` (Python 3.9+), so on
   Python 3.7 hardware calls such as `lh.aspirate` were silently not detected.
-- `/api/auth/login` with `BIOGENIUS_CONTROL_PROXY=1` forwarded an empty body to
-  biogeniusd (`body: undefined` made `callControl` skip reading the request).
+- `/api/auth/login` with `BIOMNI_CONTROL_PROXY=1` forwarded an empty body to
+  biomnid (`body: undefined` made `callControl` skip reading the request).
 - Demo runs added three generic `biomni-*` files next to a real runner's own
   demo input, so the strict runners refused with "does not accept
   biomni-genes.txt" (16 pipelines). They are now added only when no runner
@@ -472,12 +472,12 @@ the cluster (which is offline).
 - **`database-query-v1`**: UniProt (P04637, P38398), GEO (UID 200109025 =
   GSE109025) and ClinVar (17661, BRCA1) returned data. A GEO UID without a
   summary was refused; KEGG is refused; a bad accession fails closed (HTTP 400).
-- **BioGenius gateway** (real uvicorn): `/health` ok with 4 agents; no or wrong
+- **BioAgent gateway** (real uvicorn): `/health` ok with 4 agents; no or wrong
   token gives 401; unknown job gives 404; the client returned a real DESeq2 plan;
-  `biogenius-demo-flow` and `biogenius-client` tests pass 7/7 with the gateway up
+  `biomni-demo-flow` and `biomni-client` tests pass 7/7 with the gateway up
   (they were skipped before).
 - **nnU-Net**: no weights and no GPU on the cluster, so it fails closed by design
-  (`BIOGENIUS_NNUNET_WEIGHTS`). `protein-design` and `sc-foundation` always refuse.
+  (`BIOMNI_NNUNET_WEIGHTS`). `protein-design` and `sc-foundation` always refuse.
 
 ## Load test
 
@@ -591,7 +591,7 @@ start-up + **150 s** busy-queue buffer). Idle operators can set
 ### Latest Tianhe `npm test`
 
 Job 6089415 (compute node, Node 24 arm64, 651 s): **882 tests, 880 pass, 0 fail,
-2 skipped**. The 2 skips need the BioGenius gateway (`:43128`, python venv and
+2 skipped**. The 2 skips need the BioAgent gateway (`:43128`, python venv and
 token), which is not set up on the cluster; they are the "catalog confirm with
 useDemoData" and "drafts, confirms, and completes every live id" tests. The
 gateway itself was checked separately (see External dependencies). An earlier

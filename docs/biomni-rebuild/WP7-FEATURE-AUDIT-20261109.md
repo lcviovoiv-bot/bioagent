@@ -17,7 +17,7 @@
 | WP7-a 自定义模型档 / 模型选择器 | `ENABLE_CUSTOM_MODEL_PROFILES`、`SHOW_MODEL_SELECTOR` | **本轮新增**：`ModelProfile` 模型 + `src/lib/agent/biomni/model-profile.ts`（按能力矩阵校验）+ `/api/settings/model-profiles` | `implemented`（档位存储/校验/默认切换 + standard/fast/max 选择器接线，PR #534/#535） | 选择器已接线（`overlays.tsx` 的 `ModelPicker`）；`ChatView` 未按档位路由模型，自定义档未接入聊天路由 | 下一步：把选中的档传进 agent 路由 |
 | WP7-b 公开 API v1 | `API_URL` | **本轮新增**：`ApiKey` 模型 + `src/lib/api-keys/*`（生成/哈希/常量时间比较/限流）+ `GET /api/v1/experimental/tasks` + 密钥管理 API | `implemented`（24/24 操作，2026-11-10 `453874be` / #551；契约测试 `tests/public-api-openapi-contract.test.ts`） | 全局并发上限 10 与限流 60/120/300/600 rpm 未逐档核对 | 已完成；后续只做并发/限流复核 |
 | WP7-c MCP 连接器 | `MCP_CONNECTORS` | 设置层已有：`src/lib/settings/connectors.ts`（`CustomConnector` = 远程 HTTP MCP，`MCP_SERVERS` 内置目录、启用状态入库）；**本轮新增** `src/lib/agent/biomni/mcp-security.ts`（统一 URL 策略 + stdio 白名单解析）并被设置层复用 | `implemented`（设置 + 安全策略 + 内核 add_mcp 加载，PR #532） | 内核未调用上游 `A1.add_mcp` 加载 MCP 工具（远程 HTTP MCP 上游不支持，stdio 按策略默认禁用） | 内核加载方案需用户决策（见 §3.9） |
-| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `implemented`（契约 + 存储 + 读取 + 执行器 + 真实 runner；runner 由 env 开启，见 `### g`） | 真实 runner 需 operator 开 `BIOGENIUS_SUBAGENT_RUNNER=default`（默认 fail-closed）；没有嵌套 trace 的 UI | 下一步：嵌套 trace 渲染 |
+| WP7-d 子代理 / 子代理 trace | `GENERAL_SUBAGENTS`、`SHOW_SUBAGENT_TRACE` | 设置开关已有；**本轮新增** `SubagentTask` 模型、`src/lib/agent/subagent.ts` 契约、`/api/agent-runs/[id]/subagents` 与 `/api/subagents/[id]`（含嵌套 trace 读取） | `implemented`（契约 + 存储 + 读取 + 执行器 + 真实 runner；runner 由 env 开启，见 `### g`） | 真实 runner 需 operator 开 `BIOMNI_SUBAGENT_RUNNER=default`（默认 fail-closed）；没有嵌套 trace 的 UI | 下一步：嵌套 trace 渲染 |
 | WP7-e Auto Mode | `AUTO_MODE` | **本轮接线完成**：`src/lib/runtime/auto-mode.ts`（`resolveAutoStart`）、两个 chat 路由、`ChatTurnBody.autoStart`、Composer 开关按 `capabilities.autoMode` 显隐 | `implemented`（UI → 请求 → 引擎 `autoStart`） | 引擎侧 `autoStart` 行为沿用既有实现；未做新的执行策略 | 已完成 |
 | WP7-f 定时任务 | `CRON_JOBS` | **本轮新增**：`ScheduledTask` 模型 + 评审 SQL、`src/lib/workflow/scheduled-task.ts`（校验/下次到期/失败停用）、`/api/scheduled-tasks` CRUD | `implemented`（定义 + CRUD + 执行器/timer/租约；默认 dry-run，PR #536） | 执行器已接（#536：`scripts/run-scheduled-tasks.ts` + systemd timer）；管理 UI 由 #553 补齐（B6-2） | 已完成 |
 | WP7-g 分子绘制 | `DRAW_MOLECULE` | **本轮新增** `src/lib/runtime/molecule-input.ts` + Composer 的 SMILES 入口（`shell.tsx`，按 `drawMolecule` 开关显示） | `implemented`（输入 + 提示词块；无图形编辑器） | 没有结构式渲染/编辑（Ketcher 等第三方编辑器未引入） | 已完成第一步；若需要画布编辑，再评估 Ketcher（Apache-2.0）许可与包体积后懒加载引入 |
@@ -122,7 +122,7 @@
 未做：结构式渲染与画布编辑（需要第三方编辑器）；没有像素参照（Biomni 的该功能抓取证据只有开关名）。
 ### 3.8 Auto Mode 接线（WP7-e）
 
-之前 `autoMode` 只是 Composer 的本地 state：开关能点，但从不发给服务端（`grep autoMode src/` 只有 UI 五处）。引擎其实早就支持 `autoStart`（`runZhisheng` 的入参，chat 路由用 `BIOGENIUS_CHAT_AUTO_START !== "0"` 作默认），只是 UI 没接。
+之前 `autoMode` 只是 Composer 的本地 state：开关能点，但从不发给服务端（`grep autoMode src/` 只有 UI 五处）。引擎其实早就支持 `autoStart`（`runZhisheng` 的入参，chat 路由用 `BIOMNI_CHAT_AUTO_START !== "0"` 作默认），只是 UI 没接。
 
 本轮把链路补齐：
 
@@ -311,7 +311,7 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 
 ## 4. WP7-f 执行器上线（租约 + runner + timer + 预算映射，2026-11-09 第二批）
 
-第一批（PR #520，`61863f8d2`）只落了 `ScheduledTask` 定义、校验与 CRUD；本节记录第二步：真正"到点触发一次运"的执行器。默认仍是 **dry-run**，`BIOGENIUS_SCHEDULER_ENABLED=1` 才执行。
+第一批（PR #520，`61863f8d2`）只落了 `ScheduledTask` 定义、校验与 CRUD；本节记录第二步：真正"到点触发一次运"的执行器。默认仍是 **dry-run**，`BIOMNI_SCHEDULER_ENABLED=1` 才执行。
 
 ### 4.1 数据层：可空租约列（加性迁移）
 
@@ -341,8 +341,8 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 
 - 一次 tick：`findDueScheduledTasks`（只读）→ 对每个任务 `claimScheduledTask`（**单条条件 UPDATE**：`where id+status=active+nextRunAt<=now+OR(leaseUntil=NULL, leaseUntil<now)`，`count===1` 才执行）→ `enqueueScheduledTurn` → `finishScheduledTask`（推进 `lastRunAt/nextRunAt`、套 `afterRun`、释放租约）。
 - 释放只清自己的 token（`where leaseToken=ours`）；进程崩溃时租约到期后可被下一实例接管，不会永久卡死。
-- 批次默认 ≤20；`BIOGENIUS_SCHEDULER_BATCH_SIZE`（1..100）、`BIOGENIUS_SCHEDULER_LEASE_MS`（1min..15min）可调。
-- `BIOGENIUS_SCHEDULER_ENABLED !== "1"` → dry-run：只读取并打印 `would-run task=...`，**零写库**（测试断言 task/lease/AgentRun/Conversation 均未变）。
+- 批次默认 ≤20；`BIOMNI_SCHEDULER_BATCH_SIZE`（1..100）、`BIOMNI_SCHEDULER_LEASE_MS`（1min..15min）可调。
+- `BIOMNI_SCHEDULER_ENABLED !== "1"` → dry-run：只读取并打印 `would-run task=...`，**零写库**（测试断言 task/lease/AgentRun/Conversation 均未变）。
 - 失败隔离：单任务失败只走 `afterRun` + 释放租约，不影响同 tick 其他任务；失败也推进 `nextRunAt`，避免热循环。
 
 ### 4.4 入队契约与消费方结论（重要，未做项）
@@ -352,23 +352,23 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 因此本轮按"无 scheduled chat turn 消费方"的 fallback 实现，并如实标注：
 
 - `enqueueScheduledTurn` 在一个事务里创建：`Conversation`（复用任务已绑定的会话/项目，否则用用户最近项目，再否则建一个空的"定时任务"项目——因为 `AgentRun.projectId` 是 NOT NULL）→ 一条 `role=user` 的 `Message`（`content=prompt`，payload 记录 taskId/occurrence/budgetFen）→ `AgentRun(status=queued, engineVersion="scheduled-task-v1", planId=null, approvedPlanRevisionId=null, idempotencyKey/inputHash/budgetJson 如上)` → `AgentRunEvent(type="scheduled_task_enqueued", payload.consumer="scheduled-chat-turn-pending")` 作为交接点。
-- 该 run 目前**没有**能把 prompt 变成 plan 的消费者；现有 worker 会把它当普通 queued run 领取并在 pre-start 以 `approved_revision_missing` 失败（不扣费、不执行）。所以生产上保持 `BIOGENIUS_SCHEDULER_ENABLED=0`（dry-run）直到接入方落地；接入需要二者之一：
+- 该 run 目前**没有**能把 prompt 变成 plan 的消费者；现有 worker 会把它当普通 queued run 领取并在 pre-start 以 `approved_revision_missing` 失败（不扣费、不执行）。所以生产上保持 `BIOMNI_SCHEDULER_ENABLED=0`（dry-run）直到接入方落地；接入需要二者之一：
   1. 新增 scheduled-turn 消费方：读取 `agentRunEvent="scheduled_task_enqueued"` → 走 chat engine 草拟/锁定/批准计划（会触发真实模型费用，需要预算授权）；或
   2. runner 直接调用 chat 引擎（同一请求内 draft/lock/approve）——本任务明确"不要直接驱动扣费"，故未做。
 - 入队本身不冻结、不扣费、不写钱包账本；`budgetFen` 只作为 run 的 `budgetJson.maxCostFen` 交给后续消费方。
 
 ### 4.5 部署产物（`deploy/tencent-cloud/`）
 
-- `biogenius-scheduled-tasks.service`：`Type=oneshot`、`User=__APP_USER__`、`EnvironmentFile=__APP_ROOT__/biogenius.env`、`ExecStart=/usr/bin/npx tsx scripts/run-scheduled-tasks.ts`、`TimeoutStartSec=120`，带 `NoNewPrivileges/PrivateTmp/ProtectSystem=full/ProtectHome=read-only/ReadWritePaths=__APP_ROOT__`。
-- `biogenius-scheduled-tasks.timer`：`OnBootSec=90`、`OnUnitActiveSec=60`、`AccuracySec=5s`、`Persistent=false`（停机后不补跑，避免一个 tick 涌入多个错过周期）。
-- `biogenius-scheduled-tasks.env.example`：三个开关的默认值与含义（默认 `ENABLED=0` 即 dry-run）。
+- `biomni-scheduled-tasks.service`：`Type=oneshot`、`User=__APP_USER__`、`EnvironmentFile=__APP_ROOT__/biomni.env`、`ExecStart=/usr/bin/npx tsx scripts/run-scheduled-tasks.ts`、`TimeoutStartSec=120`，带 `NoNewPrivileges/PrivateTmp/ProtectSystem=full/ProtectHome=read-only/ReadWritePaths=__APP_ROOT__`。
+- `biomni-scheduled-tasks.timer`：`OnBootSec=90`、`OnUnitActiveSec=60`、`AccuracySec=5s`、`Persistent=false`（停机后不补跑，避免一个 tick 涌入多个错过周期）。
+- `biomni-scheduled-tasks.env.example`：三个开关的默认值与含义（默认 `ENABLED=0` 即 dry-run）。
 - 安装（生产需人工确认，脚本未自动 enable）：
   ```bash
-  sed "s#__APP_DIR__#/opt/biogenius/app#g; s#__APP_USER__#biogenius#g; s#__APP_ROOT__#/opt/biogenius#g" \
-    deploy/tencent-cloud/biogenius-scheduled-tasks.service > /etc/systemd/system/biogenius-scheduled-tasks.service
-  cp deploy/tencent-cloud/biogenius-scheduled-tasks.timer /etc/systemd/system/
-  systemctl daemon-reload && systemctl enable --now biogenius-scheduled-tasks.timer
-  journalctl -u biogenius-scheduled-tasks -f   # 先看 dry-run 输出
+  sed "s#__APP_DIR__#/opt/biomni/app#g; s#__APP_USER__#biomni#g; s#__APP_ROOT__#/opt/biomni#g" \
+    deploy/tencent-cloud/biomni-scheduled-tasks.service > /etc/systemd/system/biomni-scheduled-tasks.service
+  cp deploy/tencent-cloud/biomni-scheduled-tasks.timer /etc/systemd/system/
+  systemctl daemon-reload && systemctl enable --now biomni-scheduled-tasks.timer
+  journalctl -u biomni-scheduled-tasks -f   # 先看 dry-run 输出
   ```
 
 ### 4.6 测试
@@ -392,7 +392,7 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 
 ### c MCP 内核加载（PR #532，按上游 `A1.add_mcp` 配置）
 
-- `services/biomni-worker/mcp_config.py`：`BIOGENIUS_A1_MCP_CONFIG`（上游同构 YAML，`mcp_servers` 映射、`command` 为 list）+ `MCP_STDIO_ALLOWLIST`（JSON 数组）双闸门；文件/结构/白名单任一不合法 → 拒绝整份文档；未设置即不加载。
+- `services/biomni-worker/mcp_config.py`：`BIOMNI_A1_MCP_CONFIG`（上游同构 YAML，`mcp_servers` 映射、`command` 为 list）+ `MCP_STDIO_ALLOWLIST`（JSON 数组）双闸门；文件/结构/白名单任一不合法 → 拒绝整份文档；未设置即不加载。
 - `a1_kernel_adapter.py`：A1 构造后校验通过才调用上游 `agent.add_mcp(config_path=...)`；失败只记录到回合结果 `mcp` 字段，不影响回合。
 - `deploy/a1-kernel/`：env 示例 + `mcp_servers.example.yaml`（默认全 disabled，需 operator 显式 allowlist+enable）。
 - **RCE 面已文档化**：operator-only 配置、等同上游 stdio、运行身份等同 `a1-kernel.service`；PR 标注 Security review required。
@@ -418,12 +418,12 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 
 ### f 定时任务执行器（PR #536）
 
-> 注：本节是第二批评审时的记录；其中的 `queued` 载体、`consumer:"scheduled-chat-turn-pending"` 交接点与“未做消费方”结论已被 **§5（第三批）** 取代：载体改为 `waiting_for_approval`，消费方已接入（`BIOGENIUS_SCHEDULER_CONSUMER=engine`）。
+> 注：本节是第二批评审时的记录；其中的 `queued` 载体、`consumer:"scheduled-chat-turn-pending"` 交接点与“未做消费方”结论已被 **§5（第三批）** 取代：载体改为 `waiting_for_approval`，消费方已接入（`BIOMNI_SCHEDULER_CONSUMER=engine`）。
 
 
 - `scheduled-task.leaseToken/leaseUntil`（加性迁移，解析器扩展为也接受可空 TEXT/DATETIME，仍拒绝非 ADD COLUMN）；`prisma/sql` 与 `ADDITIVE_SQLITE_SQL` 逐字节一致（LF）。
 - `scheduled-task-runner.ts`：单条条件 UPDATE 原子 claim（active + due + 租约过期才抢），count===1 才执行；事务内建 Conversation + user Message + `AgentRun(queued, engineVersion=scheduled-task-v1, idempotencyKey=<task>:<occurrence>, budgetJson={"maxCostFen":n})`；完成后更新 lastRunAt/nextRunAt、afterRun 失败策略、只释放自己的租约；不冻结/不扣费/不写钱包。
-- `scripts/run-scheduled-tasks.ts`：一次 tick；`BIOGENIUS_SCHEDULER_ENABLED !== "1"` 时 dry-run 零写库；批次/租期 env 可配。
+- `scripts/run-scheduled-tasks.ts`：一次 tick；`BIOMNI_SCHEDULER_ENABLED !== "1"` 时 dry-run 零写库；批次/租期 env 可配。
 - `deploy/tencent-cloud/`：systemd `.service`（oneshot、硬化选项）+ `.timer`（60s）+ env 示例（默认 ENABLED=0）。
 - 消费方结论：AgentRun 消费方存在（`scripts/agent-run-worker.ts` → `worker.ts::workOneAgentRun`），但真实契约要求 approved revision + 资金快照；存储的 prompt 无法满足，会 fail-closed。因此事件 payload 记 `consumer:"scheduled-chat-turn-pending"` 作为交接点，生产保持 dry-run。
 - 测试：`tests/scheduled-task-executor.test.ts` 21 例 + 既有 9 例；端到端脚本在临时 SQLite 上 dry-run 与 ENABLED=1 各验证一次（queued AgentRun、账本零写入、租约释放）。
@@ -437,14 +437,14 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
   - 模型调用走 `src/lib/agent/llm-client.ts` 的 `chatCompletion()`（与对话同一个 provider/endpoint/凭据 profile）；模型名走 `src/lib/agent/biomni/model-tier.ts` 的 `resolveTierModel()`，tier 缺省 `standard`。
   - 记账走 `engine.ts:1230-1235` 的既有 chat 通道：`SubagentTask.conversationId → Conversation.jobId → TaskBill(status=running) → addTokenFen(billId, tokenFen)`。成本 = `tokenFenFromUsage(totalTokens)`（`src/lib/agent/llm.ts:20`：1 fen / 200 tokens，最少 1）。**没有新钱包/账本表，也没有 AgentRun 资金冻结**。
   - 记账目标在模型调用**之前**解析；父会话没有 running bill（没有 chat job 或账单已关）时直接 `billing_unavailable`，不产生未记账花费。
-- **有界单轮**：system = 角色（researcher/reviewer/planner）+ 父运行 id + 父任务上下文摘要（父 run 的 plan `pipelineId/status/params`，≤600 字符）；user = `SubagentTask.prompt`（截到契约上限 4000）。`max_tokens = budgetFen × 200 − prompt UTF-8 字节数`（UTF-8 字节是 BPE token 的保守上界），再受 operator 上限 `BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS`（默认 1024，夹在 16–4096）约束；不足以放下 prompt + 16 个输出 token 时在调用前返回 `budget_too_small`。
+- **有界单轮**：system = 角色（researcher/reviewer/planner）+ 父运行 id + 父任务上下文摘要（父 run 的 plan `pipelineId/status/params`，≤600 字符）；user = `SubagentTask.prompt`（截到契约上限 4000）。`max_tokens = budgetFen × 200 − prompt UTF-8 字节数`（UTF-8 字节是 BPE token 的保守上界），再受 operator 上限 `BIOMNI_SUBAGENT_MAX_OUTPUT_TOKENS`（默认 1024，夹在 16–4096）约束；不足以放下 prompt + 16 个输出 token 时在调用前返回 `budget_too_small`。
 - **预算守卫**：`budgetFen` 来自执行器（0 已在执行器侧按父 run 剩余预算解析成实际值）；实际 `tokenFen > budgetFen` 时，已发生的用量**照样记账**，然后返回 `budget_exceeded`（不当作成功）；成功只返回 `text`。
 - **结构化失败码**（写入 `SubagentTask.errorCode`，经执行器/嵌套 trace 落库）：`budget_exhausted`、`budget_too_small`、`llm_config_<code>`（如 `missing_api_key`）、`llm_request_<code>`（如 `request_timeout`/`provider_rejected`）、`billing_unavailable`、`billing_record_failed`、`budget_exceeded`、`empty_result`。网络/超时/配置异常全部被 runner 捕获，不会抛到路由。
-- **启用方式（operator 控制）**：`BIOGENIUS_SUBAGENT_RUNNER=default` 才安装真实 runner；未设置或其它值 → 执行器保持 fail-closed（PATCH 返回 503 `runner_unavailable`，子任务保持 `queued`）。相关 env：
-  - `BIOGENIUS_SUBAGENT_RUNNER=default`（唯一开关，缺省关闭）
-  - `BIOGENIUS_SUBAGENT_MODEL_TIER=standard|fast|max`（缺省 standard；非法值回退 standard）
-  - `BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS`（缺省 1024，范围 16–4096）
-  - 生产示例（`.env`，不改 deploy/）：`BIOGENIUS_SUBAGENT_RUNNER=default`、`BIOGENIUS_SUBAGENT_MODEL_TIER=standard`、`BIOGENIUS_SUBAGENT_MAX_OUTPUT_TOKENS=1024`；LLM 凭据沿用现有 `BIOMNI_*` / `LLM_*` / `DEEPSEEK_*` profile。
+- **启用方式（operator 控制）**：`BIOMNI_SUBAGENT_RUNNER=default` 才安装真实 runner；未设置或其它值 → 执行器保持 fail-closed（PATCH 返回 503 `runner_unavailable`，子任务保持 `queued`）。相关 env：
+  - `BIOMNI_SUBAGENT_RUNNER=default`（唯一开关，缺省关闭）
+  - `BIOMNI_SUBAGENT_MODEL_TIER=standard|fast|max`（缺省 standard；非法值回退 standard）
+  - `BIOMNI_SUBAGENT_MAX_OUTPUT_TOKENS`（缺省 1024，范围 16–4096）
+  - 生产示例（`.env`，不改 deploy/）：`BIOMNI_SUBAGENT_RUNNER=default`、`BIOMNI_SUBAGENT_MODEL_TIER=standard`、`BIOMNI_SUBAGENT_MAX_OUTPUT_TOKENS=1024`；LLM 凭据沿用现有 `BIOMNI_*` / `LLM_*` / `DEEPSEEK_*` profile。
 - **触发面**：仍只有 `PATCH /api/subagents/[id]`（session user + 同源 + 子任务/父 run 双 owner 过滤），没有新增匿名入口；预算上限 `MAX_BUDGET_FEN=¥500` 与父 run 剩余预算由执行器继续校验。runner 解析在 `runSubagentTask()` 内完成（显式注入 → `configureSubagentRunner()` → env 开关），PATCH 路由本身无需改动。
 - **测试**：`tests/subagent-runner-default.test.ts` 15 用例（成功+记账、max_tokens 受预算/上限夹紧、tier/回退、超预算记账后报错、网络/超时结构化失败、配置缺失、预算 0、预算过小、无账单、记账失败、空答案仍记账、prompt 截断、env 开关、无凭据 fail-closed）；全部注入 fake LLM/billing，不发起真实网络调用、不产生费用。
 - **风险/未做**：①「UTF-8 字节 ≥ token 数」是保守上界假设，若未来换非字节级 tokenizer 需复核；②记账依赖父会话存在 running `TaskBill`，没有 chat job 的子任务会 `billing_unavailable`（设计上拒绝未记账花费）；③没有流式输出与工具调用（有界单轮）；④嵌套 trace 前端渲染仍未做；⑤启用完全由 operator env 控制，默认关闭。
@@ -471,17 +471,17 @@ BioAgent 没有独立的"上传文件"表：项目输入数据在 `Dataset`（�
 - `/api/chat` 的会话/项目规则由引擎自己保证：`conversationId` 属于该用户时复用，取会话 `projectId`；无项目时 `ensureProject(userId)`；载体 run 已经带 `conversationId`+`projectId`，所以不需要在这里另建项目/会话。
 - 计费通道（未改动）：`autoStart` → `startChatPlan` → `confirmA1ChatPlan` → `POST /api/agent-runs`（建 run + revision，预算 `maxCostFen=runtimeCostCeiling(plan)`）→ `POST /api/agent-runs/[id]/plans/[revision]/approve` → `fundApprovedRuntime`（frozen 门=钱包冻结；biomni 门=usage 账单）→ worker 执行 → 终态按 usage/冻结账本结算。会话级 token 记账 `addTokenFen` 只在 `Conversation.jobId` 绑定运行中账单时累加，同样走既有实现。
 - 调度进程没有浏览器会话：消费方用**现有登录机制** `createUserSession(userId)` 铸一个短时会话（durable `Session` 行 + 签名 token，与登录/登出同一套），作为该回合的 `billingRequest`，回合结束立即 `revokeUserSessionToken` 撤销。它不是新凭证类型、不能跨回合复用，失败也会在 finally 撤销。
-- **门控差异（重要）**：biomni 门下 A1 运行以 usage 账单入账、不调用 Go `/v1/wallet/freeze`，所以该请求足够完成 funding；frozen 门下 `freezeForPlanConfirm` 仍要 Go 会话 cookie（`/v1/wallet/freeze`），调度进程没有该 cookie → 会在 funding 处 401 失败（不扣费、不会半冻）。因此真实联动要求 `BIOGENIUS_A1_GATE=biomni`；frozen 模式保持既有的“无服务级 funding 通道”限制，本 PR 不新造。
-- 预算映射（`scheduledTurnBudgetCap` / `withScheduledTurnBudgetCap`）：task `budgetFen`（0=账号默认）映射到既有回合级上限 `BIOGENIUS_A1_TURN_COST_LIMIT_FEN`（`src/lib/agent/runtime/biomni-cost-guard.ts`），取值 `min(部署上限, budgetFen)`，**只会收紧不会放宽**；仅在该消费进程的单次回合期间设置并恢复（调度进程一次性、串行执行、不服务 HTTP）。超限由既有 funding guard 抛 `a1_turn_cost_limit_exceeded`/`payment_required`，引擎把它写进回复；消费方检测到“已起草计划但没有 run”且回复含预算文案时记 `scheduled_budget_exceeded` 失败（预算拒绝=失败并计数）。
+- **门控差异（重要）**：biomni 门下 A1 运行以 usage 账单入账、不调用 Go `/v1/wallet/freeze`，所以该请求足够完成 funding；frozen 门下 `freezeForPlanConfirm` 仍要 Go 会话 cookie（`/v1/wallet/freeze`），调度进程没有该 cookie → 会在 funding 处 401 失败（不扣费、不会半冻）。因此真实联动要求 `BIOMNI_A1_GATE=biomni`；frozen 模式保持既有的“无服务级 funding 通道”限制，本 PR 不新造。
+- 预算映射（`scheduledTurnBudgetCap` / `withScheduledTurnBudgetCap`）：task `budgetFen`（0=账号默认）映射到既有回合级上限 `BIOMNI_A1_TURN_COST_LIMIT_FEN`（`src/lib/agent/runtime/biomni-cost-guard.ts`），取值 `min(部署上限, budgetFen)`，**只会收紧不会放宽**；仅在该消费进程的单次回合期间设置并恢复（调度进程一次性、串行执行、不服务 HTTP）。超限由既有 funding guard 抛 `a1_turn_cost_limit_exceeded`/`payment_required`，引擎把它写进回复；消费方检测到“已起草计划但没有 run”且回复含预算文案时记 `scheduled_budget_exceeded` 失败（预算拒绝=失败并计数）。
 - 注意：真实回合会产生真实模型费用（这是“真实联动”的目的）；测试全部注入 fake runner，从不调用默认 runner。
 
 ### 5.3 启用步骤（仍未部署）
 
-1. `biogenius.env` 保持 `BIOGENIUS_SCHEDULER_ENABLED=0` 先看 dry-run；
-2. 设置 `BIOGENIUS_A1_GATE=biomni`（真实 funding 需要；WP2 默认值翻转另议）；
-3. 设置 `BIOGENIUS_SCHEDULER_CONSUMER=engine`（缺省=`pending`，保持第二批评审的交接点行为不变）；
-4. 用 `BIOGENIUS_SCHEDULER_CONSUMER_BATCH=1`（1..5）先单条观察 `scheduled_task_turn_started/consumed` 事件与任务卡；
-5. 再 `BIOGENIUS_SCHEDULER_ENABLED=1` 打开 timer；回滚 = 把 `CONSUMER` 退回 `pending` 或 `ENABLED=0`（载体 run 仍是 `waiting_for_approval`，不会被普通 worker 领走）。
+1. `biomni.env` 保持 `BIOMNI_SCHEDULER_ENABLED=0` 先看 dry-run；
+2. 设置 `BIOMNI_A1_GATE=biomni`（真实 funding 需要；WP2 默认值翻转另议）；
+3. 设置 `BIOMNI_SCHEDULER_CONSUMER=engine`（缺省=`pending`，保持第二批评审的交接点行为不变）；
+4. 用 `BIOMNI_SCHEDULER_CONSUMER_BATCH=1`（1..5）先单条观察 `scheduled_task_turn_started/consumed` 事件与任务卡；
+5. 再 `BIOMNI_SCHEDULER_ENABLED=1` 打开 timer；回滚 = 把 `CONSUMER` 退回 `pending` 或 `ENABLED=0`（载体 run 仍是 `waiting_for_approval`，不会被普通 worker 领走）。
 6. 若需保留第二批评审的旧载体（`status=queued`）：消费方不处理它们，普通 worker 仍会以 `approved_revision_missing` 失败；生产从未部署过第二批评审，无存量。
 
 ### 5.4 失败处理与测试

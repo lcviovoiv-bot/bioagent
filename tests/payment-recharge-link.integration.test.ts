@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const dbDir = mkdtempSync(join(tmpdir(), "biogenius-payment-recharge-link-"));
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-payment-recharge-link-"));
 const dbFile = join(dbDir, "payment-recharge-link.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;

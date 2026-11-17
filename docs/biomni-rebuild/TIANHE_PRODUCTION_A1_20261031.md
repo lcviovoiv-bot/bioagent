@@ -70,7 +70,7 @@ sbatch --partition=SITE_PARTITION scripts/biomni-audit/tianhe-a1-preflight.slurm
 - 独立 advisor 基于已有证据复核：namespace 不会产生缺失的资源控制器；逐进程 rlimit 不能等价提供聚合 CPU/内存/PID 和整树清理；当前未证明存在满足门禁的普通账号替代后端。该结论只覆盖已检查配置，不是断言整个天河没有合格节点。
 - 仓库现有本机 HTTP CONNECT/reverse-tunnel 工具不作为生产替代：不新开任意目的地代理，也不依赖桌面 VPN 常驻来宣称生产受控网络已具备。
 
-与此同时，云端独立只读检查确认：biogenius-broker 服务 active；公开 healthz、OIDC discovery、JWKS 均返回200，issuer匹配配置，JWKS有1把公开OIDC密钥。**这些不是 receipt KMS 签名权限、真实身份令牌签发、撤权或成本结算证据**；没有调用保护端点、供应商或签名服务。网关公开服务在线与天河无路由是两个独立结论。
+与此同时，云端独立只读检查确认：biomni-broker 服务 active；公开 healthz、OIDC discovery、JWKS 均返回200，issuer匹配配置，JWKS有1把公开OIDC密钥。**这些不是 receipt KMS 签名权限、真实身份令牌签发、撤权或成本结算证据**；没有调用保护端点、供应商或签名服务。网关公开服务在线与天河无路由是两个独立结论。
 
 ### 平台需要提供的最小前提
 

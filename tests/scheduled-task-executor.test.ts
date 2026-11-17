@@ -15,9 +15,9 @@ const root = mkdtempSync(join(tmpdir(), "scheduled-task-executor-"));
 const dbFile = join(root, "scheduler.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 
-const bash = process.env.BIOGENIUS_TEST_BASH
+const bash = process.env.BIOMNI_TEST_BASH
   ?? (process.platform === "win32"
     ? [join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "bin", "bash.exe")].find(existsSync) ?? "bash"
     : "bash");

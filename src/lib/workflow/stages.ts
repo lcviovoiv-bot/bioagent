@@ -32,13 +32,13 @@ export type WorkflowMeta = {
   projectLog?: ProjectLogEntry[];
   /**
    * `local` — Prisma wallet freeze (flag off).
-   * `control` — Go `POST /v1/wallet/freeze` when BIOGENIUS_CONTROL_PROXY=1.
+   * `control` — Go `POST /v1/wallet/freeze` when BIOMNI_CONTROL_PROXY=1.
    * `usage` — Biomni gate: no pre-freeze; admitted by daily quota and settled
    * from metered usage after the run.
    * Settlement must follow the same authority so a mirrored bill does not move the local wallet.
    */
   billingAuthority?: "local" | "control" | "usage";
-  /** True when the freeze lives in Go. Settle/forfeit must call biogeniusd, not Prisma. */
+  /** True when the freeze lives in Go. Settle/forfeit must call biomnid, not Prisma. */
   controlBilled?: boolean;
   controlBillId?: string;
   /** Admission quota belongs to this organization; money still follows billingAuthority. */
@@ -65,7 +65,7 @@ export type WorkflowMeta = {
 };
 
 /**
- * One durable, auditable step record — the BioGenius analogue of BioMaster's
+ * One durable, auditable step record — the Biomni analogue of BioMaster's
  * `PROJECT_LOG.yaml`. It must be detailed enough for a fresh session to resume
  * the project without reading the chat transcript.
  */

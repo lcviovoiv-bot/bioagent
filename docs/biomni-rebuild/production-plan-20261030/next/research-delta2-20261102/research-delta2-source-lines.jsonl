@@ -62,7 +62,7 @@
 {"sourceId": "REA-DELTA2-20261102-001", "line": 72, "rawText": "- 未执行删除/移动/上传/分享", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}
 {"sourceId": "REA-DELTA2-20261102-001", "line": 74, "rawText": "## 边界", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}
 {"sourceId": "REA-DELTA2-20261102-001", "line": 76, "rawText": "- 仅站点前端/API/交互", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}
-{"sourceId": "REA-DELTA2-20261102-001", "line": 77, "rawText": "- 不转向 BioGenius 私有仓库源码", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}
+{"sourceId": "REA-DELTA2-20261102-001", "line": 77, "rawText": "- 不转向 Biomni 私有仓库源码", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}
 {"sourceId": "REA-DELTA2-20261102-001", "line": 78, "rawText": "- 不绕过计费/权限/额度", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}
 {"sourceId": "REA-DELTA2-20261102-001", "line": 79, "rawText": "- 预签名 URL、Cookie、token 不写入报告", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}
 {"sourceId": "REA-DELTA2-20261102-001", "line": 81, "rawText": "### 权限与集成边界", "existingSupplement": "REA-DELTA-20261102-GOV", "taskRefs": ["T01", "T28"]}

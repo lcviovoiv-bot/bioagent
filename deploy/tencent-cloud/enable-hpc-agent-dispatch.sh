@@ -4,8 +4,8 @@
 #
 # What this does (dual-write + restart):
 #   - HPC_ADAPTER=hpc-agent          # cluster default → pull agent
-#   - BIOGENIUS_AGENT_PIPELINES=...  # agent-supported SKUs (claim allowlist)
-#   - keeps BIOGENIUS_PUBLIC_URL / AGENT_ID / tokens already present
+#   - BIOMNI_AGENT_PIPELINES=...  # agent-supported SKUs (claim allowlist)
+#   - keeps BIOMNI_PUBLIC_URL / AGENT_ID / tokens already present
 #
 # Routing after restart (with approve-adapter fallback in tree):
 #   - allowlisted pipelines → hpc-agent (Tianhe outbound agent claims)
@@ -14,7 +14,7 @@
 #   - biomni-v1 / chains  → Python gateway :43128
 #
 # On b098f33 *without* the fallback patch, prefer leaving HPC_ADAPTER=tianhe-yh
-# and only setting BIOGENIUS_AGENT_PIPELINES — allowlisted jobs still go to the
+# and only setting BIOMNI_AGENT_PIPELINES — allowlisted jobs still go to the
 # pull agent; the rest stay on SSH. Pass KEEP_TIANHE_YH=1 for that mode.
 #
 # Usage (on 1.117.65.211):
@@ -25,11 +25,11 @@
 # ============================================================
 set -euo pipefail
 
-APP_ROOT="${APP_ROOT:-/opt/biogenius}"
+APP_ROOT="${APP_ROOT:-/opt/biomni}"
 APP_DIR="${APP_DIR:-$APP_ROOT/app}"
-SYSTEM_ENV="${SYSTEM_ENV:-$APP_ROOT/biogenius.env}"
+SYSTEM_ENV="${SYSTEM_ENV:-$APP_ROOT/biomni.env}"
 APP_ENV="${APP_ENV:-$APP_DIR/.env}"
-PIPELINES="${BIOGENIUS_AGENT_PIPELINES:-bulk-rnaseq-fastq-v1}"
+PIPELINES="${BIOMNI_AGENT_PIPELINES:-bulk-rnaseq-fastq-v1}"
 # Default tianhe-yh: allowlisted → hpc-agent, other cluster → SSH (works without
 # the approve-adapter fallback). USE_HPC_AGENT=1 pins HPC_ADAPTER=hpc-agent.
 ADAPTER="${HPC_ADAPTER:-tianhe-yh}"
@@ -57,7 +57,7 @@ upsert() {
   else
     printf '%s\n' "${key}=\"${value}\"" | cat "$file" - >"$tmp"
   fi
-  install -o biogenius -g biogenius -m 600 "$tmp" "$file"
+  install -o biomni -g biomni -m 600 "$tmp" "$file"
   rm -f "$tmp"
 }
 
@@ -74,51 +74,51 @@ require_set() {
 }
 
 log "preflight: agent credentials must already be present"
-require_set "$APP_ENV" "BIOGENIUS_AGENT_TOKEN"
-require_set "$APP_ENV" "BIOGENIUS_AGENT_ID"
+require_set "$APP_ENV" "BIOMNI_AGENT_TOKEN"
+require_set "$APP_ENV" "BIOMNI_AGENT_ID"
 
 # PUBLIC_URL must be agent-reachable HTTPS in production.
-if grep -qE '^[[:space:]]*BIOGENIUS_PUBLIC_URL=.*127\.0\.0\.1' "$APP_ENV" \
-  || grep -qE '^[[:space:]]*BIOGENIUS_PUBLIC_URL=.*localhost' "$APP_ENV"; then
-  die "BIOGENIUS_PUBLIC_URL must be a public HTTPS URL (not 127.0.0.1) for the Tianhe agent"
+if grep -qE '^[[:space:]]*BIOMNI_PUBLIC_URL=.*127\.0\.0\.1' "$APP_ENV" \
+  || grep -qE '^[[:space:]]*BIOMNI_PUBLIC_URL=.*localhost' "$APP_ENV"; then
+  die "BIOMNI_PUBLIC_URL must be a public HTTPS URL (not 127.0.0.1) for the Tianhe agent"
 fi
 
 log "dual-write adapter=$ADAPTER pipelines=$PIPELINES"
 for f in "$SYSTEM_ENV" "$APP_ENV"; do
   upsert "$f" "HPC_ADAPTER" "$ADAPTER"
-  upsert "$f" "BIOGENIUS_AGENT_PIPELINES" "$PIPELINES"
+  upsert "$f" "BIOMNI_AGENT_PIPELINES" "$PIPELINES"
   # Keep claim/default queue aligned with Tianhe approved partitions.
-  if ! grep -qE '^[[:space:]]*BIOGENIUS_HPC_DEFAULT_QUEUE=' "$f"; then
-    upsert "$f" "BIOGENIUS_HPC_DEFAULT_QUEUE" "ft_test"
+  if ! grep -qE '^[[:space:]]*BIOMNI_HPC_DEFAULT_QUEUE=' "$f"; then
+    upsert "$f" "BIOMNI_HPC_DEFAULT_QUEUE" "ft_test"
   fi
-  if ! grep -qE '^[[:space:]]*BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES=' "$f"; then
-    upsert "$f" "BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES" "8388608"
+  if ! grep -qE '^[[:space:]]*BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES=' "$f"; then
+    upsert "$f" "BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES" "8388608"
   fi
   # Copy agent id/token into systemd env so the Next process sees them without
   # relying solely on Next dotenv (and so /proc/.../environ matches reality).
   if [[ "$f" == "$SYSTEM_ENV" ]]; then
-    id_line="$(grep -E '^[[:space:]]*BIOGENIUS_AGENT_ID=' "$APP_ENV" | tail -n1 || true)"
-    tok_line="$(grep -E '^[[:space:]]*BIOGENIUS_AGENT_TOKEN=' "$APP_ENV" | tail -n1 || true)"
-    pub_line="$(grep -E '^[[:space:]]*BIOGENIUS_PUBLIC_URL=' "$APP_ENV" | tail -n1 || true)"
-    [[ -n "$id_line" ]] && upsert "$f" "BIOGENIUS_AGENT_ID" "$(printf '%s' "${id_line#*=}" | tr -d '"')"
-    [[ -n "$tok_line" ]] && upsert "$f" "BIOGENIUS_AGENT_TOKEN" "$(printf '%s' "${tok_line#*=}" | tr -d '"')"
-    [[ -n "$pub_line" ]] && upsert "$f" "BIOGENIUS_PUBLIC_URL" "$(printf '%s' "${pub_line#*=}" | tr -d '"')"
+    id_line="$(grep -E '^[[:space:]]*BIOMNI_AGENT_ID=' "$APP_ENV" | tail -n1 || true)"
+    tok_line="$(grep -E '^[[:space:]]*BIOMNI_AGENT_TOKEN=' "$APP_ENV" | tail -n1 || true)"
+    pub_line="$(grep -E '^[[:space:]]*BIOMNI_PUBLIC_URL=' "$APP_ENV" | tail -n1 || true)"
+    [[ -n "$id_line" ]] && upsert "$f" "BIOMNI_AGENT_ID" "$(printf '%s' "${id_line#*=}" | tr -d '"')"
+    [[ -n "$tok_line" ]] && upsert "$f" "BIOMNI_AGENT_TOKEN" "$(printf '%s' "${tok_line#*=}" | tr -d '"')"
+    [[ -n "$pub_line" ]] && upsert "$f" "BIOMNI_PUBLIC_URL" "$(printf '%s' "${pub_line#*=}" | tr -d '"')"
   fi
 done
 
-log "restart biogenius (Next picks up EnvironmentFile + .env)"
-systemctl restart biogenius
+log "restart biomni (Next picks up EnvironmentFile + .env)"
+systemctl restart biomni
 sleep 2
-systemctl is-active biogenius >/dev/null || die "biogenius failed to start — check journalctl -u biogenius"
+systemctl is-active biomni >/dev/null || die "biomni failed to start — check journalctl -u biomni"
 
 log "runtime check (redacted)"
-sudo -u biogenius bash -lc "cd '$APP_DIR' && node -e '
+sudo -u biomni bash -lc "cd '$APP_DIR' && node -e '
 const { loadEnvConfig } = require(\"@next/env\");
 loadEnvConfig(process.cwd());
-for (const k of [\"HPC_ADAPTER\",\"BIOGENIUS_AGENT_PIPELINES\",\"BIOGENIUS_AGENT_ID\",\"BIOGENIUS_PUBLIC_URL\"]) {
+for (const k of [\"HPC_ADAPTER\",\"BIOMNI_AGENT_PIPELINES\",\"BIOMNI_AGENT_ID\",\"BIOMNI_PUBLIC_URL\"]) {
   console.log(k + \"=\" + (process.env[k] || \"MISSING\"));
 }
-console.log(\"BIOGENIUS_AGENT_TOKEN=\" + (process.env.BIOGENIUS_AGENT_TOKEN && process.env.BIOGENIUS_AGENT_TOKEN.trim() ? \"SET\" : \"EMPTY\"));
+console.log(\"BIOMNI_AGENT_TOKEN=\" + (process.env.BIOMNI_AGENT_TOKEN && process.env.BIOMNI_AGENT_TOKEN.trim() ? \"SET\" : \"EMPTY\"));
 '"
 
 log "claim channel probe (expect 401 without Bearer, not 503)"
@@ -133,8 +133,8 @@ cat <<EOF
 Done.
   adapter=$ADAPTER
   pipelines=$PIPELINES
-  Tianhe outbound agent must use the same BIOGENIUS_AGENT_ID/TOKEN and
-  BIOGENIUS_CLOUD_URL=https://bioagent.cloud
+  Tianhe outbound agent must use the same BIOMNI_AGENT_ID/TOKEN and
+  BIOMNI_CLOUD_URL=https://bioagent.cloud
 
 Verify a fresh approve of bulk-rnaseq-fastq-v1 creates job.adapter=hpc-agent
 (queued until the agent claims). Other cluster SKUs use tianhe-yh when the

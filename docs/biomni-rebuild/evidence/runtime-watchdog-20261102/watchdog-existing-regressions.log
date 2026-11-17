@@ -1,5 +1,5 @@
 Prisma schema loaded from prisma\schema.prisma
-Datasource "db": SQLite database "ledger-loop.db" at "file:C:/Users/LC/AppData/Local/Temp/biogenius-control-ledger-loop-cXhXS2/ledger-loop.db"
+Datasource "db": SQLite database "ledger-loop.db" at "file:C:/Users/LC/AppData/Local/Temp/biomni-control-ledger-loop-cXhXS2/ledger-loop.db"
 
 Your database is now in sync with your Prisma schema. Done in 315ms
 

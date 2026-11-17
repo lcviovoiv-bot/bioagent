@@ -64,7 +64,7 @@
         "src/lib/hpc/limits.ts#L44-L58"
       ],
       "correction_of": [],
-      "notes": "鉴权面 = 浏览器 cookie + 头 X-Platform: web（前端 nr() 包装 credentials:include），API 基址 api.phylo.bio 与页面域分离。这是第三方会话鉴权，不可迁移：本项目 HPC 侧是 Bearer BIOGENIUS_AGENT_TOKEN + agent id 白名单（agent-auth.ts），用户侧走自身会话/RBAC（T27/T31）。若按 R38 对第三方 API 面的严格口径，本段可改判 out_of_scope；此处保留 mapped 以便队列可见「认证不可照搬」这一裁决。无独立验收。"
+      "notes": "鉴权面 = 浏览器 cookie + 头 X-Platform: web（前端 nr() 包装 credentials:include），API 基址 api.phylo.bio 与页面域分离。这是第三方会话鉴权，不可迁移：本项目 HPC 侧是 Bearer BIOMNI_AGENT_TOKEN + agent id 白名单（agent-auth.ts），用户侧走自身会话/RBAC（T27/T31）。若按 R38 对第三方 API 面的严格口径，本段可改判 out_of_scope；此处保留 mapped 以便队列可见「认证不可照搬」这一裁决。无独立验收。"
     },
     {
       "id": "R-88b1157469883e55",

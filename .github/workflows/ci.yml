@@ -57,7 +57,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, gcp-build]
     timeout-minutes: 45
     env:
-      BIOGENIUS_CI_PG_BIN: ${{ vars.BIOGENIUS_CI_PG_BIN }}
+      BIOMNI_CI_PG_BIN: ${{ vars.BIOMNI_CI_PG_BIN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # The launcher accepts BIOGENIUS_CI_PG_BIN when that directory contains
+      # The launcher accepts BIOMNI_CI_PG_BIN when that directory contains
       # initdb/pg_ctl/createdb, and otherwise uses pg_config on PATH. It
       # creates and stops its own throwaway cluster. -p 1 avoids parallel
       # schema migrations against that isolated database.
@@ -93,11 +93,11 @@ jobs:
           fi
           if command -v pg_config >/dev/null 2>&1; then
             pg_config --bindir
-          elif [ -n "${BIOGENIUS_CI_PG_BIN:-}" ] && [ -x "${BIOGENIUS_CI_PG_BIN}/initdb" ] && [ -x "${BIOGENIUS_CI_PG_BIN}/pg_ctl" ] && [ -x "${BIOGENIUS_CI_PG_BIN}/createdb" ]; then
-            echo "using BIOGENIUS_CI_PG_BIN"
+          elif [ -n "${BIOMNI_CI_PG_BIN:-}" ] && [ -x "${BIOMNI_CI_PG_BIN}/initdb" ] && [ -x "${BIOMNI_CI_PG_BIN}/pg_ctl" ] && [ -x "${BIOMNI_CI_PG_BIN}/createdb" ]; then
+            echo "using BIOMNI_CI_PG_BIN"
           else
             echo "initdb, pg_ctl, and createdb were not found."
-            echo "Set BIOGENIUS_CI_PG_BIN to the PostgreSQL bin directory or put pg_config on PATH."
+            echo "Set BIOMNI_CI_PG_BIN to the PostgreSQL bin directory or put pg_config on PATH."
             echo "This job does not install PostgreSQL with apt."
             exit 1
           fi

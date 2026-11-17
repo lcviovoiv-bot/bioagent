@@ -95,7 +95,7 @@
       "sha": "ec1974142ddc3f9c7e32f4651ef79c2879ba99a1"
     },
     {
-      "path": "control/cmd/biogeniusd/main.go",
+      "path": "control/cmd/biomnid/main.go",
       "mode": "100644",
       "type": "blob",
       "sha": "ae2739667e80063f0319ceef0edd5b9f1702dce5"
@@ -174,5 +174,5 @@
     }
   ],
   "pr": 420,
-  "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/420"
+  "url": "https://github.com/lcviovoiv-bot/Biomni/pull/420"
 }

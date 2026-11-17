@@ -6,9 +6,9 @@ Short names used in this repository. Each entry is tied to code that is in the t
 
 The product brand. `src/lib/brand.ts` sets `PRODUCT_NAME_ZH` to 智生云算 and `PRODUCT_NAME_EN` to BioAgent. The English slogan there is "BioAgent: AI-Driven Bioinformatics Agent Platform".
 
-## BioGenius
+## BioAgent
 
-The Git repository name: `lcviovoiv-bot/BioGenius`. The npm package name in `package.json` is `zhisheng-yun-suan`. Public UI copy uses BioAgent, not this repository name (`scripts/check-public-brand.mjs`).
+The Git repository name: `lcviovoiv-bot/BioAgent`. The npm package name in `package.json` is `zhisheng-yun-suan`. Public UI copy uses BioAgent, not this repository name (`scripts/check-public-brand.mjs`).
 
 ## Biomni / A1
 

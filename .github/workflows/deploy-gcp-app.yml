@@ -16,35 +16,35 @@ jobs:
           set -euo pipefail
           echo "host=$(hostname) user=$(whoami) pwd=$(pwd)"
           echo "date=$(date -Is)"
-          ls -la /opt/biogenius 2>/dev/null || true
-          systemctl list-units --type=service --state=running | grep -Ei 'a1|biomni|biogenius|kernel|chat|rpc|runner' || true
+          ls -la /opt/biomni 2>/dev/null || true
+          systemctl list-units --type=service --state=running | grep -Ei 'a1|biomni|biomni|kernel|chat|rpc|runner' || true
           # Prefer existing app tree if present; otherwise report layout only.
-          if [ -d /opt/biogenius/app/.git ]; then
-            cd /opt/biogenius/app
+          if [ -d /opt/biomni/app/.git ]; then
+            cd /opt/biomni/app
             git remote -v || true
             git rev-parse HEAD || true
             git status -sb || true
           fi
-          if [ -d /opt/biogenius/a1-kernel ]; then
-            ls /opt/biogenius/a1-kernel | head
+          if [ -d /opt/biomni/a1-kernel ]; then
+            ls /opt/biomni/a1-kernel | head
           fi
           # Checkout requested ref into a deploy work dir under runner home, then rsync source (not .next) if app exists.
           DEPLOY_REF="${{ github.event.inputs.ref }}"
-          WORK="$HOME/biogenius-deploy-work"
+          WORK="$HOME/biomni-deploy-work"
           rm -rf "$WORK"
           git clone --depth 1 --branch "$DEPLOY_REF" "https://github.com/${{ github.repository }}.git" "$WORK" || \
             git clone --depth 1 "https://github.com/${{ github.repository }}.git" "$WORK" && git -C "$WORK" checkout "$DEPLOY_REF"
           echo "cloned=$(git -C "$WORK" rev-parse HEAD)"
-          if [ -d /opt/biogenius/app ]; then
+          if [ -d /opt/biomni/app ]; then
             # Update tracked source trees used by kernel/worker adapters; leave .next alone on GCP.
             sudo rsync -a --delete \
               --exclude '.git/' --exclude 'node_modules/' --exclude '.next/' --exclude 'dev.db' \
-              "$WORK"/src/ /opt/biogenius/app/src/ || true
+              "$WORK"/src/ /opt/biomni/app/src/ || true
             sudo rsync -a --delete \
               --exclude '.git/' --exclude 'node_modules/' \
-              "$WORK"/services/ /opt/biogenius/app/services/ || true
-            printf '%s\n' "$(git -C "$WORK" rev-parse HEAD)" | sudo tee /opt/biogenius/app/VERSION >/dev/null || true
-            for u in a1-chat a1-kernel a1-kernel-proto biogenius biogenius-gateway biogenius-agent-worker; do
+              "$WORK"/services/ /opt/biomni/app/services/ || true
+            printf '%s\n' "$(git -C "$WORK" rev-parse HEAD)" | sudo tee /opt/biomni/app/VERSION >/dev/null || true
+            for u in a1-chat a1-kernel a1-kernel-proto biomni biomni-gateway biomni-agent-worker; do
               if systemctl list-unit-files | grep -q "^${u}.service"; then
                 sudo systemctl restart "$u" || true
                 systemctl is-active "$u" || true

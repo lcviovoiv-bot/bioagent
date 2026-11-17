@@ -3,10 +3,10 @@ TEST_CASE_PASS=42
 TEST_CASE_FAIL=0
 TEST_CASE_SKIP=0
 TEST_CASE_TOTAL=42
-PACKAGE=github.com/lcviovoiv-bot/BioGenius/control/internal/auth CASE_PASS=6 CASE_FAIL=0 CASE_SKIP=0 PACKAGE_PASS=1 PACKAGE_FAIL=0 PACKAGE_SKIP=0
-PACKAGE=github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy CASE_PASS=6 CASE_FAIL=0 CASE_SKIP=0 PACKAGE_PASS=1 PACKAGE_FAIL=0 PACKAGE_SKIP=0
-PACKAGE=github.com/lcviovoiv-bot/BioGenius/control/internal/billing CASE_PASS=30 CASE_FAIL=0 CASE_SKIP=0 PACKAGE_PASS=1 PACKAGE_FAIL=0 PACKAGE_SKIP=0
+PACKAGE=github.com/lcviovoiv-bot/BioAgent/control/internal/auth CASE_PASS=6 CASE_FAIL=0 CASE_SKIP=0 PACKAGE_PASS=1 PACKAGE_FAIL=0 PACKAGE_SKIP=0
+PACKAGE=github.com/lcviovoiv-bot/BioAgent/control/internal/demopolicy CASE_PASS=6 CASE_FAIL=0 CASE_SKIP=0 PACKAGE_PASS=1 PACKAGE_FAIL=0 PACKAGE_SKIP=0
+PACKAGE=github.com/lcviovoiv-bot/BioAgent/control/internal/billing CASE_PASS=30 CASE_FAIL=0 CASE_SKIP=0 PACKAGE_PASS=1 PACKAGE_FAIL=0 PACKAGE_SKIP=0
 PACKAGE_NO_TEST_FILES_COUNT=1
-PACKAGE_NO_TEST_FILES=github.com/lcviovoiv-bot/BioGenius/control/internal/db
+PACKAGE_NO_TEST_FILES=github.com/lcviovoiv-bot/BioAgent/control/internal/db
 DB_NO_TEST_FILES_GATE=PASS
 JSON_PARSE_ERRORS=0

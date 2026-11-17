@@ -12,12 +12,12 @@ import { execFileSync } from "node:child_process";
 const root = mkdtempSync(join(tmpdir(), "scientific-data-adapter-"));
 const dbFile = join(root, "test.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 process.env.SESSION_SECRET = "synthetic-scientific-adapter-session";
-process.env.BIOGENIUS_ARTIFACT_ROOT = join(root, "artifacts");
+process.env.BIOMNI_ARTIFACT_ROOT = join(root, "artifacts");
 
 let prisma: typeof import("../src/lib/db").prisma;
 let server: Server;
@@ -68,11 +68,11 @@ before(async () => {
       requestOrder.push("execute");
       res.writeHead(202, { "content-type": "application/json" });
       res.end(JSON.stringify({ status: "accepted", runId: executeBody.runId, revision: executeBody.revision,
-        requestDigest: req.headers["x-biogenius-request-digest"], dispatchId: req.headers["x-biogenius-dispatch-id"] }));
+        requestDigest: req.headers["x-biomni-request-digest"], dispatchId: req.headers["x-biomni-dispatch-id"] }));
       return;
     }
     if (req.method === "POST") {
-      const encoded = String(req.headers["x-biogenius-input-metadata"] || "");
+      const encoded = String(req.headers["x-biomni-input-metadata"] || "");
       const metadata = JSON.parse(Buffer.from(encoded, "base64").toString("utf8")) as Record<string, unknown>;
       uploaded.push({ metadata, bytes, length: req.headers["content-length"] });
       res.writeHead(201, { "content-type": "application/json" });
@@ -80,7 +80,7 @@ before(async () => {
       return;
     }
     if (req.method === "GET") {
-      if (req.headers["x-biogenius-artifact-digest"] !== artifactIdentityDigest) {
+      if (req.headers["x-biomni-artifact-digest"] !== artifactIdentityDigest) {
         res.writeHead(403).end();
         return;
       }
@@ -92,9 +92,9 @@ before(async () => {
   });
   await new Promise<void>((resolveListen) => server.listen(0, "127.0.0.1", resolveListen));
   endpoint = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  process.env.BIOGENIUS_A1_WORKER_URL = endpoint;
-  process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  process.env.BIOMNI_A1_WORKER_URL = endpoint;
+  process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
 });
 
 after(async () => {
@@ -173,8 +173,8 @@ test("frozen snapshot mismatch and undeclared output fail closed", async () => {
 });
 
 test("loopback authorized client accepts only a completed sandbox observation", async () => {
-  const previous = process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
-  process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE = "loopback";
+  const previous = process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE;
+  process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE = "loopback";
   const { createServer: createLocalServer } = await import("node:http");
   const runId = randomUUID();
   const input = {
@@ -211,23 +211,23 @@ test("loopback authorized client accepts only a completed sandbox observation", 
     const result = await scientific.executeLoopbackAuthorizedRun(input, wire, observed.base, "token", digest);
     assert.match(result.text, /\/inputs\/f_sample1/);
     await observed.close();
-    delete process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
+    delete process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE;
     await assert.rejects(scientific.executeLoopbackAuthorizedRun(input, wire, "http://127.0.0.1:9", "token", digest), /authorized_dispatch_unavailable/);
   } finally {
-    if (previous === undefined) delete process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE;
-    else process.env.BIOGENIUS_A1_AUTHORIZED_DATA_PLANE = previous;
+    if (previous === undefined) delete process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE;
+    else process.env.BIOMNI_A1_AUTHORIZED_DATA_PLANE = previous;
   }
 });
 
 test("policy gate recognizes only the explicitly selected wire contract", () => {
-  const saved = process.env.BIOGENIUS_A1_DATA_POLICY;
-  delete process.env.BIOGENIUS_A1_DATA_POLICY;
+  const saved = process.env.BIOMNI_A1_DATA_POLICY;
+  delete process.env.BIOMNI_A1_DATA_POLICY;
   assert.equal(scientific.scientificDataPolicyEnabled(), false);
-  process.env.BIOGENIUS_A1_DATA_POLICY = "some-other-policy";
+  process.env.BIOMNI_A1_DATA_POLICY = "some-other-policy";
   assert.equal(scientific.scientificDataPolicyEnabled(), false);
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
   assert.equal(scientific.scientificDataPolicyEnabled(), true);
-  if (saved === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = saved;
+  if (saved === undefined) delete process.env.BIOMNI_A1_DATA_POLICY; else process.env.BIOMNI_A1_DATA_POLICY = saved;
 });
 
 test("A1 adapter includes empty approved input context and persists its receipt before execute POST", async () => {
@@ -309,8 +309,8 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const { freezeA1ModelPolicy } = await import("../src/lib/agent/runtime/a1-model-policy");
   const originalFetch = globalThis.fetch;
-  const originalPolicy = process.env.BIOGENIUS_A1_DATA_POLICY;
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  const originalPolicy = process.env.BIOMNI_A1_DATA_POLICY;
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
   const fixture = await createFixture();
   const runId = fixture.runId;
   const userId = fixture.user.id;
@@ -336,7 +336,7 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   await prisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
   await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99_000, frozenFen: 1_000 } });
   await prisma.agentRun.create({ data: {
-    id: runId, userId, projectId, status: "queued", engineVersion: "biogenius-biomni-runtime-v1",
+    id: runId, userId, projectId, status: "queued", engineVersion: "biomni-biomni-runtime-v1",
     idempotencyKey: `scientific-registration-gate-${randomUUID()}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
     budgetJson: JSON.stringify({ maxCostFen: 1000 }),
   } });
@@ -364,7 +364,7 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   try { assert.equal(await runtime.workOneAgentRun(), true); }
   finally {
     globalThis.fetch = originalFetch;
-    if (originalPolicy === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = originalPolicy;
+    if (originalPolicy === undefined) delete process.env.BIOMNI_A1_DATA_POLICY; else process.env.BIOMNI_A1_DATA_POLICY = originalPolicy;
   }
   const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
   assert.equal(run.status, "failed");
@@ -389,8 +389,8 @@ test("scientific input upload refusal sends no execute request and leaves no dis
   const { hashRunSpec } = await import("../src/lib/agent/runtime/run-spec");
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const originalFetch = globalThis.fetch;
-  const originalPolicy = process.env.BIOGENIUS_A1_DATA_POLICY;
-  process.env.BIOGENIUS_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
+  const originalPolicy = process.env.BIOMNI_A1_DATA_POLICY;
+  process.env.BIOMNI_A1_DATA_POLICY = scientific.SCIENTIFIC_DATA_POLICY;
   const fixture = await createFixture();
   const runId = fixture.runId;
   const userId = fixture.user.id;
@@ -432,7 +432,7 @@ test("scientific input upload refusal sends no execute request and leaves no dis
     );
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalPolicy === undefined) delete process.env.BIOGENIUS_A1_DATA_POLICY; else process.env.BIOGENIUS_A1_DATA_POLICY = originalPolicy;
+    if (originalPolicy === undefined) delete process.env.BIOMNI_A1_DATA_POLICY; else process.env.BIOMNI_A1_DATA_POLICY = originalPolicy;
   }
   assert.equal(uploadRequests, 1, "the refused upload must be attempted exactly once");
   assert.equal(executeRequests, 0, "broker upload rejection is known to precede execute HTTP");
@@ -507,7 +507,7 @@ test("scientific controller failure stays unknown until authorized-v2 terminal e
   await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99000, frozenFen: 1000 } });
   const startedAt = new Date(Date.now() - 10000);
   await prisma.agentRun.create({ data: { id: runId, userId, projectId, status: "execution_unknown",
-    engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `recover-${randomUUID()}`, inputHash,
+    engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: `recover-${randomUUID()}`, inputHash,
     approvedPlanRevisionId: revision.id, billingJobId: jobId, startedAt, budgetJson: JSON.stringify(budget) } });
   // Synthetic recovery history in this private DB, not production evidence.
   await prisma.$executeRawUnsafe("INSERT INTO RuntimeExecutionProvenance(runId,userId,projectId,protocol,state) VALUES (?,?,?,'dispatch-provenance-v1','started')", runId, userId, projectId);

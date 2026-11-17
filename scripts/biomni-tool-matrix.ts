@@ -4,7 +4,7 @@
  * The upstream static inventory (`data/biomni-tools/inventory.json`) records 224
  * tool schemas extracted by AST from the pinned `upstream/biomni` source. The
  * TypeScript registry (`src/lib/agent/biomni/registry.ts`) records which of
- * those upstream tools BioGenius actually exposes — `native` re-implementations
+ * those upstream tools Biomni actually exposes — `native` re-implementations
  * and `routed` hand-offs to a heavy SKU. This script joins the two, plus test
  * coverage, into one per-tool matrix answering the A06 denominator question:
  * registered / discoverable / runnable / validated / blocked.

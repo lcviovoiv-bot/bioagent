@@ -18,9 +18,9 @@ import { join } from "path";
 
 const dbUrl = "file:./lesson-rag.db";
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 const lessonsRoot = mkdtempSync(join(tmpdir(), "bg-lessons-rag-"));
-process.env.BIOGENIUS_LESSONS_ROOT = lessonsRoot;
+process.env.BIOMNI_LESSONS_ROOT = lessonsRoot;
 
 before(async () => {
   const { writeLesson } = await import("../src/lib/ops/lessons");

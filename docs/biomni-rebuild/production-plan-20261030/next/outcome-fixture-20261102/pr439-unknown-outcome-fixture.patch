@@ -14,7 +14,7 @@
        globalThis.fetch = async (_input, init) => {
          assert.equal(init?.method, "POST");
 +        assert.equal(new URL(String(_input)).pathname, "/v2/authorized-runs/execute");
-+        assert.equal(new Headers(init?.headers).get("x-biogenius-dispatch-id"), "d".repeat(64));
++        assert.equal(new Headers(init?.headers).get("x-biomni-dispatch-id"), "d".repeat(64));
 +        posted += 1;
          // Cover the cancellation race for budget errors, and the ordinary
          // running-state path for stream failures (which used to settle funds).

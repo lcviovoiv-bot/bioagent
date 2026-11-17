@@ -11,16 +11,16 @@ import { PrismaClient } from "@prisma/client";
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 
-const dbDir = mkdtempSync(join(tmpdir(), "biogenius-workbench-tasks-"));
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-workbench-tasks-"));
 const dbFile = join(dbDir, "workbench-tasks.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 // Drafting a run needs the funding-epoch fixture authority, exactly like the
 // direct-submission suite: production still rejects a missing policy.
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
 

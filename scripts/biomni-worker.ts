@@ -1,6 +1,6 @@
 #!/usr/bin/env npx tsx
 /**
- * Durable BioGenius orchestration loop.
+ * Durable Biomni orchestration loop.
  *
  * The browser remains a monitor only. This process advances persisted jobs
  * through Execute → Debug → Check and can resume after a Next.js or gateway
@@ -9,29 +9,29 @@
 import { prisma } from "../src/lib/db";
 import { finalizeOpenTerminalBills, syncJob } from "../src/lib/hpc/jobs";
 
-const pollMs = Math.max(1000, Number(process.env.BIOGENIUS_WORKER_POLL_MS || 5000));
-const batchSize = Math.max(1, Number(process.env.BIOGENIUS_WORKER_BATCH_SIZE || 1));
-const once = process.env.BIOGENIUS_WORKER_ONCE === "1";
+const pollMs = Math.max(1000, Number(process.env.BIOMNI_WORKER_POLL_MS || 5000));
+const batchSize = Math.max(1, Number(process.env.BIOMNI_WORKER_BATCH_SIZE || 1));
+const once = process.env.BIOMNI_WORKER_ONCE === "1";
 let stopping = false;
 
 async function runOnce() {
   // Heal terminal jobs whose bill was never closed, even when this process has
-  // no BioGenius step to advance.
+  // no Biomni step to advance.
   try {
     const closed = await finalizeOpenTerminalBills();
     if (closed) {
-      console.log(`[biogenius-worker] closedTerminalBills=${closed}`);
+      console.log(`[biomni-worker] closedTerminalBills=${closed}`);
     }
   } catch (error) {
     console.error(
-      "[biogenius-worker] sweep failed:",
+      "[biomni-worker] sweep failed:",
       error instanceof Error ? error.message : String(error),
     );
   }
 
   const jobs = await prisma.job.findMany({
     where: {
-      adapter: "biogenius",
+      adapter: "biomni",
       status: { in: ["queued", "running"] },
     },
     orderBy: { createdAt: "asc" },
@@ -43,10 +43,10 @@ async function runOnce() {
     if (stopping) return;
     try {
       const updated = await syncJob(job.id);
-      console.log(`[biogenius-worker] ${job.id} → ${updated.status}/${updated.workflowStage}`);
+      console.log(`[biomni-worker] ${job.id} → ${updated.status}/${updated.workflowStage}`);
     } catch (error) {
       console.error(
-        `[biogenius-worker] ${job.id} sync failed:`,
+        `[biomni-worker] ${job.id} sync failed:`,
         error instanceof Error ? error.message : String(error),
       );
     }
@@ -54,7 +54,7 @@ async function runOnce() {
 }
 
 async function main() {
-  console.log(`[biogenius-worker] started pollMs=${pollMs} batchSize=${batchSize}`);
+  console.log(`[biomni-worker] started pollMs=${pollMs} batchSize=${batchSize}`);
   while (!stopping) {
     await runOnce();
     if (once) break;
@@ -64,7 +64,7 @@ async function main() {
 
 function stop(signal: string) {
   stopping = true;
-  console.log(`[biogenius-worker] ${signal}, draining`);
+  console.log(`[biomni-worker] ${signal}, draining`);
 }
 
 process.on("SIGINT", () => stop("SIGINT"));
@@ -72,7 +72,7 @@ process.on("SIGTERM", () => stop("SIGTERM"));
 
 main()
   .catch((error) => {
-    console.error("[biogenius-worker] fatal:", error instanceof Error ? error.message : String(error));
+    console.error("[biomni-worker] fatal:", error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   })
   .finally(async () => {

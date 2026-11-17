@@ -7,12 +7,12 @@ import pwd
 import stat
 import subprocess
 
-NAME='biogenius-isolation-check-c0465ef9'
-LABEL='biogenius_isocheck_c0465ef9'
+NAME='biomni-isolation-check-c0465ef9'
+LABEL='biomni_isocheck_c0465ef9'
 BASE=Path('/opt')/NAME
 STATE=Path('/var/lib')/NAME
 STAGE=Path('/opt')/(NAME+'-userns-staging-r4')
-PROFILE=Path('/etc/apparmor.d/biogenius-isocheck-c0465ef9')
+PROFILE=Path('/etc/apparmor.d/biomni-isocheck-c0465ef9')
 PROFILES=Path('/sys/kernel/security/apparmor/profiles')
 POLICY=Path('/etc/apparmor.d/unprivileged_userns')
 PARSER='/usr/sbin/apparmor_parser'
@@ -43,8 +43,8 @@ assert Path('/proc/sys/kernel/apparmor_restrict_unprivileged_userns').read_text(
 assert not PROFILE.exists() and not PROFILE.is_symlink() and not label_lines()
 for path in (BASE,STATE,STAGE): assert path.resolve()==path
 for path in [Path('/opt'),STAGE,*STAGE.rglob('*'),Path('/etc/apparmor.d')]: private_root(path)
-assert {path.name for path in STAGE.iterdir()}=={'biogenius-isocheck-c0465ef9.profile'}
-candidate=STAGE/'biogenius-isocheck-c0465ef9.profile'
+assert {path.name for path in STAGE.iterdir()}=={'biomni-isocheck-c0465ef9.profile'}
+candidate=STAGE/'biomni-isocheck-c0465ef9.profile'
 raw=candidate.read_bytes()
 assert sha(raw)==HASH
 helper=BASE/'bin/bwrap'
@@ -55,7 +55,7 @@ assert sha(Path('/etc/systemd/system',NAME+'.service').read_bytes())=='1e6f92dc0
 values=dict(line.split('=',1) for line in subprocess.check_output(['systemctl','show','--all',NAME+'.service','-p','ActiveState','-p','MainPID','-p','ControlGroup'],text=True).splitlines())
 assert values['ActiveState'] in {'failed','inactive'} and values['MainPID']=='0' and not values['ControlGroup']
 assert not (Path('/sys/fs/cgroup/system.slice')/(NAME+'.service')).exists()
-identity=pwd.getpwnam('biogenius-isocheck')
+identity=pwd.getpwnam('biomni-isocheck')
 info=STATE.lstat()
 assert stat.S_ISDIR(info.st_mode) and info.st_uid==identity.pw_uid and info.st_gid==identity.pw_gid and stat.S_IMODE(info.st_mode)==0o700
 processes=subprocess.run(['ps','-u',str(identity.pw_uid),'-o','pid='],text=True,capture_output=True)

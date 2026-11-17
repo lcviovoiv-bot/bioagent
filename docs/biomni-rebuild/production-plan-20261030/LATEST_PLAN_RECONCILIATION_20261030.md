@@ -184,12 +184,12 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 
 在一次性 `postgres:16-alpine`（PostgreSQL 16.15）上完成：
 
-- `biogeniusd migrate` 成功，生成 9 张表，连续执行两次幂等
+- `biomnid migrate` 成功，生成 9 张表，连续执行两次幂等
 - `pg_dump -Fc` / `-Fp`：
   - dump 16,584 B，SHA-256 `de5964e9…`
   - SQL 12,327 B，SHA-256 `b87d111b…`
-- 恢复到 `biogenius_restore`：users=2 / jobs=1 / wallet 10000+250
-- 回滚到 `biogenius_rollback`：恢复耗时 0.46s，数据一致
+- 恢复到 `biomni_restore`：users=2 / jobs=1 / wallet 10000+250
+- 回滚到 `biomni_rollback`：恢复耗时 0.46s，数据一致
 - 证据：`next/POSTGRES_DRILL_20261030.md`、`postgres-evidence-20261030/`
 
 边界：本地一次性容器，不是生产 HA；无 WAL/PITR、无并发写入、不证明 RPO/RTO。
@@ -212,7 +212,7 @@ fatal: git upload-pack: not our ref d1bb9a8d...
 ## 13. A1 close/usage、类型修复与 exact-head 绿
 
 - **#364 已合并**：`feat(a1): close model ledger after terminal runs and record usage drift`
-- 默认关：`BIOGENIUS_A1_MODEL_CLOSE` 未配置时行为不变
+- 默认关：`BIOMNI_A1_MODEL_CLOSE` 未配置时行为不变
 - 终态后 close（completed/cancelled/reconcile/finalize/fail）；`execution_unknown` 故意不 close
 - 测试：close 6/6、adapter 8/8、Python controller 1/1
 

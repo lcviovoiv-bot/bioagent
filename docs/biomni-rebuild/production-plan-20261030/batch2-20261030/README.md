@@ -2,7 +2,7 @@
 
 本批不切换生产，A1 保持关闭。完整状态和版本绑定见 [progress.json](progress.json)。
 
-基于 main `252dfada`，PR #379/#381/#382 已无冲突整合到草稿 [PR #383](https://github.com/lcviovoiv-bot/BioGenius/pull/383)，并加入 A1 修复 #384 和工作台补交 #385；候选 `0ae087a7` 已 push，尚未合入 main。6 份新增回归已接入显式 CI 必需清单；结构校验 38 covered、pending=0，不等于执行通过。
+基于 main `252dfada`，PR #379/#381/#382 已无冲突整合到草稿 [PR #383](https://github.com/lcviovoiv-bot/BioAgent/pull/383)，并加入 A1 修复 #384 和工作台补交 #385；候选 `0ae087a7` 已 push，尚未合入 main。6 份新增回归已接入显式 CI 必需清单；结构校验 38 covered、pending=0，不等于执行通过。
 
 A1 原会话在双 Prisma 连接 SQLite 上 10/10、既有 receipt 测试 11/11，通过独立审查。修复的是 receipt 存储 helper 的两处竞态：主控组合审查未找到 src/scripts 生产 consumeReceipt 调用点，不能说真实 dispatch 已受保护；CAS 成功后到真实远端执行之间的撤权仍需端到端保障。
 

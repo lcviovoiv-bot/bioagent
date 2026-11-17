@@ -7,4 +7,4 @@
 === RUN   TestPublicRechargeStillRequiresAuthentication
 --- PASS: TestPublicRechargeStillRequiresAuthentication (0.00s)
 PASS
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	0.228s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/billing	0.228s

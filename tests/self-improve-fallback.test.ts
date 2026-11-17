@@ -20,14 +20,14 @@ import { join } from "path";
 // This file asserts the notification fires, but stubs fetch, so it opts out of
 // the test-mode send guard. Without the opt-in the notification assertions
 // below would pass vacuously.
-process.env.BIOGENIUS_NOTIFY_ALLOW_IN_TESTS = "1";
+process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS = "1";
 
 const dbUrl = "file:./self-improve-fallback.db";
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_SELF_IMPROVE = "1";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_SELF_IMPROVE = "1";
 const lessonsRoot = mkdtempSync(join(tmpdir(), "bg-lessons-fallback-"));
-process.env.BIOGENIUS_LESSONS_ROOT = lessonsRoot;
+process.env.BIOMNI_LESSONS_ROOT = lessonsRoot;
 
 // Same failure, different job ids / retry counters / hashes — the exact noise
 // the signature normalizer exists to collapse. No `error` field anywhere, which
@@ -98,7 +98,7 @@ after(async () => {
   globalThis.fetch = realFetch;
   const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
   setCliRunnerForTests(null);
-  delete process.env.BIOGENIUS_FEISHU_WEBHOOK_URL;
+  delete process.env.BIOMNI_FEISHU_WEBHOOK_URL;
   await rm("prisma/self-improve-fallback.db", { force: true }).catch(() => undefined);
 });
 
@@ -167,7 +167,7 @@ describe("empty-error jobs stay inside the loop", () => {
 
     await seedFailedJob("job_fb_a", LOG_A);
 
-    process.env.BIOGENIUS_FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/unit";
+    process.env.BIOMNI_FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/unit";
     stubFetch();
     const first = await ingestFailedJob("job_fb_a");
     assert.ok(first?.created, "empty-error ingest must sediment a lesson");

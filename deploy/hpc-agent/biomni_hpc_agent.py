@@ -30,7 +30,7 @@ JOB_ID_RE = re.compile(r"^job_[A-Za-z0-9._-]+$")
 DEFAULT_PIPELINE = "bulk-rnaseq-fastq-v1"
 # Heavy SKUs share one yhbatch entry (stage-1 matrices, batch-B NGS tables,
 # annotation and spatial statistics, Perturb-seq, and batch-E signature / interval tables).
-# They are not claimed unless listed in BIOGENIUS_AGENT_PIPELINES; the map only
+# They are not claimed unless listed in BIOMNI_AGENT_PIPELINES; the map only
 # stops "pipeline is not installed" once an operator allowlists them.
 HEAVY_RUN_TASK_PIPELINES = (
     "scrna-seq-v1",
@@ -235,53 +235,53 @@ def artifact_manifest(root: Path) -> list[dict[str, Any]]:
 
 class Agent:
     def __init__(self) -> None:
-        self.cloud_url = os.environ["BIOGENIUS_CLOUD_URL"].rstrip("/")
-        self.agent_id = safe_component(os.environ["BIOGENIUS_AGENT_ID"], "agent id")
-        self.token = os.environ["BIOGENIUS_AGENT_TOKEN"].strip()
+        self.cloud_url = os.environ["BIOMNI_CLOUD_URL"].rstrip("/")
+        self.agent_id = safe_component(os.environ["BIOMNI_AGENT_ID"], "agent id")
+        self.token = os.environ["BIOMNI_AGENT_TOKEN"].strip()
         if not self.token:
-            raise ValueError("BIOGENIUS_AGENT_TOKEN is empty")
-        self.poll_seconds = max(2, int(os.environ.get("BIOGENIUS_AGENT_POLL_SECONDS", "10")))
-        self.max_jobs = max(1, int(os.environ.get("BIOGENIUS_AGENT_MAX_JOBS", "1")))
-        self.scratch_root = Path(os.environ.get("BIOGENIUS_SCRATCH_ROOT", "/scratch/zhisheng")).resolve()
+            raise ValueError("BIOMNI_AGENT_TOKEN is empty")
+        self.poll_seconds = max(2, int(os.environ.get("BIOMNI_AGENT_POLL_SECONDS", "10")))
+        self.max_jobs = max(1, int(os.environ.get("BIOMNI_AGENT_MAX_JOBS", "1")))
+        self.scratch_root = Path(os.environ.get("BIOMNI_SCRATCH_ROOT", "/scratch/zhisheng")).resolve()
         self.allowed_roots = [
             Path(item).resolve()
-            for item in env_list("BIOGENIUS_ALLOWED_INPUT_ROOTS", "/data,/scratch")
+            for item in env_list("BIOMNI_ALLOWED_INPUT_ROOTS", "/data,/scratch")
         ]
-        self.queues = set(env_list("BIOGENIUS_ALLOWED_QUEUES", "ft_test,mt_test"))
-        self.pipelines = env_list("BIOGENIUS_AGENT_PIPELINES", DEFAULT_PIPELINE)
-        self.yhbatch = os.environ.get("BIOGENIUS_YHBATCH", "yhbatch")
-        self.yhqueue = os.environ.get("BIOGENIUS_YHQUEUE", "yhqueue")
-        self.yhacct = os.environ.get("BIOGENIUS_YHACCT", "yhacct")
-        self.max_cpus = max(1, int(os.environ.get("BIOGENIUS_MAX_CPUS", "8")))
-        self.max_mem_mb = max(512, int(os.environ.get("BIOGENIUS_MAX_MEM_MB", "20000")))
-        self.max_time_sec = max(60, int(os.environ.get("BIOGENIUS_MAX_TIME_SEC", "86400")))
+        self.queues = set(env_list("BIOMNI_ALLOWED_QUEUES", "ft_test,mt_test"))
+        self.pipelines = env_list("BIOMNI_AGENT_PIPELINES", DEFAULT_PIPELINE)
+        self.yhbatch = os.environ.get("BIOMNI_YHBATCH", "yhbatch")
+        self.yhqueue = os.environ.get("BIOMNI_YHQUEUE", "yhqueue")
+        self.yhacct = os.environ.get("BIOMNI_YHACCT", "yhacct")
+        self.max_cpus = max(1, int(os.environ.get("BIOMNI_MAX_CPUS", "8")))
+        self.max_mem_mb = max(512, int(os.environ.get("BIOMNI_MAX_MEM_MB", "20000")))
+        self.max_time_sec = max(60, int(os.environ.get("BIOMNI_MAX_TIME_SEC", "86400")))
         # Dry-run mode: no yhbatch binary, scheduler, or HPC input files required.
         # Validates claim → auth → allowlist → status callback against the cloud.
-        self.dry_run = os.environ.get("BIOGENIUS_AGENT_DRY_RUN", "0").strip() in {"1", "true", "yes"}
+        self.dry_run = os.environ.get("BIOMNI_AGENT_DRY_RUN", "0").strip() in {"1", "true", "yes"}
         self.dry_poll = 0
         # Artifact delivery: direct base64 upload is allowed only for files at
         # or below this strict bound (mirrors the cloud's
-        # BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES). Larger outputs must be
+        # BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES). Larger outputs must be
         # published to shared storage and referenced as share:// URIs; without a
         # shared root the agent refuses to report completion.
         self.direct_upload_max_bytes = max(
             64 * 1024,
-            int(os.environ.get("BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES", "8388608")),
+            int(os.environ.get("BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES", "8388608")),
         )
-        shared_root = os.environ.get("BIOGENIUS_SHARED_ARTIFACT_ROOT", "").strip()
+        shared_root = os.environ.get("BIOMNI_SHARED_ARTIFACT_ROOT", "").strip()
         self.shared_artifact_root = Path(shared_root).resolve() if shared_root else None
         self.state_dir = Path(
-            os.environ.get("BIOGENIUS_AGENT_STATE_DIR", "") or (self.scratch_root / "agent-state")
+            os.environ.get("BIOMNI_AGENT_STATE_DIR", "") or (self.scratch_root / "agent-state")
         ).resolve()
         # A fast job can leave yhqueue before yhacct accounting settles. Keep
         # polling as "running" for this many consecutive misses before declaring
         # the job truly missing/lost.
-        self.max_missing_polls = max(2, int(os.environ.get("BIOGENIUS_MAX_MISSING_POLLS", "6")))
+        self.max_missing_polls = max(2, int(os.environ.get("BIOMNI_MAX_MISSING_POLLS", "6")))
         self.missing_polls = 0
         run_task = Path(
-            os.environ.get("BIOGENIUS_SCRIPT_RUN_TASK", "").strip()
+            os.environ.get("BIOMNI_SCRIPT_RUN_TASK", "").strip()
             or str(
-                Path(os.environ.get("TIANHE_PIPELINE_ROOT", "/vol8/home/hnyy_lc/biogenius-agent"))
+                Path(os.environ.get("TIANHE_PIPELINE_ROOT", "/vol8/home/hnyy_lc/biomni-agent"))
                 / "pipelines"
                 / "tianhe"
                 / "run_task.sh"
@@ -290,8 +290,8 @@ class Agent:
         self.script_map = {
             DEFAULT_PIPELINE: Path(
                 os.environ.get(
-                    "BIOGENIUS_SCRIPT_BULK_RNASEQ_FASTQ_V1",
-                    "/opt/biogenius/pipelines/submit_rna_seq.yhbatch.sh",
+                    "BIOMNI_SCRIPT_BULK_RNASEQ_FASTQ_V1",
+                    "/opt/biomni/pipelines/submit_rna_seq.yhbatch.sh",
                 )
             ).resolve()
         }
@@ -307,7 +307,7 @@ class Agent:
             headers={
                 "Authorization": f"Bearer {self.token}",
                 "Content-Type": "application/json",
-                "User-Agent": f"biogenius-hpc-agent/{self.agent_id}",
+                "User-Agent": f"biomni-hpc-agent/{self.agent_id}",
             },
         )
         try:
@@ -542,8 +542,8 @@ class Agent:
         if self.shared_artifact_root is None:
             raise RuntimeError(
                 f"artifact {rel} is too large for direct upload "
-                f"(BIOGENIUS_AGENT_DIRECT_UPLOAD_MAX_BYTES={self.direct_upload_max_bytes}) "
-                "and BIOGENIUS_SHARED_ARTIFACT_ROOT is not configured"
+                f"(BIOMNI_AGENT_DIRECT_UPLOAD_MAX_BYTES={self.direct_upload_max_bytes}) "
+                "and BIOMNI_SHARED_ARTIFACT_ROOT is not configured"
             )
         safe_rel = Path(rel)
         if safe_rel.is_absolute() or ".." in safe_rel.parts:
@@ -634,7 +634,7 @@ class Agent:
                 "- 本交付为 dry-run 伪结果，用于验证回传链路。\n",
                 encoding="utf-8",
             )
-            return f"yh-{cluster_id}", "dry-run: yhbatch call skipped (BIOGENIUS_AGENT_DRY_RUN=1)"
+            return f"yh-{cluster_id}", "dry-run: yhbatch call skipped (BIOMNI_AGENT_DRY_RUN=1)"
         job_id = safe_component(str(job["jobId"]), "job id")
         user_id = safe_component(str(job["userId"]), "user id")
         params = job.get("params") if isinstance(job.get("params"), dict) else {}
@@ -714,8 +714,8 @@ class Agent:
                         # script treats empty as "use the default".
                         "FASTP",
                         "FASTQC",
-                        "BIOGENIUS_QC_PYTHON",
-                        "BIOGENIUS_QC_HELPER",
+                        "BIOMNI_QC_PYTHON",
+                        "BIOMNI_QC_HELPER",
                     ]
                 ),
                 str(script),
@@ -756,7 +756,7 @@ class Agent:
             return "completed", f"dry-run yhacct: {external_id} COMPLETED"
         cluster_id = external_id[3:]
         queue = subprocess.run(
-            [self.yhqueue, "-u", os.environ.get("BIOGENIUS_HPC_ACCOUNT", "")],
+            [self.yhqueue, "-u", os.environ.get("BIOMNI_HPC_ACCOUNT", "")],
             capture_output=True,
             text=True,
             timeout=30,
@@ -868,7 +868,7 @@ class Agent:
                 time.sleep(self.poll_seconds)
         except Exception as error:
             message = str(error)
-            print(f"[biogenius-agent] job {job_id} failed: {message}", file=sys.stderr)
+            print(f"[biomni-agent] job {job_id} failed: {message}", file=sys.stderr)
             try:
                 self.callback(
                     job_id,
@@ -904,7 +904,7 @@ class Agent:
             except KeyboardInterrupt:
                 return
             except Exception as error:
-                print(f"[biogenius-agent] {error}", file=sys.stderr)
+                print(f"[biomni-agent] {error}", file=sys.stderr)
                 time.sleep(self.poll_seconds)
 
 

@@ -8,10 +8,10 @@ PR #400 已正常 squash 合并，无 admin 绕过：main c34cb44e0ea82cf8ed7b9a
 
 ## 生产只读实查
 
-- SSH biogenius：x86_64，内存 1967 MiB，根盘使用 92%，可用 3,341,608 KiB。
-- /opt/biogenius/app/VERSION = 3a130943f646329f5c415c9ff8d3b327dc5850ff。
-- biogenius / biogenius-gateway / biogenius-broker 均 active；A1/biomni 名称的 Worker systemd 服务清单为空。未以此排除所有其他编排方式，但没有已就绪 Worker 的正面证据。
-- 应用 env 内 BIOGENIUS_A1_ENABLED/BROKER_ENABLED/MODEL_CLOSE 均未设置，且无 A1 连接配置键。仅检测存在与白名单开关，未输出任何秘密值。
+- SSH biomni：x86_64，内存 1967 MiB，根盘使用 92%，可用 3,341,608 KiB。
+- /opt/biomni/app/VERSION = 3a130943f646329f5c415c9ff8d3b327dc5850ff。
+- biomni / biomni-gateway / biomni-broker 均 active；A1/biomni 名称的 Worker systemd 服务清单为空。未以此排除所有其他编排方式，但没有已就绪 Worker 的正面证据。
+- 应用 env 内 BIOMNI_A1_ENABLED/BROKER_ENABLED/MODEL_CLOSE 均未设置，且无 A1 连接配置键。仅检测存在与白名单开关，未输出任何秘密值。
 - broker env 中控制器 token、OIDC issuer/signing key/kid、WIF audience 等配置存在；存在不等于真实签发、撤权、用量结算及 Worker 生命周期可用。回环 18791/healthz 返回 broker_route_not_found，不能将该路径作为上游健康通过证据；不否认服务进程存在。
 - 已部署生产 preflight 返回 0；SMS_SANDBOX=0、SMS_PROVIDER=tencent、PAYMENT_SANDBOX=0。该检查不是 A1 门禁或公开账户真实送达验收。
 - 当前工作树无 .next/release-provenance.json；GitHub 最近 100 个 artifact 中没有 c34cb44e/a6eec6e3 对应产物。仅证明本次查询范围未找到，不能绝对排除其他存储中的产物。
