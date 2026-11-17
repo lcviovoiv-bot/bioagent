@@ -157,12 +157,19 @@ test("admin 读端点：未带凭据 401、普通用户 403、super 200", async 
 
 test("配置读在无库行时返回默认值并标 isDefault", async () => {
   const res = await routes.appsConfig.GET(adminReq("/api/admin/apps/config"));
-  const body = await res.json() as { value: Record<string, unknown>; isDefault: boolean; version: number; defaultsApplied: string[] };
+  const body = await res.json() as {
+    value: Record<string, unknown>; isDefault: boolean; version: number; defaultsApplied: string[];
+    provenance: { shape: string; values: string; source: string };
+  };
   assert.equal(body.isDefault, true);
   assert.equal(body.version, 0);
   assert.deepEqual(body.value.enabledApps, []);
   assert.equal(body.value.allowPublicApps, false);
   assert.ok(body.defaultsApplied.includes("enabledApps"));
+  // 配置层对齐：上游 403 无真值，形态与默认值必须自报为本地约定，不冒充 Biomni 配置。
+  assert.equal(body.provenance.shape, "unverified");
+  assert.equal(body.provenance.values, "local-default");
+  assert.ok(body.provenance.source.includes("403"));
 });
 
 test("配置读会合并已存值，并把白名单外的键标成 unknownFields", async () => {
