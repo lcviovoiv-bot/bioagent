@@ -22,7 +22,7 @@ process.env.SESSION_SECRET = "wb03r2-approval-test-secret";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let billing: typeof import("../src/lib/agent/runtime/billing");
-let store: typeof import("../src/lib/agent/runtime/store");
+type RunSpec = import("../src/lib/agent/runtime/run-spec").RunSpec;
 let auth: typeof import("../src/lib/auth");
 let POST: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
 
@@ -52,7 +52,6 @@ before(async () => {
   }
   ({ prisma } = await import("../src/lib/db"));
   billing = await import("../src/lib/agent/runtime/billing");
-  store = await import("../src/lib/agent/runtime/store");
   auth = await import("../src/lib/auth");
   ({ POST } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
 });
@@ -91,12 +90,14 @@ async function seed() {
   const { insertRuntimeFundingEpoch, insertRuntimeFundingOrigin } = await import("./fixtures/runtime-schema-setup");
   const epochId = await insertRuntimeFundingEpoch(prisma, { userId, projectId: project.id });
   const params = { organizationId };
-  const plan = await prisma.analysisPlan.create({ data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1, estimateFen: 0 } });
-  const inputHash = await store.hashPlanInputs(plan);
-  const snapshot = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC };
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1 };
+  const { hashRunSpecRecords } = await import("../src/lib/agent/runtime/run-spec");
+  const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = hashRunSpecRecords(spec, []);
+  const snapshot = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: plan.sampleCount };
   const run = await prisma.agentRun.create({
     data: {
-      userId, projectId: project.id, planId: plan.id, status: "waiting_for_approval",
+      userId, projectId: project.id, status: "waiting_for_approval",
       engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `wb03r2-${s}`,
       inputHash, budgetJson: JSON.stringify({ maxCostFen: BODY_BUDGET.maxCostFen }),
     },

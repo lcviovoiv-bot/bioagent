@@ -179,7 +179,7 @@ test("loopback authorized client accepts only a completed sandbox observation", 
   const runId = randomUUID();
   const input = {
     runId, inputHash: "d".repeat(64), revision: 1, budget: { cpuSeconds: 2, memoryMb: 128, maxToolCalls: 1 },
-    plan: { planId: "plan", pipelineId: "pipe", params: { execution: "a1", inputFileIds: ["sample1"], outputFiles: [] } },
+    plan: { specId: "plan", pipelineId: "pipe", params: { execution: "a1", inputFileIds: ["sample1"], outputFiles: [] } },
     userId: "owner1", projectId: "project1", signal: new AbortController().signal, onEvent: async () => undefined,
   };
   const wire = {
@@ -245,10 +245,10 @@ test("A1 adapter includes empty approved input context and persists its receipt 
   const { PROVENANCE_DDL, PROVENANCE_TRIGGERS } = await import("../src/lib/agent/runtime/runtime-execution-provenance");
   const db = new DatabaseSync(join(root, `dispatch-${runId}.db`));
   db.exec(`CREATE TABLE AgentRun(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,status TEXT,approvedPlanRevisionId TEXT,
-    cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,billingJobId TEXT,planId TEXT);
+    cancelRequestedAt INTEGER,workerLeaseToken TEXT,workerLeaseUntil INTEGER,billingJobId TEXT);
     CREATE TABLE AgentPlanRevision(id TEXT PRIMARY KEY,runId TEXT,status TEXT,approvedByUserId TEXT,approvedAt INTEGER,
     planJson TEXT,budgetJson TEXT,inputHash TEXT,revision INTEGER);
-    CREATE TABLE Job(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,planId TEXT,adapter TEXT,externalId TEXT,workflowMetaJson TEXT);
+    CREATE TABLE Job(id TEXT PRIMARY KEY,userId TEXT,projectId TEXT,adapter TEXT,externalId TEXT,workflowMetaJson TEXT);
     CREATE TABLE TaskBill(id TEXT PRIMARY KEY,jobId TEXT,userId TEXT,status TEXT,billingAuthority TEXT,controlBillId TEXT,frozenFen INTEGER);`);
   db.exec(EXECUTION_GRANT_SQLITE_DDL); db.exec(CLOSING_SEAL_DDL); for (const ddl of CLOSING_SEAL_TRIGGERS) db.exec(ddl);
   db.exec(CLOSE_EVIDENCE_DDL); db.exec(CLOSE_INTENT_DDL); for (const ddl of CLOSE_INDEX_DDLS) db.exec(ddl);
@@ -258,9 +258,9 @@ test("A1 adapter includes empty approved input context and persists its receipt 
   db.exec(DISPATCH_EPOCH_DDL); db.exec("INSERT INTO A1DispatchEpoch VALUES(1,0)"); for (const ddl of DISPATCH_EPOCH_TRIGGERS) db.exec(ddl);
   db.exec(PROVENANCE_DDL); for (const ddl of PROVENANCE_TRIGGERS) db.exec(ddl);
   const revisionId = randomUUID(), lease = "synthetic-dispatch-lease", digest = "a".repeat(64);
-  db.prepare("INSERT INTO Job VALUES(?,?,?,?,?,?,?)").run("job1",snapshot.ownerId,snapshot.projectId,"plan1","agent-runtime",`agent-runtime:${runId}`,"{}");
+  db.prepare("INSERT INTO Job VALUES(?,?,?,?,?,?)").run("job1",snapshot.ownerId,snapshot.projectId,"agent-runtime",`agent-runtime:${runId}`,"{}");
   db.prepare("INSERT INTO TaskBill VALUES(?,?,?,?,?,?,?)").run("bill1","job1",snapshot.ownerId,"running","local","",100);
-  db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?,?,?)").run(runId,snapshot.ownerId,snapshot.projectId,"running",revisionId,lease,900_000,"job1","plan1");
+  db.prepare("INSERT INTO AgentRun VALUES(?,?,?,?,?,NULL,?,?,?)").run(runId,snapshot.ownerId,snapshot.projectId,"running",revisionId,lease,900_000,"job1");
   db.prepare("INSERT INTO AgentPlanRevision VALUES(?,?,?,?,?,?,?,?,?)").run(revisionId,runId,"approved",snapshot.ownerId,1,"{}","{}",snapshot.inputHash,1);
   db.prepare("INSERT INTO RuntimeExecutionProvenance VALUES(?,?,?,?,?)").run(runId,snapshot.ownerId,snapshot.projectId,"dispatch-provenance-v1","pristine");
   const binding = { runId, revisionId, userId: snapshot.ownerId, projectId: snapshot.projectId };
@@ -305,7 +305,7 @@ test("A1 adapter includes empty approved input context and persists its receipt 
 
 test("A1 dispatch is blocked before any broker upload until model registration is acknowledged", async () => {
   const runtime = await import("../services/biomni-worker/worker");
-  const store = await import("../src/lib/agent/runtime/store");
+  const { hashRunSpec } = await import("../src/lib/agent/runtime/run-spec");
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const { freezeA1ModelPolicy } = await import("../src/lib/agent/runtime/a1-model-policy");
   const originalFetch = globalThis.fetch;
@@ -316,12 +316,11 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   const userId = fixture.user.id;
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
-  const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
-    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
-  } });
-  const inputHash = await store.hashPlanInputs(plan);
-  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params),
+    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = await hashRunSpec(spec);
+  const approvedPlan = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount,
     submissionBundle: preflight.freezeRuntimeSubmission(params) };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
   const revision = await prisma.agentPlanRevision.create({ data: {
@@ -330,14 +329,14 @@ test("A1 dispatch is blocked before any broker upload until model registration i
   } });
   const jobId = `ar_${runId}`;
   await prisma.job.create({ data: {
-    id: jobId, userId, projectId, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
+    id: jobId, userId, projectId, pipelineId: plan.pipelineId, adapter: "agent-runtime",
     externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute",
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }), cpus: 1, memMb: 512, timeSec: 30,
   } });
   await prisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
   await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99_000, frozenFen: 1_000 } });
   await prisma.agentRun.create({ data: {
-    id: runId, userId, projectId, planId: plan.id, status: "queued", engineVersion: "biogenius-biomni-runtime-v1",
+    id: runId, userId, projectId, status: "queued", engineVersion: "biogenius-biomni-runtime-v1",
     idempotencyKey: `scientific-registration-gate-${randomUUID()}`, inputHash, approvedPlanRevisionId: revision.id, billingJobId: jobId,
     budgetJson: JSON.stringify({ maxCostFen: 1000 }),
   } });
@@ -387,7 +386,7 @@ test("A1 dispatch is blocked before any broker upload until model registration i
 
 test("scientific input upload refusal sends no execute request and leaves no dispatch receipt", async () => {
   const adapter = await import("../services/biomni-worker/adapter");
-  const store = await import("../src/lib/agent/runtime/store");
+  const { hashRunSpec } = await import("../src/lib/agent/runtime/run-spec");
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const originalFetch = globalThis.fetch;
   const originalPolicy = process.env.BIOGENIUS_A1_DATA_POLICY;
@@ -397,11 +396,10 @@ test("scientific input upload refusal sends no execute request and leaves no dis
   const userId = fixture.user.id;
   const projectId = fixture.project.id;
   const params = { execution: "a1", goal: "analyze approved sequence", inputFileIds: [fixture.fileId], outputFiles: [] };
-  const plan = await prisma.analysisPlan.create({ data: {
-    userId, projectId, pipelineId: "biogenius-v1", status: "locked", paramsJson: JSON.stringify(params),
-    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000,
-  } });
-  const inputHash = await store.hashPlanInputs(plan);
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params),
+    cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = await hashRunSpec(spec);
   const relPath = `${userId}/${projectId}/in/sequence.fasta`;
   const sourcePath = resolve("blobs", relPath);
   ownedBlobRoots.push(resolve("blobs", userId));
@@ -411,7 +409,7 @@ test("scientific input upload refusal sends no execute request and leaves no dis
   const stagedSnapshot = (await staged.stageApprovedInputs({
     runId, ownerId: userId, projectId, inputHash, revision: 1, params, blobsRoot: resolve("blobs"),
   })).snapshot;
-  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec,
+  const approvedPlan = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount,
     submissionBundle: preflight.freezeRuntimeSubmission(params) };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
   let executeRequests = 0;
@@ -486,28 +484,29 @@ test("scientific recovery settles a retired cancellation tombstone only on local
 
 test("scientific controller failure stays unknown until authorized-v2 terminal evidence is integrated", async () => {
   const runtime = await import("../services/biomni-worker/worker");
-  const store = await import("../src/lib/agent/runtime/store");
+  const { hashRunSpec } = await import("../src/lib/agent/runtime/run-spec");
   const preflight = await import("../src/lib/agent/runtime/preflight");
   const adapter = await import("../services/biomni-worker/adapter");
   const fixture = await createFixture();
   const runId = fixture.runId, userId = fixture.user.id, projectId = fixture.project.id;
   const params = { execution: "a1", goal: "approved computation", inputFileIds: [], outputFiles: [] };
-  const plan = await prisma.analysisPlan.create({ data: { userId, projectId, pipelineId: "biogenius-v1", status: "locked",
-    paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, estimateFen: 1000 } });
-  const inputHash = await store.hashPlanInputs(plan);
-  const approvedPlan = { planId: plan.id, pipelineId: plan.pipelineId, params, cpus: 1, memMb: 512, timeSec: 30,
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId, pipelineId: "biogenius-v1",
+    paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const spec: import("../src/lib/agent/runtime/run-spec").RunSpec = { specId: plan.id, projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
+  const inputHash = await hashRunSpec(spec);
+  const approvedPlan = { specId: plan.id, pipelineId: plan.pipelineId, params, cpus: 1, memMb: 512, timeSec: 30, sampleCount: plan.sampleCount,
     submissionBundle: preflight.freezeRuntimeSubmission(params) };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1000 };
   const revision = await prisma.agentPlanRevision.create({ data: { runId, revision: 1, status: "approved",
     planJson: JSON.stringify(approvedPlan), inputHash, budgetJson: JSON.stringify(budget), approvedByUserId: userId } });
   const jobId = `ar_${runId}`;
-  await prisma.job.create({ data: { id: jobId, userId, projectId, planId: plan.id, pipelineId: plan.pipelineId, adapter: "agent-runtime",
+  await prisma.job.create({ data: { id: jobId, userId, projectId, pipelineId: plan.pipelineId, adapter: "agent-runtime",
     externalId: `agent-runtime:${runId}`, status: "running", workflowStage: "execute", cpus: 1, memMb: 512, timeSec: 30,
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: "local" }) } });
   await prisma.taskBill.create({ data: { id: `bill_${runId}`, userId, jobId, estimateFen: 1000, frozenFen: 1000, status: "running", billingAuthority: "local" } });
   await prisma.userWallet.update({ where: { userId }, data: { availableFen: 99000, frozenFen: 1000 } });
   const startedAt = new Date(Date.now() - 10000);
-  await prisma.agentRun.create({ data: { id: runId, userId, projectId, planId: plan.id, status: "execution_unknown",
+  await prisma.agentRun.create({ data: { id: runId, userId, projectId, status: "execution_unknown",
     engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `recover-${randomUUID()}`, inputHash,
     approvedPlanRevisionId: revision.id, billingJobId: jobId, startedAt, budgetJson: JSON.stringify(budget) } });
   // Synthetic recovery history in this private DB, not production evidence.

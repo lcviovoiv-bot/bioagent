@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     if (userId) {
       const jobs = await prisma.job.findMany({
         where: { userId },
-        include: { bill: true, plan: true },
+        include: { bill: true },
         orderBy: { createdAt: "desc" },
         take: 30,
       });
@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   if (!userId) return unauthorized();
   const jobs = await prisma.job.findMany({
     where: { userId },
-    include: { bill: true, plan: true },
+    include: { bill: true },
     orderBy: { createdAt: "desc" },
     take: 30,
   });

@@ -14,6 +14,8 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // queues. Pin the gate so a runner exporting `biomni` cannot auto-approve
 // first and turn the approval into `revision_not_approvable`.
 process.env.BIOGENIUS_A1_GATE = "frozen";
+process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:43129";
+process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 
 test("approval route accepts a DB round-tripped frozen bundle and rejects a corrupted frozen list", async () => {
   const root = mkdtempSync(join(tmpdir(), "nextflow-approval-"));
@@ -44,7 +46,7 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
     resetResolver = () => setFundingFixtureResolverForTests(undefined);
 
     const { createUserSession } = await import("../src/lib/auth");
-    const { POST: createRun } = await import("../src/app/api/agent-runs/route");
+    const { POST: createRun } = await import("../src/app/api/runs/route");
     const { POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route");
     const prisma = db;
     const nextflowFiles = [
@@ -67,13 +69,11 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
       const headers = { "x-auth-token": token, "content-type": "application/json" };
       return {
         startRun: async (idempotencyKey: string) => {
-          const plan = await prisma.analysisPlan.create({ data: {
-            userId: user.id, projectId: project.id, pipelineId: "biogenius-v1", status: "locked",
-            paramsJson: JSON.stringify({ inputFileIds: [], nextflowFiles }), cpus: 2, memMb: 1024, timeSec: 30,
-            sampleCount: 1, estimateFen: 0,
-          } });
-          return createRun(new Request("http://localhost/api/agent-runs", {
-            method: "POST", headers, body: JSON.stringify({ projectId: project.id, planId: plan.id, idempotencyKey }),
+          return createRun(new Request("http://localhost/api/runs", {
+            method: "POST", headers, body: JSON.stringify({
+              pipelineId: "biogenius-v1", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1,
+              params: { execution: "a1", inputFileIds: [], nextflowFiles }, idempotencyKey,
+            }),
           }));
         },
         approve: ({ run, planRevision }: DraftRun) => approvePlan(new Request("http://localhost/approve", {

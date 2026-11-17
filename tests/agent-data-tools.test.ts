@@ -1,5 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import { execFileSync } from "child_process";
 import { mkdir, rm, writeFile } from "fs/promises";
 import { mkdtempSync } from "node:fs";
@@ -107,7 +108,7 @@ describe("智生 data tools", () => {
   it("cancelled classifier cannot fall through to a proposal or another model call", async (t) => {
     const { prisma } = await import("../src/lib/db");
     const { runZhisheng } = await import("../src/lib/agent/engine");
-    const beforePlans = await prisma.analysisPlan.count({ where: { userId: UID } });
+    
     const controller = new AbortController();
     const previousKey = process.env.LLM_API_KEY;
     const previousMode = process.env.BIOGENIUS_CHAT_LLM;
@@ -126,7 +127,7 @@ describe("智生 data tools", () => {
     await assert.rejects(() => runZhisheng({ userId: UID, query: "请检查上传数据并分析差异基因", signal: controller.signal }),
       { message: "agent_model_request_aborted" });
     assert.equal(calls, 1);
-    assert.equal(await prisma.analysisPlan.count({ where: { userId: UID } }), beforePlans);
+    await assertNoPlanLayer(prisma, "data tools write no plan row");
   });
 
   it("lists same-named files separately by path", async () => {

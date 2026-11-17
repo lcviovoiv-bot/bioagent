@@ -265,12 +265,10 @@ async function seedOrdinaryJob() {
 
 async function seedRuntime() {
   const account = await seedAccount();
-  const plan = await appPrisma.analysisPlan.create({ data: {
-    ...account, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}",
-    cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
-  } });
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, ...account, pipelineId: "biogenius-v1", paramsJson: "{}",
+    cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1 };
   const run = await appPrisma.agentRun.create({ data: {
-    ...account, planId: plan.id, status: "waiting_for_approval",
+    ...account, status: "waiting_for_approval",
     engineVersion: "v-test", idempotencyKey: `ik-${testSeq}`, inputHash: "a".repeat(64),
     budgetJson: JSON.stringify({ maxCostFen: 10_000_000 }),
   } });
@@ -465,7 +463,7 @@ describe("WB3R AgentRun funding and historical control ambiguity fail closed", (
   it("retains an ambiguous historical runtime freeze without creating a mirror or releasing funds", async () => {
     const f = await seedRuntime();
     await appPrisma.job.create({ data: {
-      id: f.jobId, userId: f.userId, projectId: f.projectId, planId: f.plan.id,
+      id: f.jobId, userId: f.userId, projectId: f.projectId,
       pipelineId: f.plan.pipelineId, adapter: "agent-runtime", externalId: `agent-runtime:${f.runId}`,
       status: "queued", workflowMetaJson: JSON.stringify({ agentRuntimeRunId: f.runId, billingAuthority: "control" }),
       cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec,

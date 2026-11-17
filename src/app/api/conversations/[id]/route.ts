@@ -73,7 +73,7 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
 
     // A task is a thread: its runs are the work, and each funded job hangs off
     // one of them by `billingJobId`. Nothing here goes through a plan row.
-    const runs = await tx.agentRun.findMany({ where: { userId, conversationId: id } });
+    const runs = await tx.agentRun.findMany({ where: { conversationId: id } });
     const jobIds = runs.flatMap((run) => (run.billingJobId ? [run.billingJobId] : []));
     const jobs = jobIds.length
       ? await tx.job.findMany({
@@ -96,7 +96,7 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
         throw new TaskDeletionConflict("任务仍在运行或执行结果待确认，请先取消或等待任务结束后再删除");
       }
       const job = run.billingJobId ? jobById.get(run.billingJobId) : undefined;
-      if (run.projectId !== conversation.projectId ||
+      if (run.userId !== userId || run.projectId !== conversation.projectId ||
           !job || job.userId !== userId || job.projectId !== run.projectId ||
           job.externalId !== `agent-runtime:${run.id}` ||
           (job.bill && job.bill.userId !== userId)) {
@@ -130,8 +130,25 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
       throw new TaskDeletionConflict("任务账单仍待结算，请稍后再删除");
     }
 
-    // Run-backed jobs stay with their runs as accounting history; only legacy
-    // jobs, which have no run to point at, go with the thread.
+    // Run-backed jobs stay with their runs as accounting history: they are
+    // reconciled to their run's terminal state first, so the retained ledger
+    // rows are self-consistent once the thread is gone.
+    for (const run of runs) {
+      if (!run.billingJobId) continue;
+      await tx.job.update({
+        where: { id: run.billingJobId },
+        data: {
+          status: run.status,
+          startedAt: run.startedAt,
+          endedAt: run.endedAt,
+          workflowStage: run.status === "completed" ? "completed" : "check",
+          error: run.errorCode ?? "",
+        },
+      });
+    }
+
+    // Run-backed jobs stay with their runs; only legacy jobs, which have no run
+    // to point at, go with the thread.
     const legacyJobIds = jobs.filter((job) => !runJobIds.has(job.id)).map((job) => job.id);
     if (legacyJobIds.length) await tx.job.deleteMany({ where: { id: { in: legacyJobIds }, userId } });
 

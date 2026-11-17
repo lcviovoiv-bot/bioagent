@@ -62,15 +62,11 @@ async function seedFailedJob(jobId: string, logTail: string) {
     },
   });
   const project = await prisma.project.create({ data: { userId: uid, name: "t" } });
-  const plan = await prisma.analysisPlan.create({
-    data: { userId: uid, projectId: project.id, pipelineId: "plot-agent-v1", paramsJson: "{}" },
-  });
   await prisma.job.create({
     data: {
       id: jobId,
       userId: uid,
       projectId: project.id,
-      planId: plan.id,
       pipelineId: "plot-agent-v1",
       adapter: "mock",
       status: "failed",

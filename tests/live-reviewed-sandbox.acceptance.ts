@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { assertNoPlanLayer } from "./support/plan-layer";
 
 const testRoot = mkdtempSync(join(tmpdir(), "biogenius-reviewed-e2e-"));
 const dbFile = join(testRoot, "runtime.db");
@@ -135,7 +136,7 @@ test("LIVE: authenticated upload through approval, remote Linux sandbox, settlem
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(createdBody.run.status, "waiting_for_approval");
-  assert.equal(await prisma.analysisPlan.count(), 0);
+  await assertNoPlanLayer(prisma);
 
   const approve = await approvePlan(new Request("http://localhost/approve", {
     method: "POST",

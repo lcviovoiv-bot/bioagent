@@ -6,17 +6,18 @@ import { tmpdir } from "node:os";
 import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
+import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
+process.env.NODE_ENV = "test";
+process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+const fixtureVerifier: FundingEpochVerifier = async (claim) => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 import {
   decideDialogueHeuristic,
   emptyFacts,
   isBareContinuation,
   type ProjectFacts,
 } from "../src/lib/agent/dialogue-policy";
-import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
-import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-
-// Only authorizes synthetic epochs in this newly owned fixture database.
-const fixtureVerifier: FundingEpochVerifier = async claim => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 
 /**
  * WB1A — 多话题动态澄清的多轮边界。
@@ -61,14 +62,13 @@ async function call(
 }
 
 async function counts(prisma: PrismaClient) {
-  const [plans, runs, jobs, bills, wallet] = await Promise.all([
-    prisma.analysisPlan.count({ where: { userId: OWNER } }),
+  const [drafts, jobs, bills, wallet] = await Promise.all([
     prisma.agentRun.count({ where: { userId: OWNER } }),
     prisma.job.count({ where: { userId: OWNER } }),
     prisma.taskBill.count({ where: { userId: OWNER } }),
     prisma.userWallet.findUniqueOrThrow({ where: { userId: OWNER } }),
   ]);
-  return { plans, runs, jobs, bills, frozen: wallet.frozenFen };
+  return { drafts, jobs, bills, frozen: wallet.frozenFen };
 }
 
 function factsWith(over: Partial<ProjectFacts>): ProjectFacts {
@@ -171,25 +171,21 @@ before(async () => {
     stdio: "inherit",
     timeout: 30000,
   });
-  // `db push` cannot express the runtime CHECK constraints and triggers. The
-  // resumed turn drafts through the same run-proposal path as any other chat
-  // draft, and that path seals provenance + reads a funding epoch inside its
-  // own transaction — both compare `sqlite_master` text against the canonical
-  // DDL. Without them the resume answers `provenance_schema_not_ready`.
+  // `db push` cannot express the runtime CHECK constraints and triggers: the
+  // draft path seals provenance and reads a funding epoch inside its own
+  // transaction. Replay the canonical DDL on the freshly pushed database.
   const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
   const { DatabaseSync } = await import("node:sqlite");
   const migrated = new DatabaseSync(dbPath);
   try { installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]); } finally { migrated.close(); }
-  // Synthetic funding epochs are authorized for this fixture database only.
-  process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
-  setFundingFixtureResolverForTests(async identity => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
+  setFundingFixtureResolverForTests(async (identity) => ({ epochId: `fixture-${identity.userId}`, options: { testOnlyVerifier: fixtureVerifier } }));
   const prisma = new PrismaClient();
   await prisma.user.create({
     data: { id: OWNER, nickname: OWNER, orgName: "x", phone: "13900009301", wallet: { create: { availableFen: 50000, frozenFen: 0 } } },
   });
   const project = await prisma.project.create({ data: { userId: OWNER, name: "wb1a" } });
   projectId = project.id;
-  // Synthetic funding epoch for this fixture database only; a resumed draft now
+  // Synthetic funding epoch for this fixture database only; a chat draft now
   // carries its funding origin from creation, exactly like `POST /api/runs`.
   const scopeJson = JSON.stringify({ projectId, userId: OWNER, version: 1 });
   const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
@@ -250,7 +246,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     assert.deepEqual(askedBody.decision.missing, ["data_source", "comparison", "thresholds", "deliverables"]);
     const card = askedBody.cards.find((entry) => entry.kind === "clarification")!;
     const countsOption = card.questions[0].options.find((option) => option.id === "counts")!;
-    assert.equal((await counts(prisma)).plans, 0, "asking must not draft");
+    assert.equal((await counts(prisma)).drafts, 0, "asking must not draft");
 
     // T2: the user answers "我上传表达矩阵（counts）" — still no file, so no draft.
     const answered = await call("/api/chat", {
@@ -265,7 +261,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       },
     });
     assert.equal(answered.status, 200);
-    assert.equal((await counts(prisma)).plans, 0, "answering without data must not draft");
+    assert.equal((await counts(prisma)).drafts, 0, "answering without data must not draft");
     assert.equal((await counts(prisma)).jobs, 0);
     assert.equal((await counts(prisma)).frozen, 0, "a clarification answer never freezes credits");
 
@@ -300,11 +296,8 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     assert.ok(planCard?.plan, `a complete resumed flow drafts a plan: ${JSON.stringify(resumedBody)}`);
     assert.equal(planCard?.plan?.status, "draft");
     assert.equal(planCard?.plan?.pipelineId, "bulk-rnaseq-v1");
-    // The draft is a run: the plan card's id *is* the run id, and the inherited
-    // answers live on the sealed revision 1 rather than on an AnalysisPlan row.
-    const drafted = await prisma.agentRun.findUniqueOrThrow({ where: { id: planCard!.plan!.id }, select: { planId: true } });
-    assert.equal(drafted.planId, null, "a continuation draft writes a run, not a plan row");
-    const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: planCard!.plan!.id, revision: 1 } });
+    const persistedA1 = await prisma.agentRun.findFirstOrThrow({ where: { userId: OWNER }, orderBy: { createdAt: "desc" } });
+    const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: persistedA1.id, revision: 1 } });
     const a1Params = (JSON.parse(sealed.planJson) as { params: Record<string, unknown> }).params;
     assert.equal(a1Params.execution, "a1");
     assert.match(a1Params.goal, /rnaseq_generic/);
@@ -312,8 +305,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     assert.equal(a1Params.a1ResearchContext.family, "rnaseq_generic");
 
     const snapshot = await counts(prisma);
-    assert.equal(snapshot.runs, 1, "the continuation drafts exactly one run");
-    assert.equal(snapshot.plans, 0, "and still writes no AnalysisPlan row");
+    assert.equal(snapshot.drafts, 1);
     assert.equal(snapshot.jobs, 0, "a continuation draft is not a submitted job");
     assert.equal(snapshot.bills, 0);
     assert.equal(snapshot.frozen, 0, "continuing never freezes credits");
@@ -326,7 +318,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     const res = await call("/api/chat", { body: { query: "继续", conversationId: conversation.id } });
     assert.equal(res.status, 200);
     const after = await counts(prisma);
-    assert.equal(after.plans, before.plans, "nothing to resume → nothing to draft");
+    assert.equal(after.drafts, before.drafts, "nothing to resume → nothing to draft");
     assert.equal(after.jobs, before.jobs);
     await prisma.$disconnect();
   });
@@ -362,7 +354,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       "no RNA-template question inherits across the switch",
     );
     const after = await counts(prisma);
-    assert.equal(after.plans, before.plans, "a topic switch clarifies — it never drafts");
+    assert.equal(after.drafts, before.drafts, "a topic switch clarifies — it never drafts");
     await prisma.$disconnect();
   });
 });

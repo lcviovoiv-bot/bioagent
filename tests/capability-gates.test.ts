@@ -104,14 +104,10 @@ test("execution ledger terminal records are idempotent", async () => {
     data: { id: "ledger-user", nickname: "ledger", orgName: "test", phone: "13900000099" },
   });
   const project = await testPrisma.project.create({ data: { userId: user.id, name: `ledger-${suffix}` } });
-  const plan = await testPrisma.analysisPlan.create({
-    data: { userId: user.id, projectId: project.id, pipelineId: "plot-agent-v1" },
-  });
   const job = await testPrisma.job.create({
     data: {
       userId: user.id,
       projectId: project.id,
-      planId: plan.id,
       pipelineId: "plot-agent-v1",
       cpus: 1,
       memMb: 256,
@@ -128,7 +124,6 @@ test("execution ledger terminal records are idempotent", async () => {
   assert.equal(first.id, second.id);
   await testPrisma.executionLedger.deleteMany({ where: { jobId: job.id } });
   await testPrisma.job.delete({ where: { id: job.id } });
-  await testPrisma.analysisPlan.delete({ where: { id: plan.id } });
   await testPrisma.project.delete({ where: { id: project.id } });
   await testPrisma.user.delete({ where: { id: user.id } });
   await testPrisma.$disconnect();

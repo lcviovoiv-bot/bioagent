@@ -92,7 +92,7 @@ function createPrisma() {
       ? { datasources: { db: { url: databaseUrl } } }
       : {}),
   });
-  // Older production files lack AnalysisPlan.species. Add it before the first
+  // Older production files lack the additive columns. Add them before the first
   // query. Tests skip this (BIOGENIUS_TEST_MODE); deploy also runs the shell script.
   installSqliteAdditiveGuard(client);
   return client;

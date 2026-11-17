@@ -286,11 +286,9 @@ describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => 
     assert.equal(result.ok, true, result.ok ? "" : result.error);
     if (!result.ok) return;
 
-    const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: result.draft.planId } });
-    assert.equal(plan.status, "draft");
-    assert.equal(plan.pipelineId, "scrna-seq-v1");
-    assert.ok(getPipeline(plan.pipelineId));
-    const params = JSON.parse(plan.paramsJson) as {
+    assert.equal(result.draft.pipelineId, "scrna-seq-v1");
+    assert.ok(getPipeline(result.draft.pipelineId));
+    const params = result.draft.spec.params as {
       source?: string;
       paper?: { doi?: string[]; geoAccessions?: string[]; sha256?: string; software?: string[] };
       methodsSummary?: string;

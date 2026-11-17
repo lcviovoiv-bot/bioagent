@@ -137,9 +137,8 @@ describe("revise intent and diagnoseFailure", () => {
 });
 
 describe("engine: revise creates draft without freeze", () => {
-  let DatabaseSync: typeof import("node:sqlite").DatabaseSync;
   before(async () => {
-    ({ DatabaseSync } = await import("node:sqlite"));
+    const { DatabaseSync } = await import("node:sqlite");
     const rawDb = new DatabaseSync(dbFile);
     rawDb.exec("PRAGMA user_version=0");
     rawDb.close();
@@ -150,7 +149,7 @@ describe("engine: revise creates draft without freeze", () => {
     // `db push` cannot express the runtime CHECK constraints and triggers. The
     // chat draft now seals provenance and reads a funding epoch inside its own
     // transaction, and both compare `sqlite_master` text against the canonical
-    // DDL — without them the revise turn answers a notice instead of a card.
+    // DDL - without them the revise turn answers a notice instead of a card.
     const { installCanonicalRuntimeSchema } = await import("./fixtures/runtime-schema-setup");
     const migrated = new DatabaseSync(dbFile);
     try { installCanonicalRuntimeSchema(migrated as unknown as Parameters<typeof installCanonicalRuntimeSchema>[0]); } finally { migrated.close(); }
@@ -186,26 +185,11 @@ describe("engine: revise creates draft without freeze", () => {
     const evidenceJson = JSON.stringify({ deploymentId: "synthetic-runtime-fixture", inFlightReconciled: true, oldEntrypointsDisabled: true, verificationRecordId: "synthetic-runtime-fixture" });
     const epoch = { epochId: `fixture-${uid}`, protocol: "local-funding-origin-v1" as const, authority: "local" as const, scopeJson, evidenceJson };
     await prisma.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)", epoch.epochId, epoch.protocol, epoch.authority, scopeJson, evidenceJson, fundingEpochDigest(epoch), "active");
-    const failedPlan = await prisma.analysisPlan.create({
-      data: {
-        userId: uid,
-        projectId: project.id,
-        pipelineId: "bulk-rnaseq-v1",
-        status: "confirmed",
-        paramsJson: JSON.stringify({ species: "mouse", treatGroup: "treat", ctrlGroup: "ctrl" }),
-        cpus: 4,
-        memMb: 8192,
-        timeSec: 600,
-        sampleCount: 2,
-        estimateFen: 100,
-      },
-    });
     await prisma.job.create({
       data: {
         id: "job-revise-p0",
         userId: uid,
         projectId: project.id,
-        planId: failedPlan.id,
         pipelineId: "bulk-rnaseq-v1",
         adapter: "mock",
         status: "failed",

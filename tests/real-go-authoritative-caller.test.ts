@@ -104,9 +104,7 @@ async function seed(jobTag?: string) {
     data: { id: userId, nickname: "wb3s", orgName: "t", phone: `138${String(10_000_000 + (process.pid % 80000) * 100 + testSeq).slice(-8)}`, wallet: { create: { availableFen: 50000, frozenFen: 0 } } },
   });
   const project = await appPrisma.project.create({ data: { userId, name: "wb3s" } });
-  const plan = await appPrisma.analysisPlan.create({
-    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1, estimateFen: 0 },
-  });
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: "{}", cpus: 1, memMb: 1024, timeSec: 1, sampleCount: 1 };
   const run = await appPrisma.agentRun.create({
     data: {
       userId, projectId: project.id, status: "approving",
@@ -120,7 +118,7 @@ async function seed(jobTag?: string) {
     jobId = jobIdFor(jobTag);
     await appPrisma.job.create({
       data: {
-        id: jobId, userId, projectId: project.id, planId: plan.id,
+        id: jobId, userId, projectId: project.id,
         pipelineId: "biogenius-v1", adapter: "agent-runtime", externalId: `agent-runtime:${run.id}`,
         status: "queued", workflowStage: "confirm", workflowMetaJson: "{}",
         cpus: 1, memMb: 1024, timeSec: 1,

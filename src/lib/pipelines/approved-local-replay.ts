@@ -18,7 +18,8 @@ import { prisma } from "@/lib/db";
 import { blobRoot } from "@/lib/files";
 import { captureApprovedInputEvidence } from "@/lib/agent/runtime/approved-input-evidence";
 import { parseStagedInputs, selectedInputFileIds } from "@/lib/agent/runtime/input-staging";
-import { digest, hashPlanInputRecords } from "@/lib/agent/runtime/store";
+import { digest } from "@/lib/agent/runtime/store";
+import { hashRunSpecRecords, type RunSpec } from "@/lib/agent/runtime/run-spec";
 import { validateArtifactManifest } from "@/lib/agent/runtime/artifact";
 import { resolveRunArtifactBytes } from "@/lib/agent/runtime/artifact-storage";
 import { LOCAL_REPLAY_TRANSFORM, runLocalTableReplay } from "./local-replay";
@@ -38,7 +39,7 @@ type Request = { userId: string; runId: string; fileId: string; outputArtifactId
 async function loadIdentity(input: Request) {
   return prisma.$transaction(async (tx) => {
     const run = await tx.agentRun.findFirst({ where: { id: input.runId, userId: input.userId, status: "completed" } });
-    if (!run || !run.planId || !run.approvedPlanRevisionId || !ID.test(run.projectId) || !SHA.test(run.inputHash) || !run.engineVersion) return fail();
+    if (!run || !run.approvedPlanRevisionId || !ID.test(run.projectId) || !SHA.test(run.inputHash) || !run.engineVersion) return fail();
     const project = await tx.project.findFirst({ where: { id: run.projectId, userId: input.userId }, select: { id: true } });
     if (!project) return fail();
     const artifact = await tx.agentArtifact.findFirst({ where: { id: input.outputArtifactId, runId: run.id,
@@ -66,12 +67,10 @@ async function loadIdentity(input: Request) {
     if (!runBudget || typeof runBudget !== "object" || Array.isArray(runBudget) ||
         !revisionBudget || typeof revisionBudget !== "object" || Array.isArray(revisionBudget) ||
         digest(runBudget) !== digest(revisionBudget)) return fail();
-    const plan = await tx.analysisPlan.findFirst({ where: { id: run.planId, projectId: run.projectId, userId: input.userId, status: "locked" } });
-    if (!plan) return fail();
-
     let frozenPlan: Record<string, unknown>;
     try { frozenPlan = JSON.parse(revision.planJson); } catch { return fail(); }
-    if (!frozenPlan || typeof frozenPlan !== "object" || Array.isArray(frozenPlan) || frozenPlan.planId !== run.planId ||
+    if (!frozenPlan || typeof frozenPlan !== "object" || Array.isArray(frozenPlan) ||
+        typeof frozenPlan.specId !== "string" || !ID.test(frozenPlan.specId) ||
         typeof frozenPlan.pipelineId !== "string" || !frozenPlan.pipelineId ||
         !frozenPlan.params || typeof frozenPlan.params !== "object" || Array.isArray(frozenPlan.params) ||
         ![frozenPlan.cpus, frozenPlan.memMb, frozenPlan.timeSec, frozenPlan.sampleCount].every(
@@ -85,11 +84,11 @@ async function loadIdentity(input: Request) {
       select: { id: true, name: true, kind: true, relPath: true, size: true, sha256: true }, orderBy: { id: "asc" },
     });
     if (files.length !== 1 || files[0].size <= BigInt(0) || files[0].size > BigInt(MAX_BYTES) || !SHA.test(files[0].sha256)) return fail();
-    const frozenHash = hashPlanInputRecords({ id: run.planId, projectId: run.projectId,
-      pipelineId: frozenPlan.pipelineId, paramsJson: JSON.stringify(params), cpus: frozenPlan.cpus as number,
-      memMb: frozenPlan.memMb as number, timeSec: frozenPlan.timeSec as number, sampleCount: frozenPlan.sampleCount as number,
-    }, files);
-    if (frozenHash !== run.inputHash) return fail();
+    const sealedSpec: RunSpec = { specId: frozenPlan.specId, projectId: run.projectId,
+      pipelineId: frozenPlan.pipelineId, params, cpus: frozenPlan.cpus as number,
+      memMb: frozenPlan.memMb as number, timeSec: frozenPlan.timeSec as number,
+      sampleCount: frozenPlan.sampleCount as number };
+    if (hashRunSpecRecords(sealedSpec, files) !== run.inputHash) return fail();
 
     // Count and bound event payload in SQLite before fetching its text. Multiple
     // approval events are ambiguous until a multi-revision policy exists.
@@ -104,14 +103,14 @@ async function loadIdentity(input: Request) {
     if (!payload || typeof payload !== "object" || Array.isArray(payload) || payload.revision !== revision.revision ||
         payload.inputHash !== run.inputHash || payload.approvedByUserId !== input.userId) return fail();
     const frozenInputs = parseStagedInputs(payload.stagedInputs);
-    const currentInputs = await captureApprovedInputEvidence(tx, { planId: run.planId, runId: run.id,
+    const currentInputs = await captureApprovedInputEvidence(tx, { spec: sealedSpec, runId: run.id,
       revision: revision.revision, ownerId: input.userId, projectId: run.projectId, inputHash: run.inputHash });
     if (!frozenInputs || digest(frozenInputs) !== digest(currentInputs) ||
         frozenInputs.inputs.length !== 1 || frozenInputs.inputs[0].fileId !== input.fileId) return fail();
 
     const file = files[0];
     const identity = {
-      runId: run.id, userId: run.userId, projectId: run.projectId, status: run.status, planId: run.planId,
+      runId: run.id, userId: run.userId, projectId: run.projectId, status: run.status, specId: sealedSpec.specId,
       inputHash: run.inputHash, engineVersion: run.engineVersion, runBudgetSha256: digest(runBudget),
       revisionBudgetSha256: digest(revisionBudget), approvedRevisionId: revision.id,
       revision: revision.revision, approvedBy: revision.approvedByUserId, approvedAt: revision.approvedAt.toISOString(),

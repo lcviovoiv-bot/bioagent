@@ -222,7 +222,6 @@ export async function findPendingScheduledTurns(input: {
   const carriers = await prisma.agentRun.findMany({
     where: {
       engineVersion: SCHEDULED_RUN_ENGINE_VERSION,
-      planId: null,
       OR: [
         { status: "waiting_for_approval" },
         { status: "running", workerLeaseUntil: { lt: now } },
@@ -447,7 +446,7 @@ export async function consumeScheduledChatTurns(input: {
     }
     // Claim the carrier: waiting_for_approval -> running.
     const claimed = await prisma.agentRun.updateMany({
-      where: { id: occurrence.carrierRunId, status: "waiting_for_approval", planId: null },
+      where: { id: occurrence.carrierRunId, status: "waiting_for_approval" },
       data: { status: "running", workerLeaseToken: leaseToken, workerLeaseUntil: new Date(now.getTime() + leaseMs) },
     });
     if (claimed.count !== 1) {

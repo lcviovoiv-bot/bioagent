@@ -6,6 +6,7 @@ import { platformRevision } from "@/lib/plan/platform-revision";
 import { createHash } from "crypto";
 import { join, sep } from "path";
 import { prisma } from "@/lib/db";
+import { frozenRunFactsForJob } from "@/lib/agent/runtime/run-facts";
 import { closeJobBill, freezeForPlanConfirm } from "@/lib/billing/plan-confirm-freeze";
 import { recordSubscriptionUsage, getActiveProSubscription, PRO_HPC_PRIORITY, setJobPriority } from "@/lib/billing/pro-subscription";
 import { tickWatchdog } from "@/lib/billing/watchdog";
@@ -157,9 +158,9 @@ export type ResolvedPlanSpec = {
 };
 
 /**
- * Resolve a submittable spec **without** writing an AnalysisPlan row.
+ * Resolve a submittable spec **without** any intermediate plan row.
  *
- * `createDraftPlan` used to compute the whole spec and persist it in one pass,
+ * The draft path used to compute the whole spec and persist it in one pass,
  * which made the plan row the only place a run's inputs could live. Splitting
  * the computation out lets `POST /api/runs` submit straight to the runtime:
  * the same input binding, genome resolution, GPU gate and price ceiling, just
@@ -306,7 +307,7 @@ export async function finalizeOpenTerminalBills(jobId?: string) {
       status: { in: ["failed", "cancelled", "completed", "paused_forfeit"] },
       bill: { is: { status: "running" } },
     },
-    include: { bill: true, plan: true },
+    include: { bill: true },
     take: jobId ? 1 : 25,
     orderBy: { updatedAt: "asc" },
   });
@@ -362,16 +363,10 @@ async function publishJobCode(adapter: string, workDir: string) {
 }
 
 /**
- * Samples to bill this job for.
- *
- * A run-backed job carries no `planId`, so the count comes from the run's
- * sealed revision 1; a legacy plan-backed job still reads it off the plan.
+ * Samples to bill this job for. The count comes from the run's sealed revision
+ * 1; a job with no run behind it (control-billed or legacy) bills one sample.
  */
-async function sampleCountForJob(job: { id: string; planId: string | null }): Promise<number> {
-  if (job.planId) {
-    const plan = await prisma.analysisPlan.findUnique({ where: { id: job.planId }, select: { sampleCount: true } });
-    if (plan) return plan.sampleCount;
-  }
+async function sampleCountForJob(job: { id: string }): Promise<number> {
   const run = await prisma.agentRun.findFirst({ where: { billingJobId: job.id }, select: { id: true } });
   if (!run) return 1;
   const revision = await prisma.agentPlanRevision.findUnique({
@@ -592,7 +587,7 @@ async function holdOrFailEmptyTianheRetrieve(
   });
   const failed = await prisma.job.findUniqueOrThrow({
     where: { id: job.id },
-    include: { bill: true, plan: true },
+    include: { bill: true },
   });
   await finalizeTerminalJob(failed, opts);
 }
@@ -617,26 +612,26 @@ async function terminalBillAmount(input: {
 }
 
 export async function syncJob(jobId: string, opts?: { request?: Request }) {
-  const runtimeJob = await prisma.job.findFirst({ where: { id: jobId, adapter: "agent-runtime" }, include: { bill: true, plan: true } });
+  const runtimeJob = await prisma.job.findFirst({ where: { id: jobId, adapter: "agent-runtime" }, include: { bill: true } });
   if (runtimeJob) {
     const { closeRuntimeBilling } = await import("@/lib/agent/runtime/billing");
     const run = await prisma.agentRun.findUnique({ where: { billingJobId: jobId } });
     if (run && ["completed", "failed", "cancelled"].includes(run.status)) {
       await closeRuntimeBilling(run.id, run.status as "completed" | "failed" | "cancelled", opts?.request);
     }
-    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
   }
 
   await tickWatchdog(jobId);
-  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true, plan: true } });
+  const job = await prisma.job.findUnique({ where: { id: jobId }, include: { bill: true } });
   if (!job) throw new Error("job missing");
   if (["completed", "failed", "paused_forfeit", "cancelled"].includes(job.status)) {
     await finalizeTerminalJob(job, opts);
-    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
   }
 
   const meta = parseWorkflowMeta(job.workflowMetaJson);
-  const planParams = job.plan ? (JSON.parse(job.plan.paramsJson || "{}") as Record<string, unknown>) : {};
+  const planParams = (await frozenRunFactsForJob(job.id))?.params ?? {};
   const hasChainSteps = Array.isArray(planParams.chainSteps) && planParams.chainSteps.length > 0;
   if (
     meta.orchestration &&
@@ -645,7 +640,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
   ) {
     const lease = await claimBiogeniusLease(job.id);
     if (!lease) {
-      return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+      return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
     }
     const taskId = String(planParams.taskId || job.externalId.replace(/^biogenius-/, "") || job.id).slice(0, 24);
     const files = Array.isArray(planParams.files) ? (planParams.files as string[]) : [];
@@ -662,9 +657,9 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
     } finally {
       await releaseBiogeniusLease(job.id, lease);
     }
-    const advanced = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    const advanced = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
     if (["completed", "failed", "cancelled"].includes(advanced.status)) await finalizeTerminalJob(advanced, opts);
-    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+    return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
   }
 
   const adapter = getAdapter(job.adapter);
@@ -706,7 +701,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       } catch (error) {
         if (!(error instanceof TianheEmptyArtifactsError)) throw error;
         await holdOrFailEmptyTianheRetrieve(job, meta, st.logTail, opts);
-        return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+        return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
       }
     }
     await publishJobCode(job.adapter, workDir);
@@ -804,7 +799,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         cpus: job.cpus,
         elapsedSec: st.elapsedSec,
         tokenFen: job.bill.tokenFen,
-        sampleCount: job.plan?.sampleCount ?? 1,
+        sampleCount: (await frozenRunFactsForJob(job.id))?.sampleCount ?? 1,
         timeSec: job.timeSec,
         status: st.status,
       });
@@ -824,18 +819,17 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
       data: { status: st.status, logTail: st.logTail },
     });
   }
-  return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true, plan: true } });
+  return prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
 }
 
 /**
  * Minimal job shape for delivery provenance + terminal finalization. The
- * prisma Job (with bill/plan includes) satisfies this structurally.
+ * prisma Job (with the bill include) satisfies this structurally.
  */
 type FinalizableJob = {
   id: string;
   userId: string;
   projectId: string;
-  planId?: string | null;
   pipelineId: string;
   adapter: string;
   externalId: string;
@@ -849,7 +843,6 @@ type FinalizableJob = {
   error?: string;
   workflowMetaJson: string | null;
   bill?: { id: string; status: string; tokenFen: number } | null;
-  plan?: { sampleCount: number; paramsJson: string } | null;
 };
 
 /**
@@ -861,14 +854,7 @@ type FinalizableJob = {
 async function writeDeliveryProvenance(job: FinalizableJob, outcome: { status: string; elapsedSec: number }) {
   const pipe = getPipeline(job.pipelineId);
   const pin = pipelineRuntimePin(pipe);
-  let planParams: Record<string, unknown> = {};
-  if (job.plan?.paramsJson) {
-    try {
-      planParams = JSON.parse(job.plan.paramsJson) as Record<string, unknown>;
-    } catch {
-      planParams = {};
-    }
-  }
+  const planParams: Record<string, unknown> = (await frozenRunFactsForJob(job.id))?.params ?? {};
   const meta = parseWorkflowMeta(job.workflowMetaJson);
   const boundInputs = Array.isArray(planParams.inputManifest) ? planParams.inputManifest : [];
   const outDir = join(jobWorkDir(job.userId, job.projectId, job.id), "out");
@@ -1055,7 +1041,7 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
       cpus: job.cpus,
       elapsedSec,
       tokenFen: job.bill.tokenFen,
-      sampleCount: job.plan?.sampleCount ?? 1,
+      sampleCount: (await frozenRunFactsForJob(job.id))?.sampleCount ?? 1,
       timeSec: job.timeSec,
       status: billAsStatus,
       dryRun,

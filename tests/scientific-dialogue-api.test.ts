@@ -5,6 +5,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ClarificationCard } from "../src/lib/agent/clarification-contract";
+import { assertNoPlanLayer } from "./support/plan-layer";
 
 const realFetch = globalThis.fetch;
 const owner = "scientific-model-owner";
@@ -80,19 +81,18 @@ it("stores arbitrary option meanings, preserves them in A1 proposals, and replay
   const planCard = result.cards.find((c: { kind: string }) => c.kind === "plan");
   assert.ok(planCard, JSON.stringify(result));
   const { prisma } = await import("../src/lib/db");
-  const plan = await prisma.analysisPlan.findUniqueOrThrow({ where: { id: planCard.plan.id } });
-  const params = JSON.parse(plan.paramsJson);
-  assert.equal(plan.status, "draft", "approval words in a form never approve/lock the plan");
+  await assertNoPlanLayer(prisma);
+  const params = (planCard as { plan: { params: Record<string, unknown>; status: string } }).plan.params;
+  assert.equal((planCard as { plan: { status: string } }).plan.status, "draft", "approval words in a form never approve/lock the plan");
   assert.equal(params.execution, "a1");
-  assert.match(params.goal, /Paired design adjusted for age/);
-  assert.match(params.goal, /donor pairing/);
-  assert.match(params.goal, /Plan a paired proteomics/);
+  assert.match(String(params.goal), /Paired design adjusted for age/);
+  assert.match(String(params.goal), /donor pairing/);
+  assert.match(String(params.goal), /Plan a paired proteomics/);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: owner } })).frozenFen, 0);
-  const count = await prisma.analysisPlan.count();
   const replay = await chat({ conversationId: first.conversationId, clarification: submission });
   assert.equal(replay.replayed, true);
   assert.equal(requests.length, 2);
-  assert.equal(await prisma.analysisPlan.count(), count);
+  await assertNoPlanLayer(prisma);
 });
 
 it("does not run the legacy workflow fallback on missing model configuration", async () => {

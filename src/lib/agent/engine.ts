@@ -51,6 +51,7 @@ import { loadAttachmentImages, resolveAttachmentMeta, visionUserContent } from "
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
+import { frozenRunFactsForJob } from "@/lib/agent/runtime/run-facts";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 import { ensureProject, type PlanSpecInput, type ResolvedPlanSpec } from "@/lib/hpc/jobs";
@@ -243,9 +244,8 @@ export type ClarificationTurn = {
  *
  * This is the root-cause guard: `if (!utterance)` used to run the whole keyword
  * cascade even after the model had answered, so a knowledge question could end
- * in a draft. Every `createDraftPlan` now goes through `draftPlan`, which throws
- * here instead of creating an AnalysisPlan (and an AgentRun) that the user never
- * asked for.
+ * in a draft. Every drafting path stops here, so a non-propose turn cannot
+ * create a run that the user never asked for.
  */
 export class ProposalNotReadyError extends Error {
   constructor(readonly decision: DialogueDecision) {
@@ -1034,7 +1034,7 @@ export async function runZhisheng(input: {
     // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
     // 批准/冻结都在提交路径上完成（见 startChatRun），不绕过账务。
     // 复现计划同样必须过提案门禁：非 propose 轮（例如仅被关键词命中但
-    // 决策停在 inspect/clarify）不得起草，否则间接 createDraftPlan 绕门禁。
+    // 决策停在 inspect/clarify）不得起草，否则间接起草绕门禁。
     const pdfFiles = await listProjectPdfs(project.id, q);
     const pdf = pdfFiles[0];
     if (!mayPropose) {
@@ -1634,7 +1634,7 @@ export type ClarificationTurnResult = {
  *
  * This is deliberately derived from persisted state rather than an in-memory
  * "ran" flag: `runZhisheng` can create a plan and save the assistant message
- * and only throw afterwards (e.g. in its trailing analysisPlan.updateMany).
+ * and only throw afterwards (e.g. while sealing the run revision).
  */
 async function clarificationTurnStarted(input: {
   userId: string;
@@ -2257,12 +2257,13 @@ async function loadLatestFailedJob(userId: string): Promise<FailedJobSnapshot | 
   const job = await prisma.job.findFirst({
     where: { userId, status: { in: ["failed", "paused_forfeit"] } },
     orderBy: { createdAt: "desc" },
-    include: { plan: true },
+    include: { bill: true },
   });
   if (!job) return null;
   let params: Record<string, unknown> = {};
   try {
-    params = JSON.parse(job.plan?.paramsJson || "{}") as Record<string, unknown>;
+    const facts = await frozenRunFactsForJob(job.id);
+    params = facts?.params ?? {};
   } catch {
     params = {};
   }
@@ -2272,7 +2273,7 @@ async function loadLatestFailedJob(userId: string): Promise<FailedJobSnapshot | 
     error: job.error || "",
     logTail: job.logTail || "",
     params,
-    sampleCount: job.plan?.sampleCount,
+    sampleCount: (await frozenRunFactsForJob(job.id))?.sampleCount,
   };
 }
 

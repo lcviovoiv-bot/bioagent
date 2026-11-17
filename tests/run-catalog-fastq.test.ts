@@ -9,6 +9,7 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 const fixtureVerifier: FundingEpochVerifier = async (claim) => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { assertNoPlanLayer } from "./support/plan-layer";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -145,8 +146,8 @@ describe("catalog runs are usable end to end", () => {
         assert.equal(card.plan.pipelineId, "bulk-rnaseq-fastq-v1");
         // The card is a projection of the run the turn drafted: no plan row.
         const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: card.plan.id } });
-        assert.equal(run.planId, null);
-        assert.equal(await prisma.analysisPlan.count(), 0);
+        assert.equal("planId" in run, false);
+        await assertNoPlanLayer(prisma);
       }
     } finally {
       await removeTempDir(join(process.cwd(), "blobs", U, project.id));

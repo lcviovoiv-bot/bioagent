@@ -315,7 +315,7 @@ describe("WP7-f enqueue and tick", () => {
     // keeps scripts/agent-run-worker.ts from failing it before consumption.
     assert.equal(run.status, "waiting_for_approval");
     assert.equal(run.engineVersion, scheduled.SCHEDULED_RUN_ENGINE_VERSION);
-    assert.equal(run.planId, null);
+    assert.equal("planId" in run, false);
     assert.equal(run.approvedPlanRevisionId, null);
     assert.ok(run.conversationId, "the run is bound to a conversation");
     assert.equal(

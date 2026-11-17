@@ -74,9 +74,8 @@ async function seed(availableFen = 50000) {
     data: { id: userId, nickname: "billing", orgName: "test", phone: `138${String(process.pid).padStart(8, "0").slice(-8)}${testSeq}`, wallet: { create: { availableFen, frozenFen: 0 } } },
   });
   const project = await db.project.create({ data: { userId, name: "billing test" } });
-  const plan = await db.analysisPlan.create({
-    data: { userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0 },
-  });
+  // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: "{}", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1 };
   // The funding-origin trigger requires an active local epoch bound to this
   // user/project; it is synthetic and exists only in this owned test DB.
   const epochId = await insertRuntimeFundingEpoch(db, { userId, projectId: project.id });
@@ -94,7 +93,7 @@ async function approve(db: PrismaClient, f: { userId: string; projectId: string;
   // runtime funding path refuses a run without that origin binding.
   const created = await db.agentRun.create({
     data: {
-      userId: f.userId, projectId: f.projectId, planId: f.plan.id, status: "waiting_for_approval",
+      userId: f.userId, projectId: f.projectId, status: "waiting_for_approval",
       engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: key,
       inputHash: "a".repeat(64), budgetJson: JSON.stringify({ maxCostFen }),
     },
@@ -140,7 +139,7 @@ describe("agent-runtime billing bridge", () => {
     const f = await seed();
     try {
       const run = await approve(f.db, f, `bill-ambiguous-${testSeq}`, runtimeCostCeiling(f.plan));
-      const job = await f.db.job.create({ data: { id: `ar_${run.id}`, userId: f.userId, projectId: f.projectId, planId: f.plan.id, pipelineId: f.plan.pipelineId, cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec, adapter: "agent-runtime", status: "queued", workflowMetaJson: JSON.stringify({ agentRuntimeRunId: run.id, billingAuthority: "control" }) } });
+      const job = await f.db.job.create({ data: { id: `ar_${run.id}`, userId: f.userId, projectId: f.projectId, pipelineId: f.plan.pipelineId, cpus: f.plan.cpus, memMb: f.plan.memMb, timeSec: f.plan.timeSec, adapter: "agent-runtime", status: "queued", workflowMetaJson: JSON.stringify({ agentRuntimeRunId: run.id, billingAuthority: "control" }) } });
       await f.db.agentRun.update({ where: { id: run.id }, data: { status: "funding_unknown", billingJobId: job.id } });
       await reconcileRuntimeBilling();
       const isolated = await f.db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
@@ -159,7 +158,6 @@ describe("agent-runtime billing bridge", () => {
     const f = await seed();
     try {
       f.plan.paramsJson = JSON.stringify({ execution: "a1" });
-      await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
       const estimate = runtimeCostCeiling(f.plan);
       assert.equal(runtimeCostCeiling({ ...f.plan, paramsJson: "{}" }) - estimate, 15);
       const run = await approve(f.db, f, `bill-a1-${testSeq}`, estimate);
@@ -179,7 +177,6 @@ describe("agent-runtime billing bridge", () => {
       const f = await seed();
       try {
         f.plan.paramsJson = JSON.stringify({ execution: "a1" });
-        await f.db.analysisPlan.update({ where: { id: f.plan.id }, data: { paramsJson: f.plan.paramsJson } });
         const run = await approve(f.db, f, `bill-a1-${status}-${testSeq}`, runtimeCostCeiling(f.plan));
         const jobId = await fundApprovedRuntime({ runId: run.id, userId: f.userId, plan: f.plan, request: req() });
         const start = new Date(Date.now() - 1000), end = new Date();

@@ -241,14 +241,12 @@ describe("fundApprovedRuntime under the biomni gate", () => {
     const f = await seedUser({ availableFen: 0 });
     process.env.BIOGENIUS_A1_GATE = "biomni";
     const conversationId = await seedConversation(f.userId, f.projectId);
-    const plan = await prisma.analysisPlan.create({ data: {
-      userId: f.userId, projectId: f.projectId, conversationId, pipelineId: "biogenius-v1",
-      status: "locked", paramsJson: JSON.stringify({ execution: "a1" }),
-      cpus: 1, memMb: 512, timeSec: 60, sampleCount: 1, estimateFen: 100,
-    } });
+    const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId: f.userId, projectId: f.projectId, pipelineId: "biogenius-v1",
+      paramsJson: JSON.stringify({ execution: "a1" }),
+      cpus: 1, memMb: 512, timeSec: 60, sampleCount: 1 };
     const runId = `cost-run-${f.userId}`;
     await prisma.agentRun.create({ data: {
-      id: runId, userId: f.userId, projectId: f.projectId, conversationId, planId: plan.id,
+      id: runId, userId: f.userId, projectId: f.projectId, conversationId,
       status: "approving", engineVersion: "biogenius-biomni-runtime-v1",
       idempotencyKey: runId, inputHash: "a".repeat(64),
       budgetJson: JSON.stringify({ maxCostFen: 100_000 }),
@@ -288,7 +286,7 @@ describe("fundApprovedRuntime under the biomni gate", () => {
     };
     const runId = `cost-turn-run-${f.userId}`;
     await prisma.agentRun.create({ data: {
-      id: runId, userId: f.userId, projectId: f.projectId, conversationId, planId: plan.id,
+      id: runId, userId: f.userId, projectId: f.projectId, conversationId,
       status: "approving", engineVersion: "biogenius-biomni-runtime-v1",
       idempotencyKey: runId, inputHash: "b".repeat(64),
       budgetJson: JSON.stringify({ maxCostFen: 100_000 }),

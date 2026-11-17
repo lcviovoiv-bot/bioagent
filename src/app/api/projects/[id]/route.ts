@@ -35,8 +35,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 }
 
 /**
- * 删除项目：连带清理计划 / 作业 / 文件。
- * Job 与 AnalysisPlan 没有级联外键，必须先删，否则外键约束会挡住。
+ * 删除项目：连带清理作业 / 文件。
+ * Job 没有级联外键，必须先删，否则外键约束会挡住。
  */
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireLinkedUser(req);

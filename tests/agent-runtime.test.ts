@@ -24,7 +24,7 @@ process.env.DATABASE_URL = dbUrl;
 
 let appPrisma: typeof import("../src/lib/db").prisma;
 let createUserSession: typeof import("../src/lib/auth").createUserSession;
-let createRun: typeof import("../src/app/api/agent-runs/route").POST;
+let createRun: typeof import("../src/app/api/runs/route").POST;
 let listRuns: typeof import("../src/app/api/agent-runs/route").GET;
 let getRun: typeof import("../src/app/api/agent-runs/[id]/route").GET;
 let approvePlan: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
@@ -65,7 +65,8 @@ before(async () => {
   // starts with a different DATABASE_URL (as on CI and Tianhe).
   ({ prisma: appPrisma } = await import("../src/lib/db"));
   ({ createUserSession } = await import("../src/lib/auth"));
-  ({ POST: createRun, GET: listRuns } = await import("../src/app/api/agent-runs/route"));
+  ({ POST: createRun } = await import("../src/app/api/runs/route"));
+  ({ GET: listRuns } = await import("../src/app/api/agent-runs/route"));
   ({ GET: getRun } = await import("../src/app/api/agent-runs/[id]/route"));
   ({ POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
   ({ POST: cancelRun } = await import("../src/app/api/agent-runs/[id]/cancel/route"));
@@ -101,12 +102,10 @@ async function seed(params: Record<string, unknown> = {}) {
   const evidenceJson = JSON.stringify({deploymentId:"synthetic-runtime-fixture",inFlightReconciled:true,oldEntrypointsDisabled:true,verificationRecordId:"synthetic-runtime-fixture"});
   const epoch = {epochId:`fixture-${userId}`,protocol:"local-funding-origin-v1" as const,authority:"local" as const,scopeJson,evidenceJson};
   await db.$executeRawUnsafe("INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)",epoch.epochId,epoch.protocol,epoch.authority,scopeJson,evidenceJson,fundingEpochDigest(epoch),"active");
-  const plan = await db.analysisPlan.create({ data: {
-    userId, projectId: project.id, conversationId: null, pipelineId: "biogenius-v1", status: "locked",
-    paramsJson: JSON.stringify({ inputFileIds: [], ...params }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1, estimateFen: 0,
-  } });
+  // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify({ inputFileIds: [], ...params }), cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1 };
   const token = await createUserSession(userId);
-  return { db, userId, projectId: project.id, planId: plan.id, token };
+  return { db, userId, projectId: project.id, plan, token };
 }
 
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
@@ -146,7 +145,7 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
     response.writeHead(404).end();
   });
   await new Promise<void>(resolve => broker.listen(0, "127.0.0.1", resolve));
-  const { db, projectId, planId, token } = await seed({ execution: "a1" });
+  const { db, projectId, plan, token } = await seed({ execution: "a1" });
   const fixtureAdmin = "billing-broker-test-admin";
   try {
     process.env.BIOGENIUS_A1_GATE = "biomni";
@@ -175,9 +174,9 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
             cumulative_cpu_millis: 60000, pids: 64, scratch_mib: 64, wall_seconds: 30 },
         }) },
     ] });
-    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+    const response = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId, idempotencyKey: "synthetic-model-meter" }),
+      body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "synthetic-model-meter" }),
     }));
     const { run, planRevision } = await response.json();
     assert.equal(response.status, 201, JSON.stringify({ run, planRevision }));
@@ -242,9 +241,9 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
     assert.equal(JSON.parse(events[1].payloadJson).actualFen, 42);
 
     const second = await seed({ execution: "a1" });
-    const nextResponse = await createRun(new Request("http://localhost/api/agent-runs", {
+    const nextResponse = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": second.token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId: second.projectId, planId: second.planId, idempotencyKey: "synthetic-model-with-components" }),
+      body: JSON.stringify({ pipelineId: second.plan.pipelineId, cpus: second.plan.cpus, memMb: second.plan.memMb, timeSec: second.plan.timeSec, params: { ...JSON.parse(second.plan.paramsJson), execution: "a1" }, idempotencyKey: "synthetic-model-with-components" }),
     }));
     assert.equal(nextResponse.status, 201);
     const { run: nextRun } = await nextResponse.json();
@@ -255,9 +254,9 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
     assert.equal(await db.agentRunEvent.count({ where: { runId: nextRun.id, type: "model_ledger_usage_diff" } }), 0);
 
     const local = await seed({ biomniTool: "synthetic-test-marker" });
-    const localResponse = await createRun(new Request("http://localhost/api/agent-runs", {
+    const localResponse = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": local.token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId: local.projectId, planId: local.planId, idempotencyKey: "non-broker-run" }),
+      body: JSON.stringify({ pipelineId: local.plan.pipelineId, cpus: local.plan.cpus, memMb: local.plan.memMb, timeSec: local.plan.timeSec, params: { ...JSON.parse(local.plan.paramsJson), execution: "a1" }, idempotencyKey: "non-broker-run" }),
     }));
     assert.equal(localResponse.status, 201);
     const { run: localRun } = await localResponse.json();
@@ -270,9 +269,9 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
     for (const mirror of ["missing", "wrong authority"] as const) {
       await t.test(`terminal worker leaves a ${mirror} usage mirror pending without closing the broker`, async () => {
         const fixture = await seed({ execution: "a1" });
-        const created = await createRun(new Request("http://localhost/api/agent-runs", {
+        const created = await createRun(new Request("http://localhost/api/runs", {
           method: "POST", headers: { "x-auth-token": fixture.token, "content-type": "application/json" },
-          body: JSON.stringify({ projectId: fixture.projectId, planId: fixture.planId, idempotencyKey: `terminal-mirror-${mirror}` }),
+          body: JSON.stringify({ pipelineId: fixture.plan.pipelineId, cpus: fixture.plan.cpus, memMb: fixture.plan.memMb, timeSec: fixture.plan.timeSec, params: { ...JSON.parse(fixture.plan.paramsJson), execution: "a1" }, idempotencyKey: `terminal-mirror-${mirror}` }),
         }));
         assert.equal(created.status, 201);
         const { run: terminalRun } = await created.json();
@@ -321,8 +320,8 @@ it("real worker still calls model close after billing or pending-observation fai
   delete process.env.BIOGENIUS_A1_WORKER_URL;delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
   try {
     for(const observerFails of [false,true]) {
-      const {db,projectId,planId,token}=await seed();
-      const response=await createRun(new Request('http://localhost/api/agent-runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({projectId,planId,idempotencyKey:`terminal-model-close-${observerFails}`})}));
+      const {db,projectId,plan,token}=await seed();
+      const response=await createRun(new Request('http://localhost/api/runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({pipelineId:plan.pipelineId,cpus:plan.cpus,memMb:plan.memMb,timeSec:plan.timeSec,params:{...JSON.parse(plan.paramsJson),execution:'a1'},idempotencyKey:`terminal-model-close-${observerFails}`})}));
       assert.equal(response.status,201);
       const {run,planRevision}=await response.json();
       const approved=await approvePlan(new Request('http://localhost/approve',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({inputHash:run.inputHash,budget:planRevision.budget})}),ctx(run.id));
@@ -350,11 +349,11 @@ it("real worker still calls model close after billing or pending-observation fai
 
 describe("persistent Agent runtime API and worker", () => {
   it("rejects an older awaiting revision without approving or funding it", async () => {
-    const { db, projectId, planId, token } = await seed();
+    const { db, projectId, plan, token } = await seed();
     const other = await seed();
-    const created = await createRun(new Request("http://localhost/api/agent-runs", {
+    const created = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-old-revision-0001" }),
+      body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-old-revision-0001" }),
     }));
     assert.equal(created.status, 201);
     const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
@@ -391,10 +390,9 @@ describe("persistent Agent runtime API and worker", () => {
     const oldUrl = process.env.BIOGENIUS_A1_WORKER_URL, oldToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
     process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:39999";
     process.env.BIOGENIUS_A1_WORKER_TOKEN = "x".repeat(48);
-    const { db, userId, projectId, planId, token } = await seed();
+    const { db, userId, projectId, plan, token } = await seed();
     try {
-      await db.analysisPlan.update({ where: { id: planId }, data: { paramsJson: JSON.stringify({ execution: "a1", inputFileIds: [] }) } });
-      const created = await createRun(new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "a1-policy-route-test" }) }));
+      const created = await createRun(new Request("http://localhost/api/runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "a1-policy-route-test" }) }));
       assert.equal(created.status, 201, await created.clone().text());
       const { run, planRevision } = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
       const approve = () => approvePlan(new Request("http://localhost/approve", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget, modelPrice: 0 }) }), ctx(run.id));
@@ -453,8 +451,8 @@ describe("persistent Agent runtime API and worker", () => {
     }
   });
   it("creates a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
-    const { db, userId, projectId, planId, token } = await seed();
-    const req = () => new Request("http://localhost/api/agent-runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-idempotency-0001" }) });
+    const { db, userId, projectId, plan, token } = await seed();
+    const req = () => new Request("http://localhost/api/runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-idempotency-0001" }) });
     const first = await createRun(req());
     assert.equal(first.status, 201);
     const firstBody = await first.json() as { run: { id: string; inputHash: string; status: string }; planRevision: { revision: number; budget: { cpuSeconds: number } } };
@@ -506,10 +504,10 @@ describe("persistent Agent runtime API and worker", () => {
   });
 
   it("cancels an unapproved run immediately and never claims it", async () => {
-    const { db, projectId, planId, token } = await seed();
-    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+    const { db, projectId, plan, token } = await seed();
+    const response = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-cancel-00001" }),
+      body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-cancel-00001" }),
     }));
     const { run } = await response.json() as { run: { id: string } };
     const cancelled = await cancelRun(new Request("http://localhost/cancel", { method: "POST", headers: { "x-auth-token": token } }), ctx(run.id));
@@ -523,10 +521,10 @@ describe("persistent Agent runtime API and worker", () => {
   });
 
   it("keeps a running lease and frozen bill until the execution owner stops", async () => {
-    const { db, userId, projectId, planId, token } = await seed();
-    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+    const { db, userId, projectId, plan, token } = await seed();
+    const response = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-running-cancel-0001" }),
+      body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-running-cancel-0001" }),
     }));
     const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
     const approved = await approvePlan(new Request("http://localhost/approve", {
@@ -580,10 +578,10 @@ describe("persistent Agent runtime API and worker", () => {
     const prevToken = process.env.BIOGENIUS_A1_WORKER_TOKEN;
     delete process.env.BIOGENIUS_A1_WORKER_URL;
     delete process.env.BIOGENIUS_A1_WORKER_TOKEN;
-    const { db, projectId, planId, token } = await seed();
-    const response = await createRun(new Request("http://localhost/api/agent-runs", {
+    const { db, projectId, plan, token } = await seed();
+    const response = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
-      body: JSON.stringify({ projectId, planId, idempotencyKey: "runtime-worker-00001" }),
+      body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-worker-00001" }),
     }));
     const { run, planRevision } = await response.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
     const approved = await approvePlan(new Request("http://localhost/approve", {

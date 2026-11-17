@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { promisify } from "node:util";
+import { assertNoPlanLayer } from "./support/plan-layer";
 
 const testRoot = mkdtempSync(join(tmpdir(), "biogenius-reviewed-e2e-"));
 const dbFile = join(testRoot, "runtime.db");
@@ -257,12 +258,12 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
   }));
   assert.equal(submitResponse.status, 201, await submitResponse.clone().text());
   const createdBody = await submitResponse.json() as {
-    run: { id: string; inputHash: string; status: string; planId: string | null };
+    run: { id: string; inputHash: string; status: string };
     planRevision: { budget: { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number } };
   };
   assert.equal(createdBody.run.status, "waiting_for_approval");
-  assert.equal(createdBody.run.planId, null, "a reviewed run never carries an AnalysisPlan");
-  assert.equal(await prisma.analysisPlan.count(), 0);
+  assert.equal("planId" in createdBody.run, false, "a reviewed run never carries an AnalysisPlan");
+  await assertNoPlanLayer(prisma);
   // The reviewed tool keeps its fixed envelope however wide the caller asks.
   const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: createdBody.run.id, revision: 1 } });
   const sealedSnapshot = JSON.parse(sealed.planJson) as { cpus: number; memMb: number; timeSec: number };
@@ -583,7 +584,7 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
     assert.equal((await runs.GET(new Request(`http://localhost/api/agent-runs?projectId=${run.projectId}`, { headers }))).status, 200);
     // The plan-scoped create route is a legacy reader: it resolves the session
     // first, then refuses a body with no plan to attach to.
-    assert.equal((await runs.POST(new Request("http://localhost/api/agent-runs", { method: "POST", headers, body: JSON.stringify({ projectId: run.projectId, planId: run.planId, idempotencyKey: run.idempotencyKey }) }))).status, 400);
+    assert.equal((await runs.POST(new Request("http://localhost/api/agent-runs", { method: "POST", headers, body: JSON.stringify({ projectId: run.projectId, idempotencyKey: run.idempotencyKey }) }))).status, 400);
     const detail = await import("../src/app/api/agent-runs/[id]/route");
     assert.equal((await detail.GET(new Request("http://localhost/run", { headers }), context)).status, 200);
     const listing = await import("../src/app/api/agent-runs/[id]/artifacts/route");
