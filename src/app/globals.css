@@ -277,10 +277,6 @@
   }
 }
 
-/* WB2B: the HeroUI typography shim is gone with the library. Captions map to
-   muted-foreground via the native-ui stand-ins' classes; nothing needs to
-   override a third-party component layer anymore. */
-
 /* Input placeholders sit at muted-foreground levels (slate) so they stay
    legible on white inputs; --muted itself is a near-white surface tint. */
 :root {
