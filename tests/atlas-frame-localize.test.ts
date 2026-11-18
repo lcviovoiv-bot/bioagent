@@ -46,6 +46,13 @@ class MiniText {
   get textContent(): string {
     return this.value;
   }
+
+  get nextSibling(): MiniElement | MiniText | null {
+    if (!this.parent) return null;
+    const siblings = this.parent.children;
+    const index = siblings.indexOf(this);
+    return index >= 0 ? siblings[index + 1] ?? null : null;
+  }
 }
 
 class MiniElement {
@@ -103,6 +110,13 @@ class MiniElement {
     this.textWrites += 1;
     this.children.length = 0;
     if (value) this.append(new MiniText(value));
+  }
+
+  get nextSibling(): MiniElement | MiniText | null {
+    if (!this.parent) return null;
+    const siblings = this.parent.children;
+    const index = siblings.indexOf(this);
+    return index >= 0 ? siblings[index + 1] ?? null : null;
   }
 }
 
@@ -402,7 +416,7 @@ describe("observer 合并调度", () => {
 // ---------------------------------------------------------------------------
 
 describe("applyFrameLocalization en 分支", () => {
-  it("移除主题样式并断开观察器，排队中的调度不再翻译", async () => {
+  it("移除主题样式，保留观察器但不再翻译", async () => {
     const doc = new MiniDocument();
     doc.body.append(el("h1", "Column Weights"));
     doc.body.append(el("h2", "Target profile"));
@@ -418,12 +432,12 @@ describe("applyFrameLocalization en 分支", () => {
     applyFrameLocalization(iframe, "en");
     await flush();
 
-    assert.equal(observer.observing, false, "en 必须 disconnect observer");
+    assert.equal(observer.observing, true, "en 仍保留观察器：品牌邮箱要跟着后续渲染兜住");
     assert.equal(doc.treeWalkCount, walksAfterSetup, "切 en 后排队任务不得执行");
 
     observer.fire();
     await flush();
-    assert.equal(doc.treeWalkCount, walksAfterSetup, "disconnect 后回调不应生效");
+    assert.equal(doc.treeWalkCount, walksAfterSetup, "en 回调不得进入翻译通道");
     assert.equal(doc.getElementById("bioagent-atlas-theme"), null, "en 必须移除主题样式");
   });
 
@@ -437,5 +451,124 @@ describe("applyFrameLocalization en 分支", () => {
 
     assert.equal(doc.querySelectorAll("style").length, 1);
     assert.equal((doc.body.children[0].children[0] as MiniText).writes, 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 6. 品牌邮箱覆盖：上游 support@phylo.bio → 我方 SUPPORT_MAILTO（bundle 不动）
+// ---------------------------------------------------------------------------
+
+const BRAND_MAILTO = "mailto:bioagent@mail.grokbot.com";
+const BRAND_ADDRESS = "bioagent@mail.grokbot.com";
+const BETA_SENTENCE = "Errors may remain. Help us improve by reporting issues to";
+
+/** 复刻 bundle 里 beta 提示的节点结构：句 + " " + <a> + "." 四个兄弟节点。 */
+function betaDisclaimer() {
+  const span = new MiniElement("span");
+  span.append(
+    new MiniText(BETA_SENTENCE),
+    new MiniText(" "),
+    el("a", "support@phylo.bio", { href: "mailto:support@phylo.bio" }),
+    new MiniText("."),
+  );
+  return span;
+}
+
+describe("品牌邮箱覆盖", () => {
+  it("zh：整句译成中文，href 与链接文本一起换成我方邮箱，句点跟着改", () => {
+    const doc = new MiniDocument();
+    const span = betaDisclaimer();
+    doc.body.append(span);
+    const { iframe } = makeFrame(doc);
+
+    applyFrameLocalization(iframe, "zh");
+
+    assert.equal(span.children[0].textContent, "错误可能仍存在。如发现问题，请反馈至");
+    const link = span.children[2] as MiniElement;
+    assert.equal(link.getAttribute("href"), BRAND_MAILTO);
+    assert.equal(link.textContent, BRAND_ADDRESS);
+    assert.equal(span.children[3].textContent, "。");
+  });
+
+  it("en：句子保留英文，但 href 与文本仍换成我方邮箱", () => {
+    const doc = new MiniDocument();
+    const span = betaDisclaimer();
+    doc.body.append(span);
+    const { iframe } = makeFrame(doc);
+
+    applyFrameLocalization(iframe, "en");
+
+    const link = span.children[2] as MiniElement;
+    assert.equal(span.children[0].textContent, BETA_SENTENCE, "en 不翻译");
+    assert.equal(link.getAttribute("href"), BRAND_MAILTO);
+    assert.equal(link.textContent, BRAND_ADDRESS);
+    assert.equal(span.children[3].textContent, ".", "en 保留英文句点");
+  });
+
+  it("幂等：重复 applyFrameLocalization 不再写 href 与链接文本", () => {
+    const doc = new MiniDocument();
+    const span = betaDisclaimer();
+    doc.body.append(span);
+    const { iframe } = makeFrame(doc);
+
+    applyFrameLocalization(iframe, "zh");
+    const link = span.children[2] as MiniElement;
+    assert.equal(link.attrWrites, 1, "href 只写一次");
+    assert.equal(link.textWrites, 1, "链接文本只写一次");
+
+    applyFrameLocalization(iframe, "zh");
+    applyFrameLocalization(iframe, "en");
+    assert.equal(link.attrWrites, 1, "已换过的 href 不再命中");
+    assert.equal(link.textWrites, 1, "同值写入必须避免（childList 会再触发观察器）");
+  });
+
+  it("en 下后续渲染出的链接由观察器兜住：只改邮箱、不翻译", async () => {
+    const doc = new MiniDocument();
+    const { iframe } = makeFrame(doc);
+
+    applyFrameLocalization(iframe, "en");
+    const observer = MiniMutationObserver.last();
+    const walks = doc.treeWalkCount;
+
+    // beta 提示晚于 onLoad 才渲染出来：首轮改写够不到，只能靠观察器。
+    const span = betaDisclaimer();
+    doc.body.append(span);
+    observer.fire();
+    await flush();
+
+    const link = span.children[2] as MiniElement;
+    assert.equal(link.getAttribute("href"), BRAND_MAILTO);
+    assert.equal(link.textContent, BRAND_ADDRESS);
+    assert.equal(span.children[0].textContent, BETA_SENTENCE, "en 不得进入翻译通道");
+    assert.equal(doc.treeWalkCount, walks, "en 回调不产生 TreeWalker");
+  });
+
+  it("zh 下后续渲染出的链接同样被兜住：中文句 + 我方邮箱", async () => {
+    const doc = new MiniDocument();
+    const { iframe } = makeFrame(doc);
+    applyFrameLocalization(iframe, "zh");
+    const observer = MiniMutationObserver.last();
+
+    // beta 提示晚于 onLoad 才渲染：首轮改写够不到，zh 的观察器回调必须同时做两件事。
+    const span = betaDisclaimer();
+    doc.body.append(span);
+    observer.fire();
+    await flush();
+
+    assert.equal(span.children[0].textContent, "错误可能仍存在。如发现问题，请反馈至");
+    const link = span.children[2] as MiniElement;
+    assert.equal(link.getAttribute("href"), BRAND_MAILTO);
+    assert.equal(link.textContent, BRAND_ADDRESS);
+    assert.equal(span.children[3].textContent, "。");
+  });
+
+  it("不误伤纯文本里出现的同名字符串", () => {
+    const doc = new MiniDocument();
+    doc.body.append(el("p", "support@phylo.bio"));
+    const { iframe } = makeFrame(doc);
+
+    applyFrameLocalization(iframe, "zh");
+
+    assert.equal(doc.body.children[0].textContent, "support@phylo.bio", "只改 a[href^=mailto:] 的链接");
   });
 });

@@ -25,6 +25,9 @@ export const ATLAS_ZH: Record<string, string> = {
   "On this page": "本页内容",
   "Beta disclaimer": "Beta 说明",
   "Target Atlas is in beta.": "Target Atlas 目前为 beta 版本。",
+  // 上游 beta 提示里的联系句：整句覆盖；邮箱本身由 localize-frame.ts 的
+  // rewriteBrandMailto 换成 SUPPORT_MAILTO，bundle 不动。
+  "Errors may remain. Help us improve by reporting issues to": "错误可能仍存在。如发现问题，请反馈至",
   Disease: "疾病",
   "Protein Class": "蛋白类别",
   "Weighted avg.": "加权平均",

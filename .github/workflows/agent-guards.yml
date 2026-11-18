@@ -72,6 +72,8 @@ jobs:
       run: node --test tests/public-brand-jsx.test.mjs
     - name: NCBI contact metadata regression
       run: node node_modules/tsx/dist/cli.mjs --test tests/ncbi-contact.test.ts
+    - name: Atlas frame localization and brand mailbox regressions
+      run: node node_modules/tsx/dist/cli.mjs --test tests/atlas-frame-localize.test.ts
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts
