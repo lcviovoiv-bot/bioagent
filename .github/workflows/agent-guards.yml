@@ -92,7 +92,9 @@ jobs:
       timeout-minutes: 10
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-registration-receipt-prisma-races.test.ts tests/a1-registration-receipt-store.test.ts
     - name: Biomni additive migration tests
-      run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
+      run: |
+        python -B -m unittest discover -s tests -p test_biomni_migration.py -v
+        node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/drop-analysis-plan-migration.test.ts tests/rename-pipeline-migration.test.ts
     - name: Reviewed upstream tool dependencies
       run: python -m pip install -r services/biomni-worker/requirements-reviewed.txt
     - name: Verified bytes, submission gates and actual upstream execution
