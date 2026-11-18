@@ -1,0 +1,236 @@
+{
+ "captured_at": "2026-11-18T16:30+08:00",
+ "diseases": 22,
+ "total_bytes": 191090445,
+ "total_rows": 3833,
+ "bytes_per_disease": {
+  "min": 4187758,
+  "max": 15508734,
+  "mean": 8685929
+ },
+ "items": [
+  {
+   "p": "nsclc",
+   "status": 200,
+   "bytes": 15508734,
+   "rows": 324,
+   "ann": 0,
+   "assets": 88,
+   "pages": 2163,
+   "ms": 6001
+  },
+  {
+   "p": "ckd",
+   "status": 200,
+   "bytes": 11114421,
+   "rows": 215,
+   "ann": 0,
+   "assets": 69,
+   "pages": 2163,
+   "ms": 3551
+  },
+  {
+   "p": "dcm",
+   "status": 200,
+   "bytes": 10915491,
+   "rows": 230,
+   "ann": 0,
+   "assets": 36,
+   "pages": 2163,
+   "ms": 5965
+  },
+  {
+   "p": "uc",
+   "status": 200,
+   "bytes": 10593509,
+   "rows": 220,
+   "ann": 0,
+   "assets": 91,
+   "pages": 2163,
+   "ms": 4903
+  },
+  {
+   "p": "hf",
+   "status": 200,
+   "bytes": 10432024,
+   "rows": 207,
+   "ann": 0,
+   "assets": 72,
+   "pages": 2163,
+   "ms": 6874
+  },
+  {
+   "p": "ra",
+   "status": 200,
+   "bytes": 10320831,
+   "rows": 216,
+   "ann": 0,
+   "assets": 85,
+   "pages": 2163,
+   "ms": 4658
+  },
+  {
+   "p": "cd",
+   "status": 200,
+   "bytes": 10173940,
+   "rows": 209,
+   "ann": 0,
+   "assets": 59,
+   "pages": 2163,
+   "ms": 4945
+  },
+  {
+   "p": "sle",
+   "status": 200,
+   "bytes": 10154951,
+   "rows": 210,
+   "ann": 0,
+   "assets": 68,
+   "pages": 2163,
+   "ms": 6432
+  },
+  {
+   "p": "ipf",
+   "status": 200,
+   "bytes": 10079514,
+   "rows": 204,
+   "ann": 0,
+   "assets": 32,
+   "pages": 2163,
+   "ms": 5959
+  },
+  {
+   "p": "ihd",
+   "status": 200,
+   "bytes": 10045562,
+   "rows": 205,
+   "ann": 0,
+   "assets": 60,
+   "pages": 2163,
+   "ms": 4930
+  },
+  {
+   "p": "copd",
+   "status": 200,
+   "bytes": 9843943,
+   "rows": 207,
+   "ann": 0,
+   "assets": 67,
+   "pages": 2163,
+   "ms": 8320
+  },
+  {
+   "p": "als",
+   "status": 200,
+   "bytes": 9329017,
+   "rows": 195,
+   "ann": 0,
+   "assets": 51,
+   "pages": 2163,
+   "ms": 3779
+  },
+  {
+   "p": "rcc",
+   "status": 200,
+   "bytes": 8521503,
+   "rows": 166,
+   "ann": 0,
+   "assets": 76,
+   "pages": 2163,
+   "ms": 5745
+  },
+  {
+   "p": "ad",
+   "status": 200,
+   "bytes": 7735661,
+   "rows": 147,
+   "ann": "441",
+   "assets": 48,
+   "pages": 2163,
+   "ms": null,
+   "source": "atlas-live-payload-shape"
+  },
+  {
+   "p": "pdac",
+   "status": 200,
+   "bytes": 7081752,
+   "rows": 131,
+   "ann": 0,
+   "assets": 95,
+   "pages": 2163,
+   "ms": 4407
+  },
+  {
+   "p": "gastric",
+   "status": 200,
+   "bytes": 7034565,
+   "rows": 130,
+   "ann": 0,
+   "assets": 56,
+   "pages": 2163,
+   "ms": 13919
+  },
+  {
+   "p": "sjo",
+   "status": 200,
+   "bytes": 6804677,
+   "rows": 140,
+   "ann": 0,
+   "assets": 53,
+   "pages": 2163,
+   "ms": 3971
+  },
+  {
+   "p": "crc",
+   "status": 200,
+   "bytes": 6323298,
+   "rows": 116,
+   "ann": 0,
+   "assets": 64,
+   "pages": 2163,
+   "ms": 6006
+  },
+  {
+   "p": "ms",
+   "status": 200,
+   "bytes": 5528692,
+   "rows": 105,
+   "ann": 0,
+   "assets": 44,
+   "pages": 2163,
+   "ms": 3405
+  },
+  {
+   "p": "psp",
+   "status": 200,
+   "bytes": 4872220,
+   "rows": 93,
+   "ann": 0,
+   "assets": 26,
+   "pages": 2163,
+   "ms": 2138
+  },
+  {
+   "p": "ftd",
+   "status": 200,
+   "bytes": 4488382,
+   "rows": 84,
+   "ann": 0,
+   "assets": 26,
+   "pages": 2163,
+   "ms": null,
+   "source": "atlas-ftd-payload-shape"
+  },
+  {
+   "p": "vad",
+   "status": 200,
+   "bytes": 4187758,
+   "rows": 79,
+   "ann": 0,
+   "assets": 37,
+   "pages": 2163,
+   "ms": 2191
+  }
+ ],
+ "note": "每条 payload 的 metrics(344) / diseases(22) / target_page_genes(2,163) 恒定；rows / annotations / representative_assets 随疾病变化。"
+}

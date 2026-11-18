@@ -1,0 +1,90 @@
+{
+ "url": "https://bioagent.cloud/workbench/apps/mjff",
+ "lang": "zh",
+ "ts": "2026-11-18T08:48:44.923Z",
+ "setCookieOk": true,
+ "steps": {
+  "Storage.setCookies": {
+   "ok": true,
+   "ms": 3
+  },
+  "Target.getTargets": {
+   "ok": true,
+   "ms": 0
+  },
+  "close:50D1D5DE": {
+   "ok": true,
+   "ms": 1
+  },
+  "Target.createTarget": {
+   "ok": true,
+   "ms": 18
+  },
+  "Target.attachToTarget": {
+   "ok": true,
+   "ms": 5
+  },
+  "Page.enable": {
+   "ok": true,
+   "ms": 2
+  },
+  "Network.enable": {
+   "ok": true,
+   "ms": 1
+  },
+  "Runtime.enable": {
+   "ok": true,
+   "ms": 1
+  },
+  "Page.navigate": {
+   "ok": true,
+   "ms": 108
+  },
+  "eval:state": {
+   "ok": true,
+   "ms": 2
+  }
+ },
+ "frozen": false,
+ "state": {
+  "url": "https://bioagent.cloud/workbench/apps/mjff",
+  "title": "应用",
+  "ready": "complete",
+  "chars": 512,
+  "zhChars": 221,
+  "head": "项目\n技能\n流水线\n帮助\n测试\nPROJECT\n快速任务\n搜索\nCtrl+K\n任务\n新建任务\n等待输入\n1\n你好\n30 分钟前\n云盘\n上传\nUser uploads\nPublished results\nNew\n\n暂无文件，上传数据集后会出现在这里。\n\n快捷任务\n/\n未命名会话\n分享\nTransfer\n布局\n0s\n\n欢迎使用 MJFF 靶点到疗法（T2T）帕金森图谱。你可以：\n\n筛选与重排：按任意证据列筛选、排序，或调整列权重，改变各因素的分量。\n2×2 视图对比：任选两个证据维度，在所有靶点上做对比。\n打开靶点：查看该评分背后的证据，再进入完整档案。\n问 BioAgent：就任意档案对话，或上传自己的数据，让 BioAgent 增加",
+  "iframes": [
+   {
+    "src": "https://bioagent.cloud/bioagent-apps/mjff/index.html",
+    "w": 641
+   }
+  ],
+  "ctrls": 40
+ },
+ "event_counts": {
+  "Target.attachedToTarget": 1,
+  "Runtime.executionContextCreated": 4,
+  "Page.frameStartedNavigating": 2,
+  "Page.frameStartedLoading": 4,
+  "Network.requestWillBeSent": 42,
+  "Network.requestWillBeSentExtraInfo": 24,
+  "Network.responseReceivedExtraInfo": 24,
+  "Network.responseReceived": 41,
+  "Runtime.executionContextsCleared": 2,
+  "Page.frameNavigated": 3,
+  "Network.policyUpdated": 3,
+  "Network.dataReceived": 42,
+  "Network.loadingFinished": 31,
+  "Page.frameAttached": 1,
+  "Page.frameRequestedNavigation": 2,
+  "Page.frameStoppedLoading": 4,
+  "Network.loadingFailed": 11,
+  "Page.domContentEventFired": 1,
+  "Page.loadEventFired": 1,
+  "Page.navigatedWithinDocument": 1,
+  "Page.frameScheduledNavigation": 1,
+  "Page.frameClearedScheduledNavigation": 1,
+  "Runtime.executionContextDestroyed": 1,
+  "Network.requestServedFromCache": 1
+ }
+}

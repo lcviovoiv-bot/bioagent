@@ -1,0 +1,19 @@
+{
+  "slug": "app-atlas-entry-freeze",
+  "observed_at": "2026-11-18T08:45Z",
+  "trigger": "在 https://bioagent.cloud/new 点击 aria-label=\"Target Atlas (beta)\" 卡片",
+  "result_url": "https://bioagent.cloud/workbench/apps/target-atlas",
+  "page_title": "应用",
+  "reproductions": 3,
+  "symptom": [
+    "Runtime.evaluate 在 20-30s 内无返回（超时被 kill）",
+    "Page.enable 连续 3 次 15s 超时（含间隔 30s 后重试仍超时）",
+    "Page.captureScreenshot 15s 超时",
+    "/json/list 仍能列出该 target（浏览器进程未死，是渲染进程主线程无响应）"
+  ],
+  "control_experiment": {
+    "MJFF_entry": "同页点击 MJFF 卡片 → /workbench/apps/mjff，页面正常，36 个控件，表格渲染出 TMEM175/OGA/NOD2 等真实行",
+    "direct_atlas_slug": "直接访问 /workbench/apps/atlas → HTTP 200，但文本为「未找到此应用。」且 GET /api/atlas/atlas 返回 404"
+  },
+  "verdict": "fail（Atlas 入口冻死；直接路由为未注册应用）"
+}

@@ -1,0 +1,74 @@
+{
+ "items": [
+  {
+   "p": "ihd",
+   "status": 200,
+   "bytes": 10045562,
+   "rows": 205,
+   "ann": 0,
+   "assets": 60,
+   "pages": 2163,
+   "ms": 4930
+  },
+  {
+   "p": "ckd",
+   "status": 200,
+   "bytes": 11114421,
+   "rows": 215,
+   "ann": 0,
+   "assets": 69,
+   "pages": 2163,
+   "ms": 3551
+  },
+  {
+   "p": "als",
+   "status": 200,
+   "bytes": 9329017,
+   "rows": 195,
+   "ann": 0,
+   "assets": 51,
+   "pages": 2163,
+   "ms": 3779
+  },
+  {
+   "p": "psp",
+   "status": 200,
+   "bytes": 4872220,
+   "rows": 93,
+   "ann": 0,
+   "assets": 26,
+   "pages": 2163,
+   "ms": 2138
+  },
+  {
+   "p": "vad",
+   "status": 200,
+   "bytes": 4187758,
+   "rows": 79,
+   "ann": 0,
+   "assets": 37,
+   "pages": 2163,
+   "ms": 2191
+  },
+  {
+   "p": "ipf",
+   "status": 200,
+   "bytes": 10079514,
+   "rows": 204,
+   "ann": 0,
+   "assets": 32,
+   "pages": 2163,
+   "ms": 5959
+  },
+  {
+   "p": "copd",
+   "status": 200,
+   "bytes": 9843943,
+   "rows": 207,
+   "ann": 0,
+   "assets": 67,
+   "pages": 2163,
+   "ms": 8320
+  }
+ ]
+}

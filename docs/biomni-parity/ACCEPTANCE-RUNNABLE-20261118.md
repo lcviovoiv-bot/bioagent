@@ -90,7 +90,7 @@
 
 ---
 
-## 4. 首批 11 条流程与重跑方式
+## 4. 首批 12 条流程与重跑方式
 
 > 每条都写清"比什么"。比不了的字段标 `unverified`，不要猜。
 
@@ -183,6 +183,27 @@ paused  --resume-> running     "Interrupted" 消失；随后 completed，同一 
 - 已有计划：`scripts/parity-runtime/plan.authed.json`，12 页 / 175 控件，一条命令可跑
 - 剩余 781 条按缺的前置条件分 5 组：`archived-app` 577、`task-session` 103、`reference-skill-id` 80、`reference-project-id` 7、`overlay` 14
 - 闭合校验：13 partial + 15 missing + 14 n/a + 175 queued + 781 excluded = 998
+
+### F12 locale 一致性（新增，本轮实测长出来的）
+
+同一条流程必须在 **zh 与 en 两套 locale 下都成立**。只看中文或只看英文都会漏掉整类缺陷。
+
+```text
+判据：同一 URL，分别以 bioagent.locale=zh / en 打开，
+     Runtime.evaluate 与 Page.captureScreenshot 都要在 2 s 内返回，
+     且渲染出的关键内容（行数/标题/表格）两态一致。
+```
+
+本轮实证（我方 `/workbench/apps/target-atlas`）：
+
+| locale | 求值 | 截图 | 结论 |
+|---|---|---|---|
+| `en` | 1 ms | 190,364 B，`147 targets` 表格完整 | pass |
+| `zh` | 8–12 s 超时 | 超时 | **fail（P0）** |
+
+根因：中文框架本地化词表里一条 `"Target Atlas":"Target Atlas"` 自映射 + 无条件赋值 + `characterData` 观察器 → 自触发死循环。
+同类风险面：任何"对 iframe 做全量 DOM 改写 + MutationObserver"的实现，都要用 F12 回归。
+重跑：`LOCALE=zh node scripts/atlas_verdict.mjs <url> out.json`（见 `OURS-ATLAS-FREEZE-20261118.md`）。
 
 ---
 

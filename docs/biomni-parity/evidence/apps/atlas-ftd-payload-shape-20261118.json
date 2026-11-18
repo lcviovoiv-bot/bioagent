@@ -1,0 +1,19 @@
+{
+ "status": 200,
+ "bytes": 4488382,
+ "sha256": "557f0094e8de8cd0dac293d70b1ffee5bbcc8d61467879ea222a6c4ffed2e91b",
+ "sqlChars": 13127,
+ "disease": "FTD",
+ "shape": {
+  "disease": "obj:22",
+  "scoring_policy": "obj:14",
+  "scored_metric_count": "number",
+  "diseases": "arr:22",
+  "metrics": "arr:344",
+  "rows": "arr:84",
+  "genetic_assessments": "arr:0",
+  "annotations": "arr:0",
+  "representative_assets": "arr:26",
+  "target_page_genes": "arr:2163"
+ }
+}
