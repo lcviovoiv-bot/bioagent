@@ -99,6 +99,53 @@
   ],
   "sum": 9
  },
+ "supplementary": [
+  {
+   "side": "upstream",
+   "key": "biomni",
+   "label": "phylo.bio/biomni",
+   "note": "产品介绍（我方无对应页）",
+   "evidence": "upstream-anon-phylo.bio_biomni-20261118.json",
+   "bytes": 7645,
+   "sha256": "03e31021307e92d2",
+   "final_url": "https://phylo.bio/biomni",
+   "title": "Biomni Lab | AI for Biology, Genomics & Drug Discovery",
+   "chars": 4908,
+   "controls": 46,
+   "is_404": false,
+   "exists": true
+  },
+  {
+   "side": "upstream",
+   "key": "blog",
+   "label": "phylo.bio/blog",
+   "note": "博客",
+   "evidence": "upstream-anon-phylo.bio_blog-20261118.json",
+   "bytes": 3847,
+   "sha256": "75265396c5202609",
+   "final_url": "https://phylo.bio/blog",
+   "title": "Blog | Phylo",
+   "chars": 358,
+   "controls": 25,
+   "is_404": false,
+   "exists": true
+  },
+  {
+   "side": "upstream",
+   "key": "docs",
+   "label": "docs.phylo.bio/",
+   "note": "文档域（不存在）",
+   "evidence": "upstream-anon-docs.phylo.bio-20261118.json",
+   "bytes": 1056,
+   "sha256": "db50b1e6d543f174",
+   "final_url": "chrome-error://chromewebdata/",
+   "title": "docs.phylo.bio",
+   "chars": 108,
+   "controls": 4,
+   "is_404": false,
+   "exists": false
+  }
+ ],
  "upstream_rows": [
   {
    "side": "upstream",

@@ -7,7 +7,7 @@
 
 ---
 
-## 1. 结论（八条，全部可复算）
+## 1. 结论（九条，全部可复算）
 
 | # | 结论 | 证据 |
 |---|---|---|
@@ -19,6 +19,7 @@
 | 6 | 我方与上游公司站（`phylo.bio`）真实差 4 个页：`/use-cases`、`/enterprise`、`/research`、`/careers` 全部 404；`/about` 重定向到 `/docs/introduction`（语义错位） | `ours-anon-{use-cases,enterprise,research,careers,about}-20261118.json` |
 | 7 | 账本里 27 条 pricing 控件的归档实体 `ui__pricing.html` 其实是 **`phylo.bio/pricing`**（`og:url=https://phylo.bio`，标题带 `\| Phylo`）；账本从建立起就**没有记录域** | `E:/BioGenius-a1-e2e-20261105/_ui_capture/pages/ui__pricing.html` |
 | 8 | 这 27 条里 22 条是全站导航/页脚/Cookie 横幅，只有 5 条是 pricing 页专属 → 单页分母被站点框架污染 | 见 §5.2 |
+| 9 | 上游**没有独立文档站**（`docs.phylo.bio` 连接被终止），产品介绍在 `phylo.bio/biomni`（46 控件）；我方 `/docs` 是**超出上游**的能力，应记 n/a 或 accepted_diff，不是缺口 | `upstream-anon-docs.phylo.bio-20261118.json`、`upstream-anon-phylo.bio_biomni-20261118.json` |
 
 一句话：**上游的"公开面"不是一套页面，是"公司站 + 应用域登录跳转"两件事；把两者混在 `biomni.phylo.bio` 上找，必然得出一片 404。**
 
@@ -85,8 +86,13 @@
 | `/enterprise` | 200 / 48 控件 / 18,433 字 | **404** | **missing** |
 | `/research` | 200（导航可达） | **404** | **missing** |
 | Trust Center | `trust.phylo.bio`（SafeBase，72 控件 / 2,208 字） | 404 | **n/a**（第三方托管，不自研） |
+| `/biomni`（产品介绍） | 200 / 46 控件 / 4,908 字 | — | 我方无对应页（产品介绍并入 `/` 与 `/pricing`） |
+| `/blog` | 200 / 25 控件 / 3,584 字 | 200 / 30 控件 | present |
+| 文档站 | **不存在**（`docs.phylo.bio` 无法连接） | `/docs/*` 70 控件 + 搜索 | **ours_only**（我方超集） |
 
-**闭合校验**（`evidence/surface-model-20261118.json` 的 `closes`）：10 对页面 = `structurally_aligned` 1 + `present` 4 + `semantic_mismatch` 1 + `missing` 3 + `third_party` 1 = 10；`fail9_sum` = 3+4+2 = 9。两个和都对得上。
+**闭合校验**（`evidence/surface-model-20261118.json` 的 `closes`）：**10 对配对页** = `structurally_aligned` 1 + `present` 4 + `semantic_mismatch` 1 + `missing` 3 + `third_party` 1 = 10；`fail9_sum` = 3+4+2 = 9。两个和都对得上。
+
+表里另有 3 行不计入这 10 对（JSON 的 `supplementary`）：`/biomni`（上游独有）、`/blog`（两边都有，未纳入配对）、文档站（`exists:false`）。
 
 ### 5.1 归档里那份 `ui__pricing.html` 也是公司站
 
@@ -195,6 +201,9 @@
 | `evidence/ours-anon-{pricing,faq,blog,terms,privacy}-20261118.json` | 4.9 / 4.2 / 7.1 / 4.4 / 4.4 KB | 我方对应页 |
 | `evidence/ours-anon-{careers,use-cases,enterprise,research,trust}-20261118.json` | 0.34–0.35 KB | 我方 404（每份 344–354 B，正文 33 字） |
 | `evidence/ours-anon-about-20261118.json` | 11.2 KB | 我方 `/about` → `/docs/introduction` |
+| `evidence/upstream-anon-docs.phylo.bio-20261118.json` | 0.9 KB | 文档域不存在（连接终止） |
+| `evidence/upstream-anon-phylo.bio_biomni-20261118.json` | 7.6 KB | 产品介绍页 46 控件 |
+| `evidence/upstream-anon-phylo.bio_blog-20261118.json` | 3.8 KB | 博客 25 控件 |
 | `scripts/anon.mjs` | — | 隔离匿名 context 采集器 |
 
 复跑一条命令：

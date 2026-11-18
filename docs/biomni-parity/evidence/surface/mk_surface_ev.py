@@ -58,6 +58,12 @@ def row(key, fn, label, note, side):
         'is_404': bool(is404),
     }
 
+SUPP = [
+    ('biomni',   'upstream-anon-phylo.bio_biomni-20261118.json',  'phylo.bio/biomni', '产品介绍（我方无对应页）'),
+    ('blog',     'upstream-anon-phylo.bio_blog-20261118.json',    'phylo.bio/blog',   '博客'),
+    ('docs',     'upstream-anon-docs.phylo.bio-20261118.json',    'docs.phylo.bio/',  '文档域（不存在）'),
+]
+
 up = [row(k, f, l, n, 'upstream') for k, f, l, n in UP]
 ours = [row(k, f, l, n, 'ours') for k, f, l, n in OURS]
 
@@ -145,6 +151,11 @@ doc = {
         'present_form_diff': ['Company', 'Open menu'],
         'sum': 9,
     },
+    'supplementary': [
+        {**row(k, f, l, n, 'upstream'),
+         'exists': not (load(f) or {}).get('url', '').startswith('chrome-error')}
+        for k, f, l, n in SUPP
+    ],
     'upstream_rows': up,
     'ours_rows': ours,
     'pairs': pairs,
