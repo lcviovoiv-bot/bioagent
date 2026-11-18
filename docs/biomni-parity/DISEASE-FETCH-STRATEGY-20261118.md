@@ -262,8 +262,11 @@ AD 全量校验：48,363 格、0 mismatch。构建时对每个疾病跑同一断
 | `index-ClxJF_0i.js` | 845,937 | 242,275 | **200,388** | 是（hash 文件名） |
 | `d/_const.json`（新增） | 684,438 | 68,369 | **47,781** | 是 |
 | `d/ad.json`（新增，T2） | 3,891,417 | 310,450 | **172,111** | 是 |
-| fonts/*.woff2（英文子集，4 个字重） | 120,364 | — | — | 是 |
-| fonts/*.otf（Signifier/DieGrotesk） | 2,006,280 | — | — | 是，**是否渲染阻塞未验证** |
+| fonts/*.woff2（Inter 英文子集，5 个字重 300/400/500/600/700） | 168,364 | — | — | 是 |
+| fonts/*.otf（DieGrotesk 1 + Signifier 2） | 1,606,280 | — | — | 是，**不阻塞文字渲染（见下）** |
+
+> 字体统计口径（逐个文件实测，`ls -l public/bioagent-apps/atlas/fonts/`）：共 **9 个文件 / 2,356,232 B**（2.25 MiB）。`woff2` 5 个 168,364 B；`otf` 3 个 1,606,280 B（DieGrotesk-Regular 290,232 / Signifier-Regular 624,896 / Signifier-RegularItalic 691,152）；另有 `inter-tight-variable.ttf` 581,588 B。
+> **渲染阻塞问题已解除**：bundle 内 19 处 `@font-face` 全部声明 `font-display: swap;`（`grep -o "font-display:.\{0,14\}" index-ClxJF_0i.js` → `19 font-display: swap; }`），因此字体不会阻塞首屏文字绘制，只占带宽；`otf` 是否被首屏真正请求仍未实测。
 
 **关键：bundle JS 200 KB brotli 与 AD 数据 172 KB 同一量级。** 只算数据会低估首屏。
 
@@ -278,7 +281,7 @@ AD 全量校验：48,363 格、0 mismatch。构建时对每个疾病跑同一断
 
 **结论：能进 2 s，但只在 ≥5 Mbps 时稳；2 Mbps 冷启动约 2.0 s（临界）；1 Mbps 无论怎么瘦身都进不去（bundle 本身就 200 KB）。**
 两个必须落实的前提：① 真的下发 brotli（`public/` 静态文件不会自动预压缩，需预生成 `.br` 或走会 brotli 的 CDN）；② 把 iframe 的 `index.html` + JS + 数据一起做长缓存，否则每次冷启动都付那 200 KB。剩余 0.6–1.0 s 留给 iframe boot 与首屏绘制。
-（`.otf` 字体 2.0 MB 是否在首屏关键路径上没有实测；若是，它会单独把冷启动推开 1.5 s 以上，建议优先排查或改为 `font-display: swap` + 子集化。）
+（`.otf` 字体合计 1,606,280 B；bundle 内 19 处 `@font-face` 均为 `font-display: swap`，不阻塞文字渲染，但仍占带宽。若首屏确实请求它们，冷启动会多付 1.5 s 以上带宽时间——建议优先排查是否真被请求，未被请求就删掉。）
 
 ### 5.5 补齐与切换的行为
 
