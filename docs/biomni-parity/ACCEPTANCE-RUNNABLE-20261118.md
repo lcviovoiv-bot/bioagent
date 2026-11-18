@@ -99,7 +99,8 @@
 - 输入：`parity_input_20261118.csv`（4 基因 × 2 组 × 3 重复，均值是整数，便于逐值核对）
 - 步骤：新建任务 → 附 CSV → 发送"按 gene+group 求均值，出表 + 柱状图，存 csv/png" → 等 completed → 下载两个文件 → 刷新页面
 - 比：8 行均值逐值、图表 gene 顺序与组名、两个文件的存在性/可打开性、会话归属项目、账单增量
-- 上游证据（本轮）：`completed`，21s，`group_means.csv` 169 B、`group_means.png` 34,239 B，5/8 行数值与独立计算一致
+- 上游证据（本轮，两次）：`completed`，20.9 s；`group_means.csv` 169 B / 8 行、`group_means.png` 34,239 B / PNG 1200×800；
+  **8/8 行数值与独立复算逐值一致**（输入原文与输出文件均从会话下载后比对），图表 4 基因 × 2 组与表同源
 - 我方：`blocked`（无账号）
 - 重跑：
 
@@ -111,17 +112,36 @@ node scripts/parity-e2e-task.mjs --site bioagent --base https://bioagent.cloud -
 ```
 
 > 注：`parity-e2e-task.mjs` 尚未入库，属于本框架要求交付的第一个脚本（见 §7 T1）。
+> 本轮的手工等价路径已跑通，可作为脚本的参照实现：
+> 上传 → 发送 → `GET /v2/agent/{sid}` 轮询 `session_status` → `GET /v2/files/sessions/{sid}/results/tree`
+> → `GET /v2/files/results/{result_id}/download`（返回预签名 URL）→ 本机下载 → 复算比对。
 
-### F2 取消（running → cancelled）
-### F3 重试（failed/cancelled → 新 run，且不重复计费）
+### F2 中断与续跑（**不是"取消"**）
+
+上游没有 stop/kill，只有 pause/resume。任何按"取消→重跑"设计的验收项一开始就测错了对象：
+
+```text
+running --pause--> paused      UI: "Interrupted" + ▶ 恢复键；API: session_status="paused"；tool: NotebookRun paused
+paused  --resume-> running     "Interrupted" 消失；随后 completed，同一 cell 一次 run
+```
+
+- 必须抓到的中间态：`paused`、transcript 的 `Interrupted` 标记、tool 消息的 `paused` 字样
+- 续跑判定**不能靠耗时**（脚本幂等会骗人），必须靠 tool 消息：`ran 1 code cell(s)` 且没有第二个 cell
+- 我方若实现为"取消/终止"，记 `mismatch`，而不是 `accepted_diff`
+
+### F3 重试（failed → 新 run，且不重复计费）
 
 - 状态迁移必须抓到两端各自的中间态；只抓到终态记 `unverified`
-- 比：取消后资源是否释放、重试是否复用同一 session、账单是否重复
+- 比：重试是否复用同一 session、账单是否重复
+- 注意：上游"继续"（F2）与"重试"是两件事，不要混为一谈
 
 ### F4 刷新恢复
 
 - 任务完成后刷新页面：消息、结果文件、执行轨迹三项都要在
 - 只有结果在、轨迹不在 → `partial`（这是最容易漏的一项）
+- 上游证据（本轮）：reload 后消息 11 条（含 1 条 `System notice: worker-0 hibernated…`，属系统通知不是重复提交）、
+  2 个结果文件、`execution_trace/` 均在，图表正常渲染 → `pass`
+- 判读提醒：**消息条数会随系统通知增长**，比对时要比"角色分布 + 用户消息集合"，不要比 total
 
 ### F5 会话归属（private / shared）
 
@@ -139,9 +159,15 @@ node scripts/parity-e2e-task.mjs --site bioagent --base https://bioagent.cloud -
 
 ### F8 / F9 / F10 Atlas / MJFF 三态
 
+- **前置：应用不是独立路由，是 `/new?app=<slug>` 建会话**；应用在跨源 OOPIF（`blob:` iframe）里，
+  必须连 `type=iframe` 的独立 target 才能读 DOM。不按这条做，会把"读不到"误判成"没实现"。
 - F8 已录制详情（Atlas `ad` / `APP`；MJFF `TMEM175`）：字段、排序、返回导航
-- F9 未录制详情（如 Atlas `SNCA`、MJFF `OGA`）：必须落到 `query snapshot not captured` 错误态，**不允许编造数据**
-- F10 空结果：语义应为"查得到但为空"，不是"加载失败"
+- F9 未录制疾病/详情（Atlas `ALS` / `FTD`）：**上游是查真库、能出数**（ALS 195 targets、FTD 84 targets，列头随疾病变化）；
+  我方若落到 `query snapshot not captured`，记 `gap`，不能记 `accepted_diff`
+- F10 空结果（FTD 下搜不存在靶点）：上游表体清空、表头保留、总数不变（仍显示 `84 targets`）、**没有"无结果"文案**
+- 关键事实：两个 App 的前端包与我方归档**逐字节相同**（Atlas 841,544 B / MJFF 566,624 B），
+  差异只在数据层——`app.query` 发的是真 SQL（MJFF `FROM targets`；Atlas 每疾病一条 1.3 万字符计算型 CTE）。
+  因此 F9 的通过条件不是"多录快照"，而是"`app.query` 能被执行并返回真实行"。
 - 现状：4 个模板 5 条快照，2,413 个候选状态中 2,408 未录制（`APP-QUERY-UNCAPTURED-20261110.md`）
 
 ### F11 控件三问（替代"控件覆盖率"）
@@ -208,9 +234,12 @@ node scripts/parity-e2e-task.mjs --site bioagent --base https://bioagent.cloud -
 ## 8. 本轮已知阻塞（写进记录，不隐藏）
 
 ```text
-上游登录态: 2026-11-18 14:36 CST 失效（WorkOS 重定向到 signin.phylo.bio）
-我方账号:   无授权测试账号（无法在 bioagent.cloud 建任务）
-测试任务:   sess_69a049fafd79 仍留在参考账号中，需重新登录后删除
+上游登录态: 14:36 CST 曾失效 → 15:00 持有人重新 SSO，已恢复（本轮 F1/F4/F2 均在恢复后完成）
+我方账号:   仍无授权测试账号（无法在 bioagent.cloud 建任务）
+测试任务:   4 个测试会话已全部 DELETE 并验证 404
+            sess_69a049fafd79 / sess_9ba21fd45b22 / sess_0c0fb865ed6a / sess_17b7d6dd1711
+应用数据层: app.query 是真实 SQL，需 Postgres 四张表（diseases/targets/dashboard_metrics/
+            target_disease_profiles）才能回答未录制疾病；这是 F9 的真正阻塞，不是截图产量
 ```
 
 `blocked` 是结果，不是失败。但 blocked 必须带"解除条件"，否则下一轮还会停在同一处。
