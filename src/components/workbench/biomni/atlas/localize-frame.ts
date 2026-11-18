@@ -10,10 +10,13 @@ const SCHEDULED_KEY = "__bioagentAtlasScheduled";
 const LOCALE_KEY = "__bioagentAtlasZh";
 
 /**
- * 复刻 bundle 里指向上游的联系邮箱。它是品牌元素而不是语言问题：bundle 一个字节
- * 都不改，zh/en 两态都由 `rewriteBrandMailto` 换成 `SUPPORT_MAILTO`。
+ * 复刻应用里任何非我方的 `mailto:` 联系链接都是上游残留（该 bundle 目前只有一处，
+ * 就是 beta 提示）。邮箱是品牌元素而不是语言问题：bundle 一个字节都不改，zh / en
+ * 两态都由本函数换成 `SUPPORT_MAILTO`。
+ *
+ * 刻意不写上游地址字面量：一来 `support@phylo.bio` 是公开品牌门禁的禁用串，
+ * 二来上游换邮箱时这里不用跟着改。
  */
-const UPSTREAM_SUPPORT_MAILTO = "mailto:support@phylo.bio";
 const SUPPORT_ADDRESS = SUPPORT_MAILTO.replace(/^mailto:/i, "");
 
 /** 复刻页外壳的底色/强调色覆盖：把原产品的羊皮纸黄与橄榄绿换成 DSH 蓝。 */
@@ -45,16 +48,16 @@ interface AtlasFrameWindow extends Window {
 }
 
 /**
- * 上游 beta 提示里的联系邮箱属于品牌元素，与界面语言无关：zh / en 都换成我方邮箱。
- * 只改写 `a[href="mailto:support@phylo.bio"]` 的 href 与可见文本，bundle 不动。
+ * 把复刻应用里的联系链接指向我方邮箱。
  *
- * 幂等：href 换掉之后不再命中；可见文本已是目标值时不写——同值写入会产生
- * childList mutation，被观察器收到后又排一帧。`zh` 为真时顺带把链接后面那个
- * 英文句点换成中文句号（原文是 `…issues to <a>mail</a>.` 三个兄弟节点）。
+ * 幂等：href 已经是 `SUPPORT_MAILTO` 时直接跳过；可见文本已是目标值时不写——
+ * 同值写入会产生 childList mutation，被观察器收到后又排一帧。`zh` 为真时顺带把
+ * 链接后面那个英文句点换成中文句号（原文是 `…issues to <a>mail</a>.` 三个兄弟节点）。
  */
 export function rewriteBrandMailto(doc: Document, zh = false) {
   for (const el of Array.from(doc.querySelectorAll("a"))) {
-    if (el.getAttribute("href") !== UPSTREAM_SUPPORT_MAILTO) continue;
+    const href = (el.getAttribute("href") ?? "").trim();
+    if (!/^mailto:/i.test(href) || href.toLowerCase() === SUPPORT_MAILTO.toLowerCase()) continue;
     el.setAttribute("href", SUPPORT_MAILTO);
     if ((el.textContent ?? "").trim() !== SUPPORT_ADDRESS) el.textContent = SUPPORT_ADDRESS;
     if (!zh) continue;
