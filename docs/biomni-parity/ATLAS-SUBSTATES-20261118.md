@@ -6,7 +6,7 @@
 
 ---
 
-## 1. 结论（六条，都可指到证据）
+## 1. 结论（七条，都可指到证据）
 
 | # | 结论 | 证据 |
 |---|---|---|
@@ -16,8 +16,9 @@
 | 4 | 仓库快照 `[0]` 的 SQL 与线上**逐字相同**，data 的 sha256 与线上响应**完全一致** | 快照 7,735,661 B / `e27bc163…` == 线上 |
 | 5 | 快照 `[1][2]`（PSEN1 / APP profile，合计 **4.24 MB**）在本次全部路径中**从未被请求** | 三次交互 + 重试后仍只有 1 条 POST |
 | 6 | 桥接还有**第四种态**：请求超时 → `Phylo app request timed out` 错误页 → Retry 可恢复 | `atlas-detail-3-timeout.png` / `atlas-detail-4-after-retry.png` |
+| 7 | 22 个疾病态合计 **182.2 MB / 3,833 行**；仓库现有有效覆盖只有 AD 一个（7.38 MB） | `atlas-disease-census-20261118.json` |
 
-一句话：**577 条 `archived-app` 不是 577 个数据缺口，而是 1 条 SQL + 1 条文件代理 + 一组客户端路由。**
+一句话：**577 条 `archived-app` 不是 577 个数据缺口，而是 1 条 SQL + 1 条文件代理 + 一组客户端路由；真正的缺口只剩「22 个疾病要 182 MB」这一条策略题。**
 
 ---
 
@@ -61,7 +62,7 @@ Content-Type: application/json
 | `metrics` | arr:344 | 全部列定义（权重、来源、分组） |
 | `rows` | **arr:147** | 靶点行；dashboard 表格就是它 |
 | `annotations` | arr:441 | 靶点注释 |
-| `target_page_genes` | arr:2,163 | **详情页按基因索引的数据就在这里** |
+| `target_page_genes` | arr:2,163 | **详情页基因全集**：AD 的 147 行全部在内，其余为其它疾病/靶点页 |
 | `representative_assets` | arr:48 | 竞争格局里的代表资产 |
 | `genetic_assessments` | arr:0 | 本次为空（结构在、数据空） |
 
@@ -122,7 +123,38 @@ GET /v2/files/apps/{slug}/files/{path}/preview?template_prefix=app-releases/{slu
 
 ---
 
-## 6. 对账本的改写
+## 6. 缺口量化：22 个疾病态 = 182 MB（这条把「要录多少」变成硬数字）
+
+把 `lower('ad')` 换成其余 21 个 `dashboard_profile_parameter`，逐个重放同一条 SQL 模板，全部 200：
+
+| 疾病 | 负载 | 靶点行 | 疾病 | 负载 | 靶点行 |
+|---|---:|---:|---|---:|---:|
+| NSCLC | 14.79 MB | 324 | RCC | 8.13 MB | 166 |
+| CKD | 10.60 MB | 215 | AD | 7.38 MB | 147 |
+| DCM | 10.41 MB | 230 | PDAC | 6.75 MB | 131 |
+| UC | 10.10 MB | 220 | Gastric | 6.71 MB | 130 |
+| HF | 9.95 MB | 207 | SJO | 6.49 MB | 140 |
+| RA | 9.84 MB | 216 | CRC | 6.03 MB | 116 |
+| CD | 9.70 MB | 209 | MS | 5.27 MB | 105 |
+| SLE | 9.68 MB | 210 | PSP | 4.65 MB | 93 |
+| IPF | 9.61 MB | 204 | FTD | 4.28 MB | 84 |
+| IHD | 9.58 MB | 205 | VAD | 3.99 MB | 79 |
+| COPD | 9.39 MB | 207 | | | |
+| ALS | 8.90 MB | 195 | | | |
+
+**合计 22 个疾病 / 3,833 行 / 182.2 MB**（单条 3.99–14.79 MB，均值 8.28 MB）。
+
+三个推论：
+
+1. `metrics(344)`、`diseases(22)`、`target_page_genes(2,163)` 在每个疾病负载里都**完全相同**；只有 `rows / annotations / representative_assets` 变。冗余度很高，全量存 JSON 是浪费。
+2. 仓库现有 12.0 MB 快照 ≈ 全量的 **6.6%**，其中 4.24 MB 还是永远不会被请求的 profile 模板 —— 有效覆盖只有 AD 一个疾病（7.38 MB）。
+3. 若按"每个疾病存一份快照"的路线补齐，仓库要背 182 MB；按"快照只保 AD"则另外 21 个疾病态全部 `fail-closed`（前端会显示 `The data could not be loaded.`）。**这是 Atlas 目前最大的一处明确缺口，且是策略选择而不是工程难题。**
+
+顺带一个异常：`annotations` 只有 AD 有（441 条），其余 21 个疾病全是 0。不是解析失败——同一段解析代码在 AD 上拿到了 441。
+
+---
+
+## 7. 对账本的改写
 
 | 账本口径 | 本轮之前 | 本轮之后 |
 |---|---|---|
@@ -134,11 +166,11 @@ GET /v2/files/apps/{slug}/files/{path}/preview?template_prefix=app-releases/{slu
 
 ---
 
-## 7. 边界
+## 8. 边界
 
 | 边界 | 说明 | 解除条件 |
 |---|---|---|
-| 只测了 AD（`ind=ad`） | 其余 21 个疾病的 SQL 只差 `lower('xx')` 参数，但未逐个跑 | 换参数重放即可，成本 1 条请求/疾病 |
+| 疾病态只做了**取数**，没做**交互** | 22 个疾病的 SQL 全部跑通并测了体积，但只有 AD 在浏览器里点过界面 | 换 `?ind=` 参数即可，每个疾病 1 次导航 |
 | 只点开 2 个靶点 | APP / APOE，不能代表 147 个的分区差异 | 批量：对 `target_page_genes` 2,163 条做抽样 |
 | 未做我方运行时对照 | 我方是否能用快照命中这条 SQL，本轮没测（另一条线在测我方登录面） | 在我方环境打开 Atlas，看是否落到 "The data could not be loaded." |
 | 超时态是**诱发**的 | 由连续点击/滚动导致前端路由请求超时，非稳定复现 | 需要构造可复现的慢桥接（例如 devtools 限速） |
@@ -146,7 +178,7 @@ GET /v2/files/apps/{slug}/files/{path}/preview?template_prefix=app-releases/{slu
 
 ---
 
-## 8. 证据清单
+## 9. 证据清单
 
 | 文件 | 大小 | 内容 |
 |---|---:|---|
@@ -159,6 +191,9 @@ GET /v2/files/apps/{slug}/files/{path}/preview?template_prefix=app-releases/{slu
 | `evidence/apps/atlas-detail-3-timeout.png` | 92 KB | 超时错误态 |
 | `evidence/apps/atlas-detail-4-after-retry.png` | 209 KB | Retry 后恢复 |
 | `evidence/apps/atlas-detail-1-target.json` | 41 KB | APP 详情页 DOM 文本 + 可交互元素 |
+| `evidence/apps/atlas-disease-census-20261118.json` | 3.8 KB | 22 个疾病的负载/行数/资产数总账 |
+| `evidence/apps/atlas-disease-batch0.json` ~ `batch2.json` | 1.1 / 1.0 / 0.7 KB | 分批原始测量 |
+| `evidence/apps/atlas-ftd-payload-shape-20261118.json` | 458 B | FTD 负载指纹（用于证明 metrics/pages 恒定、rows 变化） |
 
 复跑命令（本机端口 9333 的 headed Chrome，已登录 profile）：
 
