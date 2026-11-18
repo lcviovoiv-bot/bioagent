@@ -204,8 +204,6 @@ export async function runZhisheng(input: {
   query: string;
   userId: string;
   conversationId?: string;
-  /** Skill slugs attached in the composer; resolved to SKILL.md server-side. */
-  skills?: string[];
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
   mode?: WorkbenchMode;
   /** Plan the workbench is showing, so 「确认计划」locks that draft. */
@@ -444,7 +442,6 @@ export async function runZhisheng(input: {
       } });
       const scientific = await runScientificDialogue({
         query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
-        skills: input.skills,
         onThinking: (step) => {
           thinkingSteps.push(step);
           input.onThinking?.(step);

@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Paperclip, Sparkles, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button, Card, Chip, EmptyState, Input, ScrollShadow, Typography } from "./native-ui";
 import { toast } from "sonner";
@@ -11,7 +9,6 @@ import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { streamZhisheng, type ProgressStage, type ThinkingStep } from "@/lib/agent/stream-client";
 import { uploadFiles } from "@/lib/uploads/client";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
-import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { groupCatalogItemsByDomain, type BioAgentDomain } from "@/lib/pipelines/catalog";
 import {
   WORKBENCH_MODE_HINTS,
@@ -344,11 +341,8 @@ export function ChatPane({
   onThreadRestored?: (info: { conversationId: string; planId: string }) => void;
   onFilesChanged?: () => void | Promise<void>;
 }) {
-  const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
-  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
-  const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [cid, setCid] = useState("");
   const [loading, setLoading] = useState(false);
   /** Run whose events stream into this transcript (newest run card in the thread). */
@@ -404,12 +398,6 @@ export function ChatPane({
    * enters and leaves keeps the hint stable until the drag really leaves.
    */
   const dragDepthRef = useRef(0);
-
-  const addAttachedFiles = useCallback((names: string[]) => {
-    const clean = names.map((n) => n.trim()).filter(Boolean);
-    if (!clean.length) return;
-    setAttachedFiles((prev) => [...new Set([...prev, ...clean])]);
-  }, []);
 
   /** Only react to actual file drags, not to text selections dragged in. */
   function isFileDrag(e: React.DragEvent) {
@@ -684,17 +672,10 @@ export function ChatPane({
   }
 
   async function send(text: string) {
-    const typed = text.trim();
-    if (!typed || loading) return;
-    const query = [
-      selectedSkill ? `[技能] ${selectedSkill.id}` : "",
-      attachedFiles.length ? `[已上传文件] ${attachedFiles.join("、")}` : "",
-      typed,
-    ].filter(Boolean).join("\n");
+    const query = text.trim();
+    if (!query || loading) return;
     const epoch = threadEpochRef.current;
     setInput("");
-    setAttachedFiles([]);
-    setSelectedSkill(null);
     // Appending the user turn is what drives the auto-scroll effect below;
     // assistant turns deliberately do not move the viewport.
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", content: query }]);
@@ -740,7 +721,7 @@ export function ChatPane({
     };
 
     streamRef.current = streamZhisheng(
-      { query, conversationId: cid, mode, planId: activePlan?.id || undefined, skills: selectedSkill ? [selectedSkill.id] : undefined },
+      { query, conversationId: cid, mode, planId: activePlan?.id || undefined },
       {
         onStage: (s) =>
           setProgress((prev) => {
@@ -1064,57 +1045,13 @@ export function ChatPane({
           </div>
         )}
       </ScrollShadow>
-      {selectedSkill ? (
-        <div className="flex flex-wrap gap-1.5 border-t border-border px-3 pt-2">
-          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
-            <Sparkles className="h-3 w-3 shrink-0" />
-            <span className="truncate" title={selectedSkill.id}>{selectedSkill.id}</span>
-            <button
-              type="button"
-              aria-label={`移除技能 ${selectedSkill.id}`}
-              onClick={() => setSelectedSkill(null)}
-              className="ml-0.5 rounded-full p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/60"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        </div>
-      ) : null}
-      {attachedFiles.length ? (
-        <div className="flex flex-wrap gap-1.5 border-t border-border px-3 pt-2">
-          {attachedFiles.map((name) => (
-            <span
-              key={name}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-200"
-            >
-              <Paperclip className="h-3 w-3 shrink-0" />
-              <span className="truncate" title={name}>{name}</span>
-              <button
-                type="button"
-                aria-label={`移除 ${name}`}
-                onClick={() => setAttachedFiles((prev) => prev.filter((n) => n !== name))}
-                className="ml-0.5 rounded-full p-0.5 hover:bg-sky-100 dark:hover:bg-sky-900/60"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      ) : null}
       <form
-        className="flex items-center gap-2 border-t border-border p-3"
+        className="flex gap-2 border-t border-border p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
-        <ComposerAddMenu
-          side="up"
-          onAttachFiles={addAttachedFiles}
-          onAttachSkill={(skill) => setSelectedSkill(skill)}
-          onFilesChanged={onFilesChanged}
-          onNavigate={(href) => router.push(href)}
-        />
         <Input
           aria-label="对话输入"
           value={input}

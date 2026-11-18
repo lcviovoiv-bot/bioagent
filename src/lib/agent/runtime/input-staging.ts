@@ -20,9 +20,8 @@ import { blobRoot } from "@/lib/files";
  *   2. real-byte verification — the source blob is opened O_NOFOLLOW, its size
  *      and SHA-256 are re-derived and compared to the approved record
  *      ("read before" the stage);
- *   3. symlink / hardlink substitution rejection — symlinks below the
- *      server-owned blob root, a link count > 1, or a realpath mismatch
- *      refuse the stage;
+ *   3. symlink / hardlink substitution rejection — any symlink component on the
+ *      source path, a link count > 1, or a realpath mismatch refuses the stage;
  *   4. budget — total staged bytes and file count are bounded;
  *   5. optional local staging + "read after" — when a staging root is supplied,
  *      the verified bytes are written into `<root>/<runId>/inputs/` and re-read,
@@ -159,9 +158,7 @@ export async function stageApprovedInputs(input: StageApprovedInputsInput): Prom
     fail("input_staging_missing_id", `输入文件 ${id} 不存在`);
   }
 
-  // Packaged Worker releases link their server-owned blobs root to the shared
-  // upload directory. Pin that real directory before resolving any DB path.
-  const root = input.blobsRoot ?? await realpath(blobRoot());
+  const root = input.blobsRoot ?? blobRoot();
   const inputs: StagedInputEntry[] = [];
   const stagedPaths: Record<string, string> = {};
   let totalBytes = 0;

@@ -8,15 +8,12 @@ import {
   CircleHelp,
   FlaskConical,
   LayoutDashboard,
-  Paperclip,
+  Plus,
   Search,
   Send,
   Shuffle,
-  Sparkles,
-  X,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { AGENT_SELF_INTRO } from "@/lib/brand";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
@@ -35,9 +32,6 @@ const CAPABILITIES = [
     title: "生存分析与临床结局",
     desc: "Kaplan–Meier 生存曲线、Cox 回归与风险分层。",
     kind: "技能",
-    skillId: "survival-analysis-clinical",
-    prompt:
-      "Run a survival analysis on breast cancer clinical data to identify prognostic factors and stratify patients by risk. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
   },
   {
     id: "tissue-expression-specificity-safety",
@@ -45,9 +39,6 @@ const CAPABILITIES = [
     title: "组织表达特异性与安全性",
     desc: "基于 GTEx / HPA 的跨组织表达，评估靶点特异性与在靶安全性。",
     kind: "技能",
-    skillId: "tissue-expression-specificity",
-    prompt:
-      "Assess tissue-expression specificity and on-target safety risk for a target across GTEx and the Human Protein Atlas, flagging tissues with high baseline expression. Generate a PDF report with an intro, methods, results, conclusions and figures from all of the analyses you perform.",
   },
   {
     id: "target-prioritization",
@@ -55,9 +46,6 @@ const CAPABILITIES = [
     title: "靶点优先级排序（scRNA-seq）",
     desc: "结合遗传证据的端到端疾病分析，用于筛选优先靶点。",
     kind: "技能",
-    skillId: "scrna-disease-drug-discovery",
-    prompt:
-      "Run an end-to-end scRNA-seq disease drug discovery analysis on GSE195452 systemic sclerosis skin biopsies with genetic evidence integration to identify and prioritize therapeutic targets. Perform differential expression, pathway analysis, ligand-receptor interactions, genetic target evidence from Open Targets and GeneBass, and multi-omics target prioritization. Generate a PDF report with intro, methods, results, conclusions and figures.",
   },
 ];
 
@@ -72,9 +60,6 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
   const [capSeed, setCapSeed] = useState(0);
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
-  /** 附件清单（「+」菜单与文件选择器由 ComposerAddMenu 提供） */
-  const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
-  const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
     if (nickname) return;
@@ -108,52 +93,26 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
     areaRef.current?.focus();
   }, []);
 
-  const addAttachedFiles = useCallback((names: string[]) => {
-    const clean = names.map((n) => n.trim()).filter(Boolean);
-    if (!clean.length) return;
-    setAttachedFiles((prev) => [...new Set([...prev, ...clean])]);
-    requestAnimationFrame(() => areaRef.current?.focus());
-  }, []);
-
-  const goTo = useCallback(
-    (href: string) => {
-      router.push(href);
-    },
-    [router],
-  );
-
   const send = useCallback(async () => {
-    const typed = value.trim();
-    if (!typed || sending) return;
-    const q = [
-      selectedSkill ? `[技能] ${selectedSkill.id}` : "",
-      attachedFiles.length ? `[已上传文件] ${attachedFiles.join("、")}` : "",
-      typed,
-    ].filter(Boolean).join("\n");
+    const q = value.trim();
+    if (!q || sending) return;
     setSending(true);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({
-          query: q,
-          ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
-        }),
+        body: JSON.stringify({ query: q }),
       });
       const data = await res.json();
       if (data?.conversationId) {
-        setAttachedFiles([]);
-        setSelectedSkill(null);
         router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}`);
         return;
       }
-      setAttachedFiles([]);
-      setSelectedSkill(null);
       router.push("/workbench");
     } catch {
       setSending(false);
     }
-  }, [attachedFiles, router, selectedSkill, sending, value]);
+  }, [router, sending, value]);
 
   const filtered = CAPABILITIES.filter((c) => {
     if (!query.trim()) return true;
@@ -188,44 +147,7 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
             </div>
 
             {/* 输入卡 */}
-            <div className="relative overflow-visible rounded-2xl border border-border bg-background shadow-lg">
-              {selectedSkill ? (
-                <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
-                    <Sparkles className="h-3 w-3 shrink-0" />
-                    <span className="truncate" title={selectedSkill.id}>{selectedSkill.id}</span>
-                    <button
-                      type="button"
-                      aria-label={`移除技能 ${selectedSkill.id}`}
-                      onClick={() => setSelectedSkill(null)}
-                      className="ml-0.5 rounded-full p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/60"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                </div>
-              ) : null}
-              {attachedFiles.length ? (
-                <div className="flex flex-wrap gap-1.5 px-4 pt-3">
-                  {attachedFiles.map((name) => (
-                    <span
-                      key={name}
-                      className="inline-flex max-w-full items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-200"
-                    >
-                      <Paperclip className="h-3 w-3 shrink-0" />
-                      <span className="truncate" title={name}>{name}</span>
-                      <button
-                        type="button"
-                        aria-label={`移除 ${name}`}
-                        onClick={() => setAttachedFiles((prev) => prev.filter((n) => n !== name))}
-                        className="ml-0.5 rounded-full p-0.5 hover:bg-sky-100 dark:hover:bg-sky-900/60"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-background shadow-lg">
               <div className="relative w-full">
                 {!value && (
                   <div className="pointer-events-none absolute left-4 top-4 text-base text-muted-foreground">
@@ -249,12 +171,13 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
 
               <div className="flex items-center justify-between gap-3 px-3 pb-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <ComposerAddMenu
-                    onAttachFiles={addAttachedFiles}
-                    onAttachSkill={(skill) => setSelectedSkill(skill)}
-                    onNavigate={goTo}
-                    size="sm"
-                  />
+                  <button
+                    type="button"
+                    aria-label="添加到消息"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -395,11 +318,6 @@ export function NewTaskView({ nickname }: { nickname?: string }) {
                       <button
                         key={c.id}
                         type="button"
-                        onClick={() => {
-                          setValue(c.prompt);
-                          setSelectedSkill({ id: c.skillId, name: c.title });
-                          requestAnimationFrame(() => areaRef.current?.focus());
-                        }}
                         className="group flex min-h-[112px] flex-col gap-1.5 rounded-lg border border-border/50 bg-background p-3.5 text-left transition-colors hover:bg-muted/50"
                       >
                         <div className="flex items-center justify-between gap-2">

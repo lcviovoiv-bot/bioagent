@@ -42,7 +42,6 @@ export async function POST(req: Request) {
     conversationId?: string;
     mode?: string;
     planId?: string;
-    skills?: unknown;
     clarification?: unknown;
   };
   try {
@@ -51,9 +50,6 @@ export async function POST(req: Request) {
     return jsonError("invalid json", 400);
   }
 
-  const skills = Array.isArray(body.skills)
-    ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
-    : undefined;
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
   const isClarification = body.clarification !== undefined;
 
@@ -139,7 +135,6 @@ export async function POST(req: Request) {
             conversationId,
             mode,
             planId: body.planId,
-            skills,
             billingRequest: req,
             autoStart: process.env.BIOGENIUS_CHAT_AUTO_START !== "0",
             signal: req.signal,

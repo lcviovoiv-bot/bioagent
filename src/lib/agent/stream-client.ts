@@ -69,8 +69,6 @@ export type ChatTurnBody = {
   conversationId?: string;
   mode?: string;
   planId?: string;
-  /** Skill slugs attached in the composer; server resolves the bodies. */
-  skills?: string[];
   clarification?: ClarificationSubmission;
 };
 

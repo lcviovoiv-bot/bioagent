@@ -1,11 +1,11 @@
 {
-  "capturedAt": "2026-11-05T07:47:26.797Z",
+  "capturedAt": "2026-11-02T04:39:08.085Z",
   "origin": "https://biomni.phylo.bio",
   "viewport": {
     "width": 1680,
     "height": 1050
   },
-  "totalOnDisk": 158,
+  "totalOnDisk": 162,
   "pages": [
     {
       "path": "/settings#个人资料",
@@ -3520,266 +3520,6 @@
       "source": "cdp",
       "note": "模块列表 第2页",
       "capturedAt": "2026-11-02T04:38:52.863Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5#ui__start_genetic_constraint_prompt",
-      "realPath": "/projects/proj_8c9b116ac5",
-      "slug": "ui__start_genetic_constraint_prompt",
-      "title": "Biomni Lab",
-      "nodeCount": 731,
-      "classCount": 415,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "ui",
-      "empty": false,
-      "note": "start prompt cleaned",
-      "capability": "Genetic constraint gating",
-      "stripped": {
-        "killers": [
-          "removed:DIV"
-        ],
-        "startSkill": 3,
-        "nodes": 731
-      },
-      "capturedAt": "2026-11-05T07:41:35.313Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5/tasks/sess_af5a8a07a0c0#ui__start_genetic_constraint_task",
-      "realPath": "/projects/proj_8c9b116ac5/tasks/sess_af5a8a07a0c0",
-      "slug": "ui__start_genetic_constraint_task",
-      "title": "Biomni Lab",
-      "nodeCount": 833,
-      "classCount": 482,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css",
-        "/_next/static/css/5a48734a5d69ed33.css",
-        "/_next/static/css/e07f2bf4fa519943.css",
-        "/_next/static/css/1b5bd4c6148f23e3.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "page",
-      "empty": false,
-      "source": "cdp",
-      "note": "Start task page skeleton",
-      "capability": "Genetic constraint gating",
-      "sessionId": "[REDACTED_SESSION]",
-      "capturedAt": "2026-11-05T07:26:29.414Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5#ui__start_variant_pipeline_prompt",
-      "realPath": "/projects/proj_8c9b116ac5",
-      "slug": "ui__start_variant_pipeline_prompt",
-      "title": "Biomni Lab",
-      "nodeCount": 725,
-      "classCount": 403,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "ui",
-      "empty": false,
-      "note": "start prompt cleaned",
-      "capability": "Variant calling pipeline",
-      "stripped": {
-        "killers": [
-          "removed:DIV"
-        ],
-        "startSkill": 2,
-        "nodes": 725
-      },
-      "capturedAt": "2026-11-05T07:42:12.231Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5/tasks/sess_8ea6926ead12#ui__start_variant_pipeline_task",
-      "realPath": "/projects/proj_8c9b116ac5/tasks/sess_8ea6926ead12",
-      "slug": "ui__start_variant_pipeline_task",
-      "title": "Biomni Lab",
-      "nodeCount": 839,
-      "classCount": 489,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css",
-        "/_next/static/css/5a48734a5d69ed33.css",
-        "/_next/static/css/e07f2bf4fa519943.css",
-        "/_next/static/css/1b5bd4c6148f23e3.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "page",
-      "empty": false,
-      "source": "cdp",
-      "note": "Start task page skeleton",
-      "capability": "Variant calling pipeline",
-      "sessionId": "[REDACTED_SESSION]",
-      "capturedAt": "2026-11-05T07:25:54.706Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5#ui__start_variant_calling_prompt",
-      "realPath": "/projects/proj_8c9b116ac5",
-      "slug": "ui__start_variant_calling_prompt",
-      "title": "Biomni Lab",
-      "nodeCount": 745,
-      "classCount": 415,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "ui",
-      "empty": false,
-      "note": "start prompt cleaned",
-      "capability": "Variant calling from sequencing",
-      "stripped": {
-        "killers": [
-          "removed:DIV"
-        ],
-        "startSkill": 3,
-        "nodes": 745
-      },
-      "capturedAt": "2026-11-05T07:41:04.778Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5/tasks/sess_0d07a7aa27e0#ui__start_variant_calling_task",
-      "realPath": "/projects/proj_8c9b116ac5/tasks/sess_0d07a7aa27e0",
-      "slug": "ui__start_variant_calling_task",
-      "title": "Biomni Lab",
-      "nodeCount": 790,
-      "classCount": 451,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css",
-        "/_next/static/css/5a48734a5d69ed33.css",
-        "/_next/static/css/e07f2bf4fa519943.css",
-        "/_next/static/css/1b5bd4c6148f23e3.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "page",
-      "empty": false,
-      "source": "cdp",
-      "note": "Start task page skeleton",
-      "capability": "Variant calling from sequencing",
-      "sessionId": "[REDACTED_SESSION]",
-      "capturedAt": "2026-11-05T07:25:18.484Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5#ui__composer_plus_menu",
-      "realPath": "/projects/proj_8c9b116ac5",
-      "slug": "ui__composer_plus_menu",
-      "title": "Biomni Lab",
-      "nodeCount": 740,
-      "classCount": 431,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "overlay",
-      "empty": false,
-      "note": "full plus menu",
-      "hits": [
-        "Upload files",
-        "Upload folder",
-        "Select from uploaded files",
-        "Import from cloud storage",
-        "Resources",
-        "Skills",
-        "Connectors",
-        "External integrations"
-      ],
-      "capturedAt": "2026-11-05T07:47:18.282Z"
-    },
-    {
-      "path": "/projects/proj_8c9b116ac5#ui__composer_plus_connectors",
-      "realPath": "/projects/proj_8c9b116ac5",
-      "slug": "ui__composer_plus_connectors",
-      "title": "Biomni Lab",
-      "nodeCount": 774,
-      "classCount": 449,
-      "stylesheets": [
-        "/_next/static/css/c148f62c3b1fb1a9.css",
-        "/_next/static/css/0132bf706e81e834.css",
-        "/_next/static/css/2f46e0db0d4a3aed.css"
-      ],
-      "rootVars": {
-        "background": "48 24% 96%",
-        "foreground": "30 10% 15%",
-        "primary": "62 74% 67%",
-        "sidebar": "",
-        "radius": "0.5rem",
-        "font-sans": "",
-        "link": "55 65% 38%"
-      },
-      "kind": "overlay",
-      "empty": false,
-      "note": "connectors submenu",
-      "capturedAt": "2026-11-05T07:47:26.792Z"
     }
   ],
   "diskSlugs": [
@@ -3793,18 +3533,30 @@
     "hpc-jobs.html",
     "new.html",
     "pipelines.html",
+    "pipelines__modules_filter_modules.html",
+    "pipelines__modules_filter_subworkflows.html",
     "pipelines__modules_page2.html",
     "pipelines__page-85ab9832364163b5.html",
     "pipelines__pipeline_atacseq.html",
+    "pipelines__pipeline_atacseq___.html",
     "pipelines__pipeline_chipseq.html",
+    "pipelines__pipeline_chipseq___.html",
     "pipelines__pipeline_fetchngs.html",
+    "pipelines__pipeline_fetchngs___.html",
     "pipelines__pipeline_methylseq.html",
+    "pipelines__pipeline_methylseq___.html",
     "pipelines__pipeline_nanoseq.html",
+    "pipelines__pipeline_nanoseq___.html",
     "pipelines__pipeline_oncoanalyser.html",
+    "pipelines__pipeline_oncoanalyser___.html",
     "pipelines__pipeline_raredisease.html",
+    "pipelines__pipeline_raredisease___.html",
     "pipelines__pipeline_rnaseq.html",
+    "pipelines__pipeline_rnaseq___.html",
     "pipelines__pipeline_sarek.html",
+    "pipelines__pipeline_sarek___.html",
     "pipelines__pipeline_scrnaseq.html",
+    "pipelines__pipeline_scrnaseq___.html",
     "pipelines__skill_from_analysis__files.html",
     "pipelines__skill_from_analysis__overview.html",
     "pipelines__skill_hpc_validate__files.html",
@@ -3893,8 +3645,6 @@
     "ui__chat_3.html",
     "ui__chat_9.html",
     "ui__cmdk.html",
-    "ui__composer_plus_connectors.html",
-    "ui__composer_plus_menu.html",
     "ui__compute_background.html",
     "ui__compute_help.html",
     "ui__compute_jobs.html",
@@ -3924,12 +3674,6 @@
     "ui__share.html",
     "ui__skills_new_menu.html",
     "ui__skills_rail.html",
-    "ui__start_genetic_constraint_prompt.html",
-    "ui__start_genetic_constraint_task.html",
-    "ui__start_variant_calling_prompt.html",
-    "ui__start_variant_calling_task.html",
-    "ui__start_variant_pipeline_prompt.html",
-    "ui__start_variant_pipeline_task.html",
     "ui__task_menu.html",
     "ui__transfer.html",
     "ui__upgrade_dialog.html",
@@ -3944,156 +3688,7 @@
   ],
   "note": "cap_lib",
   "lastCapture": {
-    "slug": "ui__composer_plus_connectors",
-    "nodeCount": 774
-  },
-  "lastStartFlow": {
-    "capturedAt": "2026-11-05T07:48:10.910Z",
-    "cdpLogin": true,
-    "items": [
-      {
-        "slug": "ui__composer_plus_menu",
-        "kind": "overlay",
-        "ok": true,
-        "nodesApprox": 1435,
-        "htmlBytes": 197887,
-        "pngBytes": 172114,
-        "uploadMenu": true,
-        "connectorsSub": false,
-        "promptVariant": false,
-        "promptGenetic": false,
-        "promptPipeline": true,
-        "browseHeavy": false,
-        "sess": null
-      },
-      {
-        "slug": "ui__composer_plus_connectors",
-        "kind": "overlay",
-        "ok": true,
-        "nodesApprox": 1503,
-        "htmlBytes": 201604,
-        "pngBytes": 173955,
-        "uploadMenu": true,
-        "connectorsSub": true,
-        "promptVariant": false,
-        "promptGenetic": false,
-        "promptPipeline": true,
-        "browseHeavy": false,
-        "sess": null
-      },
-      {
-        "slug": "ui__start_variant_calling_prompt",
-        "kind": "prompt",
-        "ok": true,
-        "nodesApprox": 1445,
-        "htmlBytes": 192636,
-        "pngBytes": 153560,
-        "uploadMenu": false,
-        "connectorsSub": false,
-        "promptVariant": true,
-        "promptGenetic": false,
-        "promptPipeline": false,
-        "browseHeavy": false,
-        "sess": null
-      },
-      {
-        "slug": "ui__start_variant_calling_task",
-        "kind": "task",
-        "ok": true,
-        "nodesApprox": 1540,
-        "htmlBytes": 196872,
-        "pngBytes": 152542,
-        "uploadMenu": false,
-        "connectorsSub": false,
-        "promptVariant": true,
-        "promptGenetic": false,
-        "promptPipeline": false,
-        "browseHeavy": false,
-        "sess": null
-      },
-      {
-        "slug": "ui__start_genetic_constraint_prompt",
-        "kind": "prompt",
-        "ok": true,
-        "nodesApprox": 1433,
-        "htmlBytes": 191837,
-        "pngBytes": 147490,
-        "uploadMenu": false,
-        "connectorsSub": false,
-        "promptVariant": false,
-        "promptGenetic": true,
-        "promptPipeline": false,
-        "browseHeavy": false,
-        "sess": null
-      },
-      {
-        "slug": "ui__start_genetic_constraint_task",
-        "kind": "task",
-        "ok": true,
-        "nodesApprox": 1626,
-        "htmlBytes": 202103,
-        "pngBytes": 160980,
-        "uploadMenu": false,
-        "connectorsSub": false,
-        "promptVariant": false,
-        "promptGenetic": true,
-        "promptPipeline": false,
-        "browseHeavy": false,
-        "sess": null
-      },
-      {
-        "slug": "ui__start_variant_pipeline_prompt",
-        "kind": "prompt",
-        "ok": true,
-        "nodesApprox": 1405,
-        "htmlBytes": 190420,
-        "pngBytes": 161214,
-        "uploadMenu": false,
-        "connectorsSub": false,
-        "promptVariant": false,
-        "promptGenetic": false,
-        "promptPipeline": true,
-        "browseHeavy": false,
-        "sess": null
-      },
-      {
-        "slug": "ui__start_variant_pipeline_task",
-        "kind": "task",
-        "ok": true,
-        "nodesApprox": 1638,
-        "htmlBytes": 203217,
-        "pngBytes": 191247,
-        "uploadMenu": false,
-        "connectorsSub": false,
-        "promptVariant": false,
-        "promptGenetic": false,
-        "promptPipeline": true,
-        "browseHeavy": false,
-        "sess": null
-      }
-    ],
-    "sessions": [
-      {
-        "capability": "Variant calling from sequencing",
-        "sess": "sess_0d07a7aa27e0",
-        "path": "/projects/proj_8c9b116ac5/tasks/sess_0d07a7aa27e0"
-      },
-      {
-        "capability": "Variant calling pipeline",
-        "sess": "sess_8ea6926ead12",
-        "path": "/projects/proj_8c9b116ac5/tasks/sess_8ea6926ead12"
-      },
-      {
-        "capability": "Genetic constraint gating",
-        "sess": "sess_af5a8a07a0c0",
-        "path": "/projects/proj_8c9b116ac5/tasks/sess_af5a8a07a0c0"
-      }
-    ],
-    "notes": [
-      "plus menu: focus + ArrowDown (tooltip) + dump + ArrowDown opens full menu",
-      "connectors submenu via ArrowRight on Connectors: Manage connectors / GitHub / Linear",
-      "Start prompts: Browse all → Start → force-remove browse overlay for clean dump",
-      "task pages captured after Send; did not wait for analysis completion"
-    ]
+    "slug": "pipelines__modules_filter_subworkflows",
+    "nodeCount": 1023
   }
 }
