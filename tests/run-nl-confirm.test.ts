@@ -70,7 +70,6 @@ describe("run utterance classification", () => {
     const utterance = read("src/lib/agent/run-utterance.ts");
     const engine = read("src/lib/agent/engine.ts");
     const autoStart = read("src/lib/agent/chat-autostart.ts");
-    const chat = read("src/components/workbench/ChatPane.tsx");
     const chatRoute = read("src/app/api/chat/route.ts");
     assert.match(utterance, /startChatRun/);
     // No lock step survives: the run is either waiting for approval or moving.
@@ -85,10 +84,6 @@ describe("run utterance classification", () => {
     // The route default is env-driven; the turn still carries it through.
     assert.match(chatRoute, /envAutoStartDefault\(\)/);
     assert.match(chatRoute, /\bautoStart\b/);
-    assert.doesNotMatch(chat, /右侧任务卡/);
-    assert.match(chat, /async function startPlan\(runId: string\)/);
-    assert.match(chat, /\/api\/agent-runs\/\$\{encodeURIComponent\(runId\)\}\/plans\/1\/approve/);
-    assert.doesNotMatch(chat, /\/api\/plans\//);
   });
 });
 

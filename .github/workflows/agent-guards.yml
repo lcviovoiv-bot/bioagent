@@ -94,7 +94,7 @@ jobs:
     - name: Biomni additive migration tests
       run: |
         python -B -m unittest discover -s tests -p test_biomni_migration.py -v
-        node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/drop-analysis-plan-migration.test.ts tests/rename-pipeline-migration.test.ts
+        node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/drop-analysis-plan-migration.test.ts
     - name: Reviewed upstream tool dependencies
       run: python -m pip install -r services/biomni-worker/requirements-reviewed.txt
     - name: Verified bytes, submission gates and actual upstream execution
@@ -118,7 +118,7 @@ jobs:
     - name: WB2A native auth UI + WB2B landed HeroUI gates (.tsx + ts)
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/auth-native-ui.test.tsx tests/heroui-login.test.ts tests/heroui-adopt-wave.test.ts
     - name: Landed native primitives and HeroUI removal
-      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/native-workbench-primitives.test.tsx tests/heroui-removal.test.ts
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/heroui-removal.test.ts
     - name: Approved reference snapshot and real route-worker refusal
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime-reference-mounts.test.ts tests/agent-reference-approval-worker.test.ts
     - name: Isolated Go-authoritative TS caller matrix

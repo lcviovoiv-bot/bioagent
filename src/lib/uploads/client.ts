@@ -1,12 +1,6 @@
 "use client";
 
-/**
- * 浏览器端上传实现（直传 / 分片），供中间对话栏与右侧文件面板共用。
- *
- * 这段逻辑原先只长在 FileUploader 里。中间对话栏要支持「拖进来松手即上传」，
- * 若把同一套分片、重试、断点续传再抄一份，两处就会各自漂移。这里抽成唯一的
- * 客户端上传入口，组件只负责各自的 UI（进度、提示、列表刷新）。
- */
+/** 浏览器端文件上传，负责分片、重试和断点续传。 */
 
 import { authHeaders } from "@/lib/client-auth";
 import { chooseUploadStrategy, type UploadMethod } from "@/lib/uploads/strategy";
@@ -19,6 +13,16 @@ const PART_MAX_RETRIES = 4;
 const PART_RETRY_BASE_MS = 400;
 /** 「查缺失 → 补传 → 再合并」最多尝试几轮。 */
 const COMPLETE_MAX_ROUNDS = 3;
+
+export type ListedFile = {
+  id: string;
+  name: string;
+  kind: string;
+  relPath?: string;
+  size?: number;
+  uploadMethod?: string;
+  createdAt?: string;
+};
 
 export type UploadProgress = (done: number, total: number) => void;
 

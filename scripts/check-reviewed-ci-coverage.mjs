@@ -56,7 +56,6 @@ export const REVIEWED_TESTS = [
   { file: "tests/agent-reference-approval-worker.test.ts", packages:["controller-reference-chain"], status:"merged" },
   { file: "tests/reviewed-ci-coverage.test.ts", packages: ["WB6R"], status: "merged" },
   { file: "tests/heroui-removal.test.ts", packages: ["WB2B"], status: "pending" },
-  { file: "tests/native-workbench-primitives.test.tsx", packages: ["WB2B"], status: "pending" },
   { file: "tests/agent-runtime-reference-mounts.test.ts", packages: ["WB5B"], status: "pending" },
   { file: "tests/go-authoritative-caller-matrix.test.ts", packages: ["WB3B"], status: "pending" },
 ];

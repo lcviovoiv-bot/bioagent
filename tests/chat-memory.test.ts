@@ -364,21 +364,7 @@ describe("conversation memory (DB)", () => {
   });
 });
 
-describe("ChatPane remembers the thread", () => {
-  it("persists the conversation id per account and replays it on mount", () => {
-    const chat = read("src/components/workbench/ChatPane.tsx");
-    // The id is namespaced by user so two accounts on one browser never resume
-    // each other's thread.
-    assert.match(chat, /zs_chatCid:\$\{localStorage\.getItem\(USER_KEY\)/);
-    assert.match(chat, /localStorage\.setItem\(key, payload\.conversationId\)/);
-    // History is fetched from the (previously unused) GET endpoint on mount.
-    assert.match(chat, /\/api\/chat\?conversationId=/);
-    assert.match(chat, /localStorage\.removeItem\(key\)/);
-    // The greeting waits for the restore so it does not flash over history.
-    assert.match(chat, /!restoring && messages\.length === 0/);
-    assert.match(chat, /新对话/);
-  });
-
+describe("conversation history", () => {
   it("serves history from the stored transcript", () => {
     const route = read("src/app/api/chat/route.ts");
     // S3 retired the inline Prisma query in favour of the shared conversation

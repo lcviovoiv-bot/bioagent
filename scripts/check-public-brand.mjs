@@ -3,7 +3,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PATTERN = /BioGenius|biogenius\.online|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/g;
+const PATTERN = /BioGenius|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/gi;
 
 const PROSE_EXT = new Set([".md", ".txt", ".html"]);
 const MARKUP_EXT = new Set([".svg", ".css"]);
@@ -28,7 +28,6 @@ const CODE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".json"])
 //   The Python gateway compares that exact header.
 // - Biomni/1.0 and Biomni-Zhisheng/1.0 are HTTP User-Agent values.
 //   Commit 260a325 left those client identifiers.
-// - lcviovoiv-bot/Biomni is still the GitHub repository name.
 
 function isSkippedPath(rel) {
   const parts = rel.split("/");
