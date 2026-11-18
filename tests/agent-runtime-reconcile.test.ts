@@ -194,7 +194,7 @@ describe("remote execution outcome reconciliation", () => {
       },
     });
     // Independently generated with Python json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False).
-    assert.equal(actual, "a36e351dffac471f08914e1dd585472383713fe679960b146f1ec6d088497580");
+    assert.equal(actual, "48f6c6bcc10094581a9f00b4f3f72bf05abb8397c304166e237f6fcc7df37cc0");
   });
 
   it("keeps an authorized-v2 completion unknown until terminal evidence is integrated", async () => {

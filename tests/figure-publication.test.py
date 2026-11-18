@@ -43,7 +43,7 @@ class FigurePublicationTest(unittest.TestCase):
             self.assertNotIn("智生".encode(), saved)
             self.assertIn(b"log2FC", saved)
             report = (work / "out" / "REPORT.md").read_text(encoding="utf-8")
-            self.assertIn("Biomni", report)
+            self.assertIn("BioAgent", report)
 
 
 if __name__ == "__main__":

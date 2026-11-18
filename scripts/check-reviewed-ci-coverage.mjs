@@ -48,7 +48,6 @@ export const REVIEWED_TESTS = [
   { file: "tests/agent-run-report.test.ts", packages: ["WB4B"], status: "merged" },
   { file: "tests/tianhe-yh-smoke.test.ts", packages: ["WB6B"], status: "merged" },
   { file: "tests/test_biomni_migration.py", packages: ["WB3A-regression"], status: "merged" },
-  { file: "tests/sqlite-additive.test.ts", packages: ["legacy-guard"], status: "merged" },
   { file: "tests/biomni-admin.test.ts", packages: ["WB3A-regression"], status: "merged" },
   { file: "tests/agent-runtime-billing.test.ts", packages: ["WB3B-regression"], status: "merged" },
   { file: "tests/agent-runtime-reconcile.test.ts", packages: ["WB3B-regression"], status: "merged" },

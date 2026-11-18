@@ -3,13 +3,16 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PATTERN = /Biomni|biomni\.online|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/g;
+const PATTERN = /BioGenius|biogenius\.online|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/g;
 
 const PROSE_EXT = new Set([".md", ".txt", ".html"]);
 const MARKUP_EXT = new Set([".svg", ".css"]);
 const CODE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".py", ".json"]);
 
 // Why a match may stay:
+// - "Biomni" is the upstream open-source project, not a retired product
+//   brand. Comparison copy, internal module paths and skill data may name it.
+//   Only the false self-designation "official Biomni A1" is blocked above.
 // - An identifier that starts with BIOMNI_ is an env name or a header
 //   constant, not the public brand.
 // - The pipeline id biomni-v1 stays. Chat and billing route on that id.

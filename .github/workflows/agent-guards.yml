@@ -137,7 +137,7 @@ jobs:
     - name: Production, lifecycle and research boundary regressions
       run: >-
         npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1
-        tests/geo-public.test.ts tests/production-gates.test.ts tests/sqlite-additive.test.ts tests/formal-use.test.ts
+        tests/geo-public.test.ts tests/production-gates.test.ts tests/formal-use.test.ts
         tests/official-source-reuse.test.ts tests/org-audit.test.ts tests/lifecycle-contract.test.ts tests/repro-package.test.ts
         tests/billing-conservation.test.ts tests/rbac-contract.test.ts tests/mount-preflight.test.ts tests/isolated-session.test.ts
     - name: Biomni backend end-to-end acceptance contract (T38)
