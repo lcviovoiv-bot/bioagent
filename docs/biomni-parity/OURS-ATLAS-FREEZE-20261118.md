@@ -27,7 +27,7 @@
 |---|---|---|---:|---|---|---|
 | A | `en` | target-atlas | 1 ms ✅ | 190,364 B ✅ | 活跃（250 ms 定时器 13 s 内 52 次） | **正常** |
 | B | `zh` | target-atlas | 8–12 s 超时 ❌ | 超时 ❌ | **死锁**（定时器 0 次，title 停在「应用」） | **P0** |
-| C | `zh` | mjff | 2 ms ✅ | — | 活跃 | 正常 |
+| C | `zh` | mjff | 1 ms ✅ | 187,696 B ✅ | 活跃（定时器 51 次） | **正常**（界面已中文化） |
 | D | `en` | mjff | 未测 | — | — | — |
 
 A 组截图（`ours-atlas-verdict-20261118.png`）实际画面：左侧 BioAgent 会话面板 + 右侧 Target Atlas iframe，标题行 `Target Atlas — Alzheimer's Disease 147 targets`，控件 `Column Weights`、`2×2 View`、`Disease: Alzheimer's Disease`、`Protein Class: All`、`1-100 of 147 targets`、`Prev / Page 1/2`，表格 100 行可见（APP 0.87、PSEN1 0.85、PSEN2 0.81、APOE 0.76、SORL1 0.73、ABCA7 0.71…）。
@@ -104,7 +104,8 @@ function applyFrameLocalization(e, t){             // e = iframe, t = 'zh' | 'en
 |---|---|
 | 只在 `zh` | `applyFrameLocalization` 开头 `if (t === "en") return`，英文不执行 `d()` |
 | 只有 Atlas 炸 | 词表是为 Atlas 写的（`Column Weights`、`2×2 View`、`Target profile`…），`"Target Atlas"` 只出现在 Atlas 页（tab、面包屑、标题），MJFF 页没有这个字符串 → 不触发 |
-| MJFF 也有 observer，为什么不炸 | MJFF 的文本同样装了 observer，但词表里没有能命中它的自映射键 → 首轮改完即收敛（实测 mutation 计数 4 批后停住） |
+| MJFF 也有 observer，为什么不炸 | MJFF 同样装了 observer、同样被中文化（截图里「快速任务 / 云盘 / 靶点 / 列权重 / 帕金森病治疗靶点优先级排序」都成了中文），但词表里没有能命中它的自映射键 → 首轮改完即收敛 |
+| 更强的反证 | MJFF 中文截图里 `Target Selection`、`Genetic Variant`、`Pathway`、`Drug Class`、`Discovery Group`、`Disease Modifying`、`Symptom` **仍是英文**（词表没覆盖这些 key）—— 未命中的键不改 DOM、不触发 mutation，页面照样正常。所以问题不是"本地化本身"，是"命中了自映射" |
 
 ---
 
@@ -139,7 +140,7 @@ A + B 一起做最稳；C 作为加固。
 | 未验证修复后效果 | 本轮只做定位，不改仓库源码 | 打补丁后重跑 `atlas_verdict.mjs`，期望 zh 下 `eval` 与截图都 <1 s |
 | 未做 CPU profile | 冻结时 `Profiler.stop` 需要主线程，不可行；改用"调用栈打断 + 定时器存活"两条旁证 | 可用 `Debugger.pause` 多次采样统计落点分布 |
 | 只测了 AD 一个疾病 | Atlas 的 `?ind=` 未逐个切 | 换参数重跑 |
-| 未测 `zh` + MJFF 的截图 | 只测了求值成功与字符数 | 同法补 |
+| ~~未测 `zh` + MJFF 的截图~~ | 已补：187,696 B，中文界面完整 | — |
 
 ---
 
@@ -152,6 +153,8 @@ A + B 一起做最稳；C 作为加固。
 | `evidence/ours-atlas-verdict-zh-20261118.json` | 2.6 KB | zh 组：eval / 截图 / 二次导航后求值全部超时 |
 | `evidence/ours-atlas-mutation-zh2-20261118.json` | 1.3 KB | zh 组：13 次采样 `document.title` 恒为「应用」，定时器 0 次 |
 | `evidence/ours-mjff-locale-zh-20261118.json` | 2.2 KB | zh + MJFF：2 ms 求值、221 中文字符 |
+| `evidence/ours-mjff-verdict-zh-20261118.json` | 3.9 KB | zh + MJFF：求值 1 ms、截图 187,696 B |
+| `evidence/ours-mjff-verdict-zh-20261118.png` | 187,696 B | **zh + MJFF 实拍**：中文界面完整可用（TMEM175 0.76 / ATP13A2 0.78 / MAPT 0.75…） |
 | `evidence/frame-size-atlas-en-20261118.json` | 0.6 KB | Atlas iframe：6,026 元素 / 594 文本节点 / 122 个属性目标 |
 | `evidence/frame-size-mjff-20261118.json` | 0.6 KB | MJFF iframe：6,508 元素 / 683 文本节点 / 27 个属性目标 |
 | `evidence/frozen-script-i18n-20261118.js` | 28,749 B | 含 `applyFrameLocalization` 的 chunk（未压缩混淆，可复核词表 135 条 + 自映射 1 条） |
