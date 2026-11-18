@@ -1,0 +1,602 @@
+{
+ "requested": "https://trust.phylo.bio/",
+ "ts": "2026-11-18T08:37:07.157Z",
+ "docStatus": [
+  200,
+  200,
+  403,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200
+ ],
+ "url": "https://trust.phylo.bio/",
+ "title": "Phylo Security Trust Center | Powered by SafeBase",
+ "ready": "complete",
+ "htmlLen": 320584,
+ "bodyKids": 7,
+ "scripts": 56,
+ "chars": 2208,
+ "head": "Security Trust Center\nStart your security review\nView & download sensitive information\nGet access\n​\n​\n\nOverview\n\nWelcome to Phylo's Trust Center. Phylo is an applied research lab dedicated to studying agentic intelligence to accelerate discoveries for every biomedical scientist. Our commitment to data privacy and security is embedded in every part of our business. Use this Trust Center to learn about our security posture and request access to our security documentation.\n\nView our Privacy Policy and Terms of Service.\n\nStay updated on our latest developments via our Blog.\n\nCompliance\nCSA STAR Level 1\nGDPR\nISO/IEC 27001:2022\nSOC 2 Type 2\nDocuments\nGet access\nCOMPLIANCE\nISO/IEC 27001:2022\nCOMPLIANCE\nSOC 2 Type 2\nLEGAL\nData Processing Addendum\nRisk Profile\nData Access Level\nRestricted\nRecovery ",
+ "ctrls": [
+  {
+   "tag": "a",
+   "role": "",
+   "text": "",
+   "href": "https://phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Get access",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "input",
+   "role": "",
+   "text": "Search content",
+   "href": "",
+   "type": "text",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Overview",
+   "href": "/?rsd=&itemName=overview&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "https://phylo.bio/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Terms of Service",
+   "href": "https://phylo.bio/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "https://phylo.bio/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Compliance",
+   "href": "/?rsd=&itemName=certifications&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "CSA STAR Level 1",
+   "href": "/?rsd=&itemUid=03364e42-8ac2-45bd-97b6-7cf14eefc533&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "GDPR",
+   "href": "/?rsd=&itemUid=45220873-6e51-4dbb-b1b1-37d66ee9ef95&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "ISO/IEC 27001:2022",
+   "href": "/?rsd=&itemUid=5c93ca3e-519a-4260-a50a-a9de78294538&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "SOC 2 Type 2",
+   "href": "/?rsd=&itemUid=fa950d02-cbb3-4010-b917-7137a7c2a982&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Documents",
+   "href": "/?rsd=&itemName=documents&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Get access",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "COMPLIANCE\nISO/IEC 27001:2022",
+   "href": "/?rsd=&itemUid=5c93ca3e-519a-4260-a50a-a9de78294538&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "COMPLIANCE\nSOC 2 Type 2",
+   "href": "/?rsd=&itemUid=fa950d02-cbb3-4010-b917-7137a7c2a982&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "LEGAL\nData Processing Addendum",
+   "href": "/?rsd=&itemUid=c4223a81-5840-4e11-ac9f-2b812794a67e&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Risk Profile",
+   "href": "/?rsd=&itemName=risk_profile&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Data Access Level\nRestricted",
+   "href": "/?rsd=&itemUid=68637b86-1e8f-4f90-bc0a-16c57d4894ca&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Recovery Time Objective\n4 hours",
+   "href": "/?rsd=&itemUid=38f0820e-ed6d-4c09-82be-63d1c403e41c&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Recovery Point Objective\n4 hours",
+   "href": "/?rsd=&itemUid=730df62f-a61c-4123-9c1a-3ef24503421e&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "View more",
+   "href": "/?rsd=&itemName=risk_profile&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Infrastructure",
+   "href": "/?rsd=&itemName=infrastructure&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Amazon Web Services",
+   "href": "/?rsd=&itemUid=2895b7a4-3e67-4740-be44-fbd30f21faef&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Business Continuity & Disaster Recovery",
+   "href": "/?rsd=&itemUid=f737ac65-fa6f-4918-954d-afefcc446461&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Policies",
+   "href": "/?rsd=&itemName=policies&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Acceptable Use Policy",
+   "href": "/?rsd=&itemUid=2515cab1-d391-4658-af70-2c65f0fc65de&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Asset Management Policy",
+   "href": "/?rsd=&itemUid=f7d895be-22d8-4c2c-bf38-ce09e8d1f4a0&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Backup Policy",
+   "href": "/?rsd=&itemUid=94b8b58a-d66c-43a2-a98b-baa36f813b46&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "View more",
+   "href": "/?rsd=&itemName=policies&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Data Security",
+   "href": "/?rsd=&itemName=data_security&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Access Controls",
+   "href": "/?rsd=&itemUid=92ff33fd-666e-49f9-8cc7-c8a3ba9fd4d7&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Data Backups",
+   "href": "/?rsd=&itemUid=b05bcec1-da7e-4885-9603-a39fd73a1cdc&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Encryption-at-rest",
+   "href": "/?rsd=&itemUid=ef061e5b-a2f4-469e-92bc-ab973e3d7842&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "View more",
+   "href": "/?rsd=&itemName=data_security&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Application Security",
+   "href": "/?rsd=&itemName=application_security&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Responsible Disclosure",
+   "href": "/?rsd=&itemUid=64c9680b-ef79-4c92-baa0-13b541954bef&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Role-Based Access Control",
+   "href": "/?rsd=&itemUid=26715457-a875-4de9-a848-a586aa08e8d9&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Audit Logging",
+   "href": "/?rsd=&itemUid=a5bb6b4d-c23b-4d4f-9da1-bedf5dc74ff5&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "View more",
+   "href": "/?rsd=&itemName=application_security&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Legal",
+   "href": "/?rsd=&itemName=legal&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Subprocessors",
+   "href": "/?rsd=&itemUid=e3fae2ca-94a9-416b-b577-5c90e382df57&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Data Processing Addendum",
+   "href": "/?rsd=&itemUid=c4223a81-5840-4e11-ac9f-2b812794a67e&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "/?rsd=&itemUid=63f59def-eb18-4135-95a1-addeb7463801&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "View more",
+   "href": "/?rsd=&itemName=legal&source=click",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "input",
+   "role": "",
+   "text": "Search by subprocessor name or information",
+   "href": "",
+   "type": "text",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Download CSV",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Sort",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Sort",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Sort",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Sort",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to https://aws.amazon.com",
+   "href": "https://aws.amazon.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Amazon Web Services (AWS)'s Trust Center on SafeBase",
+   "href": "https://amazontest.safebase.us",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to anthropic.com",
+   "href": "https://anthropic.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to attio.com",
+   "href": "https://attio.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to fireworks.ai",
+   "href": "https://fireworks.ai",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to granola.ai",
+   "href": "https://granola.ai",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to linear.app",
+   "href": "https://linear.app",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to office.com",
+   "href": "https://office.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to modal.com",
+   "href": "https://modal.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to mongodb.com",
+   "href": "https://mongodb.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to openai.com",
+   "href": "https://openai.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "OpenAI's Trust Center on SafeBase",
+   "href": "https://trust.openai.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to usepylon.com",
+   "href": "https://usepylon.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to superhuman.com",
+   "href": "https://superhuman.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Superhuman's Trust Center on SafeBase",
+   "href": "https://trust.superhuman.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to vercel.com",
+   "href": "https://vercel.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Vercel's Trust Center on SafeBase",
+   "href": "https://security.vercel.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Go to workos.com",
+   "href": "https://workos.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Contact support",
+   "href": "mailto:contact@phylo.bio?subject=SafeBase%20Support%20Request%20for%20Phylo",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "",
+   "href": "https://drata.com/trust-center?utm_source=app&utm_medium=web&utm_content=sp_footer&utm_date=261118&utm_campaign=e674afad-a065-42b5-a1a8-6e6fdd1e424e",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Subscribe to updates",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  }
+ ],
+ "n": 72
+}

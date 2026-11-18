@@ -1,0 +1,254 @@
+{
+ "requested": "https://phylo.bio/careers",
+ "ts": "2026-11-18T08:35:22.066Z",
+ "docStatus": [
+  200,
+  200,
+  200,
+  200,
+  200
+ ],
+ "url": "https://phylo.bio/careers",
+ "title": "Phylo - AI Agents for Biomedical Research",
+ "ready": "interactive",
+ "htmlLen": 69595,
+ "bodyKids": 23,
+ "scripts": 35,
+ "chars": 892,
+ "head": "Use Cases\nEnterprise\nResearch\nBlog\nCompany\nAbout\nCareers\nPricing\nBiomni Lab\nJoin our team\nWe'reassemblingaworld-classteamtobuildthebestagenticintelligencetoacceleratediscoveries.\n\nAtPhylo,you'llhaveownership,context,andthefreedomtogodeep.Wekeeptheorganizationflat,trustpeopletothinkforthemselves,andoptimizeforlong-termimpactovershort-termnoise.\n\nIfthismissionexcitesyou,exploreourrolesbeloworcontact careers@phylo.bio withablurbandresume.\n\nJob openings\n\nCollaborative agents designed for biologists to make more discoveries, faster.\n\n© 2026 Phylo, Inc. All rights reserved.\n\nAbout\n\nUse Cases\nEnterprise\nResearch\nBlog\nTeam\nCareers\nFAQ\n\nLegal\n\nTerms of Service\nPrivacy Policy\nTrust Center\nCookie Settings\n\nConnect\n\nX\nLinkedIn\nEmail\nSlack\nCookie Settings\n\nWe use cookies to improve your experience on o",
+ "ctrls": [
+  {
+   "tag": "button",
+   "role": "",
+   "text": "",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Company",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "About",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Pricing",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab",
+   "href": "/biomni",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "careers@phylo.bio",
+   "href": "mailto:careers@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Job openings",
+   "href": "https://jobs.ashbyhq.com/phylo",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Team",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "FAQ",
+   "href": "/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Terms of Service",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Trust Center",
+   "href": "https://trust.phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie Settings",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "X",
+   "href": "https://x.com/phylo_bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "LinkedIn",
+   "href": "https://linkedin.com/company/phylo-bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Email",
+   "href": "mailto:contact@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Slack",
+   "href": "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Decline",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Accept All",
+   "href": "",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 29
+}

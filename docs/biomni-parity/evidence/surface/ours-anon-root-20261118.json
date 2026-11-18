@@ -1,0 +1,123 @@
+{
+ "requested": "https://bioagent.cloud/",
+ "ts": "2026-11-18T08:36:07.333Z",
+ "docStatus": [
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200
+ ],
+ "url": "https://bioagent.cloud/",
+ "title": "智生云算 BioAgent：一键式全流程生信分析",
+ "ready": "complete",
+ "htmlLen": 35046,
+ "bodyKids": 9,
+ "scripts": 16,
+ "chars": 122,
+ "head": "设置\nBioAgent\n登录 BioAgent\n\n使用手机号继续，验证码即登录凭证\n\n手机号\n使用手机号继续\n或\n使用账号密码登录\n\n还没有账户？注册\n\n服务条款 和隐私政策·联系我们\n\n湖南研域科技有限公司\n\n湘ICP备2026047851号",
+ "ctrls": [
+  {
+   "tag": "button",
+   "role": "",
+   "text": "设置",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "input",
+   "role": "",
+   "text": "手机号",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "使用手机号继续",
+   "href": "",
+   "type": "submit",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "使用账号密码登录",
+   "href": "/login/password",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "注册",
+   "href": "/register",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "服务条款",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "隐私政策",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "联系我们",
+   "href": "mailto:bioagent@mail.grokbot.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "湘ICP备2026047851号",
+   "href": "https://beian.miit.gov.cn/",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 10
+}

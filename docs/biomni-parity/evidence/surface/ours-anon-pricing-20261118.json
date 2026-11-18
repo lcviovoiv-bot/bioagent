@@ -1,0 +1,267 @@
+{
+ "requested": "https://bioagent.cloud/pricing",
+ "ts": "2026-11-18T08:36:15.836Z",
+ "docStatus": [
+  200,
+  200
+ ],
+ "url": "https://bioagent.cloud/pricing",
+ "title": "定价 · 智生云算 BioAgent",
+ "ready": "complete",
+ "htmlLen": 58653,
+ "bodyKids": 9,
+ "scripts": 14,
+ "chars": 672,
+ "head": "BioAgent\n文档\n关于\n定价\n能力目录\n常见问题\n工作台\n登录\n注册试用\n定价\n\n面向个人研究者和团队的简单计划。可随时升级、取消或更改计划。\n\n免费\n\n注册后开始使用 BioAgent。\n\n¥0\n无需信用卡\n包含每日使用限额\nLLM 与算力共用每日预算\n超出限额后响应可能变慢，使用量过高时暂停至次日\n免费开始\nPro\n\n面向高强度研究工作的个人计划。\n\n¥100\n/月\n学术价格：¥50/月（符合条件者）\n每日额度为 Free 的 10 倍\n更高的并发与后台任务能力\n独立研究工作区\nAPI 访问（预付费余额）\n升级到 Pro\n团队\n\n为实验室和研发团队提供集中管理。\n\n¥100\n/席位/月\n年付：¥83.34/席位/月，¥1,000/席位/年（省 2 个月）\n学术席位：¥50/席位/月\n集中管理、管理员控制、团队协作\n共享项目、云盘与权限\n联系销售\n独立预付额度\n\n预付余额与 Free/Pro 订阅日额度分开管理。日额度用完不会自动转为预付扣款；需要使用预付余额时，可在账单页自行充值。\n\n打开账单与充值\n\n对定价有疑问？查看 定价常见问题，或联系 bioagent@mail.grokbot.com。\n\n首页\n文档\n关于\n定价\n能力目录\n常见问题\n博客\n实验室\n隐私政策\n服务条款\n邮件\n\n© 湖南研域科技有限公司\n\n湘ICP备2026047851号\n\n我们使用 Cookie\n\n必要 Cookie 用于保持登录状态和记住界面语言，始终启用。产品分析默认关闭，只有你同意后才会开启。\n\nCookie 设置\n拒绝\n接受全部\n×",
+ "ctrls": [
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "关于",
+   "href": "/docs/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "定价",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "能力目录",
+   "href": "/capabilities",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "常见问题",
+   "href": "https://bioagent.cloud/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "工作台",
+   "href": "/new",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "登录",
+   "href": "/login",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "注册试用",
+   "href": "/register",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "免费开始",
+   "href": "/register",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "升级到 Pro",
+   "href": "/upgrade",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "联系销售",
+   "href": "mailto:bioagent@mail.grokbot.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "打开账单与充值",
+   "href": "/wallet",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "定价常见问题",
+   "href": "https://bioagent.cloud/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "bioagent@mail.grokbot.com",
+   "href": "mailto:bioagent@mail.grokbot.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "首页",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "关于",
+   "href": "/docs/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "定价",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "能力目录",
+   "href": "/capabilities",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "常见问题",
+   "href": "https://bioagent.cloud/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "博客",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "实验室",
+   "href": "/lab",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "隐私政策",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "服务条款",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "邮件",
+   "href": "mailto:bioagent@mail.grokbot.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "湘ICP备2026047851号",
+   "href": "https://beian.miit.gov.cn/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie 设置",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "拒绝",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "接受全部",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "×",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  }
+ ],
+ "n": 31
+}
