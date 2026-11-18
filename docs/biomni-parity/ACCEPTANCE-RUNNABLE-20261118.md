@@ -205,6 +205,17 @@ paused  --resume-> running     "Interrupted" 消失；随后 completed，同一 
 同类风险面：任何"对 iframe 做全量 DOM 改写 + MutationObserver"的实现，都要用 F12 回归。
 重跑：`LOCALE=zh node scripts/atlas_verdict.mjs <url> out.json`（见 `OURS-ATLAS-FREEZE-20261118.md`）。
 
+**F12 首次实际回归（2026-11-18 第三轮，PR #678）**：补丁落地后在本地 fixture 上跑五组对照，判据三条全部满足——
+
+| case | `Runtime.evaluate` | `Page.captureScreenshot` | 内容一致 |
+|---|---:|---|---|
+| `old-zh`（修复前） | **超时 2,001.68 ms** | 超时 0 B | — |
+| `new-zh` | **1.23 ms** | 46.50 ms / 88,731 B | 147 行、9 处 `Target Atlas` |
+| `new-en` | **1.10 ms** | 44.28 ms / 77,970 B | 147 行、9 处 `Target Atlas` |
+
+zh/en 耗时比 **1.12×**，远低于 3× 门槛；`new-zh` 与 `old-zh-nokick`（同旧代码、不注入后续 mutation）截图 md5 相同，说明修复未改变最终渲染。
+**仍需在生产复验**：以上是本地 fixture，不是 `bioagent.cloud`；补丁发布后须在生产 zh 下重跑 `atlas_verdict.mjs`。
+
 ---
 
 ## 5. 版本绑定（每条记录必须能回答"对的是哪个版本"）
