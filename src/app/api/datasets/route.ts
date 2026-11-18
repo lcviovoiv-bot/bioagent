@@ -14,8 +14,8 @@ export async function GET(req: Request) {
   return NextResponse.json({
     datasets: datasets.map((d) => serializeDataset(d)),
     guidance: {
-      preferred: "就近计算：在 Server/超算上 biogenius dataset register-path /abs/path.fastq.gz",
-      fallback: "必须集中存储时：biogenius sync ./fastq --dataset <id>（直传对象存储，不经网页）",
+      preferred: "就近计算：在 Server/超算上 biomni dataset register-path /abs/path.fastq.gz",
+      fallback: "必须集中存储时：biomni sync ./fastq --dataset <id>（直传对象存储，不经网页）",
       web: "网页按体积自动分流：≤50MB 直传，50MB–5GB 分片，>5GB 对象存储多分片；TB 级请登记路径",
     },
   });

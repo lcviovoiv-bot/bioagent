@@ -5,7 +5,7 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-const root = mkdtempSync(join(tmpdir(), "biogenius-signed-session-"));
+const root = mkdtempSync(join(tmpdir(), "biomni-signed-session-"));
 const dbFile = join(root, "sessions.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.SESSION_SECRET = "unit-test-session-secret";

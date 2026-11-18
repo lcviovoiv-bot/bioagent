@@ -11,16 +11,16 @@ import { join, resolve } from "path";
 // These routes import "@/lib/db" behind static imports; Prisma resolves the
 // datasource URL lazily at first query, so setting env at module top works
 // (same pattern as tests/sms.test.ts).
-const testRoot = mkdtempSync(join(tmpdir(), "biogenius-hpc-agent-routes-"));
+const testRoot = mkdtempSync(join(tmpdir(), "biomni-hpc-agent-routes-"));
 const dbFile = join(testRoot, "routes.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_AGENT_ID = "tianhe-main";
-process.env.BIOGENIUS_AGENT_TOKEN = "hpc-agent-route-test-token";
-process.env.BIOGENIUS_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
-process.env.BIOGENIUS_HPC_DEFAULT_QUEUE = "ft_test";
+process.env.BIOMNI_AGENT_ID = "tianhe-main";
+process.env.BIOMNI_AGENT_TOKEN = "hpc-agent-route-test-token";
+process.env.BIOMNI_AGENT_PIPELINES = "bulk-rnaseq-fastq-v1";
+process.env.BIOMNI_HPC_DEFAULT_QUEUE = "ft_test";
 const eventsPath = join(testRoot, "events.ndjson");
-process.env.BIOGENIUS_AGENT_EVENT_LOG = eventsPath;
+process.env.BIOMNI_AGENT_EVENT_LOG = eventsPath;
 
 const AGENT_ID = "tianhe-main";
 
@@ -33,7 +33,7 @@ function authRequest(path: string, body: unknown) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${process.env.BIOGENIUS_AGENT_TOKEN}`,
+      authorization: `Bearer ${process.env.BIOMNI_AGENT_TOKEN}`,
     },
     body: JSON.stringify(body),
   });
@@ -423,7 +423,7 @@ describe("ops metrics endpoint", () => {
     const { GET } = await import("../src/app/api/agents/metrics/route");
     const res = await GET(
       new Request("http://localhost/api/agents/metrics", {
-        headers: { authorization: `Bearer ${process.env.BIOGENIUS_AGENT_TOKEN}` },
+        headers: { authorization: `Bearer ${process.env.BIOMNI_AGENT_TOKEN}` },
       }),
     );
     assert.equal(res.status, 200);

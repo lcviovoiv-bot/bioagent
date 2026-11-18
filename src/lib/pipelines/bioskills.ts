@@ -165,7 +165,7 @@ export type RetrievedBioskill = BioskillRecord & { score: number };
  * BioMaster-style role isolation (fail-closed).
  *
  * Upstream BioSkills are namespaced by an id prefix that declares which agent
- * role may load them. BioGenius must respect the same boundary: the planning
+ * role may load them. Biomni must respect the same boundary: the planning
  * surface must never retrieve execution-level knowledge (and vice versa), so a
  * mis-routed skill cannot leak commands into a plan it does not belong to.
  *

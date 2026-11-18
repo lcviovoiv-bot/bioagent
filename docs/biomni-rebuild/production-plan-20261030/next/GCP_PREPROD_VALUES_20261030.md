@@ -4,14 +4,14 @@
 
 | 项 | 值 | 状态 |
 |---|---|---|
-| PROJECT_ID | `biogenius-preprod` | 已核 |
+| PROJECT_ID | `biomni-preprod` | 已核 |
 | PROJECT_NUMBER | `81413412308` | 已核 |
-| WIF pool | `biogenius-preprod` | **已创建** |
+| WIF pool | `biomni-preprod` | **已创建** |
 | provider | `broker-runtime` | **已创建** |
 | OIDC issuer | `https://broker-preprod.bioagent.cloud` | 已配置（端点未实现） |
-| OIDC aud | `https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` | 已配置 |
+| OIDC aud | `https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime` | 已配置 |
 | attribute mapping | `google.subject = assertion.sub` | 已配置 |
-| STS audience | `//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime` | 已配置 |
+| STS audience | `//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime` | 已配置 |
 | 安全审查人 | 刘畅 | 已定，GitHub handle 待提供 |
 
 ## 仍缺

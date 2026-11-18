@@ -43,7 +43,7 @@
 === RUN   TestSettleByJobRefundsRemainder
 --- PASS: TestSettleByJobRefundsRemainder (0.16s)
 PASS
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	8.432s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/billing	8.432s
 === RUN   TestConfirmPlanFreezesOnceAndSettles
 --- PASS: TestConfirmPlanFreezesOnceAndSettles (0.51s)
 === RUN   TestConfirmPlanInsufficientThenRetry
@@ -69,4 +69,4 @@ ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/billing	8.432s
 === RUN   TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs
 --- PASS: TestCreateFillsOmittedCatalogPriceAndCapsActiveJobs (0.23s)
 PASS
-ok  	github.com/lcviovoiv-bot/BioGenius/control/internal/jobs	6.084s
+ok  	github.com/lcviovoiv-bot/Biomni/control/internal/jobs	6.084s

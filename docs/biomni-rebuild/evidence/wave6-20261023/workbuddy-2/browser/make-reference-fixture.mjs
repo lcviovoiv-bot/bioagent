@@ -46,7 +46,7 @@ const manifest = {
     name: "STAR reference index",
     version: "2.7.11b",
     // 敏感字段：真实详情响应不得回传。
-    uri: "s3://biogenius-secret-bucket/reference/star/2.7.11b/index.tar.gz",
+    uri: "s3://biomni-secret-bucket/reference/star/2.7.11b/index.tar.gz",
     license: "non-commercial research use only",
   },
   species: "human",

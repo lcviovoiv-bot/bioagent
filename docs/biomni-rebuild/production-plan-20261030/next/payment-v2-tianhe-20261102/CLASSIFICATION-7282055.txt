@@ -8,10 +8,10 @@ Tested source
 
 Environment and command
 - Slurm 7282055, partition ft_test, node cn6150, aarch64; PostgreSQL 17.11 and Go 1.26.10 linux/arm64.
-- Private PostgreSQL data directory and socket keyed by job ID; test DBs on 127.0.0.1: control_payment_v2_test and bioagent_wb4r_verify_20261102. DATABASE_URL and BIOGENIUS_GO_TEST_DATABASE_URL both point to the former; WB4R_TEST_DATABASE_URL points to the latter. No external/shared DB used.
+- Private PostgreSQL data directory and socket keyed by job ID; test DBs on 127.0.0.1: control_payment_v2_test and bioagent_wb4r_verify_20261102. DATABASE_URL and BIOMNI_GO_TEST_DATABASE_URL both point to the former; WB4R_TEST_DATABASE_URL points to the latter. No external/shared DB used.
 - Command: go test -json -count=1 -p=1 ./... (working directory is frozen source/control).
 - Go test exit code: 0. Corrected test-level classification: 51 pass, 0 fail, 0 skipped test cases. Payment v2 cases passed: TestPaymentV2CrossRecipientRaceAndAtomicFailure, TestPaymentV2RequiresServiceAndSession, TestPaymentV2EpochUpdateWaitsForTransaction, TestPaymentV2StrictDecode, TestPaymentV2ReceiptsAndAuthority.
-- Six go test JSON package-level `skip` actions are normal `[no test files]` reports, not skipped tests; checked source dirs contain no *_test.go: cmd/bgctl, cmd/biogeniusd, internal/biogeniusclient, internal/config, internal/db, internal/hpc.
+- Six go test JSON package-level `skip` actions are normal `[no test files]` reports, not skipped tests; checked source dirs contain no *_test.go: cmd/bgctl, cmd/biomnid, internal/biomniclient, internal/config, internal/db, internal/hpc.
 - Slurm wrapper status: FAILED exit 4 only because its initial parser incorrectly treated package-level no-test-files skips as test skips. Original raw JSON and wrapper log retained; no tests failed. A later read-only classifier counted test events by requiring non-empty Test field.
 
 Related failed attempts retained

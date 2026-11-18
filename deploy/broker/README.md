@@ -7,7 +7,7 @@ The broker is the separate service that owns provider credentials, signs A1 regi
 ## Required infrastructure
 
 - Linux host or VM, separate from the Worker host
-- non-root service account `biogenius-broker`
+- non-root service account `biomni-broker`
 - KMS or workload identity that injects the provider credential at runtime
 - loopback-only listener (`127.0.0.1:18791`) behind a mutually authenticated gateway
 - versioned `kid` metadata endpoint
@@ -24,14 +24,14 @@ The broker is the separate service that owns provider credentials, signs A1 regi
 ## Install outline
 
 1. Create the service account and directories:
-   - `/etc/biogenius-broker` (0700, root)
-   - `/var/lib/biogenius-broker` (0700, `biogenius-broker`)
-   - `/run/credentials/biogenius-broker` (systemd credentials)
+   - `/etc/biomni-broker` (0700, root)
+   - `/var/lib/biomni-broker` (0700, `biomni-broker`)
+   - `/run/credentials/biomni-broker` (systemd credentials)
 2. Inject `provider.json` through KMS/workload identity into the credentials directory with mode 0400 and one link.
 3. Put the controller token in a root-owned 0400 environment file; not in this directory.
-4. Install `broker.service`, then `systemctl daemon-reload && systemctl enable --now biogenius-broker`.
+4. Install `broker.service`, then `systemctl daemon-reload && systemctl enable --now biomni-broker`.
 5. Verify:
-   - process runs as `biogenius-broker`
+   - process runs as `biomni-broker`
    - listener is loopback only
    - `/healthz` or equivalent controller probe is authenticated
    - `kid` metadata is versioned and signed

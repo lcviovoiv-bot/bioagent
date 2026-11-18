@@ -83,9 +83,9 @@ class ModelRequestJournal:
                     raise RequestJournalError("model_request_journal_unavailable") from None
                 self._requests[id(request)] = (request, digest, request_id)
             request.headers["Idempotency-Key"] = request_id
-            request.headers["X-Biogenius-Request-Id"] = request_id
-            request.headers["X-Biogenius-Run-Id"] = self.run_id
-            request.headers["X-Biogenius-Revision"] = self.revision
+            request.headers["X-Biomni-Request-Id"] = request_id
+            request.headers["X-Biomni-Run-Id"] = self.run_id
+            request.headers["X-Biomni-Revision"] = self.revision
 
     async def bind_async(self, request) -> None:
         self.bind(request)

@@ -13,7 +13,7 @@
 ✔ native workbench wave (post-HeroUI) (42.2756ms)
 ▶ login UI after HeroUI removal
   ✔ ships no HeroUI react/styles packages (1.1511ms)
-  ✔ keeps the BioGenius token system in globals.css without a library stylesheet (0.6942ms)
+  ✔ keeps the Biomni token system in globals.css without a library stylesheet (0.6942ms)
   ✔ keeps the migrated native login panel and its auth contract (11.8632ms)
   ✔ keeps the SMS policy probe, and shows the code field only on the SMS login tab (17.8709ms)
 ✔ login UI after HeroUI removal (32.7573ms)

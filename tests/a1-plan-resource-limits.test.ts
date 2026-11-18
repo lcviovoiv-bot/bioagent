@@ -1,9 +1,9 @@
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Only authorizes synthetic epochs in this newly owned fixture database.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
@@ -20,12 +20,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 const root = mkdtempSync(join(tmpdir(), "a1-plan-resources-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
 process.env.SESSION_SECRET = "synthetic-a1-resource-test-session";
-process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:43129";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:43129";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 let prisma: typeof import("../src/lib/db").prisma;
 let createSession: typeof import("../src/lib/auth").createUserSession;
 let post: typeof import("../src/app/api/runs/route").POST;
@@ -117,7 +117,7 @@ function request(token: string, body: unknown) {
 
 test("A1 top-level resource limits persist into the sealed revision and run budget", async () => {
   const f = await owner();
-  const response = await post(request(f.token, { pipelineId: "biogenius-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
+  const response = await post(request(f.token, { pipelineId: "biomni-v1", cpus: 1, memMb: 1280, timeSec: 600, params: { execution: "a1", goal: "synthetic resource test", memMb: 256, timeSec: 5 } }));
   assert.equal(response.status, 201, await response.clone().text());
   const created = await response.json() as {
     run: { id: string; projectId: string };
@@ -146,7 +146,7 @@ test("invalid A1 resource values reject before any project, conversation, or pla
   ];
   for (const limits of cases) {
     const before = [await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()];
-    const response = await post(request(f.token, { pipelineId: "biogenius-v1", params: { execution: "a1" }, ...limits }));
+    const response = await post(request(f.token, { pipelineId: "biomni-v1", params: { execution: "a1" }, ...limits }));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: "invalid_a1_resource_limits" });
     assert.deepEqual([await prisma.project.count(), await prisma.conversation.count(), await prisma.agentRun.count()], before);
@@ -162,7 +162,7 @@ test("reviewed upstream tool keeps its fixed 512 MiB and 30 second contract", as
   await mkdir(blobDir, { recursive: true }); await writeFile(resolve(blobDir, "input.fa"), bytes);
   const file = await prisma.projectFile.create({ data: { projectId: project.id, kind: "sequence", name: "input.fa", relPath, size: BigInt(bytes.length), sha256: createHash("sha256").update(bytes).digest("hex") } });
   const response = await post(request(f.token, {
-    pipelineId: "biogenius-v1", cpus: 8, memMb: 2048, timeSec: 900,
+    pipelineId: "biomni-v1", cpus: 8, memMb: 2048, timeSec: 900,
     params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [file.id], biomniArgs: { enzymes: ["EcoRI"], is_circular: false } },
   }));
   assert.equal(response.status, 201, await response.clone().text());

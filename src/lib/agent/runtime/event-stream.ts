@@ -72,13 +72,13 @@ function positiveInt(raw: string | undefined, fallback: number): number {
  */
 export function readEventTuning(env: NodeJS.ProcessEnv = process.env): EventStreamTuning {
   return {
-    pageSize: positiveInt(env.BIOGENIUS_EVENT_PAGE_SIZE, DEFAULT_EVENT_TUNING.pageSize),
-    pollMs: positiveInt(env.BIOGENIUS_EVENT_POLL_MS, DEFAULT_EVENT_TUNING.pollMs),
-    heartbeatMs: positiveInt(env.BIOGENIUS_EVENT_HEARTBEAT_MS, DEFAULT_EVENT_TUNING.heartbeatMs),
-    connectionMaxMs: positiveInt(env.BIOGENIUS_EVENT_CONNECTION_MAX_MS, DEFAULT_EVENT_TUNING.connectionMaxMs),
-    bufferMaxEvents: positiveInt(env.BIOGENIUS_EVENT_BUFFER_MAX_EVENTS, DEFAULT_EVENT_TUNING.bufferMaxEvents),
-    bufferMaxBytes: positiveInt(env.BIOGENIUS_EVENT_BUFFER_MAX_BYTES, DEFAULT_EVENT_TUNING.bufferMaxBytes),
-    frameMaxBytes: positiveInt(env.BIOGENIUS_EVENT_FRAME_MAX_BYTES, DEFAULT_EVENT_TUNING.frameMaxBytes),
+    pageSize: positiveInt(env.BIOMNI_EVENT_PAGE_SIZE, DEFAULT_EVENT_TUNING.pageSize),
+    pollMs: positiveInt(env.BIOMNI_EVENT_POLL_MS, DEFAULT_EVENT_TUNING.pollMs),
+    heartbeatMs: positiveInt(env.BIOMNI_EVENT_HEARTBEAT_MS, DEFAULT_EVENT_TUNING.heartbeatMs),
+    connectionMaxMs: positiveInt(env.BIOMNI_EVENT_CONNECTION_MAX_MS, DEFAULT_EVENT_TUNING.connectionMaxMs),
+    bufferMaxEvents: positiveInt(env.BIOMNI_EVENT_BUFFER_MAX_EVENTS, DEFAULT_EVENT_TUNING.bufferMaxEvents),
+    bufferMaxBytes: positiveInt(env.BIOMNI_EVENT_BUFFER_MAX_BYTES, DEFAULT_EVENT_TUNING.bufferMaxBytes),
+    frameMaxBytes: positiveInt(env.BIOMNI_EVENT_FRAME_MAX_BYTES, DEFAULT_EVENT_TUNING.frameMaxBytes),
   };
 }
 

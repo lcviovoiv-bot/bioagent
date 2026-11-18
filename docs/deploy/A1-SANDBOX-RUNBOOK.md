@@ -1,6 +1,6 @@
 # A1 沙箱 worker 部署与验收（2026-11-04）
 
-> 适用：GCP `biomni-a1`（项目 `biogenius-preprod`、`asia-east1-c`），受审沙箱策略 `bwrap-cgroup-v2-deny-v1`。
+> 适用：GCP `biomni-a1`（项目 `biomni-preprod`、`asia-east1-c`），受审沙箱策略 `bwrap-cgroup-v2-deny-v1`。
 > 本文记录**实际踩过的三个坑**与一次成功验收，供重建时直接照做。
 
 ## 1. 服务拓扑
@@ -20,7 +20,7 @@
 ```text
 BIOMNI_SANDBOX_POLICY=bwrap-cgroup-v2-deny-v1
 BIOMNI_EGRESS_POLICY=deny-all-v1
-BIOGENIUS_A1_ENABLED=1
+BIOMNI_A1_ENABLED=1
 BIOMNI_SANDBOX_CGROUP_ROOT=<由 exec 脚本注入>=$CG/sandbox
 ```
 
@@ -78,7 +78,7 @@ systemctl is-active biomni-rpc   # active
 # A1 本机
 curl -s -k https://127.0.0.1:8443/healthz          # {"status":"ok"}
 # 腾讯云产机（防火墙只放行产机出口 IP）
-curl -sS --cacert /opt/biogenius/certs/biomni-a1-8443-ca.pem \
+curl -sS --cacert /opt/biomni/certs/biomni-a1-8443-ca.pem \
   https://35.201.147.195:8443/healthz                # {"status":"ok"} 200
 ```
 

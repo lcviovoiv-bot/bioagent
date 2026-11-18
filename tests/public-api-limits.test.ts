@@ -137,7 +137,7 @@ test("a wallet below the prepaid floor refuses with payment_required", async () 
   assert.deepEqual(await publicApiCreditsState("u2", wallet(100)), { ok: true, availableFen: 100, floorFen: 100 });
   assert.deepEqual(await publicApiCreditsState("u3", wallet(5_000)), { ok: true, availableFen: 5_000, floorFen: 100 });
 
-  const env = { BIOGENIUS_A1_MIN_WALLET_BALANCE_FEN: "5000" } as NodeJS.ProcessEnv;
+  const env = { BIOMNI_A1_MIN_WALLET_BALANCE_FEN: "5000" } as NodeJS.ProcessEnv;
   assert.equal((await publicApiCreditsState("u3", wallet(5_000), env)).ok, true);
   assert.deepEqual(await publicApiCreditsState("u3", wallet(4_999), env), {
     ok: false, code: "payment_required", availableFen: 4_999, floorFen: 5_000,
@@ -282,22 +282,22 @@ test("upload intent creation refuses invalid sizes and unsupported extensions be
 });
 
 test("part URLs are capability-signed and tampering is rejected", () => {
-  const env = { BIOGENIUS_PUBLIC_API_UPLOAD_SECRET: "0123456789abcdef-test-secret" } as NodeJS.ProcessEnv;
+  const env = { BIOMNI_PUBLIC_API_UPLOAD_SECRET: "0123456789abcdef-test-secret" } as NodeJS.ProcessEnv;
   const token = signUploadPartToken("upl_1", 2, env);
   assert.equal(verifyUploadPartToken("upl_1", 2, token, env), true);
   assert.equal(verifyUploadPartToken("upl_1", 1, token, env), false, "part number is bound");
   assert.equal(verifyUploadPartToken("upl_2", 2, token, env), false, "session is bound");
   assert.equal(verifyUploadPartToken("upl_1", 2, `${token}x`, env), false);
   assert.equal(verifyUploadPartToken("upl_1", 2, null, env), false);
-  assert.notEqual(token, signUploadPartToken("upl_1", 2, { BIOGENIUS_PUBLIC_API_UPLOAD_SECRET: "a-different-secret-value" } as NodeJS.ProcessEnv));
+  assert.notEqual(token, signUploadPartToken("upl_1", 2, { BIOMNI_PUBLIC_API_UPLOAD_SECRET: "a-different-secret-value" } as NodeJS.ProcessEnv));
   assert.match(partUploadUrl("https://api.example.test", "upl_1", 2, token), /^https:\/\/api\.example\.test\/api\/v1\/experimental\/files\/upl_1\/parts\/2\?token=/);
   assert.equal(publicUploadOrigin(new Request("http://127.0.0.1:43127/x")), "http://127.0.0.1:43127");
   assert.equal(
-    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOGENIUS_PUBLIC_URL: "https://bioagent.example/" } as NodeJS.ProcessEnv),
+    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOMNI_PUBLIC_URL: "https://bioagent.example/" } as NodeJS.ProcessEnv),
     "https://bioagent.example",
   );
   assert.equal(
-    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOGENIUS_PUBLIC_URL: "not a url" } as NodeJS.ProcessEnv),
+    publicUploadOrigin(new Request("http://127.0.0.1:43127/x"), { BIOMNI_PUBLIC_URL: "not a url" } as NodeJS.ProcessEnv),
     "http://127.0.0.1:43127",
   );
 });

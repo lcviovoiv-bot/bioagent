@@ -13,10 +13,10 @@ Object.assign(process.env, {
   DATABASE_URL: `file:${database.replaceAll("\\", "/")}`,
   NODE_ENV: "test",
   APP_ENV: "development",
-  BIOGENIUS_ENV: "development",
+  BIOMNI_ENV: "development",
   BIOAGENT_ENV: "development",
-  BIOGENIUS_TEST_MODE: "1",
-  BIOGENIUS_CONTROL_PROXY: "0",
+  BIOMNI_TEST_MODE: "1",
+  BIOMNI_CONTROL_PROXY: "0",
   SESSION_SECRET: "",
   AUTH_SECRET: "",
   VERCEL: "0",
@@ -206,8 +206,8 @@ test("production links a demo identity only when authenticated by the control ac
     create: { id: auth.DEMO_USER_ID, phone: auth.DEMO_LOGIN_PHONE, nickname: "fixture", orgName: "test" },
   });
   const originalFetch = globalThis.fetch;
-  const previousProxy = process.env.BIOGENIUS_CONTROL_PROXY;
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
+  const previousProxy = process.env.BIOMNI_CONTROL_PROXY;
+  process.env.BIOMNI_CONTROL_PROXY = "1";
   process.env.APP_ENV = "production";
   globalThis.fetch = async (url, init) => {
     assert.equal(new URL(String(url)).pathname, "/v1/me");
@@ -228,8 +228,8 @@ test("production links a demo identity only when authenticated by the control ac
     assert.equal(await db.user.count({ where: { phone: auth.DEMO_LOGIN_PHONE } }), 1);
   } finally {
     globalThis.fetch = originalFetch;
-    if (previousProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-    else process.env.BIOGENIUS_CONTROL_PROXY = previousProxy;
+    if (previousProxy === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+    else process.env.BIOMNI_CONTROL_PROXY = previousProxy;
     process.env.APP_ENV = "development";
   }
 });

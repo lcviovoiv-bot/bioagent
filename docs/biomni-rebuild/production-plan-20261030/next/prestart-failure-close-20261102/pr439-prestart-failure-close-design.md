@@ -4,7 +4,7 @@
 
 ## 观察与三个独立问题
 
-本地合成测试中 `input_staging_adapter_unavailable` 在当前 worker 调用 executeAdapter 之前抛出；run.status=failed、billingSettledAt=null，bill.status=running、actualFen=0、wallet.frozenFen=802，close evidence/intent 不存在，pending reason=close_evidence_missing。receipt status=reserved，consumedAt 非空只是 lease 预留/领取语义；run provenance=pristine、grant 查询为空。`received.length===0` 仅证明该测试 HTTP 接收器本次未收到请求，不证明所有历史入口或请求不存在。不能把这些观察单独当成退款证明。原始诊断及测试SHA见 D:\BioGenius-A1\pr439-refund-diagnostic\run.json。
+本地合成测试中 `input_staging_adapter_unavailable` 在当前 worker 调用 executeAdapter 之前抛出；run.status=failed、billingSettledAt=null，bill.status=running、actualFen=0、wallet.frozenFen=802，close evidence/intent 不存在，pending reason=close_evidence_missing。receipt status=reserved，consumedAt 非空只是 lease 预留/领取语义；run provenance=pristine、grant 查询为空。`received.length===0` 仅证明该测试 HTTP 接收器本次未收到请求，不证明所有历史入口或请求不存在。不能把这些观察单独当成退款证明。原始诊断及测试SHA见 D:\BioAgent-A1\pr439-refund-diagnostic\run.json。
 
 1. 授权前阻断：要证明的是所有可发起者和可重放令牌在围栏之后永久不可用，同时证明此前没有已提交或在途 side effect，而不是仅证明本次代码在 fetch 前失败。
 2. 已可能启动/在途：任何历史 dispatch、执行 outcome unknown、模型 reserve/send 或可继续发送的旧进程未消除，必须保持冻结和 unknown；取消/本地停止/receipt TTL/本地空队列不是已排空证明。

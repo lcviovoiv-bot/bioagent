@@ -1,6 +1,6 @@
 # PR 439 CI log audit at 9458e847
 
-Read-only audit of GitHub Actions run `41462916585` for PR 439 in `lcviovoiv-bot/BioGenius`. API metadata confirmed both the run head and PR head equal `9458e847260d9155d07f934a58ba7cef7a9cf62d`.
+Read-only audit of GitHub Actions run `41462916585` for PR 439 in `lcviovoiv-bot/BioAgent`. API metadata confirmed both the run head and PR head equal `9458e847260d9155d07f934a58ba7cef7a9cf62d`.
 
 ## Results
 
@@ -22,7 +22,7 @@ Read-only audit of GitHub Actions run `41462916585` for PR 439 in `lcviovoiv-bot
 
 The script `fetch_compare_readonly.py` fetched only the specified run, PR and job metadata/logs. It reused the provided `github-curl-api.py` helper with the `D:\BioAgent-coordination-20261102\tools-gh\gh.exe` path substituted in memory. Signed log redirect URLs stayed in memory and were supplied to curl through stdin config; they were not placed in argv, printed, or saved. No credentials or environment dumps are included.
 
-The current shell directory was `E:\ResDomain`; the available `E:\ResDomain\BioGenius` checkout was at `0853f6247ad1c2e16dec6ea2d8e36f2468796ed1`, not the CI head. `git status --short --branch` did not finish within 20 seconds, so its dirty/clean state could not be established. This was a CI-log audit; no source checkout was used to run tests and no CI job was rerun.
+The current shell directory was `E:\ResDomain`; the available `E:\ResDomain\BioAgent` checkout was at `0853f6247ad1c2e16dec6ea2d8e36f2468796ed1`, not the CI head. `git status --short --branch` did not finish within 20 seconds, so its dirty/clean state could not be established. This was a CI-log audit; no source checkout was used to run tests and no CI job was rerun.
 
 ## Commands and results
 

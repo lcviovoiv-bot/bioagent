@@ -7,8 +7,8 @@ A1 plan confirm / approve returns HTTP 503 `a1_model_policy_unavailable`.
 `freezeA1ModelPolicy` (`src/lib/agent/runtime/a1-model-policy.ts`) loads
 `PlatformConfig` row `namespace=model-routing`, `key=a1-platform-model-policy`
 with `version >= 1`. Missing/empty row throws `a1_model_policy_unavailable`.
-This is **not** an env-var gate. Worker URL/token (`BIOGENIUS_A1_WORKER_URL`,
-`BIOGENIUS_A1_WORKER_TOKEN`) are checked earlier as `a1_adapter_*` errors.
+This is **not** an env-var gate. Worker URL/token (`BIOMNI_A1_WORKER_URL`,
+`BIOMNI_A1_WORKER_TOKEN`) are checked earlier as `a1_adapter_*` errors.
 
 ## Observed on prod tip 616399ec (read-only)
 `PlatformConfig` row count was **0**. `AgentModelApproval` count was 0.
@@ -41,8 +41,8 @@ namespace allowlist so the same PUT route can publish docker-policy once the
 image is chosen.
 
 ## Env keys involved (not the unavailable cause)
-- `BIOGENIUS_A1_ENABLED` — feature flag (already 1 on prod)
-- `BIOGENIUS_A1_WORKER_URL` / `BIOGENIUS_A1_WORKER_TOKEN` — adapter; wrong →
+- `BIOMNI_A1_ENABLED` — feature flag (already 1 on prod)
+- `BIOMNI_A1_WORKER_URL` / `BIOMNI_A1_WORKER_TOKEN` — adapter; wrong →
   `a1_adapter_unconfigured` / `a1_adapter_requires_https`, not model policy
 
 ## Test plan

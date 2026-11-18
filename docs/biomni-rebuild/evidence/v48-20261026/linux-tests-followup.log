@@ -1,129 +1,129 @@
-test_bad_quote_is_recorded_not_crashed (test_airway_input_inventory.HE01RFixTests.test_bad_quote_is_recorded_not_crashed) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:522: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_bad_quote_is_recorded_not_crashed (test_airway_input_inventory.HE01RFixTests.test_bad_quote_is_recorded_not_crashed) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:522: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_broken_symlink_out_is_refused (test_airway_input_inventory.HE01RFixTests.test_broken_symlink_out_is_refused) ... ok
 test_counts_and_metadata_must_not_be_the_same_file (test_airway_input_inventory.HE01RFixTests.test_counts_and_metadata_must_not_be_the_same_file) ... ok
-test_declared_provenance_stays_unverified (test_airway_input_inventory.HE01RFixTests.test_declared_provenance_stays_unverified) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:427: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_declared_provenance_stays_unverified (test_airway_input_inventory.HE01RFixTests.test_declared_provenance_stays_unverified) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:427: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_gzip_raw_and_content_layers_are_recorded_separately (test_airway_input_inventory.HE01RFixTests.test_gzip_raw_and_content_layers_are_recorded_separately) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:401: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_gzip_raw_and_content_layers_are_recorded_separately (test_airway_input_inventory.HE01RFixTests.test_gzip_raw_and_content_layers_are_recorded_separately) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:401: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(gz), source="fixture")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_hardlinked_output_alias_is_refused (test_airway_input_inventory.HE01RFixTests.test_hardlinked_output_alias_is_refused) ... ok
-test_input_bytes_unchanged_after_successful_run (test_airway_input_inventory.HE01RFixTests.test_input_bytes_unchanged_after_successful_run) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:370: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_input_bytes_unchanged_after_successful_run (test_airway_input_inventory.HE01RFixTests.test_input_bytes_unchanged_after_successful_run) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:370: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   mod.build_report(counts_path=str(self.counts), source="fixture")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_input_through_symlink_into_sensitive_dir_refused (test_airway_input_inventory.HE01RFixTests.test_input_through_symlink_into_sensitive_dir_refused) ... ok
-test_matching_pair_count_passes_the_gate (test_airway_input_inventory.HE01RFixTests.test_matching_pair_count_passes_the_gate) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:488: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_matching_pair_count_passes_the_gate (test_airway_input_inventory.HE01RFixTests.test_matching_pair_count_passes_the_gate) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:488: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, code = mod.build_report(metadata_path=str(meta), expected_pairs=2)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_misalignment_forces_nonzero_exit_under_strict (test_airway_input_inventory.HE01RFixTests.test_misalignment_forces_nonzero_exit_under_strict) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1051: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_misalignment_forces_nonzero_exit_under_strict (test_airway_input_inventory.HE01RFixTests.test_misalignment_forces_nonzero_exit_under_strict) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1051: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   rdr = _HashingLineReader(opened.content_stream(), max_bytes=MAX_MATRIX_BYTES, max_lines=MAX_MATRIX_ROWS)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+/mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=5>
   report, code = build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_misalignment_is_a_rejection_gate_error (test_airway_input_inventory.HE01RFixTests.test_misalignment_is_a_rejection_gate_error) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:459: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+test_misalignment_is_a_rejection_gate_error (test_airway_input_inventory.HE01RFixTests.test_misalignment_is_a_rejection_gate_error) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:459: ResourceWarning: unclosed file <_io.BufferedReader name=5>
   report, _ = mod.build_report(counts_path=str(self.counts), metadata_path=str(meta))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_no_ready_field_becomes_true_while_validated_is_false (test_airway_input_inventory.HE01RFixTests.test_no_ready_field_becomes_true_while_validated_is_false) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:441: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_no_ready_field_becomes_true_while_validated_is_false (test_airway_input_inventory.HE01RFixTests.test_no_ready_field_becomes_true_while_validated_is_false) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:441: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_out_must_be_new_and_created_exclusively (test_airway_input_inventory.HE01RFixTests.test_out_must_be_new_and_created_exclusively) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_out_must_be_new_and_created_exclusively (test_airway_input_inventory.HE01RFixTests.test_out_must_be_new_and_created_exclusively) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/scripts/biomni-audit/airway-input-inventory.py:1343: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, code = build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_out_through_symlink_component_is_refused (test_airway_input_inventory.HE01RFixTests.test_out_through_symlink_component_is_refused) ... ok
-test_quoted_fields_with_delimiter_parse_as_single_column (test_airway_input_inventory.HE01RFixTests.test_quoted_fields_with_delimiter_parse_as_single_column) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:499: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_quoted_fields_with_delimiter_parse_as_single_column (test_airway_input_inventory.HE01RFixTests.test_quoted_fields_with_delimiter_parse_as_single_column) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:499: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_quoted_numbers_parse_as_integers (test_airway_input_inventory.HE01RFixTests.test_quoted_numbers_parse_as_integers) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:509: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_quoted_numbers_parse_as_integers (test_airway_input_inventory.HE01RFixTests.test_quoted_numbers_parse_as_integers) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:509: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash (test_airway_input_inventory.HE01RFixTests.test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:418: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash (test_airway_input_inventory.HE01RFixTests.test_recompressed_gzip_keeps_content_hash_but_changes_raw_hash) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:418: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(gz), source="fixture")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_relative_out_alias_of_absolute_input_is_refused (test_airway_input_inventory.HE01RFixTests.test_relative_out_alias_of_absolute_input_is_refused) ... ok
 test_sensitive_parent_directory_component_refused (test_airway_input_inventory.HE01RFixTests.test_sensitive_parent_directory_component_refused) ... ok
-test_tsv_quoted_field_with_tab (test_airway_input_inventory.HE01RFixTests.test_tsv_quoted_field_with_tab) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:531: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_tsv_quoted_field_with_tab (test_airway_input_inventory.HE01RFixTests.test_tsv_quoted_field_with_tab) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:531: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_wrong_pair_count_is_rejected (test_airway_input_inventory.HE01RFixTests.test_wrong_pair_count_is_rejected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:481: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_wrong_pair_count_is_rejected (test_airway_input_inventory.HE01RFixTests.test_wrong_pair_count_is_rejected) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:481: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(metadata_path=str(meta), expected_pairs=4)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_decimal_counts_detected (test_airway_input_inventory.InventoryTest.test_decimal_counts_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:155: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_decimal_counts_detected (test_airway_input_inventory.InventoryTest.test_decimal_counts_detected) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:155: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_duplicate_gene_id_detected (test_airway_input_inventory.InventoryTest.test_duplicate_gene_id_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:130: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_duplicate_gene_id_detected (test_airway_input_inventory.InventoryTest.test_duplicate_gene_id_detected) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:130: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_duplicate_sample_column_detected (test_airway_input_inventory.InventoryTest.test_duplicate_sample_column_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:139: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_duplicate_sample_column_detected (test_airway_input_inventory.InventoryTest.test_duplicate_sample_column_detected) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:139: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_fixture_label_blocks_production_even_if_size_matches (test_airway_input_inventory.InventoryTest.test_fixture_label_blocks_production_even_if_size_matches) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:102: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_fixture_label_blocks_production_even_if_size_matches (test_airway_input_inventory.InventoryTest.test_fixture_label_blocks_production_even_if_size_matches) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:102: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, code = mod.build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_forbidden_binary_refused (test_airway_input_inventory.InventoryTest.test_forbidden_binary_refused) ... ok
-test_gzip_text_input_handled (test_airway_input_inventory.InventoryTest.test_gzip_text_input_handled) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:215: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_gzip_text_input_handled (test_airway_input_inventory.InventoryTest.test_gzip_text_input_handled) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:215: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, code = mod.build_report(counts_path=str(c), source="fixture")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_help_exits_zero_and_documents_readonly (test_airway_input_inventory.InventoryTest.test_help_exits_zero_and_documents_readonly) ... ok
-test_legal_small_synthetic_is_structurally_ok_but_not_production (test_airway_input_inventory.InventoryTest.test_legal_small_synthetic_is_structurally_ok_but_not_production) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:79: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_legal_small_synthetic_is_structurally_ok_but_not_production (test_airway_input_inventory.InventoryTest.test_legal_small_synthetic_is_structurally_ok_but_not_production) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:79: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, code = mod.build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_metadata_complete_pairing_ok (test_airway_input_inventory.InventoryTest.test_metadata_complete_pairing_ok) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:195: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_metadata_complete_pairing_ok (test_airway_input_inventory.InventoryTest.test_metadata_complete_pairing_ok) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:195: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(metadata_path=str(meta), expected_samples=4)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_metadata_incomplete_pairing (test_airway_input_inventory.InventoryTest.test_metadata_incomplete_pairing) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:187: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_metadata_incomplete_pairing (test_airway_input_inventory.InventoryTest.test_metadata_incomplete_pairing) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:187: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(metadata_path=str(meta))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_metadata_missing_required_column (test_airway_input_inventory.InventoryTest.test_metadata_missing_required_column) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:170: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_metadata_missing_required_column (test_airway_input_inventory.InventoryTest.test_metadata_missing_required_column) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:170: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(metadata_path=str(m))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_metadata_sample_misalignment (test_airway_input_inventory.InventoryTest.test_metadata_sample_misalignment) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:178: ResourceWarning: unclosed file <_io.BufferedReader name=5>
+test_metadata_sample_misalignment (test_airway_input_inventory.InventoryTest.test_metadata_sample_misalignment) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:178: ResourceWarning: unclosed file <_io.BufferedReader name=5>
   report, _ = mod.build_report(counts_path=str(counts), metadata_path=str(meta))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_missing_counts_exits_nonzero_with_structured_reason (test_airway_input_inventory.InventoryTest.test_missing_counts_exits_nonzero_with_structured_reason) ... ok
-test_nan_and_missing_counts_detected (test_airway_input_inventory.InventoryTest.test_nan_and_missing_counts_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:161: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_nan_and_missing_counts_detected (test_airway_input_inventory.InventoryTest.test_nan_and_missing_counts_detected) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:161: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_negative_counts_detected (test_airway_input_inventory.InventoryTest.test_negative_counts_detected) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:148: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_negative_counts_detected (test_airway_input_inventory.InventoryTest.test_negative_counts_detected) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:148: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_no_input_supplied_is_refused (test_airway_input_inventory.InventoryTest.test_no_input_supplied_is_refused) ... ok
 test_no_network_imports (test_airway_input_inventory.InventoryTest.test_no_network_imports) ... ok
 test_out_must_not_overwrite_input (test_airway_input_inventory.InventoryTest.test_out_must_not_overwrite_input) ... ok
-test_read_only_never_mutates_input (test_airway_input_inventory.InventoryTest.test_read_only_never_mutates_input) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:205: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_read_only_never_mutates_input (test_airway_input_inventory.InventoryTest.test_read_only_never_mutates_input) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:205: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_sensitive_path_refused (test_airway_input_inventory.InventoryTest.test_sensitive_path_refused) ... ok
-test_append_after_parse_cannot_desync_hash_and_size (test_airway_input_inventory.WB6ASameSnapshotTests.test_append_after_parse_cannot_desync_hash_and_size) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:971: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_append_after_parse_cannot_desync_hash_and_size (test_airway_input_inventory.WB6ASameSnapshotTests.test_append_after_parse_cannot_desync_hash_and_size) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:971: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -131,11 +131,11 @@ test_content_stream_is_single_consumption (test_airway_input_inventory.WB6ASameS
   if method() is not None:
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_inplace_same_length_rewrite_cannot_desync_parse_and_hash (test_airway_input_inventory.WB6ASameSnapshotTests.test_inplace_same_length_rewrite_cannot_desync_parse_and_hash) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:933: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_inplace_same_length_rewrite_cannot_desync_parse_and_hash (test_airway_input_inventory.WB6ASameSnapshotTests.test_inplace_same_length_rewrite_cannot_desync_parse_and_hash) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:933: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_raw_hash_never_re_traverses_the_descriptor (test_airway_input_inventory.WB6ASameSnapshotTests.test_raw_hash_never_re_traverses_the_descriptor) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:1000: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_raw_hash_never_re_traverses_the_descriptor (test_airway_input_inventory.WB6ASameSnapshotTests.test_raw_hash_never_re_traverses_the_descriptor) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:1000: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(counts), source="fixture")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -149,29 +149,29 @@ test_non_regular_input_refused (test_airway_input_inventory.WB6LinkBoundaryTests
 test_open_method_is_reported_honestly (test_airway_input_inventory.WB6LinkBoundaryTests.test_open_method_is_reported_honestly) ... ok
 test_parent_directory_swap_is_refused (test_airway_input_inventory.WB6LinkBoundaryTests.test_parent_directory_swap_is_refused) ... ok
 test_raw_and_content_hash_trace_the_same_trusted_descriptor (test_airway_input_inventory.WB6LinkBoundaryTests.test_raw_and_content_hash_trace_the_same_trusted_descriptor) ... ok
-test_caller_declarations_still_do_not_become_verified_with_rdata_match (test_airway_input_inventory.WB6ScienceInputTests.test_caller_declarations_still_do_not_become_verified_with_rdata_match) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:594: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_caller_declarations_still_do_not_become_verified_with_rdata_match (test_airway_input_inventory.WB6ScienceInputTests.test_caller_declarations_still_do_not_become_verified_with_rdata_match) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:594: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_complete_declaration_reports_environment_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_complete_declaration_reports_environment_unverified) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:607: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_complete_declaration_reports_environment_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_complete_declaration_reports_environment_unverified) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:607: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, code = mod.build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_fixture_never_becomes_environment_unverified_or_ready (test_airway_input_inventory.WB6ScienceInputTests.test_fixture_never_becomes_environment_unverified_or_ready) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:620: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_fixture_never_becomes_environment_unverified_or_ready (test_airway_input_inventory.WB6ScienceInputTests.test_fixture_never_becomes_environment_unverified_or_ready) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:620: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_locked_rdata_match_does_not_verify_derived_matrices (test_airway_input_inventory.WB6ScienceInputTests.test_locked_rdata_match_does_not_verify_derived_matrices) ... ok
-test_release_contract_is_v2_and_preserves_legacy_without_passing_it (test_airway_input_inventory.WB6ScienceInputTests.test_release_contract_is_v2_and_preserves_legacy_without_passing_it) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:559: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_release_contract_is_v2_and_preserves_legacy_without_passing_it (test_airway_input_inventory.WB6ScienceInputTests.test_release_contract_is_v2_and_preserves_legacy_without_passing_it) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:559: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(self.counts))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_streaming_bound_truncates_with_error_and_partial_hash_note (test_airway_input_inventory.WB6ScienceInputTests.test_streaming_bound_truncates_with_error_and_partial_hash_note) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:636: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_streaming_bound_truncates_with_error_and_partial_hash_note (test_airway_input_inventory.WB6ScienceInputTests.test_streaming_bound_truncates_with_error_and_partial_hash_note) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:636: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, _ = mod.build_report(counts_path=str(c))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
 test_strict_does_not_fail_on_unverifiable_but_clean_input (test_airway_input_inventory.WB6ScienceInputTests.test_strict_does_not_fail_on_unverifiable_but_clean_input) ... ok
-test_unknown_source_structurally_ok_reports_source_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_unknown_source_structurally_ok_reports_source_unverified) ... /mnt/d/Bioserver/biogenius-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:551: ResourceWarning: unclosed file <_io.BufferedReader name=4>
+test_unknown_source_structurally_ok_reports_source_unverified (test_airway_input_inventory.WB6ScienceInputTests.test_unknown_source_structurally_ok_reports_source_unverified) ... /mnt/d/Bioserver/biomni-v48-scientific-runtime-20261026/tests/test_airway_input_inventory.py:551: ResourceWarning: unclosed file <_io.BufferedReader name=4>
   report, code = mod.build_report(counts_path=str(self.counts))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok

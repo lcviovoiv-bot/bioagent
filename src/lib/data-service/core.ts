@@ -88,7 +88,7 @@ export function toDataRef(kind: DataRootKind, relativePath: string): string {
 }
 
 /**
- * Production defaults, mirroring `deploy/tencent-cloud/biogenius.env`:
+ * Production defaults, mirroring `deploy/tencent-cloud/biomni.env`:
  * the object store lives next to the app, the data lake ships with the repo,
  * and the reference root is the Tianhe mount.
  */

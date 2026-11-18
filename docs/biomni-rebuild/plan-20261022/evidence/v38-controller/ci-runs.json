@@ -6,7 +6,7 @@
     "status": "queued",
     "conclusion": null,
     "head_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
-    "html_url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40091963366"
+    "html_url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/40091963366"
   },
   {
     "id": 40091960659,
@@ -15,7 +15,7 @@
     "status": "queued",
     "conclusion": null,
     "head_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
-    "html_url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40091960659"
+    "html_url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/40091960659"
   },
   {
     "id": 40091957990,
@@ -24,7 +24,7 @@
     "status": "queued",
     "conclusion": null,
     "head_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
-    "html_url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40091957990"
+    "html_url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/40091957990"
   },
   {
     "id": 40091954917,
@@ -33,6 +33,6 @@
     "status": "queued",
     "conclusion": null,
     "head_sha": "ed69b479b2dee221a89ad72c3563339f1bdc5dbf",
-    "html_url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/40091954917"
+    "html_url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/40091954917"
   }
 ]

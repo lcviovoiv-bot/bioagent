@@ -18,7 +18,7 @@ import { callControl, jsonWithSetCookies, passthrough, transportFailure, type Co
  */
 function serviceTokenHeaders(): Record<string, string> | undefined {
   const token = controlServiceToken();
-  return token ? { "X-Biogenius-Service-Token": token } : undefined;
+  return token ? { "X-Biomni-Service-Token": token } : undefined;
 }
 
 function upstreamError(up: ControlUpstream): NextResponse | null {
@@ -47,7 +47,7 @@ async function proxyAuthSession(
 ) {
   // `"body" in init` makes callControl skip reading the incoming request, so an
   // absent bodyJson must leave the key out rather than send `body: undefined`
-  // (that forwarded an empty POST to biogeniusd on /api/auth/login).
+  // (that forwarded an empty POST to biomnid on /api/auth/login).
   const init: { method: string; body?: string; headers?: Record<string, string> } = { method: "POST" };
   if (bodyJson !== undefined) init.body = bodyJson;
   const headers = withServiceToken ? serviceTokenHeaders() : undefined;

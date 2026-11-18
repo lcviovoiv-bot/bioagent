@@ -2,10 +2,10 @@
   "ok": true,
   "title": "ci-browser-fixture",
   "h1": "ok",
-  "screenshot": "E:\\BioGenius\\BioGenius_WB6A_v35\\docs\\biomni-rebuild\\evidence\\v38-20261024\\WB6S\\browser-fixture\\ci-browser-fixture.png",
+  "screenshot": "E:\\Biomni\\Biomni_WB6A_v35\\docs\\biomni-rebuild\\evidence\\v38-20261024\\WB6S\\browser-fixture\\ci-browser-fixture.png",
   "console": [],
   "network": [],
   "chrome": "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "playwrightDir": "E:/workbuddy/biogenius/evidence-tools",
+  "playwrightDir": "E:/workbuddy/biomni/evidence-tools",
   "timestamp": "2026-10-24T13:25:41.002Z"
 }

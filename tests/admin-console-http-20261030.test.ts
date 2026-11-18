@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { BIOAGENT_ADMIN_CATALOG } from '../src/lib/ops/biomni/catalog';
 import { action, cleanup, prepareFixture, startNext, stop, verifyFixture, type Fixture } from './helpers/admin-http-fixture-20261030';
 
-test('actual loopback Next HTTP: console 28 sections and page shells', {timeout:660000,skip:process.env.BIOGENIUS_RUN_ADMIN_HTTP!=='1'},async(t)=>{
+test('actual loopback Next HTTP: console 28 sections and page shells', {timeout:660000,skip:process.env.BIOMNI_RUN_ADMIN_HTTP!=='1'},async(t)=>{
   // One deadline starts before client generation; node:test cancellation also
   // propagates to child processes, readiness waits, actions and HTTP requests.
   const signal=AbortSignal.any([t.signal,AbortSignal.timeout(600000)]);

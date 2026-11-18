@@ -34,8 +34,8 @@ test("frozen credit alert fires only after the threshold", () => {
   assert.equal(alert?.frozenFen, 20000);
   assert.equal(alert?.jobId, "job-1");
   assert.equal(frozenCreditAlert({ ...row, frozenFen: 0 }, now + 10 * 60 * 60 * 1000, 1000), null);
-  assert.equal(frozenCreditAlertThresholdMs({ BIOGENIUS_FROZEN_CREDIT_ALERT_MS: "nope" } as NodeJS.ProcessEnv), 6 * 60 * 60 * 1000);
-  assert.equal(frozenCreditAlertThresholdMs({ BIOGENIUS_FROZEN_CREDIT_ALERT_MS: "120000" } as NodeJS.ProcessEnv), 120000);
+  assert.equal(frozenCreditAlertThresholdMs({ BIOMNI_FROZEN_CREDIT_ALERT_MS: "nope" } as NodeJS.ProcessEnv), 6 * 60 * 60 * 1000);
+  assert.equal(frozenCreditAlertThresholdMs({ BIOMNI_FROZEN_CREDIT_ALERT_MS: "120000" } as NodeJS.ProcessEnv), 120000);
 });
 
 test("logEvent writes one JSON object", () => {

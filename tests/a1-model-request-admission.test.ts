@@ -59,7 +59,7 @@ async function seed(){
  const instance=`instance-${principalId}`,deploymentId="isolated-test-deployment",signerId="synthetic-executor",kid="synthetic-outcome-key";
  await prisma.user.create({data:{id:userId,nickname:"grant fixture",orgName:"test",phone:`fixture-${userId}`,wallet:{create:{availableFen:1000,frozenFen:0}}}});await prisma.project.create({data:{id:projectId,userId,name:"owned fixture"}});
  const params={execution:"a1",inputFileIds:[],outputFiles:[]};
- const plan={id:`rs_${randomUUID().replace(/-/g,"")}`,userId,projectId,pipelineId:"biogenius-v1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1};
+ const plan={id:`rs_${randomUUID().replace(/-/g,"")}`,userId,projectId,pipelineId:"biomni-v1",paramsJson:JSON.stringify(params),cpus:1,memMb:256,timeSec:10,sampleCount:1};
  const spec={specId:plan.id,projectId:plan.projectId,pipelineId:plan.pipelineId,params,cpus:1,memMb:256,timeSec:10,sampleCount:1} as import("../src/lib/agent/runtime/run-spec").RunSpec;
  const inputHash=hashRunSpecRecords(spec,[]),binding={runId,revisionId,userId,projectId,revision:1,inputHash};
  const planJson=JSON.stringify({specId:plan.id,pipelineId:plan.pipelineId,params,cpus:1,memMb:256,timeSec:10,sampleCount:1}),budgetJson=JSON.stringify({cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:100});

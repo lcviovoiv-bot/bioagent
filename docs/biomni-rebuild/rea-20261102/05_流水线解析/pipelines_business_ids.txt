@@ -1,7 +1,7 @@
 atac-bulk-v1
 bacterial-genome-v1
 bioengineering-v1
-biogenius-v1
+biomni-v1
 bioimaging-seg-v1
 bulk-bridge-v1
 bulk-rnaseq-fastq-v1

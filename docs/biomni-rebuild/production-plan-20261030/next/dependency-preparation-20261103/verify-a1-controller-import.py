@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,sys,json,importlib.util,importlib.metadata,traceback
 root=Path(r'D:\BioAgent-deps-20261103')
-source=Path(r'E:\ResDomain\BioGeniusIntegration\upstream\biomni')
+source=Path(r'E:\ResDomain\BiomniIntegration\upstream\biomni')
 keep={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','TEMP','TMP'}}
 os.environ.clear();os.environ.update(keep)
 os.environ['PYTHONDONTWRITEBYTECODE']='1'

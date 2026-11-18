@@ -17,15 +17,15 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { PrismaClient } from "@prisma/client";
 
-const dbDirectory = mkdtempSync(join(tmpdir(), "biogenius-events-"));
+const dbDirectory = mkdtempSync(join(tmpdir(), "biomni-events-"));
 const dbPath = join(dbDirectory, "events.db");
 const dbUrl = `file:${dbPath.replaceAll("\\", "/")}`;
 
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.DATABASE_URL = dbUrl;
 process.env.SESSION_SECRET = "events-test-session-secret";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 let appPrisma: typeof import("../src/lib/db").prisma;
 let createUserSession: typeof import("../src/lib/auth").createUserSession;
@@ -496,8 +496,8 @@ describe("events route", () => {
     const owner = "events-owner-9";
     const c = await seed(owner, "run-lifetime", "running", 3);
     const token = await createUserSession(owner);
-    process.env.BIOGENIUS_EVENT_CONNECTION_MAX_MS = "250";
-    process.env.BIOGENIUS_EVENT_POLL_MS = "40";
+    process.env.BIOMNI_EVENT_CONNECTION_MAX_MS = "250";
+    process.env.BIOMNI_EVENT_POLL_MS = "40";
     try {
       const res = await GET(request(`/api/agent-runs/run-lifetime/events`, token), { params: Promise.resolve({ id: "run-lifetime" }) });
       assert.equal(res.status, 200);
@@ -517,8 +517,8 @@ describe("events route", () => {
       const secondIds = eventFrames(frames2).map((f) => Number(f.id));
       assert.deepEqual(secondIds, [4, 5], "reconnect resumes strictly after consumed id");
     } finally {
-      delete process.env.BIOGENIUS_EVENT_CONNECTION_MAX_MS;
-      delete process.env.BIOGENIUS_EVENT_POLL_MS;
+      delete process.env.BIOMNI_EVENT_CONNECTION_MAX_MS;
+      delete process.env.BIOMNI_EVENT_POLL_MS;
     }
     await c.$disconnect();
   });
@@ -564,9 +564,9 @@ describe("events route", () => {
     const owner = "events-owner-deadline-block";
     const c = await seed(owner, "run-deadline-block", "running", 5);
     const token = await createUserSession(owner);
-    process.env.BIOGENIUS_EVENT_CONNECTION_MAX_MS = "200";
-    process.env.BIOGENIUS_EVENT_POLL_MS = "20";
-    process.env.BIOGENIUS_EVENT_BUFFER_MAX_EVENTS = "1";
+    process.env.BIOMNI_EVENT_CONNECTION_MAX_MS = "200";
+    process.env.BIOMNI_EVENT_POLL_MS = "20";
+    process.env.BIOMNI_EVENT_BUFFER_MAX_EVENTS = "1";
     try {
       const res = await GET(request(`/api/agent-runs/run-deadline-block/events`, token), { params: Promise.resolve({ id: "run-deadline-block" }) });
       assert.equal(res.status, 200);
@@ -582,9 +582,9 @@ describe("events route", () => {
       }
       assert.equal(closed, true, "blocked producer must be aborted at the deadline");
     } finally {
-      delete process.env.BIOGENIUS_EVENT_CONNECTION_MAX_MS;
-      delete process.env.BIOGENIUS_EVENT_POLL_MS;
-      delete process.env.BIOGENIUS_EVENT_BUFFER_MAX_EVENTS;
+      delete process.env.BIOMNI_EVENT_CONNECTION_MAX_MS;
+      delete process.env.BIOMNI_EVENT_POLL_MS;
+      delete process.env.BIOMNI_EVENT_BUFFER_MAX_EVENTS;
     }
     await c.$disconnect();
   });

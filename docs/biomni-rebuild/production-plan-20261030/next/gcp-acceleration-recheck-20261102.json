@@ -1,7 +1,7 @@
 {
   "date": "2026-11-02",
   "scope": "read-only cloud and broker inventory; no production change",
-  "project": "biogenius-preprod",
+  "project": "biomni-preprod",
   "billingEnabled": true,
   "credit": {"userReportedDisplayedAmount": 383.44, "userReportedExpiry": "2027-01-29", "remainingAndCurrencyVerified": false, "paidAccountUpgradeAuthorized": false},
   "observed": {
@@ -14,7 +14,7 @@
     "kms": "global/a1/receipt version 1 ENABLED EC_SIGN_P256_SHA256",
     "kmsAuthorization": "direct WIF subject broker-preprod-runtime has roles/cloudkms.signerVerifier on receipt key",
     "controllerSecret": "metadata present; secret value not read",
-    "brokerService": "biogenius-broker.service active, dedicated biogenius-broker user/group, /opt/biogenius/app/services/biomni-worker",
+    "brokerService": "biomni-broker.service active, dedicated biomni-broker user/group, /opt/biomni/app/services/biomni-worker",
     "serviceAccounts": "list returned empty; direct WIF principal does not require service-account impersonation"
   },
   "correction": "Earlier missing OIDC discovery is no longer reproduced. Discovery/JWKS and IAM metadata alone do not prove STS exchange or KMS signing succeeds.",

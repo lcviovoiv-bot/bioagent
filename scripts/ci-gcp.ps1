@@ -1,7 +1,7 @@
 # CI on Windows. Runs on Windows PowerShell 5.1 and PowerShell 7+.
 <#
 .SYNOPSIS
-    Run the BioGenius release gate on the GCP build host from Windows.
+    Run the Biomni release gate on the GCP build host from Windows.
 
 .DESCRIPTION
     Windows orchestrator for `scripts/ci-gcp-remote.sh`. It
@@ -32,7 +32,7 @@
     Do not touch the remote source tree; run against whatever is already there.
 
 .PARAMETER WithBuild
-    Also run `BIOGENIUS_RELEASE_WEBPACK=1 npm run build` before the tests.
+    Also run `BIOMNI_RELEASE_WEBPACK=1 npm run build` before the tests.
     Turbopack cannot resolve `tw-animate-css` on Linux, so the Webpack path is
     forced.
 
@@ -271,7 +271,7 @@ function Format-Duration([double]$Seconds) {
 
 try {
     if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'package.json'))) {
-        throw "not a BioGenius checkout: $repoRoot"
+        throw "not a Biomni checkout: $repoRoot"
     }
     if (-not (Test-Path -LiteralPath $KeyPath)) {
         throw "SSH key not found: $KeyPath"

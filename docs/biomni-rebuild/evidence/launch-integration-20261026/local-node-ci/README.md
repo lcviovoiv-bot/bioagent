@@ -12,7 +12,7 @@ Run date: 2026-10-26 (Asia/Shanghai).
 ## Runtime and command
 
 - Node: `v22.22.2` at `C:\Users\LC\.workbuddy\binaries\node\versions\22.22.2-6\node.exe`
-- Python: `Python 3.12.10` at `E:\workbuddy\biogenius\_runner-work\_tool\Python\3.12.10\x64\python.exe`
+- Python: `Python 3.12.10` at `E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe`
 - Test Bash: `GNU bash, version 5.3.15(2)-release (x86_64-pc-cygwin)` from the SHA-verified PortableGit 2.56.0.4 extraction at `E:\ResDomain\outputs\biomni-local-ci-20261026\tools\portable-git-2.56.0.4\bin\bash.exe`
 - Prisma: `5.22.0`; tsx: `4.23.13`. Prisma engine overrides pointed to this workspace's `node_modules/@prisma/engines` binaries.
 - Scope: 87 unique Node test files from `.github/workflows/agent-guards.yml`, `ci.yml`, and `biomni-integration.yml`; no files excluded and no `--test-skip-pattern` used.

@@ -6,7 +6,7 @@
   "documentSha256": "0d9d3d16489a769fec0df9e268221d99d6679649c16b1fa67bddbe0e061cfe53",
   "source": {
     "nodeCandidate": "D:/BioAgent-grant-authority-20261102",
-    "guardianSnapshot": "D:/BioGenius-A1/verify-guardian-20261102-sha705d972a",
+    "guardianSnapshot": "D:/Biomni-A1/verify-guardian-20261102-sha705d972a",
     "guardianSnapshotManifest": "705d972ac694fab2973d50f06e2a7eb545e0c4256e2029e898c5659ddb2d6e27",
     "ipcSha256": "4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736",
     "targetOverlay": "PR437 f73a15fd7693d48b4612104fcf96a9c8655fc3e6; full-tree overlay equality not yet verified"

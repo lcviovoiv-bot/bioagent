@@ -281,7 +281,7 @@ class IsolatedTurnProcessTest(unittest.TestCase):
 
     def test_parent_closes_exact_http_session_after_child_cancellation(self):
         factory = server.HttpExecutorFactory({
-            "BIOGENIUS_A1_KERNEL_HTTP_URL": "http://127.0.0.1:1",
+            "BIOMNI_A1_KERNEL_HTTP_URL": "http://127.0.0.1:1",
             "BIOMNI_CHAT_A1_TOKEN": TOKEN,
         })
         runner = server.IsolatedProviderKernelRunner(factory, None, adapter.KernelAgentOptions())
@@ -344,7 +344,7 @@ class IsolatedProviderIntegrationTest(unittest.TestCase):
             endpoint = f"http://127.0.0.1:{httpd.server_address[1]}"
             env = {"BIOMNI_A1_KERNEL_PROVIDER": "openai-compatible", "DEEPSEEK_BASE_URL": endpoint + "/v1",
                    "DEEPSEEK_API_KEY": TOKEN, "DEEPSEEK_MODEL": "fixture-model",
-                   "BIOGENIUS_A1_KERNEL_EXECUTOR": "http", "BIOGENIUS_A1_KERNEL_HTTP_URL": endpoint,
+                   "BIOMNI_A1_KERNEL_EXECUTOR": "http", "BIOMNI_A1_KERNEL_HTTP_URL": endpoint,
                    "BIOMNI_CHAT_A1_TOKEN": TOKEN, "NO_PROXY": "127.0.0.1",
                    "HTTP_PROXY": "", "HTTPS_PROXY": "", "ALL_PROXY": ""}
             runner = server.IsolatedProviderKernelRunner(
@@ -374,7 +374,7 @@ class IsolatedProviderIntegrationTest(unittest.TestCase):
 
 class ProviderPersistentLifecycleTest(unittest.TestCase):
     def test_namespace_is_per_turn_and_released_without_changing_history(self):
-        factory = server._provider_executor_factory({"BIOGENIUS_A1_KERNEL_EXECUTOR": "persistent"})
+        factory = server._provider_executor_factory({"BIOMNI_A1_KERNEL_EXECUTOR": "persistent"})
         runner = server.ProviderKernelRunner(None, factory)
         history = [{"role": "user", "content": "Earlier question"}, {"role": "assistant", "content": "Earlier reply"}]
         executors = []
@@ -469,7 +469,7 @@ class ServerFixture:
         # A5-b: each fixture gets its own WORK_DIR so conversation subtrees never
         # touch a real kernel host path.
         self._env_patch = mock.patch.dict(
-            os.environ, {"BIOGENIUS_A1_KERNEL_WORK_DIR": str(self.work_root)}
+            os.environ, {"BIOMNI_A1_KERNEL_WORK_DIR": str(self.work_root)}
         )
         self._env_patch.start()
         self.httpd = server.ThreadingHTTPServer(
@@ -534,7 +534,7 @@ class KernelContractTest(unittest.TestCase):
             (["--upstream-root", "explicit-root"], {}, "explicit-root", 712),
         ):
             with self.subTest(extra=extra), mock.patch.dict(os.environ, {
-                "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": "environment-root",
+                "BIOMNI_A1_KERNEL_UPSTREAM_ROOT": "environment-root",
                 **overrides,
             }, clear=True), mock.patch.object(adapter.UpstreamConfigDefaults, "load", return_value=defaults) as load, \
                     mock.patch.object(adapter, "run_turn") as run, mock.patch("sys.stdout", new_callable=io.StringIO):
@@ -632,7 +632,7 @@ class KernelContractTest(unittest.TestCase):
                 encoding="utf-8",
             )
             env = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN,
-                   "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": root}
+                   "BIOMNI_A1_KERNEL_UPSTREAM_ROOT": root}
             config = server.KernelServerConfig.from_env(env)
             self.assertEqual(config.default_timeout_seconds, 712)
             self.assertEqual(adapter.kernel_temperature(env), 0.4)
@@ -645,7 +645,7 @@ class KernelContractTest(unittest.TestCase):
             })
             overridden = server.KernelServerConfig.from_env({
                 **env, "BIOMNI_TIMEOUT_SECONDS": "800", "BIOMNI_USE_TOOL_RETRIEVER": "false",
-                "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "true", "BIOMNI_COMMERCIAL_MODE": "false",
+                "BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER": "true", "BIOMNI_COMMERCIAL_MODE": "false",
             })
             self.assertEqual(overridden.default_timeout_seconds, 800)
             self.assertTrue(overridden.agent_options.use_tool_retriever)
@@ -672,7 +672,7 @@ class KernelContractTest(unittest.TestCase):
             package = Path(root) / "biomni"
             package.mkdir()
             env = {adapter.FLAG_ENV: "upstream", "BIOMNI_CHAT_A1_TOKEN": TOKEN,
-                   "BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT": root}
+                   "BIOMNI_A1_KERNEL_UPSTREAM_ROOT": root}
             for scenario, source in variants.items():
                 with self.subTest(scenario=scenario):
                     (package / "config.py").write_text(source, encoding="utf-8")
@@ -742,11 +742,11 @@ class KernelContractTest(unittest.TestCase):
                 adapter.FLAG_ENV: "upstream",
                 "BIOMNI_CHAT_A1_TOKEN": TOKEN,
                 "BIOMNI_A1_KERNEL_TIMEOUT_SECONDS": "900",
-                "BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER": "true",
-                "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "true",
-                "BIOGENIUS_A1_KERNEL_SELF_CRITIC": "true",
-                "BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
-                "BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR": "/var/lib/biomni-kernel/exports",
+                "BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER": "true",
+                "BIOMNI_A1_KERNEL_COMMERCIAL_MODE": "true",
+                "BIOMNI_A1_KERNEL_SELF_CRITIC": "true",
+                "BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND": "2",
+                "BIOMNI_A1_KERNEL_CONVERSATION_EXPORT_DIR": "/var/lib/biomni-kernel/exports",
             }
         )
         self.assertEqual(config.default_timeout_seconds, 900)
@@ -762,7 +762,7 @@ class KernelContractTest(unittest.TestCase):
                 {
                     adapter.FLAG_ENV: "upstream",
                     "BIOMNI_CHAT_A1_TOKEN": TOKEN,
-                    "BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE": "sometimes",
+                    "BIOMNI_A1_KERNEL_COMMERCIAL_MODE": "sometimes",
                 }
             )
         self.assertEqual(str(caught.exception), "a1_kernel_commercial_mode_invalid")

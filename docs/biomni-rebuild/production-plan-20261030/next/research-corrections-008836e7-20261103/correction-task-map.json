@@ -201,7 +201,7 @@
       "blob": "a32032fa97c5d830ecda9eaa0e81a76404d7e623",
       "offsetStart": 3133,
       "offsetEnd": 3216,
-      "text": "- 仅站点前端/API/交互\r\n- 不转向 BioGenius 私有仓库源码\r\n- 不绕过计费/权限/额度\r\n- 预签名 URL、Cookie、token 不写入报告",
+      "text": "- 仅站点前端/API/交互\r\n- 不转向 Biomni 私有仓库源码\r\n- 不绕过计费/权限/额度\r\n- 预签名 URL、Cookie、token 不写入报告",
       "sha256": "d1ee681d6f7fe80a31a786ec5dc6c7e10a11c2ad8d0cb5da6639908d37d09b47",
       "taskIds": [
         "DELTA46-CORRECTIONS",

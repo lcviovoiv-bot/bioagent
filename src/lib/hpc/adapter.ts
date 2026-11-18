@@ -10,7 +10,7 @@ export function getAdapter(name?: string): HpcAdapter {
   const n = (name || process.env.HPC_ADAPTER || "local") as AdapterName;
   if (n === "agent-runtime") return agentRuntimeAdapter;
   if (n === "mock") return mockAdapter;
-  if (n === "biogenius") throw new Error("biogenius_gateway_removed");
+  if (n === "biomni") throw new Error("biomni_gateway_removed");
   if (n === "hpc-agent") return hpcAgentAdapter;
   if (n === "tianhe-yh") return tianheAdapter;
   if (n === "tianhe-stub") return tianheStubAdapter;

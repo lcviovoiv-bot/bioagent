@@ -8,10 +8,10 @@ import { join } from "path";
 // Deterministic, DB-isolated, no-LLM environment for the self-improvement loop.
 const dbUrl = "file:./self-improve.db";
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_SELF_IMPROVE = "1";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_SELF_IMPROVE = "1";
 const lessonsRoot = mkdtempSync(join(tmpdir(), "bg-lessons-"));
-process.env.BIOGENIUS_LESSONS_ROOT = lessonsRoot;
+process.env.BIOMNI_LESSONS_ROOT = lessonsRoot;
 
 before(async () => {
   const { rm } = await import("fs/promises");
@@ -142,7 +142,7 @@ describe("self-improvement loop (L1-L5)", () => {
     });
     const { proposeChange, decideChange, applyChange } = await import("../src/lib/ops/ai-ops");
 
-    const content = "<!-- biogenius-lesson {\"jobId\":\"job_l4\",\"pipelineId\":\"bulk-rnaseq-fastq-v1\",\"signature\":\"curated\",\"source\":\"llm\",\"createdAt\":\"2026-09-21T00:00:00.000Z\"} -->\n# curated\n\n人工修订后的复盘结论。\n";
+    const content = "<!-- biomni-lesson {\"jobId\":\"job_l4\",\"pipelineId\":\"bulk-rnaseq-fastq-v1\",\"signature\":\"curated\",\"source\":\"llm\",\"createdAt\":\"2026-09-21T00:00:00.000Z\"} -->\n# curated\n\n人工修订后的复盘结论。\n";
     const change = await proposeChange({
       proposedById: admin.id,
       action: "lesson.publish",

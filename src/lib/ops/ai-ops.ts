@@ -256,7 +256,7 @@ async function executeAction(
     writeFileSync(file, content, "utf8");
     // Curated lessons enter retrieval immediately (best-effort — the file above
     // is the durable record; the vector index can be rebuilt any time).
-    if (process.env.BIOGENIUS_RAG !== "0") {
+    if (process.env.BIOMNI_RAG !== "0") {
       void (async () => {
         try {
           const meta = parseLessonMeta(content);
@@ -269,7 +269,7 @@ async function executeAction(
             source: meta?.source || "llm",
             createdAt: meta?.createdAt || new Date().toISOString(),
             title: content.match(/^# (.+)$/m)?.[1] || jobId,
-            markdown: content.replace(/<!-- biogenius-lesson \{.*?\} -->\n?/, ""),
+            markdown: content.replace(/<!-- biomni-lesson \{.*?\} -->\n?/, ""),
           });
         } catch {
           /* index refresh is best-effort */
@@ -352,10 +352,10 @@ async function executeAction(
     try {
       const remote = git("remote get-url origin").includes("git@github.com")
         ? "origin"
-        : "git@github.com:lcviovoiv-bot/BioGenius.git";
+        : "git@github.com:lcviovoiv-bot/Biomni.git";
       git(`push ${remote} ${JSON.stringify(branch)}:${JSON.stringify(branch)}`);
       pushed = true;
-      const repoPath = remote === "origin" ? git("remote get-url origin").replace(/^git@github\.com:/, "").replace(/\.git$/, "") : "lcviovoiv-bot/BioGenius";
+      const repoPath = remote === "origin" ? git("remote get-url origin").replace(/^git@github\.com:/, "").replace(/\.git$/, "") : "lcviovoiv-bot/Biomni";
       compareUrl = `https://github.com/${repoPath}/compare/main...${branch}`;
     } catch {
       pushed = false;

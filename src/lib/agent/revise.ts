@@ -125,7 +125,7 @@ export function diagnoseFailure(failedJob: FailedJobSnapshot): RevisionProposal 
 /* ────────────────────────────────────────────────────────────────────────────
  * LLM-driven revision (BioMaster parity: "Revise plan").
  *
- * BioMaster lets the Plan agent rewrite a plan in natural language. BioGenius
+ * BioMaster lets the Plan agent rewrite a plan in natural language. Biomni
  * previously only had the regex rules above, so a novel failure produced a
  * generic "check the params" reply. `diagnoseFailureWithLlm` asks the model to
  * read the failure evidence and propose a bounded parameter revision, then
@@ -254,7 +254,7 @@ export async function diagnoseFailurePreferred(
   const similarLessons = similarLessonsFor(failedJob);
 
   let proposal: RevisionProposal;
-  if (!opts.disableLlm && process.env.BIOGENIUS_CHAT_LLM !== "0") {
+  if (!opts.disableLlm && process.env.BIOMNI_CHAT_LLM !== "0") {
     proposal =
       (await diagnoseFailureWithLlm(failedJob, { ...opts, similarLessons })) ?? diagnoseFailure(failedJob);
   } else {

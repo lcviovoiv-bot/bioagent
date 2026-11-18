@@ -13,15 +13,15 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // This route contract is the frozen gate's: an explicit approval funds and
 // queues. Pin the gate so a runner exporting `biomni` cannot auto-approve
 // first and turn the approval into `revision_not_approvable`.
-process.env.BIOGENIUS_A1_GATE = "frozen";
-process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:43129";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_A1_GATE = "frozen";
+process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:43129";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 
 test("approval route accepts a DB round-tripped frozen bundle and rejects a corrupted frozen list", async () => {
   const root = mkdtempSync(join(tmpdir(), "nextflow-approval-"));
   const url = `file:${join(root, "fixture.db").replaceAll("\\", "/")}`;
   process.env.DATABASE_URL = url;
-  process.env.BIOGENIUS_CONTROL_PROXY = "0";
+  process.env.BIOMNI_CONTROL_PROXY = "0";
   let db: typeof import("../src/lib/db").prisma | undefined;
   let resetResolver: ((resolver: undefined) => void) | undefined;
   try {
@@ -71,7 +71,7 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
         startRun: async (idempotencyKey: string) => {
           return createRun(new Request("http://localhost/api/runs", {
             method: "POST", headers, body: JSON.stringify({
-              pipelineId: "biogenius-v1", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1,
+              pipelineId: "biomni-v1", cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1,
               params: { execution: "a1", inputFileIds: [], nextflowFiles }, idempotencyKey,
             }),
           }));

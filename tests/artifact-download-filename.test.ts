@@ -10,8 +10,8 @@ const root = mkdtempSync(join(tmpdir(), "artifact-download-filename-"));
 const dbFile = join(root, "test.db");
 const overrides = {
   DATABASE_URL: `file:${dbFile.replaceAll("\\", "/")}`,
-  BIOGENIUS_ARTIFACT_ROOT: join(root, "artifacts"),
-  BIOGENIUS_CONTROL_PROXY: "0",
+  BIOMNI_ARTIFACT_ROOT: join(root, "artifacts"),
+  BIOMNI_CONTROL_PROXY: "0",
   SESSION_SECRET: "artifact-download-filename-test-secret",
 };
 const previous = Object.fromEntries(Object.keys(overrides).map((key) => [key, process.env[key]]));

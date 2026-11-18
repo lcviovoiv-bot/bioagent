@@ -7,7 +7,7 @@
 | 项 | 值 |
 |---|---|
 | Docker | 本机 Docker Desktop 4.91.0 起不来（`docker info` 连不上 npipe；后台日志：`initializing engine paths ... cannot find registry key "SOFTWARE\\Docker Inc.\\Docker Desktop"`，`wsl.exe --version` 退出 1）。改用 GCP 主机 `ubuntu@1.117.65.211` 的 Docker（29.6.1）构建并运行镜像。 |
-| 镜像 | `biogenius-pixel-env:2026-11-10`；`check-env` 通过：node v24.19.0、Playwright 1.49.1、Chromium 131.0.6778.33、TZ Asia/Shanghai、LANG zh_CN.UTF-8、Noto Sans CJK SC、1680x1050。 |
+| 镜像 | `biomni-pixel-env:2026-11-10`；`check-env` 通过：node v24.19.0、Playwright 1.49.1、Chromium 131.0.6778.33、TZ Asia/Shanghai、LANG zh_CN.UTF-8、Noto Sans CJK SC、1680x1050。 |
 | 应用 | `E:\ResDomain\_parity\wp5-ui` @ `513d1b86`（含 #569），`next dev --webpack --port 43127`，SQLite `prisma/dev.db`（#568 同一份 seed 与登录态）。本轮在该工作区改了 `PipelinesView.tsx` 与 `pipeline-hub.ts`（见 §3），需按同内容落到主 worktree。 |
 | 网络 | 容器在 GCP 上 `--network host`；本机 `ssh -R 127.0.0.1:43127:127.0.0.1:43127` 反向隧道。 |
 | 抓取 | `capture --plan /work/plan.json --out /work/out --base-url http://127.0.0.1:43127 --auth /work/auth.json --state ... --load-timeout 240000 --state-timeout 600000 --settle 5000 --include-text`，3/3 成功。 |

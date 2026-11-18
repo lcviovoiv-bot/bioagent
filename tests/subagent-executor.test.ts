@@ -440,8 +440,8 @@ test("a failing trace store does not fail the run", async () => {
 
 test("without a configured runner the task stays queued (fail closed)", async () => {
   configureSubagentRunner(null);
-  const previousEnv = process.env.BIOGENIUS_SUBAGENT_RUNNER;
-  delete process.env.BIOGENIUS_SUBAGENT_RUNNER;
+  const previousEnv = process.env.BIOMNI_SUBAGENT_RUNNER;
+  delete process.env.BIOMNI_SUBAGENT_RUNNER;
   try {
     const { repo, state } = fakeRepo(taskRow());
     let called = 0;
@@ -464,15 +464,15 @@ test("without a configured runner the task stays queued (fail closed)", async ()
     // The exported factory is a real default for the API route, not a test stub.
     assert.equal(typeof prismaSubagentRepository, "function");
   } finally {
-    if (previousEnv === undefined) delete process.env.BIOGENIUS_SUBAGENT_RUNNER;
-    else process.env.BIOGENIUS_SUBAGENT_RUNNER = previousEnv;
+    if (previousEnv === undefined) delete process.env.BIOMNI_SUBAGENT_RUNNER;
+    else process.env.BIOMNI_SUBAGENT_RUNNER = previousEnv;
   }
 });
 
-test("BIOGENIUS_SUBAGENT_RUNNER=default selects the env-gated real runner", async () => {
+test("BIOMNI_SUBAGENT_RUNNER=default selects the env-gated real runner", async () => {
   configureSubagentRunner(null);
-  const previousEnv = process.env.BIOGENIUS_SUBAGENT_RUNNER;
-  process.env.BIOGENIUS_SUBAGENT_RUNNER = "default";
+  const previousEnv = process.env.BIOMNI_SUBAGENT_RUNNER;
+  process.env.BIOMNI_SUBAGENT_RUNNER = "default";
   try {
     const { repo } = fakeRepo(taskRow());
     const result = await runSubagentTask({ taskId: "task-1", userId: "user-1", repo, now: () => NOW });
@@ -484,8 +484,8 @@ test("BIOGENIUS_SUBAGENT_RUNNER=default selects the env-gated real runner", asyn
     assert.equal(result.task.status, "error");
     assert.match(result.task.errorCode, /^(llm_config_|billing_)/);
   } finally {
-    if (previousEnv === undefined) delete process.env.BIOGENIUS_SUBAGENT_RUNNER;
-    else process.env.BIOGENIUS_SUBAGENT_RUNNER = previousEnv;
+    if (previousEnv === undefined) delete process.env.BIOMNI_SUBAGENT_RUNNER;
+    else process.env.BIOMNI_SUBAGENT_RUNNER = previousEnv;
     configureSubagentRunner(null);
   }
 });

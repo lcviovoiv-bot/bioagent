@@ -256,12 +256,12 @@
     },
     "runners": [
       {
-        "name": "biogenius-win-runner-7",
+        "name": "biomni-win-runner-7",
         "status": "online",
         "busy": false
       },
       {
-        "name": "biogenius-win-runner-8",
+        "name": "biomni-win-runner-8",
         "status": "offline",
         "busy": false
       }
@@ -487,7 +487,7 @@
       "state": "verified",
       "base": "f1b19fe7550430ce0d97621a84255702241c1c2d",
       "head": "5daed41d46779477ff7777436874ef421ac80fb5",
-      "pr": "https://github.com/lcviovoiv-bot/BioGenius/pull/438",
+      "pr": "https://github.com/lcviovoiv-bot/Biomni/pull/438",
       "productionChanged": false
     },
     "independentReview": "docs/biomni-rebuild/production-plan-20261030/next/grant-authority-20261102/independent-review-result.json",
@@ -746,7 +746,7 @@
       "passed": 279,
       "failed": 18
     },
-    "failureEvidence": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41412211681",
+    "failureEvidence": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41412211681",
     "classification": [
       "Adapter tests without new dispatch authority fail before exercising their intended HTTP paths",
       "Positive refunds/settlement and terminal-cleanup evidence remain incomplete; do not weaken positive assertions to match frozen funds"
@@ -1488,7 +1488,7 @@
       "acceptanceBoundary": "Reviewed source and real isolated PostgreSQL integration only. Historical drain, legitimate balance origin and Node production funding epoch are still unverified. No production activation.",
       "status": "component source review and real PostgreSQL validation passed; draft PR440 updated",
       "head": "e349b1d62f33db2f1509da194c798217a1360098",
-      "pr": "https://github.com/lcviovoiv-bot/BioGenius/pull/440"
+      "pr": "https://github.com/lcviovoiv-bot/Biomni/pull/440"
     },
     "latestCompletedCIAudit": {
       "reviewedAtUtc": "2026-11-02T12:52:35.229719+00:00",

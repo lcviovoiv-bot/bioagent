@@ -5,7 +5,7 @@
   "environment": {
     "python": "3.11.13",
     "platform": "Linux-7.0.12-linuxkit-x86_64-with-glibc2.36",
-    "image": "biogenius/biomni-tools:20261110-400c1f36-oracle",
+    "image": "biomni/biomni-tools:20261110-400c1f36-oracle",
     "upstreamCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
     "recordedAt": "2026-11-09T18:14:42+00:00"
   },

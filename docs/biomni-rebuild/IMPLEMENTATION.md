@@ -9,8 +9,8 @@ The adjacent plan and 39-task backlog define P0–P11 and A01–A17. Agent capab
 ## Baseline and preservation
 
 - Base: origin/main `9da9c6a1e724c1f49139d1d04b571d5265663ae8`.
-- Development checkout: `D:\Bioserver\biogenius-biomni-rebuild`, branch `codex/biomni-rebuild-20261021`.
-- Original checkout `D:\Bioserver\biogenius` is untouched. Its twenty tracked modifications and five named untracked source/scripts/tests have a local backup in the planning folder; `_tmp/` remains in the original checkout and is deliberately excluded from publishing.
+- Development checkout: `D:\Bioserver\biomni-biomni-rebuild`, branch `codex/biomni-rebuild-20261021`.
+- Original checkout `D:\Bioserver\biomni` is untouched. Its twenty tracked modifications and five named untracked source/scripts/tests have a local backup in the planning folder; `_tmp/` remains in the original checkout and is deliberately excluded from publishing.
 - Existing uncommitted NGS changes have NOT been merged into this PR. Integration must compare them to the newer base and preserve both behaviors; no reset/clean is permitted.
 - Source evidence stays local. This PR contains reviewed planning summaries, not account responses, credentials, fonts, raw logs or private source dumps.
 
@@ -31,7 +31,7 @@ No implementation checks have run at PR creation. Subsequent entries must includ
 Shipped the initial cross-track implementation and its tests. Status: P0 preservation done, P1/P2/P4/P6/P11 contracts in place but not yet A-validated.
 
 Covered tracks:
-- Agent runtime (P1/P2): durable `AgentRun`/`AgentRunEvent`/`AgentPlanRevision`/`AgentArtifact`; ordered-event store; agent-runs API (create/list, events, idempotent plan approval, cancel); isolated A1 RPC worker (`services/biomni-worker/`) with pinned upstream commit, sandbox admission checks and idempotent SQLite outcomes; `BIOGENIUS_A1_ENABLED` defaults off and approved runs fail closed without a worker.
+- Agent runtime (P1/P2): durable `AgentRun`/`AgentRunEvent`/`AgentPlanRevision`/`AgentArtifact`; ordered-event store; agent-runs API (create/list, events, idempotent plan approval, cancel); isolated A1 RPC worker (`services/biomni-worker/`) with pinned upstream commit, sandbox admission checks and idempotent SQLite outcomes; `BIOMNI_A1_ENABLED` defaults off and approved runs fail closed without a worker.
 - Platform administration (P11): organization RBAC + entitlement models; timezone allowance windows; atomic reservation/close; ops biomni backend (`overview/activity/catalog/config/organizations`) + admin shell.
 - Reference/HPC (P4/P6): reference registry with real-hash verification and logical read-only mounts; nextflow preflight (allowlist hashing, portable-config separation, fifteen reserved keys); signature-bound `biomni_invoke.py`; AST tool inventory (224 tools).
 - Agent loop (P2): `MAX_TOOL_ROUNDS` 3→12; progress/abort threading; budget exhaustion reports incomplete instead of fabricating success.
@@ -87,7 +87,7 @@ PR169 (81d5d79) remains metadata access, not file download: list/single routes r
 
 ### 2026-11-04 — Biomni-parity plan start (task-card gate removed)
 
-The conversation now submits its own plan. `runZhisheng({ autoStart })` collects the turn's plan cards, and each drafted plan goes through `startChatPlan` → `lockChatPlan` → the existing `confirmA1ChatPlan` (create AgentRun → approve revision → pre-freeze → queued). The chat routes pass `autoStart: BIOGENIUS_CHAT_AUTO_START !== "0"`; direct engine callers without an HTTP request keep the old no-freeze behaviour, which is also the rollback switch.
+The conversation now submits its own plan. `runZhisheng({ autoStart })` collects the turn's plan cards, and each drafted plan goes through `startChatPlan` → `lockChatPlan` → the existing `confirmA1ChatPlan` (create AgentRun → approve revision → pre-freeze → queued). The chat routes pass `autoStart: BIOMNI_CHAT_AUTO_START !== "0"`; direct engine callers without an HTTP request keep the old no-freeze behaviour, which is also the rollback switch.
 
 Spoken control was completed: 「锁定」 alone is now recognised (it previously fell through to the model, which falsely claimed a locked plan), and 「批准/开始/执行/下一步」 performs the real submit instead of pointing at a task card that may not exist.
 

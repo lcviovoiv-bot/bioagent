@@ -37,8 +37,8 @@ def canonical_digest(request):
 
 
 def envelope_from_headers(headers, request):
-    names={'ticket':'X-Biogenius-Execution-Ticket','dispatchId':'X-Biogenius-Dispatch-Id',
-           'holder':'X-Biogenius-Execution-Holder','requestDigest':'X-Biogenius-Request-Digest'}
+    names={'ticket':'X-Biomni-Execution-Ticket','dispatchId':'X-Biomni-Dispatch-Id',
+           'holder':'X-Biomni-Execution-Holder','requestDigest':'X-Biomni-Request-Digest'}
     values={}
     for key,name in names.items():
         all_values=headers.get_all(name) or []

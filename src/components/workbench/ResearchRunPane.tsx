@@ -302,7 +302,7 @@ export function ResearchRunPane() {
             // One call: the spec is resolved, priced and sealed into revision 1.
             // There is no draft plan and no lock step — the run is the object
             // the reviewer sees, and approval is the only remaining gate.
-            const created = await api<{ run: Run }>("/api/runs", { method: "POST", body: JSON.stringify({ pipelineId: "biogenius-v1", cpus: 1, sampleCount: 1, idempotencyKey: crypto.randomUUID(), params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [uploaded.file.id], biomniArgs: { enzymes: names, is_circular: false } } }) });
+            const created = await api<{ run: Run }>("/api/runs", { method: "POST", body: JSON.stringify({ pipelineId: "biomni-v1", cpus: 1, sampleCount: 1, idempotencyKey: crypto.randomUUID(), params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [uploaded.file.id], biomniArgs: { enzymes: names, is_circular: false } } }) });
             const previousRunId = selectedRunRef.current;
             selectedRunRef.current = created.run.id;
             try { await refresh(created.run.id); }

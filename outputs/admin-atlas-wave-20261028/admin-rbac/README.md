@@ -28,7 +28,7 @@ Request bodies are read incrementally, capped at 4096 actual bytes regardless of
 
 Targeted ESLint of the five changed source/test files: exit 0. See empty-success `lint.log`. Its first run identified two synchronous effect-state updates in the standalone UI component; commit `09d5fcef` fixes them with keyed organization state and event-driven loading resets.
 
-The dependency directory is a junction to the preinstalled `E:\ResDomain\BioGeniusIntegration\node_modules`; no dependency installation or Prisma generation mutated it. All tests used newly created temporary SQLite databases. Bundled Python was added to the test process PATH only.
+The dependency directory is a junction to the preinstalled `E:\ResDomain\BioAgentIntegration\node_modules`; no dependency installation or Prisma generation mutated it. All tests used newly created temporary SQLite databases. Bundled Python was added to the test process PATH only.
 
 ## Known blocked/regression check
 

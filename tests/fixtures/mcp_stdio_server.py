@@ -12,7 +12,7 @@ from mcp.server.stdio import stdio_server
 case, state_path = sys.argv[1:]
 state_file = Path(state_path)
 state = {"pid": os.getpid(), "calls": 0,
-         "sentinel_inherited": "BIOGENIUS_MCP_SECRET_SENTINEL" in os.environ}
+         "sentinel_inherited": "BIOMNI_MCP_SECRET_SENTINEL" in os.environ}
 state_file.write_text(json.dumps(state))
 server = Server("biomni-fixed-fixture")
 schema = {"type": "object", "properties": {"value": {"type": "string", "maxLength": 64}},

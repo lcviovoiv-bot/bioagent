@@ -1,10 +1,10 @@
 # scRNA → Spatial → TME deploy scaffolding
 
-Docker / conda / R / OpenClaw skill install for the BioGenius analysis path:
+Docker / conda / R / OpenClaw skill install for the BioAgent analysis path:
 
 **scRNA → single-cell multi-omics → Spatial Transcriptomics → TME/immune**
 
-This folder is **operator scaffolding** (images + env pins + selected skills). It does not claim Tianhe or other HPC capacity. Human WGS/WES remain hard-blocked in the BioGenius product layer even if NGS CLIs are present.
+This folder is **operator scaffolding** (images + env pins + selected skills). It does not claim Tianhe or other HPC capacity. Human WGS/WES remain hard-blocked in the BioAgent product layer even if NGS CLIs are present.
 
 ## Layout
 

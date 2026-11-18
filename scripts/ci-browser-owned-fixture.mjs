@@ -12,12 +12,12 @@
  * workflow YAML merely greps for a test file name.
  *
  * Environment (all optional, with safe defaults):
- *   BIOGENIUS_PLAYWRIGHT_DIR  directory containing a package.json that can
+ *   BIOMNI_PLAYWRIGHT_DIR  directory containing a package.json that can
  *                             resolve playwright-core (default: repository)
- *   BIOGENIUS_CHROME          path to Chrome/Edge (default: Playwright Chromium)
- *   BIOGENIUS_CHROME_LIBRARY_DIR  job-local Linux libraries for Chromium
+ *   BIOMNI_CHROME          path to Chrome/Edge (default: Playwright Chromium)
+ *   BIOMNI_CHROME_LIBRARY_DIR  job-local Linux libraries for Chromium
  *   PLAYWRIGHT_BROWSERS_PATH  path to the Playwright Chromium installation
- *   BIOGENIUS_EVIDENCE_OUT    output directory (default: <worktree>/.../WB6S)
+ *   BIOMNI_EVIDENCE_OUT    output directory (default: <worktree>/.../WB6S)
  *
  * Exit code 0 only when the browser actually launched and produced evidence.
  */
@@ -32,7 +32,7 @@ const ROOT = join(here, "..");
 
 function resolvePlaywright() {
   const candidates = [
-    process.env.BIOGENIUS_PLAYWRIGHT_DIR,
+    process.env.BIOMNI_PLAYWRIGHT_DIR,
     ROOT,
   ].filter(Boolean);
   for (const dir of candidates) {
@@ -49,16 +49,16 @@ function resolvePlaywright() {
   return null;
 }
 
-const CHROME = process.env.BIOGENIUS_CHROME || undefined;
-const outDir = process.env.BIOGENIUS_EVIDENCE_OUT || join(ROOT, "docs/biomni-rebuild/evidence/v38-20261024/WB6S/browser-fixture");
+const CHROME = process.env.BIOMNI_CHROME || undefined;
+const outDir = process.env.BIOMNI_EVIDENCE_OUT || join(ROOT, "docs/biomni-rebuild/evidence/v38-20261024/WB6S/browser-fixture");
 
 const pw = resolvePlaywright();
 if (!pw) {
-  console.error("[ci-browser-fixture] playwright-core not resolvable; set BIOGENIUS_PLAYWRIGHT_DIR");
+  console.error("[ci-browser-fixture] playwright-core not resolvable; set BIOMNI_PLAYWRIGHT_DIR");
   process.exit(1);
 }
 if (CHROME && !existsSync(CHROME)) {
-  console.error(`[ci-browser-fixture] chrome not found at ${CHROME}; set BIOGENIUS_CHROME`);
+  console.error(`[ci-browser-fixture] chrome not found at ${CHROME}; set BIOMNI_CHROME`);
   process.exit(1);
 }
 
@@ -66,7 +66,7 @@ mkdirSync(outDir, { recursive: true });
 
 const consoleLines = [];
 const networkLines = [];
-const libraryDir = process.env.BIOGENIUS_CHROME_LIBRARY_DIR;
+const libraryDir = process.env.BIOMNI_CHROME_LIBRARY_DIR;
 const browserEnv = libraryDir && process.platform === "linux"
   ? {
       ...process.env,

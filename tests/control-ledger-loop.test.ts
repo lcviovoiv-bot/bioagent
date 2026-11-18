@@ -10,13 +10,13 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const dbDir = mkdtempSync(join(tmpdir(), "biogenius-control-ledger-loop-"));
+const dbDir = mkdtempSync(join(tmpdir(), "biomni-control-ledger-loop-"));
 const dbFile = join(dbDir, "ledger-loop.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
-process.env.BIOGENIUS_AGENT_PIPELINES = "";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_AGENT_PIPELINES = "";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 type GoBill = { id: string; jobId: string; frozen: number; status: string; actual: number };
 const goBills = new Map<string, GoBill>();
@@ -48,7 +48,7 @@ function closeGo(jobId: string, actualFen: number, status: "settled" | "forfeit"
 
 function handleControl(req: IncomingMessage, res: ServerResponse, body: string) {
   const url = req.url || "";
-  hits.push({ url, body, service: String(req.headers["x-biogenius-service-token"] || "") });
+  hits.push({ url, body, service: String(req.headers["x-biomni-service-token"] || "") });
   const json = (status: number, payload: unknown) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(payload));
@@ -117,13 +117,13 @@ before(async () => {
   await once(server, "listening");
   const addr = server.address();
   if (!addr || typeof addr === "string") throw new Error("no port");
-  process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${addr.port}`;
-  process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-ledger";
+  process.env.BIOMNI_CONTROL_URL = `http://127.0.0.1:${addr.port}`;
+  process.env.BIOMNI_CONTROL_SERVICE_TOKEN = "svc-ledger";
 });
 
 after(async () => {
-  process.env.BIOGENIUS_CONTROL_PROXY = "0";
-  delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+  process.env.BIOMNI_CONTROL_PROXY = "0";
+  delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
   if (server) {
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
@@ -179,7 +179,7 @@ describe("demo seed alignment", () => {
 describe("proxy ledger closed loop", () => {
   it("settles a control-billed job in Go on terminal and leaves Prisma untouched", async () => {
     resetGo();
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     process.env.HPC_ADAPTER = "mock";
     const { syncJob } = await import("../src/lib/hpc/jobs");
     const uid = "u-ledger-go";
@@ -237,7 +237,7 @@ describe("proxy ledger closed loop", () => {
 
   it("cancel forfeits Go and does not refund the Prisma wallet", async () => {
     resetGo();
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     process.env.HPC_ADAPTER = "mock";
     const { createUserSession } = await import("../src/lib/auth");
     const uid = "u-ledger-cancel";
@@ -291,7 +291,7 @@ describe("proxy ledger closed loop", () => {
 
   it("watchdog forfeits Go instead of crediting Prisma", async () => {
     resetGo();
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     process.env.HPC_ADAPTER = "mock";
     const { tickWatchdog } = await import("../src/lib/billing/watchdog");
     const uid = "u-ledger-watch";
@@ -333,7 +333,7 @@ describe("proxy ledger closed loop", () => {
 
   it("wallet GET says the Go user is missing for the session phone", async () => {
     resetGo();
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     const { createUserSession } = await import("../src/lib/auth");
     const uid = "u-ledger-missing";
     const { prisma } = await seed(uid, "13900001905");

@@ -1,7 +1,7 @@
 # OpenClaw skills layout (scRNA → Spatial → TME)
 
 This directory documents how FreedomIntelligence **OpenClaw-Medical-Skills**
-are installed and mounted for BioGenius. It does **not** vendor BioMaster
+are installed and mounted for BioAgent. It does **not** vendor BioMaster
 proprietary `openclaw-*` wrappers.
 
 Upstream: [FreedomIntelligence/OpenClaw-Medical-Skills](https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills)  
@@ -128,7 +128,7 @@ Do **not** default-pull Biomni NC data lakes in production. Prefer Apache/MIT pu
 ## Constraints
 
 - No proprietary BioMaster `openclaw-*` sources in this tree.
-- Human WGS/WES stay hard-blocked at the BioGenius platform layer.
+- Human WGS/WES stay hard-blocked at the BioAgent platform layer.
 - Do not claim Tianhe / dedicated HPC capacity from this layout.
 - Annotation layers (CellTypist / SingleR·Azimuth / CellAgent / Foundation) are separate install units — do not collapse into one skill.
 - Never install the full ~869 FI skill tree; sparse + selected only via `install_skills.sh`.

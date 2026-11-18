@@ -86,18 +86,18 @@ function num(cell: string): number {
 }
 
 async function loadGeneSets(): Promise<GeneSet[]> {
-  const path = process.env.BIOGENIUS_GENE_SET_GMT || join(process.cwd(), "data/reference/gene-sets/human_curated.gmt");
+  const path = process.env.BIOMNI_GENE_SET_GMT || join(process.cwd(), "data/reference/gene-sets/human_curated.gmt");
   try {
     return parseGmt(await readFile(path, "utf8"));
   } catch (error) {
     throw new RunnerInputError(
-      `无法读取离线基因集 ${path}。${error instanceof Error ? error.message : error} 可设置 BIOGENIUS_GENE_SET_GMT 指向 GMT 文件。`,
+      `无法读取离线基因集 ${path}。${error instanceof Error ? error.message : error} 可设置 BIOMNI_GENE_SET_GMT 指向 GMT 文件。`,
     );
   }
 }
 
 async function loadLigandReceptor(): Promise<{ ligand: string; receptor: string }[]> {
-  const path = process.env.BIOGENIUS_LR_PAIRS || join(process.cwd(), "data/reference/ligand-receptor/pairs.tsv");
+  const path = process.env.BIOMNI_LR_PAIRS || join(process.cwd(), "data/reference/ligand-receptor/pairs.tsv");
   try {
     const table = parseTable(await readFile(path, "utf8"));
     const li = colIndex(table.header, ["ligand", "ligand_symbol"]);
@@ -179,7 +179,7 @@ registerRunner({
 - 首个 ORA 条目：${ora[0] ? `${ora[0].id}（overlap ${ora[0].overlap}，padj ${fmt(ora[0].padj)}）` : "无"}
 - 首个 GSEA 条目：${gsea[0] ? `${gsea[0].id}（NES ${fmt(gsea[0].nes)}，padj ${fmt(gsea[0].padj)}）` : "无"}
 
-统计：超几何过度表示 + Benjamini-Hochberg；预排序 GSEA 为加权 KS 与基因标签置换（100 次）。基因符号按人类 Gene Symbol 匹配。替换基因集请设置 \`BIOGENIUS_GENE_SET_GMT\`。
+统计：超几何过度表示 + Benjamini-Hochberg；预排序 GSEA 为加权 KS 与基因标签置换（100 次）。基因符号按人类 Gene Symbol 匹配。替换基因集请设置 \`BIOMNI_GENE_SET_GMT\`。
 `,
       artifacts: [
         art("result", "result.tsv", "ORA enrichment table", oraTsv),

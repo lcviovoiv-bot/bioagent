@@ -1,23 +1,23 @@
 [Unit]
-Description=BioGenius independent model broker (pre-production template)
+Description=Biomni independent model broker (pre-production template)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=biogenius-broker
-Group=biogenius-broker
-WorkingDirectory=/opt/biogenius
-EnvironmentFile=/etc/biogenius-broker/broker.env
+User=biomni-broker
+Group=biomni-broker
+WorkingDirectory=/opt/biomni
+EnvironmentFile=/etc/biomni-broker/broker.env
 # OIDC is default-off. Do not add LoadCredential lines for key files that are
 # not installed yet; a missing credential makes systemd refuse to start the unit.
 # When enabling the issuer, the signing key and mint token must be mode 0400 or
-# 0600 and owned by biogenius-broker. See docs/biomni-rebuild/next/BROKER_OIDC_ISSUER_20261030.md.
-LoadCredential=provider.json:/etc/biogenius-broker/provider.json
-ExecStart=/usr/bin/python3 /opt/biogenius/services/biomni-worker/ledgered_broker_http.py \
+# 0600 and owned by biomni-broker. See docs/biomni-rebuild/next/BROKER_OIDC_ISSUER_20261030.md.
+LoadCredential=provider.json:/etc/biomni-broker/provider.json
+ExecStart=/usr/bin/python3 /opt/biomni/services/biomni-worker/ledgered_broker_http.py \
   --provider-config %d/provider.json \
-  --ledger /var/lib/biogenius-broker/ledger.sqlite3 \
-  --context-limits /etc/biogenius-broker/context-limits.json \
+  --ledger /var/lib/biomni-broker/ledger.sqlite3 \
+  --context-limits /etc/biomni-broker/context-limits.json \
   --port 18791
 Restart=on-failure
 RestartSec=5
@@ -30,7 +30,7 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-ReadWritePaths=/var/lib/biogenius-broker
+ReadWritePaths=/var/lib/biomni-broker
 
 [Install]
 WantedBy=multi-user.target

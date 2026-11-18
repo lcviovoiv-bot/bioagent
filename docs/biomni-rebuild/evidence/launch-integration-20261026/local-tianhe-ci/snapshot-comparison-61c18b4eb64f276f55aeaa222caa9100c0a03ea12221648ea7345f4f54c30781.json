@@ -11,7 +11,7 @@
     " M .github/workflows/biomni-integration.yml",
     " M data/biomni-runtime/official-source.json",
     " M deploy/hpc-agent/README.md",
-    " M deploy/hpc-agent/biogenius_hpc_agent.py",
+    " M deploy/hpc-agent/biomni_hpc_agent.py",
     " M docs/biomni-rebuild/launch-integration-20261026.md",
     " M scripts/sync-official-biomni-source.py",
     " M services/biomni-worker/worker.ts",

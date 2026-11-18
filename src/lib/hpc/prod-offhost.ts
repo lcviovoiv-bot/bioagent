@@ -1,9 +1,9 @@
 /**
  * Production compute stays off the web host.
  *
- * NODE_ENV=production turns the policy on. BIOGENIUS_FORCE_TIANHE=1 turns it
+ * NODE_ENV=production turns the policy on. BIOMNI_FORCE_TIANHE=1 turns it
  * on for a staging process whose NODE_ENV is not production. Setting
- * BIOGENIUS_FORCE_TIANHE=0 does not turn a production process back into an
+ * BIOMNI_FORCE_TIANHE=0 does not turn a production process back into an
  * in-process calculator.
  *
  * This module does not import the catalog (that import cycle would pull the
@@ -90,7 +90,7 @@ export const HOST_OFFLOAD_RUNNER_IDS = [
 
 export const TIANHE_FASTQ_SCRIPT_ID = "bulk-rnaseq-fastq-v1";
 
-export const SIDECAR_PIPELINE_ID = "biogenius-v1";
+export const SIDECAR_PIPELINE_ID = "biomni-v1";
 
 /**
  * Public HTTP APIs. Tianhe compute nodes have no internet, so these four
@@ -110,7 +110,7 @@ const RUN_TASK = new Set<string>([...ANALYSIS_PY_RUNNER_IDS, ...HOST_OFFLOAD_RUN
 
 export function productionOffHostCompute(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.NODE_ENV === "production") return true;
-  return env.BIOGENIUS_FORCE_TIANHE === "1";
+  return env.BIOMNI_FORCE_TIANHE === "1";
 }
 
 export function hasTianheRunTask(pipelineId: string): boolean {
@@ -150,7 +150,7 @@ export function productionInProcessRefusal(pipelineId: string, env: NodeJS.Proce
     );
   }
   if (pipelineId === SIDECAR_PIPELINE_ID) {
-    return "biogenius-v1 走多智能体 sidecar，不在生产机进程里做分析计算。";
+    return "biomni-v1 走多智能体 sidecar，不在生产机进程里做分析计算。";
   }
   if (hasTianheRunTask(pipelineId) || isTianheFastqScript(pipelineId)) {
     return `${pipelineId} 的计算提交到天河。生产机只批准、冻结、提交、轮询和取回，不在本进程内分析。`;

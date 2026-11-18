@@ -11,7 +11,7 @@ const root = mkdtempSync(join(tmpdir(), "artifact-storage-filename-"));
 const dbFile = join(root, "test.db");
 const overrides = {
   DATABASE_URL: `file:${dbFile.replaceAll("\\", "/")}`,
-  BIOGENIUS_ARTIFACT_ROOT: join(root, "artifacts"),
+  BIOMNI_ARTIFACT_ROOT: join(root, "artifacts"),
 };
 const previous = Object.fromEntries(Object.keys(overrides).map((key) => [key, process.env[key]]));
 Object.assign(process.env, overrides);

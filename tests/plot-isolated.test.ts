@@ -26,7 +26,7 @@ import type { DegRow } from "../src/lib/pipelines/deseq";
 import { WORD_CLOUD, helixAtomTable } from "./plot-structure-samples";
 
 const DEG = "gene\tlog2FC\tpadj\nA\t2\t0.001\nB\t-1.5\t0.2\n";
-const BRAND = /智生|BioGenius|biogenius|云算/;
+const BRAND = /智生|Biomni|biomni|云算/;
 
 function assertPublicationSvg(svg: string, scientificTitle: string) {
   assert.equal(BRAND.test(svg), false);
@@ -77,7 +77,7 @@ describe("plot isolation", () => {
       kind: "pca",
       sourceText: "gene\ts1\ts2\ts3\ts4\ng1\t100\t110\t10\t12\ng2\t5\t6\t80\t90\ng3\t40\t42\t41\t39\n",
       outDir,
-      title: "BioGenius PCA",
+      title: "Biomni PCA",
     });
     assertPublicationSvg(await readFile(volcano.file, "utf8"), "Volcano plot");
     assertPublicationSvg(await readFile(bar.file, "utf8"), "Bar chart");
@@ -119,7 +119,7 @@ describe("plot isolation", () => {
     const outDir = await mkdtemp(join(tmpdir(), "plot-kinds-"));
     for (const kind of PLOT_KINDS) {
       assert.equal(BRAND.test(SCIENTIFIC_TITLES[kind]), false, kind);
-      const requested = `${FIGURE_UI_CAPTIONS[kind]} BioGenius 云算`;
+      const requested = `${FIGURE_UI_CAPTIONS[kind]} Biomni 云算`;
       const result = await runPlot({
         kind,
         sourceText: sampleFor(kind),
@@ -168,7 +168,7 @@ describe("plot isolation", () => {
   it("drops product marks from PNG title text chunks", () => {
     const png = pngWithTextChunks([
       ["Title", "智生 · 热图"],
-      ["Comment", "BioGenius 云算"],
+      ["Comment", "Biomni 云算"],
       ["Note", "log2FC"],
     ]);
     const cleaned = publicationFigureBytes("heatmap.png", png);

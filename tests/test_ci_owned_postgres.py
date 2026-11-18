@@ -59,11 +59,11 @@ class OwnedPostgresTests(unittest.TestCase):
         self.assertIn("password=<redacted>", diagnostic)
 
     def test_pg_bin_fails_closed_without_configured_runtime(self):
-        with mock.patch.dict(os.environ, {"BIOGENIUS_CI_PG_BIN": "", "BIOGENIUS_PG_BIN": ""}):
+        with mock.patch.dict(os.environ, {"BIOMNI_CI_PG_BIN": "", "BIOMNI_PG_BIN": ""}):
             with mock.patch.object(ci.subprocess, "run", side_effect=OSError("not found")):
                 with self.assertRaises(SystemExit) as raised:
                     ci._pg_bin_dir(mock.Mock(pg_bin=None))
-        self.assertIn("BIOGENIUS_CI_PG_BIN", str(raised.exception))
+        self.assertIn("BIOMNI_CI_PG_BIN", str(raised.exception))
         self.assertNotIn("postgres://", str(raised.exception))
 
     def test_stop_failure_preserves_owned_directory_and_fails(self):
@@ -187,7 +187,7 @@ class OwnedPostgresTests(unittest.TestCase):
             code = (
                 "import os; "
                 f"open({str(marker)!r}, 'w').write('|'.join(os.environ.get(k, '') for k in "
-                "('DATABASE_URL','TEST_DATABASE_URL','BIOGENIUS_GO_TEST_DATABASE_URL',"
+                "('DATABASE_URL','TEST_DATABASE_URL','BIOMNI_GO_TEST_DATABASE_URL',"
                 "'WB4R_TEST_DATABASE_URL','LISTEN_ADDR','BIOAGENT_ISOLATED_PG_CLUSTER',"
                 "'BIOAGENT_TEST_PG_SYSTEM_IDENTIFIER','BIOAGENT_TEST_PG_DATA_DIRECTORY')))"
             )
@@ -201,7 +201,7 @@ class OwnedPostgresTests(unittest.TestCase):
                     mock.patch.dict(os.environ, {
                         "DATABASE_URL": "postgres://inherited.invalid/a",
                         "TEST_DATABASE_URL": "postgres://inherited.invalid/b",
-                        "BIOGENIUS_GO_TEST_DATABASE_URL": "postgres://inherited.invalid/c",
+                        "BIOMNI_GO_TEST_DATABASE_URL": "postgres://inherited.invalid/c",
                         "WB4R_TEST_DATABASE_URL": "postgres://inherited.invalid/d",
                     }):
                 rc = ci.main()

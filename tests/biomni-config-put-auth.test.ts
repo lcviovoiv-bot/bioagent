@@ -12,7 +12,7 @@ const databasePath = join(directory, "route-auth.db");
 process.env.DATABASE_URL = `file:${databasePath.replaceAll("\\", "/")}`;
 process.env.SESSION_SECRET = "isolated-t35-route-auth-test-secret";
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 
 let db: PrismaClient;
 let put: typeof import("../src/app/api/ops/biomni/config/route").PUT;

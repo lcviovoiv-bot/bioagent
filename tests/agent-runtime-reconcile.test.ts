@@ -1,9 +1,9 @@
 import { fundingEpochDigest, insertNewFundingOrigin, recordFundingDecision, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Only authorizes synthetic epochs in this newly owned fixture database.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
@@ -33,9 +33,9 @@ const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const artifactRoot = mkdtempSync(join(tmpdir(), "biomni-runtime-artifacts-"));
 const ownedBlobRoots: string[] = [];
 process.env.DATABASE_URL = dbUrl;
-process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
-process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:8765";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "test-token-for-runtime-reconciliation-0001";
+process.env.BIOMNI_ARTIFACT_ROOT = artifactRoot;
+process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:8765";
+process.env.BIOMNI_A1_WORKER_TOKEN = "test-token-for-runtime-reconciliation-0001";
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -93,7 +93,7 @@ async function seedUnknown(label: string, options: { provenance?: boolean } = {}
     name: `reconcile ${label}`,
   } });
   // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify({ inputFileIds: [] }), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify({ inputFileIds: [] }), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
   const requestPlan = { specId: plan.id, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 };
   const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
@@ -109,7 +109,7 @@ async function seedUnknown(label: string, options: { provenance?: boolean } = {}
   // Build the synthetic history through the real guarded origin/freeze APIs.
   await appPrisma.$transaction(async tx => {
     await tx.agentRun.create({ data: {
-      id: runId, userId, projectId: project.id, status: "waiting_for_approval", engineVersion: "biogenius-biomni-runtime-v1",
+      id: runId, userId, projectId: project.id, status: "waiting_for_approval", engineVersion: "biomni-biomni-runtime-v1",
       idempotencyKey: `reconcile-${label}-${userSequence}`, inputHash, approvedPlanRevisionId: revision.id,
       budgetJson: JSON.stringify({ maxCostFen: 1000 }),
     } });
@@ -188,13 +188,13 @@ describe("remote execution outcome reconciliation", () => {
       revision: 7,
       budget: { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12 },
       plan: {
-        specId: "plan-1", pipelineId: "biogenius-v1",
+        specId: "plan-1", pipelineId: "biomni-v1",
         params: { large: 1000000000000000100, exponent: 1e21, small: 1e-6, decimal: 0.05, "\ue000": 2, "😀": 1 },
         cpus: 1, memMb: 512, timeSec: 30,
       },
     });
     // Independently generated with Python json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False).
-    assert.equal(actual, "a36e351dffac471f08914e1dd585472383713fe679960b146f1ec6d088497580");
+    assert.equal(actual, "48f6c6bcc10094581a9f00b4f3f72bf05abb8397c304166e237f6fcc7df37cc0");
   });
 
   it("keeps an authorized-v2 completion unknown until terminal evidence is integrated", async () => {
@@ -214,7 +214,7 @@ describe("remote execution outcome reconciliation", () => {
       assert.equal(url.pathname, `/v2/authorized-runs/${seeded.run.id}`);
       assert.equal(init?.method, "GET");
       assert.equal(new Headers(init?.headers).get("idempotency-key"), `${seeded.run.id}:1`);
-      assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${process.env.BIOGENIUS_A1_WORKER_TOKEN}`);
+      assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${process.env.BIOMNI_A1_WORKER_TOKEN}`);
       gets += 1;
       if (init?.method === "POST") posts += 1;
       return jsonResponse(200, {
@@ -377,8 +377,8 @@ describe("remote execution outcome reconciliation", () => {
   it("recovers a selected reviewed result only from its exact dispatch receipt and restages provenance", async () => {
     const seeded = await seedReviewedUnknown("reviewed-recovered");
     await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { not: seeded.run.id } }, data: { status: "funding_unknown" } });
-    const previousPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+    const previousPolicy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+    process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
     const sourceLock = JSON.parse(readFileSync(resolve("services/biomni-worker/SOURCE.lock.json"), "utf8")) as { files: Record<string, string> };
     let gets = 0;
     let posts = 0;
@@ -399,8 +399,8 @@ describe("remote execution outcome reconciliation", () => {
       assert.equal(await workOneAgentRun(), true);
     } finally {
       globalThis.fetch = originalFetch;
-      if (previousPolicy === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-      else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = previousPolicy;
+      if (previousPolicy === undefined) delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+      else process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = previousPolicy;
     }
     assert.equal(gets, 1);
     assert.equal(posts, 0);
@@ -426,8 +426,8 @@ describe("remote execution outcome reconciliation", () => {
   it("rejects reviewed results with a different source hash without settling or staging artifacts", async () => {
     const seeded = await seedReviewedUnknown("reviewed-wrong-source");
     await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { not: seeded.run.id } }, data: { status: "funding_unknown" } });
-    const saved = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+    const saved = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+    process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => jsonResponse(200, {
       runId: seeded.run.id, revision: 1, requestDigest: seeded.expectedDigest, status: "completed",
@@ -439,7 +439,7 @@ describe("remote execution outcome reconciliation", () => {
     try { assert.equal(await workOneAgentRun(), false); }
     finally {
       globalThis.fetch = originalFetch;
-      if (saved === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY; else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = saved;
+      if (saved === undefined) delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY; else process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = saved;
     }
     const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
     assert.equal(run.status, "execution_unknown");
@@ -452,8 +452,8 @@ describe("remote execution outcome reconciliation", () => {
     const missingReceipt = await seedReviewedUnknown("reviewed-no-receipt", { receipt: false });
     const changedUpload = await seedReviewedUnknown("reviewed-changed-upload", { tamperUpload: true });
     await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { notIn: [missingReceipt.run.id, changedUpload.run.id] } }, data: { status: "funding_unknown" } });
-    const previousPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+    const previousPolicy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+    process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
     let calls = 0;
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => { calls += 1; return jsonResponse(404, { error: "unexpected_status_query" }); };
@@ -462,8 +462,8 @@ describe("remote execution outcome reconciliation", () => {
       assert.equal(await workOneAgentRun(), false);
     } finally {
       globalThis.fetch = originalFetch;
-      if (previousPolicy === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-      else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = previousPolicy;
+      if (previousPolicy === undefined) delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+      else process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = previousPolicy;
     }
     assert.equal(calls, 0);
     for (const fixture of [missingReceipt, changedUpload]) {
@@ -482,8 +482,8 @@ describe("remote execution outcome reconciliation", () => {
   it("accepts reviewed runtime failure only as authenticated terminal proof", async () => {
     const seeded = await seedReviewedUnknown("reviewed-runtime-failed");
     await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { not: seeded.run.id } }, data: { status: "funding_unknown" } });
-    const previousPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+    const previousPolicy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+    process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => jsonResponse(200, {
       runId: seeded.run.id, revision: 1, requestDigest: seeded.expectedDigest, status: "failed",
@@ -492,8 +492,8 @@ describe("remote execution outcome reconciliation", () => {
     try { assert.equal(await workOneAgentRun(), true); }
     finally {
       globalThis.fetch = originalFetch;
-      if (previousPolicy === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-      else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = previousPolicy;
+      if (previousPolicy === undefined) delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+      else process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = previousPolicy;
     }
     const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
     assert.equal(run.status, "failed");
@@ -508,8 +508,8 @@ describe("remote execution outcome reconciliation", () => {
     const cancelled = await seedReviewedUnknown("reviewed-cancelled-without-cleanup-proof");
     await appPrisma.agentRun.update({ where: { id: cancelled.run.id }, data: { cancelRequestedAt: new Date() } });
     await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { notIn: [failed.run.id, cancelled.run.id] } }, data: { status: "funding_unknown" } });
-    const previousPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+    const previousPolicy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+    process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (input) => {
       const runId = new URL(String(input)).pathname.split("/").at(-1)!;
@@ -526,8 +526,8 @@ describe("remote execution outcome reconciliation", () => {
       assert.equal(await workOneAgentRun(), false);
     } finally {
       globalThis.fetch = originalFetch;
-      if (previousPolicy === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-      else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = previousPolicy;
+      if (previousPolicy === undefined) delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+      else process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = previousPolicy;
     }
     for (const fixture of [failed, cancelled]) {
       const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: fixture.run.id } });
@@ -545,8 +545,8 @@ describe("remote execution outcome reconciliation", () => {
     const seeded = await seedReviewedUnknown("reviewed-cancelled-with-proof");
     await appPrisma.agentRun.update({ where: { id: seeded.run.id }, data: { cancelRequestedAt: new Date() } });
     await appPrisma.agentRun.updateMany({ where: { status: "execution_unknown", id: { not: seeded.run.id } }, data: { status: "funding_unknown" } });
-    const previousPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-    process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+    const previousPolicy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+    process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => jsonResponse(200, {
       runId: seeded.run.id, revision: 1, requestDigest: seeded.expectedDigest, status: "cancelled",
@@ -556,8 +556,8 @@ describe("remote execution outcome reconciliation", () => {
     try { assert.equal(await workOneAgentRun(), true); }
     finally {
       globalThis.fetch = originalFetch;
-      if (previousPolicy === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-      else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = previousPolicy;
+      if (previousPolicy === undefined) delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+      else process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = previousPolicy;
     }
     const run = await appPrisma.agentRun.findUniqueOrThrow({ where: { id: seeded.run.id } });
     const bill = await appPrisma.taskBill.findUniqueOrThrow({ where: { jobId: seeded.jobId } });
@@ -617,7 +617,7 @@ describe("remote execution outcome reconciliation", () => {
       globalThis.fetch = async (_input, init) => {
         assert.equal(init?.method, "POST");
         assert.equal(new URL(String(_input)).pathname, "/v2/authorized-runs/execute");
-        assert.equal(new Headers(init?.headers).get("x-biogenius-dispatch-id"), "d".repeat(64));
+        assert.equal(new Headers(init?.headers).get("x-biomni-dispatch-id"), "d".repeat(64));
         posted += 1;
         // Cover the cancellation race for budget errors, and the ordinary
         // running-state path for stream failures (which used to settle funds).

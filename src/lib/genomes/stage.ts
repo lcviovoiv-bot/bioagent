@@ -63,8 +63,8 @@ export async function writeGenomeBundle(
   );
   if (isGpuWeightSku(pipelineId)) {
     const snap = gpuJobEnvSnapshot();
-    if (method && !snap.BIOGENIUS_PROTEIN_DESIGN_TOOL) snap.BIOGENIUS_PROTEIN_DESIGN_TOOL = method;
-    if (task && !snap.BIOGENIUS_SC_FOUNDATION_TASK) snap.BIOGENIUS_SC_FOUNDATION_TASK = task;
+    if (method && !snap.BIOMNI_PROTEIN_DESIGN_TOOL) snap.BIOMNI_PROTEIN_DESIGN_TOOL = method;
+    if (task && !snap.BIOMNI_SC_FOUNDATION_TASK) snap.BIOMNI_SC_FOUNDATION_TASK = task;
     await writeFile(join(code, "gpu.json"), JSON.stringify(snap, null, 2));
   }
   for (const name of GENESETS) {

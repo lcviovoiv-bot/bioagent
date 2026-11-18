@@ -5,7 +5,7 @@ integration, historical-order reconciliation and recovery testing remain require
 
 ## Contract
 
-All routes require the existing `X-Biogenius-Service-Token`. Resolve additionally
+All routes require the existing `X-Biomni-Service-Token`. Resolve additionally
 requires a valid Go `zs_session`; the authenticated Go UID is the only source of
 the recipient identity, never a request phone or client-supplied UID.
 
@@ -63,7 +63,7 @@ separate unfinished work. Wallet task settlement is not a payment refund.
 ## Validation
 
 Run tests with an isolated, disposable PostgreSQL database explicitly provided as
-`BIOGENIUS_GO_TEST_DATABASE_URL`; missing DB tests skip and are NOT acceptance.
+`BIOMNI_GO_TEST_DATABASE_URL`; missing DB tests skip and are NOT acceptance.
 Current tests include concurrent same-key credit, cross-UID and changed-tuple
 conflicts, provider-transaction uniqueness, phone changes, epoch rotation/freeze,
 authority lock exclusion, strict JSON and authentication/retired-route checks.

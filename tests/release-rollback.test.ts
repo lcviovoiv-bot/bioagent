@@ -63,14 +63,14 @@ test("staged releases restore source, dependencies, artifacts and identity on fa
   stub("systemctl", `case "$1:$2:$4" in
     show:--property=LoadState:*) printf '%s' "\${FIXTURE_GATEWAY_LOAD:-loaded}"; exit 0 ;;
     show:--property=UnitFileState:*) printf '%s' "\${FIXTURE_GATEWAY_ENABLED:-disabled}"; exit 0 ;;
-    show:--property=ActiveState:biogenius-gateway) cat "$APP_ROOT/fixture-gateway-state"; exit 0 ;;
+    show:--property=ActiveState:biomni-gateway) cat "$APP_ROOT/fixture-gateway-state"; exit 0 ;;
     show:--property=ActiveState:*) printf active; exit 0 ;;
   esac
   printf '%s\\n' "$*" >> "$APP_ROOT/systemctl.log"
   if [ "$1" = stop ] && [ "$FAIL_STOP" = 1 ]; then exit 10; fi
-  if [ "$1:$2" = stop:biogenius-gateway ]; then printf inactive > "$APP_ROOT/fixture-gateway-state"; fi
-  if [ "$1:$2" = start:biogenius-gateway ]; then printf active > "$APP_ROOT/fixture-gateway-state"; fi
-  if [ "$1:$2" = stop:biogenius ] && [ "$LATE_GATEWAY_JOB" = 1 ]; then python3 "$APP_ROOT/late-drain.py"; fi`);
+  if [ "$1:$2" = stop:biomni-gateway ]; then printf inactive > "$APP_ROOT/fixture-gateway-state"; fi
+  if [ "$1:$2" = start:biomni-gateway ]; then printf active > "$APP_ROOT/fixture-gateway-state"; fi
+  if [ "$1:$2" = stop:biomni ] && [ "$LATE_GATEWAY_JOB" = 1 ]; then python3 "$APP_ROOT/late-drain.py"; fi`);
   stub("journalctl", 'exit 0');
   stub("curl", `case "$*" in
     *"/api/auth/me"*) printf '%s' "\${AUTH_STATUS:-401}" ;;
@@ -88,7 +88,7 @@ test("staged releases restore source, dependencies, artifacts and identity on fa
   [ "\${START_RELEASE_ONLY:-0}" = 1 ] || exit 3
   [ "$(cat "$APP_DIR/.next/BUILD_ID")" = build-b ] || exit 4
   [ "$(cat "$APP_DIR/VERSION")" = "$ORIGINAL_SHA" ] || exit 5
-  if [ "\${BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" = 1 ]; then systemctl start "$SERVICE"; fi
+  if [ "\${BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY:-0}" = 1 ]; then systemctl start "$SERVICE"; fi
   if [ "\${START_TAMPER_ID:-0}" = 1 ]; then printf invalid > "$APP_DIR/.next/release-provenance.json"; fi
   exit "\${START_EXIT:-0}"
   `);
@@ -131,7 +131,7 @@ if (readFileSync('node_modules/version', 'utf8') !== 'deps-b') process.exit(2);
   const nextDigest = sourceDigest(candidate);
   mkdirSync(join(app, "prisma"));
   mkdirSync(join(app, "blobs"));
-  writeFileSync(join(root, "biogenius.env"), "BIOGENIUS_GATEWAY_PORT=43129\n");
+  writeFileSync(join(root, "biomni.env"), "BIOMNI_GATEWAY_PORT=43129\n");
   writeFileSync(join(app, "prisma", "dev.db"), "persistent ledger");
   writeFileSync(join(app, "blobs", "state"), "persistent work");
   artifact(live, previousSha, "build-a", sourceDigest(app));
@@ -216,15 +216,15 @@ if (readFileSync('node_modules/version', 'utf8') !== 'deps-b') process.exit(2);
   db.exec(`CREATE TABLE Job (id TEXT, userId TEXT, adapter TEXT, status TEXT);
     CREATE TABLE TaskBill (id TEXT, jobId TEXT, userId TEXT, status TEXT);`);
   db.close();
-  writeFileSync(join(root, "biogenius.env"), "BIOGENIUS_GATEWAY_PORT=43129\nDATABASE_URL=file:./dev.db\n");
+  writeFileSync(join(root, "biomni.env"), "BIOMNI_GATEWAY_PORT=43129\nDATABASE_URL=file:./dev.db\n");
   writeFileSync(join(root, "late-drain.py"), `import os, sqlite3
 from pathlib import Path
 with sqlite3.connect(Path(os.environ['APP_DIR']) / 'prisma/dev.db') as db:
-    db.execute("INSERT INTO Job VALUES ('job-late', 'owner', 'biogenius', 'running')")
+    db.execute("INSERT INTO Job VALUES ('job-late', 'owner', 'biomni', 'running')")
 `);
   mkdirSync(join(candidate, "node_modules"));
   writeFileSync(join(candidate, "node_modules", "version"), "deps-b");
-  const webOnly = { BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY: "1", FIXTURE_GATEWAY_STATE: "inactive" };
+  const webOnly = { BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY: "1", FIXTURE_GATEWAY_STATE: "inactive" };
   const serviceLog = () => readFileSync(join(root, "systemctl.log"), "utf8");
   const beforeRefusal = serviceLog();
   const liveMode = join(root, "releases", "service-mode");
@@ -241,7 +241,7 @@ with sqlite3.connect(Path(os.environ['APP_DIR']) / 'prisma/dev.db') as db:
   assert.equal(serviceLog(), beforeRefusal);
   writeFileSync(liveMode, "web-only\n");
   const busy = new DatabaseSync(database);
-  busy.exec("INSERT INTO Job VALUES ('job-a', 'owner', 'biogenius', 'running')");
+  busy.exec("INSERT INTO Job VALUES ('job-a', 'owner', 'biomni', 'running')");
   busy.close();
   assert.match(ship(webOnly).stderr, /排空检查失败/);
   assert.equal(serviceLog(), beforeRefusal);
@@ -261,7 +261,7 @@ with sqlite3.connect(Path(os.environ['APP_DIR']) / 'prisma/dev.db') as db:
   assert.equal(git(app, "rev-parse", "HEAD"), previousSha);
   assert.equal(readFileSync(join(live, "BUILD_ID"), "utf8").trim(), "build-a");
   assert.deepEqual(serviceLog().slice(beforeActiveFailure.length).split(/\r?\n/).filter(line => line.includes("gateway")),
-    ["stop biogenius-gateway", "start biogenius-gateway"]);
+    ["stop biomni-gateway", "start biomni-gateway"]);
 
   const beforeWebOnly = serviceLog();
   assertOk(ship({ ...webOnly, UNHEALTHY_GATEWAY_BUILD: "build-b" }));
@@ -337,18 +337,18 @@ test("managed web-only deploy starts and checks Next without legacy gateway cred
   stub("curl", 'printf "%s\\n" "$*" >> "$APP_ROOT/curl.log"; printf 200');
   writeFileSync(join(deploy, "preflight-env.sh"), "preflight_production_env() { return 0; }\n");
   writeFileSync(join(deploy, "health-gate.sh"), readFileSync(health));
-  writeFileSync(join(root, "biogenius.env"), "DATABASE_URL=file:./dev.db\nBIOGENIUS_GATEWAY_TOKEN=\n");
+  writeFileSync(join(root, "biomni.env"), "DATABASE_URL=file:./dev.db\nBIOMNI_GATEWAY_TOKEN=\n");
   const script = join(process.cwd(), "deploy/tencent-cloud/deploy.sh");
   const env = { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, APP_DIR: app, APP_ROOT: root,
     BUILD_MODE: "skip", SKIP_GIT: "1", SKIP_NPM: "1", START_RELEASE_ONLY: "1", DEFER_RELEASE_RECORD: "1", HEALTH_TRIES: "1" };
   const legacy = spawnSync(shell, [script], { env, encoding: "utf8" });
   assert.notEqual(legacy.status, 0);
-  assert.match(legacy.stderr, /BIOGENIUS_GATEWAY_TOKEN/);
-  const retired = spawnSync(shell, [script], { env: { ...env, BIOGENIUS_RELEASE_RETIRE_LEGACY_GATEWAY: "1" }, encoding: "utf8" });
+  assert.match(legacy.stderr, /BIOMNI_GATEWAY_TOKEN/);
+  const retired = spawnSync(shell, [script], { env: { ...env, BIOMNI_RELEASE_RETIRE_LEGACY_GATEWAY: "1" }, encoding: "utf8" });
   assert.equal(retired.status, 0, retired.stderr);
   const units = readFileSync(join(root, "systemctl.log"), "utf8");
   const probes = readFileSync(join(root, "curl.log"), "utf8");
-  assert.match(units, /^restart biogenius$/m);
+  assert.match(units, /^restart biomni$/m);
   assert.doesNotMatch(units, /gateway|enable|daemon-reload/);
   assert.match(probes, /127\.0\.0\.1:3000\/login/);
   assert.match(probes, /127\.0\.0\.1:3000\/health/);
@@ -362,7 +362,7 @@ test("rollback script is the one documented command and stays syntax-clean", { s
     assert.equal(syntax.status, 0, `${file}\n${syntax.stderr}`);
   }
   const doc = readFileSync("deploy/tencent-cloud/ROLLBACK.md", "utf8");
-  assert.match(doc, /sudo bash \/opt\/biogenius\/app\/deploy\/tencent-cloud\/rollback-release\.sh/);
+  assert.match(doc, /sudo bash \/opt\/biomni\/app\/deploy\/tencent-cloud\/rollback-release\.sh/);
   const deploy = readFileSync("deploy/tencent-cloud/deploy.sh", "utf8");
   assert.match(deploy, /record-release\.sh/);
   assert.match(deploy, /health-gate\.sh/);

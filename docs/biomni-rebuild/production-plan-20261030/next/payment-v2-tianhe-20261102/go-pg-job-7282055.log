@@ -15,7 +15,7 @@ control/.env.example: OK
 control/api/openapi.yaml: OK
 control/cmd/bgctl/client.go: OK
 control/cmd/bgctl/main.go: OK
-control/cmd/biogeniusd/main.go: OK
+control/cmd/biomnid/main.go: OK
 control/deploy/docker-compose.yml: OK
 control/go.mod: OK
 control/go.sum: OK
@@ -42,7 +42,7 @@ control/internal/billing/public_recharge_test.go: OK
 control/internal/billing/service_auth_test.go: OK
 control/internal/billing/wallet_test.go: OK
 control/internal/billing/wallet.go: OK
-control/internal/biogeniusclient/doc.go: OK
+control/internal/biomniclient/doc.go: OK
 control/internal/catalog/handler.go: OK
 control/internal/catalog/price_test.go: OK
 control/internal/catalog/sku.go: OK
@@ -102,9 +102,9 @@ GOPROXY=file:///vol8/home/hnyy_lc/control-payment-v2-verify-20261102/goproxy-cac
 GO_TEST_EXIT=0
 TEST_EVENTS={'skip': 6, 'pass': 51}
 PACKAGE_EVENT_COUNT=0
-PAYMENT_V2_TEST_EVENTS=['github.com/lcviovoiv-bot/BioGenius/control/internal/billing::TestPaymentV2CrossRecipientRaceAndAtomicFailure:pass', 'github.com/lcviovoiv-bot/BioGenius/control/internal/billing::TestPaymentV2RequiresServiceAndSession:pass', 'github.com/lcviovoiv-bot/BioGenius/control/internal/billing::TestPaymentV2EpochUpdateWaitsForTransaction:pass', 'github.com/lcviovoiv-bot/BioGenius/control/internal/billing::TestPaymentV2StrictDecode:pass', 'github.com/lcviovoiv-bot/BioGenius/control/internal/billing::TestPaymentV2ReceiptsAndAuthority:pass']
+PAYMENT_V2_TEST_EVENTS=['github.com/lcviovoiv-bot/Biomni/control/internal/billing::TestPaymentV2CrossRecipientRaceAndAtomicFailure:pass', 'github.com/lcviovoiv-bot/Biomni/control/internal/billing::TestPaymentV2RequiresServiceAndSession:pass', 'github.com/lcviovoiv-bot/Biomni/control/internal/billing::TestPaymentV2EpochUpdateWaitsForTransaction:pass', 'github.com/lcviovoiv-bot/Biomni/control/internal/billing::TestPaymentV2StrictDecode:pass', 'github.com/lcviovoiv-bot/Biomni/control/internal/billing::TestPaymentV2ReceiptsAndAuthority:pass']
 FAILURES=[]
-SKIPS=['github.com/lcviovoiv-bot/BioGenius/control/cmd/bgctl::<package>: ', 'github.com/lcviovoiv-bot/BioGenius/control/cmd/biogeniusd::<package>: ', 'github.com/lcviovoiv-bot/BioGenius/control/internal/biogeniusclient::<package>: ', 'github.com/lcviovoiv-bot/BioGenius/control/internal/config::<package>: ', 'github.com/lcviovoiv-bot/BioGenius/control/internal/db::<package>: ', 'github.com/lcviovoiv-bot/BioGenius/control/internal/hpc::<package>: ']
+SKIPS=['github.com/lcviovoiv-bot/Biomni/control/cmd/bgctl::<package>: ', 'github.com/lcviovoiv-bot/Biomni/control/cmd/biomnid::<package>: ', 'github.com/lcviovoiv-bot/Biomni/control/internal/biomniclient::<package>: ', 'github.com/lcviovoiv-bot/Biomni/control/internal/config::<package>: ', 'github.com/lcviovoiv-bot/Biomni/control/internal/db::<package>: ', 'github.com/lcviovoiv-bot/Biomni/control/internal/hpc::<package>: ']
 SKIP_COUNT=6
 waiting for server to shut down..... done
 server stopped

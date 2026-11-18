@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { writeBindingParams } from "@/lib/plan/input-binding";
+import { writeBindingParams } from "@/lib/execution/input-binding";
 import { fileMentions, isIntermediateTableName, matchesFileMention, basenameOf } from "@/lib/uploads/file-identity";
 
 /**
@@ -33,7 +33,7 @@ const STAGING_MAX_BYTES = 256 * 1024 * 1024;
 const CANDIDATE_SCAN = 60;
 
 export function a1InputBindingEnabled(): boolean {
-  return process.env.BIOGENIUS_A1_DATA_POLICY?.trim() === A1_INPUT_POLICY;
+  return process.env.BIOMNI_A1_DATA_POLICY?.trim() === A1_INPUT_POLICY;
 }
 
 type Candidate = { id: string; name: string; relPath: string; size: bigint; createdAt: Date };

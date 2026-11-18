@@ -38,7 +38,7 @@ let billing: typeof import("../src/lib/agent/runtime/billing");
 let planConfirmFreeze: typeof import("../src/lib/billing/plan-confirm-freeze");
 let runtimeFixture: typeof import("./fixtures/runtime-schema-setup");
 let resetFundingFixture: (() => void) | undefined;
-const previousGate = process.env.BIOGENIUS_A1_GATE;
+const previousGate = process.env.BIOMNI_A1_GATE;
 const previousFundingFixture = process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE;
 
 const SERVICE_TOKEN = "wb3r-service-token";
@@ -126,7 +126,7 @@ class FakeGoWallet {
       }
 
       if (url.startsWith("/v1/internal/")) {
-        const token = req.headers["x-biogenius-service-token"];
+        const token = req.headers["x-biomni-service-token"];
         if (token !== SERVICE_TOKEN) return json(401, { error: "bad service token" });
       }
       if (url.endsWith("/settle") || url.endsWith("/forfeit")) {
@@ -156,8 +156,8 @@ let baseUrl = "";
 before(async () => {
   // 1) Unique random DATABASE_URL before ANY DB-dependent import.
   process.env.DATABASE_URL = dbUrl;
-  process.env.BIOGENIUS_CONTROL_PROXY = "0";
-  process.env.BIOGENIUS_A1_GATE = "frozen";
+  process.env.BIOMNI_CONTROL_PROXY = "0";
+  process.env.BIOMNI_A1_GATE = "frozen";
   process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 
   // 2) Explicit installed CLI (never npx) to push the schema.
@@ -214,12 +214,12 @@ after(async () => {
   assert.equal(row.note, SENTINEL_NOTE, "sentinel content untouched");
   assert.equal(sentinelTables.length, 1, "sentinel schema untouched");
 
-  delete process.env.BIOGENIUS_CONTROL_PROXY;
-  delete process.env.BIOGENIUS_CONTROL_URL;
-  delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+  delete process.env.BIOMNI_CONTROL_PROXY;
+  delete process.env.BIOMNI_CONTROL_URL;
+  delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
   resetFundingFixture?.();
-  if (previousGate === undefined) delete process.env.BIOGENIUS_A1_GATE;
-  else process.env.BIOGENIUS_A1_GATE = previousGate;
+  if (previousGate === undefined) delete process.env.BIOMNI_A1_GATE;
+  else process.env.BIOMNI_A1_GATE = previousGate;
   if (previousFundingFixture === undefined) delete process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE;
   else process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = previousFundingFixture;
   await appPrisma.$disconnect().catch(() => undefined);
@@ -230,9 +230,9 @@ after(async () => {
 });
 
 function controlOn() {
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
-  process.env.BIOGENIUS_CONTROL_URL = baseUrl;
-  process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = SERVICE_TOKEN;
+  process.env.BIOMNI_CONTROL_PROXY = "1";
+  process.env.BIOMNI_CONTROL_URL = baseUrl;
+  process.env.BIOMNI_CONTROL_SERVICE_TOKEN = SERVICE_TOKEN;
 }
 
 beforeEach(() => {
@@ -265,7 +265,7 @@ async function seedOrdinaryJob() {
 
 async function seedRuntime() {
   const account = await seedAccount();
-  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, ...account, pipelineId: "biogenius-v1", paramsJson: "{}",
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, ...account, pipelineId: "biomni-v1", paramsJson: "{}",
     cpus: 2, memMb: 1024, timeSec: 30, sampleCount: 1 };
   const run = await appPrisma.agentRun.create({ data: {
     ...account, status: "waiting_for_approval",
@@ -393,7 +393,7 @@ describe("WB3R ordinary jobs use the Go wallet transport and preserve mirror aut
   it("leaves a bill open when the service token is missing, then closes it once on retry", async () => {
     const f = await seedOrdinaryJob();
     await freeze(f);
-    delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+    delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
     await assert.rejects(close(f), /control_service_unconfigured/);
     assert.equal((await billOf(f))?.status, "running");
     assert.equal(wallet.bills.get(f.jobId)?.status, "frozen");
@@ -482,7 +482,7 @@ describe("WB3R AgentRun funding and historical control ambiguity fail closed", (
   });
 
   it("keeps local fixture funding bound to the original run and approval budget", async () => {
-    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    process.env.BIOMNI_CONTROL_PROXY = "0";
     const f = await seedRuntime();
     await billing.fundApprovedRuntime({ runId: f.runId, userId: f.userId, plan: f.plan });
     assert.equal(wallet.freezeCalls, 0);

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/demopolicy"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/demopolicy"
 )
 
 // Canonical demo account. Must match Prisma seed (src/lib/auth.ts + prisma/seed.ts):
@@ -412,7 +412,7 @@ func randomHex(nBytes int) (string, error) {
 	return hex.EncodeToString(b), nil
 }
 // SeedDemo inserts only the canonical demo account. The caller (bgctl /
-// biogeniusd seed-demo) already gates on demopolicy; this guard keeps a direct
+// biomnid seed-demo) already gates on demopolicy; this guard keeps a direct
 // call from seeding a production database.
 func SeedDemo(ctx context.Context, pool *pgxpool.Pool) error {
 	if !demopolicy.Allowed() {

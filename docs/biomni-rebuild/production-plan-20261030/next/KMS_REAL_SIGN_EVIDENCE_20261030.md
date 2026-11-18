@@ -4,15 +4,15 @@
 
 - gcloud SDK：`591.0.0`
 - 账号：`promise33lc@gmail.com`
-- 默认项目：`biogenius-preprod`（`81413412308`）
+- 默认项目：`biomni-preprod`（`81413412308`）
 - 区域：`global`
 
 ## KMS key
 
 ```text
-keyring:  projects/biogenius-preprod/locations/global/keyRings/a1
-key:      projects/biogenius-preprod/locations/global/keyRings/a1/cryptoKeys/receipt
-version:  projects/biogenius-preprod/locations/global/keyRings/a1/cryptoKeys/receipt/cryptoKeyVersions/1
+keyring:  projects/biomni-preprod/locations/global/keyRings/a1
+key:      projects/biomni-preprod/locations/global/keyRings/a1/cryptoKeys/receipt
+version:  projects/biomni-preprod/locations/global/keyRings/a1/cryptoKeys/receipt/cryptoKeyVersions/1
 purpose:  ASYMMETRIC_SIGN
 algorithm: EC_SIGN_P256_SHA256
 state:    ENABLED
@@ -38,7 +38,7 @@ EA21566EDD503D415D5DCE93CFFE8654AF6B1A15EB48BB5B4D787FC2BBB7A19F
 输入：
 
 ```text
-biogenius-preprod KMS receipt test 2026-10-30
+biomni-preprod KMS receipt test 2026-10-30
 ```
 
 输入 SHA-256：

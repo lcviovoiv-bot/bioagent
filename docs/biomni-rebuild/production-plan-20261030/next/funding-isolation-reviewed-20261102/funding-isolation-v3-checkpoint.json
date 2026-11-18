@@ -34,7 +34,7 @@
       "status": "unchanged"
     },
     {
-      "path": "control/cmd/biogeniusd/main.go",
+      "path": "control/cmd/biomnid/main.go",
       "sha256": "550ecf2dff03b0425fcefa5a9f8901435449e9914294e8d33cee53faec0ba58a",
       "bytes": 3196,
       "v2Sha256": "550ecf2dff03b0425fcefa5a9f8901435449e9914294e8d33cee53faec0ba58a",
@@ -195,7 +195,7 @@
       "status": "unchanged"
     },
     {
-      "path": "control/internal/biogeniusclient/doc.go",
+      "path": "control/internal/biomniclient/doc.go",
       "sha256": "4770eca3d36ee4b71c77a1fc5f58e53ad614df87412da0fc1d3ae46d46ab3830",
       "bytes": 96,
       "v2Sha256": "4770eca3d36ee4b71c77a1fc5f58e53ad614df87412da0fc1d3ae46d46ab3830",

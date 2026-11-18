@@ -11,18 +11,18 @@ Last updated: 2026-11-14
 
 | 项 | 值 | 读取方式 |
 |---|---|---|
-| Host | `ubuntu@1.117.65.211` | `BIOGENIUS_RELEASE_HOST` |
-| App root | `/opt/biogenius/app` | — |
-| **Live commit** | `a8de06d604237d5ce2de062f8e98cc90a0648e43` | `git -c safe.directory=/opt/biogenius/app -C /opt/biogenius/app rev-parse HEAD` |
+| Host | `ubuntu@1.117.65.211` | `BIOMNI_RELEASE_HOST` |
+| App root | `/opt/biomni/app` | — |
+| **Live commit** | `a8de06d604237d5ce2de062f8e98cc90a0648e43` | `git -c safe.directory=/opt/biomni/app -C /opt/biomni/app rev-parse HEAD` |
 | 提交标题 | `Merge pull request #621 from lcviovoiv-bot/codex/composer-plus-menu` | — |
-| BUILD_ID | `rFw5y20InRUnAVaQhUYFp` | `cat /opt/biogenius/app/.next/BUILD_ID` |
+| BUILD_ID | `rFw5y20InRUnAVaQhUYFp` | `cat /opt/biomni/app/.next/BUILD_ID` |
 | `VERSION` 文件 | `1c499d4cdb7bd990d1fceb6bd8f24e0ecd260525` | ⚠️ **陈旧**，GitHub `422 No commit found`，**不可作为真值** |
 
 一条命令复现：
 
 ```bash
 node -e "import('./deploy/tencent-cloud/release-provenance.mjs').then(m=>console.log(m.resolveDeployedSha(process.cwd(),['--deployed','ssh'])))" \
-  # 需要 BIOGENIUS_RELEASE_SSH_IDENTITY=/path/to/key.pem
+  # 需要 BIOMNI_RELEASE_SSH_IDENTITY=/path/to/key.pem
 ```
 
 自 2026-11-14 起，该命令读产机 **git HEAD**，并在 `VERSION` 与之不一致时打印
@@ -30,7 +30,7 @@ node -e "import('./deploy/tencent-cloud/release-provenance.mjs').then(m=>console
 
 ---
 
-## 远端分支（GitHub: lcviovoiv-bot/BioGenius）
+## 远端分支（GitHub: lcviovoiv-bot/BioAgent）
 
 | 分支 | Tip | 说明 |
 |---|---|---|
@@ -43,7 +43,7 @@ node -e "import('./deploy/tencent-cloud/release-provenance.mjs').then(m=>console
 
 | 项 | 值 |
 |---|---|
-| 路径 | `E:/BioGenius-captured-replay-20261109` |
+| 路径 | `E:/BioAgent-captured-replay-20261109` |
 | 分支 | `feat/biomni-captured-replay-20261109` |
 | HEAD | `85bdf8cce25d553afbb99d95ebeecf80797eebec` |
 | 相对线上 | **落后 484 个提交** |
@@ -63,7 +63,7 @@ HEAD 是 `a8de06d6` 的祖先，不是反过来。
 祖先判定必须走 GitHub compare API：
 
 ```bash
-gh api "repos/lcviovoiv-bot/BioGenius/compare/a8de06d6...85bdf8cc" --jq '{status,ahead:.ahead_by,behind:.behind_by}'
+gh api "repos/lcviovoiv-bot/BioAgent/compare/a8de06d6...85bdf8cc" --jq '{status,ahead:.ahead_by,behind:.behind_by}'
 # => {"status":"behind","ahead":0,"behind":484}
 ```
 

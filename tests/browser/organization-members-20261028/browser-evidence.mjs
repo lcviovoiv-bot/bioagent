@@ -4,16 +4,16 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 
-const base = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:44031";
+const base = process.env.BIOMNI_BASE_URL || "http://127.0.0.1:44031";
 if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error("loopback required");
 const account = JSON.parse(readFileSync(process.argv[2], "utf8"));
-const out = process.env.BIOGENIUS_EVIDENCE_DIR || "outputs/admin-atlas-wave-20261028/admin-rbac-ui";
+const out = process.env.BIOMNI_EVIDENCE_DIR || "outputs/admin-atlas-wave-20261028/admin-rbac-ui";
 mkdirSync(out, { recursive: true });
-const runtime = createRequire(join(process.env.BIOGENIUS_PLAYWRIGHT_DIR, "package.json"));
+const runtime = createRequire(join(process.env.BIOMNI_PLAYWRIGHT_DIR, "package.json"));
 const { chromium } = runtime("playwright-core");
-const git = process.env.BIOGENIUS_GIT || "git";
+const git = process.env.BIOMNI_GIT || "git";
 const evidence = { testedSha: execFileSync(git, ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), base, mode: "real local Next server + disposable SQLite; one labeled latency test delays an unchanged real response", passed: [], screenshots: [], diagnostics: [] };
-const browser = await chromium.launch({ executablePath: process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+const browser = await chromium.launch({ executablePath: process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
 let sharedContext, sharedPage, currentUser;
 async function context(user) {
   currentUser = user ?? "anonymous";

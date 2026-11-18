@@ -1,6 +1,6 @@
 # BioSkills 185 install (BioMaster subset)
 
-BioGenius ships the **185 curated BioMaster bioskills** as a read-only upstream snapshot — not the full FI ~869 skills library.
+BioAgent ships the **185 curated BioMaster bioskills** as a read-only upstream snapshot — not the full FI ~869 skills library.
 
 ## Location
 
@@ -59,4 +59,4 @@ make -C upstream/biomaster knowledge-seed
 
 ## License / honesty
 
-BioMaster has no project LICENSE — bioskills are **reference knowledge** vendored for retrieval and plan drafting. Proprietary OpenClaw skill bodies stay upstream; BioGenius maps aliases to its own SKUs per `docs/openclaw-39-reimplementation.md`.
+BioMaster has no project LICENSE — bioskills are **reference knowledge** vendored for retrieval and plan drafting. Proprietary OpenClaw skill bodies stay upstream; BioAgent maps aliases to its own SKUs per `docs/openclaw-39-reimplementation.md`.

@@ -84,7 +84,7 @@ class RpcContractTests(unittest.TestCase):
             "revision": 1,
             "inputHash": "a" * 64,
             "budget": {"cpuSeconds": 60, "memoryMb": 2048, "maxToolCalls": 3},
-            "plan": {"planId": "plan-test", "pipelineId": "biogenius-v1", "params": {"goal": "inspect a test sequence"}},
+            "plan": {"planId": "plan-test", "pipelineId": "biomni-v1", "params": {"goal": "inspect a test sequence"}},
         }
 
     def tearDown(self) -> None:
@@ -127,12 +127,12 @@ class RpcContractTests(unittest.TestCase):
         digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
         url = f"http://127.0.0.1:{self.server.server_port}/v1/approved-runs/{self.run_id}"
         headers = {"Authorization": f"Bearer {self.config.token}", "Idempotency-Key": key,
-                   "X-Biogenius-Request-Digest": digest}
+                   "X-Biomni-Request-Digest": digest}
         with self.assertRaises(HTTPError) as denied:
             urlopen(Request(url, headers={**headers, "Authorization": "Bearer wrong"}, method="DELETE"), timeout=5)
         self.assertEqual(denied.exception.code, 401); denied.exception.close()
         with self.assertRaises(HTTPError) as invalid:
-            urlopen(Request(url, headers={**headers, "X-Biogenius-Request-Digest": ""}, method="DELETE"), timeout=5)
+            urlopen(Request(url, headers={**headers, "X-Biomni-Request-Digest": ""}, method="DELETE"), timeout=5)
         self.assertEqual(invalid.exception.code, 400); invalid.exception.close()
         with urlopen(Request(url, headers=headers, method="DELETE"), timeout=5) as response:
             self.assertEqual(json.loads(response.read()), {"status": "cancelled", "cleanupVerified": True})
@@ -210,7 +210,7 @@ class RpcContractTests(unittest.TestCase):
             conn.putrequest("DELETE", path)
             conn.putheader("Authorization", f"Bearer {self.config.token}")
             conn.putheader("Idempotency-Key", f"{self.run_id}:1")
-            for value in values: conn.putheader("X-Biogenius-Request-Digest", value)
+            for value in values: conn.putheader("X-Biomni-Request-Digest", value)
             conn.endheaders()
             response = conn.getresponse()
             self.assertEqual(response.status, 400)
@@ -559,7 +559,7 @@ class RpcContractTests(unittest.TestCase):
         digest = rpc.canonical_digest(rpc.validate_request(self.payload, key, self.config))
         url = f"http://127.0.0.1:{self.server.server_port}/v1/approved-runs/{self.run_id}"
         headers = {"Authorization": f"Bearer {self.config.token}", "Idempotency-Key": key,
-                   "X-Biogenius-Request-Digest": digest}
+                   "X-Biomni-Request-Digest": digest}
         with patch.object(rpc.sqlite3, "connect", side_effect=sqlite3.OperationalError("disk I/O error")):
             with self.assertRaises(HTTPError) as unavailable:
                 urlopen(Request(url, headers=headers, method="DELETE"), timeout=5)

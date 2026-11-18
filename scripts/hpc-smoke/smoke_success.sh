@@ -28,7 +28,7 @@ echo "[dry-run] would run: $YHBATCH_CMD"
 
 # ---- 预算门禁：未授权只打印，不写任何目录、不 SSH、不提交 ----
 if ! budget_authorized; then
-  echo "[fail-closed] budget not authorized; set BIOGENIUS_HPC_BUDGET_AUTHORIZED=1 to submit."
+  echo "[fail-closed] budget not authorized; set BIOMNI_HPC_BUDGET_AUTHORIZED=1 to submit."
   exit 0
 fi
 

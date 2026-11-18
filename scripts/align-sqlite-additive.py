@@ -10,9 +10,9 @@ sqlite refuses to drop the implicit PK/UNIQUE indexes, and the
 drops first, so the run ends with a half-migrated database.
 
 Usage (on the app host):
-    sudo python3 scripts/align-sqlite-additive.py /opt/biogenius/app/prisma/dev.db
+    sudo python3 scripts/align-sqlite-additive.py /opt/biomni/app/prisma/dev.db
 
-`APP` defaults to `/opt/biogenius/app`; override with the `APP` env var.
+`APP` defaults to `/opt/biomni/app`; override with the `APP` env var.
 A copy of the target is left next to it as `<target>.prealign`.
 """
 import os
@@ -21,7 +21,7 @@ import sqlite3
 import subprocess
 import sys
 
-APP = os.environ.get("APP", "/opt/biogenius/app")
+APP = os.environ.get("APP", "/opt/biomni/app")
 TARGET = sys.argv[1]
 FRESH = "/tmp/fresh-%d.db" % os.getpid()
 
@@ -31,7 +31,7 @@ def build_fresh() -> str:
         [f"{APP}/node_modules/.bin/prisma", "db", "push", "--skip-generate", "--force-reset"],
         cwd=APP, check=True, capture_output=True,
         env={**os.environ, "DATABASE_URL": f"file:{FRESH}",
-             "HOME": os.environ.get("HOME", "/home/biogenius")},
+             "HOME": os.environ.get("HOME", "/home/biomni")},
     )
     return FRESH
 

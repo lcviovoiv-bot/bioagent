@@ -10,7 +10,7 @@
     "architecture": "x86_64",
     "user": {
       "exit": 0,
-      "output": "biogenius"
+      "output": "biomni"
     },
     "checkoutCommit": {
       "exit": 0,
@@ -20,11 +20,11 @@
     "buildId": "Msqnju_LRI03hGeMsapzx",
     "services": {
       "exit": 0,
-      "output": "MainPID=1169081\nControlGroup=/system.slice/biogenius.service\nUser=biogenius\nId=biogenius.service\nActiveState=active\nSubState=running\nFragmentPath=/etc/systemd/system/biogenius.service\n\nMainPID=1169095\nControlGroup=/system.slice/biogenius-gateway.service\nUser=biogenius\nId=biogenius-gateway.service\nActiveState=active\nSubState=running\nFragmentPath=/etc/systemd/system/biogenius-gateway.service"
+      "output": "MainPID=1169081\nControlGroup=/system.slice/biomni.service\nUser=biomni\nId=biomni.service\nActiveState=active\nSubState=running\nFragmentPath=/etc/systemd/system/biomni.service\n\nMainPID=1169095\nControlGroup=/system.slice/biomni-gateway.service\nUser=biomni\nId=biomni-gateway.service\nActiveState=active\nSubState=running\nFragmentPath=/etc/systemd/system/biomni-gateway.service"
     },
     "workerUnits": {
       "exit": 0,
-      "output": "biogenius-gateway.service loaded active running BioGenius Plan/Execute gateway\n  biogenius.service         loaded active running BioGenius Next.js service"
+      "output": "biomni-gateway.service loaded active running Biomni Plan/Execute gateway\n  biomni.service         loaded active running Biomni Next.js service"
     },
     "cgroupFilesystem": {
       "exit": 0,

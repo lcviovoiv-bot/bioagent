@@ -86,6 +86,6 @@ test('v3 receipt IDs cannot evade trimmed static revocation IDs',async()=>{
    assert.throws(()=>verify(raw(JSON.stringify({...p,receiptId}))));
  }
  const payload=verify(signRegistrationReceiptV3(p,secret));
- const revocation=readRegistrationRevocation({BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:' receipt '});
+ const revocation=readRegistrationRevocation({BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS:' receipt '});
  assert.ok(revocation);await assert.rejects(assertRegistrationNotRevoked(payload,revocation),/receipt_revoked/);
 });

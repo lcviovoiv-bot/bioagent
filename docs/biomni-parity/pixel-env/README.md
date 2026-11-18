@@ -93,7 +93,7 @@ Playwright 在镜像里只负责「锁死并下载 Chromium」。
 在**仓库根目录**执行（构建上下文必须是根目录）：
 
 ```bash
-docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biogenius-pixel-env:2026-11-09 .
+docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biomni-pixel-env:2026-11-09 .
 ```
 
 - `Dockerfile.dockerignore` 会把上下文裁剪到只含 `scripts/pixel-diff/**` 和
@@ -115,7 +115,7 @@ docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biogenius-pixel-env:2
 ## 5. 环境自检
 
 ```bash
-docker run --rm biogenius-pixel-env:2026-11-09 check-env
+docker run --rm biomni-pixel-env:2026-11-09 check-env
 ```
 
 预期输出包含：
@@ -177,10 +177,10 @@ New-Item -ItemType Directory -Force -Path $SCRATCH | Out-Null
 
 ```powershell
 # 抓基线（参照端），产出 $SCRATCH/baseline
-docker run --rm --network host -v "${SCRATCH}:/work/out" -v "${AUTH}:/work/auth.json:ro" biogenius-pixel-env:2026-11-09 capture --plan /opt/pixel-diff/states/plan.example.json --out /work/out/baseline --base-url https://<参照端> --auth /work/auth.json
+docker run --rm --network host -v "${SCRATCH}:/work/out" -v "${AUTH}:/work/auth.json:ro" biomni-pixel-env:2026-11-09 capture --plan /opt/pixel-diff/states/plan.example.json --out /work/out/baseline --base-url https://<参照端> --auth /work/auth.json
 
 # 抓当前（被验收的应用），产出 $SCRATCH/current
-docker run --rm --network host -v "${SCRATCH}:/work/out" -v "${AUTH}:/work/auth.json:ro" biogenius-pixel-env:2026-11-09 capture --plan /opt/pixel-diff/states/plan.example.json --out /work/out/current --base-url https://<当前端> --auth /work/auth.json
+docker run --rm --network host -v "${SCRATCH}:/work/out" -v "${AUTH}:/work/auth.json:ro" biomni-pixel-env:2026-11-09 capture --plan /opt/pixel-diff/states/plan.example.json --out /work/out/current --base-url https://<当前端> --auth /work/auth.json
 ```
 
 容器内已带 `/opt/pixel-diff/states/plan.example.json`；自定义 plan 用
@@ -211,7 +211,7 @@ CI 里直接看退出码，不要解析中文输出。
 ### 6.3 宿主机直连 CDP（调试用）
 
 ```bash
-docker run --rm -p 9222:9222 biogenius-pixel-env:2026-11-09 serve
+docker run --rm -p 9222:9222 biomni-pixel-env:2026-11-09 serve
 node scripts/pixel-diff/capture.mjs --plan scripts/pixel-diff/states/plan.example.json \
   --out "$SCRATCH/current" --endpoint http://127.0.0.1:9222 \
   --base-url http://127.0.0.1:43127
@@ -421,8 +421,8 @@ DOM 指标定义：
 ### 14.1 构建与自检
 
 ```powershell
-docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biogenius-pixel-env:2026-11-10 .
-docker run --rm biogenius-pixel-env:2026-11-10 check-env
+docker build -f docs/biomni-parity/pixel-env/Dockerfile -t biomni-pixel-env:2026-11-10 .
+docker run --rm biomni-pixel-env:2026-11-10 check-env
 ```
 
 `check-env` 通过，实测指纹（`versions.txt`，镜像内 `pixel-env-version=2026-11-09`，
@@ -452,9 +452,9 @@ fontconfig=2.14.1-4
 ```powershell
 # .env（不提交）
 #   DATABASE_URL="file:E:/ResDomain/_parity/wp5-ui/prisma/dev.db"   # 绝对路径，见坑 3
-#   BIOGENIUS_LOCAL_WALLET="1"                                     # 见坑 4
+#   BIOMNI_LOCAL_WALLET="1"                                     # 见坑 4
 npx prisma db push --force-reset --skip-generate
-$env:DATABASE_URL='file:E:/ResDomain/_parity/wp5-ui/prisma/dev.db'; $env:BIOGENIUS_LOCAL_WALLET='1'
+$env:DATABASE_URL='file:E:/ResDomain/_parity/wp5-ui/prisma/dev.db'; $env:BIOMNI_LOCAL_WALLET='1'
 npx tsx prisma/seed.ts
 npx next dev --webpack --port 43127 --hostname 0.0.0.0
 ```
@@ -470,8 +470,8 @@ npx next dev --webpack --port 43127 --hostname 0.0.0.0
   本机改成绝对路径即可。
 - **坑 4（钱包 authority）：** 非 test 模式下 `walletAuthority()` 是 `control`，
   `prismaWalletIsReadOnly()` 为真，`seed.ts` 的 `recharge` 抛
-  `prisma_wallet_read_only:recharge`。本机开发用 `BIOGENIUS_LOCAL_WALLET=1`
-  （或 `BIOGENIUS_TEST_MODE=1`）。另外 `tsx prisma/seed.ts` **不会**自动读 `.env`，
+  `prisma_wallet_read_only:recharge`。本机开发用 `BIOMNI_LOCAL_WALLET=1`
+  （或 `BIOMNI_TEST_MODE=1`）。另外 `tsx prisma/seed.ts` **不会**自动读 `.env`，
   要在 shell 里显式 export。
 - **坑 5（慢磁盘）：** 每个路由首次访问要现场编译，实测 1–3 分钟。`capture` 的
   `Page.navigate` 命令超时原来硬编码 30s，会把正常慢编译误判为抓取失败；已在
@@ -514,7 +514,7 @@ node warm-routes.mjs pipelines.tab-pipelines pricing.default
 
 $S = "E:\ResDomain\_parity\_scratch\b1"
 docker run --rm -v "${S}:/work/out" -v "${S}\auth.json:/work/auth.json:ro" -v "${S}\plan.json:/work/plan.json:ro" `
-  biogenius-pixel-env:2026-11-10 capture --plan /work/plan.json --out /work/out/current `
+  biomni-pixel-env:2026-11-10 capture --plan /work/plan.json --out /work/out/current `
   --base-url http://host.docker.internal:43127 --auth /work/auth.json `
   --state pipelines.tab-pipelines --state pricing.default `
   --load-timeout 240000 --state-timeout 600000 --settle 5000 --include-text

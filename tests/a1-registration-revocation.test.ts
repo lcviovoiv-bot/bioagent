@@ -108,31 +108,31 @@ test("refuses when the broker does not answer inside the window", async () => {
 
 test("a configured receipt without any revocation source stays blocked", () => {
   const configured = {
-    BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: evidence().receipt,
-    BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secret,
+    BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: evidence().receipt,
+    BIOMNI_A1_MODEL_REGISTRATION_SECRET: secret,
   };
   assert.equal(readRegistrationEvidence(configured), null);
-  assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "  " }), null);
-  assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "[]" }), null);
-  assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "not-a-url" }), null);
-  assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "ftp://broker.test/revoke" }), null);
-  assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "http://broker.test/revoke" }), null);
-  const https = readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: "https://broker.test/revoke" });
+  assert.equal(readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS: "  " }), null);
+  assert.equal(readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS: "[]" }), null);
+  assert.equal(readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL: "not-a-url" }), null);
+  assert.equal(readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL: "ftp://broker.test/revoke" }), null);
+  assert.equal(readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL: "http://broker.test/revoke" }), null);
+  const https = readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL: "https://broker.test/revoke" });
   assert.ok(https);
   assert.equal(https.revocationUrl, "https://broker.test/revoke");
-  assert.equal(readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "[\"ok\",1]" }), null);
+  assert.equal(readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS: "[\"ok\",1]" }), null);
 });
 
 test("withdrawal sources parse from a comma list, a JSON array or a URL", () => {
   const configured = {
-    BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT: evidence().receipt,
-    BIOGENIUS_A1_MODEL_REGISTRATION_SECRET: secret,
+    BIOMNI_A1_MODEL_REGISTRATION_RECEIPT: evidence().receipt,
+    BIOMNI_A1_MODEL_REGISTRATION_SECRET: secret,
   };
-  const list = readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "receipt_a, receipt_b" });
+  const list = readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS: "receipt_a, receipt_b" });
   assert.deepEqual(list === null ? null : [...list.revokedReceiptIds], ["receipt_a", "receipt_b"]);
-  const json = readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS: "[\"receipt_a\"]" });
+  const json = readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS: "[\"receipt_a\"]" });
   assert.deepEqual(json === null ? null : [...json.revokedReceiptIds], ["receipt_a"]);
-  const url = readRegistrationEvidence({ ...configured, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL: base, BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN: " broker-token " });
+  const url = readRegistrationEvidence({ ...configured, BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL: base, BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_TOKEN: " broker-token " });
   assert.ok(url);
   assert.equal(url.revocationUrl, base);
   assert.equal(url.revocationToken, "broker-token");

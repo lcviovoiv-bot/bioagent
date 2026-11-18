@@ -1,12 +1,12 @@
 from pathlib import Path
 import sys,os,json,time,threading,secrets
-sys.path.insert(0,'/opt/biogenius-acceptance-20261025/code/services/biomni-worker')
+sys.path.insert(0,'/opt/biomni-acceptance-20261025/code/services/biomni-worker')
 import model_broker as mb
 import a1_control_runner as runner
 import sandbox_backend as b
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
-state=Path('/var/lib/biogenius-acceptance-v46').resolve();root=Path('/sys/fs/cgroup/system.slice/biogenius-sandbox-acceptance-v46.service')
+state=Path('/var/lib/biomni-acceptance-v46').resolve();root=Path('/sys/fs/cgroup/system.slice/biomni-sandbox-acceptance-v46.service')
 (root/'cgroup.subtree_control').write_text('+cpu +memory +pids')
 requests=[]
 def fake_transport(payload,key,timeout,limit):
@@ -17,7 +17,7 @@ token=secrets.token_hex(32)
 server=mb._Server(('127.0.0.1',0),mb.ModelBroker(mb.BrokerConfig('synthetic-only-not-a-provider-key',token,'deepseek-flash',frozenset({'deepseek-flash'}),max_requests=4,max_total_completion_tokens=8192),fake_transport))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 client=state/'client-synthetic.json';client.write_text(json.dumps({'baseUrl':'http://127.0.0.1:'+str(server.server_address[1])+'/v1','token':token,'model':'deepseek-flash'}));client.chmod(0o600)
-base=b.SandboxConfig(root,Path('/opt/biogenius-acceptance-20261025/code/upstream/biomni'),Path('/opt/biogenius-acceptance-20261025/runtime/bin/python'),Path('/opt/biogenius-acceptance-20261025/runtime'),timeout_seconds=60,max_pids=32,bwrap_executable=Path('/opt/biogenius-acceptance-20261025/bin/bwrap'))
+base=b.SandboxConfig(root,Path('/opt/biomni-acceptance-20261025/code/upstream/biomni'),Path('/opt/biomni-acceptance-20261025/runtime/bin/python'),Path('/opt/biomni-acceptance-20261025/runtime'),timeout_seconds=60,max_pids=32,bwrap_executable=Path('/opt/biomni-acceptance-20261025/bin/bwrap'))
 report={'scope':'official_a1_real_isolated_execution_mock_inference','real_provider_called':False,'request_payload_keys':sorted(ChatOpenAI(model='deepseek-flash',api_key=token,base_url='http://127.0.0.1:1/v1',max_tokens=2048,streaming=False,temperature=.7)._get_request_payload([HumanMessage(content='synthetic')]).keys())}
 diag=[];drain=runner._drain
 def collect(stream,limit,chunks,overflow):

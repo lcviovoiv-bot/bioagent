@@ -15,7 +15,7 @@ import type { A1Event } from "./a1-loop";
  *   event: error {code, message, retryable}
  *
  * Nothing here is enabled by default. kernelA1Enabled() is true only when
- * BIOGENIUS_A1_KERNEL is explicitly upstream/1/true/biomni-a1-upstream.
+ * BIOMNI_A1_KERNEL is explicitly upstream/1/true/biomni-a1-upstream.
  */
 
 export type KernelA1TransportConfig = {
@@ -90,7 +90,7 @@ export const KERNEL_INLINE_INPUT_MAX_BYTES = 1024 * 1024;
 
 /** Default is off; only an explicit env value selects the kernel. */
 export function kernelA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const value = env.BIOGENIUS_A1_KERNEL?.trim().toLowerCase();
+  const value = env.BIOMNI_A1_KERNEL?.trim().toLowerCase();
   return value !== undefined && KERNEL_VALUES.has(value);
 }
 
@@ -100,8 +100,8 @@ export function kernelA1Enabled(env: NodeJS.ProcessEnv = process.env): boolean {
  * both transports during the rollout.
  */
 export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1TransportConfig | undefined {
-  const rawUrl = env.BIOGENIUS_A1_KERNEL_URL?.trim() || env.BIOGENIUS_A1_CHAT_URL?.trim();
-  const token = env.BIOGENIUS_A1_KERNEL_TOKEN?.trim() || env.BIOGENIUS_A1_CHAT_TOKEN?.trim();
+  const rawUrl = env.BIOMNI_A1_KERNEL_URL?.trim() || env.BIOMNI_A1_CHAT_URL?.trim();
+  const token = env.BIOMNI_A1_KERNEL_TOKEN?.trim() || env.BIOMNI_A1_CHAT_TOKEN?.trim();
   if (!rawUrl || !token || token.length < 32) return undefined;
   let parsed: URL;
   try {
@@ -110,7 +110,7 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
     return undefined;
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
-  const configured = Number(env.BIOGENIUS_A1_KERNEL_TIMEOUT_MS || env.BIOGENIUS_A1_CHAT_TIMEOUT_MS || 900_000);
+  const configured = Number(env.BIOMNI_A1_KERNEL_TIMEOUT_MS || env.BIOMNI_A1_CHAT_TIMEOUT_MS || 900_000);
   const timeoutMs = Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 900_000;
   return {
     baseUrl: parsed.toString().replace(/\/+$/, ""),
@@ -125,7 +125,7 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
  * conversation directory and the turn only passes basenames — the same shape as
  * Biomni's mount-path reference. Biomni's 1 MiB is an *inline* ceiling and
  * applies to `KERNEL_INLINE_INPUT_MAX_BYTES` below, not here. Operators can
- * lower it with BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES; the value is clamped to the
+ * lower it with BIOMNI_A1_KERNEL_INPUT_MAX_BYTES; the value is clamped to the
  * server cap. Files above the ceiling are reported to the model and the user
  * instead of being dropped silently.
  */
@@ -133,12 +133,12 @@ export const DEFAULT_KERNEL_INPUT_MAX_BYTES = KERNEL_INPUT_MAX_BYTES;
 
 export function kernelInputMaxBytes(env: NodeJS.ProcessEnv = process.env): number {
   // One shared rule with services/biomni-worker/a1_kernel_server.py, because
-  // both processes read the same BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: the value
+  // both processes read the same BIOMNI_A1_KERNEL_INPUT_MAX_BYTES: the value
   // must be plain decimal digits. Anything else is ignored (the 64 MiB cap
   // still applies) and a value above the cap is clamped, never raised. Before
   // this, the kernel refused to start on a value the client silently ignored,
   // so one typo could take the kernel down while the app kept running.
-  const raw = env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES?.trim();
+  const raw = env.BIOMNI_A1_KERNEL_INPUT_MAX_BYTES?.trim();
   if (!raw || !/^\d+$/.test(raw)) return DEFAULT_KERNEL_INPUT_MAX_BYTES;
   const value = Number(raw);
   if (!Number.isSafeInteger(value) || value <= 0) return DEFAULT_KERNEL_INPUT_MAX_BYTES;

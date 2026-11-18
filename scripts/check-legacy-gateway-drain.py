@@ -18,7 +18,7 @@ def drain_report(database: Path) -> dict[str, int]:
                 OR b.userId <> j.userId THEN 1 END)
             FROM Job j
             LEFT JOIN TaskBill b ON b.jobId = j.id
-            WHERE j.adapter = 'biogenius'
+            WHERE j.adapter = 'biomni'
         """).fetchone()
     return {"non_terminal_gateway_jobs": active, "unconfirmed_gateway_bills": unsettled}
 

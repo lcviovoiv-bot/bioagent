@@ -112,17 +112,17 @@ test("a permanent close fence rejects local freeze retries before wallet movemen
 });
 test("runtime control funding remains disabled before an outbound freeze",async()=>{
  // Pin frozen: biomni gate funds runtime as usage and would throw usage_bill_conflict first.
- const previousGate=process.env.BIOGENIUS_A1_GATE;
- process.env.BIOGENIUS_A1_GATE='frozen';
- const f=await seed({authority:'control'}),proxy=process.env.BIOGENIUS_CONTROL_PROXY,old=globalThis.fetch;let calls=0;
- process.env.BIOGENIUS_CONTROL_PROXY='1';globalThis.fetch=async()=>{calls++;throw Error('unexpected network');};
+ const previousGate=process.env.BIOMNI_A1_GATE;
+ process.env.BIOMNI_A1_GATE='frozen';
+ const f=await seed({authority:'control'}),proxy=process.env.BIOMNI_CONTROL_PROXY,old=globalThis.fetch;let calls=0;
+ process.env.BIOMNI_CONTROL_PROXY='1';globalThis.fetch=async()=>{calls++;throw Error('unexpected network');};
  try {
   await assert.rejects(billing.freezeForPlanConfirm({userId:f.user,jobId:f.jobId,pipelinePriceFen:0,cpus:1,timeSec:1},{request:new Request('http://localhost/test')}),/runtime_control_funding_adapter_required/);
   assert.equal(calls,0);await assertFrozen(f);
  } finally {
-  if(proxy===undefined)delete process.env.BIOGENIUS_CONTROL_PROXY;else process.env.BIOGENIUS_CONTROL_PROXY=proxy;
+  if(proxy===undefined)delete process.env.BIOMNI_CONTROL_PROXY;else process.env.BIOMNI_CONTROL_PROXY=proxy;
   globalThis.fetch=old;
-  if(previousGate===undefined)delete process.env.BIOGENIUS_A1_GATE;else process.env.BIOGENIUS_A1_GATE=previousGate;
+  if(previousGate===undefined)delete process.env.BIOMNI_A1_GATE;else process.env.BIOMNI_A1_GATE=previousGate;
  }
 });
 test("first freeze cannot debit another owner's wallet",async()=>{
@@ -139,10 +139,10 @@ test("first freeze cannot debit another owner's wallet",async()=>{
 
 test("local freeze rejects runtime control or unknown authority before wallet movement",async()=>{
  // Pin frozen: biomni gate takes the usage-funding path before local authority checks.
- const previousGate=process.env.BIOGENIUS_A1_GATE;
- process.env.BIOGENIUS_A1_GATE='frozen';
- const oldProxy=process.env.BIOGENIUS_CONTROL_PROXY;
- process.env.BIOGENIUS_CONTROL_PROXY='0';
+ const previousGate=process.env.BIOMNI_A1_GATE;
+ process.env.BIOMNI_A1_GATE='frozen';
+ const oldProxy=process.env.BIOMNI_CONTROL_PROXY;
+ process.env.BIOMNI_CONTROL_PROXY='0';
  try {
   for(const metadata of [{billingAuthority:'control'},{billingAuthority:'local',controlBilled:true},{}, {billingAuthority:'unknown'}]) {
    const f=await seed();await db.taskBill.delete({where:{id:f.billId}});
@@ -160,14 +160,14 @@ test("local freeze rejects runtime control or unknown authority before wallet mo
   await assert.rejects(wallet.freezeForJob({userId:f.user,jobId:f.jobId,pipelinePriceFen:10,cpus:1,timeSec:1}),/runtime_local_funding_authority_required/);
   assert.deepEqual(await financialSnapshot(f),before);
  } finally {
-  if(oldProxy===undefined)delete process.env.BIOGENIUS_CONTROL_PROXY;else process.env.BIOGENIUS_CONTROL_PROXY=oldProxy;
-  if(previousGate===undefined)delete process.env.BIOGENIUS_A1_GATE;else process.env.BIOGENIUS_A1_GATE=previousGate;
+  if(oldProxy===undefined)delete process.env.BIOMNI_CONTROL_PROXY;else process.env.BIOMNI_CONTROL_PROXY=oldProxy;
+  if(previousGate===undefined)delete process.env.BIOMNI_A1_GATE;else process.env.BIOMNI_A1_GATE=previousGate;
  }
 });
 
 test("first runtime freeze requires an uncancelled approval and remains idempotent",async()=>{
- const env={NODE_ENV:process.env.NODE_ENV,BIOGENIUS_TEST_MODE:process.env.BIOGENIUS_TEST_MODE,BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE:process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE};
- process.env.NODE_ENV='test';process.env.BIOGENIUS_TEST_MODE='1';process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';
+ const env={NODE_ENV:process.env.NODE_ENV,BIOMNI_TEST_MODE:process.env.BIOMNI_TEST_MODE,BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE:process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE};
+ process.env.NODE_ENV='test';process.env.BIOMNI_TEST_MODE='1';process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';
  const funding=await import('../src/lib/agent/runtime/runtime-funding-origin'),context=await import('../src/lib/agent/runtime/runtime-funding-context');
  const verifier:import('../src/lib/agent/runtime/runtime-funding-origin').FundingEpochVerifier=async c=>({authorized:true,epochId:c.epochId,protocol:c.protocol,authority:c.authority,scopeJson:c.scopeJson,evidenceDigest:c.evidenceDigest});
  context.setFundingFixtureResolverForTests(async i=>({epochId:`epoch-${i.userId}`,options:{testOnlyVerifier:verifier}}));

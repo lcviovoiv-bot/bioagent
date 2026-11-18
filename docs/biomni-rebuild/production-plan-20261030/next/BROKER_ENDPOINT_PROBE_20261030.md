@@ -5,13 +5,13 @@
 TAT 只读检查：
 
 ```text
-systemctl is-active biogenius-broker -> active
-User=biogenius-broker
-Group=biogenius-broker
-ExecStart=/usr/bin/python3 /opt/biogenius/app/services/biomni-worker/ledgered_broker_http.py \
-  --provider-config /etc/biogenius-broker/provider.json \
-  --ledger /var/lib/biogenius-broker/ledger.sqlite3 \
-  --context-limits /etc/biogenius-broker/context-limits.json \
+systemctl is-active biomni-broker -> active
+User=biomni-broker
+Group=biomni-broker
+ExecStart=/usr/bin/python3 /opt/biomni/app/services/biomni-worker/ledgered_broker_http.py \
+  --provider-config /etc/biomni-broker/provider.json \
+  --ledger /var/lib/biomni-broker/ledger.sqlite3 \
+  --context-limits /etc/biomni-broker/context-limits.json \
   --port 18791
 ```
 
@@ -100,5 +100,5 @@ TLS 证书 CN=`broker-preprod.bioagent.cloud`，TrustAsia，至 2027-01-28。
 
 部署注意：
 
-- 当前运行的 broker 仍是旧代码；拉取/重启 `biogenius-broker` 后 close alias 才生效。
+- 当前运行的 broker 仍是旧代码；拉取/重启 `biomni-broker` 后 close alias 才生效。
 - 其余四个接口未实现前，不能声称五接口联调完成。

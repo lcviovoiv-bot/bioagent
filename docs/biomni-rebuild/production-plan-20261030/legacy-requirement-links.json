@@ -1051,10 +1051,10 @@
   },
   {
     "requirement_id": "INC-50f8b29230af",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 1,
-    "heading": "# BioGenius（智生云算）仓库概览",
+    "heading": "# Biomni（智生云算）仓库概览",
     "candidate_task_ids": [
       "T00",
       "T01",
@@ -1072,7 +1072,7 @@
   },
   {
     "requirement_id": "INC-cdf6de37258d",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 2,
     "heading": "## 1. 基本信息",
@@ -1093,7 +1093,7 @@
   },
   {
     "requirement_id": "INC-edfe11511ed9",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 3,
     "heading": "## 2. 技术栈（实测自 package.json）",
@@ -1114,7 +1114,7 @@
   },
   {
     "requirement_id": "INC-7e311f0b5dee",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 4,
     "heading": "## 3. 目录结构（实测文件数 / 体积，已排除 upstream）",
@@ -1135,7 +1135,7 @@
   },
   {
     "requirement_id": "INC-9d34b4cceb31",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 5,
     "heading": "### src 内部（189 个）",
@@ -1156,7 +1156,7 @@
   },
   {
     "requirement_id": "INC-4612c270dc8f",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 6,
     "heading": "### API 面（61 个路由，`src/app/api/`）",
@@ -1177,7 +1177,7 @@
   },
   {
     "requirement_id": "INC-2d8c1db26ac2",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 7,
     "heading": "### 页面（13 个）",
@@ -1198,7 +1198,7 @@
   },
   {
     "requirement_id": "INC-6301fe208ea2",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 8,
     "heading": "## 4. 业务架构（来自 README，实测）",
@@ -1219,7 +1219,7 @@
   },
   {
     "requirement_id": "INC-22ef13ad79c1",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 9,
     "heading": "## 5. 数据模型（**27 个**，今日 +1）",
@@ -1240,7 +1240,7 @@
   },
   {
     "requirement_id": "INC-56bbaf0f53f7",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 10,
     "heading": "## 6. 今日（2026-09-21）重大更新：L1–L5 自改进闭环",
@@ -1261,7 +1261,7 @@
   },
   {
     "requirement_id": "INC-24a05a66951b",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 11,
     "heading": "### 同日其他重要提交",
@@ -1282,7 +1282,7 @@
   },
   {
     "requirement_id": "INC-8aa0b29ddbdc",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 12,
     "heading": "## 7. 最近提交（近 10 条）",
@@ -1303,7 +1303,7 @@
   },
   {
     "requirement_id": "INC-76536599264b",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 13,
     "heading": "## 8. upstream/ 专项结论（本次追加调查）",
@@ -1324,7 +1324,7 @@
   },
   {
     "requirement_id": "INC-5f65d41f9225",
-    "source": "biogenius-overview.md",
+    "source": "biomni-overview.md",
     "source_sha256": "5EA5DB32CCC6E96EBBBAB0E4D896EC3DC39B9856613A7202B5E57760B8C9316C",
     "section": 14,
     "heading": "## 9. 关注点与风险",

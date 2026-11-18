@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { stageFileName } from "@/lib/files";
-import { collapseByStageName } from "@/lib/plan/input-binding";
+import { collapseByStageName } from "@/lib/execution/input-binding";
 import {
   dedupeByRelPath,
   fileMentions,

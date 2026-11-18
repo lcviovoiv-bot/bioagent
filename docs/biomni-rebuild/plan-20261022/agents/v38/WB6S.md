@@ -29,4 +29,4 @@
 
 共同规则：申领需回执 owner/绝对 worktree/分支/完整 base SHA/独占文件；不覆盖其他 agent 改动。先读 60/62 源码优先总令及 SOURCE.lock。194 官方源文件已逐项核对，不重复搬源码。依赖可按用户授权安装，禁止隐式下载大型模型/数据。仅隔离本地测试，禁止真实 SSH/HPC、生产库、付费模型和外部通知。commit 包含 [skip ci]；允许 push/开 PR，主控精确 SHA 复审后串行合 main。不得提交账号、密码、cookie、数据库或凭据。failed/blocked/pending 必须保留；fixture 不等于真实 A1 或科学结果。
 
-V3.9：PR272 原 head b4b5131f1fd194ab0dbea80c7c1044d1b476279d，经主控修正 head 4c2c513c36cda1d518aadd0222a49bbad7874ea0，合入 6640fbbe6aaa893ec597b377380fc56b6614745c。不要重做 launcher；先在 runner 所属机器恢复现有 listener，配置已有 PostgreSQL 安装路径 BIOGENIUS_CI_PG_BIN。当前 D 盘主控机没有 E:/WorkBuddy/actions-runner/start-with-git.cmd，不能冒充已重启。未授权安装服务或新 runner。最终门禁增加 WB7S/WB8S；现阶段可验证当前 head 的四个 workflow，不能将该绿外推为最后八包已集成。
+V3.9：PR272 原 head b4b5131f1fd194ab0dbea80c7c1044d1b476279d，经主控修正 head 4c2c513c36cda1d518aadd0222a49bbad7874ea0，合入 6640fbbe6aaa893ec597b377380fc56b6614745c。不要重做 launcher；先在 runner 所属机器恢复现有 listener，配置已有 PostgreSQL 安装路径 BIOMNI_CI_PG_BIN。当前 D 盘主控机没有 E:/WorkBuddy/actions-runner/start-with-git.cmd，不能冒充已重启。未授权安装服务或新 runner。最终门禁增加 WB7S/WB8S；现阶段可验证当前 head 的四个 workflow，不能将该绿外推为最后八包已集成。

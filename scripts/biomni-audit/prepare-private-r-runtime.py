@@ -2,7 +2,7 @@
 
 Never called by the application or a generated tool. Downloads only the
 official Micromamba archive, extracts one regular binary and records its hash.
-Requires an explicit destination under /opt/biogenius-acceptance-*.
+Requires an explicit destination under /opt/biomni-acceptance-*.
 """
 from pathlib import Path
 import argparse
@@ -20,7 +20,7 @@ def main():
     parser.add_argument('--destination', required=True)
     args = parser.parse_args()
     root = Path(args.destination).absolute()
-    if (root.parent != Path('/opt') or not root.name.startswith('biogenius-acceptance-')
+    if (root.parent != Path('/opt') or not root.name.startswith('biomni-acceptance-')
             or root.is_symlink() or os.name != 'posix'):
         raise SystemExit('private_acceptance_destination_required')
     root.mkdir(mode=0o755, exist_ok=True)

@@ -68,17 +68,17 @@ prisma/fastq-test.db-journal
 prisma/store-test.db
 prisma/store-test.db-journal
 /blobs
-/.biogenius
+/.biomni
 
-vendor/biogenius/.venv/
-vendor/biogenius/chroma_db/
-vendor/biogenius/chroma_db_zhisheng/
-vendor/biogenius/output/
-vendor/biogenius/token.txt
+vendor/biomni/.venv/
+vendor/biomni/chroma_db/
+vendor/biomni/chroma_db_zhisheng/
+vendor/biomni/output/
+vendor/biomni/token.txt
 **/__pycache__/
 deploy/hpc-agent/*.env.ln2
-vendor/biogenius/**/__pycache__/
-integrations/biogenius/__pycache__/
+vendor/biomni/**/__pycache__/
+integrations/biomni/__pycache__/
 
 # object-store local mode (CLI sync target)
 /blobs/object-store/
@@ -114,7 +114,7 @@ data/external-test/
 /_shots/
 
 # Go control plane binaries (module source stays tracked)
-/control/biogeniusd
+/control/biomnid
 /control/bgctl
 *.exe
 

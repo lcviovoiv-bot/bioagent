@@ -32,11 +32,11 @@ const KERNEL_TOKEN = "k".repeat(40);
 const INPUT_LIMIT = 4096;
 
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_TEST_MODE = "1";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.DATABASE_URL = "file:" + dbPath.replaceAll("\\", "/");
 process.env.SESSION_SECRET = "a5-kernel-chat-fixture";
-process.env.BIOGENIUS_CHAT_LLM = "1";
+process.env.BIOMNI_CHAT_LLM = "1";
 // The web process resolves one engine config before dispatch even when the
 // kernel transport answers the turn; give it a dummy provider so this test
 // never needs (or spends on) a real model.
@@ -44,12 +44,12 @@ process.env.BIOMNI_SOURCE = "Custom";
 process.env.BIOMNI_LLM = "a5-kernel-chat-fixture";
 process.env.BIOMNI_CUSTOM_BASE_URL = "http://127.0.0.1:9/v1";
 process.env.BIOMNI_CUSTOM_API_KEY = "a5-kernel-chat-fixture-key";
-process.env.BIOGENIUS_A1_KERNEL = "upstream";
-process.env.BIOGENIUS_A1_KERNEL_TOKEN = KERNEL_TOKEN;
-process.env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES = String(INPUT_LIMIT);
-delete process.env.BIOGENIUS_A1_CHAT_URL;
-delete process.env.BIOGENIUS_A1_CHAT_TOKEN;
-delete process.env.BIOGENIUS_AGENT_PROTOCOL;
+process.env.BIOMNI_A1_KERNEL = "upstream";
+process.env.BIOMNI_A1_KERNEL_TOKEN = KERNEL_TOKEN;
+process.env.BIOMNI_A1_KERNEL_INPUT_MAX_BYTES = String(INPUT_LIMIT);
+delete process.env.BIOMNI_A1_CHAT_URL;
+delete process.env.BIOMNI_A1_CHAT_TOKEN;
+delete process.env.BIOMNI_AGENT_PROTOCOL;
 
 const PNG_BYTES = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
 
@@ -240,10 +240,10 @@ function rawCountsCsv(): string {
 
 before(async () => {
   kernel = await startFakeKernel();
-  process.env.BIOGENIUS_A1_KERNEL = "upstream";
-  process.env.BIOGENIUS_A1_KERNEL_URL = kernel.url;
-  process.env.BIOGENIUS_A1_KERNEL_TOKEN = KERNEL_TOKEN;
-  process.env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES = String(INPUT_LIMIT);
+  process.env.BIOMNI_A1_KERNEL = "upstream";
+  process.env.BIOMNI_A1_KERNEL_URL = kernel.url;
+  process.env.BIOMNI_A1_KERNEL_TOKEN = KERNEL_TOKEN;
+  process.env.BIOMNI_A1_KERNEL_INPUT_MAX_BYTES = String(INPUT_LIMIT);
 
   execFileSync(
     process.execPath,
@@ -268,11 +268,11 @@ before(async () => {
   ({ parseAttachmentIds } = await import("../src/lib/agent/chat-attachments"));
 
   // Importing Prisma re-hydrates .env; the fake kernel must win.
-  process.env.BIOGENIUS_A1_KERNEL = "upstream";
-  process.env.BIOGENIUS_A1_KERNEL_URL = kernel.url;
-  process.env.BIOGENIUS_A1_KERNEL_TOKEN = KERNEL_TOKEN;
-  process.env.BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES = String(INPUT_LIMIT);
-  process.env.BIOGENIUS_CHAT_LLM = "1";
+  process.env.BIOMNI_A1_KERNEL = "upstream";
+  process.env.BIOMNI_A1_KERNEL_URL = kernel.url;
+  process.env.BIOMNI_A1_KERNEL_TOKEN = KERNEL_TOKEN;
+  process.env.BIOMNI_A1_KERNEL_INPUT_MAX_BYTES = String(INPUT_LIMIT);
+  process.env.BIOMNI_CHAT_LLM = "1";
   process.env.BIOMNI_SOURCE = "Custom";
   process.env.BIOMNI_LLM = "a5-kernel-chat-fixture";
   process.env.BIOMNI_CUSTOM_BASE_URL = "http://127.0.0.1:9/v1";
@@ -392,11 +392,11 @@ describe("Q1 input ceiling defaults to the kernel's per-file cap", () => {
     assert.equal(transport.KERNEL_INLINE_INPUT_MAX_BYTES, 1024 * 1024);
   });
 
-  it("reads BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES and falls back on invalid values", () => {
-    assert.equal(transport.kernelInputMaxBytes({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: "4096" }), 4096);
+  it("reads BIOMNI_A1_KERNEL_INPUT_MAX_BYTES and falls back on invalid values", () => {
+    assert.equal(transport.kernelInputMaxBytes({ BIOMNI_A1_KERNEL_INPUT_MAX_BYTES: "4096" }), 4096);
     for (const invalid of ["", "0", "-5", "abc", "1.5", "9007199254740993"]) {
       assert.equal(
-        transport.kernelInputMaxBytes({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: invalid }),
+        transport.kernelInputMaxBytes({ BIOMNI_A1_KERNEL_INPUT_MAX_BYTES: invalid }),
         transport.KERNEL_INPUT_MAX_BYTES,
         `invalid value ${JSON.stringify(invalid)}`,
       );
@@ -406,7 +406,7 @@ describe("Q1 input ceiling defaults to the kernel's per-file cap", () => {
   it("never raises the ceiling above the kernel's own cap", () => {
     const oversized = String(transport.KERNEL_INPUT_MAX_BYTES * 4);
     assert.equal(
-      transport.kernelInputMaxBytes({ BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES: oversized }),
+      transport.kernelInputMaxBytes({ BIOMNI_A1_KERNEL_INPUT_MAX_BYTES: oversized }),
       transport.KERNEL_INPUT_MAX_BYTES,
     );
   });

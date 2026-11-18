@@ -16,7 +16,7 @@
 +  await writeFile(full, content);
 +  try {
 +    const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-+    const plan = await createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
++    const plan = await createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
 +    assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409, "draft must lock first");
 +    await lock(plan.id, f.user.id);
 +    const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
@@ -38,7 +38,7 @@
 +      receiptToken: signRegistrationReceipt(receipt, secret), payloadJson: JSON.stringify(receipt),
 +      issuedAt: new Date(receipt.issuedAt), validUntil: new Date(receipt.validUntil),
 +    } });
-+    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
++    const keys = ["BIOMNI_A1_MODEL_REGISTRATION_SECRET", "BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOMNI_A1_DATA_POLICY", "BIOMNI_A1_MODEL_CLOSE"] as const;
 +    const saved = keys.map(key => process.env[key]);
 +    const beforeRun = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
 +    const beforeBill = await prisma.taskBill.findFirstOrThrow({ where: { jobId: beforeRun.billingJobId! } });

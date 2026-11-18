@@ -1,12 +1,12 @@
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "BIOGENIUS_A1_GATE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "BIOMNI_A1_GATE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Staging/freeze scenarios need the frozen wallet gate (default is biomni).
-process.env.BIOGENIUS_A1_GATE = "frozen";
+process.env.BIOMNI_A1_GATE = "frozen";
 // Only authorizes synthetic epochs in this newly owned fixture database.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { test, before, after } from "node:test";
@@ -24,10 +24,10 @@ import { randomUUID, createHash } from "node:crypto";
 // Bind a new private database BEFORE loading any application module.
 const root = mkdtempSync(join(tmpdir(), "a1-input-staging-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
-process.env.BIOGENIUS_CHAT_LLM = "0";
-process.env.BIOGENIUS_POLLER_ENABLED = "0";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
+process.env.BIOMNI_CONTROL_PROXY = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
+process.env.BIOMNI_POLLER_ENABLED = "0";
+process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 process.env.SESSION_SECRET = "synthetic-a1-staging-session-only";
 let prisma: typeof import("../src/lib/db").prisma;
 let auth: typeof import("../src/lib/auth");
@@ -96,7 +96,7 @@ before(async () => {
     res.end(JSON.stringify({ error: "tool_call_budget_enforcement_unavailable" }));
   });
   await new Promise<void>(resolve => rpc.listen(0, "127.0.0.1", resolve));
-  process.env.BIOGENIUS_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
+  process.env.BIOMNI_A1_WORKER_URL = `http://127.0.0.1:${(rpc.address() as { port: number }).port}`;
 });
 after(async () => {
   setFundingFixtureResolverForTests(undefined);
@@ -341,7 +341,7 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
   await writeFile(full, content);
   try {
     const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
+    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
     const response = await approveRun(proposed, f.token);
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");
@@ -361,7 +361,7 @@ test("an approved A1 plan with input files verifies staging then fails closed (n
       receiptToken: signRegistrationReceipt(receipt, secret), payloadJson: JSON.stringify(receipt),
       issuedAt: new Date(receipt.issuedAt), validUntil: new Date(receipt.validUntil),
     } });
-    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
+    const keys = ["BIOMNI_A1_MODEL_REGISTRATION_SECRET", "BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOMNI_A1_DATA_POLICY", "BIOMNI_A1_MODEL_CLOSE"] as const;
     const frozenBefore = (await prisma.userWallet.findUniqueOrThrow({ where: { userId: f.user.id } })).frozenFen;
     const saved = keys.map(key => process.env[key]);
     try {
@@ -407,7 +407,7 @@ for (const scenario of ["no-grant", "historical", "event-failure"] as const) tes
   await writeFile(full, content);
   try {
     const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
+    const proposed = await createA1RunProposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
     const response = await approveRun(proposed, f.token);
     assert.equal(response.status, 200, await response.clone().text());
     const data = await response.json(); assert.equal(data.run.status, "queued");
@@ -432,7 +432,7 @@ for (const scenario of ["no-grant", "historical", "event-failure"] as const) tes
         (runId,revisionId,userId,projectId,approvedContentDigest,manifestJson,dispatchId,nodeLeaseHash,state)
         VALUES (?,?,?,?,?,?,?,?, 'issued')`,data.run.id,approval.revisionId,f.user.id,f.project.id,"a".repeat(64),"{}","b".repeat(64),"c".repeat(64));
     }
-    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
+    const keys = ["BIOMNI_A1_MODEL_REGISTRATION_SECRET", "BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOMNI_A1_DATA_POLICY", "BIOMNI_A1_MODEL_CLOSE"] as const;
     const saved = keys.map(key => process.env[key]);
     const beforeRun = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
     const beforeBill = await prisma.taskBill.findFirstOrThrow({ where: { jobId: beforeRun.billingJobId! } });
@@ -534,13 +534,13 @@ test("selected reviewed sandbox sends verified DNA bytes and never falls back to
   const f = await owner();
   const blobs = resolve("blobs");
   const upload = await seedFile(f.user.id, f.project.id, "sandbox.fasta", Buffer.from(">synthetic\nGAATTC\n"), blobs);
-  const savedPolicy = process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY;
-  const savedPython = process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
-  process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
-  delete process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
+  const savedPolicy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
+  const savedPython = process.env.BIOMNI_BIOMNI_TOOL_PYTHON;
+  process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+  delete process.env.BIOMNI_BIOMNI_TOOL_PYTHON;
   t.after(async () => {
-    if (savedPolicy === undefined) delete process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY; else process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = savedPolicy;
-    if (savedPython === undefined) delete process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON; else process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON = savedPython;
+    if (savedPolicy === undefined) delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY; else process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = savedPolicy;
+    if (savedPython === undefined) delete process.env.BIOMNI_BIOMNI_TOOL_PYTHON; else process.env.BIOMNI_BIOMNI_TOOL_PYTHON = savedPython;
     const ownRoot = join(blobs, f.user.id);
     assert.ok(ownRoot.startsWith(blobs + require("node:path").sep));
     await removeTempDir(ownRoot);
@@ -572,7 +572,7 @@ test("selected reviewed sandbox sends verified DNA bytes and never falls back to
   await assert.rejects(executeApprovedPlan({ ...input, stagedInputs: { ...snapshot, inputHash: "b".repeat(64) } }), /sandbox_input_snapshot_mismatch/);
   assert.equal(received.length, 0);
   await assert.rejects(executeApprovedPlan({ ...input, stagedInputs: undefined }), /sandbox_input_snapshot_required/);
-  process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "unknown-policy";
+  process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "unknown-policy";
   await assert.rejects(executeApprovedPlan({ ...input, stagedInputs: undefined }), /reviewed_sandbox_policy_invalid/);
   assert.equal(received.length, 0);
 });

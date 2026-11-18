@@ -1,9 +1,9 @@
 --- r2/probe.py
 +++ r3/probe.py
 @@ -15,6 +15,63 @@
- BASE = Path("/opt/biogenius-isolation-check-c0465ef9")
- STATE = Path("/var/lib/biogenius-isolation-check-c0465ef9")
- CGROUP = Path("/sys/fs/cgroup/system.slice/biogenius-isolation-check-c0465ef9.service")
+ BASE = Path("/opt/biomni-isolation-check-c0465ef9")
+ STATE = Path("/var/lib/biomni-isolation-check-c0465ef9")
+ CGROUP = Path("/sys/fs/cgroup/system.slice/biomni-isolation-check-c0465ef9.service")
 +
 +
 +class FixedChildStderrWitness:

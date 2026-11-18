@@ -13,7 +13,7 @@ const dbPath = fixture.path;
 const dbUrl = `file:${dbPath.replace(/\\/g, "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.SESSION_SECRET = "audit-test-session-secret";
 
 // 单例依赖链在绑定绝对临时 DATABASE_URL 之后才动态 import（WB3 隔离要求）。

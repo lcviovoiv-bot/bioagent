@@ -1,7 +1,7 @@
 # Minimal, fast smoke layer for the tool runtime matrix.
 # It intentionally excludes apt binaries, imaging/chem/ML extras and GPU wheels.
 # Build from the repository root:
-#   docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.core -t biogenius/biomni-tools:core-20261106 .
+#   docker build -f docs/biomni-rebuild/tool-runtime/Dockerfile.core -t biomni/biomni-tools:core-20261106 .
 FROM python:3.12-slim-bookworm
 
 ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple

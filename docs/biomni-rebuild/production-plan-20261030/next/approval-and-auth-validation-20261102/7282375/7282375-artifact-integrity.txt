@@ -9,7 +9,7 @@ TEST_CASE_FAIL=0
 TEST_CASE_SKIP=0
 TEST_CASE_TOTAL=42
 PACKAGE_NO_TEST_FILES_COUNT=1
-PACKAGE_NO_TEST_FILES=github.com/lcviovoiv-bot/BioGenius/control/internal/db
+PACKAGE_NO_TEST_FILES=github.com/lcviovoiv-bot/BioAgent/control/internal/db
 DB_NO_TEST_FILES_GATE=PASS
 REQUIRED_PACKAGE_GATES={"/internal/auth": "PASS:cases_pass=6,cases_fail=0,cases_skip=0,package_pass=1", "/internal/billing": "PASS:cases_pass=30,cases_fail=0,cases_skip=0,package_pass=1", "/internal/demopolicy": "PASS:cases_pass=6,cases_fail=0,cases_skip=0,package_pass=1"}
 JSON_PARSE_ERRORS=0

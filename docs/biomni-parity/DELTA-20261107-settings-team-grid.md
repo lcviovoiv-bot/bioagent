@@ -10,7 +10,7 @@
 > - 状态按 main 基线：**parity 26 → 27**（+ `settings__team`），**partial 55 → 54**（`settings__team` 转出、`ui__results_download_menu` 本就在 partial），**absent 0**。
 
 - 基线：`PAGE-AUDIT-20261106.md`（110 条抓包页，严格线 `e2403149`）。
-- 代码树：`E:/BioGenius-settings-wiring-20261106`（`codex/settings-wiring-20261106`，基线 `a680cce9`）。
+- 代码树：`E:/BioAgent-settings-wiring-20261106`（`codex/settings-wiring-20261106`，基线 `a680cce9`）。
 - 时间：2026-11-07（Asia/Shanghai）。
 
 ## 0. 抓包（Create Team / 团队管理）——未完成，原因已定位

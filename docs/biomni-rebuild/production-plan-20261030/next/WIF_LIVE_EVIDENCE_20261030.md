@@ -4,8 +4,8 @@
 
 broker host：
 
-- 代码：`broker_oidc.py` + 最新 `ledgered_broker_http.py` 已复制到 `/opt/biogenius/app/services/biomni-worker/`
-- 备份：`/opt/biogenius/backup-20261030/`
+- 代码：`broker_oidc.py` + 最新 `ledgered_broker_http.py` 已复制到 `/opt/biomni/app/services/biomni-worker/`
+- 备份：`/opt/biomni/backup-20261030/`
 - nginx 增加：
   - `/.well-known/openid-configuration`
   - `/.well-known/jwks.json`
@@ -13,7 +13,7 @@ broker host：
 - signing key：`/run/secrets/broker-oidc-signing-key.pem`（0400，service owner）
 - mint token：`/run/secrets/broker-oidc-mint-token`（0400，service owner）
 - broker.env 增加 OIDC 配置
-- `biogenius-broker` active
+- `biomni-broker` active
 
 公网核验：
 
@@ -29,10 +29,10 @@ GET /internal/oidc/token -> 404（不暴露）
 
 ## 2. 签发的 subject token
 
-CLI 以 `biogenius-broker` 签发到：
+CLI 以 `biomni-broker` 签发到：
 
 ```text
-/run/biogenius-broker/wif-subject-token
+/run/biomni-broker/wif-subject-token
 ```
 
 只读检查 header/claims（未输出 token）：
@@ -41,7 +41,7 @@ CLI 以 `biogenius-broker` 签发到：
 header: alg=ES256, typ=JWT, kid=broker-preprod-1
 claims:
   iss = https://broker-preprod.bioagent.cloud
-  aud = https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime
+  aud = https://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime
   sub = broker-preprod-runtime
   iat/nbf/exp 有效，TTL 300s
 ```
@@ -53,7 +53,7 @@ claims:
 KMS key：
 
 ```text
-principal://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/subject/broker-preprod-runtime
+principal://iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/subject/broker-preprod-runtime
 role: roles/cloudkms.signerVerifier
 ```
 
@@ -74,14 +74,14 @@ role: roles/secretmanager.secretAccessor
 
 ```text
 STS_STATUS Bearer urn:ietf:params:oauth:token-type:access_token 296
-KMS_STATUS projects/biogenius-preprod/locations/global/keyRings/a1/cryptoKeys/receipt/cryptoKeyVersions/1 70 crc_ok True
+KMS_STATUS projects/biomni-preprod/locations/global/keyRings/a1/cryptoKeys/receipt/cryptoKeyVersions/1 70 crc_ok True
 OpenSSL: Verified OK
 ```
 
 输入：
 
 ```text
-biogenius-preprod WIF test 2026-10-30
+biomni-preprod WIF test 2026-10-30
 SHA-256: C3D8FC9B340A0BD167E9EBC3719CFC889E575071A63A34166DCEBAB051D8232E
 ```
 

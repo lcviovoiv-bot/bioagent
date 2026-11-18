@@ -27,7 +27,7 @@
 | 工具 catalog / capability boundary | 完成，9 个 missing_dependency 已 gate |
 | worker 加固（auth/TE/CL/timeout/eviction） | 完成，168 tests |
 | 双列执行器 + 默认单列 + PlanTraceCard | 已实现，待按 Biomni 主题/文案复验 |
-| 上游 a1.py kernel adapter + turn/SSE 契约 | 代码在 main。`strictA1Transport()` 优先选择显式启用的内核，否则 `BIOGENIUS_AGENT_PROTOCOL=biomni-a1` 选择 TS loop。两者均未启用时为 `off`。`deploy/a1-kernel/` 的正式 unit 是部署草案 |
+| 上游 a1.py kernel adapter + turn/SSE 契约 | 代码在 main。`strictA1Transport()` 优先选择显式启用的内核，否则 `BIOMNI_AGENT_PROTOCOL=biomni-a1` 选择 TS loop。两者均未启用时为 `off`。`deploy/a1-kernel/` 的正式 unit 是部署草案 |
 
 ## 未完成（本次目标的范围）
 

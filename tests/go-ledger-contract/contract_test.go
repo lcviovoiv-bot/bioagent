@@ -1,5 +1,5 @@
 // Package contract is the black-box Go↔TS ledger contract test. It builds the
-// real `biogeniusd` control-plane binary, runs it against the SAME isolated
+// real `biomnid` control-plane binary, runs it against the SAME isolated
 // PostgreSQL instance that the in-module transaction-evidence tests use, and
 // asserts the HTTP contract that the Next.js side (src/lib/billing) relies on:
 //
@@ -39,29 +39,29 @@ type server struct {
 	cmd     *exec.Cmd
 }
 
-// startServer builds (or reuses) biogeniusd, migrates the isolated database,
+// startServer builds (or reuses) biomnid, migrates the isolated database,
 // and serves on a loopback port. It returns a running server bound to the
 // DATABASE_URL already exported by the owned-PostgreSQL launcher.
 func startServer(t *testing.T) *server {
 	t.Helper()
-	dbURL := firstEnv("BIOGENIUS_GO_TEST_DATABASE_URL", "DATABASE_URL")
+	dbURL := firstEnv("BIOMNI_GO_TEST_DATABASE_URL", "DATABASE_URL")
 	if dbURL == "" {
-		t.Skip("BIOGENIUS_GO_TEST_DATABASE_URL (or DATABASE_URL) not set — " +
+		t.Skip("BIOMNI_GO_TEST_DATABASE_URL (or DATABASE_URL) not set — " +
 			"run under scripts/ci-owned-postgres.py; never fall back to a shared database")
 	}
 	if err := validateLoopbackDBURL(dbURL); err != nil {
 		t.Fatalf("refusing non-isolated database: %v", err)
 	}
 
-	bin := os.Getenv("BIOGENIUSD_BIN")
+	bin := os.Getenv("BIOMNID_BIN")
 	if bin == "" {
-		bin = filepath.Join(t.TempDir(), "biogeniusd.exe")
+		bin = filepath.Join(t.TempDir(), "biomnid.exe")
 		controlDir := filepath.Join("..", "..", "control")
-		build := exec.Command("go", "build", "-o", bin, "./cmd/biogeniusd")
+		build := exec.Command("go", "build", "-o", bin, "./cmd/biomnid")
 		build.Dir = controlDir
 		build.Env = append(os.Environ(), "CGO_ENABLED=0")
 		if out, err := build.CombinedOutput(); err != nil {
-			t.Fatalf("build biogeniusd: %v\n%s", err, out)
+			t.Fatalf("build biomnid: %v\n%s", err, out)
 		}
 	}
 
@@ -69,7 +69,7 @@ func startServer(t *testing.T) *server {
 	migrate := exec.Command(bin, "migrate")
 	migrate.Env = append(os.Environ(), "DATABASE_URL="+dbURL)
 	if out, err := migrate.CombinedOutput(); err != nil {
-		t.Fatalf("biogeniusd migrate: %v\n%s", err, out)
+		t.Fatalf("biomnid migrate: %v\n%s", err, out)
 	}
 
 	port := freePort(t)
@@ -78,12 +78,12 @@ func startServer(t *testing.T) *server {
 	serve.Env = append(os.Environ(),
 		"DATABASE_URL="+dbURL,
 		"LISTEN_ADDR=127.0.0.1:"+fmt.Sprint(port),
-		"BIOGENIUS_CONTROL_SERVICE_TOKEN="+serviceToken,
+		"BIOMNI_CONTROL_SERVICE_TOKEN="+serviceToken,
 	)
 	serve.Stdout = os.Stderr
 	serve.Stderr = os.Stderr
 	if err := serve.Start(); err != nil {
-		t.Fatalf("start biogeniusd: %v", err)
+		t.Fatalf("start biomnid: %v", err)
 	}
 	srv.cmd = serve
 	t.Cleanup(func() {
@@ -105,7 +105,7 @@ func startServer(t *testing.T) *server {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	t.Fatalf("biogeniusd did not become ready on %s", srv.baseURL)
+	t.Fatalf("biomnid did not become ready on %s", srv.baseURL)
 	return nil
 }
 
@@ -126,7 +126,7 @@ func (s *server) do(t *testing.T, method, path string, body string, session stri
 		req.Header.Set("Cookie", session)
 	}
 	if service {
-		req.Header.Set("X-Biogenius-Service-Token", serviceToken)
+		req.Header.Set("X-Biomni-Service-Token", serviceToken)
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

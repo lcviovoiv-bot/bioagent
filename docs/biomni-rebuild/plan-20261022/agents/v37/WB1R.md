@@ -9,7 +9,7 @@
 在 #266 原分支追加修复，不把其堆叠的 #265 当成已验收。先合最新 main，保留他人的提交；禁止 force push。组件只在真实反例证实需要时最小改动。
 
 1. 先修 seed：借鉴已合 WB4B 的 contained fresh fixture 合同，但不得改 tests/browser/v35-wb4。新独占临时目录、拒已有 DB/链接越界、预检前不导入应用、使用安装好的 Prisma CLI，不使用 npx/accept-data-loss；env 必须先于 DB 依赖动态导入。seed-output 只留不可用样例，真实输出在临时目录。用 sentinel 证明原文件不变。
-2. 修硬编码 E 工具路径，支持显式 BIOGENIUS_PLAYWRIGHT_DIR 和新证据目录，限制 loopback，无异常吞掉/静默跳过。
+2. 修硬编码 E 工具路径，支持显式 BIOMNI_PLAYWRIGHT_DIR 和新证据目录，限制 loopback，无异常吞掉/静默跳过。
 3. 在可达 BiomniWorkbench 上真正选择答案并提交：请求计数必须恰1且服务端结果存在；0次不是防重成功。没有 pending 卡、按钮点击失败、缺历史、错误状态都非零退出。
 4. 覆盖 RNA部分答案→补组别/元数据→切蛋白话题、尚pending旧卡被拒（不能只观察已经submitted卡）、刷新原线程历史/卡状态精确恢复；再覆盖提交中切会话和响应乱序。可用本地延迟代理控制时序但请求仍到真实本地路由，不伪造服务端结果，注明模型为规则路径。
 5. 提交桌面/390宽截图、网络状态和断言JSON；每个必须场景均有完成状态，失败保留。cookie不入日志。整套脚本必须 finally 关闭浏览器；超时失败保留证据。

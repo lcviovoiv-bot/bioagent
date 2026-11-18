@@ -5,13 +5,13 @@
 - 一次性 Docker 容器：`postgres:16-alpine`
 - PostgreSQL：`16.15`
 - 端口：`127.0.0.1:55432`
-- 数据库：`biogenius`
-- 控制面二进制：`biogeniusd`（Go，`control/cmd/biogeniusd`，从 `710b2891` 构建）
+- 数据库：`biomni`
+- 控制面二进制：`biomnid`（Go，`control/cmd/biomnid`，从 `710b2891` 构建）
 
 ## 1. 迁移
 
 ```text
-biogeniusd migrate
+biomnid migrate
 migrate ok
 ```
 
@@ -27,7 +27,7 @@ migrate ok
 - `users`
 - `wallet_ledger`
 
-`biogeniusd migrate` 连续执行两次均成功；用户/迁移行数不变：
+`biomnid migrate` 连续执行两次均成功；用户/迁移行数不变：
 
 ```text
 users=2
@@ -45,22 +45,22 @@ jobs: j_drill status=queued
 ## 3. 备份
 
 ```text
-pg_dump -Fc  -> biogenius.drill.dump (16,584 bytes)
-pg_dump -Fp  -> biogenius.drill.sql  (12,327 bytes)
+pg_dump -Fc  -> biomni.drill.dump (16,584 bytes)
+pg_dump -Fp  -> biomni.drill.sql  (12,327 bytes)
 ```
 
 SHA-256：
 
 ```text
-de5964e9f2523cc9fa6baf403e24fa175d8203ca1f66b71cfe64214c7acf293a  biogenius.drill.dump
-b87d111b12c4920e711a452efb830545726638fda1ed8990459c5955b8efdb60  biogenius.drill.sql
+de5964e9f2523cc9fa6baf403e24fa175d8203ca1f66b71cfe64214c7acf293a  biomni.drill.dump
+b87d111b12c4920e711a452efb830545726638fda1ed8990459c5955b8efdb60  biomni.drill.sql
 ```
 
 ## 4. 恢复到独立库
 
 ```text
-createdb biogenius_restore
-pg_restore -d biogenius_restore biogenius.drill.dump
+createdb biomni_restore
+pg_restore -d biomni_restore biomni.drill.dump
 ```
 
 恢复后：
@@ -75,9 +75,9 @@ u_drill.frozen=250
 ## 5. 回滚/再恢复
 
 ```text
-dropdb biogenius_rollback
-createdb biogenius_rollback
-pg_restore -d biogenius_rollback biogenius.drill.dump
+dropdb biomni_rollback
+createdb biomni_rollback
+pg_restore -d biomni_rollback biomni.drill.dump
 ```
 
 恢复耗时：**0.46 秒**。
@@ -110,5 +110,5 @@ schema_migrations=6
 
 证据文件：
 
-- `biogenius-postgres-drill.dump`
-- `biogenius-postgres-drill.sql`
+- `biomni-postgres-drill.dump`
+- `biomni-postgres-drill.sql`

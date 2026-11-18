@@ -7,7 +7,7 @@
  * mints a bound receipt for an operator, verifies one against a binding, and
  * audits the deployment's registration environment without starting a run.
  *
- * The signing secret is ONLY read from BIOGENIUS_A1_MODEL_REGISTRATION_SECRET.
+ * The signing secret is ONLY read from BIOMNI_A1_MODEL_REGISTRATION_SECRET.
  * It is never accepted as an argv value, never logged and never written to a
  * file. Anyone who can run `mint` can authorise dispatch, so this belongs on
  * the operator's machine / broker, not in the web process or CI logs.
@@ -124,7 +124,7 @@ export function bindingFrom(options: CliOptions): RegistrationBinding {
 
 function secretFromEnv(): string {
   const secret = registrationSecret();
-  if (!secret) throw new Error(`secret_missing_or_weak:need_${MIN_SECRET_LENGTH}_chars_in_BIOGENIUS_A1_MODEL_REGISTRATION_SECRET`);
+  if (!secret) throw new Error(`secret_missing_or_weak:need_${MIN_SECRET_LENGTH}_chars_in_BIOMNI_A1_MODEL_REGISTRATION_SECRET`);
   return secret;
 }
 
@@ -136,14 +136,14 @@ function mint(options: CliOptions): number {
   process.stderr.write(
     `[a1-registration] minted schema-${payload.schemaVersion} receipt ${payload.receiptId} ` +
     `for run ${payload.runId}, valid until ${payload.validUntil}. ` +
-    "Set BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT to this token in the worker env.\n",
+    "Set BIOMNI_A1_MODEL_REGISTRATION_RECEIPT to this token in the worker env.\n",
   );
   return 0;
 }
 
 function check(options: CliOptions): number {
   const secret = secretFromEnv();
-  const token = typeof options.token === "string" ? options.token : process.env.BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT ?? "";
+  const token = typeof options.token === "string" ? options.token : process.env.BIOMNI_A1_MODEL_REGISTRATION_RECEIPT ?? "";
   if (!token) throw new Error("missing_argument:token");
   const payload = verifyRegistrationReceipt(token, bindingFrom(options), secret);
   process.stdout.write(
@@ -160,16 +160,16 @@ async function doctor(options: CliOptions): Promise<number> {
     if (!ok) problems.push(label);
   };
   const secret = registrationSecret();
-  line(secret !== null, "signing secret", secret ? `${secret.length} chars` : `set BIOGENIUS_A1_MODEL_REGISTRATION_SECRET (>= ${MIN_SECRET_LENGTH} chars)`);
+  line(secret !== null, "signing secret", secret ? `${secret.length} chars` : `set BIOMNI_A1_MODEL_REGISTRATION_SECRET (>= ${MIN_SECRET_LENGTH} chars)`);
   const revocation = readRegistrationRevocation();
   line(revocation !== null, "revocation source", revocation
     ? `static ids=${revocation.revokedReceiptIds.size}${revocation.revocationUrl ? ", broker configured" : ""}`
-    : "set a non-empty BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS or a https REVOCATION_URL");
+    : "set a non-empty BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS or a https REVOCATION_URL");
   const evidence = readRegistrationEvidence();
   // Two receipt sources exist. With auto-issue on, the authority is the per-run
   // row written inside the approval transaction, so a missing env receipt is
   // the expected state and must not be reported as a defect.
-  const autoIssue = process.env.BIOGENIUS_A1_REGISTRATION_AUTO_ISSUE === "1";
+  const autoIssue = process.env.BIOMNI_A1_REGISTRATION_AUTO_ISSUE === "1";
   if (autoIssue) {
     // Informational only: the two hard requirements above already gate this mode.
     process.stdout.write(
@@ -178,7 +178,7 @@ async function doctor(options: CliOptions): Promise<number> {
   } else {
     line(evidence !== null, "registration evidence", evidence
       ? "receipt + secret + revocation present"
-      : "set BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT (or check the two items above)");
+      : "set BIOMNI_A1_MODEL_REGISTRATION_RECEIPT (or check the two items above)");
   }
   if (!autoIssue && secret && evidence && options["run-id"]) {
     try {
@@ -233,7 +233,7 @@ async function inspect(options: CliOptions): Promise<number> {
       prisma.agentRunEvent.findMany({ where: { runId, type: "a1_registration_refused" }, orderBy: { seq: "desc" }, take: 5, select: { seq: true, payloadJson: true } }),
     ]);
     const out = (label: string, value: unknown) => process.stdout.write(`${label}: ${JSON.stringify(value)}\n`);
-    out("deployment_sha_env", process.env.GITHUB_SHA ?? process.env.BIOGENIUS_DEPLOY_SHA ?? "unknown_confirm_from_process_metadata");
+    out("deployment_sha_env", process.env.GITHUB_SHA ?? process.env.BIOMNI_DEPLOY_SHA ?? "unknown_confirm_from_process_metadata");
     out("run", run ?? "missing");
     out("approval", approval ?? "missing");
     let routingPresent = false;
@@ -274,7 +274,7 @@ export async function main(argv: string[]): Promise<number> {
       "  check  --run-id --revision-id --policy-hash [--token] [--routing-json JSON|@file]\n" +
       "  doctor [--run-id --revision-id --policy-hash] [--routing-json JSON|@file] [--probe]\n" +
       "  inspect --run-id <id>   read-only, desensitised DB attribution for one run\n" +
-      "Secret always comes from BIOGENIUS_A1_MODEL_REGISTRATION_SECRET, never argv.\n",
+      "Secret always comes from BIOMNI_A1_MODEL_REGISTRATION_SECRET, never argv.\n",
     );
     return 0;
   }
@@ -286,7 +286,7 @@ export async function main(argv: string[]): Promise<number> {
 }
 
 const directRun = (process.argv[1] ?? "").replace(/\\/g, "/").endsWith("/scripts/a1-registration-receipt.ts");
-if (directRun && process.env.BIOGENIUS_A1_RECEIPT_TOOL_NO_RUN !== "1") {
+if (directRun && process.env.BIOMNI_A1_RECEIPT_TOOL_NO_RUN !== "1") {
   main(process.argv.slice(2)).then(
     (code) => { process.exitCode = code; },
     (error: unknown) => {

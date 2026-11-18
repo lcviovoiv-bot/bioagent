@@ -22,7 +22,7 @@ D:\BioAgent-auth-service-20261102\src\lib\sms.ts:206:44
 → 206   const recent = await prisma.smsChallenge.findFirst(
 The table `main.SmsChallenge` does not exist in the current database.
   ✖ proxies login, me, wallet, and jobs with cookie forwarding (131.8784ms)
-  ✔ returns 502 when biogeniusd is unreachable (7.2122ms)
+  ✔ returns 502 when biomnid is unreachable (7.2122ms)
 prisma:error 
 Invalid `prisma.session.findUnique()` invocation in
 D:\BioAgent-auth-service-20261102\src\lib\auth.ts:262:36

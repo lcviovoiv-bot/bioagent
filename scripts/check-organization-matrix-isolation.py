@@ -102,7 +102,7 @@ def main() -> int:
     env = dict(os.environ)
     env["DATABASE_URL"] = sentinel_url
     env["NODE_ENV"] = "test"
-    env["BIOGENIUS_TEST_MODE"] = "1"
+    env["BIOMNI_TEST_MODE"] = "1"
 
     print(f"sentinel: {sentinel}")
     print(f"DATABASE_URL (inherited): {sentinel_url}")

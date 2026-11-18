@@ -1,10 +1,10 @@
 #!/bin/bash
 set -eu
-cd /opt/biogenius-acceptance-20261025/code
-OUT=/var/lib/biogenius-acceptance-v46
+cd /opt/biomni-acceptance-20261025/code
+OUT=/var/lib/biomni-acceptance-v46
 export PYTHONDONTWRITEBYTECODE=1
 export OPENBLAS_NUM_THREADS=1
-PY=/opt/biogenius-acceptance-20261025/runtime/bin/python
+PY=/opt/biomni-acceptance-20261025/runtime/bin/python
 "$PY" -B - <<'PY'
 import json,hashlib
 from pathlib import Path

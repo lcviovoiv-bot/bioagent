@@ -26,9 +26,9 @@ _IDENTITY = r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}'
 _ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/(chat/completions|usage)\Z')
 _CLOSE_ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/close\Z')
 _REVOKE_ROUTE = re.compile(rf'/v1/approved-runs/({_IDENTITY})/revisions/({_IDENTITY})/revoke\Z')
-_REVOKE_ENV = 'BIOGENIUS_A1_BROKER_ENABLE_REVOCATION'
+_REVOKE_ENV = 'BIOMNI_A1_BROKER_ENABLE_REVOCATION'
 _RUN_CLOSE_ROUTE = re.compile(rf'/v1/runs/({_IDENTITY})/close\Z')
-_CONTROLLER_ENV = 'BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN'
+_CONTROLLER_ENV = 'BIOMNI_A1_BROKER_CONTROLLER_TOKEN'
 _REQUEST_ID = re.compile(_IDENTITY + r'\Z')
 
 
@@ -147,7 +147,7 @@ class _Handler(model_broker._Handler):
                 result = json.dumps(self.server.service.ledger.usage_receipt(run, revision, token),
                                     separators=(',', ':')).encode()
             else:
-                ids = self.headers.get_all('X-Biogenius-Request-Id') or []
+                ids = self.headers.get_all('X-Biomni-Request-Id') or []
                 if len(ids) != 1 or not _REQUEST_ID.fullmatch(ids[0]):
                     raise model_broker.BrokerError(400, 'broker_request_id_required')
                 if len(lengths) != 1 or len(lengths[0]) > 9 or not lengths[0].isascii() or not lengths[0].isdecimal():

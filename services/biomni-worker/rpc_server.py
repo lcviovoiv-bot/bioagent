@@ -167,7 +167,7 @@ class Config:
         return cls(
             token=os.environ.get("BIOMNI_RPC_TOKEN", ""),
             db_path=Path(os.environ.get("BIOMNI_RPC_DB", "/var/lib/biomni-worker/runs.sqlite3")),
-            enabled=os.environ.get("BIOGENIUS_A1_ENABLED") == "1",
+            enabled=os.environ.get("BIOMNI_A1_ENABLED") == "1",
             sandbox_policy=os.environ.get("BIOMNI_SANDBOX_POLICY", ""),
             max_cpu_seconds=int(os.environ.get("BIOMNI_MAX_CPU_SECONDS", "1800")),
             max_memory_mb=int(os.environ.get("BIOMNI_MAX_MEMORY_MB", "8192")),
@@ -179,17 +179,17 @@ class Config:
             service_uid=int(os.environ["BIOMNI_SERVICE_UID"]) if os.environ.get("BIOMNI_SERVICE_UID", "").isdigit() else None,
             egress_policy=os.environ.get("BIOMNI_EGRESS_POLICY", ""),
             https_proxy=os.environ.get("HTTPS_PROXY", os.environ.get("https_proxy", "")),
-            tool_sandbox_enabled=os.environ.get("BIOGENIUS_TOOL_SANDBOX_ENABLED") == "1",
+            tool_sandbox_enabled=os.environ.get("BIOMNI_TOOL_SANDBOX_ENABLED") == "1",
             sandbox_cgroup_root=Path(os.environ["BIOMNI_SANDBOX_CGROUP_ROOT"]).absolute() if os.environ.get("BIOMNI_SANDBOX_CGROUP_ROOT") else None,
             sandbox_python_executable=Path(os.environ["BIOMNI_SANDBOX_PYTHON"]).absolute() if os.environ.get("BIOMNI_SANDBOX_PYTHON") else None,
             sandbox_runtime_root=Path(os.environ["BIOMNI_SANDBOX_RUNTIME_ROOT"]).absolute() if os.environ.get("BIOMNI_SANDBOX_RUNTIME_ROOT") else None,
             sandbox_max_pids=int(os.environ.get("BIOMNI_SANDBOX_MAX_PIDS", "32")),
             sandbox_bwrap_executable=Path(os.environ["BIOMNI_SANDBOX_BWRAP"]).absolute() if os.environ.get("BIOMNI_SANDBOX_BWRAP") else None,
-            a1_broker_enabled=os.environ.get("BIOGENIUS_A1_BROKER_ENABLED") == "1",
+            a1_broker_enabled=os.environ.get("BIOMNI_A1_BROKER_ENABLED") == "1",
             a1_docker_enabled=os.environ.get("BIOAGENT_A1_DOCKER_ENABLED") == "1",
             a1_broker_client_config=Path(os.environ["BIOMNI_BROKER_CLIENT_CONFIG"]).absolute() if os.environ.get("BIOMNI_BROKER_CLIENT_CONFIG") else None,
-            a1_data_enabled=os.environ.get("BIOGENIUS_A1_DATA_ENABLED") == "1",
-            a1_data_only=os.environ.get("BIOGENIUS_A1_DATA_ONLY") == "1",
+            a1_data_enabled=os.environ.get("BIOMNI_A1_DATA_ENABLED") == "1",
+            a1_data_only=os.environ.get("BIOMNI_A1_DATA_ONLY") == "1",
             sandbox_rscript=Path(os.environ["BIOMNI_SANDBOX_RSCRIPT"]) if os.environ.get("BIOMNI_SANDBOX_RSCRIPT") else None,
             sandbox_r_runtime_root=Path(os.environ["BIOMNI_SANDBOX_R_RUNTIME_ROOT"]) if os.environ.get("BIOMNI_SANDBOX_R_RUNTIME_ROOT") else None,
             sandbox_proc_mode=os.environ.get("BIOMNI_TOOL_PROC_MODE", "private"),
@@ -1151,7 +1151,7 @@ class RpcApplication:
         return 200, _public_response(json.loads(response_body))
 
     def _scientific_store(self):
-        # Tool-sandbox data-only mode is main's explicit BIOGENIUS_A1_DATA_ONLY gate.
+        # Tool-sandbox data-only mode is main's explicit BIOMNI_A1_DATA_ONLY gate.
         # The loopback plane is a separate default-off env and does not turn that on.
         data_only = self.config.sandbox_policy == TOOL_SANDBOX_POLICY and self.config.a1_data_only
         if not self._loopback_data_plane() and ((self.config.sandbox_policy != A1_BROKER_POLICY and not data_only) or not self.config.a1_data_enabled):
@@ -1337,7 +1337,7 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
                 return
             artifact_match = re.fullmatch(r"/v1/approved-runs/([0-9a-fA-F-]+)/artifacts/(\d+)/([0-9a-fA-F-]+)", path)
             if artifact_match:
-                digest = self.headers.get("X-Biogenius-Artifact-Digest", "")
+                digest = self.headers.get("X-Biomni-Artifact-Digest", "")
                 if not HASH_RE.fullmatch(digest):
                     self._send(400, {"error": "scientific_artifact_invalid"})
                     return
@@ -1418,7 +1418,7 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
                 if not raw_length.isdigit() or int(raw_length) > MAX_SCIENTIFIC_INPUT_BYTES:
                     self._send(413, {"error": "request_too_large"})
                     return
-                encoded = self.headers.get("X-Biogenius-Input-Metadata", "")
+                encoded = self.headers.get("X-Biomni-Input-Metadata", "")
                 if not encoded or len(encoded) > 12_000:
                     self._send(400, {"error": "scientific_input_metadata_invalid"})
                     return
@@ -1484,7 +1484,7 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
             if len(parts) != 3 or parts[:2] != ["v1", "approved-runs"]:
                 self._send(404, {"error": "not_found"})
                 return
-            digests = self.headers.get_all("X-Biogenius-Request-Digest") or []
+            digests = self.headers.get_all("X-Biomni-Request-Digest") or []
             if len(digests) > 1 or (digests and not CANONICAL_HASH_RE.fullmatch(digests[0])):
                 self._send(400, {"error": "invalid_request_digest"})
                 return

@@ -29,8 +29,8 @@ const include = ['.gitattributes', 'AGENTS.md', 'package.json', 'package-lock.js
   'config', 'control', 'integrations', 'services', 'cli', 'pipelines', 'data', 'public', 'vendor',
   'docs/biomni-rebuild/context-compaction-20261030.md'];
 const ar = spawnSync('git', ['-C', repo, 'archive', '--format=tar', `--output=${archive}`, commit, ...include,
-  ':(exclude,glob)**/.env*', ':(exclude,glob).env*', ':(exclude,glob)vendor/biogenius/RAGadd/**/*.pdf',
-  ':(exclude,glob)vendor/biogenius/doc/**'], { encoding: 'utf8' });
+  ':(exclude,glob)**/.env*', ':(exclude,glob).env*', ':(exclude,glob)vendor/biomni/RAGadd/**/*.pdf',
+  ':(exclude,glob)vendor/biomni/doc/**'], { encoding: 'utf8' });
 if (ar.status !== 0) throw new Error(`git archive failed: ${ar.stderr}`);
 const listed = spawnSync('tar', ['-tf', archive], { encoding: 'utf8' });
 if (listed.status !== 0) throw new Error(`cannot inspect source archive: ${listed.stderr}`);

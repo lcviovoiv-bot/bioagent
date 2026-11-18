@@ -9,11 +9,11 @@ Workspace: `E:\ResDomain\_tmp\rbac-ui-20261028`.
 - Existing user navigation `/workbench/settings/team` now mounts organization selection and the existing member manager. The old nonfunctional create-team placeholder is replaced on this page; shared settings/navigation files remain unchanged.
 - New authenticated `GET /api/organizations` discovers only the current user's active legal owner/member memberships in active organizations. Its rows/count use one Serializable transaction, a stable createdAt/id order and bounded pagination (take 1–50, skip 0–100000). Projection is id/name/role only. Errors are 503 rather than invented empty lists. Every explicit response is private/no-store.
 - Existing member GET now performs current membership authorization, scoped rows/count and successful audit in one Serializable transaction, with private/no-store responses. Real two-connection SQLite tests exercise concurrent revocation: when the read holds the write lock, revocation cannot commit until the read completes; after revocation commits, the next read is denied. The test also rejects a successful stale read if the external revocation can commit first.
-- Member mutation origin validation now uses the existing server-controlled `BIOGENIUS_PUBLIC_URL`. It never trusts Host or forwarded headers. Default ports normalize; explicit empty/opaque origins, credentials, path/query/fragment origins and mismatches fail closed.
+- Member mutation origin validation now uses the existing server-controlled `BIOMNI_PUBLIC_URL`. It never trusts Host or forwarded headers. Default ports normalize; explicit empty/opaque origins, credentials, path/query/fragment origins and mismatches fail closed.
 
 ## Deployment compatibility change
 
-**Production (and any environment other than development/test) must configure `BIOGENIUS_PUBLIC_URL` to a valid HTTPS URL without credentials before authenticated member mutations can succeed. Missing/invalid/non-HTTPS configuration returns 503, including requests without Origin.** This is intentional fail-closed behavior and can block existing deployments until configured. Only development/test may fall back to Request.url when no configuration exists.
+**Production (and any environment other than development/test) must configure `BIOMNI_PUBLIC_URL` to a valid HTTPS URL without credentials before authenticated member mutations can succeed. Missing/invalid/non-HTTPS configuration returns 503, including requests without Origin.** This is intentional fail-closed behavior and can block existing deployments until configured. Only development/test may fall back to Request.url when no configuration exists.
 
 Once trusted configuration is valid, absent Origin preserves the existing CLI/token behavior; explicit empty or `null` Origin is rejected. No new reverse-proxy Host/forwarded trust mechanism is introduced. This change is scoped to member mutations, not a claim that all platform CSRF handling is unified.
 
@@ -39,7 +39,7 @@ The checked-in seed script always allocates its own new temporary directory and 
 Use bundled Python in process PATH for the existing scoped test fixture:
 `C:\Users\LC\.cache\codex-runtimes\codex-primary-runtime\dependencies\python`.
 
-Browser setup: run `node node_modules/tsx/dist/cli.mjs tests/browser/organization-members-20261028/seed.ts`; set DATABASE_URL from its private accounts file, BIOGENIUS_TEST_MODE=1, BIOGENIUS_CONTROL_PROXY=0, NEXT_TELEMETRY_DISABLED=1, BIOGENIUS_PUBLIC_URL=http://127.0.0.1:44031; start `next dev --webpack --port 44031 --hostname 127.0.0.1`. Set BIOGENIUS_PLAYWRIGHT_DIR to `C:\Users\LC\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules`, BIOGENIUS_GIT to the local Git executable, then run `node tests/browser/organization-members-20261028/browser-evidence.mjs <accounts-file>`.
+Browser setup: run `node node_modules/tsx/dist/cli.mjs tests/browser/organization-members-20261028/seed.ts`; set DATABASE_URL from its private accounts file, BIOMNI_TEST_MODE=1, BIOMNI_CONTROL_PROXY=0, NEXT_TELEMETRY_DISABLED=1, BIOMNI_PUBLIC_URL=http://127.0.0.1:44031; start `next dev --webpack --port 44031 --hostname 127.0.0.1`. Set BIOMNI_PLAYWRIGHT_DIR to `C:\Users\LC\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules`, BIOMNI_GIT to the local Git executable, then run `node tests/browser/organization-members-20261028/browser-evidence.mjs <accounts-file>`.
 
 The local test server was stopped after verification. No production system, paid computation, auth/session core, CI or unified plan was changed.
 

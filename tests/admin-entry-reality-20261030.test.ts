@@ -33,7 +33,7 @@ if (!process.argv.includes('--owned-admin-child')) {
       const schema = source.replace(/generator client \{[\s\S]*?\}/, 'generator client {\n provider = "prisma-client-js"\n binaryTargets = ["native"]\n output = "./client"\n}');
       await writeFile(path.join(root, 'schema.prisma'), schema, { flag: 'wx' });
       await writeFile(path.join(root, 'fixture.sqlite'), '', { flag: 'wx' });
-      const env = { ...process.env, ADMIN_INVENTORY_ROOT: root, DATABASE_URL: `file:${path.join(root, 'fixture.sqlite').replaceAll('\\', '/')}`, BIOGENIUS_TEST_MODE: '1', NODE_ENV: 'test', VERCEL: '', VERCEL_ENV: '', SESSION_SECRET: 'synthetic-admin-inventory-secret', PRISMA_GENERATE_SKIP_AUTOINSTALL: '1', PRISMA_SKIP_POSTINSTALL_GENERATE: '1' };
+      const env = { ...process.env, ADMIN_INVENTORY_ROOT: root, DATABASE_URL: `file:${path.join(root, 'fixture.sqlite').replaceAll('\\', '/')}`, BIOMNI_TEST_MODE: '1', NODE_ENV: 'test', VERCEL: '', VERCEL_ENV: '', SESSION_SECRET: 'synthetic-admin-inventory-secret', PRISMA_GENERATE_SKIP_AUTOINSTALL: '1', PRISMA_SKIP_POSTINSTALL_GENERATE: '1' };
       const cli = path.resolve('node_modules/prisma/build/index.js');
       await child([cli, 'format', '--schema', path.join(root, 'schema.prisma')], env);
       await child([cli, 'generate', '--schema', path.join(root, 'schema.prisma')], env);

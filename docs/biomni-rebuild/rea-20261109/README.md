@@ -82,7 +82,7 @@ fifth.
 
 ## Build and verification (2026-11-09, final)
 
-Branch `feat/biomni-a1-strict-20261105`, worktree `E:/BioGenius-a1-strict-20261105`.
+Branch `feat/biomni-a1-strict-20261105`, worktree `E:/BioAgent-a1-strict-20261105`.
 
 | Step | Result |
 | --- | --- |

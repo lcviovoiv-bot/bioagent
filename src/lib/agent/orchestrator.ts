@@ -11,7 +11,7 @@
  * `acceptance_criteria`, `expected_outputs` and `required_verify_skills`
  * mandatory on every step.
  *
- * Where BioGenius previously fell short
+ * Where Biomni previously fell short
  * ------------------------------------
  * 智生 had no run at all. The "decision layer" was a regex `if/else` chain in
  * engine.ts that picked a branch from the user's wording, so the conversation

@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 const path = join(mkdtempSync(join(tmpdir(), "org-discovery-")), "fixture.db");
 process.env.DATABASE_URL = `file:${path.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 let db: typeof import("../src/lib/db").prisma;
 let get: typeof import("../src/app/api/organizations/route").GET;
 before(async () => {

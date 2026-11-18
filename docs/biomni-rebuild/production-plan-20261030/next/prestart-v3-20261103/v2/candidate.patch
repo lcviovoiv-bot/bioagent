@@ -882,7 +882,7 @@
 +  const { sealPrestartFailure } = await import("../src/lib/agent/runtime/runtime-prestart-failure-close");
 +  const { closeGrantSql } = await import("../src/lib/agent/runtime/runtime-billing-close-guard");
 +  const f=await owner(), priorRequests=received.length;
-+  const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biogenius-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"synthetic",inputFileIds:[]}});
++  const plan=await createA1Proposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"synthetic",inputFileIds:[]}});
 +  await lock(plan.id,f.user.id);
 +  const response=await confirm(request(f.token),{params:Promise.resolve({id:plan.id})});
 +  assert.equal(response.status,200,await response.clone().text());
@@ -893,7 +893,7 @@
 +  const beforeWallet=await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}});
 +  const beforeLedger=await prisma.walletLedger.findMany({where:{billId:beforeBill.id},orderBy:{id:"asc"}});
 +  const secret="synthetic-env-receipt-secret-not-a-credential";
-+  const env={BIOGENIUS_A1_MODEL_REGISTRATION_SECRET:secret,BIOGENIUS_A1_MODEL_REGISTRATION_RECEIPT:signRegistrationReceipt(receipt,secret),BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS:"",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL:"http://127.0.0.1:1/synthetic-revocation",BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOGENIUS_A1_DATA_POLICY:undefined,BIOGENIUS_A1_MODEL_CLOSE:"0"};
++  const env={BIOMNI_A1_MODEL_REGISTRATION_SECRET:secret,BIOMNI_A1_MODEL_REGISTRATION_RECEIPT:signRegistrationReceipt(receipt,secret),BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS:"",BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL:"http://127.0.0.1:1/synthetic-revocation",BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_TOKEN:undefined,BIOMNI_A1_DATA_POLICY:undefined,BIOMNI_A1_MODEL_CLOSE:"0"};
 +  const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]]));
 +  const originalFetch=globalThis.fetch;
 +  let enter!:()=>void, release!:()=>void;
@@ -976,7 +976,7 @@
 +  await writeFile(full, content);
 +  try {
 +    const file = await prisma.projectFile.create({ data: { projectId: f.project.id, kind: "input", name: "seq.fa", relPath: rel, size: BigInt(content.length), sha256: sha(content) } });
-+    const plan = await createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biogenius-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
++    const plan = await createA1Proposal({ userId: f.user.id, projectId: f.project.id, conversationId: f.conversation.id, pipelineId: "biomni-v1", cpus: 1, memMb: 512, timeSec: 30, params: { goal: "Annotate my uploaded sequence", inputFileIds: [file.id] } });
 +    assert.equal((await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) })).status, 409, "draft must lock first");
 +    await lock(plan.id, f.user.id);
 +    const response = await confirm(request(f.token), { params: Promise.resolve({ id: plan.id }) });
@@ -1003,7 +1003,7 @@
 +        (runId,revisionId,userId,projectId,approvedContentDigest,manifestJson,dispatchId,nodeLeaseHash,state)
 +        VALUES (?,?,?,?,?,?,?,?, 'issued')`,data.run.id,approval.revisionId,f.user.id,f.project.id,"a".repeat(64),"{}","b".repeat(64),"c".repeat(64));
 +    }
-+    const keys = ["BIOGENIUS_A1_MODEL_REGISTRATION_SECRET", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOGENIUS_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOGENIUS_A1_DATA_POLICY", "BIOGENIUS_A1_MODEL_CLOSE"] as const;
++    const keys = ["BIOMNI_A1_MODEL_REGISTRATION_SECRET", "BIOMNI_A1_MODEL_REGISTRATION_REVOKED_IDS", "BIOMNI_A1_MODEL_REGISTRATION_REVOCATION_URL", "BIOMNI_A1_DATA_POLICY", "BIOMNI_A1_MODEL_CLOSE"] as const;
 +    const saved = keys.map(key => process.env[key]);
 +    const beforeRun = await prisma.agentRun.findUniqueOrThrow({ where: { id: data.run.id } });
 +    const beforeBill = await prisma.taskBill.findFirstOrThrow({ where: { jobId: beforeRun.billingJobId! } });

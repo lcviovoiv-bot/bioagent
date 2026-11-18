@@ -25,7 +25,7 @@ YHBATCH_CMD="yhbatch -A $ACCOUNT -p $QUEUE -N 1 -n 1 -c 1 -t 00:10:00 -J $JOB_TA
 echo "[dry-run] would run: $YHBATCH_CMD"
 
 if ! budget_authorized; then
-  echo "[fail-closed] budget not authorized; set BIOGENIUS_HPC_BUDGET_AUTHORIZED=1 to submit."
+  echo "[fail-closed] budget not authorized; set BIOMNI_HPC_BUDGET_AUTHORIZED=1 to submit."
   exit 0
 fi
 

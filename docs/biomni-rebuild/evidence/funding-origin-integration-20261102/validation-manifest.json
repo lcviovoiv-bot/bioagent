@@ -2030,11 +2030,11 @@
       "sha256": "545d718f2c6161958765a34c1992c938d381846c3db394db1524d4af58d70c22"
     },
     {
-      "path": "src/lib/biogenius/client.ts",
+      "path": "src/lib/biomni/client.ts",
       "sha256": "987cab0bdcb0d7bafadc2fb00f1de3038d10fcc216a70effa065218783036dbc"
     },
     {
-      "path": "src/lib/biogenius/demo-plan.ts",
+      "path": "src/lib/biomni/demo-plan.ts",
       "sha256": "292d333c546ceec0e39558f29475189a164ec6d1a0339ec391c6b44f74e12d5e"
     },
     {
@@ -2174,7 +2174,7 @@
       "sha256": "16bfd24ec0c7336e1e7edcd17077e624be4d3b400edf76a1efd24bd8e0ca8120"
     },
     {
-      "path": "src/lib/hpc/biogenius.ts",
+      "path": "src/lib/hpc/biomni.ts",
       "sha256": "983d1d72b1cb7a387097f08cdc83bb9d80dbed80166fe853fb2ba4f139a3d347"
     },
     {
@@ -3218,11 +3218,11 @@
       "sha256": "4a11d83e3fe9e0f250012e8ab0354acbd3aee8eaf5dd827192e425c25d07b206"
     },
     {
-      "path": "tests/biogenius-client.test.ts",
+      "path": "tests/biomni-client.test.ts",
       "sha256": "141fe939bbca253d6e665bcf2d0d2941ca49fe6f5d3b1c00417c564d2cf1f6e9"
     },
     {
-      "path": "tests/biogenius-demo-flow.test.ts",
+      "path": "tests/biomni-demo-flow.test.ts",
       "sha256": "93b257f1c2aeb50e458b88ed81b77395a1580dca947643c5fb56261bdd8a3d37"
     },
     {

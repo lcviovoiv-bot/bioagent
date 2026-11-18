@@ -67,7 +67,7 @@ export function installCanonicalRuntimeSchema(db: FixtureDb): void {
 }
 
 /** Test-gate env required by `resolveFundingContext` and `trustedEpoch`. */
-export const RUNTIME_FIXTURE_ENV_NAMES = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL"] as const;
+export const RUNTIME_FIXTURE_ENV_NAMES = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE", "DATABASE_URL"] as const;
 
 /**
  * Authorizes only the synthetic epochs of this owned fixture database. The real

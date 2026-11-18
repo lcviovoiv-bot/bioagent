@@ -8,7 +8,7 @@ export type JobStatus =
   | "paused_forfeit"
   | "cancelled";
 
-export type AdapterName = "mock" | "local" | "tianhe-yh" | "tianhe-stub" | "hpc-agent" | "biogenius" | "agent-runtime";
+export type AdapterName = "mock" | "local" | "tianhe-yh" | "tianhe-stub" | "hpc-agent" | "biomni" | "agent-runtime";
 
 export const ADAPTER_NAMES: readonly AdapterName[] = [
   "mock",
@@ -16,7 +16,7 @@ export const ADAPTER_NAMES: readonly AdapterName[] = [
   "tianhe-yh",
   "tianhe-stub",
   "hpc-agent",
-  "biogenius",
+  "biomni",
 ];
 
 /**

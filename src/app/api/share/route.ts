@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 
 function publicOrigin(req: Request): string {
-  const configured = process.env.BIOGENIUS_PUBLIC_URL?.trim();
+  const configured = process.env.BIOMNI_PUBLIC_URL?.trim();
   if (configured) return configured.replace(/\/+$/, "");
   const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim();
   if (host) {

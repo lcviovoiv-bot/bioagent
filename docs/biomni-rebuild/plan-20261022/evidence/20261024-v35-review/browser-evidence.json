@@ -415,7 +415,7 @@
     "savedAs": "downloads/wb4b-archive.zip",
     "zipSha256": "7ea1b13359b1d65674cf2afe9f7948dea1ac9118342000507fc718fce4a45ce7",
     "zipBytes": 1345,
-    "manifestSchema": "biogenius-artifact-archive-v1",
+    "manifestSchema": "biomni-artifact-archive-v1",
     "entries": [
       {
         "entry": "artifact-cmvlrlq8g000alhg9kwuckc5t-counts.tsv",

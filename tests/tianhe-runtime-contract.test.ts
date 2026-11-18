@@ -113,7 +113,7 @@ describe("Tianhe shell entrypoints", () => {
     const run = await readFile(join(TIANHE, "run_task.sh"), "utf8");
     // The script must not trust BASH_SOURCE alone: yhbatch executes /tmp/slurmd/job<ID>/slurm_script.
     assert.match(run, /TIANHE_PIPELINE_DIR/);
-    assert.match(run, /biogenius-agent\}\/pipelines\/tianhe/);
+    assert.match(run, /biomni-agent\}\/pipelines\/tianhe/);
     // conda activate.d hooks read unset variables, so nounset must be off around activation.
     const activate = run.indexOf("tianhe_activate_envs\n");
     assert.ok(activate > 0);

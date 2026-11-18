@@ -78,8 +78,8 @@
       "executableCopy": false,
       "note": "sanitized review copy; not byte-identical to or executable as the approved runner"
     },
-    "biogenius-isocheck-c0465ef9.profile": {
-      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\biogenius-isocheck-c0465ef9.profile",
+    "biomni-isocheck-c0465ef9.profile": {
+      "source": "E:\\ResDomain\\outputs\\diagnostic-userns-profile-r4\\biomni-isocheck-c0465ef9.profile",
       "sourceSha256": "3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd",
       "copySha256": "3329c3c6274e6508da9bb0f93dff90edfe6ed54147ad9210ad429088ef65a1fd",
       "redactedMachineIdLocations": [],

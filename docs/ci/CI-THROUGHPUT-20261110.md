@@ -5,7 +5,7 @@
 ## 1. 现象
 
 2026-11-09 16:00Z 前后，`main` 上 7 个 workflow 全部 `pending/queued`，`gh api
-repos/lcviovoiv-bot/BioGenius/actions/runs?status=queued` 返回 **587** 个等待中的运行
+repos/lcviovoiv-bot/BioAgent/actions/runs?status=queued` 返回 **587** 个等待中的运行
 （其中 388 个属于 `main`）。唯一在线的 self-hosted runner `biomni-a1`
 （`[self-hosted, Linux, X64, gcp-build]`）`busy=true`，3 台 Windows runner 全部 `offline`。
 `#496` 之后 `main` 上的运行 0 success / 0 failure，全部 cancelled 或仍在排队。

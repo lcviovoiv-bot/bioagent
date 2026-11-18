@@ -9,7 +9,7 @@
       "number": 378,
       "state": "MERGED",
       "title": "feat(a1): prepare WIF STS KMS signing with offline security tests",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/378"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/378"
     },
     {
       "mergeCommit": {
@@ -18,7 +18,7 @@
       "number": 377,
       "state": "MERGED",
       "title": "config(broker): record created WIF provider and issuer",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/377"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/377"
     },
     {
       "mergeCommit": {
@@ -27,14 +27,14 @@
       "number": 376,
       "state": "MERGED",
       "title": "feat(broker): add POST /v1/runs/{runId}/close compatibility alias",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/376"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/376"
     },
     {
       "mergeCommit": null,
       "number": 375,
       "state": "CLOSED",
       "title": "feat(broker): add POST /v1/runs/{runId}/close compatibility alias",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/375"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/375"
     },
     {
       "mergeCommit": {
@@ -43,14 +43,14 @@
       "number": 374,
       "state": "MERGED",
       "title": "config(broker): pin confirmed GCP project identity and reviewer name",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/374"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/374"
     },
     {
       "mergeCommit": null,
       "number": 373,
       "state": "CLOSED",
       "title": "config(broker): pin confirmed GCP project identity and reviewer name",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/373"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/373"
     },
     {
       "mergeCommit": {
@@ -59,7 +59,7 @@
       "number": 372,
       "state": "MERGED",
       "title": "fix(a1): harden KMS receipt validation with independent review",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/372"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/372"
     },
     {
       "mergeCommit": {
@@ -68,7 +68,7 @@
       "number": 371,
       "state": "MERGED",
       "title": "security: add KMS review ownership, policy and PR checklist",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/371"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/371"
     },
     {
       "mergeCommit": {
@@ -77,7 +77,7 @@
       "number": 370,
       "state": "MERGED",
       "title": "feat(a1): add a bga1k1 KMS receipt signing adapter",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/370"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/370"
     },
     {
       "mergeCommit": {
@@ -86,7 +86,7 @@
       "number": 369,
       "state": "MERGED",
       "title": "deploy(broker): add preprod gateway and KMS/WIF templates",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/369"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/369"
     },
     {
       "mergeCommit": {
@@ -95,7 +95,7 @@
       "number": 368,
       "state": "MERGED",
       "title": "deploy(broker): add independent pre-production service template",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/368"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/368"
     },
     {
       "mergeCommit": {
@@ -104,7 +104,7 @@
       "number": 367,
       "state": "MERGED",
       "title": "ci(biomni): run integration contracts on GitHub-hosted Linux",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/367"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/367"
     },
     {
       "mergeCommit": {
@@ -113,7 +113,7 @@
       "number": 366,
       "state": "MERGED",
       "title": "feat(a1): bind schema 2 receipts to routing facts and rotate signing keys",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/366"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/366"
     },
     {
       "mergeCommit": {
@@ -122,7 +122,7 @@
       "number": 365,
       "state": "MERGED",
       "title": "fix(a1): accept revocation sources in receipt claim",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/365"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/365"
     },
     {
       "mergeCommit": {
@@ -131,7 +131,7 @@
       "number": 364,
       "state": "MERGED",
       "title": "feat(a1): close model ledger after terminal runs and record usage drift",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/364"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/364"
     },
     {
       "mergeCommit": {
@@ -140,14 +140,14 @@
       "number": 363,
       "state": "MERGED",
       "title": "feat(a1): persist registration receipts and claim each once",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/363"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/363"
     },
     {
       "mergeCommit": null,
       "number": 362,
       "state": "OPEN",
       "title": "docs(biomni): 全量深挖映射到改造任务与验收标准",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/362"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/362"
     },
     {
       "mergeCommit": {
@@ -156,7 +156,7 @@
       "number": 361,
       "state": "MERGED",
       "title": "feat(a1): require an unrevoked registration receipt before dispatch",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/361"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/361"
     },
     {
       "mergeCommit": {
@@ -165,7 +165,7 @@
       "number": 360,
       "state": "MERGED",
       "title": "feat(a1): gate dispatch on a signed model registration receipt",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/360"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/360"
     },
     {
       "mergeCommit": {
@@ -174,7 +174,7 @@
       "number": 359,
       "state": "MERGED",
       "title": "ci: disable setup-go cache save on self-hosted runner",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/359"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/359"
     },
     {
       "mergeCommit": {
@@ -183,7 +183,7 @@
       "number": 358,
       "state": "MERGED",
       "title": "test(a1): seed model policy and assert registration gate before dispatch",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/358"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/358"
     },
     {
       "mergeCommit": {
@@ -192,7 +192,7 @@
       "number": 357,
       "state": "MERGED",
       "title": "fix(airway): do not treat windows ino=0 as a hardlink alias",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/357"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/357"
     },
     {
       "mergeCommit": {
@@ -201,7 +201,7 @@
       "number": 356,
       "state": "MERGED",
       "title": "fix(clarification): fail closed when completion CAS is not persisted",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/356"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/356"
     },
     {
       "mergeCommit": {
@@ -210,7 +210,7 @@
       "number": 355,
       "state": "MERGED",
       "title": "fix(archive): stop workers on disconnect and bound admission",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/355"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/355"
     },
     {
       "mergeCommit": {
@@ -219,7 +219,7 @@
       "number": 354,
       "state": "MERGED",
       "title": "feat(a1): consolidate tombstone, model policy and storage boundaries",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/354"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/354"
     },
     {
       "mergeCommit": {
@@ -228,7 +228,7 @@
       "number": 353,
       "state": "MERGED",
       "title": "fix(clarification): bind result markers to claim generation",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/353"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/353"
     },
     {
       "mergeCommit": {
@@ -237,7 +237,7 @@
       "number": 352,
       "state": "MERGED",
       "title": "fix(ops-config): reauthorize writes and bind replay identity",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/352"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/352"
     },
     {
       "mergeCommit": {
@@ -246,266 +246,266 @@
       "number": 351,
       "state": "MERGED",
       "title": "ci: pin Node 22.23.4 and drop npm cache restore on Windows",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/351"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/351"
     },
     {
       "mergeCommit": null,
       "number": 350,
       "state": "OPEN",
       "title": "Bound cancellation tombstone retention and storage-fault behaviour",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/350"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/350"
     },
     {
       "mergeCommit": null,
       "number": 349,
       "state": "OPEN",
       "title": "Verify archive entries in chunks under a byte budget",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/349"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/349"
     },
     {
       "mergeCommit": null,
       "number": 348,
       "state": "OPEN",
       "title": "Validate T35 transaction semantics with isolated Prisma",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/348"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/348"
     },
     {
       "mergeCommit": null,
       "number": 347,
       "state": "OPEN",
       "title": "Persist preclaim RPC cancellation tombstones",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/347"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/347"
     },
     {
       "mergeCommit": null,
       "number": 346,
       "state": "OPEN",
       "title": "Fix clarification lifecycle lint and verify recovery provenance",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/346"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/346"
     },
     {
       "mergeCommit": null,
       "number": 345,
       "state": "OPEN",
       "title": "Freeze A1 platform model policy at approval",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/345"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/345"
     },
     {
       "mergeCommit": null,
       "number": 344,
       "state": "OPEN",
       "title": "Prototype isolated T35 migration and replay fencing",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/344"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/344"
     },
     {
       "mergeCommit": null,
       "number": 343,
       "state": "OPEN",
       "title": "Fail closed on clarification completion errors",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/343"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/343"
     },
     {
       "mergeCommit": null,
       "number": 342,
       "state": "OPEN",
       "title": "Stop archive workers on client disconnect",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/342"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/342"
     },
     {
       "mergeCommit": null,
       "number": 341,
       "state": "OPEN",
       "title": "Expose verified clarification answer provenance",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/341"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/341"
     },
     {
       "mergeCommit": null,
       "number": 340,
       "state": "OPEN",
       "title": "Test A1 funding at organization and control boundaries",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/340"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/340"
     },
     {
       "mergeCommit": null,
       "number": 339,
       "state": "OPEN",
       "title": "Exclude A1 model estimates from user funding",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/339"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/339"
     },
     {
       "mergeCommit": null,
       "number": 338,
       "state": "OPEN",
       "title": "Propagate cancellation through reference administration",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/338"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/338"
     },
     {
       "mergeCommit": null,
       "number": 337,
       "state": "OPEN",
       "title": "Fix isolated notification fixtures in organization tests",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/337"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/337"
     },
     {
       "mergeCommit": null,
       "number": 336,
       "state": "OPEN",
       "title": "Test clarification and stale approval boundaries",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/336"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/336"
     },
     {
       "mergeCommit": null,
       "number": 335,
       "state": "OPEN",
       "title": "Add audited Atlas local structural preflight",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/335"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/335"
     },
     {
       "mergeCommit": null,
       "number": 334,
       "state": "OPEN",
       "title": "Add scientific runtime acceptance prerequisites",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/334"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/334"
     },
     {
       "mergeCommit": null,
       "number": 333,
       "state": "OPEN",
       "title": "Observe versioned admission policy history",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/333"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/333"
     },
     {
       "mergeCommit": null,
       "number": 332,
       "state": "OPEN",
       "title": "Show resource decision events and test SSE recovery",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/332"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/332"
     },
     {
       "mergeCommit": null,
       "number": 331,
       "state": "OPEN",
       "title": "Fix minimal local replay child environment",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/331"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/331"
     },
     {
       "mergeCommit": null,
       "number": 330,
       "state": "OPEN",
       "title": "Allow cancellation of reference hash validation",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/330"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/330"
     },
     {
       "mergeCommit": null,
       "number": 329,
       "state": "OPEN",
       "title": "Document resource decision integration contract",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/329"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/329"
     },
     {
       "mergeCommit": null,
       "number": 328,
       "state": "OPEN",
       "title": "Run local replay regressions in agent guards",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/328"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/328"
     },
     {
       "mergeCommit": null,
       "number": 327,
       "state": "OPEN",
       "title": "Run upload body limit regression in agent guards",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/327"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/327"
     },
     {
       "mergeCommit": null,
       "number": 326,
       "state": "OPEN",
       "title": "Bind A1 requests to durable run-scoped model broker",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/326"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/326"
     },
     {
       "mergeCommit": null,
       "number": 325,
       "state": "OPEN",
       "title": "Define approved reference resource decision events",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/325"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/325"
     },
     {
       "mergeCommit": null,
       "number": 324,
       "state": "OPEN",
       "title": "Use an owned run artifact as the local replay baseline",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/324"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/324"
     },
     {
       "mergeCommit": null,
       "number": 323,
       "state": "OPEN",
       "title": "Add scoped administration, run metrics and Atlas contracts",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/323"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/323"
     },
     {
       "mergeCommit": null,
       "number": 322,
       "state": "OPEN",
       "title": "Bind local replay to approved run inputs",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/322"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/322"
     },
     {
       "mergeCommit": null,
       "number": 321,
       "state": "OPEN",
       "title": "Generate Prisma Client before agent guard typecheck",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/321"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/321"
     },
     {
       "mergeCommit": null,
       "number": 320,
       "state": "OPEN",
       "title": "Verify fixed local MCP stdio transport",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/320"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/320"
     },
     {
       "mergeCommit": null,
       "number": 319,
       "state": "OPEN",
       "title": "Fail closed on replay claims and observe a bounded local replay",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/319"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/319"
     },
     {
       "mergeCommit": null,
       "number": 318,
       "state": "OPEN",
       "title": "Harden tool dispatch and compute resource preflight",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/318"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/318"
     },
     {
       "mergeCommit": null,
       "number": 317,
       "state": "OPEN",
       "title": "Test authenticated clarification and durable events in a real browser",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/317"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/317"
     },
     {
       "mergeCommit": null,
       "number": 316,
       "state": "OPEN",
       "title": "Stop artifact archive verification after disconnect",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/316"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/316"
     },
     {
       "mergeCommit": null,
       "number": 315,
       "state": "OPEN",
       "title": "Limit streamed upload part request bodies",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/315"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/315"
     },
     {
       "mergeCommit": null,
       "number": 314,
       "state": "CLOSED",
       "title": "docs: archive REA rounds 53-56 (HPC source leak + overrides_sha mirror table)",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/314"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/314"
     },
     {
       "mergeCommit": {
@@ -514,7 +514,7 @@
       "number": 313,
       "state": "MERGED",
       "title": "docs: archive sanitized Biomni App capture evidence [skip ci]",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/313"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/313"
     },
     {
       "mergeCommit": {
@@ -523,7 +523,7 @@
       "number": 312,
       "state": "MERGED",
       "title": "docs: archive REA round 52 — capability directory semantic deep-dive",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/312"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/312"
     },
     {
       "mergeCommit": {
@@ -532,14 +532,14 @@
       "number": 311,
       "state": "MERGED",
       "title": "feat(agent): 全流程统一 LLM 科研对话与模型配置",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/311"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/311"
     },
     {
       "mergeCommit": null,
       "number": 310,
       "state": "OPEN",
       "title": "Require durable revocation checks for signed sessions",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/310"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/310"
     },
     {
       "mergeCommit": {
@@ -548,7 +548,7 @@
       "number": 309,
       "state": "MERGED",
       "title": "ci: restore self-hosted integration and Windows shell checks",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/309"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/309"
     },
     {
       "mergeCommit": {
@@ -557,7 +557,7 @@
       "number": 308,
       "state": "MERGED",
       "title": "Integrate chat recovery, session logout and fixed-tool startup checks",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/308"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/308"
     },
     {
       "mergeCommit": {
@@ -566,7 +566,7 @@
       "number": 307,
       "state": "MERGED",
       "title": "Fix bearer logout and gate fixed-tool RPC startup",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/307"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/307"
     },
     {
       "mergeCommit": {
@@ -575,7 +575,7 @@
       "number": 306,
       "state": "MERGED",
       "title": "Validate inherited clarification history and test upload process recovery",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/306"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/306"
     },
     {
       "mergeCommit": {
@@ -584,7 +584,7 @@
       "number": 305,
       "state": "MERGED",
       "title": "Prevent stale chat reloads and add browser acceptance",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/305"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/305"
     },
     {
       "mergeCommit": {
@@ -593,7 +593,7 @@
       "number": 304,
       "state": "MERGED",
       "title": "Integrate Biomni runtime, RNA-seq recovery and transfer hardening",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/304"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/304"
     },
     {
       "mergeCommit": {
@@ -602,7 +602,7 @@
       "number": 303,
       "state": "MERGED",
       "title": "Add deterministic offline retrieval acceptance",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/303"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/303"
     },
     {
       "mergeCommit": {
@@ -611,7 +611,7 @@
       "number": 302,
       "state": "MERGED",
       "title": "Harden uploads, artifact downloads and build provenance",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/302"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/302"
     },
     {
       "mergeCommit": {
@@ -620,7 +620,7 @@
       "number": 301,
       "state": "MERGED",
       "title": "Fix event reconnects and clarification lifecycle recovery",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/301"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/301"
     },
     {
       "mergeCommit": {
@@ -629,7 +629,7 @@
       "number": 300,
       "state": "MERGED",
       "title": "fix(agent): 对齐 Biomni 的 RNA-seq 澄清流程",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/300"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/300"
     },
     {
       "mergeCommit": {
@@ -638,7 +638,7 @@
       "number": 299,
       "state": "MERGED",
       "title": "Integrate Biomni isolated science runtime with fail-closed settlement",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/299"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/299"
     },
     {
       "mergeCommit": {
@@ -647,7 +647,7 @@
       "number": 298,
       "state": "MERGED",
       "title": "feat(workbench): 流水线拓扑图缩放/居中/节点详情/小地图 + 双语界面与技能入口补齐",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/298"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/298"
     },
     {
       "mergeCommit": {
@@ -656,7 +656,7 @@
       "number": 297,
       "state": "MERGED",
       "title": "T29: 迁移回滚灰度验收 runbook + 生产机制核验",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/297"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/297"
     },
     {
       "mergeCommit": {
@@ -665,7 +665,7 @@
       "number": 296,
       "state": "MERGED",
       "title": "WB3S: 真实 Go 调用链与恢复矩阵 v41 回执（7/7）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/296"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/296"
     },
     {
       "mergeCommit": {
@@ -674,7 +674,7 @@
       "number": 295,
       "state": "MERGED",
       "title": "WB1S: T05 两道门禁落地（pid-namespace 隔离 + 工具计数 hook 真实验证）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/295"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/295"
     },
     {
       "mergeCommit": {
@@ -683,7 +683,7 @@
       "number": 294,
       "state": "MERGED",
       "title": "WB8S: 官方工具验证 v41 回执（上游原函数复用）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/294"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/294"
     },
     {
       "mergeCommit": {
@@ -692,7 +692,7 @@
       "number": 293,
       "state": "MERGED",
       "title": "WB7S: Airway 科学验收 v41（R baseline 跑通 + 组合验收比较 harness）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/293"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/293"
     },
     {
       "mergeCommit": {
@@ -701,7 +701,7 @@
       "number": 292,
       "state": "MERGED",
       "title": "WB6S: 自托管 CI runner offline 核验 v41 回执",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/292"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/292"
     },
     {
       "mergeCommit": {
@@ -710,7 +710,7 @@
       "number": 291,
       "state": "MERGED",
       "title": "WB5S: 输入 staging v41 回执（协议交付，真实执行依赖 WB1S）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/291"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/291"
     },
     {
       "mergeCommit": {
@@ -719,7 +719,7 @@
       "number": 290,
       "state": "MERGED",
       "title": "WB4S: 天河 ARM64 迁移全链路验证 v41 回执（PG 源码编译 + 账本闭环）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/290"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/290"
     },
     {
       "mergeCommit": {
@@ -728,7 +728,7 @@
       "number": 289,
       "state": "MERGED",
       "title": "feat: isolated A1 science and durable per-run model accounting transport",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/289"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/289"
     },
     {
       "mergeCommit": {
@@ -737,7 +737,7 @@
       "number": 288,
       "state": "MERGED",
       "title": "fix: make SKU and SQLite CI checks portable",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/288"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/288"
     },
     {
       "mergeCommit": {
@@ -746,14 +746,14 @@
       "number": 287,
       "state": "MERGED",
       "title": "feat: isolate resources and split A1 model credentials from generated execution",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/287"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/287"
     },
     {
       "mergeCommit": null,
       "number": 286,
       "state": "OPEN",
       "title": "WB2S: A1 真实科研闭环证据 + CI/测试修复（工具 routed 化 → 门禁验证）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/286"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/286"
     },
     {
       "mergeCommit": {
@@ -762,14 +762,14 @@
       "number": 285,
       "state": "MERGED",
       "title": "test: correct stale admin-console CI expectations [skip ci]",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/285"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/285"
     },
     {
       "mergeCommit": null,
       "number": 284,
       "state": "OPEN",
       "title": "test: verify bounded PID namespace lifecycle on Tianhe [skip ci]",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/284"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/284"
     },
     {
       "mergeCommit": {
@@ -778,7 +778,7 @@
       "number": 283,
       "state": "MERGED",
       "title": "Integrate seven WorkBuddy deliveries with verified fail-closed boundaries [skip ci]",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/283"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/283"
     },
     {
       "mergeCommit": {
@@ -787,7 +787,7 @@
       "number": 282,
       "state": "MERGED",
       "title": "docs: publish V4.1 WorkBuddy follow-ups with Tianhe validation evidence",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/282"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/282"
     },
     {
       "mergeCommit": {
@@ -796,7 +796,7 @@
       "number": 281,
       "state": "MERGED",
       "title": "WB2S: 工作台批准到终态真实页面闭环（runtime-client + 409/503 错误归一化）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/281"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/281"
     },
     {
       "mergeCommit": {
@@ -805,7 +805,7 @@
       "number": 280,
       "state": "MERGED",
       "title": "feat(agent): stage approved input bytes to isolated A1 and fail closed (WB5S)",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/280"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/280"
     },
     {
       "mergeCommit": {
@@ -814,7 +814,7 @@
       "number": 279,
       "state": "MERGED",
       "title": "feat(wb7s): Airway 科学验收 harness + 独立 R 基线（准备阶段）",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/pull/279"
+      "url": "https://github.com/lcviovoiv-bot/Biomni/pull/279"
     }
   ],
   "exact_main_runs": [
@@ -824,7 +824,7 @@
       "databaseId": 41021394512,
       "headSha": "d2bebf3c3944860cea2a123d31a71460e90dc412",
       "status": "completed",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394512",
+      "url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41021394512",
       "workflowName": "public-brand"
     },
     {
@@ -833,7 +833,7 @@
       "databaseId": 41021394436,
       "headSha": "d2bebf3c3944860cea2a123d31a71460e90dc412",
       "status": "completed",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394436",
+      "url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41021394436",
       "workflowName": "agent-guards"
     },
     {
@@ -842,7 +842,7 @@
       "databaseId": 41021394411,
       "headSha": "d2bebf3c3944860cea2a123d31a71460e90dc412",
       "status": "completed",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394411",
+      "url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41021394411",
       "workflowName": "sku-matrix"
     },
     {
@@ -851,7 +851,7 @@
       "databaseId": 41021394508,
       "headSha": "d2bebf3c3944860cea2a123d31a71460e90dc412",
       "status": "completed",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394508",
+      "url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41021394508",
       "workflowName": "ci"
     },
     {
@@ -860,7 +860,7 @@
       "databaseId": 41021394497,
       "headSha": "d2bebf3c3944860cea2a123d31a71460e90dc412",
       "status": "completed",
-      "url": "https://github.com/lcviovoiv-bot/BioGenius/actions/runs/41021394497",
+      "url": "https://github.com/lcviovoiv-bot/Biomni/actions/runs/41021394497",
       "workflowName": "biomni-integration"
     }
   ]

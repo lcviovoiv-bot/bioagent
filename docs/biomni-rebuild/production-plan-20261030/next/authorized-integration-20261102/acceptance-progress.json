@@ -560,7 +560,7 @@
     "acceptanceBoundary": "Reviewed source and real isolated PostgreSQL integration only. Historical drain, legitimate balance origin and Node production funding epoch are still unverified. No production activation.",
     "status": "component source review and real PostgreSQL validation passed; draft PR440 updated",
     "head": "e349b1d62f33db2f1509da194c798217a1360098",
-    "pr": "https://github.com/lcviovoiv-bot/BioGenius/pull/440"
+    "pr": "https://github.com/lcviovoiv-bot/Biomni/pull/440"
   },
   "latestCompletedCIAudit": {
     "reviewedAtUtc": "2026-11-02T12:52:35.229719+00:00",

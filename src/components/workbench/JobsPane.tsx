@@ -8,14 +8,17 @@ import { getPipeline } from "@/lib/pipelines/catalog";
 import { FigureFrame } from "@/components/workbench/FigureFrame";
 import { type ListedFile } from "@/components/workbench/FileUploader";
 import { jobFigurePreviews } from "@/lib/plot/job-preview";
-import { WorkflowPipeline } from "@/components/workbench/WorkflowPipeline";
 import {
   parseWorkflowMeta,
-  usesStepOrchestration,
-  type WorkflowStage,
 } from "@/lib/workflow/stages";
-import { CONFIRM_COPY } from "@/lib/plan/status";
 import { T } from "@/lib/i18n";
+
+/** Copy for the approve action (no plan layer). */
+const CONFIRM_COPY = {
+  approvedDetail: "已提交执行，积分已预冻结，完成后多退少补。",
+  approving: "提交中…",
+  approveButton: "开始执行",
+} as const;
 
 type Job = {
   id: string;
@@ -301,8 +304,6 @@ export function JobsPane({
   }, [tick]);
 
   const meta = current ? parseWorkflowMeta(current.workflowMetaJson) : {};
-  const orchestration =
-    current && (usesStepOrchestration(current.pipelineId) || meta.orchestration || Boolean(meta.steps?.length));
   const needsRevise =
     current &&
     (current.workflowStage === "revise_draft" || meta.checkFailed || current.status === "failed");
@@ -336,23 +337,6 @@ export function JobsPane({
                 {jobTimeLine(current)}
               </Typography>
             )}
-            <div className="mt-2">
-              <WorkflowPipeline
-                current={(current.workflowStage || "execute") as WorkflowStage}
-                compact={!orchestration}
-                steps={orchestration ? meta.steps : undefined}
-                onRevise={
-                  needsRevise
-                    ? () => {
-                        onRequestRevise?.();
-                        toast.message("修订并再确认", {
-                          description: "智生将根据日志起草修订计划；确认后才会再次预冻结。",
-                        });
-                      }
-                    : undefined
-                }
-              />
-            </div>
             {current.bill && (
               <Typography type="body-xs" color="muted" className="mt-1">
                 <T>{"冻结"}</T>{(current.bill.frozenFen / 100).toFixed(2)} <T>{"· 实结"}</T>{(current.bill.actualFen / 100).toFixed(2)} ·{" "}

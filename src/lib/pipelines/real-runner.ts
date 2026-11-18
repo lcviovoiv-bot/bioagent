@@ -119,7 +119,7 @@ export async function executeRealRunner(input: {
       log(`[out] ${artifact.id} -> ${artifact.filename}`);
     }
     const index = {
-      schema: "biogenius.outputs/v1",
+      schema: "biomni.outputs/v1",
       pipelineId: runner.id,
       artifacts: artifacts.map((artifact) => ({
         id: artifact.id,

@@ -5,7 +5,7 @@
 - 共同 base：`287e1f8744e1614d8cbff41746d61d38866befef`（`feat(chat): define shared dynamic clarification contract`）
 - base 分支：`codex/bioagent-dialogue-foundation-20261023`（本包 PR 的 base）
 - 工作分支：`workbuddy/bioagent-dialogue-backend-20261023`
-- 工作树：`E:/BioGenius/BioGenius_DLG01`（独立工作树，未动账务分支 `D:/tmp/biogenius-merge`）
+- 工作树：`E:/BioAgent/BioAgent_DLG01`（独立工作树，未动账务分支 `D:/tmp/biomni-merge`）
 - 交付 head：见 PR 回执评论（本文件随该提交一起提交，无法自引用自身 SHA）
 
 ## 0. WB-DIALOGUE-01R 返工（34 号精确复审，2026-10-23）
@@ -44,7 +44,7 @@
 
 1. 每轮先算 `DialogueDecision`（action / family / topic / missing / language / pipelineId）。
 2. `action === "explain"` 与 `action === "clarify"` 直接短路，不进入关键词级联。
-3. 其余路径中所有 `createDraftPlan` 调用点（8 处）统一改为 `draftPlan(...)`，非 `propose` 时抛 `ProposalNotReadyError`（一句可读说明，不建计划、不冻结）；`biogeniusPlan` 网关调用前同样加 `mayPropose`。
+3. 其余路径中所有 `createDraftPlan` 调用点（8 处）统一改为 `draftPlan(...)`，非 `propose` 时抛 `ProposalNotReadyError`（一句可读说明，不建计划、不冻结）；`biomniPlan` 网关调用前同样加 `mayPropose`。
 4. `clarification` 提交轮不参与 `classifyPlanUtterance`：回答里写「确认」「批准」不会触发锁计划/审批。
 
 ## 3. 决策语义

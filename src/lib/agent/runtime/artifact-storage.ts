@@ -4,7 +4,7 @@ import { lstat, mkdir, open, realpath } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { ArtifactOrigin } from "@/lib/agent/runtime/artifact";
 
-const URI_PREFIX = "biogenius-artifact://sha256/";
+const URI_PREFIX = "biomni-artifact://sha256/";
 const MAX_ARTIFACT_BYTES = 256 * 1024 * 1024;
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const SHA_RE = /^[a-f0-9]{64}$/;
@@ -39,7 +39,7 @@ export class ArtifactStorageError extends Error {
 }
 
 function storageRoot(): string {
-  const configured = process.env.BIOGENIUS_ARTIFACT_ROOT || join(process.cwd(), ".data", "agent-artifacts");
+  const configured = process.env.BIOMNI_ARTIFACT_ROOT || join(process.cwd(), ".data", "agent-artifacts");
   if (!isAbsolute(configured)) throw new ArtifactStorageError("storage_unavailable");
   return resolve(configured);
 }

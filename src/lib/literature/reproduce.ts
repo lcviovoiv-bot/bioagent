@@ -6,12 +6,12 @@ import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
  * 对标结论（见测试报告）：
  * - BioMNI 的 literature 工具只做检索与 URL 版 PDF 抽取，没有「上传文献→复现」流；
  * - BioMaster 的做法是 pdftotext 抽文本后把论文转成可执行 BioSkill（/bioskills/ingest）；
- * - 原版 BioGenius（vendor）用 PyPDFLoader + Chroma 做 RAG。
+ * - 原版 Biomni（vendor）用 PyPDFLoader + Chroma 做 RAG。
  *
  * 本实现走智生云算自己的路线：服务端抽文本（src/lib/literature/pdf.ts）+
  * 确定性信号抽取（DOI/GSE/软件/方法学段落）+ 可选 LLM 结构化步骤 +
  * 计划确认门控。复现计划把论文溯源（DOI、PDF sha256、GSE 编号、
- * 步骤）写进 params，与 tfeb-hcc-reproduction 的 PROVENANCE 口径一致。
+ * 步骤）写进 params，与 A1 执行轨迹的 PROVENANCE 口径一致。
  * 未确认不扣积分；任何失败都降级为一句可读的话，不打断回合。
  */
 
@@ -135,7 +135,7 @@ export function extractPaperSignals(text: string): PaperSignals {
 
 /**
  * 映射到平台流程。规则诚实：证据优先（软件关键词 + 数据类型），
- * 没有把握时落到 biogenius-v1（多智能体网关可起草自定义分步计划，
+ * 没有把握时落到 biomni-v1（多智能体网关可起草自定义分步计划，
  * 是复现的通用兜底），绝不映射到不存在的流程。
  */
 export function mapPaperToPipeline(signals: PaperSignals, fullText: string): PaperPipelineMatch {
@@ -167,8 +167,8 @@ export function mapPaperToPipeline(signals: PaperSignals, fullText: string): Pap
     return { pipelineId: "bulk-rnaseq-v1", rationale: "论文含 Bulk RNA-Seq 差异表达分析" };
   }
   return {
-    pipelineId: "biogenius-v1",
-    rationale: "未命中特定组学流程，落到多智能体分析（可按论文方法学自定义分步复现）",
+    pipelineId: "biomni-v1",
+    rationale: "未命中特定组学流程，落到 A1 自主分析（按论文方法学规划并执行）",
   };
 }
 

@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 const root = mkdtempSync(join(tmpdir(), "biomni-cost-guard-"));
 const dbFile = join(root, "cost.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let guard: typeof import("../src/lib/agent/runtime/biomni-cost-guard");
@@ -22,10 +22,10 @@ let billing: typeof import("../src/lib/agent/runtime/billing");
 let settle: typeof import("../src/lib/agent/runtime/settle-usage");
 
 const COST_ENV = [
-  "BIOGENIUS_A1_TURN_COST_LIMIT_FEN",
-  "BIOGENIUS_A1_SESSION_COST_LIMIT_FEN",
-  "BIOGENIUS_A1_MIN_WALLET_BALANCE_FEN",
-  "BIOGENIUS_A1_GATE",
+  "BIOMNI_A1_TURN_COST_LIMIT_FEN",
+  "BIOMNI_A1_SESSION_COST_LIMIT_FEN",
+  "BIOMNI_A1_MIN_WALLET_BALANCE_FEN",
+  "BIOMNI_A1_GATE",
 ];
 
 function clearEnv() {
@@ -90,14 +90,14 @@ async function seedSettledUsage(input: {
   const runId = `cost-prev-run-${n}`;
   const jobId = `ar_${runId}`;
   await prisma.job.create({ data: {
-    id: jobId, userId: input.userId, projectId: input.projectId, pipelineId: "biogenius-v1",
+    id: jobId, userId: input.userId, projectId: input.projectId, pipelineId: "biomni-v1",
     adapter: "agent-runtime", externalId: `agent-runtime:${runId}`, status: "completed",
     cpus: 1, memMb: 512, timeSec: 10,
     workflowMetaJson: JSON.stringify({ agentRuntimeRunId: runId, billingAuthority: input.billingAuthority ?? "usage" }),
   } });
   await prisma.agentRun.create({ data: {
     id: runId, userId: input.userId, projectId: input.projectId, conversationId: input.conversationId,
-    status: "completed", engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: runId,
+    status: "completed", engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: runId,
     inputHash: "a".repeat(64), billingJobId: jobId,
   } });
   await prisma.taskBill.create({ data: {
@@ -161,8 +161,8 @@ describe("biomni funding admission", () => {
   it("skips the balance floor when the authoritative control ledger is not readable", async () => {
     const f = await seedUser({ availableFen: 0 });
     const conversationId = await seedConversation(f.userId, f.projectId);
-    const previous = process.env.BIOGENIUS_CONTROL_PROXY;
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    const previous = process.env.BIOMNI_CONTROL_PROXY;
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     const oldFetch = globalThis.fetch;
     let calls = 0;
     globalThis.fetch = async () => { calls += 1; throw new Error("unexpected network"); };
@@ -175,8 +175,8 @@ describe("biomni funding admission", () => {
       assert.equal(calls, 0, "no guessed balance and no speculative network read");
     } finally {
       globalThis.fetch = oldFetch;
-      if (previous === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-      else process.env.BIOGENIUS_CONTROL_PROXY = previous;
+      if (previous === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+      else process.env.BIOMNI_CONTROL_PROXY = previous;
     }
   });
 
@@ -239,15 +239,15 @@ describe("biomni funding admission", () => {
 describe("fundApprovedRuntime under the biomni gate", () => {
   it("refuses before any Job, TaskBill or freeze write is attempted", async () => {
     const f = await seedUser({ availableFen: 0 });
-    process.env.BIOGENIUS_A1_GATE = "biomni";
+    process.env.BIOMNI_A1_GATE = "biomni";
     const conversationId = await seedConversation(f.userId, f.projectId);
-    const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId: f.userId, projectId: f.projectId, pipelineId: "biogenius-v1",
+    const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId: f.userId, projectId: f.projectId, pipelineId: "biomni-v1",
       paramsJson: JSON.stringify({ execution: "a1" }),
       cpus: 1, memMb: 512, timeSec: 60, sampleCount: 1 };
     const runId = `cost-run-${f.userId}`;
     await prisma.agentRun.create({ data: {
       id: runId, userId: f.userId, projectId: f.projectId, conversationId,
-      status: "approving", engineVersion: "biogenius-biomni-runtime-v1",
+      status: "approving", engineVersion: "biomni-biomni-runtime-v1",
       idempotencyKey: runId, inputHash: "a".repeat(64),
       budgetJson: JSON.stringify({ maxCostFen: 100_000 }),
     } });
@@ -276,18 +276,18 @@ describe("fundApprovedRuntime under the biomni gate", () => {
 
   it("refuses a per-turn overspend before any write", async () => {
     const f = await seedUser();
-    process.env.BIOGENIUS_A1_GATE = "biomni";
+    process.env.BIOMNI_A1_GATE = "biomni";
     process.env[guard.TURN_COST_LIMIT_ENV] = "1000";
     const conversationId = await seedConversation(f.userId, f.projectId);
     const plan = {
-      id: `cost-plan-${f.userId}`, pipelineId: "biogenius-v1", projectId: f.projectId,
+      id: `cost-plan-${f.userId}`, pipelineId: "biomni-v1", projectId: f.projectId,
       cpus: 8, memMb: 4096, timeSec: 360_000, sampleCount: 1,
       paramsJson: JSON.stringify({ execution: "a1" }),
     };
     const runId = `cost-turn-run-${f.userId}`;
     await prisma.agentRun.create({ data: {
       id: runId, userId: f.userId, projectId: f.projectId, conversationId,
-      status: "approving", engineVersion: "biogenius-biomni-runtime-v1",
+      status: "approving", engineVersion: "biomni-biomni-runtime-v1",
       idempotencyKey: runId, inputHash: "b".repeat(64),
       budgetJson: JSON.stringify({ maxCostFen: 100_000 }),
     } });
@@ -301,7 +301,7 @@ describe("fundApprovedRuntime under the biomni gate", () => {
 
 describe("settlement observability", () => {
   it("records a per-turn overage event without rewriting the measured amount", async () => {
-    process.env.BIOGENIUS_A1_GATE = "biomni";
+    process.env.BIOMNI_A1_GATE = "biomni";
     process.env[guard.TURN_COST_LIMIT_ENV] = "100";
     const f = await seedUser();
     const { runId, jobId } = await seedSettledUsage({ userId: f.userId, projectId: f.projectId, conversationId: await seedConversation(f.userId, f.projectId), actualFen: 0 });
@@ -334,7 +334,7 @@ describe("HPC wallet pre-check", () => {
 
   it("fails fast with payment_required when the wallet cannot cover the estimate", async () => {
     const f = await seedUser({ availableFen: 500 });
-    process.env.BIOGENIUS_A1_GATE = "biomni";
+    process.env.BIOMNI_A1_GATE = "biomni";
     await assert.rejects(
       guard.assertHpcWalletPrecheck({ userId: f.userId, estimateFen: 1000 }),
       (error: unknown) => {

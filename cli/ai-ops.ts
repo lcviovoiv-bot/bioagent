@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * BioGenius AI-ops CLI — super-admin only; propose → approve → apply.
+ * Biomni AI-ops CLI — super-admin only; propose → approve → apply.
  *
  *   npm run ai-ops -- login --user admin --password admin123
  *   npm run ai-ops -- whoami
@@ -9,7 +9,7 @@
  *   npm run ai-ops -- review approve --id <id>
  *   npm run ai-ops -- apply --id <id> --token <approvalToken>
  *
- * Never prints Tianhe/VPN secrets. Tokens stay in ~/.biogenius/ops.json — do not paste into chat.
+ * Never prints Tianhe/VPN secrets. Tokens stay in ~/.biomni/ops.json — do not paste into chat.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from "fs";
 import { homedir } from "os";
@@ -17,7 +17,7 @@ import { join } from "path";
 
 type OpsConfig = { apiBase: string; token: string; username: string; expiresAt: string };
 
-const CONFIG_DIR = join(homedir(), ".biogenius");
+const CONFIG_DIR = join(homedir(), ".biomni");
 const CONFIG_PATH = join(CONFIG_DIR, "ops.json");
 
 function loadConfig(): OpsConfig {
@@ -39,7 +39,7 @@ function clearConfig() {
 function apiBaseFromArgs(args: string[]) {
   const i = args.indexOf("--api");
   if (i >= 0 && args[i + 1]) return args[i + 1].replace(/\/$/, "");
-  return process.env.BIOGENIUS_API || process.env.AI_OPS_API || "http://127.0.0.1:43127";
+  return process.env.BIOMNI_API || process.env.AI_OPS_API || "http://127.0.0.1:43127";
 }
 
 function flag(args: string[], name: string) {

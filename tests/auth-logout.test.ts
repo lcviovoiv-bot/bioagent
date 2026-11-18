@@ -6,10 +6,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 
-const root = mkdtempSync(join(tmpdir(), "biogenius-auth-logout-"));
+const root = mkdtempSync(join(tmpdir(), "biomni-auth-logout-"));
 const dbFile = join(root, "logout.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.SESSION_SECRET = "";
 process.env.AUTH_SECRET = "";
 process.env.VERCEL = "0";

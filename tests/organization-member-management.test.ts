@@ -211,30 +211,30 @@ it("member read and concurrent revocation serialize without post-revocation disc
 it("mutation origin uses trusted public URL and production fails closed without valid HTTPS configuration", async () => {
   const s = await seed();
   const previousMode = process.env.NODE_ENV;
-  const previousPublic = process.env.BIOGENIUS_PUBLIC_URL;
+  const previousPublic = process.env.BIOMNI_PUBLIC_URL;
   const attempt = (headers: Record<string, string>) => patch(request(s.org, s.token, {}, headers), context(s.org));
   try {
-    Object.assign(process.env, { NODE_ENV: "development", BIOGENIUS_PUBLIC_URL: "http://127.0.0.1:44031" });
+    Object.assign(process.env, { NODE_ENV: "development", BIOMNI_PUBLIC_URL: "http://127.0.0.1:44031" });
     assert.equal((await attempt({ origin: "http://127.0.0.1:44031", host: "localhost:44031" })).status, 400);
     for (const origin of ["https://127.0.0.1:44031", "http://127.0.0.1:44032", "null", ""]) assert.equal((await attempt({ origin })).status, 403);
     assert.equal((await attempt({ origin: "https://evil.invalid", host: "evil.invalid", "x-forwarded-host": "evil.invalid" })).status, 403);
     assert.equal((await attempt({})).status, 400);
     Object.assign(process.env, { NODE_ENV: "production" });
     for (const configured of ["", "invalid", "http://trusted.example", "https://user:secret@trusted.example"]) {
-      process.env.BIOGENIUS_PUBLIC_URL = configured;
+      process.env.BIOMNI_PUBLIC_URL = configured;
       for (const headers of [{}, { origin: "https://evil.invalid", host: "evil.invalid" }]) {
         const response = await attempt(headers);
         assert.equal(response.status, 503);
         assert.deepEqual(await response.json(), { error: "origin_configuration_required" });
       }
     }
-    process.env.BIOGENIUS_PUBLIC_URL = "https://trusted.example:443/";
+    process.env.BIOMNI_PUBLIC_URL = "https://trusted.example:443/";
     for (const origin of ["https://trusted.example", "https://trusted.example:443"]) assert.equal((await attempt({ origin })).status, 400);
     assert.equal((await attempt({})).status, 400);
     for (const origin of ["https://evil.invalid", "http://trusted.example", "https://trusted.example:444", "null", ""]) assert.equal((await attempt({ origin, host: "evil.invalid", "x-forwarded-proto": "https" })).status, 403);
   } finally {
     if (previousMode === undefined) delete process.env.NODE_ENV; else Object.assign(process.env, { NODE_ENV: previousMode });
-    if (previousPublic === undefined) delete process.env.BIOGENIUS_PUBLIC_URL; else process.env.BIOGENIUS_PUBLIC_URL = previousPublic;
+    if (previousPublic === undefined) delete process.env.BIOMNI_PUBLIC_URL; else process.env.BIOMNI_PUBLIC_URL = previousPublic;
   }
 });
 

@@ -20,8 +20,8 @@ import { resolveRunArtifactBytes, stageRunArtifact } from "../src/lib/agent/runt
 const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-artifact-")), "artifact.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
-const artifactRoot = join(tmpdir(), `biogenius-artifact-store-${Date.now()}`);
-process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
+const artifactRoot = join(tmpdir(), `biomni-artifact-store-${Date.now()}`);
+process.env.BIOMNI_ARTIFACT_ROOT = artifactRoot;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -42,7 +42,7 @@ after(async () => {
 function validManifest(): ArtifactManifest {
   return {
     name: "report.pdf",
-    uri: `biogenius-artifact://sha256/${"a".repeat(64)}`,
+    uri: `biomni-artifact://sha256/${"a".repeat(64)}`,
     mediaType: "application/pdf",
     sizeBytes: 1024,
     sha256: "a".repeat(64),
@@ -169,7 +169,7 @@ describe("artifact local byte storage", () => {
     await assert.rejects(resolveRunArtifactBytes({ runId, uri: `https://example.invalid/${sha256}`, sha256, sizeBytes: payload.length }));
 
     const linkRun = "escape-run";
-    const outside = join(tmpdir(), `biogenius-outside-${Date.now()}`);
+    const outside = join(tmpdir(), `biomni-outside-${Date.now()}`);
     await writeFile(outside, payload);
     await rm(join(artifactRoot, linkRun), { recursive: true, force: true });
     try {
@@ -183,7 +183,7 @@ describe("artifact local byte storage", () => {
       throw error;
     }
     try {
-      await assert.rejects(resolveRunArtifactBytes({ runId: linkRun, uri: `biogenius-artifact://sha256/${sha256}`, sha256, sizeBytes: payload.length }));
+      await assert.rejects(resolveRunArtifactBytes({ runId: linkRun, uri: `biomni-artifact://sha256/${sha256}`, sha256, sizeBytes: payload.length }));
     } finally {
       await rm(join(artifactRoot, linkRun), { force: true });
       await rm(outside, { force: true });

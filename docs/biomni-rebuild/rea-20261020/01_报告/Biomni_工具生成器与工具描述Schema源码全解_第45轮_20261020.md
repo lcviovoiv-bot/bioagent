@@ -1,7 +1,7 @@
 # Biomni 工具生成器、论文提取器、utils.py 与工具描述 Schema 源码全解（第 45 轮）
 
 > 任务：补全「源码全量 dump」最后一块（任务 #13–#17，前 44 轮遗留的 5 个 pending 项）。
-> 本地源码：`D:\Bioserver\biogenius\upstream\biomni\biomni\`（开源 snap-stanford/biomni 全量镜像，本地内存充足，无需推送天河）。
+> 本地源码：`D:\Bioserver\biomni\upstream\biomni\biomni\`（开源 snap-stanford/biomni 全量镜像，本地内存充足，无需推送天河）。
 
 ---
 
@@ -282,7 +282,7 @@ class PaperTaskExtractor(base_agent):
 ## 7. 归档与后续
 
 - 本轮报告：本文件。
-- 源码已在本机 `D:\Bioserver\biogenius\upstream\biomni\biomni\`，与桌面证据目录 `05_源码与平台内容/01_开源Biomni源码/` 对应。
+- 源码已在本机 `D:\Bioserver\biomni\upstream\biomni\biomni\`，与桌面证据目录 `05_源码与平台内容/01_开源Biomni源码/` 对应。
 - 5 个 pending 任务（#13–#17）全部完成，至此 55 个任务全部 done。
 
 **遗留（非本轮范围）**：A1 成功终态、A4 容器内 ls、B3 .pyc 反编译仍为前几轮判定「需 HPC 成本 / 价值有限」的项，不在本次补齐范围内。

@@ -12,14 +12,14 @@
 拟定资源（尚未创建）：
 
 ```text
-pool:     biogenius-preprod
+pool:     biomni-preprod
 provider: broker-runtime
 STS audience:
-//iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime
+//iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime
 OIDC aud:
-https://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime
+https://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime
 secret:
-projects/<PROJECT_ID>/secrets/biogenius-preprod-controller-token/versions/<VERSION>
+projects/<PROJECT_ID>/secrets/biomni-preprod-controller-token/versions/<VERSION>
 ```
 
 仍缺：

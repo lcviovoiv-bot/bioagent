@@ -90,7 +90,7 @@ async function seed() {
   const { insertRuntimeFundingEpoch, insertRuntimeFundingOrigin } = await import("./fixtures/runtime-schema-setup");
   const epochId = await insertRuntimeFundingEpoch(prisma, { userId, projectId: project.id });
   const params = { organizationId };
-  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1 };
+  const plan = { id: `rs_${crypto.randomUUID().replace(/-/g, "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params), cpus: CPUS, memMb: MEM_MB, timeSec: TIME_SEC, sampleCount: 1 };
   const { hashRunSpecRecords } = await import("../src/lib/agent/runtime/run-spec");
   const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params: JSON.parse(plan.paramsJson), cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const inputHash = hashRunSpecRecords(spec, []);
@@ -98,7 +98,7 @@ async function seed() {
   const run = await prisma.agentRun.create({
     data: {
       userId, projectId: project.id, status: "waiting_for_approval",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `wb03r2-${s}`,
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: `wb03r2-${s}`,
       inputHash, budgetJson: JSON.stringify({ maxCostFen: BODY_BUDGET.maxCostFen }),
     },
   });
@@ -118,9 +118,9 @@ describe("organization runtime approval chain through the real POST route (WB-03
   it("a lost control-freeze response lands the run in funding_unknown with real HTTP 503 and stays isolated", async () => {
     const f = await seed();
     const originalFetch = globalThis.fetch;
-    const previousProxy = process.env.BIOGENIUS_CONTROL_PROXY;
+    const previousProxy = process.env.BIOMNI_CONTROL_PROXY;
     try {
-      process.env.BIOGENIUS_CONTROL_PROXY = "1";
+      process.env.BIOMNI_CONTROL_PROXY = "1";
       // transport stub 只证明协议分支：模拟请求已到达 Go、响应丢失。真实 Go 未验证。
       globalThis.fetch = (async () => { throw new Error("upstream response lost"); }) as typeof fetch;
 
@@ -174,7 +174,7 @@ describe("organization runtime approval chain through the real POST route (WB-03
       assert.equal(walletAfterRepeat.availableFen, 100_000);
       assert.equal(walletAfterRepeat.frozenFen, 0);
     } finally {
-      if (previousProxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY; else process.env.BIOGENIUS_CONTROL_PROXY = previousProxy;
+      if (previousProxy === undefined) delete process.env.BIOMNI_CONTROL_PROXY; else process.env.BIOMNI_CONTROL_PROXY = previousProxy;
       globalThis.fetch = originalFetch;
       await prisma.$disconnect().catch(() => undefined);
     }

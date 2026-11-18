@@ -258,7 +258,7 @@ describe("organization scoped API (WB-02a)", () => {
   it("Go-only sessions use the same DB membership and cannot retain revoked access", async () => {
     const { db, orgA, orgB, uids } = await seed();
     const user = await db.user.findUniqueOrThrow({ where: { id: uids.ownerA } });
-    const previous = { flag: process.env.BIOGENIUS_CONTROL_PROXY, url: process.env.BIOGENIUS_CONTROL_URL };
+    const previous = { flag: process.env.BIOMNI_CONTROL_PROXY, url: process.env.BIOMNI_CONTROL_URL };
     const server = createServer((req, res) => {
       assert.equal(req.url, "/v1/me");
       res.writeHead(200, { "content-type": "application/json" });
@@ -266,8 +266,8 @@ describe("organization scoped API (WB-02a)", () => {
     });
     server.listen(0, "127.0.0.1"); await once(server, "listening");
     const address = server.address(); assert.ok(address && typeof address !== "string");
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
-    process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${address.port}`;
+    process.env.BIOMNI_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_URL = `http://127.0.0.1:${address.port}`;
     try {
       const req = () => userRequest("/api/organizations/test", "go-only-not-a-next-session");
       assert.equal((await getSummary(req(), params(orgA.id))).status, 200);
@@ -277,7 +277,7 @@ describe("organization scoped API (WB-02a)", () => {
       assert.equal((await getSummary(req(), params(orgA.id))).status, 403);
       assert.equal(await db.user.count({ where: { phone: user.phone } }), 1);
     } finally {
-      for (const [key,value] of [["BIOGENIUS_CONTROL_PROXY",previous.flag],["BIOGENIUS_CONTROL_URL",previous.url]]) {
+      for (const [key,value] of [["BIOMNI_CONTROL_PROXY",previous.flag],["BIOMNI_CONTROL_URL",previous.url]]) {
         if (value === undefined) delete process.env[key!]; else process.env[key!] = value;
       }
       server.closeAllConnections(); await new Promise<void>((done) => server.close(() => done()));

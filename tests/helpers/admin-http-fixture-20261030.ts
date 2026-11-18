@@ -11,7 +11,7 @@ const closedChildren=new WeakSet<ChildProcess>();
 export function environment(fixture: Fixture): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const name of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','TMPDIR','HOME','LD_LIBRARY_PATH','LANG','LC_ALL','USERPROFILE','APPDATA','LOCALAPPDATA','ProgramFiles','ProgramFiles(x86)','COMSPEC','PATHEXT']) if(process.env[name]) env[name]=process.env[name];
-  return { ...env, NODE_ENV:'development', NEXT_TELEMETRY_DISABLED:'1', BIOGENIUS_TEST_MODE:'1',
+  return { ...env, NODE_ENV:'development', NEXT_TELEMETRY_DISABLED:'1', BIOMNI_TEST_MODE:'1',
     DATABASE_URL:`file:${path.join(fixture.root,'owned.sqlite').replaceAll('\\','/')}`, SESSION_SECRET:'synthetic-http-fixture-secret',
     ADMIN_HTTP_ROOT:fixture.root, ADMIN_HTTP_NONCE:fixture.nonce, PRISMA_GENERATE_SKIP_AUTOINSTALL:'1',PRISMA_SKIP_POSTINSTALL_GENERATE:'1' };
 }
@@ -132,6 +132,6 @@ export async function startNext(f:Fixture,signal?:AbortSignal) {
 export async function cleanup(f:Fixture){await verifyFixture(f);await unlink(path.join(f.root,'node_modules'));await rm(f.root,{recursive:true});}
 
 if(process.argv.includes('--prepare-only')){
-  if(process.env.BIOGENIUS_RUN_ADMIN_HTTP!=='1'){console.error('Explicit BIOGENIUS_RUN_ADMIN_HTTP=1 required');process.exitCode=1;}
+  if(process.env.BIOMNI_RUN_ADMIN_HTTP!=='1'){console.error('Explicit BIOMNI_RUN_ADMIN_HTTP=1 required');process.exitCode=1;}
   else prepareFixture(AbortSignal.timeout(360000)).then(f=>console.log('PREPARED_FIXTURE '+JSON.stringify(f))).catch(error=>{console.error(error);process.exitCode=1;});
 }

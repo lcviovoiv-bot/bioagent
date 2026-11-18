@@ -8,7 +8,7 @@
 # root-only token file itself.
 [Unit]
 Description=BioAgent A1 kernel healthcheck
-Documentation=https://github.com/lcviovoiv-bot/BioGenius
+Documentation=https://github.com/lcviovoiv-bot/Biomni
 After=a1-kernel.service
 # Deliberately no Requires=: if the kernel is down, the healthcheck must fail
 # (visible) rather than start the kernel itself.

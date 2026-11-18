@@ -15,29 +15,29 @@
 
 不要对生产库直接跑 apply。先备份。
 
-生产库是 SQLite：`/opt/biogenius/app/prisma/dev.db`（`DATABASE_URL=file:./dev.db`，相对 `prisma/schema.prisma`）。
+生产库是 SQLite：`/opt/biomni/app/prisma/dev.db`（`DATABASE_URL=file:./dev.db`，相对 `prisma/schema.prisma`）。
 
 ```bash
-cd /opt/biogenius/app
+cd /opt/biomni/app
 ts=$(date +%Y%m%d-%H%M%S)
-mkdir -p /opt/biogenius/backups
-gzip -c prisma/dev.db > /opt/biogenius/backups/pre-release-freezes-${ts}.db.gz
+mkdir -p /opt/biomni/backups
+gzip -c prisma/dev.db > /opt/biomni/backups/pre-release-freezes-${ts}.db.gz
 
 # 只读清单：用户、作业、冻结分、将扣、将退
-sudo -u biogenius env \
-  BIOGENIUS_CONTROL_PROXY=0 \
-  BIOGENIUS_LOCAL_WALLET=1 \
-  DATABASE_URL="file:/opt/biogenius/app/prisma/dev.db" \
+sudo -u biomni env \
+  BIOMNI_CONTROL_PROXY=0 \
+  BIOMNI_LOCAL_WALLET=1 \
+  DATABASE_URL="file:/opt/biomni/app/prisma/dev.db" \
   npx tsx scripts/release-stuck-freezes.ts
 
 # 确认清单后再写。SKU 轨已删除、队列里不会再有活作业时才加 --include-orphaned。
-sudo -u biogenius env \
-  BIOGENIUS_CONTROL_PROXY=0 \
-  BIOGENIUS_LOCAL_WALLET=1 \
-  DATABASE_URL="file:/opt/biogenius/app/prisma/dev.db" \
+sudo -u biomni env \
+  BIOMNI_CONTROL_PROXY=0 \
+  BIOMNI_LOCAL_WALLET=1 \
+  DATABASE_URL="file:/opt/biomni/app/prisma/dev.db" \
   npx tsx scripts/release-stuck-freezes.ts --apply
 ```
 
-`BIOGENIUS_CONTROL_PROXY=0` 且 `BIOGENIUS_LOCAL_WALLET=1` 是必须的：生产进程默认把 Prisma 钱包当成只读镜像。这个脚本只动 SQLite 里的 `availableFen` / `frozenFen`。它不调用 Go。控制面账单会被列出来并跳过。
+`BIOMNI_CONTROL_PROXY=0` 且 `BIOMNI_LOCAL_WALLET=1` 是必须的：生产进程默认把 Prisma 钱包当成只读镜像。这个脚本只动 SQLite 里的 `availableFen` / `frozenFen`。它不调用 Go。控制面账单会被列出来并跳过。
 
 Biomni 用量路径不预冻结（`TaskBill.frozenFen=0`，`billingAuthority=usage`），所以不在这份清单里。用量记在订阅计量（`recordSubscriptionUsage`）上。

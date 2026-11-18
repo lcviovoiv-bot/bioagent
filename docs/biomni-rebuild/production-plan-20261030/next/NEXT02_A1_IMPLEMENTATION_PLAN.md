@@ -116,7 +116,7 @@
 |---|---|
 | 改动 | `services/biomni-worker/ledgered_broker_http.py`：路由扩为 `.../(chat/completions|usage|close)$`，`close` 调 `ledger.close_run`（幂等，close 后 `reserve` 拒绝）；`src/lib/agent/runtime/a1-model-close.ts`（新）：组 close 请求 + 记录结果；`worker.ts` 终态路径（`finalizeRecoveredExecution`、`failRun`、`finalizeCancelled`）best-effort 调 close 并写 `agentRunEvent(type="model_ledger_closed")`；`reconcileRuntimeBilling` 增读 `/usage` 的差异比对（只记录，不自动改账） |
 | 测试 | 新增 `tests/test_ledgered_broker_close.py`（close 幂等、close 后 reserve 拒绝、重复 close 不改变余额）与 `tests/a1-model-close.test.ts`（stub：2xx 记事件；非 2xx 记事件且不阻断终态；终态重放不重复 close） |
-| 迁移/回滚 | Python 路由 + TS 调用，均可由 `BIOGENIUS_A1_MODEL_CLOSE`（默认关）控制；回滚 = 关开关，保留事件表 |
+| 迁移/回滚 | Python 路由 + TS 调用，均可由 `BIOMNI_A1_MODEL_CLOSE`（默认关）控制；回滚 = 关开关，保留事件表 |
 | 证据类型 | 账本对账 + 并发/失败测试（对应 `WP-0a169ea4baf7`） |
 
 ### G4 单一权威 / 调度前共同前置 → 锚点 `WP-4731ee4b7b1c`、`WP-d398e8d7ada7`、`WP-795e006011be`
@@ -170,7 +170,7 @@
 - **映射**：`WP-0a169ea4baf7`、`WP-ca8edbeef198`、`WP-4731ee4b7b1c`
 - **文件**：`services/biomni-worker/ledgered_broker_http.py`（+close 路由）、`src/lib/agent/runtime/a1-model-close.ts`（新）、`services/biomni-worker/worker.ts`（终态后置调用）、`tests/test_ledgered_broker_close.py`（新）、`tests/a1-model-close.test.ts`（新）
 - **测试**：close 幂等、close 后 reserve 拒绝、非 2xx 不阻断终态、终态重放不重复 close、fen↔microfen 差异只记录
-- **回滚**：`BIOGENIUS_A1_MODEL_CLOSE` 默认关
+- **回滚**：`BIOMNI_A1_MODEL_CLOSE` 默认关
 - **必须等 broker 的部分**：外部 broker 的 close/usage 契约与幂等键；本切片先对齐仓库内 ledgered broker，不声称生产等价
 
 ---

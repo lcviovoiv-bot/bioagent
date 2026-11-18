@@ -44,7 +44,7 @@ before(async () => {
   const port = await freePort(); base = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, [resolve("node_modules/next/dist/bin/next"), "dev", "--webpack", "--hostname", "127.0.0.1", "--port", String(port)], {
     cwd: process.cwd(), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, DATABASE_URL: `file:${database.replaceAll("\\", "/")}`, BIOGENIUS_TEST_MODE: "1", BIOGENIUS_CONTROL_PROXY: "0", BIOMNI_ATLAS_DATA_ROOT: root, BIOMNI_ATLAS_DATA_SHA256: hash(fixture), NEXT_TELEMETRY_DISABLED: "1", VERCEL: "0", VERCEL_ENV: "" },
+    env: { ...process.env, DATABASE_URL: `file:${database.replaceAll("\\", "/")}`, BIOMNI_TEST_MODE: "1", BIOMNI_CONTROL_PROXY: "0", BIOMNI_ATLAS_DATA_ROOT: root, BIOMNI_ATLAS_DATA_SHA256: hash(fixture), NEXT_TELEMETRY_DISABLED: "1", VERCEL: "0", VERCEL_ENV: "" },
   });
   server.stdout.on("data", chunk => { serverLog += String(chunk); });
   server.stderr.on("data", chunk => { serverLog += String(chunk); });

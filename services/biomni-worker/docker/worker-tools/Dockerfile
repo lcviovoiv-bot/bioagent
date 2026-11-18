@@ -4,7 +4,7 @@
 #
 #   docker build -f services/biomni-worker/docker/worker-tools/Dockerfile \
 #     --build-arg STACK=min \
-#     -t biogenius/biomni-tools:20261110-400c1f36-oracle .
+#     -t biomni/biomni-tools:20261110-400c1f36-oracle .
 #
 # `STACK=min` installs the exact pins the A-batch oracle suites need
 # (requirements-oracle-min.txt). `STACK=a-batch` installs the declared full
@@ -21,17 +21,17 @@ ARG STACK=min
 ARG UPSTREAM_COMMIT=400c1f366b96a35ca253e13c9b06c5076af41d65
 ARG IMAGE_DATE=20261110
 
-LABEL org.opencontainers.image.title="biogenius biomni worker tools (oracle layer)"
+LABEL org.opencontainers.image.title="biomni biomni worker tools (oracle layer)"
 LABEL org.opencontainers.image.description="Pinned Python 3.11.13 environment for the WP4 A-batch oracle parity suites (B2)"
 LABEL org.opencontainers.image.version="${IMAGE_DATE}-${UPSTREAM_COMMIT}"
-LABEL biogenius.upstream.biomni.commit="${UPSTREAM_COMMIT}"
-LABEL biogenius.worker.stack="${STACK}"
+LABEL biomni.upstream.biomni.commit="${UPSTREAM_COMMIT}"
+LABEL biomni.worker.stack="${STACK}"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/opt/biomni \
-    B2_WORKER_IMAGE="biogenius/biomni-tools:${IMAGE_DATE}-${UPSTREAM_COMMIT}-oracle"
+    B2_WORKER_IMAGE="biomni/biomni-tools:${IMAGE_DATE}-${UPSTREAM_COMMIT}-oracle"
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates procps \
@@ -67,5 +67,5 @@ PY
 WORKDIR /repo
 
 # Default command: run the A-batch oracle suites from a mounted checkout.
-#   docker run --rm -v "$PWD:/repo" biogenius/biomni-tools:20261110-400c1f36-oracle
+#   docker run --rm -v "$PWD:/repo" biomni/biomni-tools:20261110-400c1f36-oracle
 CMD ["sh", "-c", "cd /repo && for f in services/biomni-worker/test_oracle_*.py; do echo \"== $f\"; python -B \"$f\" || exit 1; done"]

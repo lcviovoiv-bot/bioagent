@@ -1,7 +1,7 @@
 # Go↔TS 账本冻结/结算/forfeit 契约（go-ledger-contract）
 
 本目录是 Go 控制面（`control/internal/billing`）与 Next.js 侧（`src/lib/billing`）之间的
-**黑盒 HTTP 契约测试**。它编译并启动真实 `biogeniusd` 二进制，对着同一份隔离 PostgreSQL
+**黑盒 HTTP 契约测试**。它编译并启动真实 `biomnid` 二进制，对着同一份隔离 PostgreSQL
 实例断言 TS 代理（`callControl`）所依赖的响应合同。它不 import 任何 `control/internal`
 包——测的是真实网络边界。
 
@@ -18,11 +18,11 @@ python scripts/ci-owned-postgres.py \
 ```
 
 - `ci-owned-postgres.py` 会 `initdb` 一个 throwaway 集群并绑定 `DATABASE_URL`、
-  `BIOGENIUS_GO_TEST_DATABASE_URL`、`WB4R_TEST_DATABASE_URL`、`LISTEN_ADDR` 到同一实例，
+  `BIOMNI_GO_TEST_DATABASE_URL`、`WB4R_TEST_DATABASE_URL`、`LISTEN_ADDR` 到同一实例，
   测试结束时即使失败也会 `pg_ctl stop` 并清理数据目录。
-- 缺 `BIOGENIUS_GO_TEST_DATABASE_URL`（或 `DATABASE_URL`）时测试 **skip**，绝不回退到
+- 缺 `BIOMNI_GO_TEST_DATABASE_URL`（或 `DATABASE_URL`）时测试 **skip**，绝不回退到
   开发库/生产库；非 loopback 的 URL 直接 `t.Fatalf` 拒绝。
-- 可用 `BIOGENIUSD_BIN` 指向预编译的 `biogeniusd.exe` 跳过每次 `go build`。
+- 可用 `BIOMNID_BIN` 指向预编译的 `biomnid.exe` 跳过每次 `go build`。
 
 ## 契约要点（由本目录 `contract_test.go` + `control/internal/billing` 双重覆盖）
 

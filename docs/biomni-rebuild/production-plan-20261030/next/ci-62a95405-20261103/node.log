@@ -33,7 +33,7 @@ node-integration	Set up job	2026-11-02T17:18:46.2302613Z Download action reposit
 node-integration	Set up job	2026-11-02T17:18:46.4167067Z Complete job name: node-integration
 node-integration	Run actions/checkout@v4	﻿2026-11-02T17:18:46.5050531Z ##[group]Run actions/checkout@v4
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5051400Z with:
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5051876Z   repository: lcviovoiv-bot/BioGenius
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5051876Z   repository: lcviovoiv-bot/Biomni
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5055977Z   token: ***
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5056439Z   ssh-strict: true
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5056894Z   ssh-user: git
@@ -48,18 +48,18 @@ node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5061138Z   submodul
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5061612Z   set-safe-directory: true
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5062132Z   allow-unsafe-pr-checkout: false
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.5062909Z ##[endgroup]
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.7807124Z Syncing repository: lcviovoiv-bot/BioGenius
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.7807124Z Syncing repository: lcviovoiv-bot/Biomni
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.7832408Z ##[group]Getting Git version info
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.7833664Z Working directory is '/home/runner/work/BioGenius/BioGenius'
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.7833664Z Working directory is '/home/runner/work/Biomni/Biomni'
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.7835623Z [command]/usr/bin/git version
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9204188Z git version 2.56.0
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9207699Z ##[endgroup]
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9215126Z Temporarily overriding HOME='/home/runner/work/_temp/f947eb62-6d04-475a-8b83-4493f77c2879' before making global git config changes
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9217822Z Adding repository directory to the temporary git global config as a safe directory
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9219875Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9222707Z Deleting the contents of '/home/runner/work/BioGenius/BioGenius'
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9219875Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Biomni/Biomni
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9222707Z Deleting the contents of '/home/runner/work/Biomni/Biomni'
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9224541Z ##[group]Initializing the repository
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9225759Z [command]/usr/bin/git init /home/runner/work/BioGenius/BioGenius
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9225759Z [command]/usr/bin/git init /home/runner/work/Biomni/Biomni
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9227515Z hint: Using 'master' as the name for the initial branch. This default branch name
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9229207Z hint: will change to "main" in Git 3.0. To configure the initial branch name
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9231258Z hint: to use in all of your new repositories, which will suppress this warning,
@@ -73,8 +73,8 @@ node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9239820Z hint:
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9240576Z hint: 	git branch -m <name>
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9241434Z hint:
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9242593Z hint: Disable this message with "git config set advice.defaultBranchName false"
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9244490Z Initialized empty Git repository in /home/runner/work/BioGenius/BioGenius/.git/
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9247656Z [command]/usr/bin/git remote add origin https://github.com/lcviovoiv-bot/BioGenius
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9244490Z Initialized empty Git repository in /home/runner/work/Biomni/Biomni/.git/
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9247656Z [command]/usr/bin/git remote add origin https://github.com/lcviovoiv-bot/Biomni
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9250594Z ##[endgroup]
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9251949Z ##[group]Disabling automatic garbage collection
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:46.9253124Z [command]/usr/bin/git config --local gc.auto 0
@@ -90,7 +90,7 @@ node-integration	Run actions/checkout@v4	2026-11-02T17:18:47.0233913Z [command]/
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:47.0281888Z ##[endgroup]
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:47.0283147Z ##[group]Fetching the repository
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:47.0295019Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +f3aa207916c40cc50e89f4781e88c9d321e4ce88:refs/remotes/pull/439/merge
-node-integration	Run actions/checkout@v4	2026-11-02T17:18:50.4940138Z From https://github.com/lcviovoiv-bot/BioGenius
+node-integration	Run actions/checkout@v4	2026-11-02T17:18:50.4940138Z From https://github.com/lcviovoiv-bot/Biomni
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:50.4948940Z  * [new ref]         f3aa207916c40cc50e89f4781e88c9d321e4ce88 -> pull/439/merge
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:50.4955989Z ##[endgroup]
 node-integration	Run actions/checkout@v4	2026-11-02T17:18:50.4957573Z ##[group]Determining the checkout info
@@ -174,7 +174,7 @@ node-integration	Run actions/setup-node@v4	2026-11-02T17:18:52.8985007Z (node:21
 node-integration	Run actions/setup-node@v4	2026-11-02T17:18:53.9630198Z Received 167772160 of 245889351 (68.2%), 159.2 MBs/sec
 node-integration	Run actions/setup-node@v4	2026-11-02T17:18:54.2422234Z Received 245889351 of 245889351 (100.0%), 181.8 MBs/sec
 node-integration	Run actions/setup-node@v4	2026-11-02T17:18:54.2426680Z Cache Size: ~234 MB (245889351 B)
-node-integration	Run actions/setup-node@v4	2026-11-02T17:18:54.2460455Z [command]/usr/bin/tar -xf /home/runner/work/_temp/c29f4a34-5e54-440c-ad3a-e6e6d7f1d177/cache.tzst -P -C /home/runner/work/BioGenius/BioGenius --use-compress-program unzstd
+node-integration	Run actions/setup-node@v4	2026-11-02T17:18:54.2460455Z [command]/usr/bin/tar -xf /home/runner/work/_temp/c29f4a34-5e54-440c-ad3a-e6e6d7f1d177/cache.tzst -P -C /home/runner/work/Biomni/Biomni --use-compress-program unzstd
 node-integration	Run actions/setup-node@v4	2026-11-02T17:18:54.9571649Z Cache restored successfully
 node-integration	Run actions/setup-node@v4	2026-11-02T17:18:54.9702278Z Cache restored from key: node-cache-Linux-x64-npm-4c3434334e487708d88f1080b56568b74642764fbbbf9d5771fcdbf4796a4684
 node-integration	Run npm ci --no-audit --no-fund	﻿2026-11-02T17:18:55.0267475Z ##[group]Run npm ci --no-audit --no-fund
@@ -212,7 +212,7 @@ node-integration	Execution grant persistence and approved content binding	2026-1
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:40.7282919Z ^[[36;1mpython3 tests/check-approved-content-vector.py^[[0m
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:40.7317981Z shell: /usr/bin/bash -e {0}
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:40.7318280Z env:
-node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:40.7318705Z   BIOAGENT_PRISMA_CLIENT_PATH: /home/runner/work/BioGenius/BioGenius/node_modules/@prisma/client
+node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:40.7318705Z   BIOAGENT_PRISMA_CLIENT_PATH: /home/runner/work/Biomni/Biomni/node_modules/@prisma/client
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:40.7319182Z ##[endgroup]
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:40.8639225Z TAP version 13
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:19:41.8017986Z # Subtest: authorized acknowledgement keeps cancellation active; malformed acknowledgements never reach observer
@@ -1116,7 +1116,7 @@ node-integration	Execution grant persistence and approved content binding	2026-1
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:10.8450689Z # (Use `node --trace-warnings ...` to show where the warning was created)
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:11.3738364Z # prisma:error 
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:11.3758083Z # Invalid `tx.agentRunEvent.create()` invocation in
-node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:11.3798230Z # /home/runner/work/BioGenius/BioGenius/src/lib/agent/runtime/terminal-billing.ts:30:32
+node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:11.3798230Z # /home/runner/work/Biomni/Biomni/src/lib/agent/runtime/terminal-billing.ts:30:32
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:11.3817789Z #   27 if (changed !== 1) return;
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:11.3818977Z #   28 if (await tx.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" }, select: { id: true } })) return;
 node-integration	Execution grant persistence and approved content binding	2026-11-02T17:20:11.3820564Z #   29 const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
@@ -1338,11 +1338,11 @@ node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:16.8535980Z shell: /usr/bin/bash -e {0}
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:16.8536429Z env:
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:16.8536764Z   NODE_ENV: test
-node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:16.8537132Z   BIOGENIUS_TEST_MODE: 1
+node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:16.8537132Z   BIOMNI_TEST_MODE: 1
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:16.8537763Z ##[endgroup]
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:16.9848707Z TAP version 13
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:17.8671104Z # Prisma schema loaded from prisma/schema.prisma
-node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:17.8801684Z # Datasource "db": SQLite database "ledger-loop.db" at "file:/tmp/biogenius-control-ledger-loop-Su7Evb/ledger-loop.db"
+node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:17.8801684Z # Datasource "db": SQLite database "ledger-loop.db" at "file:/tmp/biomni-control-ledger-loop-Su7Evb/ledger-loop.db"
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:18.1208610Z # 🚀  Your database is now in sync with your Prisma schema. Done in 202ms
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:18.3089095Z # (node:2936) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 node-integration	Runtime watchdog preserves unsettled execution funds	2026-11-02T17:20:18.3108392Z # (Use `node --trace-warnings ...` to show where the warning was created)
@@ -2316,7 +2316,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3614316Z       ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3614858Z       duration_ms: 197.864412
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3615484Z       type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3616495Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:13910'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3616495Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:13910'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3617868Z       failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3618586Z       error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3619026Z         Expected values to be strictly equal:
@@ -2329,7 +2329,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3623106Z       actual: false
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3623764Z       operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3624447Z       stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3625565Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:227:14)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3625565Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:227:14)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3626987Z         async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3631886Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:37.3632880Z       ...
@@ -2350,7 +2350,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0188125Z       ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0189404Z       duration_ms: 53.291704
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0190094Z       type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0191212Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:21929'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0191212Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:21929'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0197597Z       failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0198910Z       error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0199500Z         Expected values to be strictly equal:
@@ -2363,7 +2363,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0202168Z       actual: false
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0202408Z       operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0202867Z       stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0203671Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:362:14)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0203671Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:362:14)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0204528Z         async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0205472Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.0206163Z       ...
@@ -2372,7 +2372,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1265755Z       ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1287839Z       duration_ms: 103.489173
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1288496Z       type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1308426Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:23350'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1308426Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:23350'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1313239Z       failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1313890Z       error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1314494Z         Expected values to be strictly equal:
@@ -2385,7 +2385,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1331631Z       actual: 3
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1332555Z       operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1333120Z       stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1334349Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:406:12)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1334349Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:406:12)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1335606Z         async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1337633Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.1339526Z       ...
@@ -2406,7 +2406,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4338838Z       ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4339455Z       duration_ms: 81.120536
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4340090Z       type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4341116Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:29204'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4341116Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:29204'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4342168Z       failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4342721Z       error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4343301Z         The expression evaluated to a falsy value:
@@ -2419,7 +2419,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4350646Z       actual: ~
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4351133Z       operator: '=='
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4351642Z       stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4352714Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:498:12)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4352714Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:498:12)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4353988Z         async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4355026Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.4355858Z       ...
@@ -2434,7 +2434,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6859804Z       ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6860138Z       duration_ms: 81.679048
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6860522Z       type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6861381Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:32574'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6861381Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:32574'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6862239Z       failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6862548Z       error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6862850Z         The expression evaluated to a falsy value:
@@ -2447,7 +2447,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6864967Z       actual: ~
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6865189Z       operator: '=='
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6865413Z       stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6865986Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:562:12)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6865986Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:562:12)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6867067Z         async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.6868774Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:38.7728377Z       ...
@@ -2474,7 +2474,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3395255Z       ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3395684Z       duration_ms: 194.282067
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3396174Z       type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3396985Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:39069'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3396985Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:39069'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3398494Z       failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3398993Z       error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3399409Z         Expected values to be strictly equal:
@@ -2489,7 +2489,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3401982Z       actual: 'failed'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3402226Z       operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3402478Z       stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3403045Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:684:14)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3403045Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:684:14)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3403692Z         async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3404216Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.3404634Z       ...
@@ -2498,7 +2498,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4326391Z       ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4326960Z       duration_ms: 93.219365
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4328046Z       type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4329215Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:40651'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4329215Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:40651'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4330282Z       failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4331023Z       error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4331661Z         Expected values to be strictly equal:
@@ -2511,7 +2511,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4334296Z       actual: 0
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4334911Z       operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4335297Z       stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4336167Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:707:14)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4336167Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:707:14)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4337376Z         async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4338046Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4338464Z       ...
@@ -2526,7 +2526,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4988726Z   ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4989042Z   duration_ms: 3426.650335
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4989415Z   type: 'suite'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4990195Z   location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:13270'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4990195Z   location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:13270'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4991050Z   failureType: 'subtestsFailed'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4991493Z   error: '7 subtests failed'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:39.4991900Z   code: 'ERR_TEST_FAILURE'
@@ -2808,7 +2808,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5225876Z   ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5226390Z   duration_ms: 271.781734
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5226768Z   type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5227640Z   location: '/home/runner/work/BioGenius/BioGenius/tests/approved-a1-input-staging.test.ts:2:20286'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5227640Z   location: '/home/runner/work/Biomni/Biomni/tests/approved-a1-input-staging.test.ts:2:20286'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5228511Z   failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5228807Z   error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5229082Z     pre-execution refusal refunds honestly
@@ -2821,7 +2821,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5230732Z   actual: 802
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5230952Z   operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5231193Z   stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5231741Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/approved-a1-input-staging.test.ts:356:12)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5231741Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/approved-a1-input-staging.test.ts:356:12)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5232662Z     async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5233178Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.5233576Z   ...
@@ -2839,7 +2839,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:43.9180647Z   ...
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:44.1224584Z # prisma:error 
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:44.1225759Z # Invalid `tx.agentRunEvent.create()` invocation in
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:44.1227049Z # /home/runner/work/BioGenius/BioGenius/services/biomni-worker/worker.ts:782:27
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:44.1227049Z # /home/runner/work/Biomni/Biomni/services/biomni-worker/worker.ts:782:27
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:44.1228239Z #   779 
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:44.1229472Z #   780 async function appendEventTx(tx: Prisma.TransactionClient, runId: string, type: string, payload: unknown) {
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:44.1231302Z #   781   const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
@@ -3133,7 +3133,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:52.8785017Z   type: 'test'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:52.8785496Z   ...
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:53.7545438Z # Prisma schema loaded from prisma/schema.prisma
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:53.7669909Z # Datasource "db": SQLite database "routes.db" at "file:/tmp/biogenius-hpc-agent-routes-x1La0s/routes.db"
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:53.7669909Z # Datasource "db": SQLite database "routes.db" at "file:/tmp/biomni-hpc-agent-routes-x1La0s/routes.db"
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:53.9959144Z # 🚀  Your database is now in sync with your Prisma schema. Done in 190ms
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:54.0602782Z # (node:4047) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:54.0618605Z # (Use `node --trace-warnings ...` to show where the warning was created)
@@ -3227,7 +3227,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:55.1229566Z   type: 'suite'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:55.1229962Z   ...
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:55.9750727Z # Prisma schema loaded from prisma/schema.prisma
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:55.9846756Z # Datasource "db": SQLite database "plan-lock.db" at "file:/tmp/biogenius-plan-lock-p3c497/plan-lock.db"
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:55.9846756Z # Datasource "db": SQLite database "plan-lock.db" at "file:/tmp/biomni-plan-lock-p3c497/plan-lock.db"
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:56.2189265Z # 🚀  Your database is now in sync with your Prisma schema. Done in 194ms
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:56.6993338Z # (node:4111) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:20:56.7048431Z # (Use `node --trace-warnings ...` to show where the warning was created)
@@ -3450,7 +3450,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8888102Z   ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8888577Z   duration_ms: 102.648522
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8889025Z   type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8890302Z   location: '/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:7:4548'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8890302Z   location: '/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:7:4548'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8891174Z   failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8891582Z   error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8892005Z     The expression evaluated to a falsy value:
@@ -3463,7 +3463,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8894634Z   actual: ~
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8894975Z   operator: '=='
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8895291Z   stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8896138Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:326:10)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8896138Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:326:10)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8896800Z     async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8897745Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:04.8898579Z   ...
@@ -3490,7 +3490,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0170549Z   ---
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0171129Z   duration_ms: 110.628258
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0171695Z   type: 'test'
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0172691Z   location: '/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:7:16393'
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0172691Z   location: '/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:7:16393'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0173761Z   failureType: 'testCodeFailure'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0174685Z   error: |-
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0175256Z     Expected values to be strictly equal:
@@ -3503,7 +3503,7 @@ node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0179251Z   actual: false
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0179772Z   operator: 'strictEqual'
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0180322Z   stack: |-
-node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0181392Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:486:12)
+node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0181392Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:486:12)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0182630Z     async Test.run (node:internal/test_runner/test:1054:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0183899Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 node-integration	Approval, execution outcomes and artifact custody	2026-11-02T17:21:05.0184737Z   ...
@@ -3873,7 +3873,7 @@ node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7500814Z [comm
 node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7559389Z git version 2.56.0
 node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7620304Z Temporarily overriding HOME='/home/runner/work/_temp/f77689e9-1b6a-4436-9259-d208ec279f96' before making global git config changes
 node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7624133Z Adding repository directory to the temporary git global config as a safe directory
-node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7629320Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
+node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7629320Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Biomni/Biomni
 node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7720200Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
 node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.7801689Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
 node-integration	Post Run actions/checkout@v4	2026-11-02T17:21:26.8394540Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader

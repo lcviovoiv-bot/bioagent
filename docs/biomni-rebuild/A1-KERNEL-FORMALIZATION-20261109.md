@@ -74,7 +74,7 @@
 ### 2.4 生产部署现状（文档证据，未复跑）
 
 - `docs/biomni-rebuild/a1-kernel-proto-deployment-20261105.md`：GCP `biomni-a1`，`a1-kernel-proto.service` 临时 unit、**not enabled**、`127.0.0.1:18796`、脚本模型。
-- `docs/biomni-rebuild/a1-kernel-production-20261106.md`：后续已切生产形状——kernel env 含 `BIOGENIUS_A1_KERNEL=upstream`、`BIOGENIUS_A1_KERNEL_EXECUTOR=http`、`BIOMNI_A1_KERNEL_PROVIDER=deepseek`；**“系统服务已 enable，开机自启”**；nginx 8443 增加 `/v1/chat/a1/kernel/` 反代；health 返回 `{"status":"ok","kernel":"upstream","mode":"biomni-a1-kernel-provider"}`。
+- `docs/biomni-rebuild/a1-kernel-production-20261106.md`：后续已切生产形状——kernel env 含 `BIOMNI_A1_KERNEL=upstream`、`BIOMNI_A1_KERNEL_EXECUTOR=http`、`BIOMNI_A1_KERNEL_PROVIDER=deepseek`；**“系统服务已 enable，开机自启”**；nginx 8443 增加 `/v1/chat/a1/kernel/` 反代；health 返回 `{"status":"ok","kernel":"upstream","mode":"biomni-a1-kernel-provider"}`。
 - 本次**没有 SSH/生产只读核查**，以上只能算 `文档证据 / confidence=inferred`。真实 systemd 状态、journald 配置、token 轮换周期均未复核 → 见 §12。
 
 ---
@@ -118,22 +118,22 @@
 
 | 上游参数 | `default_config` 默认（config.py 行） | 上游 env | kernel env | kernel 默认 | 传递位置 | 说明 |
 |---|---|---|---|---|---|---|
-| `path` | `"./data"`（32） | `BIOMNI_PATH` / `BIOMNI_DATA_PATH` | `BIOGENIUS_A1_KERNEL_WORK_DIR` | 未设 → 每回合临时目录；生产 `/var/lib/biomni-kernel` | server:252 → adapter `run_turn(work_dir=…)`；`_build_agent` 传 `path=`（adapter:554） | 上游内部再拼 `/biomni_data`（a1.py:202） |
+| `path` | `"./data"`（32） | `BIOMNI_PATH` / `BIOMNI_DATA_PATH` | `BIOMNI_A1_KERNEL_WORK_DIR` | 未设 → 每回合临时目录；生产 `/var/lib/biomni-kernel` | server:252 → adapter `run_turn(work_dir=…)`；`_build_agent` 传 `path=`（adapter:554） | 上游内部再拼 `/biomni_data`（a1.py:202） |
 | `llm` | `"claude-sonnet-4-5"`（36） | `BIOMNI_LLM` / `BIOMNI_LLM_MODEL` | `DEEPSEEK_MODEL` / `BIOMNI_LLM` | `deepseek-chat`（server:274 构造） | `get_llm` 被 monkeypatch 注入现成 LLM 对象（adapter:550） | A1 里 `llm` 字符串只是占位，真实模型由 provider 决定 |
 | `source` | `None`（50） | `BIOMNI_SOURCE` | —（不适用） | — | 不调用上游 `get_llm`，source 不参与 | provider 由 `langchain_openai.ChatOpenAI` 直接构造 |
-| `use_tool_retriever` | `True`（40） | `BIOMNI_USE_TOOL_RETRIEVER` | `BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER` | **`false`（有意偏离上游默认）** | `_build_agent`（adapter:556） | 打开会构造 `ToolRetriever()`（加载 embedding，a1.py:216-218），不在已验证路径内；需实测后再开 |
-| `timeout_seconds` | `600`（33） | `BIOMNI_TIMEOUT_SECONDS` | `BIOMNI_A1_KERNEL_TIMEOUT_SECONDS`（服务端兜底）+ 请求 `timeoutSeconds`（每回合） | `600`；每回合 1..3600，客户端值优先 | 服务端 `default_timeout_seconds`（server:80-86）→ handler（572-575）→ `run_turn(timeout_seconds=…)` → `_build_agent`（557） → `A1.timeout_seconds` → `execute`（a1.py:1490） | TS 侧每次都会发 `ceil(BIOGENIUS_A1_KERNEL_TIMEOUT_MS/1000)`（transport:336-337），所以 env 兜底只对非 TS 客户端生效 |
+| `use_tool_retriever` | `True`（40） | `BIOMNI_USE_TOOL_RETRIEVER` | `BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER` | **`false`（有意偏离上游默认）** | `_build_agent`（adapter:556） | 打开会构造 `ToolRetriever()`（加载 embedding，a1.py:216-218），不在已验证路径内；需实测后再开 |
+| `timeout_seconds` | `600`（33） | `BIOMNI_TIMEOUT_SECONDS` | `BIOMNI_A1_KERNEL_TIMEOUT_SECONDS`（服务端兜底）+ 请求 `timeoutSeconds`（每回合） | `600`；每回合 1..3600，客户端值优先 | 服务端 `default_timeout_seconds`（server:80-86）→ handler（572-575）→ `run_turn(timeout_seconds=…)` → `_build_agent`（557） → `A1.timeout_seconds` → `execute`（a1.py:1490） | TS 侧每次都会发 `ceil(BIOMNI_A1_KERNEL_TIMEOUT_MS/1000)`（transport:336-337），所以 env 兜底只对非 TS 客户端生效 |
 | `base_url` | `None`（46） | `BIOMNI_CUSTOM_BASE_URL` | `DEEPSEEK_BASE_URL` / `BIOMNI_CUSTOM_BASE_URL` | `https://api.deepseek.com` | provider 构造（server:275） | 与 A1 构造参数解耦（模型是注入的） |
 | `api_key` | `None`（47） | `BIOMNI_CUSTOM_API_KEY` | `DEEPSEEK_API_KEY` / `LLM_API_KEY` / `BIOMNI_CUSTOM_API_KEY` | 无 → 启动失败（fail closed） | provider 构造（server:272-274）；真实值在 `secrets.env` | 从不日志、不回显 |
-| `commercial_mode` | `False`（43） | `BIOMNI_COMMERCIAL_MODE` | `BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE` | `false` | `_build_agent`（adapter:558） | `true` 时上游导入 `env_desc_cm` 并过滤 know-how（a1.py:100-108, 224-225, 884-904） |
+| `commercial_mode` | `False`（43） | `BIOMNI_COMMERCIAL_MODE` | `BIOMNI_A1_KERNEL_COMMERCIAL_MODE` | `false` | `_build_agent`（adapter:558） | `true` 时上游导入 `env_desc_cm` 并过滤 know-how（a1.py:100-108, 224-225, 884-904） |
 | `expected_data_lake_files` | 未设 → 下载 data lake + benchmark（a1.py:171-197） | 无 | 固定 `[]`（adapter:559） | `[]` | `_build_agent` | 正式服务不在启动/回合路径上下载 S3；数据湖由 WP4 负责 |
 
 ### 4.2 `configure()` 参数（不是构造参数）
 
 | 上游参数 | 上游默认 | 上游 env | kernel env | kernel 默认 | 传递位置 |
 |---|---|---|---|---|---|
-| `self_critic` | `False`（a1.py:1297） | 无（只能代码调用） | `BIOGENIUS_A1_KERNEL_SELF_CRITIC` | `false` | `_build_agent` 构造后 `agent.configure(...)`（adapter:564-567） |
-| `test_time_scale_round` | `0`（a1.py:1297） | 无 | `BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND` | `0`，允许 0..10，非法值启动即失败 | 同上 |
+| `self_critic` | `False`（a1.py:1297） | 无（只能代码调用） | `BIOMNI_A1_KERNEL_SELF_CRITIC` | `false` | `_build_agent` 构造后 `agent.configure(...)`（adapter:564-567） |
+| `test_time_scale_round` | `0`（a1.py:1297） | 无 | `BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND` | `0`，允许 0..10，非法值启动即失败 | 同上 |
 
 > `configure()` 在 `A1.__init__` 末尾已被无参调用一次（a1.py:231），本改动再调用一次并显式传入两值，是上游文档化的用法；`self_critic=True` 会重建带 `self_critic` 节点的图（a1.py:1621-1636）。
 
@@ -155,7 +155,7 @@
 
 ### 4.5 一次启动的完整 kernel env（草案）
 
-见 `deploy/a1-kernel/a1-kernel.env.example`。gate 必须有 `BIOGENIUS_A1_KERNEL=upstream`；token 至少 32 字符；`BIOGENIUS_A1_KERNEL_PROVIDER` 存在才走 provider 模型，否则走 scripted harness（`BIOGENIUS_A1_KERNEL_RESPONSES_FILE`）。
+见 `deploy/a1-kernel/a1-kernel.env.example`。gate 必须有 `BIOMNI_A1_KERNEL=upstream`；token 至少 32 字符；`BIOMNI_A1_KERNEL_PROVIDER` 存在才走 provider 模型，否则走 scripted harness（`BIOMNI_A1_KERNEL_RESPONSES_FILE`）。
 
 ---
 
@@ -192,7 +192,7 @@
 
 调用链：
 
-1. `KernelAgentOptions.from_env()` 读 `BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR`；未设置 = 关闭。
+1. `KernelAgentOptions.from_env()` 读 `BIOMNI_A1_KERNEL_CONVERSATION_EXPORT_DIR`；未设置 = 关闭。
 2. `run_turn` 正常跑完图后（**取消/超时/异常不会走到这里**），设置 `agent._conversation_state = final_state`、`agent.log = []`，然后 `_export_conversation(agent, dir)`（adapter:878-881）。
 3. `_export_conversation` 用 `a1-<UTC时间戳>-<8位随机>.pdf` 作为文件名调用上游 `agent.save_conversation_history(base, include_images=True, save_pdf=True)`；上游只写 PDF。
 4. 结果写入 `KernelTurnResult.conversation_export = {path, ok, bytes|error}`；导出失败只记录，不影响回合。
@@ -249,12 +249,12 @@
 
 现状（`scripts/a1-kernel-live-smoke.ts`）：
 
-- 依赖已运行的内核服务 + `BIOGENIUS_A1_KERNEL_URL/TOKEN`；三种模式 `normal|cancel|timeout`（文件头 11-13 行，主函数 201-207 行）。
+- 依赖已运行的内核服务 + `BIOMNI_A1_KERNEL_URL/TOKEN`；三种模式 `normal|cancel|timeout`（文件头 11-13 行，主函数 201-207 行）。
 - `normal` 断言回复固定为 `"The answer is 42."`、事件序列固定 5 个（105-112 行）——**只对 scripted harness 成立**。用 provider 真模型时回复不确定，这条断言会假红。
 
 适配建议（写进脚本注释/后续 PR，本分支未改脚本）：
 
-1. scripted 冒烟：不设 `BIOMNI_A1_KERNEL_PROVIDER`，设 `BIOGENIUS_A1_KERNEL_RESPONSES_FILE`，沿用现有断言；这是唯一零费用的默认路径。
+1. scripted 冒烟：不设 `BIOMNI_A1_KERNEL_PROVIDER`，设 `BIOMNI_A1_KERNEL_RESPONSES_FILE`，沿用现有断言；这是唯一零费用的默认路径。
 2. provider 冒烟：新增 env（如 `A1_KERNEL_SMOKE_EXPECT_REPLY`）或改断言为“非空 + `done.rounds >= 1` + 事件顺序合法”，否则每次真跑都可能失败。
 3. 若服务端开了 `self_critic`/`test_time_scale_round`，图会多 `self_critic` 节点；事件序列/`rounds` 可能变化，冒烟应把这两个开关当作变量记录（启动日志的 `agentOptions` 可用于核对）。
 4. `cancel`/`timeout` 模式不依赖模型内容，仍可用；但 `timeoutSeconds=1` 对 provider 首次 token 延迟可能过紧，建议单独参数化。
@@ -331,7 +331,7 @@
 
 | 上游默认（`biomni/config.py:14-52`） | 对齐前 | 对齐后 | 说明 |
 |---|---|---|---|
-| `use_tool_retriever = True` | `False`（内核钉死） | **`True`** | 与上游一致。上游 `ToolRetriever`（`upstream/biomni/biomni/model/retriever.py:8`）是 prompt-based：`__init__` 为空，每轮多一次 LLM 调用筛选 tools / data lake / know-how（`a1.py:1710`），只耗 token、不依赖 embedding；不需要时用 `BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false` 关掉 |
+| `use_tool_retriever = True` | `False`（内核钉死） | **`True`** | 与上游一致。上游 `ToolRetriever`（`upstream/biomni/biomni/model/retriever.py:8`）是 prompt-based：`__init__` 为空，每轮多一次 LLM 调用筛选 tools / data lake / know-how（`a1.py:1710`），只耗 token、不依赖 embedding；不需要时用 `BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER=false` 关掉 |
 | `temperature = 0.7` | 硬编码 `0.0` | **`0.7`**（新增 `kernel_temperature()`） | 可用 `BIOMNI_A1_KERNEL_TEMPERATURE` 或上游名 `BIOMNI_TEMPERATURE` 覆盖，范围 0–2，非法值 fail-closed |
 | `timeout_seconds = 600` | 600 | 600 | 新增上游名 `BIOMNI_TIMEOUT_SECONDS` 作为回退 |
 | `commercial_mode = False` | `False` | `False` | 已一致；`True` 时上游自己切 `env_desc_cm` 并过滤 know-how |
@@ -339,15 +339,15 @@
 | `test_time_scale_round = 0`（`configure()`） | `0` | `0` | 已一致 |
 | `llm = "claude-sonnet-4-5"` | `deepseek-chat` | `deepseek-chat` | **保留偏离**：生产凭据是 DeepSeek；换模型属于 U2 决策。上游名 `BIOMNI_LLM` 已被 `provider_model_from_env` 识别 |
 | `path = "./data"` | `/var/lib/biomni-kernel`（沙箱工作目录） | 不变 | **保留偏离**：内核在独立沙箱工作目录执行，这是部署结构差异 |
-| `expected_data_lake_files = None` | `[]`（跳过数据湖） | 默认仍 `[]`；新增 `BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD=true` 还原上游行为 | **保留偏离**：上游 `None` 会在构造时从 S3 检查并下载整个数据湖（数十 GB），生产内核不能默认这么做 |
+| `expected_data_lake_files = None` | `[]`（跳过数据湖） | 默认仍 `[]`；新增 `BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD=true` 还原上游行为 | **保留偏离**：上游 `None` 会在构造时从 S3 检查并下载整个数据湖（数十 GB），生产内核不能默认这么做 |
 
 新增环境变量：
 
 | 变量 | 默认 | 作用 |
 |---|---|---|
-| `BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER` | `true` | 对应 `A1(use_tool_retriever=...)` |
-| `BIOGENIUS_A1_KERNEL_TEMPERATURE` | `0.7` | 模型温度（也接受 `BIOMNI_TEMPERATURE`） |
-| `BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD` | `false` | `true` 时构造参数传 `None`（上游行为） |
+| `BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER` | `true` | 对应 `A1(use_tool_retriever=...)` |
+| `BIOMNI_A1_KERNEL_TEMPERATURE` | `0.7` | 模型温度（也接受 `BIOMNI_TEMPERATURE`） |
+| `BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD` | `false` | `true` 时构造参数传 `None`（上游行为） |
 
 启动日志里的 `agentOptions` 现在会带 `downloadDataLake` 字段，便于核对生效配置。
 
@@ -359,7 +359,7 @@
 
 ### 13.1 结论
 
-- **默认关闭**：`BIOGENIUS_A1_MCP_CONFIG` 未设置时完全不加载，行为与此前一致。
+- **默认关闭**：`BIOMNI_A1_MCP_CONFIG` 未设置时完全不加载，行为与此前一致。
 - **只透传、不重写**：校验通过后调用上游 `agent.add_mcp(config_path=...)`（`upstream/biomni/biomni/agent/a1.py:358-595`）；YAML 解析、stdio 子进程、工具发现与注册全部是上游代码。
 - **fail-closed**：文件/结构/白名单任一不合法 → 拒绝**整个**文档（`enabled=false` + 明确 `errors`），回合继续运行、只是没有 MCP 工具；`add_mcp` 抛错同样只记录，不影响回合。
 - **operator-only**：命令只来自 root-only 环境变量 + root-only YAML，没有任何用户输入能进入 `command`/`args`/`env`（`mcp_config.py` 的 docstring 是不变量声明）。
@@ -384,8 +384,8 @@
 
 | 变量 | 作用 |
 |---|---|
-| `BIOGENIUS_A1_MCP_CONFIG` | 上游同构 YAML 的路径；未设置 = MCP 关闭 |
-| `MCP_STDIO_ALLOWLIST` | JSON 字符串数组，列出允许被 spawn 的**精确** `command[0]`（如 `["/opt/biogenius/a1-kernel/venv/bin/python"]`）；设置 `BIOGENIUS_A1_MCP_CONFIG` 时必填 |
+| `BIOMNI_A1_MCP_CONFIG` | 上游同构 YAML 的路径；未设置 = MCP 关闭 |
+| `MCP_STDIO_ALLOWLIST` | JSON 字符串数组，列出允许被 spawn 的**精确** `command[0]`（如 `["/opt/biomni/a1-kernel/venv/bin/python"]`）；设置 `BIOMNI_A1_MCP_CONFIG` 时必填 |
 
 校验清单（`mcp_config.load_plan`，任一条失败都拒绝整个文档）：
 
@@ -457,8 +457,8 @@
 
 | 变量 | 作用 |
 |---|---|
-| `BIOGENIUS_A1_KERNEL_EXTENSIONS` | JSON 文档路径；未设置 = 扩展关闭 |
-| `BIOGENIUS_A1_KERNEL_EXTENSION_TOOL_ALLOWLIST` | JSON 字符串数组，允许被 import 的**精确** `module:function`；`tools` 非空时必填 |
+| `BIOMNI_A1_KERNEL_EXTENSIONS` | JSON 文档路径；未设置 = 扩展关闭 |
+| `BIOMNI_A1_KERNEL_EXTENSION_TOOL_ALLOWLIST` | JSON 字符串数组，允许被 import 的**精确** `module:function`；`tools` 非空时必填 |
 
 校验清单（任一失败整份拒绝，错误码稳定且不回显 description）：文件存在/大小 ≤256 KiB/UTF-8 JSON/根为对象/只允许 `data`、`software`、`tools` 三个键/至少一个非空段；`data` 条数 ≤32、path 与 description 无控制字符、basename 合法且不冲突（上游按 basename 建 key，冲突会静默覆盖）；`software` 名称 `[A-Za-z0-9][A-Za-z0-9._+-]{0,63}`、description ≤2000 字符；`tools` ≤8、ref 形如 `pkg.module:function`、不重复、逐条必须在白名单里。示例：`services/biomni-worker/a1_kernel_extensions.example.json`。
 
@@ -502,12 +502,12 @@
 
 ### 15.1 Q2：每对话独立工作目录 + 每轮只保留本轮输入
 
-- 路径：`<BIOGENIUS_A1_KERNEL_WORK_DIR>/conversations/<conversationId>/`；上游 `A1` 自己再拼 `/biomni_data`（`a1.py:202`），data lake 即 `<conv>/biomni_data/data_lake`。conversationId 必须是 `[A-Za-z0-9][A-Za-z0-9_-]{0,119}`，无法含 `/`、`..`、NUL。
+- 路径：`<BIOMNI_A1_KERNEL_WORK_DIR>/conversations/<conversationId>/`；上游 `A1` 自己再拼 `/biomni_data`（`a1.py:202`），data lake 即 `<conv>/biomni_data/data_lake`。conversationId 必须是 `[A-Za-z0-9][A-Za-z0-9_-]{0,119}`，无法含 `/`、`..`、NUL。
 - 输入落盘：`POST /v1/chat/a1/kernel/input` 现在必须带 `conversationId`（旧的不带 id 的写法 422 `kernel_conversation_id_invalid`，**故意不保留共享目录回退**），写入该对话的 data lake；写入 `.<name>.upload` 临时文件，整文件 sha256 匹配后才原子 rename，回合永远看不到半截文件。
 - 每轮开始前：`prepare_conversation_workdir(conversationId, inputFiles)` 删除该对话 data lake 里不在本轮 `inputFiles` 中的文件（含未完成的 `.upload`），因此上一轮/别的对话的输入不会出现在本轮的 prompt 里。
 - 回合请求新增 `inputFiles`（≤16 个 basename，`a1_kernel_contract.validate_input_files`）；服务端把它交给 runner → `adapter.run_turn(input_files=…)` → `_register_turn_inputs` 用上游 `A1.add_data` 注册本轮文件（A5-b 与 B4 共用实现，未在 TS 重写）。
 - 读回隔离：`GET /v1/chat/a1/kernel/files?conversationId=` 只列该对话子树；`GET /v1/chat/a1/kernel/file?path=…&conversationId=` 拒绝跨对话路径（404）。TS 侧 `kernel-artifacts.ts` 的 snapshot/collect 都带 conversationId，并额外过滤 `conversations/<其他对话>/` 路径（旧共享布局路径仍兼容一次升级）。
-- 分块上传：JSON body 上限 1 MB，TS 以 512 KiB 分块（`KERNEL_INPUT_CHUNK_BYTES`）顺序发送 `offset/complete`；服务端校验 offset 连续、单文件 ≤ `BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES`。该变量两侧**同一规则**：只接受纯十进制数字，其余取值忽略并回退 64 MiB，超过 64 MiB 一律夹紧到 64 MiB（TS `kernelInputMaxBytes` 与 Python `_input_max_bytes_from_env` 各有一份，2026-11-10 起一致；此前 Python 对同样的取值直接拒绝启动）。
+- 分块上传：JSON body 上限 1 MB，TS 以 512 KiB 分块（`KERNEL_INPUT_CHUNK_BYTES`）顺序发送 `offset/complete`；服务端校验 offset 连续、单文件 ≤ `BIOMNI_A1_KERNEL_INPUT_MAX_BYTES`。该变量两侧**同一规则**：只接受纯十进制数字，其余取值忽略并回退 64 MiB，超过 64 MiB 一律夹紧到 64 MiB（TS `kernelInputMaxBytes` 与 Python `_input_max_bytes_from_env` 各有一份，2026-11-10 起一致；此前 Python 对同样的取值直接拒绝启动）。
 - TS 侧最小接线：`stageKernelProjectFiles(..., {conversationId})`、`runKernelA1Turn` body 的 `inputFiles`、`a1-turn.ts` 的 `kernelInputFiles`、`engine.ts` 传入 `conv.id` 与 `stagedInputs`。A5-a（附件选择、事实块、交付要求）不在本 PR 范围内，本 PR 没有改选择规则与事实块。
 
 ### 15.2 Q5：答案只取最后一个位于 `</think>` 之后的 `<solution>`
@@ -552,7 +552,7 @@
 ### 16.3 我们的对应关系与修改
 
 - 内核暂存（`stageKernelProjectFiles` → 分块 `/input` → 回合只传 basename）是 Biomni 的 **mount 引用**等价物，不是内联，因此不应套用 1 MiB。
-- `DEFAULT_KERNEL_INPUT_MAX_BYTES` 改为 `KERNEL_INPUT_MAX_BYTES`（64 MiB，即内核自己的单文件上限）；`BIOGENIUS_A1_KERNEL_INPUT_MAX_BYTES` 仍可下调，超过 64 MiB 被 clamp（新增用例覆盖）。
+- `DEFAULT_KERNEL_INPUT_MAX_BYTES` 改为 `KERNEL_INPUT_MAX_BYTES`（64 MiB，即内核自己的单文件上限）；`BIOMNI_A1_KERNEL_INPUT_MAX_BYTES` 仍可下调，超过 64 MiB 被 clamp（新增用例覆盖）。
 - 新增 `KERNEL_INLINE_INPUT_MAX_BYTES = 1 MiB`，只用于 Q4 事实块把前 5 行**内联**进 prompt（`describeKernelInputs`）。大于 1 MiB 的文件照样暂存、代码可读，只是不贴逐字前几行——与 Biomni 的“内联/引用”二分一致。
 - 超出 64 MiB 时行为不变：事实块与回答仍写“文件过大，未载入执行环境（…，上限 64.0 MiB）”，不静默跳过。
 - 单文件失败不再拖垮整轮（2026-11-10 补）：分块上传非 2xx、读取失败、sha256 不一致、文件名不可用时，只把**该文件**写入 `skipped` 并给出原因（`upload_failed`/`verify_failed`/`invalid_name`），其余文件照常暂存；此前任一 chunk 失败会抛错，经 `engine.ts` 的 `.catch` 变成 `staged: []`，整轮输入静默消失。

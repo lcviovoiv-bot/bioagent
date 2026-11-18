@@ -22,7 +22,7 @@
 每个实例的启动提示词（只替换 OWNER，其他保持）：
 
 ```text
-你的唯一身份是 OWNER。仓库 lcviovoiv-bot/BioGenius。
+你的唯一身份是 OWNER。仓库 lcviovoiv-bot/BioAgent。
 先只读获取分支 codex/bioagent-dialogue-foundation-20261023 中的
 docs/biomni-rebuild/plan-20261022/33_六线并行与BiomniUI迁移.md
 docs/biomni-rebuild/plan-20261022/agents/OWNER.md

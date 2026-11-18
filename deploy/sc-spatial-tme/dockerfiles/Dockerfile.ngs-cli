@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.6
 # ngs-cli: fastp, FastQC, MultiQC, STAR, samtools
-# Human WGS/WES remain hard-blocked at the BioGenius platform layer — this image
+# Human WGS/WES remain hard-blocked at the Biomni platform layer — this image
 # is for RNA-seq / scRNA FASTQ QC + align helpers only.
 FROM mambaorg/micromamba:1.5.10-jammy
 

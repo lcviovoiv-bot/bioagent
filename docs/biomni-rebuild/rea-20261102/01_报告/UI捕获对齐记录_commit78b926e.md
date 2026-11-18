@@ -1,7 +1,7 @@
 # UI 捕获成果对齐记录（commit 78b926e）
 
 **对齐时间**：2026-11-02 13:32
-**对齐对象**：GitHub `lcviovoiv-bot/BioGenius` 仓库 `_ui_capture/pages`（commit `78b926e`，2026-11-02 05:14）
+**对齐对象**：GitHub `lcviovoiv-bot/BioAgent` 仓库 `_ui_capture/pages`（commit `78b926e`，2026-11-02 05:14）
 
 ---
 

@@ -10,24 +10,24 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { assertNoPlanLayer } from "./support/plan-layer";
 
-const testRoot = mkdtempSync(join(tmpdir(), "biogenius-reviewed-e2e-"));
+const testRoot = mkdtempSync(join(tmpdir(), "biomni-reviewed-e2e-"));
 const dbFile = join(testRoot, "runtime.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const originalFasta = ">reviewed-sites\nAAAAGAATTCAAAAGGATCCAAAA\n";
 const prismaEngines = resolve("node_modules/@prisma/engines");
 const previousEnv = {
   databaseUrl: process.env.DATABASE_URL,
-  python: process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON,
-  artifactRoot: process.env.BIOGENIUS_ARTIFACT_ROOT,
+  python: process.env.BIOMNI_BIOMNI_TOOL_PYTHON,
+  artifactRoot: process.env.BIOMNI_ARTIFACT_ROOT,
   schemaEngine: process.env.PRISMA_SCHEMA_ENGINE_BINARY,
   queryEngine: process.env.PRISMA_QUERY_ENGINE_LIBRARY,
 };
 process.env.DATABASE_URL = dbUrl;
-if (process.env.BIOGENIUS_LIVE_SANDBOX_ACCEPTANCE !== "1" || process.env.BIOGENIUS_A1_WORKER_URL !== "http://127.0.0.1:18794" || !process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE) throw new Error("explicit_private_live_acceptance_required");
-process.env.BIOGENIUS_A1_WORKER_TOKEN = readFileSync(process.env.BIOGENIUS_ACCEPTANCE_TOKEN_FILE, "utf8").trim();
-process.env.BIOGENIUS_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
-delete process.env.BIOGENIUS_BIOMNI_TOOL_PYTHON;
-process.env.BIOGENIUS_ARTIFACT_ROOT = join(testRoot, "artifacts");
+if (process.env.BIOMNI_LIVE_SANDBOX_ACCEPTANCE !== "1" || process.env.BIOMNI_A1_WORKER_URL !== "http://127.0.0.1:18794" || !process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE) throw new Error("explicit_private_live_acceptance_required");
+process.env.BIOMNI_A1_WORKER_TOKEN = readFileSync(process.env.BIOMNI_ACCEPTANCE_TOKEN_FILE, "utf8").trim();
+process.env.BIOMNI_REVIEWED_SANDBOX_POLICY = "bwrap-cgroup-v2-deny-v1";
+delete process.env.BIOMNI_BIOMNI_TOOL_PYTHON;
+process.env.BIOMNI_ARTIFACT_ROOT = join(testRoot, "artifacts");
 if (process.platform === "win32") {
   process.env.PRISMA_SCHEMA_ENGINE_BINARY ||= join(prismaEngines, "schema-engine-windows.exe");
   process.env.PRISMA_QUERY_ENGINE_LIBRARY ||= join(prismaEngines, "query_engine-windows.dll.node");
@@ -62,8 +62,8 @@ after(async () => {
   await fs.rm(dbFile, { force: true });
   await fs.rm(`${dbFile}-journal`, { force: true });
   restoreEnv("DATABASE_URL", previousEnv.databaseUrl);
-  restoreEnv("BIOGENIUS_BIOMNI_TOOL_PYTHON", previousEnv.python);
-  restoreEnv("BIOGENIUS_ARTIFACT_ROOT", previousEnv.artifactRoot);
+  restoreEnv("BIOMNI_BIOMNI_TOOL_PYTHON", previousEnv.python);
+  restoreEnv("BIOMNI_ARTIFACT_ROOT", previousEnv.artifactRoot);
   restoreEnv("PRISMA_SCHEMA_ENGINE_BINARY", previousEnv.schemaEngine);
   restoreEnv("PRISMA_QUERY_ENGINE_LIBRARY", previousEnv.queryEngine);
 });
@@ -118,7 +118,7 @@ test("LIVE: authenticated upload through approval, remote Linux sandbox, settlem
     method: "POST",
     headers: { "x-auth-token": token, "content-type": "application/json" },
     body: JSON.stringify({
-      pipelineId: "biogenius-v1",
+      pipelineId: "biomni-v1",
       sampleCount: 1,
       cpus: 2,
       idempotencyKey: `reviewed-e2e-${process.pid}-run`,

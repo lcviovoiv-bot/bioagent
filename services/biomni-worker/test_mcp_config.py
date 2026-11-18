@@ -34,7 +34,7 @@ except ImportError:  # pragma: no cover - environment dependent
     YAML_AVAILABLE = False
 
 
-ALLOWLIST = json.dumps(["python", "/opt/biogenius/a1-kernel/venv/bin/python"])
+ALLOWLIST = json.dumps(["python", "/opt/biomni/a1-kernel/venv/bin/python"])
 
 
 def _json_loader(text: str):
@@ -363,7 +363,7 @@ class McpWhitelistA3Test(GateFixture):
         self.assertEqual(agent.calls, [])
 
     def test_enabled_plan_commands_are_a_subset_of_the_allowlist(self):
-        allowlist = ["python", "/opt/biogenius/a1-kernel/venv/bin/python"]
+        allowlist = ["python", "/opt/biomni/a1-kernel/venv/bin/python"]
         path = self.write_config(self.valid_payload())
         plan = mcp_config.load_plan(
             self.env(config_path=path, allowlist=json.dumps(allowlist)), yaml_safe_load=_json_loader

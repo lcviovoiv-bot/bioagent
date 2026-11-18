@@ -29,7 +29,7 @@
  	"encoding/json"
  	"errors"
 +	"github.com/jackc/pgx/v5/pgconn"
- 	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
+ 	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
  	"io"
  	"net/http"
 @@ -25,7 +26,12 @@

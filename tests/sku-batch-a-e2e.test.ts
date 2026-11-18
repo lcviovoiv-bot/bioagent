@@ -106,11 +106,11 @@ describe("batch A SKU happy-path e2e", () => {
   for (const item of LOCAL) {
     it(`local adapter path ${item.id}`, async () => {
       const workDir = await workDirFor(item.id);
-      const prevNn = process.env.BIOGENIUS_NNUNET_WEIGHTS;
-      const prevBio = process.env.BIOGENIUS_BIOIMAGING_WEIGHTS;
+      const prevNn = process.env.BIOMNI_NNUNET_WEIGHTS;
+      const prevBio = process.env.BIOMNI_BIOIMAGING_WEIGHTS;
       if (item.id === "bioimaging-seg-v1") {
-        delete process.env.BIOGENIUS_NNUNET_WEIGHTS;
-        delete process.env.BIOGENIUS_BIOIMAGING_WEIGHTS;
+        delete process.env.BIOMNI_NNUNET_WEIGHTS;
+        delete process.env.BIOMNI_BIOIMAGING_WEIGHTS;
       }
       try {
         await mkdir(join(workDir, "in"), { recursive: true });
@@ -139,10 +139,10 @@ describe("batch A SKU happy-path e2e", () => {
         await assertArtifact(workDir, item.id, item.file, item.needle);
       } finally {
         if (item.id === "bioimaging-seg-v1") {
-          if (prevNn === undefined) delete process.env.BIOGENIUS_NNUNET_WEIGHTS;
-          else process.env.BIOGENIUS_NNUNET_WEIGHTS = prevNn;
-          if (prevBio === undefined) delete process.env.BIOGENIUS_BIOIMAGING_WEIGHTS;
-          else process.env.BIOGENIUS_BIOIMAGING_WEIGHTS = prevBio;
+          if (prevNn === undefined) delete process.env.BIOMNI_NNUNET_WEIGHTS;
+          else process.env.BIOMNI_NNUNET_WEIGHTS = prevNn;
+          if (prevBio === undefined) delete process.env.BIOMNI_BIOIMAGING_WEIGHTS;
+          else process.env.BIOMNI_BIOIMAGING_WEIGHTS = prevBio;
         }
         await rm(workDir, { recursive: true, force: true });
       }

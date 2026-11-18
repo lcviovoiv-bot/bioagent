@@ -117,7 +117,7 @@ export function freezeExecutionManifest(input: ExecutionManifestInput, trustedPo
   // Explicitly project every property so caller-supplied extras are never bound
   // as if they were understood or silently forwarded to an executor.
   const manifest = {
-    domain: "biogenius-nextflow-execution-manifest-v1" as const,
+    domain: "biomni-nextflow-execution-manifest-v1" as const,
     identity: { runId: identity.runId, revisionId: identity.revisionId, revision: identity.revision, ownerId: identity.ownerId, projectId: identity.projectId, grantId: identity.grantId, policyVersion: identity.policyVersion, inputHash: identity.inputHash, planHash: identity.planHash },
     runtime: { nextflowVersion: runtime.nextflowVersion, nextflowSha256: runtime.nextflowSha256, javaVersion: runtime.javaVersion, javaSha256: runtime.javaSha256, runnerVersion: runtime.runnerVersion, runnerSha256: runtime.runnerSha256, targetId: runtime.targetId },
     resources: { cpus: resources.cpus, cpuSeconds: resources.cpuSeconds, memoryMb: resources.memoryMb, timeSec: resources.timeSec, maxPids: resources.maxPids, diskBytes: resources.diskBytes, outputBytes: resources.outputBytes, maxConcurrent: resources.maxConcurrent },

@@ -33,7 +33,7 @@
 2026-11-02T12:24:46.4325982Z Complete job name: node-integration
 2026-11-02T12:24:46.5654421Z ##[group]Run actions/checkout@v4
 2026-11-02T12:24:46.5655407Z with:
-2026-11-02T12:24:46.5655921Z   repository: lcviovoiv-bot/BioGenius
+2026-11-02T12:24:46.5655921Z   repository: lcviovoiv-bot/Biomni
 2026-11-02T12:24:46.5660178Z   token: ***
 2026-11-02T12:24:46.5660644Z   ssh-strict: true
 2026-11-02T12:24:46.5661113Z   ssh-user: git
@@ -48,18 +48,18 @@
 2026-11-02T12:24:46.5665760Z   set-safe-directory: true
 2026-11-02T12:24:46.5666280Z   allow-unsafe-pr-checkout: false
 2026-11-02T12:24:46.5667100Z ##[endgroup]
-2026-11-02T12:24:47.0841412Z Syncing repository: lcviovoiv-bot/BioGenius
+2026-11-02T12:24:47.0841412Z Syncing repository: lcviovoiv-bot/Biomni
 2026-11-02T12:24:47.0845343Z ##[group]Getting Git version info
-2026-11-02T12:24:47.0846993Z Working directory is '/home/runner/work/BioGenius/BioGenius'
+2026-11-02T12:24:47.0846993Z Working directory is '/home/runner/work/Biomni/Biomni'
 2026-11-02T12:24:47.0848964Z [command]/usr/bin/git version
 2026-11-02T12:24:47.0850192Z git version 2.56.0
 2026-11-02T12:24:47.0854589Z ##[endgroup]
 2026-11-02T12:24:47.0861914Z Temporarily overriding HOME='/home/runner/work/_temp/d1e89748-262d-4bbc-a115-ef61d64cd9cd' before making global git config changes
 2026-11-02T12:24:47.0865060Z Adding repository directory to the temporary git global config as a safe directory
-2026-11-02T12:24:47.0867374Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
-2026-11-02T12:24:47.0870702Z Deleting the contents of '/home/runner/work/BioGenius/BioGenius'
+2026-11-02T12:24:47.0867374Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Biomni/Biomni
+2026-11-02T12:24:47.0870702Z Deleting the contents of '/home/runner/work/Biomni/Biomni'
 2026-11-02T12:24:47.0873079Z ##[group]Initializing the repository
-2026-11-02T12:24:47.0874590Z [command]/usr/bin/git init /home/runner/work/BioGenius/BioGenius
+2026-11-02T12:24:47.0874590Z [command]/usr/bin/git init /home/runner/work/Biomni/Biomni
 2026-11-02T12:24:47.0876497Z hint: Using 'master' as the name for the initial branch. This default branch name
 2026-11-02T12:24:47.0878489Z hint: will change to "main" in Git 3.0. To configure the initial branch name
 2026-11-02T12:24:47.0880868Z hint: to use in all of your new repositories, which will suppress this warning,
@@ -73,8 +73,8 @@
 2026-11-02T12:24:47.0891917Z hint: 	git branch -m <name>
 2026-11-02T12:24:47.0895124Z hint:
 2026-11-02T12:24:47.0896545Z hint: Disable this message with "git config set advice.defaultBranchName false"
-2026-11-02T12:24:47.0898831Z Initialized empty Git repository in /home/runner/work/BioGenius/BioGenius/.git/
-2026-11-02T12:24:47.0902790Z [command]/usr/bin/git remote add origin https://github.com/lcviovoiv-bot/BioGenius
+2026-11-02T12:24:47.0898831Z Initialized empty Git repository in /home/runner/work/Biomni/Biomni/.git/
+2026-11-02T12:24:47.0902790Z [command]/usr/bin/git remote add origin https://github.com/lcviovoiv-bot/Biomni
 2026-11-02T12:24:47.0906324Z ##[endgroup]
 2026-11-02T12:24:47.0907892Z ##[group]Disabling automatic garbage collection
 2026-11-02T12:24:47.0909232Z [command]/usr/bin/git config --local gc.auto 0
@@ -90,7 +90,7 @@
 2026-11-02T12:24:47.1941854Z ##[endgroup]
 2026-11-02T12:24:47.1944611Z ##[group]Fetching the repository
 2026-11-02T12:24:47.1955506Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +7a77766897d9d7cee86aab6df0a5d9760863b96a:refs/remotes/pull/439/merge
-2026-11-02T12:24:50.3843340Z From https://github.com/lcviovoiv-bot/BioGenius
+2026-11-02T12:24:50.3843340Z From https://github.com/lcviovoiv-bot/Biomni
 2026-11-02T12:24:50.3846599Z  * [new ref]         7a77766897d9d7cee86aab6df0a5d9760863b96a -> pull/439/merge
 2026-11-02T12:24:50.3853320Z ##[endgroup]
 2026-11-02T12:24:50.3856431Z ##[group]Determining the checkout info
@@ -170,7 +170,7 @@
 2026-11-02T12:24:53.7813399Z Received 138412032 of 245889351 (56.3%), 126.4 MBs/sec
 2026-11-02T12:24:54.2737270Z Received 245889351 of 245889351 (100.0%), 152.4 MBs/sec
 2026-11-02T12:24:54.2738497Z Cache Size: ~234 MB (245889351 B)
-2026-11-02T12:24:54.2777338Z [command]/usr/bin/tar -xf /home/runner/work/_temp/df433afc-47b1-4a6c-b2eb-38ce8546c494/cache.tzst -P -C /home/runner/work/BioGenius/BioGenius --use-compress-program unzstd
+2026-11-02T12:24:54.2777338Z [command]/usr/bin/tar -xf /home/runner/work/_temp/df433afc-47b1-4a6c-b2eb-38ce8546c494/cache.tzst -P -C /home/runner/work/Biomni/Biomni --use-compress-program unzstd
 2026-11-02T12:24:54.8968285Z Cache restored successfully
 2026-11-02T12:24:54.9113937Z Cache restored from key: node-cache-Linux-x64-npm-4c3434334e487708d88f1080b56568b74642764fbbbf9d5771fcdbf4796a4684
 2026-11-02T12:24:54.9551013Z ##[group]Run npm ci --no-audit --no-fund
@@ -208,7 +208,7 @@
 2026-11-02T12:25:43.8028975Z [36;1mpython3 tests/check-approved-content-vector.py[0m
 2026-11-02T12:25:43.8071458Z shell: /usr/bin/bash -e {0}
 2026-11-02T12:25:43.8071749Z env:
-2026-11-02T12:25:43.8072516Z   BIOAGENT_PRISMA_CLIENT_PATH: /home/runner/work/BioGenius/BioGenius/node_modules/@prisma/client
+2026-11-02T12:25:43.8072516Z   BIOAGENT_PRISMA_CLIENT_PATH: /home/runner/work/Biomni/Biomni/node_modules/@prisma/client
 2026-11-02T12:25:43.8073014Z ##[endgroup]
 2026-11-02T12:25:43.9733650Z TAP version 13
 2026-11-02T12:25:45.0629517Z # Subtest: authorized acknowledgement keeps cancellation active; malformed acknowledgements never reach observer
@@ -1026,7 +1026,7 @@
 2026-11-02T12:26:08.8784334Z # (Use `node --trace-warnings ...` to show where the warning was created)
 2026-11-02T12:26:09.4219176Z # prisma:error 
 2026-11-02T12:26:09.4220711Z # Invalid `tx.agentRunEvent.create()` invocation in
-2026-11-02T12:26:09.4221996Z # /home/runner/work/BioGenius/BioGenius/src/lib/agent/runtime/terminal-billing.ts:30:32
+2026-11-02T12:26:09.4221996Z # /home/runner/work/Biomni/Biomni/src/lib/agent/runtime/terminal-billing.ts:30:32
 2026-11-02T12:26:09.4223388Z #   27 if (changed !== 1) return;
 2026-11-02T12:26:09.4224809Z #   28 if (await tx.agentRunEvent.findFirst({ where: { runId, type: "billing_close_pending" }, select: { id: true } })) return;
 2026-11-02T12:26:09.4226626Z #   29 const last = await tx.agentRunEvent.findFirst({ where: { runId }, orderBy: { seq: "desc" }, select: { seq: true } });
@@ -1096,11 +1096,11 @@
 2026-11-02T12:26:10.7189084Z shell: /usr/bin/bash -e {0}
 2026-11-02T12:26:10.7189384Z env:
 2026-11-02T12:26:10.7189589Z   NODE_ENV: test
-2026-11-02T12:26:10.7189832Z   BIOGENIUS_TEST_MODE: 1
+2026-11-02T12:26:10.7189832Z   BIOMNI_TEST_MODE: 1
 2026-11-02T12:26:10.7190084Z ##[endgroup]
 2026-11-02T12:26:10.8624100Z TAP version 13
 2026-11-02T12:26:11.7661188Z # Prisma schema loaded from prisma/schema.prisma
-2026-11-02T12:26:11.7782584Z # Datasource "db": SQLite database "ledger-loop.db" at "file:/tmp/biogenius-control-ledger-loop-OgNrQj/ledger-loop.db"
+2026-11-02T12:26:11.7782584Z # Datasource "db": SQLite database "ledger-loop.db" at "file:/tmp/biomni-control-ledger-loop-OgNrQj/ledger-loop.db"
 2026-11-02T12:26:12.0121038Z # 🚀  Your database is now in sync with your Prisma schema. Done in 194ms
 2026-11-02T12:26:12.2074522Z # (node:2845) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 2026-11-02T12:26:12.2092976Z # (Use `node --trace-warnings ...` to show where the warning was created)
@@ -2074,7 +2074,7 @@
 2026-11-02T12:26:32.7422388Z       ---
 2026-11-02T12:26:32.7422761Z       duration_ms: 212.106124
 2026-11-02T12:26:32.7423051Z       type: 'test'
-2026-11-02T12:26:32.7423580Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:13783'
+2026-11-02T12:26:32.7423580Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:13783'
 2026-11-02T12:26:32.7424135Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:32.7424451Z       error: |-
 2026-11-02T12:26:32.7424726Z         Expected values to be strictly equal:
@@ -2087,7 +2087,7 @@
 2026-11-02T12:26:32.7427244Z       actual: false
 2026-11-02T12:26:32.7427767Z       operator: 'strictEqual'
 2026-11-02T12:26:32.7428305Z       stack: |-
-2026-11-02T12:26:32.7429226Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:226:14)
+2026-11-02T12:26:32.7429226Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:226:14)
 2026-11-02T12:26:32.7430156Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:32.7431021Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:32.7431757Z       ...
@@ -2108,7 +2108,7 @@
 2026-11-02T12:26:33.4238166Z       ---
 2026-11-02T12:26:33.4238886Z       duration_ms: 53.797553
 2026-11-02T12:26:33.4239610Z       type: 'test'
-2026-11-02T12:26:33.4240760Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:21802'
+2026-11-02T12:26:33.4240760Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:21802'
 2026-11-02T12:26:33.4242346Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:33.4243183Z       error: |-
 2026-11-02T12:26:33.4243921Z         Expected values to be strictly equal:
@@ -2121,7 +2121,7 @@
 2026-11-02T12:26:33.4247728Z       actual: false
 2026-11-02T12:26:33.4248328Z       operator: 'strictEqual'
 2026-11-02T12:26:33.4248937Z       stack: |-
-2026-11-02T12:26:33.4249875Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:361:14)
+2026-11-02T12:26:33.4249875Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:361:14)
 2026-11-02T12:26:33.4250979Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:33.4251820Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:33.4252648Z       ...
@@ -2130,7 +2130,7 @@
 2026-11-02T12:26:33.5450475Z       ---
 2026-11-02T12:26:33.5451409Z       duration_ms: 118.504062
 2026-11-02T12:26:33.5452484Z       type: 'test'
-2026-11-02T12:26:33.5453386Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:23223'
+2026-11-02T12:26:33.5453386Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:23223'
 2026-11-02T12:26:33.5454319Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:33.5454798Z       error: |-
 2026-11-02T12:26:33.5455253Z         Expected values to be strictly equal:
@@ -2143,7 +2143,7 @@
 2026-11-02T12:26:33.5457831Z       actual: 3
 2026-11-02T12:26:33.5458161Z       operator: 'strictEqual'
 2026-11-02T12:26:33.5458442Z       stack: |-
-2026-11-02T12:26:33.5459020Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:405:12)
+2026-11-02T12:26:33.5459020Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:405:12)
 2026-11-02T12:26:33.5459713Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:33.5460260Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:33.5460676Z       ...
@@ -2164,7 +2164,7 @@
 2026-11-02T12:26:33.8738912Z       ---
 2026-11-02T12:26:33.8739633Z       duration_ms: 84.842712
 2026-11-02T12:26:33.8740361Z       type: 'test'
-2026-11-02T12:26:33.8741123Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:29077'
+2026-11-02T12:26:33.8741123Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:29077'
 2026-11-02T12:26:33.8742978Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:33.8743519Z       error: |-
 2026-11-02T12:26:33.8744043Z         The expression evaluated to a falsy value:
@@ -2177,7 +2177,7 @@
 2026-11-02T12:26:33.8747052Z       actual: ~
 2026-11-02T12:26:33.8747408Z       operator: '=='
 2026-11-02T12:26:33.8747778Z       stack: |-
-2026-11-02T12:26:33.8748711Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:497:12)
+2026-11-02T12:26:33.8748711Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:497:12)
 2026-11-02T12:26:33.8749368Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:33.8749897Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:33.8750317Z       ...
@@ -2192,7 +2192,7 @@
 2026-11-02T12:26:34.1786380Z       ---
 2026-11-02T12:26:34.1786750Z       duration_ms: 100.710046
 2026-11-02T12:26:34.1787190Z       type: 'test'
-2026-11-02T12:26:34.1788045Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:32447'
+2026-11-02T12:26:34.1788045Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:32447'
 2026-11-02T12:26:34.1788872Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:34.1789171Z       error: |-
 2026-11-02T12:26:34.1790187Z         The expression evaluated to a falsy value:
@@ -2205,7 +2205,7 @@
 2026-11-02T12:26:34.1793050Z       actual: ~
 2026-11-02T12:26:34.1793359Z       operator: '=='
 2026-11-02T12:26:34.1793595Z       stack: |-
-2026-11-02T12:26:34.1794614Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:561:12)
+2026-11-02T12:26:34.1794614Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:561:12)
 2026-11-02T12:26:34.1795649Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:34.1796624Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:34.1797387Z       ...
@@ -2226,7 +2226,7 @@
 2026-11-02T12:26:34.5094488Z       ---
 2026-11-02T12:26:34.5095218Z       duration_ms: 132.569556
 2026-11-02T12:26:34.5096087Z       type: 'test'
-2026-11-02T12:26:34.5097210Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:36156'
+2026-11-02T12:26:34.5097210Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:36156'
 2026-11-02T12:26:34.5099349Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:34.5100929Z       error: |-
 2026-11-02T12:26:34.5101728Z         runtime-budget
@@ -2241,7 +2241,7 @@
 2026-11-02T12:26:34.5112571Z       actual: 'failed'
 2026-11-02T12:26:34.5113253Z       operator: 'strictEqual'
 2026-11-02T12:26:34.5113931Z       stack: |-
-2026-11-02T12:26:34.5115135Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:626:14)
+2026-11-02T12:26:34.5115135Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:626:14)
 2026-11-02T12:26:34.5121326Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:34.5123917Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:34.5125741Z       ...
@@ -2250,7 +2250,7 @@
 2026-11-02T12:26:34.7600538Z       ---
 2026-11-02T12:26:34.7602776Z       duration_ms: 252.278833
 2026-11-02T12:26:34.7603922Z       type: 'test'
-2026-11-02T12:26:34.7606876Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:37776'
+2026-11-02T12:26:34.7606876Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:37776'
 2026-11-02T12:26:34.7608172Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:34.7613139Z       error: |-
 2026-11-02T12:26:34.7613994Z         Expected values to be strictly equal:
@@ -2265,7 +2265,7 @@
 2026-11-02T12:26:34.7619681Z       actual: 'failed'
 2026-11-02T12:26:34.7619928Z       operator: 'strictEqual'
 2026-11-02T12:26:34.7620176Z       stack: |-
-2026-11-02T12:26:34.7620733Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:660:14)
+2026-11-02T12:26:34.7620733Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:660:14)
 2026-11-02T12:26:34.7621414Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:34.7621939Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:34.7622669Z       ...
@@ -2274,7 +2274,7 @@
 2026-11-02T12:26:34.9275238Z       ---
 2026-11-02T12:26:34.9275989Z       duration_ms: 167.630905
 2026-11-02T12:26:34.9276437Z       type: 'test'
-2026-11-02T12:26:34.9277294Z       location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:39358'
+2026-11-02T12:26:34.9277294Z       location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:39358'
 2026-11-02T12:26:34.9278015Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:34.9278312Z       error: |-
 2026-11-02T12:26:34.9278592Z         Expected values to be strictly equal:
@@ -2287,7 +2287,7 @@
 2026-11-02T12:26:34.9281520Z       actual: 0
 2026-11-02T12:26:34.9281761Z       operator: 'strictEqual'
 2026-11-02T12:26:34.9282491Z       stack: |-
-2026-11-02T12:26:34.9283366Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:683:14)
+2026-11-02T12:26:34.9283366Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:683:14)
 2026-11-02T12:26:34.9284903Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:34.9285518Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:34.9286389Z       ...
@@ -2302,7 +2302,7 @@
 2026-11-02T12:26:35.0272505Z   ---
 2026-11-02T12:26:35.0273614Z   duration_ms: 3621.016167
 2026-11-02T12:26:35.0274431Z   type: 'suite'
-2026-11-02T12:26:35.0297554Z   location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:13143'
+2026-11-02T12:26:35.0297554Z   location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:13143'
 2026-11-02T12:26:35.0300848Z   failureType: 'subtestsFailed'
 2026-11-02T12:26:35.0301428Z   error: '8 subtests failed'
 2026-11-02T12:26:35.0301908Z   code: 'ERR_TEST_FAILURE'
@@ -2584,7 +2584,7 @@
 2026-11-02T12:26:39.0954081Z   ---
 2026-11-02T12:26:39.0954299Z   duration_ms: 237.510205
 2026-11-02T12:26:39.0954551Z   type: 'test'
-2026-11-02T12:26:39.0955044Z   location: '/home/runner/work/BioGenius/BioGenius/tests/approved-a1-input-staging.test.ts:2:19683'
+2026-11-02T12:26:39.0955044Z   location: '/home/runner/work/Biomni/Biomni/tests/approved-a1-input-staging.test.ts:2:19683'
 2026-11-02T12:26:39.0955589Z   failureType: 'testCodeFailure'
 2026-11-02T12:26:39.0955859Z   error: |-
 2026-11-02T12:26:39.0956129Z     pre-execution refusal refunds honestly
@@ -2597,7 +2597,7 @@
 2026-11-02T12:26:39.0957715Z   actual: 802
 2026-11-02T12:26:39.0957946Z   operator: 'strictEqual'
 2026-11-02T12:26:39.0958184Z   stack: |-
-2026-11-02T12:26:39.0958726Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/approved-a1-input-staging.test.ts:352:12)
+2026-11-02T12:26:39.0958726Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/approved-a1-input-staging.test.ts:352:12)
 2026-11-02T12:26:39.0959578Z     async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:39.0960078Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:39.0960476Z   ...
@@ -2735,7 +2735,7 @@
 2026-11-02T12:26:45.6399590Z       ---
 2026-11-02T12:26:45.6400211Z       duration_ms: 5.70665
 2026-11-02T12:26:45.6400853Z       type: 'test'
-2026-11-02T12:26:45.6401900Z       location: '/home/runner/work/BioGenius/BioGenius/tests/biomni-adapter-outcome.test.ts:2:3628'
+2026-11-02T12:26:45.6401900Z       location: '/home/runner/work/Biomni/Biomni/tests/biomni-adapter-outcome.test.ts:2:3628'
 2026-11-02T12:26:45.6403406Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:45.6404082Z       error: |-
 2026-11-02T12:26:45.6404773Z         Expected values to be strictly equal:
@@ -2749,7 +2749,7 @@
 2026-11-02T12:26:45.6410084Z       expected: 'cancellation_retention_expired'
 2026-11-02T12:26:45.6410936Z       operator: 'strictEqual'
 2026-11-02T12:26:45.6415824Z       stack: |-
-2026-11-02T12:26:45.6417145Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/biomni-adapter-outcome.test.ts:70:14)
+2026-11-02T12:26:45.6417145Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/biomni-adapter-outcome.test.ts:70:14)
 2026-11-02T12:26:45.6432511Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:45.6451889Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:45.6453359Z       ...
@@ -2764,7 +2764,7 @@
 2026-11-02T12:26:45.6467830Z       ---
 2026-11-02T12:26:45.6468454Z       duration_ms: 1.398964
 2026-11-02T12:26:45.6469184Z       type: 'test'
-2026-11-02T12:26:45.6470352Z       location: '/home/runner/work/BioGenius/BioGenius/tests/biomni-adapter-outcome.test.ts:2:5923'
+2026-11-02T12:26:45.6470352Z       location: '/home/runner/work/Biomni/Biomni/tests/biomni-adapter-outcome.test.ts:2:5923'
 2026-11-02T12:26:45.6471642Z       failureType: 'testCodeFailure'
 2026-11-02T12:26:45.6472787Z       error: |-
 2026-11-02T12:26:45.6473516Z         Expected values to be strictly deep-equal:
@@ -2782,9 +2782,9 @@
 2026-11-02T12:26:45.6482351Z       actual:
 2026-11-02T12:26:45.6483083Z       error: 'dispatch_authority_required'
 2026-11-02T12:26:45.6483852Z       stack: |-
-2026-11-02T12:26:45.6485053Z         executeRemoteApprovedPlan (/home/runner/work/BioGenius/BioGenius/services/biomni-worker/adapter.ts:224:45)
-2026-11-02T12:26:45.6486819Z         executeApprovedPlan (/home/runner/work/BioGenius/BioGenius/services/biomni-worker/adapter.ts:207:10)
-2026-11-02T12:26:45.6488637Z         TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/biomni-adapter-outcome.test.ts:118:9)
+2026-11-02T12:26:45.6485053Z         executeRemoteApprovedPlan (/home/runner/work/Biomni/Biomni/services/biomni-worker/adapter.ts:224:45)
+2026-11-02T12:26:45.6486819Z         executeApprovedPlan (/home/runner/work/Biomni/Biomni/services/biomni-worker/adapter.ts:207:10)
+2026-11-02T12:26:45.6488637Z         TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/biomni-adapter-outcome.test.ts:118:9)
 2026-11-02T12:26:45.6489994Z         Test.runInAsyncScope (node:async_hooks:214:14)
 2026-11-02T12:26:45.6491011Z         Test.run (node:internal/test_runner/test:1047:25)
 2026-11-02T12:26:45.6492352Z         Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
@@ -2793,7 +2793,7 @@
 2026-11-02T12:26:45.6495903Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:45.6496968Z       operator: 'rejects'
 2026-11-02T12:26:45.6497686Z       stack: |-
-2026-11-02T12:26:45.6498986Z         async TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/biomni-adapter-outcome.test.ts:117:7)
+2026-11-02T12:26:45.6498986Z         async TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/biomni-adapter-outcome.test.ts:117:7)
 2026-11-02T12:26:45.6500485Z         async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:26:45.6501722Z         async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:26:45.6503031Z       ...
@@ -2820,7 +2820,7 @@
 2026-11-02T12:26:45.6519833Z   ---
 2026-11-02T12:26:45.6520612Z   duration_ms: 16.418596
 2026-11-02T12:26:45.6521234Z   type: 'suite'
-2026-11-02T12:26:45.6522744Z   location: '/home/runner/work/BioGenius/BioGenius/tests/biomni-adapter-outcome.test.ts:2:1800'
+2026-11-02T12:26:45.6522744Z   location: '/home/runner/work/Biomni/Biomni/tests/biomni-adapter-outcome.test.ts:2:1800'
 2026-11-02T12:26:45.6523834Z   failureType: 'subtestsFailed'
 2026-11-02T12:26:45.6524472Z   error: '2 subtests failed'
 2026-11-02T12:26:45.6525092Z   code: 'ERR_TEST_FAILURE'
@@ -2918,7 +2918,7 @@
 2026-11-02T12:26:48.0212624Z   type: 'test'
 2026-11-02T12:26:48.0213294Z   ...
 2026-11-02T12:26:48.9311892Z # Prisma schema loaded from prisma/schema.prisma
-2026-11-02T12:26:48.9455053Z # Datasource "db": SQLite database "routes.db" at "file:/tmp/biogenius-hpc-agent-routes-voCubg/routes.db"
+2026-11-02T12:26:48.9455053Z # Datasource "db": SQLite database "routes.db" at "file:/tmp/biomni-hpc-agent-routes-voCubg/routes.db"
 2026-11-02T12:26:49.1826888Z # 🚀  Your database is now in sync with your Prisma schema. Done in 196ms
 2026-11-02T12:26:49.2477901Z # (node:3949) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 2026-11-02T12:26:49.2516449Z # (Use `node --trace-warnings ...` to show where the warning was created)
@@ -3012,7 +3012,7 @@
 2026-11-02T12:26:50.3563900Z   type: 'suite'
 2026-11-02T12:26:50.3564109Z   ...
 2026-11-02T12:26:51.2582958Z # Prisma schema loaded from prisma/schema.prisma
-2026-11-02T12:26:51.2740900Z # Datasource "db": SQLite database "plan-lock.db" at "file:/tmp/biogenius-plan-lock-43tSLE/plan-lock.db"
+2026-11-02T12:26:51.2740900Z # Datasource "db": SQLite database "plan-lock.db" at "file:/tmp/biomni-plan-lock-43tSLE/plan-lock.db"
 2026-11-02T12:26:51.5304045Z # 🚀  Your database is now in sync with your Prisma schema. Done in 218ms
 2026-11-02T12:26:52.0394173Z # (node:4012) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 2026-11-02T12:26:52.0413073Z # (Use `node --trace-warnings ...` to show where the warning was created)
@@ -3229,14 +3229,14 @@
 2026-11-02T12:27:00.2567971Z   ---
 2026-11-02T12:27:00.2568349Z   duration_ms: 146.567955
 2026-11-02T12:27:00.2569015Z   type: 'test'
-2026-11-02T12:27:00.2570015Z   location: '/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:2:11220'
+2026-11-02T12:27:00.2570015Z   location: '/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:2:11220'
 2026-11-02T12:27:00.2570744Z   failureType: 'testCodeFailure'
 2026-11-02T12:27:00.2571527Z   error: 'dispatch_authority_required'
 2026-11-02T12:27:00.2572559Z   code: 'ERR_TEST_FAILURE'
 2026-11-02T12:27:00.2573192Z   stack: |-
-2026-11-02T12:27:00.2574295Z     executeRemoteApprovedPlan (/home/runner/work/BioGenius/BioGenius/services/biomni-worker/adapter.ts:224:45)
-2026-11-02T12:27:00.2575858Z     executeApprovedPlan (/home/runner/work/BioGenius/BioGenius/services/biomni-worker/adapter.ts:189:26)
-2026-11-02T12:27:00.2577392Z     async TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:190:18)
+2026-11-02T12:27:00.2574295Z     executeRemoteApprovedPlan (/home/runner/work/Biomni/Biomni/services/biomni-worker/adapter.ts:224:45)
+2026-11-02T12:27:00.2575858Z     executeApprovedPlan (/home/runner/work/Biomni/Biomni/services/biomni-worker/adapter.ts:189:26)
+2026-11-02T12:27:00.2577392Z     async TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:190:18)
 2026-11-02T12:27:00.2578963Z     async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:27:00.2580075Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:27:00.2581038Z   ...
@@ -3245,7 +3245,7 @@
 2026-11-02T12:27:00.3403381Z   ---
 2026-11-02T12:27:00.3405314Z   duration_ms: 95.3735
 2026-11-02T12:27:00.3405665Z   type: 'test'
-2026-11-02T12:27:00.3406188Z   location: '/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:2:12756'
+2026-11-02T12:27:00.3406188Z   location: '/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:2:12756'
 2026-11-02T12:27:00.3406762Z   failureType: 'testCodeFailure'
 2026-11-02T12:27:00.3407037Z   error: |-
 2026-11-02T12:27:00.3407305Z     The expression evaluated to a falsy value:
@@ -3258,7 +3258,7 @@
 2026-11-02T12:27:00.3409390Z   actual: ~
 2026-11-02T12:27:00.3409588Z   operator: '=='
 2026-11-02T12:27:00.3409801Z   stack: |-
-2026-11-02T12:27:00.3410325Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:272:10)
+2026-11-02T12:27:00.3410325Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:272:10)
 2026-11-02T12:27:00.3410965Z     async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:27:00.3411464Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:27:00.3411859Z   ...
@@ -3285,7 +3285,7 @@
 2026-11-02T12:27:00.4574492Z   ---
 2026-11-02T12:27:00.4575162Z   duration_ms: 96.210478
 2026-11-02T12:27:00.4575928Z   type: 'test'
-2026-11-02T12:27:00.4576903Z   location: '/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:2:24525'
+2026-11-02T12:27:00.4576903Z   location: '/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:2:24525'
 2026-11-02T12:27:00.4577982Z   failureType: 'testCodeFailure'
 2026-11-02T12:27:00.4578557Z   error: |-
 2026-11-02T12:27:00.4579106Z     Expected values to be strictly equal:
@@ -3298,7 +3298,7 @@
 2026-11-02T12:27:00.4582978Z   actual: false
 2026-11-02T12:27:00.4583489Z   operator: 'strictEqual'
 2026-11-02T12:27:00.4584010Z   stack: |-
-2026-11-02T12:27:00.4585037Z     TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/scientific-data-adapter.test.ts:432:12)
+2026-11-02T12:27:00.4585037Z     TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/scientific-data-adapter.test.ts:432:12)
 2026-11-02T12:27:00.4586244Z     async Test.run (node:internal/test_runner/test:1054:7)
 2026-11-02T12:27:00.4587222Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
 2026-11-02T12:27:00.4588015Z   ...
@@ -3668,7 +3668,7 @@
 2026-11-02T12:27:23.9651678Z git version 2.56.0
 2026-11-02T12:27:23.9723833Z Temporarily overriding HOME='/home/runner/work/_temp/cc5aaa8c-4883-4315-b6b5-338a087f31bb' before making global git config changes
 2026-11-02T12:27:23.9725571Z Adding repository directory to the temporary git global config as a safe directory
-2026-11-02T12:27:23.9753279Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/BioGenius/BioGenius
+2026-11-02T12:27:23.9753279Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Biomni/Biomni
 2026-11-02T12:27:23.9776651Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
 2026-11-02T12:27:23.9835645Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
 2026-11-02T12:27:24.0323446Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader

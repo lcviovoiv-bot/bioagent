@@ -142,7 +142,7 @@ export async function POST(req: Request) {
   const isA1 = params.execution === "a1";
   const reviewed = params.execution === "reviewed-upstream-tool";
   if (!isA1 && !reviewed) return NextResponse.json({ error: "sku_track_removed" }, { status: 410 });
-  if (reviewed && (body.pipelineId !== "biogenius-v1" || params.reviewedTool !== "find_restriction_sites")) {
+  if (reviewed && (body.pipelineId !== "biomni-v1" || params.reviewedTool !== "find_restriction_sites")) {
     return NextResponse.json({ error: "reviewed_tool_not_allowed" }, { status: 400 });
   }
 

@@ -77,12 +77,6 @@ import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
 import { pipelinePlanMetadata } from "@/lib/agent/plan-metadata";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
-import {
-  chainStepLabels,
-  chainStepsByGroup,
-  chainStepsToBiogeniusPlan,
-} from "@/lib/agent/chain-templates";
-import { decomposeQuery } from "@/lib/agent/decompose-query";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import {
   buildClarificationCard,
@@ -122,18 +116,10 @@ import { biomniCatalogDigest, biomniTool, biomniToolSchemas, runBiomniTool } fro
 import { retrieveResources, formatRetrievalAsSuggestions } from "@/lib/agent/biomni/resource-retriever";
 import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
-import { gpuTierLabel } from "@/lib/pipelines/analysis-chain";
-import {
-  externalDepBadges,
-  externalDepNote,
-  mergeExternalDeps,
-} from "@/lib/pipelines/external-deps";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
 import { applyRunUtterance, classifyRunUtterance, scrubUncommittedRunClaims } from "@/lib/agent/run-utterance";
 import { startChatRun, type RunStartOutcome } from "@/lib/agent/chat-autostart";
-import { summarizePlan } from "@/lib/plan/summary";
-import { PLAN_LIST_STYLE_PROMPT, rewritePlanMarkdownTables } from "@/lib/plan/present";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
@@ -295,7 +281,7 @@ export async function runZhisheng(input: {
   /**
    * Biomni-style start: a plan drafted in this turn is locked and submitted
    * immediately instead of waiting for a task-card approval. The chat routes
-   * pass `BIOGENIUS_CHAT_AUTO_START !== "0"`; direct callers (tests, CLI) keep
+   * pass `BIOMNI_CHAT_AUTO_START !== "0"`; direct callers (tests, CLI) keep
    * the explicit two-step path.
    */
   autoStart?: boolean;
@@ -368,10 +354,10 @@ export async function runZhisheng(input: {
   // Accept either env name for the LLM key (matches hasLlmApiKeyConfigured /
   // summarize.ts); the chat entry previously hardcoded DEEPSEEK_API_KEY, so a
   // deployment configuring only LLM_API_KEY never woke the LLM in chat.
-  // BIOGENIUS_CHAT_LLM=0 force-disables the LLM (rule replies only) — used by
+  // BIOMNI_CHAT_LLM=0 force-disables the LLM (rule replies only) — used by
   // tests that assert on deterministic canned text and by ops wanting a
   // deterministic assistant.
-  const llmDisabled = process.env.BIOGENIUS_CHAT_LLM === "0";
+  const llmDisabled = process.env.BIOMNI_CHAT_LLM === "0";
   const modelDriven = !llmDisabled;
 
   // Real project state for the turn plan: never inferred from the transcript.
@@ -566,7 +552,7 @@ export async function runZhisheng(input: {
       reply = outcome.reply;
       approvedThisTurn = outcome.approved;
       if (outcome.plan) {
-        const labels = outcome.steps.length ? outcome.steps : summarizePlan(outcome.plan).steps.map((s) => s.label);
+        const labels = outcome.steps;
         cards.push(toPlanCard(outcome.plan, labels));
       }
       if (outcome.job) {
@@ -1143,76 +1129,12 @@ export async function runZhisheng(input: {
   } else if (mode === "explore") {
     reply ||= await buildExploreReply(q, cards);
   } else {
-    const decomposed = decomposeQuery(q);
-    const preferChain = mode === "orchestrate" || decomposed.mode === "chain";
-    if (preferChain && decomposed.mode === "chain" && decomposed.steps?.length && decomposed.primarySku) {
-      try {
-        const pipe = getPipeline(decomposed.primarySku);
-        const matchedSkills = bioskillsForPipeline(q, pipe.id);
-        const stepLabels = chainStepLabels(decomposed.steps);
-        const templatePlan = chainStepsToBiogeniusPlan(decomposed.steps, q);
-        const grouped = chainStepsByGroup(decomposed.steps);
-        const chainSkuIds = decomposed.steps.map((s) => s.sku);
-        const externalDeps = mergeExternalDeps(
-          pipe.externalDeps ?? [],
-          ...chainSkuIds.map((id) => getPipeline(id).externalDeps ?? []),
-        );
-        const plan = await draftPlan({
-          userId: input.userId,
-          message: q,
-          projectId: project.id,
-          pipelineId: pipe.id,
-          params: {
-            goal: q,
-            chainTemplateId: decomposed.templateId,
-            chainTemplateName: decomposed.templateName,
-            chainSteps: decomposed.steps,
-            chainGroups: decomposed.chainGroups,
-            chainStepsByGroup: grouped,
-            parentSku: decomposed.parentSku,
-            delegateSku: decomposed.delegateSku,
-            primaryLayerRole: pipe.layerRole,
-            gpuTier: pipe.gpuTier,
-            gpuHint: pipe.gpuTier ? gpuTierLabel(pipe.gpuTier) : undefined,
-            externalDeps,
-            externalDepBadges: externalDepBadges(externalDeps),
-            externalDepNote: externalDepNote(pipe.id),
-            plan: templatePlan,
-            chainDomains: decomposed.domains,
-            workbenchMode: mode || "orchestrate",
-            ...(matchedSkills.length
-              ? {
-                  upstreamBioskills: matchedSkills.map((s) => ({
-                    id: s.id,
-                    name: s.name,
-                    role: "index" as const,
-                    executable: false as const,
-                    pipelineId: s.pipelineId,
-                  })),
-                }
-              : {}),
-          },
-          sampleCount: 1,
-        });
-        cards.push(await planCardWithRun(plan, stepLabels));
-        const skillHint =
-          matchedSkills.length > 0
-            ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
-            : "";
-        const groupHint = decomposed.chainGroups?.length
-          ? ` 分组：${decomposed.chainGroups.join(" → ")}。`
-          : "";
-        const modeHint = mode === "orchestrate" ? "【分析模式】" : "";
-        reply ||=
-          `${modeHint}已按「${decomposed.templateName}」分解为 ${decomposed.steps.length} 步分析（主流程：${pipe.name}）。${groupHint}${skillHint}`;
-      } catch (e) {
-        reply = e instanceof Error ? e.message : "无法起草链式计划";
-        cards.push({ kind: "notice", tone: "warn", text: reply });
-        cards.push({ kind: "pipelines", items: catalogListItems() });
-      }
-    } else if (mode === "orchestrate" && classifyZhishengQuery(q) !== "biogenius") {
-      // Orchestrate without a chain hit: still draft retrieved SKU but nudge toward timeline SKUs.
-      const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+    // No pre-baked workflow: the user states a goal and A1 plans its own tool
+    // sequence (upstream Biomni generate -> execute loop). Rule-based retrieval
+    // only suggests a single entry SKU, never a fixed multi-skill chain.
+    const retrieved = selectPipelineFromQuery(q);
+    if (mode === "orchestrate" && classifyZhishengQuery(q) !== "biomni") {
+      // Analyse mode drafts the single retrieved SKU; A1 owns the steps.
       if (retrieved) {
         try {
           const pipe = getPipeline(retrieved.pipelineId);
@@ -1242,10 +1164,9 @@ export async function runZhisheng(input: {
           "【分析模式】请描述你的课题（例如肺癌空间单细胞微环境），或从目录点选分析流程。确认后才冻结积分。";
         cards.push({ kind: "pipelines", items: catalogListItems() });
       }
-    } else if (classifyZhishengQuery(q) === "biogenius") {
+    } else if (classifyZhishengQuery(q) === "biomni") {
       try {
-        const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
-        const pipe = getPipeline(decision.pipelineId ?? retrieved?.pipelineId ?? "biogenius-v1");
+        const pipe = getPipeline(decision.pipelineId ?? retrieved?.pipelineId ?? "biomni-v1");
         const plan = await draftPlan({
           userId: input.userId, projectId: project.id, pipelineId: pipe.id,
           message: q, params: { ...retrieved?.params, goal: q, workbenchMode: mode },
@@ -1258,7 +1179,6 @@ export async function runZhisheng(input: {
         cards.push({ kind: "notice", tone: "warn", text: reply });
       }
     } else {
-      const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
       // The semantic decision names the SKU the turn actually needs (a finished
       // DE table is a plot, not a full RNA re-run); retrieval is the fallback.
       const chosenPipelineId = decision.pipelineId ?? retrieved?.pipelineId;
@@ -1369,7 +1289,6 @@ export async function runZhisheng(input: {
   }
 
   if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
-  reply = rewritePlanMarkdownTables(reply);
 
   // One normalized trace timeline per assistant message. It only contains events
   // this turn really observed (provider/tool/A1 events) plus rows derived from
@@ -1935,42 +1854,11 @@ async function paperSignalsForProjectFile(pdf: { name: string; relPath: string }
 }
 
 async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> {
-  const decomposed = decomposeQuery(q);
-  const retrieved = decomposed.retrieved ?? selectPipelineFromQuery(q);
+  const retrieved = selectPipelineFromQuery(q);
   // Explore mode pulls a wider net; the same retrieval backs both paths so a
   // question answered in one is answered identically in the other.
   const hits = toKnowHowHits(await retrieveContext(`${q} 探索 假设 空间 TME 单细胞`, { limit: 3 }).catch(() => []));
   if (hits.length) pushCitations(cards, hits);
-
-  if (decomposed.mode === "chain" && decomposed.templateName) {
-    const pipe = decomposed.primarySku ? getPipeline(decomposed.primarySku) : null;
-    const name = pipe?.name || decomposed.primarySku || "多 Skill 链";
-    if (pipe) {
-      cards.push({
-        kind: "upgrade_draft",
-        pipelineId: pipe.id,
-        name,
-        reason: `升级为「${decomposed.templateName}」编排草案（仍须确认）`,
-        sampleCount: 1,
-        params: {
-          goal: q,
-          chainTemplateId: decomposed.templateId,
-          chainTemplateName: decomposed.templateName,
-          chainSteps: decomposed.steps,
-          chainGroups: decomposed.chainGroups,
-          chainStepsByGroup: decomposed.steps ? chainStepsByGroup(decomposed.steps) : undefined,
-          parentSku: decomposed.parentSku,
-          delegateSku: decomposed.delegateSku,
-          workbenchMode: "explore",
-          exploreUpgrade: true,
-        },
-      });
-    }
-    return (
-      `【探索模式】按课题可理解为「${decomposed.templateName}」方向（约 ${decomposed.steps?.length || "?"} 步），` +
-      `这是探讨式对话，不是已冻结作业。可点击下方升级为草案；升级后仍须确认才预冻结。`
-    );
-  }
 
   if (retrieved) {
     const pipe = getPipeline(retrieved.pipelineId);
@@ -2142,7 +2030,7 @@ async function callDeepseek(
       `当前可直接提交并完成真实计算的分析：${userRunnablePipelineLabel()}。` +
       "其他目录条目若尚未开放，应引导用户改用上述流程或 BioAgent 多智能体，不要声称已经能跑完整科学交付。" +
       "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
-      PLAN_LIST_STYLE_PROMPT + "\n" + formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 })),
+      formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 })),
   };
 
   const messages: LlmMessage[] = [

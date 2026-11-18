@@ -26,7 +26,7 @@ try:
     signal.alarm(45)
     # Read only the running service's environment. Drop root before key use/network.
     pid=int(sys.argv[1])
-    owner=pwd.getpwnam('biogenius-broker')
+    owner=pwd.getpwnam('biomni-broker')
     if os.stat('/proc/'+str(pid)).st_uid != owner.pw_uid:
         raise ValueError('unexpected service identity')
     raw=open('/proc/'+str(pid)+'/environ','rb').read()
@@ -37,7 +37,7 @@ try:
     os.environ.clear()
     os.environ.update(env)
     os.setgroups([]);os.setgid(owner.pw_gid);os.setuid(owner.pw_uid)
-    os.chdir('/opt/biogenius/app/services/biomni-worker')
+    os.chdir('/opt/biomni/app/services/biomni-worker')
     sys.path.insert(0,os.getcwd())
     import broker_oidc
     material=broker_oidc.load()
@@ -47,7 +47,7 @@ try:
     stage='sts'
     emit(stage,started=True)
     reply=post('https://sts.googleapis.com/v1/token',{
-        'audience':'//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biogenius-preprod/providers/broker-runtime',
+        'audience':'//iam.googleapis.com/projects/81413412308/locations/global/workloadIdentityPools/biomni-preprod/providers/broker-runtime',
         'grantType':'urn:ietf:params:oauth:grant-type:token-exchange',
         'requestedTokenType':'urn:ietf:params:oauth:token-type:access_token',
         'scope':'https://www.googleapis.com/auth/cloud-platform',
@@ -57,7 +57,7 @@ try:
         raise ValueError('invalid exchange')
     emit('sts',success=True)
     stage='kms_public_key'
-    key='projects/biogenius-preprod/locations/global/keyRings/a1/cryptoKeys/receipt/cryptoKeyVersions/1'
+    key='projects/biomni-preprod/locations/global/keyRings/a1/cryptoKeys/receipt/cryptoKeyVersions/1'
     # Verify signature against the pinned version's public key using the same WIF identity.
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,*args,**kwargs): return None

@@ -31,14 +31,14 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const evidenceDir = process.env.BIOGENIUS_EVIDENCE_DIR || join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v38-20261024", "WB2S");
+const evidenceDir = process.env.BIOMNI_EVIDENCE_DIR || join(here, "..", "..", "..", "docs", "biomni-rebuild", "evidence", "v38-20261024", "WB2S");
 const outDir = join(evidenceDir, "screenshots");
 mkdirSync(outDir, { recursive: true });
 
-const requireTools = createRequire(join(process.env.BIOGENIUS_PLAYWRIGHT_DIR || process.cwd(), "package.json"));
+const requireTools = createRequire(join(process.env.BIOMNI_PLAYWRIGHT_DIR || process.cwd(), "package.json"));
 const { chromium } = requireTools("playwright-core");
-const CHROME = process.env.BIOGENIUS_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const BASE_URL = process.env.BIOGENIUS_BASE_URL || "http://127.0.0.1:4393";
+const CHROME = process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const BASE_URL = process.env.BIOMNI_BASE_URL || "http://127.0.0.1:4393";
 const parsedBase = new URL(BASE_URL);
 if (!["127.0.0.1", "localhost", "[::1]"].includes(parsedBase.hostname)) {
   throw new Error(`BASE_URL must be loopback, got ${parsedBase.hostname}`);
@@ -48,8 +48,8 @@ const HEAD = execSync("git rev-parse HEAD", { cwd: join(here, "..", "..", ".."),
 const accountPath = process.argv[2];
 if (!accountPath || !existsSync(accountPath)) throw new Error(`account file required: ${accountPath}`);
 const seed = JSON.parse(readFileSync(accountPath, "utf8"));
-const dbFile = process.env.BIOGENIUS_WB2S_DB || "";
-if (!dbFile || !existsSync(dbFile)) throw new Error(`BIOGENIUS_WB2S_DB must point at the seeded contained DB: ${dbFile}`);
+const dbFile = process.env.BIOMNI_WB2S_DB || "";
+if (!dbFile || !existsSync(dbFile)) throw new Error(`BIOMNI_WB2S_DB must point at the seeded contained DB: ${dbFile}`);
 
 const evidence = {
   head: HEAD,

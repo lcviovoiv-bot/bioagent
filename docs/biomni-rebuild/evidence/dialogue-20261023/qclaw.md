@@ -7,7 +7,7 @@
 ## 所有权 / 回执
 
 - owner: Qclaw
-- 工作树绝对路径: E:\BioGenius\BioGenius_QC01R（git worktree，实体在 E 盘）
+- 工作树绝对路径: E:\BioAgent\BioAgent_QC01R（git worktree，实体在 E 盘）
 - branch: qclaw/bioagent-dialogue-ui-20261023（新建）
 - base_sha (40): 287e1f8744e1614d8cbff41746d61d38866befef（32 号启动令指定共同 base）
 - base 分支: codex/bioagent-dialogue-foundation-20261023

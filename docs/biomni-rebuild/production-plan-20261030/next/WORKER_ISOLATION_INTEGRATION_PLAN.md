@@ -45,7 +45,7 @@ Node 侧（`worker.ts` / `adapter.ts`）只做准入与调用：`params.executio
 |---|---|---|---|
 | `systemd-restricted-v1`（默认示例） | `execute_a1` 尾部 (:527-645) | 宿主 unit 加固 + `unshare --pid --mount` + RLIMIT + `killpg` | **永久禁用**：`A1_TOOL_CALL_COUNTER_SUPPORTED=False`、`A1_PROCESS_TREE_EXIT_PROVEN=False`（:40-44），请求直接 503 |
 | `bwrap-cgroup-v2-deny-v1` | `sandbox_backend.execute_reviewed` (:402) | 委派 cgroup v2 + bwrap（user/pid/net/ipc/uts/mount）+ 只读工具白名单 | 可用；启动时跑一次固定工具自检（:182-211） |
-| `a1-broker-cgroup-v2-v1` | `a1_control_runner.execute_controlled` (:355) | run cgroup（控制器+payload 聚合记账）+ bwrap 生成代码 session + 独立 broker 客户端 | 可用；需 `BIOGENIUS_A1_BROKER_ENABLED=1` 与 broker 配置 |
+| `a1-broker-cgroup-v2-v1` | `a1_control_runner.execute_controlled` (:355) | run cgroup（控制器+payload 聚合记账）+ bwrap 生成代码 session + 独立 broker 客户端 | 可用；需 `BIOMNI_A1_BROKER_ENABLED=1` 与 broker 配置 |
 
 关键：`execute_a1` 对 policy 做**严格匹配**，policy 不在其中即 503；沙箱分支不接受 `execution=a1` 之外的形态（:470-471、:511-513），避免“配置写错就退化成宿主执行”。
 
@@ -188,17 +188,17 @@ Windows 可证明的只有：JSON/HTTP 契约、配置解析、状态机、产�
 | 变量 | 默认 | 作用 |
 |---|---|---|
 | `BIOMNI_SANDBOX_POLICY` | 空（legacy） | 选择三条 policy 之一；空即 legacy（现被硬禁用） |
-| `BIOGENIUS_TOOL_SANDBOX_ENABLED` | 0 | 打开固定工具沙箱 |
-| `BIOGENIUS_A1_BROKER_ENABLED` | 0 | 打开 broker 控制面 |
-| `BIOGENIUS_A1_DATA_ENABLED` | 0 | 打开科学输入/产物 |
+| `BIOMNI_TOOL_SANDBOX_ENABLED` | 0 | 打开固定工具沙箱 |
+| `BIOMNI_A1_BROKER_ENABLED` | 0 | 打开 broker 控制面 |
+| `BIOMNI_A1_DATA_ENABLED` | 0 | 打开科学输入/产物 |
 | `BIOMNI_SANDBOX_CGROUP_ROOT` / `_BWRAP` / `_PYTHON` / `_RUNTIME_ROOT` / `_MAX_PIDS` | 空 / 32 | 沙箱路径与上限 |
 | `BIOMNI_EGRESS_POLICY` | 空 | 必须精确等于 `deny-all-v1` / `broker-only-v1` |
-| `BIOGENIUS_REVIEWED_SANDBOX_POLICY`（Node） | 空 | 只有 `bwrap-cgroup-v2-deny-v1` 才走沙箱 |
+| `BIOMNI_REVIEWED_SANDBOX_POLICY`（Node） | 空 | 只有 `bwrap-cgroup-v2-deny-v1` 才走沙箱 |
 | `BIOMNI_SANDBOX_OOM_GROUP`（新增建议） | 1 | 0 仅用于老内核回滚 |
 
 ### 4.3 回滚
 
-- 产品侧：把 `BIOMNI_SANDBOX_POLICY` 置空 / `BIOGENIUS_*_ENABLED=0` → 请求在 preflight 503，**不执行**；无 DB 迁移、无数据变更。
+- 产品侧：把 `BIOMNI_SANDBOX_POLICY` 置空 / `BIOMNI_*_ENABLED=0` → 请求在 preflight 503，**不执行**；无 DB 迁移、无数据变更。
 - 部署侧：回退 unit 文件 + `systemctl daemon-reload`；重启后 `serve()` 不监听即视为回滚成功。
 - 运行期：残留 `run-*` 只允许“空组删除”；非空组不自动清理，交人工，避免误杀。
 - 证据回滚：验收脚本只写 `audit_*` 目录，不触碰生产数据。

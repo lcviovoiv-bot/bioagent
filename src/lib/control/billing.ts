@@ -4,7 +4,7 @@ import { callControl, type ControlHttp, type ControlUpstream } from "@/lib/contr
 import { sessionTokenFromRequest } from "@/lib/control/proxy";
 import { livePaymentCutoverReady } from "@/lib/payments/live-cutover";
 
-const SERVICE_HEADER = "x-biogenius-service-token";
+const SERVICE_HEADER = "x-biomni-service-token";
 
 export class ControlCallError extends Error {
   constructor(

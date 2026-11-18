@@ -3,7 +3,7 @@ import {EXECUTION_GRANT_SQLITE_DDL,prismaGrantDatabase} from '../src/lib/agent/r
 import {FUNDING_TABLE_DDLS,FUNDING_INDEX_DDLS,FUNDING_TRIGGER_DDLS,fundingEpochDigest,insertNewFundingOrigin,type FundingEpochVerifier} from '../src/lib/agent/runtime/runtime-funding-origin';
 import {installPrestartFenceFixture} from './fixtures/prestart-fence-setup';
 const verifier:FundingEpochVerifier=async c=>({authorized:true,epochId:c.epochId,protocol:c.protocol,authority:c.authority,scopeJson:c.scopeJson,evidenceDigest:c.evidenceDigest});
-process.env.NODE_ENV='test';process.env.BIOGENIUS_TEST_MODE='1';process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';
+process.env.NODE_ENV='test';process.env.BIOMNI_TEST_MODE='1';process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';
 const dir=mkdtempSync(join(tmpdir(),'never-started-')),path=join(dir,'owned.sqlite');process.env.DATABASE_URL=`file:${path.replaceAll('\\','/')}`;
 process.env.BIOAGENT_TEST_NEVER_STARTED_FUNDING_ISOLATED='1';
 test('funding isolation gate denies production and unapproved fixtures before database access',async()=>{

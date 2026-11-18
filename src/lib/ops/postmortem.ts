@@ -64,7 +64,7 @@ export async function buildPostmortem(jobId: string): Promise<PostmortemResult |
       params: planParams,
       sampleCount: undefined,
     },
-    { userHint: artifactsHint, disableLlm: process.env.BIOGENIUS_POSTMORTEM_LLM === "0" },
+    { userHint: artifactsHint, disableLlm: process.env.BIOMNI_POSTMORTEM_LLM === "0" },
   );
 
   const signature = failureSignatureWithFallback(job.error, job.logTail);
@@ -133,11 +133,11 @@ export async function buildPostmortem(jobId: string): Promise<PostmortemResult |
  * Push a freshly written lesson into the retrieval index (best-effort).
  *
  * The lesson file on disk is the durable record; the vector row just makes it
- * retrievable immediately. Disabled with the same BIOGENIUS_RAG kill switch as
+ * retrievable immediately. Disabled with the same BIOMNI_RAG kill switch as
  * the rest of retrieval, and never allowed to fail the caller.
  */
 async function indexLessonToRag(lesson: LessonSourceInput): Promise<void> {
-  if (process.env.BIOGENIUS_RAG === "0") return;
+  if (process.env.BIOMNI_RAG === "0") return;
   try {
     const { createVectorStore } = await import("@/lib/rag/store");
     const { upsertLessonSource } = await import("@/lib/rag/corpus");
@@ -149,9 +149,9 @@ async function indexLessonToRag(lesson: LessonSourceInput): Promise<void> {
 
 /** Choke-point ingest — call from finalizeTerminalJob when status === "failed". */
 export async function ingestFailedJob(jobId: string): Promise<PostmortemResult | null> {
-  // Opt-in: set BIOGENIUS_SELF_IMPROVE=1 in the serving environment. Test
+  // Opt-in: set BIOMNI_SELF_IMPROVE=1 in the serving environment. Test
   // processes and unknown deployments stay completely side-effect free.
-  if (process.env.BIOGENIUS_SELF_IMPROVE !== "1") return null;
+  if (process.env.BIOMNI_SELF_IMPROVE !== "1") return null;
   try {
     if (lessonExistsForJob(LESSONS_ROOT, jobId)) return null;
     const built = await buildPostmortem(jobId);

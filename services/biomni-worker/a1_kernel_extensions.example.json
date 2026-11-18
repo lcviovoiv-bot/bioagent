@@ -6,6 +6,6 @@
     "scanpy": "Example operator-configured software description; upstream add_software only adds name + description to the prompt."
   },
   "tools": [
-    "biogenius_kernel_tools:summarize_counts"
+    "biomni_kernel_tools:summarize_counts"
   ]
 }

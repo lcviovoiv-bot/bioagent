@@ -160,10 +160,10 @@ def next_environment(source,fixture_root,sqlite,go_port):
     # Do not inherit NODE_OPTIONS, proxy settings, loaders, production secrets,
     # or arbitrary application flags. Only synthetic payment values are allowed.
     result={'PATH':'/usr/bin:/bin','HOME':str(fixture_root),'TMPDIR':str(fixture_root),'NODE_ENV':'production','NEXT_TELEMETRY_DISABLED':'1',
-            'DATABASE_URL':'file:'+str(sqlite),'BIOGENIUS_CONTROL_PROXY':'1','BIOAGENT_CONTROL_PAYMENT_V2':'1',
-            'BIOGENIUS_CONTROL_URL':f'http://127.0.0.1:{go_port}','BIOGENIUS_PUBLIC_URL':'https://it.invalid',
+            'DATABASE_URL':'file:'+str(sqlite),'BIOMNI_CONTROL_PROXY':'1','BIOAGENT_CONTROL_PAYMENT_V2':'1',
+            'BIOMNI_CONTROL_URL':f'http://127.0.0.1:{go_port}','BIOMNI_PUBLIC_URL':'https://it.invalid',
             'BIOAGENT_PAYMENT_RECONCILIATION_V1':'0','LIVE_PAYMENTS':'1','PAYMENT_SANDBOX':'0'}
-    names=('BIOGENIUS_CONTROL_SERVICE_TOKEN','WECHAT_PAY_APPID','WECHAT_PAY_MCHID','WECHAT_PAY_SERIAL','WECHAT_PAY_PRIVATE_KEY','WECHAT_PAY_APIV3_KEY','WECHAT_PAY_PLATFORM_SERIAL','WECHAT_PAY_PUBLIC_KEY')
+    names=('BIOMNI_CONTROL_SERVICE_TOKEN','WECHAT_PAY_APPID','WECHAT_PAY_MCHID','WECHAT_PAY_SERIAL','WECHAT_PAY_PRIVATE_KEY','WECHAT_PAY_APIV3_KEY','WECHAT_PAY_PLATFORM_SERIAL','WECHAT_PAY_PUBLIC_KEY')
     for name in names:
         value=source.get(name)
         if not value or '\x00' in value: fail('synthetic test configuration incomplete')

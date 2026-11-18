@@ -65,7 +65,7 @@ export type FundingFixtureOptions={testOnlyVerifier?:FundingEpochVerifier};
 type Epoch=FundingEpochClaim & {state:string};
 export function fundingEpochDigest(input:Omit<FundingEpochClaim,"evidenceDigest">):string {return hash(JSON.stringify({epochId:input.epochId,protocol:input.protocol,authority:input.authority,scopeJson:input.scopeJson,evidenceJson:input.evidenceJson}));}
 async function trustedEpoch(tx:GrantSql,epochId:string,userId:string,projectId:string,options?:FundingFixtureOptions):Promise<void>{
- const fixtureOk=process.env.NODE_ENV==="test" && process.env.BIOGENIUS_TEST_MODE==="1" && process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE==="1" && typeof options?.testOnlyVerifier==="function";
+ const fixtureOk=process.env.NODE_ENV==="test" && process.env.BIOMNI_TEST_MODE==="1" && process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE==="1" && typeof options?.testOnlyVerifier==="function";
  const rows=await tx.query<Epoch>("SELECT * FROM RuntimeFundingEpoch WHERE epochId=?",epochId);if(rows.length!==1)fail("funding_epoch_missing");const e=rows[0];
  if(e.state!=="active"||e.protocol!=="local-funding-origin-v1"||e.authority!=="local"||!e.epochId||fundingEpochDigest(e)!==e.evidenceDigest)fail("funding_epoch_invalid");
  let scope:unknown,evidence:unknown;try{scope=JSON.parse(e.scopeJson);evidence=JSON.parse(e.evidenceJson);}catch{return fail("funding_epoch_invalid");}
@@ -79,7 +79,7 @@ async function trustedEpoch(tx:GrantSql,epochId:string,userId:string,projectId:s
   return;
  }
  const authority=readProductionFundingAuthority();
- if(!authority||!productionEvidenceMatches(ev,authority)||process.env.BIOGENIUS_FUNDING_EPOCH_DIGEST!==claim.evidenceDigest)fail("funding_epoch_unverified");
+ if(!authority||!productionEvidenceMatches(ev,authority)||process.env.BIOMNI_FUNDING_EPOCH_DIGEST!==claim.evidenceDigest)fail("funding_epoch_unverified");
 }
 export type FundingOrigin={runId:string;jobId:string;userId:string;projectId:string;epochId:string;protocol:"local-funding-origin-v1";authority:"local"};
 export type FundingDecision=FundingOrigin & {kind:"local_freeze"|"no_funds_close";billId:string|null;freezeLedgerId:string|null;amountFen:number;requestDigest:string;payloadDigest:string};

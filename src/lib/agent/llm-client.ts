@@ -84,10 +84,10 @@ const envHas = (env: LlmEnvironment, ...names: string[]) => names.some(name => B
  * by the network or by a proxy, and returning the partial text would let the
  * strict A1 loop treat a half-written `<execute>`/`<solution>` as complete.
  * A deployment behind a proxy that strips the marker can opt out with
- * `BIOGENIUS_LLM_STREAM_END_CHECK=0`.
+ * `BIOMNI_LLM_STREAM_END_CHECK=0`.
  */
 export function llmStreamEndCheckEnabled(env: LlmEnvironment = process.env): boolean {
-  const raw = trim(env.BIOGENIUS_LLM_STREAM_END_CHECK).toLowerCase();
+  const raw = trim(env.BIOMNI_LLM_STREAM_END_CHECK).toLowerCase();
   return raw !== "0" && raw !== "false" && raw !== "off";
 }
 

@@ -1,0 +1,46 @@
+[Unit]
+Description=Provider-free Biomni isolation check at c0465ef9 (approval required)
+
+[Service]
+Type=oneshot
+User=biomni-isocheck
+Group=biomni-isocheck
+WorkingDirectory=/opt/biomni-isolation-check-c0465ef9
+EnvironmentFile=/etc/biomni-isolation-check-c0465ef9.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENBLAS_NUM_THREADS=1
+UnsetEnvironment=PYTHONPATH PYTHONHOME OPENAI_API_KEY DEEPSEEK_API_KEY BIOMNI_RPC_TOKEN BIOMNI_A1_WORKER_TOKEN
+ExecStart=/usr/bin/python3 -I -B /opt/biomni-isolation-check-c0465ef9/bootstrap.py
+StateDirectory=biomni-isolation-check-c0465ef9
+StateDirectoryMode=0700
+Delegate=cpu memory pids
+DelegateSubgroup=supervisor
+CPUQuota=100%
+MemoryMax=384M
+MemorySwapMax=0
+TasksMax=64
+TimeoutStartSec=180
+TimeoutStopSec=15
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+# Only this service's delegated subtree is writable; kernel ownership remains
+# the boundary. Do not copy the legacy worker's ProtectControlGroups=yes here.
+ProtectControlGroups=no
+ReadWritePaths=/sys/fs/cgroup/system.slice/biomni-isolation-check-c0465ef9.service
+RestrictNamespaces=user mnt pid net ipc uts
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+# Deliberately no [Install] section: start once manually after approval.

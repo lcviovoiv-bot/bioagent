@@ -45,7 +45,7 @@
       "diagnostic": [
         "      ---",
         "      type: 'test'",
-        "      location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:36283'",
+        "      location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:36283'",
         "      failureType: 'testCodeFailure'",
         "      error: |-",
         "        runtime-budget",
@@ -60,7 +60,7 @@
         "      actual: 'failed'",
         "      operator: 'strictEqual'",
         "      stack: |-",
-        "        TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:627:14)",
+        "        TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:627:14)",
         "        async Test.run (node:internal/test_runner/test:1054:7)",
         "        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)",
         "      ..."
@@ -73,7 +73,7 @@
       "previous": [
         "      ---",
         "      type: 'test'",
-        "      location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:37903'",
+        "      location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:37903'",
         "      failureType: 'testCodeFailure'",
         "      error: |-",
         "        Expected values to be strictly equal:",
@@ -88,7 +88,7 @@
         "      actual: 'failed'",
         "      operator: 'strictEqual'",
         "      stack: |-",
-        "        TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:661:14)",
+        "        TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:661:14)",
         "        async Test.run (node:internal/test_runner/test:1054:7)",
         "        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)",
         "      ..."
@@ -96,7 +96,7 @@
       "current": [
         "      ---",
         "      type: 'test'",
-        "      location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:39069'",
+        "      location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:39069'",
         "      failureType: 'testCodeFailure'",
         "      error: |-",
         "        Expected values to be strictly equal:",
@@ -111,7 +111,7 @@
         "      actual: 'failed'",
         "      operator: 'strictEqual'",
         "      stack: |-",
-        "        TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:684:14)",
+        "        TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:684:14)",
         "        async Test.run (node:internal/test_runner/test:1054:7)",
         "        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)",
         "      ..."
@@ -122,7 +122,7 @@
       "previous": [
         "      ---",
         "      type: 'test'",
-        "      location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:39485'",
+        "      location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:39485'",
         "      failureType: 'testCodeFailure'",
         "      error: |-",
         "        Expected values to be strictly equal:",
@@ -135,7 +135,7 @@
         "      actual: 0",
         "      operator: 'strictEqual'",
         "      stack: |-",
-        "        TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:684:14)",
+        "        TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:684:14)",
         "        async Test.run (node:internal/test_runner/test:1054:7)",
         "        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)",
         "      ..."
@@ -143,7 +143,7 @@
       "current": [
         "      ---",
         "      type: 'test'",
-        "      location: '/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:2:40651'",
+        "      location: '/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:2:40651'",
         "      failureType: 'testCodeFailure'",
         "      error: |-",
         "        Expected values to be strictly equal:",
@@ -156,7 +156,7 @@
         "      actual: 0",
         "      operator: 'strictEqual'",
         "      stack: |-",
-        "        TestContext.<anonymous> (/home/runner/work/BioGenius/BioGenius/tests/agent-runtime-reconcile.test.ts:707:14)",
+        "        TestContext.<anonymous> (/home/runner/work/Biomni/Biomni/tests/agent-runtime-reconcile.test.ts:707:14)",
         "        async Test.run (node:internal/test_runner/test:1054:7)",
         "        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)",
         "      ..."

@@ -64,7 +64,7 @@ export async function retrieveContext(query: string, opts: RetrievalOptions = {}
   const limit = opts.limit ?? 4;
   // Kill switch: retrieval must never become the reason a chat reply stalls, so
   // an operator can pin it to the lexical path that predates this module.
-  if (process.env.BIOGENIUS_RAG === "0") opts = { ...opts, lexicalOnly: true };
+  if (process.env.BIOMNI_RAG === "0") opts = { ...opts, lexicalOnly: true };
 
   const lexicalPass = lexicalRetrieve(query, Math.max(limit * 3, 10), opts.kinds);
   if (opts.lexicalOnly) return lexicalPass.slice(0, limit);

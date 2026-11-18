@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/auth"
-	"github.com/lcviovoiv-bot/BioGenius/control/internal/funding"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
+	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
 )
 
 // WB4S — real transaction interleaving evidence. These tests run against the
@@ -53,7 +53,7 @@ func (e *wb4rEnv) postRaw(path string, body string, session bool, serviceToken b
 		req.Header.Set("Cookie", e.session)
 	}
 	if serviceToken {
-		req.Header.Set("X-Biogenius-Service-Token", wb4rToken)
+		req.Header.Set("X-Biomni-Service-Token", wb4rToken)
 	}
 	rec := httptest.NewRecorder()
 	e.server.Config.Handler.ServeHTTP(rec, req)

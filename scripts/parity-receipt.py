@@ -1,7 +1,7 @@
 """parity-receipt.py — 上游执行回执运行器（Phase 1 证据基建）
 
 在**生产虚拟环境**里运行：
-    /opt/biogenius/app/vendor/biogenius/.venv/bin/python scripts/parity-receipt.py --all
+    /opt/biomni/app/vendor/biomni/.venv/bin/python scripts/parity-receipt.py --all
 
 它做的事很单一：
   1. 读冻结的 golden 夹具 services/biomni-worker/offline_tools_vectors.json

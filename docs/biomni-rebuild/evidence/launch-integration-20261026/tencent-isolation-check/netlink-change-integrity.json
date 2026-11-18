@@ -5,7 +5,7 @@
   "apply": "SUCCESS",
   "applyStatus": "netlink_unit_installed_not_started",
   "applied": true,
-  "unit": "biogenius-isolation-check-c0465ef9-netlink.service",
+  "unit": "biomni-isolation-check-c0465ef9-netlink.service",
   "restrictAddressFamilies": "AF_NETLINK AF_UNIX",
   "unitSha256": "1e6f92dc0978a4ed24f9163200dcf9384f6485894f160e87b901933e75c3546b",
   "diff": "unit-r3-to-netlink.diff",

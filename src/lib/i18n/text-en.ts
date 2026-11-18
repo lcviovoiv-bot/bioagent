@@ -47,7 +47,7 @@ export const TEXT_EN: Record<string, string> = {
   "PubMed 与 arXiv 检索、论文 PDF 正文抽取、网页正文抽取、GEO / KEGG / STRING / ClinVar 只读查询、随仓库发布的离线实验方案检索、数据湖文件检索与字段说明。": "PubMed and arXiv search, paper PDF full-text extraction, web-page text extraction, read-only GEO / KEGG / STRING / ClinVar queries, offline protocol search published with the repo, and data-lake file search with field descriptions.",
   "UniProt / InterPro / PDB / AlphaFold 结构查询、ESM 蛋白嵌入、ADMET 与药物相互作用查询、分子对接、sgRNA 设计、引物与 PCR、限制性酶切位点、TCR/BCR 克隆型统计。": "UniProt / InterPro / PDB / AlphaFold structure queries, ESM protein embeddings, ADMET and drug-interaction queries, molecular docking, sgRNA design, primers and PCR, restriction sites, and TCR/BCR clonotype statistics.",
   "AI 生成": "AI-generated",
-  "X @BioGeniusDaily 种子帖": "X @BioGeniusDaily seed post",
+  "X @BiomniDaily 种子帖": "X @BiomniDaily seed post",
   "· 内存": "· memory",
   "· 加权平均 · 缺失列": "· weighted average · missing columns",
   "· 实结": "· settled",

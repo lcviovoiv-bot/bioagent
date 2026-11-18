@@ -176,7 +176,7 @@ export async function fetchWhitelisted(url: string, timeoutMs: number, allowed: 
     const response = await fetch(url, {
       signal: controller.signal,
       redirect: "manual",
-      headers: { Accept: "application/json", "User-Agent": "biogenius-batch-i/1" },
+      headers: { Accept: "application/json", "User-Agent": "biomni-batch-i/1" },
     });
     return { status: response.status, body: await response.text() };
   } catch (error) {
@@ -234,7 +234,7 @@ function timeoutOf(params: Record<string, unknown>): number {
 
 function requireExternalDbs(kind: string) {
   if (!externalDbsEnabled()) {
-    throw new RunnerUserError(`${kind}需要出站访问（BIOGENIUS_EXTERNAL_DBS=1）。网络未开启时作业失败，不返回占位记录。`);
+    throw new RunnerUserError(`${kind}需要出站访问（BIOMNI_EXTERNAL_DBS=1）。网络未开启时作业失败，不返回占位记录。`);
   }
 }
 
@@ -302,15 +302,15 @@ export function missingEdgeCredential(cred: string): string | null {
     return hasLlmApiKeyConfigured() || process.env.CELLAGENT_API_KEY ? null : "缺少 API key（needs_env）";
   }
   if (key === "public_api") {
-    return externalDbsEnabled() ? null : "出站未开启（BIOGENIUS_EXTERNAL_DBS，needs_env）";
+    return externalDbsEnabled() ? null : "出站未开启（BIOMNI_EXTERNAL_DBS，needs_env）";
   }
   if (key === "external_db") {
-    return process.env.BIOGENIUS_EXTERNAL_DB_TOKEN ? null : "缺少外部库凭证（needs_env）";
+    return process.env.BIOMNI_EXTERNAL_DB_TOKEN ? null : "缺少外部库凭证（needs_env）";
   }
   if (key === "model_download" || key === "local_model" || key === "model") {
-    return process.env.BIOGENIUS_LOCAL_MODEL_DIR ? null : "缺少本地模型（needs_env）";
+    return process.env.BIOMNI_LOCAL_MODEL_DIR ? null : "缺少本地模型（needs_env）";
   }
-  if (key === "sandbox") return process.env.BIOGENIUS_SANDBOX === "1" ? null : "沙箱未开启（needs_env）";
+  if (key === "sandbox") return process.env.BIOMNI_SANDBOX === "1" ? null : "沙箱未开启（needs_env）";
   return `未知凭证 ${cred}（needs_env）`;
 }
 

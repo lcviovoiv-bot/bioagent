@@ -22,9 +22,9 @@ process.env.SMS_PROVIDER = "sandbox";
 
 const hits: Hit[] = [];
 let server: ReturnType<typeof createServer>;
-const prevUrl = process.env.BIOGENIUS_CONTROL_URL;
-const prevFlag = process.env.BIOGENIUS_CONTROL_PROXY;
-const prevService = process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+const prevUrl = process.env.BIOMNI_CONTROL_URL;
+const prevFlag = process.env.BIOMNI_CONTROL_PROXY;
+const prevService = process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
 
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -50,25 +50,25 @@ before(async () => {
   server = createServer(async (req, res) => {
     const body = await readBody(req);
     const url = req.url || "";
-    hits.push({ method: req.method || "", url, cookie: req.headers.cookie || "", body, service: String(req.headers["x-biogenius-service-token"] || "") });
+    hits.push({ method: req.method || "", url, cookie: req.headers.cookie || "", body, service: String(req.headers["x-biomni-service-token"] || "") });
     handle(url, req, res, body);
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const addr = server.address();
   if (!addr || typeof addr === "string") throw new Error("no port");
-  process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${addr.port}`;
-  process.env.BIOGENIUS_CONTROL_PROXY = "1";
-  process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
+  process.env.BIOMNI_CONTROL_URL = `http://127.0.0.1:${addr.port}`;
+  process.env.BIOMNI_CONTROL_PROXY = "1";
+  process.env.BIOMNI_CONTROL_SERVICE_TOKEN = "svc-test";
 });
 
 after(async () => {
-  if (prevUrl === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
-  else process.env.BIOGENIUS_CONTROL_URL = prevUrl;
-  if (prevFlag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-  else process.env.BIOGENIUS_CONTROL_PROXY = prevFlag;
-  if (prevService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
-  else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = prevService;
+  if (prevUrl === undefined) delete process.env.BIOMNI_CONTROL_URL;
+  else process.env.BIOMNI_CONTROL_URL = prevUrl;
+  if (prevFlag === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+  else process.env.BIOMNI_CONTROL_PROXY = prevFlag;
+  if (prevService === undefined) delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
+  else process.env.BIOMNI_CONTROL_SERVICE_TOKEN = prevService;
   if (server?.listening) await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   const { unlink } = await import("node:fs/promises");
   await unlink("prisma/control-proxy-test.db").catch(() => undefined);
@@ -98,7 +98,7 @@ function json(res: ServerResponse, status: number, body: unknown, setCookie?: st
 
 function handle(url: string, req: IncomingMessage, res: ServerResponse, body: string) {
   if (url === "/v1/auth/register" || url === "/v1/auth/password-reset") {
-    if (req.headers["x-biogenius-service-token"] !== "svc-test") {
+    if (req.headers["x-biomni-service-token"] !== "svc-test") {
       json(res, 401, { error: "unauthorized" });
       return;
     }
@@ -134,7 +134,7 @@ function handle(url: string, req: IncomingMessage, res: ServerResponse, body: st
     return;
   }
   if (url.startsWith("/v1/internal/")) {
-    const service = String(req.headers["x-biogenius-service-token"] || "");
+    const service = String(req.headers["x-biomni-service-token"] || "");
     if (service !== "svc-test") {
       json(res, service ? 401 : 503, { error: service ? "unauthorized" : "control_service_unconfigured" });
       return;
@@ -241,47 +241,47 @@ describe("control proxy config", () => {
   });
 
   it("defaults the base URL and treats only PROXY=1 as on", () => {
-    const url = process.env.BIOGENIUS_CONTROL_URL;
-    const flag = process.env.BIOGENIUS_CONTROL_PROXY;
-    delete process.env.BIOGENIUS_CONTROL_URL;
-    delete process.env.BIOGENIUS_CONTROL_PROXY;
+    const url = process.env.BIOMNI_CONTROL_URL;
+    const flag = process.env.BIOMNI_CONTROL_PROXY;
+    delete process.env.BIOMNI_CONTROL_URL;
+    delete process.env.BIOMNI_CONTROL_PROXY;
     assert.equal(controlBaseUrl(), DEFAULT_CONTROL_URL);
     assert.equal(controlProxyEnabled(), false);
-    process.env.BIOGENIUS_CONTROL_URL = "http://127.0.0.1:18080/";
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_URL = "http://127.0.0.1:18080/";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     assert.equal(controlBaseUrl(), "http://127.0.0.1:18080");
     assert.equal(controlProxyEnabled(), true);
-    process.env.BIOGENIUS_CONTROL_PROXY = "true";
+    process.env.BIOMNI_CONTROL_PROXY = "true";
     assert.equal(controlProxyEnabled(), false);
-    if (url === undefined) delete process.env.BIOGENIUS_CONTROL_URL;
-    else process.env.BIOGENIUS_CONTROL_URL = url;
-    if (flag === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-    else process.env.BIOGENIUS_CONTROL_PROXY = flag;
+    if (url === undefined) delete process.env.BIOMNI_CONTROL_URL;
+    else process.env.BIOMNI_CONTROL_URL = url;
+    if (flag === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+    else process.env.BIOMNI_CONTROL_PROXY = flag;
   });
 
   it("keeps the proxy branch reachable while test env vars are set", () => {
     // Regression guard. controlProxyEnabled() used to hard-return false under
-    // NODE_ENV=test / BIOGENIUS_TEST_MODE=1, which made every proxy branch
+    // NODE_ENV=test / BIOMNI_TEST_MODE=1, which made every proxy branch
     // untestable: payment notify silently fell through to the Prisma-only
     // `creditVerifiedNotify` and credited the local wallet instead of Go's.
     // The suite asserting "Go holds the ledger" could therefore never pass.
     const nodeEnv = process.env.NODE_ENV;
-    const testMode = process.env.BIOGENIUS_TEST_MODE;
-    const proxy = process.env.BIOGENIUS_CONTROL_PROXY;
+    const testMode = process.env.BIOMNI_TEST_MODE;
+    const proxy = process.env.BIOMNI_CONTROL_PROXY;
     try {
       process.env.NODE_ENV = "test";
-      process.env.BIOGENIUS_TEST_MODE = "1";
-      process.env.BIOGENIUS_CONTROL_PROXY = "1";
+      process.env.BIOMNI_TEST_MODE = "1";
+      process.env.BIOMNI_CONTROL_PROXY = "1";
       assert.equal(controlProxyEnabled(), true, "test env vars must not disable an explicitly opted-in proxy");
-      process.env.BIOGENIUS_CONTROL_PROXY = "0";
+      process.env.BIOMNI_CONTROL_PROXY = "0";
       assert.equal(controlProxyEnabled(), false);
     } finally {
       if (nodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = nodeEnv;
-      if (testMode === undefined) delete process.env.BIOGENIUS_TEST_MODE;
-      else process.env.BIOGENIUS_TEST_MODE = testMode;
-      if (proxy === undefined) delete process.env.BIOGENIUS_CONTROL_PROXY;
-      else process.env.BIOGENIUS_CONTROL_PROXY = proxy;
+      if (testMode === undefined) delete process.env.BIOMNI_TEST_MODE;
+      else process.env.BIOMNI_TEST_MODE = testMode;
+      if (proxy === undefined) delete process.env.BIOMNI_CONTROL_PROXY;
+      else process.env.BIOMNI_CONTROL_PROXY = proxy;
     }
   });
 
@@ -350,7 +350,7 @@ describe("control proxy config", () => {
 
 describe("flag-gated routes", () => {
   it("POST /api/jobs is 405 and POST sync is 404 when the flag is off", async () => {
-    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    process.env.BIOMNI_CONTROL_PROXY = "0";
     const beforeCount = hits.length;
     const { POST: postJobs } = await import("../src/app/api/jobs/route");
     const { POST: postSync } = await import("../src/app/api/jobs/[id]/sync/route");
@@ -362,7 +362,7 @@ describe("flag-gated routes", () => {
     assert.equal(created.headers.get("allow"), "GET");
     assert.equal(synced.status, 404);
     assert.equal(hits.length, beforeCount);
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
   });
 
   it("proxies login, me, wallet, and jobs with cookie forwarding", async () => {
@@ -490,34 +490,34 @@ describe("flag-gated routes", () => {
     assert.match(setCookieHeader(out), /zs_session=/);
   });
 
-  it("returns 502 when biogeniusd is unreachable", async () => {
-    const url = process.env.BIOGENIUS_CONTROL_URL;
+  it("returns 502 when biomnid is unreachable", async () => {
+    const url = process.env.BIOMNI_CONTROL_URL;
     const closed = createServer();
     closed.listen(0, "127.0.0.1");
     await once(closed, "listening");
     const addr = closed.address();
     const port = addr && typeof addr === "object" ? addr.port : 0;
     await new Promise<void>((resolve, reject) => closed.close((err) => (err ? reject(err) : resolve())));
-    process.env.BIOGENIUS_CONTROL_URL = `http://127.0.0.1:${port}`;
+    process.env.BIOMNI_CONTROL_URL = `http://127.0.0.1:${port}`;
     const { GET: me } = await import("../src/app/api/auth/me/route");
     const res = await me(new Request("http://localhost/api/auth/me", { headers: { cookie: "zs_session=sess-token" } }));
     assert.equal(res.status, 502);
     const body = (await res.json()) as { error: string };
     assert.equal(body.error, "control_unreachable");
-    process.env.BIOGENIUS_CONTROL_URL = url;
+    process.env.BIOMNI_CONTROL_URL = url;
   });
 
   it("does not hand run approval to Go job create when the local user is missing", async () => {
     hits.length = 0;
     const { POST } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route");
     const ctx = { params: Promise.resolve({ id: "run_abc", revision: "1" }) };
-    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    process.env.BIOMNI_CONTROL_PROXY = "0";
     const before = hits.length;
     const off = await POST(new Request("http://localhost/api/agent-runs/run_abc/plans/1/approve", { method: "POST" }), ctx);
     assert.equal(off.status, 401);
     assert.equal(hits.length, before);
 
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
     const missing = await POST(
       new Request("http://localhost/api/agent-runs/run_abc/plans/1/approve", {
         method: "POST",
@@ -538,7 +538,7 @@ describe("flag-gated routes", () => {
       hits.some((hit) => hit.url.includes("/v1/plans/") || hit.url.includes("/v1/jobs")),
       false,
     );
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
   });
 
   it("passes through Go 401 without inventing a user", async () => {
@@ -550,7 +550,7 @@ describe("flag-gated routes", () => {
   });
 
   it("keeps payment complete and ops adjust off Go when the flag is off", async () => {
-    process.env.BIOGENIUS_CONTROL_PROXY = "0";
+    process.env.BIOMNI_CONTROL_PROXY = "0";
     const before = hits.length;
     const { POST: complete } = await import("../src/app/api/payments/[id]/complete/route");
     const { POST: adjust } = await import("../src/app/api/ops/customers/[id]/wallet/route");
@@ -568,7 +568,7 @@ describe("flag-gated routes", () => {
     assert.equal(adjusted.status, 401);
     assert.equal(paused.status, 401);
     assert.equal(hits.length, before);
-    process.env.BIOGENIUS_CONTROL_PROXY = "1";
+    process.env.BIOMNI_CONTROL_PROXY = "1";
   });
 
   it("proxies session recharge, phone credit, ops adjust, and job forfeit", async () => {
@@ -639,9 +639,9 @@ describe("trusted registration and password-reset proxy", () => {
     const register = (await import("../src/app/api/auth/register/route")).POST;
     const reset = (await import("../src/app/api/auth/password-reset/route")).POST;
     const oldRequired = process.env.SMS_REQUIRED;
-    const oldService = process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+    const oldService = process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
     process.env.SMS_REQUIRED = "0";
-    process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
+    process.env.BIOMNI_CONTROL_SERVICE_TOKEN = "svc-test";
     const { prisma } = await import("../src/lib/db");
     const { hashPassword } = await import("../src/lib/auth");
     try {
@@ -651,7 +651,7 @@ describe("trusted registration and password-reset proxy", () => {
         { route: reset, purpose: "reset-password" as const, phone: "13900008882", path: "/v1/auth/password-reset" },
       ]) {
         const request = (code = "") => new Request("http://localhost/api/auth/test", {
-          method: "POST", headers: { "content-type": "application/json", "X-Biogenius-Service-Token": "client-spoof" },
+          method: "POST", headers: { "content-type": "application/json", "X-Biomni-Service-Token": "client-spoof" },
           body: JSON.stringify({ phone: entry.phone, password: "test-password", smsCode: code }),
         });
         const before = hits.length;
@@ -665,24 +665,24 @@ describe("trusted registration and password-reset proxy", () => {
         const otherPurposeRoute = entry.purpose === "register" ? reset : register;
         assert.notEqual((await otherPurposeRoute(request(issued.code))).status, 200);
         assert.equal(hits.length, before);
-        delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN;
+        delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
         assert.equal((await entry.route(request(issued.code))).status, 503);
         assert.equal(hits.length, before);
-        process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = "svc-test";
+        process.env.BIOMNI_CONTROL_SERVICE_TOKEN = "svc-test";
         const success = await entry.route(request(issued.code));
         assert.equal(success.status, 200);
         assert.equal(hits.length, before + 1);
         assert.equal(hits.at(-1)?.url, entry.path);
         assert.equal(hits.at(-1)?.service, "svc-test");
         assert.equal("smsCode" in JSON.parse(hits.at(-1)!.body), false);
-        assert.equal(success.headers.has("X-Biogenius-Service-Token"), false);
+        assert.equal(success.headers.has("X-Biomni-Service-Token"), false);
         assert.equal((await success.text()).includes("svc-test"), false);
         assert.notEqual((await entry.route(request(issued.code))).status, 200);
         assert.equal(hits.length, before + 1);
       }
     } finally {
       if (oldRequired === undefined) delete process.env.SMS_REQUIRED; else process.env.SMS_REQUIRED = oldRequired;
-      if (oldService === undefined) delete process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN; else process.env.BIOGENIUS_CONTROL_SERVICE_TOKEN = oldService;
+      if (oldService === undefined) delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN; else process.env.BIOMNI_CONTROL_SERVICE_TOKEN = oldService;
     }
   });
 });

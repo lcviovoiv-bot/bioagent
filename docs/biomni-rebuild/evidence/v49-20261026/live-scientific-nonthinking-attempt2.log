@@ -1,5 +1,5 @@
 ✖ LIVE: full Airway input, approved scientific A1, immutable artifacts and one wallet settlement (120715.3415ms)
-✖ D:\Bioserver\biogenius-v48-scientific-runtime-20261026\tests\live-scientific-a1.acceptance.ts (2512.8057ms)
+✖ D:\Bioserver\biomni-v48-scientific-runtime-20261026\tests\live-scientific-a1.acceptance.ts (2512.8057ms)
 ℹ tests 2
 ℹ suites 0
 ℹ pass 0
@@ -19,7 +19,7 @@ test at tests\live-scientific-a1.acceptance.ts:3:3648
   + 'execution_unknown'
   - 'completed'
   
-      at TestContext.<anonymous> (D:\Bioserver\biogenius-v48-scientific-runtime-20261026\tests\live-scientific-a1.acceptance.ts:317:10)
+      at TestContext.<anonymous> (D:\Bioserver\biomni-v48-scientific-runtime-20261026\tests\live-scientific-a1.acceptance.ts:317:10)
       at async Test.run (node:internal/test_runner/test:1208:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
     generatedMessage: true,
@@ -31,5 +31,5 @@ test at tests\live-scientific-a1.acceptance.ts:3:3648
   }
 
 test at tests\live-scientific-a1.acceptance.ts:3:3059
-✖ D:\Bioserver\biogenius-v48-scientific-runtime-20261026\tests\live-scientific-a1.acceptance.ts (2512.8057ms)
-  [Error: EBUSY: resource busy or locked, rmdir 'C:\Users\DELL\AppData\Local\Temp\biogenius-live-airway-a1-v2iqob'] { errno: -4082, code: 'EBUSY', syscall: 'rmdir', path: 'C:\\Users\\DELL\\AppData\\Local\\Temp\\biogenius-live-airway-a1-v2iqob' }
+✖ D:\Bioserver\biomni-v48-scientific-runtime-20261026\tests\live-scientific-a1.acceptance.ts (2512.8057ms)
+  [Error: EBUSY: resource busy or locked, rmdir 'C:\Users\DELL\AppData\Local\Temp\biomni-live-airway-a1-v2iqob'] { errno: -4082, code: 'EBUSY', syscall: 'rmdir', path: 'C:\\Users\\DELL\\AppData\\Local\\Temp\\biomni-live-airway-a1-v2iqob' }

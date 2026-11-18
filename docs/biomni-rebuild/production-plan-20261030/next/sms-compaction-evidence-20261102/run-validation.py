@@ -6,7 +6,7 @@ source,results=root/"source",root/"results"
 results.mkdir(exist_ok=True)
 manifest=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
 env=os.environ.copy()
-env.update(NODE_ENV="test",BIOGENIUS_TEST_MODE="1",BIOGENIUS_CONTROL_PROXY="0",BIOGENIUS_CONTROL_SERVICE_TOKEN="",BIOGENIUS_GATEWAY_TEST_MODE="1",PYTHONDONTWRITEBYTECODE="1",OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1",PRISMA_GENERATE_SKIP_AUTOINSTALL="1",PRISMA_SKIP_POSTINSTALL_GENERATE="1",CHECKPOINT_DISABLE="1",NODE_OPTIONS="--max-old-space-size=8192",SMS_SANDBOX="1",SMS_PROVIDER="sandbox",SMS_REQUIRED="0")
+env.update(NODE_ENV="test",BIOMNI_TEST_MODE="1",BIOMNI_CONTROL_PROXY="0",BIOMNI_CONTROL_SERVICE_TOKEN="",BIOMNI_GATEWAY_TEST_MODE="1",PYTHONDONTWRITEBYTECODE="1",OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1",PRISMA_GENERATE_SKIP_AUTOINSTALL="1",PRISMA_SKIP_POSTINSTALL_GENERATE="1",CHECKPOINT_DISABLE="1",NODE_OPTIONS="--max-old-space-size=8192",SMS_SANDBOX="1",SMS_PROVIDER="sandbox",SMS_REQUIRED="0")
 env["PATH"]="/vol8/home/hnyy_lc/opt/node/bin:/vol8/home/hnyy_lc/biomni-e1/mamba-root/envs/biomni_e1/bin:"+env.get("PATH","")
 env["PRISMA_QUERY_ENGINE_LIBRARY"]=str(root/"engines/libquery_engine-linux-arm64-openssl-1.1.x.so.node")
 env["PRISMA_SCHEMA_ENGINE_BINARY"]=str(root/"engines/schema-engine-linux-arm64-openssl-1.1.x")

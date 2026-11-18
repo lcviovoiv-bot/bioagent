@@ -25,11 +25,11 @@ assert.equal(dirname(temp), tempParent);
 const dbPath = join(temp, "test.db");
 const artifactRoot = join(temp, "artifacts");
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.DATABASE_URL = `file:${dbPath.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_ARTIFACT_ROOT = artifactRoot;
+process.env.BIOMNI_ARTIFACT_ROOT = artifactRoot;
 process.env.SESSION_SECRET = "archive-active-disconnect-session";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 const requireBuiltin = createRequire(join(process.cwd(), "package.json"));
 const threads: typeof import("node:worker_threads") = requireBuiltin("node:worker_threads");

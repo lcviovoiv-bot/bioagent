@@ -1,9 +1,9 @@
 import { fundingEpochDigest, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
-const fixtureEnvNames = ["NODE_ENV", "BIOGENIUS_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
+const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
 const originalFixtureEnv = Object.fromEntries(fixtureEnvNames.map(key => [key, process.env[key]]));
 process.env.NODE_ENV = "test";
-process.env.BIOGENIUS_TEST_MODE = "1";
+process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Only authorizes synthetic epochs in this newly owned fixture database.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({ authorized: true, epochId: claim.epochId, protocol: claim.protocol, authority: claim.authority, scopeJson: claim.scopeJson, evidenceDigest: claim.evidenceDigest });
@@ -26,10 +26,10 @@ before(async () => {
   const dbPath = join(root, "test.db");
   await writeFile(dbPath, "");
   process.env.DATABASE_URL = `file:${dbPath.replace(/\\/g, "/")}`;
-  process.env.BIOGENIUS_CHAT_LLM = "0";
+  process.env.BIOMNI_CHAT_LLM = "0";
   process.env.HPC_ADAPTER = "mock";
   // Default A1 gate is biomni (D1); this suite exercises clarification intake.
-  process.env.BIOGENIUS_A1_GATE = "frozen";
+  process.env.BIOMNI_A1_GATE = "frozen";
   execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], { stdio: "pipe", timeout: 30000 });
   // `db push` cannot express the runtime CHECK constraints and triggers: the
   // draft path seals provenance and reads a funding epoch inside its own

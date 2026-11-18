@@ -114,7 +114,7 @@ cmd_run_one() {
   mkdir -p "$out/tap" "$out/logs" "$out/results" || exit 0
 
   start=$(date +%s%3N)
-  timeout "$timeout_s" env NODE_ENV=test BIOGENIUS_TEST_MODE=1 \
+  timeout "$timeout_s" env NODE_ENV=test BIOMNI_TEST_MODE=1 \
     ./node_modules/.bin/tsx --import ./scripts/test-env.ts --test \
     --test-concurrency=1 --test-reporter=tap \
     --test-reporter-destination="$tap" "$file" >"$logf" 2>&1
@@ -220,8 +220,8 @@ cmd_run() {
 
   local build_state=skipped
   if [ "$with_build" -eq 1 ]; then
-    log 'next build (BIOGENIUS_RELEASE_WEBPACK=1)'
-    if ! timeout 1800 env BIOGENIUS_RELEASE_WEBPACK=1 npm run build >"$out/logs/build.log" 2>&1; then
+    log 'next build (BIOMNI_RELEASE_WEBPACK=1)'
+    if ! timeout 1800 env BIOMNI_RELEASE_WEBPACK=1 npm run build >"$out/logs/build.log" 2>&1; then
       {
         printf 'run_id=%s\n' "$run_id"
         printf 'gate=%s\n' "$gate"

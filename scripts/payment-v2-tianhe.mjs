@@ -33,7 +33,7 @@ function gitHead(dir, expected) {
 }
 async function json(res) { const text=await res.text(); if(text.length>65536) throw Error('response too large'); try{return JSON.parse(text)}catch{throw Error('invalid JSON response')} }
 async function goLookup(control,token,binding,paymentKey) {
-  const res=await fetch(control+'/v2/internal/wallet/payment-credit/lookup',{method:'POST',headers:{'content-type':'application/json','X-Biogenius-Service-Token':token},body:JSON.stringify({...binding,paymentKey}),signal:AbortSignal.timeout(10000),redirect:'error'});
+  const res=await fetch(control+'/v2/internal/wallet/payment-credit/lookup',{method:'POST',headers:{'content-type':'application/json','X-Biomni-Service-Token':token},body:JSON.stringify({...binding,paymentKey}),signal:AbortSignal.timeout(10000),redirect:'error'});
   if(res.status!==200)throw Error(`lookup HTTP ${res.status}`);return json(res);
 }
 function notifyBody(order,txId,key) {
@@ -63,7 +63,7 @@ export async function run(env=process.env) {
   const pgQuery=sql=>{const result=spawnSync(psql,['-X','-A','-t','-v','ON_ERROR_STOP=1','-c',sql],{env:cleanEnv,encoding:'utf8',timeout:10000});if(result.status!==0)throw Error('PostgreSQL fixture query failed');return result.stdout.trim();};
   let authority;try{authority=JSON.parse(pgQuery("SELECT row_to_json(a) FROM (SELECT instance_id,active_writer_epoch,credits_enabled FROM payment_authority WHERE singleton=1) a"))}catch{throw Error('PostgreSQL fixture authority unavailable')}
   if(authority.active_writer_epoch!==epoch||authority.credits_enabled!==true)throw Error('PostgreSQL fixture authority not enabled for synthetic epoch');
-  const recipient=await fetch(control+'/v2/internal/wallet/payment-recipient',{headers:{'X-Biogenius-Service-Token':token,cookie},signal:AbortSignal.timeout(10000),redirect:'error'});
+  const recipient=await fetch(control+'/v2/internal/wallet/payment-recipient',{headers:{'X-Biomni-Service-Token':token,cookie},signal:AbortSignal.timeout(10000),redirect:'error'});
   if(recipient.status!==200)throw Error(`recipient HTTP ${recipient.status}`);
   const binding=await json(recipient);
   for(const k of ['ledgerInstanceId','recipientUserId'])identifier(binding[k],k);
@@ -84,7 +84,7 @@ export async function run(env=process.env) {
     const after=await goLookup(control,token,binding,paymentKey);const r=after.receipt;
     if(after.found!==true||!r||r.paymentKey!==paymentKey||r.providerTransactionId!==txId||r.merchantId!==merchant||r.provider!=='wechat'||r.mode!=='live'||r.currency!=='CNY'||r.amountFen!==o.amountFen||r.recipientSubject!==binding.recipientSubject||r.ledgerInstanceId!==binding.ledgerInstanceId||r.recipientUserId!==binding.recipientUserId||!r.ledgerId||r.writerEpoch!==epoch||!r.createdAt)throw Error('Go receipt mismatch');
     const changed={...binding,paymentKey,amountFen:o.amountFen===5000000?o.amountFen-1:o.amountFen+1,currency:'CNY',mode:'live',provider:'wechat',merchantId:merchant,providerTransactionId:txId};
-    const conflict=await fetch(control+'/v2/internal/wallet/payment-credit',{method:'POST',headers:{'content-type':'application/json','X-Biogenius-Service-Token':token},body:JSON.stringify(changed),signal:AbortSignal.timeout(10000),redirect:'error'});
+    const conflict=await fetch(control+'/v2/internal/wallet/payment-credit',{method:'POST',headers:{'content-type':'application/json','X-Biomni-Service-Token':token},body:JSON.stringify(changed),signal:AbortSignal.timeout(10000),redirect:'error'});
     if(conflict.status!==409)throw Error('changed payment tuple was not rejected');
     const paid=readOrder();if(paid.status!=='paid'||paid.providerOrderId!==txId||paid.controlCreditKey!==paymentKey||paid.controlLedgerId!==r.ledgerId||paid.controlWriterEpoch!==r.writerEpoch||paid.controlReceiptCreatedAt!==r.createdAt)throw Error('SQLite receipt mismatch');
     const ledger=identifier(r.ledgerId,'ledger id');

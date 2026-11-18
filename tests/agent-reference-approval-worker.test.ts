@@ -20,10 +20,10 @@ const sentinelBytes = Buffer.from("must remain unchanged; not a Prisma database\
 const sentinelHash = createHash("sha256").update(sentinelBytes).digest("hex");
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOMNI_REFERENCE_REGISTRY_ROOT = registryRoot;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.SESSION_SECRET = "agent-reference-approval-local-test-secret";
-process.env.BIOGENIUS_A1_WORKER_URL = "http://127.0.0.1:8765";
-process.env.BIOGENIUS_A1_WORKER_TOKEN = "local-test-token-not-a-credential-0001";
+process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:8765";
+process.env.BIOMNI_A1_WORKER_TOKEN = "local-test-token-not-a-credential-0001";
 
 const REF_BYTES = Buffer.from("synthetic reference index fixture\n", "utf8");
 const budget = { cpuSeconds: 30, memoryMb: 512, maxToolCalls: 12, maxCostFen: 1_000_000 };
@@ -127,12 +127,12 @@ test("real approve POST refuses valid non-empty references before freezing or qu
     const referenceBinding = await writeReferenceFixture(userId, project.id);
     const params = { referenceBindings: [referenceBinding] };
     // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-    const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+    const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
     const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
     const inputHash = hashRunSpecRecords(spec, []);
     const run = await prisma.agentRun.create({ data: {
       userId, projectId: project.id, status: "waiting_for_approval",
-      engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `ref-approve-${randomUUID()}`,
+      engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: `ref-approve-${randomUUID()}`,
       inputHash, budgetJson: JSON.stringify({ maxCostFen: budget.maxCostFen }),
     } });
     await prisma.agentPlanRevision.create({ data: {
@@ -164,7 +164,7 @@ test("real worker rejects forged approval evidence before calling its execution 
   const referenceBinding = await writeReferenceFixture(userId, project.id);
   const params = { referenceBindings: [referenceBinding] };
   // The plan layer is retired (S4): RunSpec is sealed in AgentPlanRevision.planJson.
-  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biogenius-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
+  const plan = { id: `rs_${randomUUID().replaceAll("-", "")}`, userId, projectId: project.id, pipelineId: "biomni-v1", paramsJson: JSON.stringify(params), cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1 };
   const spec: RunSpec = { specId: plan.id, projectId: plan.projectId, pipelineId: plan.pipelineId, params, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, sampleCount: plan.sampleCount };
   const inputHash = hashRunSpecRecords(spec, []);
   const runId = randomUUID();
@@ -175,7 +175,7 @@ test("real worker rejects forged approval evidence before calling its execution 
   } });
   const run = await prisma.agentRun.create({ data: {
     id: runId, userId, projectId: project.id, status: "queued",
-    engineVersion: "biogenius-biomni-runtime-v1", idempotencyKey: `ref-worker-${runId}`,
+    engineVersion: "biomni-biomni-runtime-v1", idempotencyKey: `ref-worker-${runId}`,
     inputHash, approvedPlanRevisionId: revision.id, budgetJson: JSON.stringify({ maxCostFen: budget.maxCostFen }),
   } });
   const forgedSnapshot = {

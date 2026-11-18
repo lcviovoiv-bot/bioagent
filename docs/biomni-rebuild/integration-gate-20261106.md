@@ -2,7 +2,7 @@
 
 ## 集成树
 
-- Worktree: `E:\BioGenius-integration-20261105`
+- Worktree: `E:\BioAgent-integration-20261105`
 - Branch: `merge/a1-tianhe-main-integration-20261105`
 - HEAD: `7e8c4148`（strict `beb3720c` + Tianhe/main 集成）
 - 已含：W5 API/SSE、W0、Atlas/MJFF 1:1、Settings、ShareLink、Fork、Results grid/sort、Pipeline launch prompt。

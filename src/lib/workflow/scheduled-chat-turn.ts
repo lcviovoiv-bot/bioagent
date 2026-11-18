@@ -31,7 +31,7 @@ import {
  *    `scheduled_task_consumed`, `scheduled_task_turn_failed` events on the
  *    carrier. A consumed/failed occurrence is never executed twice.
  *  - `budgetFen` is mapped onto the existing per-turn cost ceiling
- *    (`BIOGENIUS_A1_TURN_COST_LIMIT_FEN` in
+ *    (`BIOMNI_A1_TURN_COST_LIMIT_FEN` in
  *    `src/lib/agent/runtime/biomni-cost-guard.ts`), so the engine's own funding
  *    guard refuses an over-budget turn; no billing logic is duplicated here.
  *  - the scheduler process has no browser session, so it mints an ordinary
@@ -71,7 +71,7 @@ export type ScheduledTurnRunner = (input: ScheduledTurnInput) => Promise<Schedul
  * The effective per-turn ceiling for one occurrence.
  *
  * `0` keeps the documented "account default" meaning: no task-specific cap, the
- * deployment's `BIOGENIUS_A1_TURN_COST_LIMIT_FEN` applies. A positive budget can
+ * deployment's `BIOMNI_A1_TURN_COST_LIMIT_FEN` applies. A positive budget can
  * only tighten the deployment ceiling, never widen it.
  */
 export function scheduledTurnBudgetCap(budgetFen: number, env: NodeJS.ProcessEnv = process.env): number | null {
@@ -416,8 +416,8 @@ async function consumeOne(input: {
 
 /**
  * One consumer tick. `enabled=false` is a dry run (reads only). It is only
- * wired when `BIOGENIUS_SCHEDULER_CONSUMER=engine` AND
- * `BIOGENIUS_SCHEDULER_ENABLED=1`.
+ * wired when `BIOMNI_SCHEDULER_CONSUMER=engine` AND
+ * `BIOMNI_SCHEDULER_ENABLED=1`.
  */
 export async function consumeScheduledChatTurns(input: {
   enabled: boolean;

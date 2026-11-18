@@ -4,10 +4,10 @@
 # drops tables, never rebuilds them, and never runs
 # `prisma db push --accept-data-loss`.
 #
-#   bash deploy/tencent-cloud/ensure-sqlite-additive.sh /opt/biogenius/app/prisma/dev.db
-#   APP_DIR=/opt/biogenius/app DATABASE_URL='file:./dev.db' \
+#   bash deploy/tencent-cloud/ensure-sqlite-additive.sh /opt/biomni/app/prisma/dev.db
+#   APP_DIR=/opt/biomni/app DATABASE_URL='file:./dev.db' \
 #     bash deploy/tencent-cloud/ensure-sqlite-additive.sh
-#   APP_DIR=/opt/biogenius/app DATABASE_URL='file:./dev.db' \
+#   APP_DIR=/opt/biomni/app DATABASE_URL='file:./dev.db' \
 #     bash deploy/tencent-cloud/ensure-sqlite-additive.sh --resolve
 #
 # Prisma resolves file: URLs relative to prisma/schema.prisma, not the process cwd.

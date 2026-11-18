@@ -31,10 +31,10 @@ class OfflineGuards(unittest.TestCase):
         module.verify_tracked_tree(path.parent,prefix+digest+suffix)
         self.assertRaises(RuntimeError,module.verify_tracked_tree,path.parent,prefix+b'0'*40+suffix)
     def test_environment_does_not_inherit_proxy_node_options_or_real_identities(self):
-        src={'BIOGENIUS_CONTROL_SERVICE_TOKEN':'test','WECHAT_PAY_APPID':'it_app','WECHAT_PAY_MCHID':'it_merchant','WECHAT_PAY_SERIAL':'it_serial','WECHAT_PAY_PRIVATE_KEY':'synthetic','WECHAT_PAY_APIV3_KEY':'x'*32,'WECHAT_PAY_PLATFORM_SERIAL':'IT_serial','WECHAT_PAY_PUBLIC_KEY':'synthetic','NODE_OPTIONS':'--require=evil','HTTP_PROXY':'http://evil','ALIPAY_PRIVATE_KEY':'real-secret'}
+        src={'BIOMNI_CONTROL_SERVICE_TOKEN':'test','WECHAT_PAY_APPID':'it_app','WECHAT_PAY_MCHID':'it_merchant','WECHAT_PAY_SERIAL':'it_serial','WECHAT_PAY_PRIVATE_KEY':'synthetic','WECHAT_PAY_APIV3_KEY':'x'*32,'WECHAT_PAY_PLATFORM_SERIAL':'IT_serial','WECHAT_PAY_PUBLIC_KEY':'synthetic','NODE_OPTIONS':'--require=evil','HTTP_PROXY':'http://evil','ALIPAY_PRIVATE_KEY':'real-secret'}
         env=module.next_environment(src,pathlib.Path('/fixture'),pathlib.Path('/fixture/payment_it.sqlite'),18080)
         self.assertNotIn('NODE_OPTIONS',env);self.assertNotIn('HTTP_PROXY',env);self.assertNotIn('ALIPAY_PRIVATE_KEY',env)
-        self.assertEqual(env['BIOGENIUS_CONTROL_URL'],'http://127.0.0.1:18080');self.assertEqual(env['BIOAGENT_PAYMENT_RECONCILIATION_V1'],'0')
+        self.assertEqual(env['BIOMNI_CONTROL_URL'],'http://127.0.0.1:18080');self.assertEqual(env['BIOAGENT_PAYMENT_RECONCILIATION_V1'],'0')
         src['WECHAT_PAY_MCHID']='realmerchant';self.assertRaises(RuntimeError,module.next_environment,src,pathlib.Path('/fixture'),pathlib.Path('/fixture/payment_it.sqlite'),18080)
     def test_namespace_filter_policy_is_present(self):
         src=source.read_text(encoding='utf8')

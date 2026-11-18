@@ -6,13 +6,13 @@
 
 额度核对：
 
-- 仓库 `lcviovoiv-bot/BioGenius` 为 **private**
+- 仓库 `lcviovoiv-bot/BioAgent` 为 **private**
 - GitHub billing usage 显示：
   - 2026-10 `Actions Linux`：quantity **2,000 Minutes**
   - grossAmount `$12.00`
   - discountAmount `$12.00`
   - netAmount `$0.00`
-  - repository `BioGenius`
+  - repository `BioAgent`
 - 未查到剩余免费分钟数；当前可见额度已用满 2,000 分钟。
 
 结论：

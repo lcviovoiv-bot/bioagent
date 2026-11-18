@@ -1,5 +1,5 @@
 {
-  "sourceRoot": "E:/ResDomain/BioGeniusIntegration/upstream/biomni",
+  "sourceRoot": "E:/ResDomain/BiomniIntegration/upstream/biomni",
   "verifier": "D:/BioAgent-authorized-execution-20261102/services/biomni-worker/a1_executor.py:verify_source_lock",
   "lockPath": "D:/BioAgent-authorized-execution-20261102/services/biomni-worker/SOURCE.lock.json",
   "sourceLockVerified": true,

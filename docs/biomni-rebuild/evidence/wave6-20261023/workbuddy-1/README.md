@@ -7,7 +7,7 @@
 
 - patch-start：`8f0e530e4775bbda51b16663d8687f3605187065`
 - branch：`workbuddy/bioagent-active-clarification-ui-20261023` → 目标 `workbuddy/bioagent-dialogue-recovery-20261023`
-- worktree：`E:\workbuddy\biogenius\wt-v31-wb1`
+- worktree：`E:\workbuddy\biomni\wt-v31-wb1`
 - 本次只做前端接线与测试，本地提交，不 push。
 
 ## 0. 硬启动条件核对（#230 不保证包含 #220 组件）
@@ -116,22 +116,22 @@ node node_modules/eslint/bin/eslint.js src/components/workbench/biomni/BiomniWor
 ## 5. 复现步骤
 
 ```bash
-cd E:\workbuddy\biogenius\wt-v31-wb1
+cd E:\workbuddy\biomni\wt-v31-wb1
 # 1) 种子（throwaway SQLite，输出 seed-output.json）
 node node_modules/tsx/dist/cli.mjs docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-1/browser/seed-browser.ts
 # 2) 起服务（必须 webpack；清 .next 规避本机 safe-delete 对 trace 目录的 bulk 删除守卫）
 rm -rf .next
-DATABASE_URL="file:E:/workbuddy/biogenius/wt-v31-wb1/prisma/browser-evidence.db" \
-HPC_ADAPTER=mock BIOGENIUS_CHAT_LLM=0 BIOGENIUS_CONTROL_PROXY=0 \
-BIOGENIUS_GATEWAY_TEST_MODE=1 OBJECT_STORE=local OBJECT_STORE_UPLOAD_SECRET=biogenius-browser-evidence \
+DATABASE_URL="file:E:/workbuddy/biomni/wt-v31-wb1/prisma/browser-evidence.db" \
+HPC_ADAPTER=mock BIOMNI_CHAT_LLM=0 BIOMNI_CONTROL_PROXY=0 \
+BIOMNI_GATEWAY_TEST_MODE=1 OBJECT_STORE=local OBJECT_STORE_UPLOAD_SECRET=biomni-browser-evidence \
 node node_modules/next/dist/bin/next dev --webpack --port 43127 --hostname 127.0.0.1
 # 3) 浏览器证据
 node docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-1/browser/browser-evidence.mjs \
   docs/biomni-rebuild/evidence/wave6-20261023/workbuddy-1/browser/seed-output.json
 ```
 
-`playwright-core@1.64.1` 安装于 `E:\workbuddy\biogenius\evidence-tools`（脚本经
-`createRequire` 定向解析；亦可用 `BIOGENIUS_PLAYWRIGHT_DIR` 覆盖）。
+`playwright-core@1.64.1` 安装于 `E:\workbuddy\biomni\evidence-tools`（脚本经
+`createRequire` 定向解析；亦可用 `BIOMNI_PLAYWRIGHT_DIR` 覆盖）。
 
 ## 6. 环境备注（非本包缺陷，如实记录）
 

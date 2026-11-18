@@ -16,7 +16,7 @@ R version 4.5.3 (2026-03-11)
 Platform: x86_64-conda-linux-gnu
 
 Matrix products: default
-BLAS/LAPACK: /opt/biogenius-acceptance-20261026/r-runtime/lib/libopenblasp-r0.3.34.so;  LAPACK version 3.12.0
+BLAS/LAPACK: /opt/biomni-acceptance-20261026/r-runtime/lib/libopenblasp-r0.3.34.so;  LAPACK version 3.12.0
 
 locale:
  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       

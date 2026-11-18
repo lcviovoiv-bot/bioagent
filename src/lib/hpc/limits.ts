@@ -13,7 +13,7 @@ export const ACTIVE_JOB_STATUSES = ["queued", "running", "staging_out"] as const
 const DEFAULT_CAPS: Record<string, number> = {
   "tianhe-yh": 8,
   "hpc-agent": 4,
-  biogenius: 2,
+  biomni: 2,
   local: 4,
 };
 

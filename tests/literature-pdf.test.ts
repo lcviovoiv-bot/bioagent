@@ -8,13 +8,13 @@ import { PrismaClient } from "@prisma/client";
 const dbUrl = "file:./literature-pdf.db";
 process.env.DATABASE_URL = dbUrl;
 // Rule replies only: the reproduction branch must work without any LLM key.
-process.env.BIOGENIUS_CHAT_LLM = "0";
+process.env.BIOMNI_CHAT_LLM = "0";
 // Explicitly blank these names because Next's dotenv loader may repopulate a
 // deleted key from the local .env when the first app module is imported.
 process.env.DEEPSEEK_API_KEY = "";
 process.env.LLM_API_KEY = "";
 process.env.HPC_ADAPTER = "mock";
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 
 /**
  * Byte-accurate minimal one-page PDF so the suite never depends on a fixture
@@ -214,7 +214,7 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
     assert.match(signals.methodsText, /Seurat/);
   });
 
-  it("maps scRNA evidence onto scrna-seq-v1 and generic work onto biogenius-v1", async () => {
+  it("maps scRNA evidence onto scrna-seq-v1 and generic work onto biomni-v1", async () => {
     const { mapPaperToPipeline } = await import("../src/lib/literature/reproduce");
     const sc = mapPaperToPipeline(
       { title: "t", doiList: [], geoAccessions: [], sraAccessions: [], software: ["Seurat"], methodsText: "single-cell RNA-seq clustering" },
@@ -230,7 +230,7 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
       { title: "t", doiList: [], geoAccessions: [], sraAccessions: [], software: [], methodsText: "" },
       "a clinical retrospective study",
     );
-    assert.equal(generic.pipelineId, "biogenius-v1");
+    assert.equal(generic.pipelineId, "biomni-v1");
   });
 
   it("detects reproduction and reading intents deterministically", async () => {

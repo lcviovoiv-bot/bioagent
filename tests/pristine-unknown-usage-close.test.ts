@@ -10,8 +10,8 @@ import { PRISTINE_UNKNOWN_USAGE_MIN_AGE_MS } from "../src/lib/agent/runtime/pris
 const root = mkdtempSync(join(tmpdir(), "pristine-unknown-"));
 const dbFile = join(root, "close.db");
 process.env.DATABASE_URL = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_A1_GATE = "biomni";
-delete process.env.BIOGENIUS_A1_MODEL_CLOSE;
+process.env.BIOMNI_A1_GATE = "biomni";
+delete process.env.BIOMNI_A1_MODEL_CLOSE;
 
 const NOW = Date.parse("2026-11-12T06:00:00.000Z");
 const UNKNOWN_AT = NOW - PRISTINE_UNKNOWN_USAGE_MIN_AGE_MS - 60_000;
@@ -85,7 +85,7 @@ async function seed(): Promise<Seed> {
   });
   await db.job.create({
     data: {
-      id: jobId, userId, projectId, pipelineId: "biogenius-v1", adapter: "agent-runtime",
+      id: jobId, userId, projectId, pipelineId: "biomni-v1", adapter: "agent-runtime",
       externalId: `agent-runtime:${runId}`, status: "running", cpus: 1, memMb: 512, timeSec: 60,
       workflowStage: "execute",
       workflowMetaJson: JSON.stringify({
@@ -274,13 +274,13 @@ describe("pristine unknown usage close", () => {
 
   it("settles a committed pristine close at 0 when the broker close fails, and still requires the broker otherwise", async () => {
     const previous = {
-      close: process.env.BIOGENIUS_A1_MODEL_CLOSE,
-      url: process.env.BIOGENIUS_A1_MODEL_BROKER_URL,
-      token: process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN,
+      close: process.env.BIOMNI_A1_MODEL_CLOSE,
+      url: process.env.BIOMNI_A1_MODEL_BROKER_URL,
+      token: process.env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN,
     };
-    process.env.BIOGENIUS_A1_MODEL_CLOSE = "1";
-    process.env.BIOGENIUS_A1_MODEL_BROKER_URL = "http://127.0.0.1:9";
-    process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN = "isolated-model-meter-fixture-token";
+    process.env.BIOMNI_A1_MODEL_CLOSE = "1";
+    process.env.BIOMNI_A1_MODEL_BROKER_URL = "http://127.0.0.1:9";
+    process.env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN = "isolated-model-meter-fixture-token";
     const original = globalThis.fetch;
     let calls = 0;
     globalThis.fetch = async () => {
@@ -289,12 +289,12 @@ describe("pristine unknown usage close", () => {
     };
     const restore = () => {
       globalThis.fetch = original;
-      if (previous.close === undefined) delete process.env.BIOGENIUS_A1_MODEL_CLOSE;
-      else process.env.BIOGENIUS_A1_MODEL_CLOSE = previous.close;
-      if (previous.url === undefined) delete process.env.BIOGENIUS_A1_MODEL_BROKER_URL;
-      else process.env.BIOGENIUS_A1_MODEL_BROKER_URL = previous.url;
-      if (previous.token === undefined) delete process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN;
-      else process.env.BIOGENIUS_A1_BROKER_CONTROLLER_TOKEN = previous.token;
+      if (previous.close === undefined) delete process.env.BIOMNI_A1_MODEL_CLOSE;
+      else process.env.BIOMNI_A1_MODEL_CLOSE = previous.close;
+      if (previous.url === undefined) delete process.env.BIOMNI_A1_MODEL_BROKER_URL;
+      else process.env.BIOMNI_A1_MODEL_BROKER_URL = previous.url;
+      if (previous.token === undefined) delete process.env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN;
+      else process.env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN = previous.token;
     };
     try {
       const eligible = await seed();
@@ -471,11 +471,11 @@ describe("pristine unknown usage close", () => {
   });
 
   it("defaults to a dry-run and writes nothing", () => {
-    const gate = process.env.BIOGENIUS_A1_GATE;
+    const gate = process.env.BIOMNI_A1_GATE;
     const output = execFileSync(process.execPath, [
       resolve("node_modules/tsx/dist/cli.mjs"), "scripts/close-pristine-unknown-usage.ts",
       "--database", process.env.DATABASE_URL!,
-    ], { env: { ...process.env, BIOGENIUS_A1_GATE: gate, BIOGENIUS_A1_MODEL_CLOSE: "" }, encoding: "utf8", timeout: 60_000 });
+    ], { env: { ...process.env, BIOMNI_A1_GATE: gate, BIOMNI_A1_MODEL_CLOSE: "" }, encoding: "utf8", timeout: 60_000 });
     assert.match(output, /dry-run:/);
     assert.match(output, /No rows were written/);
   });

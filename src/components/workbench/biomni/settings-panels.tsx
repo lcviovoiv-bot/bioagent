@@ -50,7 +50,7 @@ const SETTINGS_ERROR_TEXT: Record<string, string> = {
   unauthenticated: "请先登录后再修改设置。",
   settings_unavailable: "设置服务暂不可用，请稍后重试。",
   settings_secret_unavailable:
-    "服务器未配置集成密钥托管（BIOGENIUS_SETTINGS_SECRET），暂时无法保存或测试 API 密钥。",
+    "服务器未配置集成密钥托管（BIOMNI_SETTINGS_SECRET），暂时无法保存或测试 API 密钥。",
   user_not_found: "当前账户不存在，请重新登录。",
   invalid_profile: "资料格式无效，请检查网址、ORCID 与研究领域。",
   invalid_privacy: "隐私设置格式无效。",

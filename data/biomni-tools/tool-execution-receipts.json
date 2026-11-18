@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedBy": "docs/biomni-rebuild/tool-runtime/receipt.py (batch smoke)",
-  "image": "biogenius/biomni-tools:cpu-20261107",
+  "image": "biomni/biomni-tools:cpu-20261107",
   "summary": {
     "total": 4,
     "runnable": 3,
@@ -17,7 +17,7 @@
         "--rm",
         "-v",
         "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
-        "biogenius/biomni-tools:cpu-20261107",
+        "biomni/biomni-tools:cpu-20261107",
         "python",
         "/tmp/pure_tool_smoke.py"
       ],
@@ -40,7 +40,7 @@
         "--rm",
         "-v",
         "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
-        "biogenius/biomni-tools:cpu-20261107",
+        "biomni/biomni-tools:cpu-20261107",
         "python",
         "/tmp/pure_tool_smoke.py"
       ],
@@ -63,7 +63,7 @@
         "--rm",
         "-v",
         "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
-        "biogenius/biomni-tools:cpu-20261107",
+        "biomni/biomni-tools:cpu-20261107",
         "python",
         "/tmp/pure_tool_smoke.py"
       ],
@@ -86,7 +86,7 @@
         "--rm",
         "-v",
         "/tmp/pure_tool_smoke.py:/tmp/pure_tool_smoke.py",
-        "biogenius/biomni-tools:cpu-20261107",
+        "biomni/biomni-tools:cpu-20261107",
         "python",
         "/tmp/pure_tool_smoke.py"
       ],

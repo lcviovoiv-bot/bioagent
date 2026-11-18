@@ -4,22 +4,22 @@
 
 | id | name | 状态 | busy | labels |
 |---|---|---|---|---|
-| 40 | biogenius-win-runner-7 | online | false | self-hosted,Windows,X64 |
-| 41 | biogenius-win-runner-8 | online | true | self-hosted,Windows,X64 |
+| 40 | biomni-win-runner-7 | online | false | self-hosted,Windows,X64 |
+| 41 | biomni-win-runner-8 | online | true | self-hosted,Windows,X64 |
 
 已删除的离线/残留：
 
-- `biogenius-linux-docker`（43）
-- `biogenius-linux-docker-2`（44）
-- `biogenius-linux-docker-3`（45）
+- `biomni-linux-docker`（43）
+- `biomni-linux-docker-2`（44）
+- `biomni-linux-docker-3`（45）
 - 旧 Windows runner 21/35/36/37/38/42
 
 ## 目录映射
 
 | runner | 安装目录 | 工作目录 |
 |---|---|---|
-| runner7 | `E:\ResDomain\_ci\runner7` | `_work4` / `_work4\BioGenius\BioGenius` |
-| runner8 | `E:\ResDomain\_ci\runner8` | `_work5` / `_work5\BioGenius\BioGenius` |
+| runner7 | `E:\ResDomain\_ci\runner7` | `_work4` / `_work4\BioAgent\BioAgent` |
+| runner8 | `E:\ResDomain\_ci\runner8` | `_work5` / `_work5\BioAgent\BioAgent` |
 
 当前 listener：
 
@@ -92,7 +92,7 @@ Linux Docker 容器：
 ## 替代方案
 
 1. 独立 Linux 主机（推荐）
-   - 标签：`self-hosted,Linux,X64,biogenius-linux`
+   - 标签：`self-hosted,Linux,X64,biomni-linux`
    - 只跑一个身份/一个工作目录
    - 确认费用与授权后接入
 

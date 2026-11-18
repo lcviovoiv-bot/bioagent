@@ -24,10 +24,10 @@ Start Next only in an isolated checkout of the exact revision (read-only depende
 ```powershell
 $node='C:/Users/LC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe'
 $env:DATABASE_URL='file:E:/ResDomain/outputs/parallel-recommendations-20261026/next-wave/browser/unused-isolated.db'
-$env:BIOGENIUS_TEST_MODE='1'
-$env:BIOGENIUS_GATEWAY_TEST_MODE='1'
-$env:BIOGENIUS_CONTROL_PROXY='0'
-$env:BIOGENIUS_NOTIFY_ALLOW_IN_TESTS='0'
+$env:BIOMNI_TEST_MODE='1'
+$env:BIOMNI_GATEWAY_TEST_MODE='1'
+$env:BIOMNI_CONTROL_PROXY='0'
+$env:BIOMNI_NOTIFY_ALLOW_IN_TESTS='0'
 $env:NEXT_TELEMETRY_DISABLED='1'
 $env:OPENAI_API_KEY=''; $env:ANTHROPIC_API_KEY=''; $env:DEEPSEEK_API_KEY=''
 & $node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 4398
@@ -36,15 +36,15 @@ $env:OPENAI_API_KEY=''; $env:ANTHROPIC_API_KEY=''; $env:DEEPSEEK_API_KEY=''
 In another shell in the same isolated checkout, after cold compilation is ready:
 
 ```powershell
-$env:BIOGENIUS_BASE_URL='http://127.0.0.1:4398'
-$env:BIOGENIUS_EVIDENCE_DIR='E:/ResDomain/outputs/parallel-recommendations-20261026/next-wave/browser/next-retry'
+$env:BIOMNI_BASE_URL='http://127.0.0.1:4398'
+$env:BIOMNI_EVIDENCE_DIR='E:/ResDomain/outputs/parallel-recommendations-20261026/next-wave/browser/next-retry'
 & $node tests/browser/clarification-events-20261026/browser-evidence.mjs
 ```
 
-For the lighter component harness, start `& $node tests/browser/clarification-events-20261026/harness.mjs`, then run browser-evidence.mjs with BIOGENIUS_BASE_URL=http://127.0.0.1:4399 and BIOGENIUS_BROWSER_SCOPE explicitly describing the synthetic routing/component-only scope. Use a separate evidence output directory per scope. Stop owned services after testing. Browser closes in finally.
+For the lighter component harness, start `& $node tests/browser/clarification-events-20261026/harness.mjs`, then run browser-evidence.mjs with BIOMNI_BASE_URL=http://127.0.0.1:4399 and BIOMNI_BROWSER_SCOPE explicitly describing the synthetic routing/component-only scope. Use a separate evidence output directory per scope. Stop owned services after testing. Browser closes in finally.
 
 
-Runtime overrides: BIOGENIUS_PLAYWRIGHT_DIR points to the package-resolution directory containing playwright-core; BIOGENIUS_CHROME selects the installed Chrome executable; BIOGENIUS_BASE_URL selects the loopback server; BIOGENIUS_EVIDENCE_DIR selects an independent output directory; BIOGENIUS_BROWSER_SCOPE must describe actual component/Next scope; BIOGENIUS_BROWSER_NAV_TIMEOUT is the navigation deadline in milliseconds (default 120000, cold Next may need 300000). The harness also honors BIOGENIUS_EVIDENCE_DIR for its generated bundle. No package or browser installation is performed.
+Runtime overrides: BIOMNI_PLAYWRIGHT_DIR points to the package-resolution directory containing playwright-core; BIOMNI_CHROME selects the installed Chrome executable; BIOMNI_BASE_URL selects the loopback server; BIOMNI_EVIDENCE_DIR selects an independent output directory; BIOMNI_BROWSER_SCOPE must describe actual component/Next scope; BIOMNI_BROWSER_NAV_TIMEOUT is the navigation deadline in milliseconds (default 120000, cold Next may need 300000). The harness also honors BIOMNI_EVIDENCE_DIR for its generated bundle. No package or browser installation is performed.
 
 After the successful final-strict run, the packaged scripts received trailing-whitespace and EOF cleanup only. The evidence directory retains executed-browser-evidence.mjs and whitespace-normalization.json, so the original execution hash remains verifiable; the production-source hash is unchanged.
 
@@ -54,4 +54,4 @@ Final acceptance: final-strict/browser-evidence.json completed=true, five assert
 
 After the final run, owned Next listener 4398 and component harness 4399 were stopped. Browser contexts close in finally. The isolated unused-isolated.db path remained absent. Retained worktree contains only the authorized uncommitted production file copy plus this test directory; no commits made.
 
-Re-run strict final acceptance with BIOGENIUS_EVIDENCE_DIR ending in /final-strict and BIOGENIUS_BROWSER_NAV_TIMEOUT=300000 after starting the isolated Next server above. Copy the final production file first and verify its expected hash if reproducing the final snapshot rather than the clean b6 baseline.
+Re-run strict final acceptance with BIOMNI_EVIDENCE_DIR ending in /final-strict and BIOMNI_BROWSER_NAV_TIMEOUT=300000 after starting the isolated Next server above. Copy the final production file first and verify its expected hash if reproducing the final snapshot rather than the clean b6 baseline.

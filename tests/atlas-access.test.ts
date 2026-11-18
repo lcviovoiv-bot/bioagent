@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 
 const root = mkdtempSync(join(tmpdir(), "atlas-access-"));
 process.env.DATABASE_URL = `file:${join(root, "test.db").replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.SESSION_SECRET = "";
 process.env.AUTH_SECRET = "";
 process.env.VERCEL = "0";

@@ -2,7 +2,7 @@ import type { UploadSession } from "@prisma/client";
 import { UploadError, validateUploadPartSession } from "./session";
 
 export function uploadReadTimeoutMs(): number {
-  const raw = process.env.BIOGENIUS_UPLOAD_READ_TIMEOUT_MS;
+  const raw = process.env.BIOMNI_UPLOAD_READ_TIMEOUT_MS;
   if (raw === undefined) return 120_000;
   if (!/^[1-9]\d*$/.test(raw)) throw new UploadError("上传超时配置无效", 500);
   const value = Number(raw);

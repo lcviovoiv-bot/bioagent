@@ -59,7 +59,7 @@ const nextConfig: NextConfig = {
       "./prisma/dev.db",
       "./prisma/schema.prisma",
       "./node_modules/.prisma/client/dev.db",
-      "./src/lib/plan/plot_figures.py",
+      "./src/lib/execution/plot_figures.py",
     ],
     // Docs bodies are read with fs at request time, so they are invisible to
     // Next's static trace. Scope them to the docs route only.

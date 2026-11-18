@@ -1,4 +1,4 @@
-# BioGenius 生产收尾执行计划（2026-10-30）
+# BioAgent 生产收尾执行计划（2026-10-30）
 
 > **已被最新计划取代：** 以 `execution-backlog.json`（41 任务 / 1,686 工作项）与 `section-task-links.json`（2,415 分段）为准。  
 > 本文件的 W1/W2 与 1,415 计数是历史草案；对账见 [LATEST_PLAN_RECONCILIATION_20261030.md](LATEST_PLAN_RECONCILIATION_20261030.md)。

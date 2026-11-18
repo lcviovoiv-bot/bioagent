@@ -14,7 +14,7 @@ fatal: git upload-pack: not our ref d2bebf3c...
 ## 修复
 
 ```text
-git --git-dir=E:\ResDomain\_ci\mirror\BioGenius.git fetch origin +refs/heads/main:refs/heads/main
+git --git-dir=E:\ResDomain\_ci\mirror\BioAgent.git fetch origin +refs/heads/main:refs/heads/main
 mirror main -> d2bebf3c
 ```
 

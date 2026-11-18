@@ -19,12 +19,12 @@
 set -euo pipefail
 
 BUNDLE="${1:-}"
-BASE=/opt/biogenius/a1-kernel-prototype
+BASE=/opt/biomni/a1-kernel-prototype
 APP="$BASE/app"
 ENV_FILE=/etc/biomni-worker/a1-kernel-proto.env
 UNIT_FILE=/etc/systemd/system/a1-kernel-proto.service
 PORT="${BIOMNI_A1_KERNEL_PORT:-18796}"
-UPSTREAM_ROOT="${BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT:-/opt/biogenius/app/upstream/biomni}"
+UPSTREAM_ROOT="${BIOMNI_A1_KERNEL_UPSTREAM_ROOT:-/opt/biomni/app/upstream/biomni}"
 CONDA_PY="${BIOMNI_A1_KERNEL_CONDA_PYTHON:-/home/ubuntu/miniconda3/envs/biomni_e1/bin/python3.11}"
 
 if [[ "$(id -u)" -ne 0 ]]; then echo "run as root (sudo)" >&2; exit 2; fi
@@ -53,10 +53,10 @@ if [[ ! -f "$ENV_FILE" ]]; then
   TOKEN="$(openssl rand -hex 24)"
   umask 077
   cat > "$ENV_FILE" <<EOF
-BIOGENIUS_A1_KERNEL=upstream
-BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT=$UPSTREAM_ROOT
-BIOGENIUS_A1_KERNEL_EXECUTOR=subprocess
-BIOGENIUS_A1_KERNEL_RESPONSES_FILE=$BASE/responses.json
+BIOMNI_A1_KERNEL=upstream
+BIOMNI_A1_KERNEL_UPSTREAM_ROOT=$UPSTREAM_ROOT
+BIOMNI_A1_KERNEL_EXECUTOR=subprocess
+BIOMNI_A1_KERNEL_RESPONSES_FILE=$BASE/responses.json
 BIOMNI_A1_KERNEL_TOKEN=$TOKEN
 BIOMNI_A1_KERNEL_HOST=127.0.0.1
 BIOMNI_A1_KERNEL_PORT=$PORT

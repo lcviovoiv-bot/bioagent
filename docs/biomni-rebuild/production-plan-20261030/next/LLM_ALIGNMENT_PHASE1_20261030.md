@@ -2,7 +2,7 @@
 
 ## 已提交代码
 
-- 草稿 PR：https://github.com/lcviovoiv-bot/BioGenius/pull/396
+- 草稿 PR：https://github.com/lcviovoiv-bot/BioAgent/pull/396
 - 精确提交：6cb9d0a1b342f1b11049bb4d1f0affc8c90fc5e8；基于集成候选 0ae087a7，尚未合并 main。
 - 三个文件：src/lib/agent/llm-client.ts、tests/llm-client.test.ts、docs/biomni-rebuild/llm-runtime-parameters-20261030.md。
 - 新增显式输出上限 LLM_MAX_OUTPUT_TOKENS；兼容协议的显式 LLM_REASONING_EFFORT。非法数值、缺输出上限、Anthropic effort、官方 DeepSeek 禁用 thinking 与 effort 冲突均在 HTTP 前拒绝。

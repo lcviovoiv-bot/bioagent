@@ -1,6 +1,6 @@
 # BioAgent 生产发布记录（2026-11-12）
 
-目标：`https://bioagent.cloud`（腾讯云 `1.117.65.211`，`/opt/biogenius/app`）。
+目标：`https://bioagent.cloud`（腾讯云 `1.117.65.211`，`/opt/biomni/app`）。
 线上从 `a8de06d6…` 升到 `c5d71c3a3f3f…`。
 
 ## 发布版本
@@ -28,7 +28,7 @@
 
 | 检查 | 结果 |
 |---|---|
-| `systemctl is-active biogenius` | active |
+| `systemctl is-active biomni` | active |
 | `GET http://127.0.0.1:3000/` | 200 |
 | `GET https://bioagent.cloud/` | 200 |
 | `GET https://bioagent.cloud/login` | 200 |

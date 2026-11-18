@@ -1,6 +1,6 @@
 """Production adapter that runs the real upstream Biomni A1 kernel.
 
-Flag-gated via BIOGENIUS_A1_KERNEL=upstream. When that flag is on, the Node
+Flag-gated via BIOMNI_A1_KERNEL=upstream. When that flag is on, the Node
 engine (src/lib/agent/biomni/a1-turn.ts) talks to a1_kernel_server.py over SSE
 and this module drives upstream biomni/agent/a1.py instead of the TypeScript
 loop in src/lib/agent/biomni/a1-loop.ts.
@@ -54,7 +54,7 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 import kernel_extensions
 import mcp_config
 
-FLAG_ENV = "BIOGENIUS_A1_KERNEL"
+FLAG_ENV = "BIOMNI_A1_KERNEL"
 FLAG_VALUES = {"1", "true", "upstream", "biomni-a1-upstream"}
 
 # The exact correction upstream appends after a malformed model response. It is
@@ -273,7 +273,7 @@ def kernel_temperature(
     source = env if env is not None else os.environ
     raw = (source.get("BIOMNI_A1_KERNEL_TEMPERATURE") or source.get("BIOMNI_TEMPERATURE") or "").strip()
     if not raw:
-        return (upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))).temperature
+        return (upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT"))).temperature
     try:
         value = float(raw)
     except ValueError as error:
@@ -308,7 +308,7 @@ class KernelAgentOptions:
     # = True on 2026-11-09. Upstream ToolRetriever is prompt-based: retriever.py
     # __init__ is empty, and each turn adds one LLM call that narrows tools, data
     # lake and know-how. No embedding model, only tokens. Set
-    # BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER=false to skip that call.
+    # BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER=false to skip that call.
     use_tool_retriever: bool = True
     # a1.py __init__ arg. Upstream default_config.commercial_mode is False. When
     # True upstream itself calls _filter_know_how_for_commercial_mode() in
@@ -321,7 +321,7 @@ class KernelAgentOptions:
     # a1.py __init__ arg. Upstream passes None, which makes the constructor check
     # and download the whole data lake from S3 (tens of GB) before the first
     # turn. The kernel pins [] so startup stays offline and fast; set
-    # BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD=true for upstream behaviour.
+    # BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD=true for upstream behaviour.
     download_data_lake: bool = False
     # Kernel-only extension: when set, save_conversation_history() runs after a
     # successful turn. Upstream save_conversation_history() writes PDF only.
@@ -335,32 +335,32 @@ class KernelAgentOptions:
         upstream_defaults: UpstreamConfigDefaults | None = None,
     ) -> "KernelAgentOptions":
         source = env if env is not None else os.environ
-        defaults = upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT"))
+        defaults = upstream_defaults or UpstreamConfigDefaults.load(source.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT"))
         use_tool_retriever = defaults.use_tool_retriever
         commercial_mode = defaults.commercial_mode
         self_critic = False
         test_time_scale_round = 0
         download_data_lake = False
-        raw_retriever = source.get("BIOGENIUS_A1_KERNEL_USE_TOOL_RETRIEVER", source.get("BIOMNI_USE_TOOL_RETRIEVER"))
+        raw_retriever = source.get("BIOMNI_A1_KERNEL_USE_TOOL_RETRIEVER", source.get("BIOMNI_USE_TOOL_RETRIEVER"))
         if raw_retriever is not None:
             use_tool_retriever = _parse_bool(raw_retriever, "a1_kernel_use_tool_retriever_invalid")
-        raw_commercial = source.get("BIOGENIUS_A1_KERNEL_COMMERCIAL_MODE", source.get("BIOMNI_COMMERCIAL_MODE"))
+        raw_commercial = source.get("BIOMNI_A1_KERNEL_COMMERCIAL_MODE", source.get("BIOMNI_COMMERCIAL_MODE"))
         if raw_commercial is not None:
             commercial_mode = _parse_bool(raw_commercial, "a1_kernel_commercial_mode_invalid")
-        raw_self_critic = source.get("BIOGENIUS_A1_KERNEL_SELF_CRITIC")
+        raw_self_critic = source.get("BIOMNI_A1_KERNEL_SELF_CRITIC")
         if raw_self_critic is not None:
             self_critic = _parse_bool(raw_self_critic, "a1_kernel_self_critic_invalid")
-        raw_rounds = source.get("BIOGENIUS_A1_KERNEL_TEST_TIME_SCALE_ROUND")
+        raw_rounds = source.get("BIOMNI_A1_KERNEL_TEST_TIME_SCALE_ROUND")
         if raw_rounds is not None:
             if not re.fullmatch(r"\d{1,2}", raw_rounds.strip()):
                 raise ValueError("a1_kernel_test_time_scale_round_invalid")
             test_time_scale_round = int(raw_rounds.strip())
             if test_time_scale_round > 10:
                 raise ValueError("a1_kernel_test_time_scale_round_invalid")
-        raw_download = source.get("BIOGENIUS_A1_KERNEL_DATA_LAKE_DOWNLOAD")
+        raw_download = source.get("BIOMNI_A1_KERNEL_DATA_LAKE_DOWNLOAD")
         if raw_download is not None:
             download_data_lake = _parse_bool(raw_download, "a1_kernel_data_lake_download_invalid")
-        export_dir = (source.get("BIOGENIUS_A1_KERNEL_CONVERSATION_EXPORT_DIR") or "").strip() or None
+        export_dir = (source.get("BIOMNI_A1_KERNEL_CONVERSATION_EXPORT_DIR") or "").strip() or None
         return cls(
             use_tool_retriever=use_tool_retriever,
             commercial_mode=commercial_mode,
@@ -758,7 +758,7 @@ def _apply_mcp_to_agent(agent: Any, plan: "mcp_config.McpLoadPlan") -> dict[str,
     """Load operator MCP servers through the upstream ``A1.add_mcp``.
 
     Returns the MCP state recorded on the turn, or ``None`` when MCP is simply
-    off (``BIOGENIUS_A1_MCP_CONFIG`` unset). A rejected document or a failing
+    off (``BIOMNI_A1_MCP_CONFIG`` unset). A rejected document or a failing
     upstream ``add_mcp`` never raises: MCP is fail-closed, the turn is not.
     """
     if not plan.enabled and plan.config_path is None and not plan.errors:
@@ -1103,7 +1103,7 @@ def run_turn(
     upstream ``A1.add_data`` (A5-b) and the caller prunes everything else.
 
     Raises KernelDisabledError unless the feature flag is explicitly on
-    (enabled=True or BIOGENIUS_A1_KERNEL set to an enabled value).
+    (enabled=True or BIOMNI_A1_KERNEL set to an enabled value).
     """
     if enabled is None:
         enabled = upstream_kernel_enabled()
@@ -1451,7 +1451,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     try:
-        upstream_root = args.upstream_root or os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT")
+        upstream_root = args.upstream_root or os.environ.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT")
         defaults = UpstreamConfigDefaults.load(upstream_root)
         timeout_override = os.environ.get("BIOMNI_A1_KERNEL_TIMEOUT_SECONDS") or os.environ.get("BIOMNI_TIMEOUT_SECONDS")
         try:

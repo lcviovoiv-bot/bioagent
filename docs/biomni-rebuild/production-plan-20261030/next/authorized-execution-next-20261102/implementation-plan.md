@@ -5,7 +5,7 @@
 ## 已读取的实际来源与局限
 
 - Node候选 `D:/BioAgent-grant-authority-20261102`：`a1-grant-service.ts`、dispatch authority、worker/adapter，当前claim只返回action/state/leaseUntil，不能直接满足Python完整claim绑定契约。
-- guardian已有源 `D:/BioGenius-A1/verify-guardian-20261102-sha705d972a`，snapshot manifest SHA256 `705d972ac694fab2973d50f06e2a7eb545e0c4256e2029e898c5659ddb2d6e27`，122文件；这是已验证本地冻结快照，尚未把它每个文件等同于PR437 head。实现前应由集成者核对PR437 `f73a15fd7693d48b4612104fcf96a9c8655fc3e6` tree，取准确overlay再建新的独立候选。
+- guardian已有源 `D:/BioAgent-A1/verify-guardian-20261102-sha705d972a`，snapshot manifest SHA256 `705d972ac694fab2973d50f06e2a7eb545e0c4256e2029e898c5659ddb2d6e27`，122文件；这是已验证本地冻结快照，尚未把它每个文件等同于PR437 head。实现前应由集成者核对PR437 `f73a15fd7693d48b4612104fcf96a9c8655fc3e6` tree，取准确overlay再建新的独立候选。
 - `a1_guardian_ipc.py` SHA256 `4dab0fbb0d41987e2c596c1f8891ee7120672c67f91f505ff51eb99c4abd4736` 与 `D:/BioAgent-linux-ipc-probe-20261102/code` 相同。它提供SO_PEERCRED、独立UID、限长frame、deadline；同步dispatcher不受该transport deadline抢占。该probe明确productionAcceptance=false，只证明跨UID IPC，未证明effect fence。
 - `EffectGuardian.execute`持久admitted后在SQLite事务外调用handler；`stop`只durable deny新操作，active未知，明确drained=unknown。`GuardianDockerSender`在create/start前的authority callback，以及`GuardianModelSender`在provider调用前的live_authorizer，均承认检查与副作用之间存在间隙。
 - `a1_guardian_docker_engine.py`只有Windows固定print的FixtureDockerEngine，不能重命名成production engine。现cgroup runner的`_attach_gate`/`sandbox_backend._place_then_release`是本地进程放行点，但没有Node实时授权，且不是Docker guardian最终发送边界。

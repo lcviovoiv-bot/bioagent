@@ -4,7 +4,7 @@
 # Relationship to the existing prototype unit
 # ------------------------------------------
 # services/biomni-worker/a1_kernel_proto.service is the temporary, not-enabled
-# prototype (Restart=on-failure, RestartSec=2, /opt/biogenius/a1-kernel-prototype).
+# prototype (Restart=on-failure, RestartSec=2, /opt/biomni/a1-kernel-prototype).
 # This unit is the formal version: restart-always, start-rate limiting, journal
 # identifiers for monitoring, and a writable-state declaration for the turn work
 # directory. Do not run both on the same port.
@@ -17,13 +17,13 @@
 
 [Unit]
 Description=BioAgent A1 upstream kernel (formal)
-Documentation=https://github.com/lcviovoiv-bot/BioGenius
+Documentation=https://github.com/lcviovoiv-bot/Biomni
 After=network-online.target
 Wants=network-online.target
 # 5 failed starts in 5 minutes stops the unit instead of a restart loop.
 StartLimitIntervalSec=300
 StartLimitBurst=5
-# Optional dependency: the sandbox worker used by BIOGENIUS_A1_KERNEL_EXECUTOR=http.
+# Optional dependency: the sandbox worker used by BIOMNI_A1_KERNEL_EXECUTOR=http.
 # Keep it commented until the unit name is finalised on the host.
 # Requires=biomni-worker.service
 

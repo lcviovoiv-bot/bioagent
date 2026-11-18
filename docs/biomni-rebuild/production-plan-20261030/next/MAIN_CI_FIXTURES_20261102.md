@@ -36,4 +36,4 @@ A1 草稿 #415 叠在 #412：默认关闭的 execute/cancel 选择器和固定�
 
 后续实证修正：#414 的 Node 原始日志确认 **296/296、0 fail、0 skip**。#413 品牌资料修复的 8 个本地文件与发布 blob 全部相符，2 项适配/工具测试、1 项真实组件服务端渲染及适配器严格类型检查通过，独立审查无剩余阻断；已普通合并为 main `dcb3d65949c0f382ced0c4782e251076d39a4155`。该项不代表所有页面、真实科研报告和 PDF 已验收。
 
-378 上新日志 `D:\BioGenius-A1\controller-lock-20261102\offline-import-result.json` 已由主控读取：Linux x86_64/Python 3.12.13，53 个 wheel 离线安装与 pip check 成功，真实 `biomni.agent.a1.A1` import 成功，未调用 provider。A1 源码哈希 `ffb67055ebc0ec645128026d797a29223232567c1d75f87f75947bf720da92bf`。这仅证明安装元数据和 import，不证明初始化、按需依赖、R/科学执行或生产闭环。wheel 目录含导入测试临时条目导致严格目录 manifest 暂不通过；已要求另建只含 manifest 中 53 个 wheel 的干净版本目录并重新验证，原证据保留，不重试被拦截删除或放宽校验。
+378 上新日志 `D:\BioAgent-A1\controller-lock-20261102\offline-import-result.json` 已由主控读取：Linux x86_64/Python 3.12.13，53 个 wheel 离线安装与 pip check 成功，真实 `biomni.agent.a1.A1` import 成功，未调用 provider。A1 源码哈希 `ffb67055ebc0ec645128026d797a29223232567c1d75f87f75947bf720da92bf`。这仅证明安装元数据和 import，不证明初始化、按需依赖、R/科学执行或生产闭环。wheel 目录含导入测试临时条目导致严格目录 manifest 暂不通过；已要求另建只含 manifest 中 53 个 wheel 的干净版本目录并重新验证，原证据保留，不重试被拦截删除或放宽校验。

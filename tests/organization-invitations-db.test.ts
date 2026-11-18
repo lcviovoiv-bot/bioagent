@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 const dbPath = join(mkdtempSync(join(tmpdir(), "org-invitations-")), "fixture.db");
 process.env.DATABASE_URL = `file:${dbPath.replaceAll("\\", "/")}`;
-process.env.BIOGENIUS_CONTROL_PROXY = "0";
+process.env.BIOMNI_CONTROL_PROXY = "0";
 process.env.SESSION_SECRET = "organization-invitations-test-secret";
 
 let db: typeof import("../src/lib/db").prisma;

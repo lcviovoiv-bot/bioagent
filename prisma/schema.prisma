@@ -588,7 +588,7 @@ model Job {
   pipelineId  String
   adapter     String    @default("mock")
   externalId  String    @default("")
-  /// queued | planning | running | completed | failed | paused_forfeit (see src/lib/plan/status.ts)
+  /// queued | planning | running | completed | failed | paused_forfeit 
   status      String    @default("queued")
   /// Adapter-side snapshot so local/mock status survives process restart.
   adapterStatus String  @default("")
@@ -603,7 +603,7 @@ model Job {
   /// Persisted review/execution stage so it survives a refresh.
   workflowStage String @default("plan")
   workflowMetaJson String @default("{}")
-  /// Short-lived claim used by the BioGenius worker and API polling to serialize one phase.
+  /// Short-lived claim used by the Biomni worker and API polling to serialize one phase.
   workerLeaseUntil DateTime?
   workerLeaseToken String?
   /// Pull-based HPC execution agent claim and result manifest.
@@ -827,7 +827,7 @@ model PaymentOrder {
   providerTxnKey  String?   @unique
   note            String    @default("")
   paidAt          DateTime?
-  /// Go credit for `payment:<id>` when BIOGENIUS_CONTROL_PROXY=1.
+  /// Go credit for `payment:<id>` when BIOMNI_CONTROL_PROXY=1.
   /// `none` — not a Go credit (flag off, or not attempted). `credited` — Go accepted the key. `failed` — last attempt did not land.
   controlCreditStatus String   @default("none")
   /// Go wallet_ledger.id when controlCreditStatus is credited.

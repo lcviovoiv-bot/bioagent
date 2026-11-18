@@ -1,5 +1,5 @@
 {
-  "runnerDirectory": "/opt/biogenius-isolation-check-c0465ef9-userns-runner-r4",
+  "runnerDirectory": "/opt/biomni-isolation-check-c0465ef9-userns-runner-r4",
   "directoryMode": "0750",
   "fileMode": "0640",
   "expectedRunnerDirectoryEntries": [

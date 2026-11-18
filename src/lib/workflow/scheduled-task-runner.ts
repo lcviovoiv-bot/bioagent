@@ -31,7 +31,7 @@ import {
  *     (five consecutive failures disable the task) and release the lease.
  *
  * A dry-run tick performs step 1 and returns what it would do, without a single
- * write. `BIOGENIUS_SCHEDULER_ENABLED=1` is the only way to execute.
+ * write. `BIOMNI_SCHEDULER_ENABLED=1` is the only way to execute.
  */
 
 export type ScheduledTaskRow = {
@@ -230,7 +230,7 @@ export async function enqueueScheduledTurn(input: {
           intervalMinutes: task.intervalMinutes,
           budgetFen: task.budgetFen,
           // Handoff point for src/lib/workflow/scheduled-chat-turn.ts
-          // (BIOGENIUS_SCHEDULER_CONSUMER=engine).
+          // (BIOMNI_SCHEDULER_CONSUMER=engine).
           consumer: "scheduled-chat-turn-engine",
         }),
       },

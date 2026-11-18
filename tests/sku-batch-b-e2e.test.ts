@@ -152,8 +152,8 @@ describe("batch B SKU happy-path e2e", () => {
   for (const item of LOCAL) {
     it(`local adapter path ${item.id}`, async () => {
       const workDir = await mkdtemp(join(tmpdir(), `sku-b-${item.id}-`));
-      const prev = process.env.BIOGENIUS_EXTERNAL_DBS;
-      process.env.BIOGENIUS_EXTERNAL_DBS = "1";
+      const prev = process.env.BIOMNI_EXTERNAL_DBS;
+      process.env.BIOMNI_EXTERNAL_DBS = "1";
       const replay = installRecordedFetch();
       try {
         assert.equal(await stageServerRunnerDemo(item.id, join(workDir, "in")), true, item.id);
@@ -175,8 +175,8 @@ describe("batch B SKU happy-path e2e", () => {
         await assertLocalArtifact(workDir, item.id, item.file, item.needle);
       } finally {
         replay.restore();
-        if (prev === undefined) delete process.env.BIOGENIUS_EXTERNAL_DBS;
-        else process.env.BIOGENIUS_EXTERNAL_DBS = prev;
+        if (prev === undefined) delete process.env.BIOMNI_EXTERNAL_DBS;
+        else process.env.BIOMNI_EXTERNAL_DBS = prev;
         await rm(workDir, { recursive: true, force: true });
       }
     });

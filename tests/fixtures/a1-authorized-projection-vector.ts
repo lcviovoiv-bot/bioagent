@@ -3,7 +3,7 @@ import {approvedRecordDigest} from '../../src/lib/agent/runtime/a1-approved-cont
 import {computeRpcRequestDigest} from '../../services/biomni-worker/worker';
 import {createHash} from 'node:crypto';
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
-const h='a'.repeat(64), plan={planId:'plan',pipelineId:'biogenius-v1',params:{execution:'a1',goal:'测试 compute',inputFileIds:[],outputFiles:[],numericParams:[0.1,1e-7,1e-6,1e20,1e21,-0],unicodeKeys:{'\u{10000}':1,'\ue000':2}},cpus:1,memMb:256,timeSec:10},budget={cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:100};
+const h='a'.repeat(64), plan={planId:'plan',pipelineId:'biomni-v1',params:{execution:'a1',goal:'测试 compute',inputFileIds:[],outputFiles:[],numericParams:[0.1,1e-7,1e-6,1e20,1e21,-0],unicodeKeys:{'\u{10000}':1,'\ue000':2}},cpus:1,memMb:256,timeSec:10},budget={cpuSeconds:10,memoryMb:256,maxToolCalls:2,maxCostFen:100};
 const approvedPlanJson=JSON.stringify(plan),approvedBudgetJson=JSON.stringify(budget);
 const policy={schema:1,executorSelector:'a1-broker-docker-v1',policyVersion:'a1-docker-policy-candidate-v1',outputPolicyVersion:'a1-output-policy-candidate-v1',image:`fixture.invalid/image@sha256:${h}`,resources:{total_memory_mib:256,controller_memory_mib:32,payload_memory_mib:224,total_cpu_millis:1000,controller_cpu_millis:100,payload_cpu_millis:900,cumulative_cpu_millis:10000,pids:64,scratch_mib:64,wall_seconds:10}};
 const outputLimits={maxFiles:16,maxFileBytes:16777216,maxTotalBytes:33554432,maxNameLength:128};

@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       return NextResponse.json(
         {
           error: "control_session_mismatch",
-          message: "控制面已开启，当前会话不是 biogeniusd 签发的。请重新登录一次。余额在 Go 账本。",
+          message: "控制面已开启，当前会话不是 biomnid 签发的。请重新登录一次。余额在 Go 账本。",
         },
         { status: 401 },
       );
