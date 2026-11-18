@@ -293,7 +293,9 @@ describe("translateDoc 幂等", () => {
     // option 的文本拆成两个文本节点：文本节点整串匹配不到词表，只有 option 分支能命中。
     const option = new MiniElement("option");
     option.append(new MiniText("Tar"), new MiniText("get"));
-    doc.body.append(heading, input, option);
+    // 真实页面里 option 只有一个文本节点：文本通道先翻译，option 分支因此不会写 textContent。
+    const simpleOption = el("option", "Target");
+    doc.body.append(heading, input, option, simpleOption);
 
     translateDoc(asDocument(doc));
     const text = heading.children[0] as MiniText;
@@ -303,6 +305,9 @@ describe("translateDoc 幂等", () => {
     assert.equal(input.attrWrites, 1);
     assert.equal(option.textContent, "靶点");
     assert.equal(option.textWrites, 1);
+    assert.equal(simpleOption.textContent, "靶点");
+    assert.equal(simpleOption.textWrites, 0, "单文本节点 option 由文本通道翻译，不触发 option 分支");
+    assert.equal((simpleOption.children[0] as MiniText).writes, 1);
 
     translateDoc(asDocument(doc));
     translateDoc(asDocument(doc));
