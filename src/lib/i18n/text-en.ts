@@ -561,4 +561,9 @@ export const TEXT_EN: Record<string, string> = {
   "，或联系": ", or contact",
   "，服务端判定）": ", server-verified)",
   "；生效日期：": "; effective date:",
+  /* 公开面导航：用例 / 企业 / 科研 / 招聘（营销页入口） */
+  "用例": "Use cases",
+  "企业": "Enterprise",
+  "科研": "Research",
+  "招聘": "Careers",
 };
