@@ -1,0 +1,30 @@
+[Unit]
+Description=A1 guardian (independent effect fence)
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+User=a1-guardian
+Group=a1-guardian
+StateDirectory=a1-guardian
+StateDirectoryMode=0700
+RuntimeDirectory=a1-guardian
+RuntimeDirectoryMode=0710
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/local/sbin/a1-guardian-launch.sh
+# Holder rotation: a committed close exits on purpose, and the launcher archives
+# that holder's journal on the way back up.
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/a1-guardian /run/a1-guardian
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=a1-guardian
+
+[Install]
+WantedBy=multi-user.target
