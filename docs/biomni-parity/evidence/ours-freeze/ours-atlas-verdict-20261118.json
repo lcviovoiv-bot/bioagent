@@ -1,0 +1,278 @@
+{
+ "url": "https://bioagent.cloud/workbench/apps/target-atlas",
+ "ts": "2026-11-18T08:51:36.656Z",
+ "steps": {
+  "createTarget": {
+   "ok": true,
+   "ms": 37
+  },
+  "attach": {
+   "ok": true,
+   "ms": 8
+  },
+  "Page.enable": {
+   "ok": true,
+   "ms": 3
+  },
+  "Runtime.enable": {
+   "ok": true,
+   "ms": 3
+  },
+  "inject": {
+   "ok": true,
+   "ms": 2
+  },
+  "navigate": {
+   "ok": true,
+   "ms": 105
+  },
+  "eval:default": {
+   "ok": true,
+   "ms": 1
+  },
+  "eval:ctx4": {
+   "ok": true,
+   "ms": 1
+  },
+  "captureScreenshot": {
+   "ok": true,
+   "ms": 403
+  },
+  "navigate-again-read": {
+   "ok": true,
+   "ms": 6104
+  }
+ },
+ "contexts": [
+  {
+   "id": 1,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "8359FCB81500CD16877C5AA5E543B166"
+   },
+   "origin": "://"
+  },
+  {
+   "id": 2,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "8359FCB81500CD16877C5AA5E543B166"
+   },
+   "origin": "https://bioagent.cloud"
+  },
+  {
+   "id": 3,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "ADC55559A914C4FA1F5FB62D7CBF64F0"
+   },
+   "origin": "https://bioagent.cloud"
+  },
+  {
+   "id": 4,
+   "aux": {
+    "isDefault": true,
+    "type": "default",
+    "frameId": "ADC55559A914C4FA1F5FB62D7CBF64F0"
+   },
+   "origin": "https://bioagent.cloud"
+  }
+ ],
+ "eval_default": {
+  "v": 1,
+  "t": 52,
+  "href": "https://bioagent.cloud/workbench/apps/target-atlas"
+ },
+ "eval_last_ctx": {
+  "v": 1,
+  "t": 51,
+  "href": "https://bioagent.cloud/bioagent-apps/atlas/index.html"
+ },
+ "screenshot_bytes": 190364,
+ "screenshot_path": "E:/biomni-dive-20261118/evidence/ours-atlas-verdict-20261118.png",
+ "after_renav": {
+  "after": "renav",
+  "href": "https://bioagent.cloud/workbench/apps/target-atlas",
+  "ticks": 24
+ },
+ "event_counts": {
+  "Target.attachedToTarget": 1,
+  "Runtime.executionContextCreated": 7,
+  "Page.frameStartedNavigating": 4,
+  "Page.frameStartedLoading": 8,
+  "Runtime.executionContextsCleared": 4,
+  "Page.frameNavigated": 6,
+  "Page.frameAttached": 2,
+  "Page.frameRequestedNavigation": 4,
+  "Page.frameStoppedLoading": 8,
+  "Page.domContentEventFired": 2,
+  "Page.loadEventFired": 2,
+  "Page.navigatedWithinDocument": 2,
+  "Page.frameScheduledNavigation": 2,
+  "Page.frameClearedScheduledNavigation": 2,
+  "Runtime.executionContextDestroyed": 2
+ },
+ "nav_events": [
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/workbench/apps/target-atlas"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/workbench/apps/target-atlas"
+  },
+  {
+   "m": "Page.frameAttached",
+   "url": ""
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "about:blank",
+   "reason": "initialFrameNavigation"
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "about:blank"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.navigatedWithinDocument",
+   "url": "https://bioagent.cloud/workbench/apps/target-atlas"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameScheduledNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameClearedScheduledNavigation",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/workbench/apps/target-atlas"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/workbench/apps/target-atlas"
+  },
+  {
+   "m": "Page.frameAttached",
+   "url": ""
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "about:blank",
+   "reason": "initialFrameNavigation"
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "about:blank"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.navigatedWithinDocument",
+   "url": "https://bioagent.cloud/workbench/apps/target-atlas"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameScheduledNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameRequestedNavigation",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html",
+   "reason": "scriptInitiated"
+  },
+  {
+   "m": "Page.frameStartedNavigating",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html"
+  },
+  {
+   "m": "Page.frameStartedLoading",
+   "url": ""
+  },
+  {
+   "m": "Page.frameClearedScheduledNavigation",
+   "url": ""
+  },
+  {
+   "m": "Page.frameNavigated",
+   "url": "https://bioagent.cloud/bioagent-apps/atlas/index.html"
+  },
+  {
+   "m": "Page.frameStoppedLoading",
+   "url": ""
+  }
+ ]
+}

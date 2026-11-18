@@ -1,0 +1,114 @@
+{
+ "requested": "https://bioagent.cloud/workbench/apps/target-atlas",
+ "ts": "2026-11-18T08:46:20.625Z",
+ "closed_stale": [
+  {
+   "url": "https://bioagent.cloud/workbench/apps/target-atlas",
+   "ok": true
+  }
+ ],
+ "steps": {
+  "Target.getTargets": {
+   "ok": true,
+   "ms": 2
+  },
+  "close:BD08C086": {
+   "ok": true,
+   "ms": 1
+  },
+  "Target.createTarget": {
+   "ok": true,
+   "ms": 19
+  },
+  "Target.attachToTarget": {
+   "ok": true,
+   "ms": 5
+  },
+  "Page.enable": {
+   "ok": true,
+   "ms": 2
+  },
+  "Debugger.enable": {
+   "ok": true,
+   "ms": 2
+  },
+  "Runtime.enable": {
+   "ok": true,
+   "ms": 1
+  },
+  "Page.navigate": {
+   "ok": true,
+   "ms": 248
+  },
+  "Debugger.pause": {
+   "ok": true,
+   "ms": 2
+  },
+  "Debugger.getScriptSource": {
+   "ok": true,
+   "ms": 2
+  },
+  "Debugger.resume": {
+   "ok": true,
+   "ms": 1
+  },
+  "eval:state": {
+   "ok": false,
+   "ms": 10013,
+   "err": "Error: TIMEOUT 10000ms: Runtime.evaluate"
+  }
+ },
+ "paused": true,
+ "pause_reason": "other",
+ "frames": [
+  {
+   "fn": "d",
+   "url": "",
+   "line": 7,
+   "col": 369,
+   "scriptId": "11"
+  },
+  {
+   "fn": "(anonymous)",
+   "url": "",
+   "line": 7,
+   "col": 976,
+   "scriptId": "11"
+  }
+ ],
+ "script": {
+  "scriptId": "11",
+  "totalLines": 7,
+  "totalChars": 26588,
+  "line": "`;function d(e){let t=new Map(Object.entries(s).filter(([e])=>e.length>1)),r=e.createTreeWalker(e.body??e.documentElement,NodeFilter.SHOW_TEXT),n=[];for(;r.nextNode();)n.push(r.currentNode);for(let e of n){let r=e.nodeValue??\"\",n=r.trim();if(!n)continue;let a=t.get(n);a&&(e.nodeValue=r.replace(n,a))}let a=[\"placeholder\",\"title\",\"aria-label\",\"alt\"];for(let r of Array.from(e.querySelectorAll(\"*\")))for(let e of a){let n=r.getAttribute(e);if(!n)continue;let a=t.get(n.trim());a&&r.setAttribute(e,a)}for(let r of Array.from(e.querySelectorAll(\"option\"))){let e=(r.textContent??\"\").trim(),n=t.get(e);n&&(r.textContent=n)}}e.s([\"applyFrameLocalization\",0,function(e,t){let r=e?.contentDocument;if(!r)return;let n=e?.contentWindow;if(\"en\"===t){r.getElementById(l)?.remove(),n?.[c]&&(n[c].disconnect(),delete n[c]);return}if(!r.getElementById(l)){let e=r.createElement(\"styl",
+  "head": "(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push([\"object\"==typeof document?document.currentScript:void 0,89664,e=>{\"use strict\";let t=(0,e.i(56420).default)(\"check\",[[\"path\",{d:\"M20 6 9 17l-5-5\",key:\"1gmf2c\"}]]);e.s([\"Check\",0,t],89664)},16327,e=>{\"use strict\";let t=(0,e.i(56420).default)(\"chevron-down\",[[\"path\",{d:\"m6 9 6 6 6-6\",key:\"qrunsl\"}]]);e.s([\"ChevronDown\",0,t],16327)},24071,e=>{\"u",
+  "around": [
+   "  }",
+   "  body { background: #ffffff !important; color: #0F1115; }",
+   "`;function d(e){let t=new Map(Object.entries(s).filter(([e])=>e.length>1)),r=e.createTreeWalker(e.body??e.documentElement,NodeFilter.SHOW_TEXT),n=[];for(;r.nextNode();)n.push(r.currentNode);for(let e of n){let r=e.nodeValue??\"\",n=r.trim();if(!n)continue;let a=t.get(n);a&&(e.nodeValue=r.replace(n,a))"
+  ]
+ },
+ "state": null,
+ "event_counts": {
+  "Target.attachedToTarget": 1,
+  "Runtime.executionContextCreated": 4,
+  "Page.frameStartedNavigating": 2,
+  "Page.frameStartedLoading": 4,
+  "Runtime.executionContextsCleared": 2,
+  "Page.frameNavigated": 3,
+  "Debugger.scriptParsed": 18,
+  "Page.frameAttached": 1,
+  "Page.frameRequestedNavigation": 2,
+  "Page.frameStoppedLoading": 4,
+  "Page.domContentEventFired": 1,
+  "Page.loadEventFired": 1,
+  "Page.navigatedWithinDocument": 1,
+  "Page.frameScheduledNavigation": 1,
+  "Page.frameClearedScheduledNavigation": 1,
+  "Runtime.executionContextDestroyed": 1,
+  "Debugger.paused": 1,
+  "Debugger.resumed": 1
+ },
+ "exceptions": [],
+ "console_tail": []
+}
