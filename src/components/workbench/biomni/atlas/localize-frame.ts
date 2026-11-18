@@ -1,10 +1,23 @@
 "use client";
 
+import { SUPPORT_MAILTO } from "@/lib/brand";
+
 import { ATLAS_ZH } from "./atlas-zh";
 
 const STYLE_ID = "bioagent-atlas-theme";
 const OBSERVER_KEY = "__bioagentAtlasObserver";
 const SCHEDULED_KEY = "__bioagentAtlasScheduled";
+const LOCALE_KEY = "__bioagentAtlasZh";
+
+/**
+ * 复刻应用里任何非我方的 `mailto:` 联系链接都是上游残留（该 bundle 目前只有一处，
+ * 就是 beta 提示）。邮箱是品牌元素而不是语言问题：bundle 一个字节都不改，zh / en
+ * 两态都由本函数换成 `SUPPORT_MAILTO`。
+ *
+ * 刻意不写上游地址字面量：一来 `support@phylo.bio` 是公开品牌门禁的禁用串，
+ * 二来上游换邮箱时这里不用跟着改。
+ */
+const SUPPORT_ADDRESS = SUPPORT_MAILTO.replace(/^mailto:/i, "");
 
 /** 复刻页外壳的底色/强调色覆盖：把原产品的羊皮纸黄与橄榄绿换成 DSH 蓝。 */
 const THEME_CSS = `
@@ -31,6 +44,28 @@ const ATTRS = ["placeholder", "title", "aria-label", "alt"] as const;
 interface AtlasFrameWindow extends Window {
   [OBSERVER_KEY]?: MutationObserver;
   [SCHEDULED_KEY]?: boolean;
+  [LOCALE_KEY]?: boolean;
+}
+
+/**
+ * 把复刻应用里的联系链接指向我方邮箱。
+ *
+ * 幂等：href 已经是 `SUPPORT_MAILTO` 时直接跳过；可见文本已是目标值时不写——
+ * 同值写入会产生 childList mutation，被观察器收到后又排一帧。`zh` 为真时顺带把
+ * 链接后面那个英文句点换成中文句号（原文是 `…issues to <a>mail</a>.` 三个兄弟节点）。
+ */
+export function rewriteBrandMailto(doc: Document, zh = false) {
+  for (const el of Array.from(doc.querySelectorAll("a"))) {
+    const href = (el.getAttribute("href") ?? "").trim();
+    if (!/^mailto:/i.test(href) || href.toLowerCase() === SUPPORT_MAILTO.toLowerCase()) continue;
+    el.setAttribute("href", SUPPORT_MAILTO);
+    if ((el.textContent ?? "").trim() !== SUPPORT_ADDRESS) el.textContent = SUPPORT_ADDRESS;
+    if (!zh) continue;
+    const tail = el.nextSibling as Text | null;
+    if (tail && tail.nodeType === 3 && (tail.nodeValue ?? "").trim() === ".") {
+      tail.nodeValue = "。";
+    }
+  }
 }
 
 /**
@@ -85,9 +120,12 @@ function scheduleTranslate(doc: Document, win: AtlasFrameWindow) {
   win[SCHEDULED_KEY] = true;
   const run = () => {
     win[SCHEDULED_KEY] = false;
-    // 切到 en 时观察器被 disconnect，排队中的这一帧不应再翻译。
+    // 观察器被 disconnect 后，排队中的这一帧不该再写 DOM。
     if (!win[OBSERVER_KEY]) return;
-    translateDoc(doc);
+    const zh = win[LOCALE_KEY] !== false;
+    // 品牌邮箱跟语言无关，两态都要兜住后续渲染（beta 提示是异步渲染出来的）。
+    rewriteBrandMailto(doc, zh);
+    if (zh) translateDoc(doc);
   };
   const raf = win.requestAnimationFrame;
   if (typeof raf === "function") raf.call(win, run);
@@ -97,36 +135,37 @@ function scheduleTranslate(doc: Document, win: AtlasFrameWindow) {
 /**
  * 语言切换时对嵌入的复刻应用做本地化：
  * - zh：注入主题覆盖样式 + 逐节点翻译，并用 MutationObserver 兜住后续渲染；
- * - en：移除注入的样式与监听，保留原产品英文外观。
+ * - en：移除注入的样式，保留原产品英文外观。
+ *
+ * 两态的公共动作是 `rewriteBrandMailto`：上游联系邮箱不是语言差异，en 用户同样
+ * 不该被指到 `support@phylo.bio`。因此 en 也保留观察器（回调只改邮箱），否则
+ * 异步渲染出来的 beta 提示会漏掉。
  */
 export function applyFrameLocalization(iframe: HTMLIFrameElement | null, locale: string) {
   const doc = iframe?.contentDocument;
   if (!doc) return;
 
   const win = iframe?.contentWindow as AtlasFrameWindow | null;
+  const zh = locale !== "en";
+  if (win) win[LOCALE_KEY] = zh;
 
-  if (locale === "en") {
-    doc.getElementById(STYLE_ID)?.remove();
-    if (win?.[OBSERVER_KEY]) {
-      win[OBSERVER_KEY]!.disconnect();
-      delete win[OBSERVER_KEY];
+  rewriteBrandMailto(doc, zh);
+
+  if (zh) {
+    if (!doc.getElementById(STYLE_ID)) {
+      const style = doc.createElement("style");
+      style.id = STYLE_ID;
+      style.textContent = THEME_CSS;
+      doc.head?.appendChild(style);
     }
-    if (win) delete win[SCHEDULED_KEY];
-    return;
+    translateDoc(doc);
+  } else {
+    doc.getElementById(STYLE_ID)?.remove();
   }
-
-  if (!doc.getElementById(STYLE_ID)) {
-    const style = doc.createElement("style");
-    style.id = STYLE_ID;
-    style.textContent = THEME_CSS;
-    doc.head?.appendChild(style);
-  }
-
-  translateDoc(doc);
 
   if (win && !win[OBSERVER_KEY] && doc.body) {
     // 保留 characterData：应用会在原位更新数值/标签，这类改动不产生 childList
-    // record。translateDoc 的幂等写保证回调不会再制造新的 mutation。
+    // record。translateDoc / rewriteBrandMailto 的幂等写保证回调不会再制造新的 mutation。
     const observer = new MutationObserver(() => scheduleTranslate(doc, win));
     observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
     win[OBSERVER_KEY] = observer;
