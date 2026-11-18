@@ -1,0 +1,266 @@
+{
+ "schema": "ours.control-compare/v1",
+ "upstreamSource": {
+  "file": "E:/biomni-dive-20261118/evidence/LEDGER-20261113.json",
+  "page": "_ui_capture/pages/ui__pricing.html",
+  "capturedFor": "2026-11-05",
+  "rows": 27
+ },
+ "ourSource": {
+  "en": "E:/biomni-parity-run/out/public-20261118.json (ui__pricing@desktop, 26)",
+  "zh": "E:/biomni-dive-20261118/evidence/ours-20261118/ours-page-our-pricing.json (34)"
+ },
+ "note": "上游 /pricing 今日线上 404（curl 实测），故对照口径为「上游 2026-11-05 归档 + 我方 2026-11-18 实测」",
+ "tally": {
+  "pass": 13,
+  "accepted_diff": 1,
+  "fail": 9,
+  "partial": 4
+ },
+ "total": 27,
+ "rows": [
+  {
+   "upstreamId": "ui.control.a.about-78cf05",
+   "upstreamControl": "about",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "About",
+   "ourMatchZh": "关于",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.biomni-lab-biomni-lab-biomni-lab-b1c2f8",
+   "upstreamControl": "biomni-lab-biomni-lab-biomni-lab",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "智生云算 BioAgent",
+   "ourMatchZh": "智生云算 BioAgent",
+   "verdict": "accepted_diff"
+  },
+  {
+   "upstreamId": "ui.control.a.blog-dc4f6b",
+   "upstreamControl": "blog",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Blog",
+   "ourMatchZh": "博客",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.careers-f7e4be",
+   "upstreamControl": "careers",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.a.email-ad1a99",
+   "upstreamControl": "email",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "Email",
+   "ourMatchZh": "邮件",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.enterprise-39c441",
+   "upstreamControl": "enterprise",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.a.faq-827779",
+   "upstreamControl": "faq",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "FAQ",
+   "ourMatchZh": "常见问题",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.get-started-for-free-fd9cb7",
+   "upstreamControl": "get-started-for-free",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Get started",
+   "ourMatchZh": "免费开始",
+   "verdict": "partial"
+  },
+  {
+   "upstreamId": "ui.control.a.get-started-today-60925c",
+   "upstreamControl": "get-started-today",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Sign up for a trial",
+   "ourMatchZh": "免费开始",
+   "verdict": "partial"
+  },
+  {
+   "upstreamId": "ui.control.a.linkedin-9ad0e1",
+   "upstreamControl": "linkedin",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.a.pricing-8ccd31",
+   "upstreamControl": "pricing",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "Pricing",
+   "ourMatchZh": "定价",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.pricing-faq-0207d3",
+   "upstreamControl": "pricing-faq",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "Pricing FAQ",
+   "ourMatchZh": "定价常见问题",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.privacy-policy-c48660",
+   "upstreamControl": "privacy-policy",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Privacy Policy",
+   "ourMatchZh": "隐私政策",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.research-f9ee7a",
+   "upstreamControl": "research",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "Lab",
+   "ourMatchZh": "实验室",
+   "verdict": "partial"
+  },
+  {
+   "upstreamId": "ui.control.a.slack-e68805",
+   "upstreamControl": "slack",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.a.team-8fafc7",
+   "upstreamControl": "team",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.a.terms-of-service-f8f3a7",
+   "upstreamControl": "terms-of-service",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "Terms of Service",
+   "ourMatchZh": "服务条款",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.a.trust-center-3a3282",
+   "upstreamControl": "trust-center",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.a.use-cases-8742e2",
+   "upstreamControl": "use-cases",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Capability catalog",
+   "ourMatchZh": "能力目录",
+   "verdict": "partial"
+  },
+  {
+   "upstreamId": "ui.control.a.x-32221a",
+   "upstreamControl": "x",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.button.accept-all-f29a5b",
+   "upstreamControl": "accept-all",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Accept All",
+   "ourMatchZh": "接受全部",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.button.close-77594e",
+   "upstreamControl": "close",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "Close",
+   "ourMatchZh": "关闭",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.button.company-474171",
+   "upstreamControl": "company",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  },
+  {
+   "upstreamId": "ui.control.button.contact-our-team-3352dc",
+   "upstreamControl": "contact-our-team",
+   "upstreamStatus": "partial",
+   "upstreamReason": "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+   "ourMatchEn": "Contact our team",
+   "ourMatchZh": "联系销售",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.button.cookie-settings-6e3431",
+   "upstreamControl": "cookie-settings",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Cookie Settings",
+   "ourMatchZh": "Cookie 设置",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.button.decline-e18620",
+   "upstreamControl": "decline",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": "Decline",
+   "ourMatchZh": "拒绝",
+   "verdict": "pass"
+  },
+  {
+   "upstreamId": "ui.control.button.open-menu-13aeac",
+   "upstreamControl": "open-menu",
+   "upstreamStatus": "missing",
+   "upstreamReason": "营销/计费/升级页外链，BioAgent 源码不实现该页面",
+   "ourMatchEn": null,
+   "ourMatchZh": null,
+   "verdict": "fail"
+  }
+ ]
+}

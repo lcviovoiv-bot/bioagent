@@ -1,0 +1,38 @@
+[
+ {
+  "u": "/api/files/cmwltwsfk00awyqk8973m0gmh",
+  "status": 405,
+  "ct": null,
+  "head": ""
+ },
+ {
+  "u": "/api/files?sessionId=cmwltwsfk00awyqk8973m0gmh",
+  "status": 405,
+  "ct": null,
+  "head": ""
+ },
+ {
+  "u": "/api/files?conversationId=cmwltwsfk00awyqk8973m0gmh",
+  "status": 405,
+  "ct": null,
+  "head": ""
+ },
+ {
+  "u": "/api/files/results/cmwltwsfk00awyqk8973m0gmh/download",
+  "status": 403,
+  "ct": "application/json",
+  "head": "{\"error\":\"forbidden\"}"
+ },
+ {
+  "u": "/api/files/sessions/cmwltwsfk00awyqk8973m0gmh/results/tree",
+  "status": 403,
+  "ct": "application/json",
+  "head": "{\"error\":\"forbidden\"}"
+ },
+ {
+  "u": "/api/results/cmwltwsfk00awyqk8973m0gmh/download",
+  "status": 404,
+  "ct": "text/html; charset=utf-8",
+  "head": "<!DOCTYPE html><html lang=\"zh-CN\" class=\"h-full\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><link rel=\"st"
+ }
+]
