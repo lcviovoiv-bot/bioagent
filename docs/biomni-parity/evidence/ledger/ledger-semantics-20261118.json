@@ -1,0 +1,98 @@
+{
+ "ui_control_1110": {
+  "total": 998,
+  "byStatus": {
+   "unverified": 956,
+   "partial": 13,
+   "missing": 15,
+   "n/a": 14
+  }
+ },
+ "semantic_check": {
+  "unverified_rows": 956,
+  "unverified_notes_say_no_capture": 781,
+  "unverified_notes_say_seen": 956,
+  "unverified_semantics_consistent": false,
+  "partial_rows": 13,
+  "partial_notes_say_seen": 13,
+  "partial_confidence": {
+   "undefined": 13
+  },
+  "partial_semantics_consistent": true
+ },
+ "ui_control_1105_partial_fate": {
+  "partial->unverified": 477,
+  "partial->partial": 7,
+  "partial->missing": 7,
+  "other": 4
+ },
+ "rates": {
+  "m1105": {
+   "total": 1616,
+   "full": 121,
+   "partial": 851,
+   "unverified": 0,
+   "missing": 513,
+   "fail-closed": 131,
+   "n/a": 0,
+   "rate_full_only": 7.5,
+   "rate_full_plus_partial": 60.1,
+   "rate_full_plus_partial_plus_uv": 60.1,
+   "denominator_if_drop_uv_and_na": 60.1
+  },
+  "m1110": {
+   "total": 1758,
+   "full": 149,
+   "partial": 466,
+   "unverified": 956,
+   "missing": 36,
+   "fail-closed": 131,
+   "n/a": 20,
+   "rate_full_only": 8.5,
+   "rate_full_plus_partial": 35,
+   "rate_full_plus_partial_plus_uv": 89.4,
+   "denominator_if_drop_uv_and_na": 78.6
+  },
+  "m1110_degraded_per_canonical": {
+   "total": 1758,
+   "full": 149,
+   "partial": 466,
+   "unverified": 0,
+   "missing": 1012,
+   "fail-closed": 131,
+   "n/a": 0,
+   "rate_full_only": 8.5,
+   "rate_full_plus_partial": 35,
+   "rate_full_plus_partial_plus_uv": 35,
+   "denominator_if_drop_uv_and_na": 35
+  }
+ },
+ "ui_control_only": {
+  "m1105": {
+   "total": 998,
+   "full": 0,
+   "partial": 495,
+   "unverified": 0,
+   "missing": 503,
+   "fail-closed": 0,
+   "n/a": 0,
+   "rate_full_only": 0,
+   "rate_full_plus_partial": 49.6,
+   "rate_full_plus_partial_plus_uv": 49.6,
+   "denominator_if_drop_uv_and_na": 49.6
+  },
+  "m1110": {
+   "total": 998,
+   "full": 0,
+   "partial": 13,
+   "unverified": 956,
+   "missing": 15,
+   "fail-closed": 0,
+   "n/a": 14,
+   "rate_full_only": 0,
+   "rate_full_plus_partial": 1.3,
+   "rate_full_plus_partial_plus_uv": 97.1,
+   "denominator_if_drop_uv_and_na": 46.4
+  }
+ }
+}
