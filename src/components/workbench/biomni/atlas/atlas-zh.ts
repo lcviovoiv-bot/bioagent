@@ -1,4 +1,11 @@
-/** Target Atlas / MJFF 复刻页的英文原串 → 中文；没有译文的条目回落英文。 */
+/**
+ * Target Atlas / MJFF 复刻页的英文原串 → 中文；没有译文的条目回落英文。
+ *
+ * 不要往这里加「英文原串与译文相同」的自映射条目（例如曾经的
+ * `"Target Atlas": "Target Atlas"`）。`localize-frame.ts` 会对命中键写回文本节点，
+ * 而同值写入同样会产生 mutation record，观察器回调就会无限自触发、冻死主线程。
+ * 想表达「保持原文」就直接不收录——回落英文本来就是想要的结果。
+ */
 export const ATLAS_ZH: Record<string, string> = {
   "Column Weights": "列权重",
   "Target profile": "靶点档案",
@@ -138,6 +145,5 @@ export const ATLAS_ZH: Record<string, string> = {
   "Export": "导出",
   "Parkinson's Disease Therapeutic Target Prioritization": "帕金森病治疗靶点优先级排序",
   "The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T)": "迈克尔·J·福克斯帕金森研究基金会 · 靶点到疗法（T2T）",
-  "Target Atlas": "Target Atlas",
   "Alzheimer's Disease Therapeutic Target Prioritization": "阿尔茨海默病治疗靶点优先级排序",
 };
