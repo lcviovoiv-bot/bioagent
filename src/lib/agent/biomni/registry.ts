@@ -38,6 +38,7 @@ import {
   searchBiomniDataLake,
   withInjectedDataLakePath,
 } from "@/lib/agent/biomni/data-lake";
+import { logEvent } from "@/lib/billing/watchdog-sweep";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
@@ -1183,6 +1184,75 @@ function validateToolArguments(meta: BioAgentToolMeta, args: Record<string, unkn
   }
 }
 
+/**
+ * A plan draft can fail for reasons the caller can act on, and the thrown value
+ * carries that reason as a short code: `a1_*` from the proposal layer,
+ * `funding_*` from the billing gate, Prisma's `P####`, or one of the preflight
+ * and settlement families below. The chat answer keeps the code so the user can
+ * tell "project gone" from "goal too long".
+ *
+ * The two ways of not knowing stay distinguishable:
+ *   - `unknown`      the throw carried no code at all (a bare Error with prose)
+ *   - `unclassified` a code was carried but its family is not listed here, i.e.
+ *                    a throw site was added without updating this list
+ *
+ * Maintenance: a new throw site whose family is not in A1_FAILURE_CODE_HEADS
+ * degrades to `unclassified` for the user while the log keeps the raw message,
+ * so add the head here and the code to the verbatim table in
+ * tests/agent-biomni-failure-code.test.ts in the same change.
+ *
+ * 维护责任：本表按 head 族匹配（89 个 head 覆盖 443 个 code），因此新增抛错点
+ * 只要 head 已在表内就会自动通过，本表**不再**起“漏了就报错”的作用。
+ * 真正的守门在 tests/agent-biomni-failure-code.test.ts 的 443 条码表——
+ * 新增 code 时必须同步加入该测试，否则等于没有覆盖。
+ * （已知缺口：`chat_execution_failed` / `chat_execution_result_invalid` 的 head
+ * 不在表内，但它们目前只写进返回对象的 errorCode，不经过 a1FailureCode。）
+ *
+ * The heads were collected by scanning every `new Error("<code>")`,
+ * `fail("<code>")`, custom Error subclass and `code`-carrying throw under
+ * src/lib/agent/runtime, src/lib/agent/biomni and src/lib/hpc: 443 distinct
+ * codes over 89 heads. The families are deliberately coarse; the point is to
+ * keep third-party strings out of the user-facing answer, not to fingerprint
+ * every throw site.
+ */
+const A1_FAILURE_CODE_HEADS = new Set([
+  "a1", "aggregate", "already", "approval", "approved", "artifact", "authority", "bad",
+  "binding", "biomni", "budget", "busy", "cancel", "charge", "client", "clock",
+  "close", "closing", "config", "deadline", "delivery", "digest", "dispatch", "effect",
+  "endpoint", "event", "evidence", "exec", "execution", "fields", "financial", "format",
+  "funding", "grant", "guardian", "holder", "http", "identity", "input", "inputs",
+  "integer", "integrity", "invalid", "journal", "json", "key", "kms", "legacy",
+  "manifest", "model", "monitor", "never", "nextflow", "noncanonical", "not", "organization",
+  "other", "outputs", "payload", "plan", "prestart", "pristine", "provenance", "quota",
+  "receipt", "reference", "renew", "resource", "resources", "response", "reviewed", "revision",
+  "run", "runtime", "schema", "scientific", "sequence", "settlement", "signature", "snapshot",
+  "started", "storage", "stored", "sts", "terminal", "timeout", "too", "unsupported",
+  "verification",
+]);
+
+/** Prisma's own `P####` codes are already stable identifiers. */
+const PRISMA_FAILURE_CODE = /^P\d{4}$/;
+
+/** A machine code and nothing else: one token, no prose, bounded length. */
+const FAILURE_CODE_SHAPE = /^[A-Za-z][A-Za-z0-9_]{2,63}$/;
+
+function carriedFailureCode(error: unknown): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && FAILURE_CODE_SHAPE.test(code)) return code;
+  // The proposal, funding and preflight layers throw `new Error(code)`: there the
+  // message *is* the code, so a prose message means no code was carried at all.
+  const message = error instanceof Error ? error.message : "";
+  return FAILURE_CODE_SHAPE.test(message) ? message : null;
+}
+
+export function a1FailureCode(error: unknown): string {
+  const code = carriedFailureCode(error);
+  if (!code) return "unknown";
+  if (PRISMA_FAILURE_CODE.test(code)) return code;
+  const head = code.includes("_") ? code.slice(0, code.indexOf("_")) : code;
+  return A1_FAILURE_CODE_HEADS.has(head) ? code : "unclassified";
+}
+
 async function routeToA1Proposal(
   meta: BioAgentToolMeta,
   args: Record<string, unknown>,
@@ -1213,8 +1283,21 @@ async function routeToA1Proposal(
     });
     await ctx.onProposal?.(proposed.runId);
     return `已生成 BioAgent A1 执行计划（运行 ${proposed.runId}）；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
-  } catch {
-    return "错误：暂时无法创建 BioAgent A1 计划；未执行或提交旧网关。";
+  } catch (error) {
+    const code = a1FailureCode(error);
+    // One JSON line for the host log store, so the collector gets userId/code as
+    // fields. Never the goal or the raw params: the bounded message is the only
+    // error text that leaves this scope, and it is what keeps a reason visible
+    // when the code degrades to `unclassified`.
+    logEvent("a1_proposal_failed", {
+      level: "error",
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+      pipelineId: meta.pipelineId || "biomni-v1",
+      code,
+      message: (error instanceof Error ? error.message : String(error)).slice(0, 500),
+    });
+    return `错误：计划创建失败（${code}）；未执行、未冻结积分。`;
   }
 }
 

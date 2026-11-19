@@ -38,8 +38,15 @@ export type SubmittedRun = {
  * proposal the user reviews.
  *
  * Throws on everything the caller must map to a status: `funding_*` (503),
- * `plan_input_binding_invalid` / `runtime_preflight_failed` (409), and Prisma
- * `P2002` on the idempotency key (replay).
+ * `plan_input_binding_invalid` (409, raised by run-spec.ts and store.ts when
+ * the bound input files do not match the staged ids), `scientific_*` /
+ * `nextflow_*` from preflight (409), and Prisma `P2002` on the idempotency key
+ * (replay).
+ *
+ * Note: there is no `runtime_preflight_failed` code. An earlier revision of
+ * this comment named one and it has no throw site anywhere in the repo, so do
+ * not cite it as the code for a failed preflight — preflight throws the
+ * `scientific_*` / `nextflow_*` families listed above.
  */
 export async function submitRunSpec(input: {
   userId: string;
