@@ -3,9 +3,11 @@ name: parity-ledger-regen
 # =============================================================================
 # 这个 workflow 干什么
 # =============================================================================
-# PR #684 把账本口径定为「以 MANIFEST-20261110.json（1758 行）为准」，但受版本控制的
-# 产物文件仍是旧生成器算出来的。重算必须在「完整 checkout + node_modules」的机器上
-# 按固定顺序跑三条命令：
+# PR #684 把账本口径定为「以 MANIFEST-20261110.json 为准」，且在 2026-11-17 清理计划层
+# （AnalysisPlan 契约清除）后分母由 1758 收敛到 1752：7 行 /api/plans* 与 POST
+# /api/agent-runs 作为主动退休项登记在生成器 RETIRED 表里，另加 1 行替代端点
+# POST /api/runs。受版本控制的产物文件仍是旧生成器算出来的。重算必须在
+# 「完整 checkout + node_modules」的机器上按固定顺序跑三条命令：
 #
 #   npm run parity:manifest → npm run parity:audit → npm run parity:ledger
 #
@@ -19,13 +21,15 @@ name: parity-ledger-regen
 #
 # 刻意【不】自动 commit / push（本文件也没有任何 git commit / git push / PAT）：
 #   产物是数据，不是代码。数据进仓库必须走 PR 评审；自动 push 等于让"改一版生成器
-#   就能让 1758 行 / 615 verified 这类数字悄悄变掉"绕过复核。本 workflow 只负责
+#   就能让 1752 行 / 609 verified 这类数字悄悄变掉"绕过复核。本 workflow 只负责
 #   算 + 断言 + 出 artifact（permissions 也只给 contents: read，物理上不能推）。
 #   由人下载 artifact，自己开 PR 提交。
 #
 # 维护提醒：断言块（见下面 "断言" 那一步）是这套流程的真正价值所在。
 #   跑不通时先补 checkout / 查生成器，不要调松断言——它们存在的意义就是禁止
-#   "删 id 抬分""改分母抬分"。
+#   "删 id 抬分""改分母抬分"。确属产品决策删除的能力，必须登记进生成器的
+#   RETIRED 表（id + 日期 + 原因），生成器会把它渲染进 COMPARISON.md §5；
+#   未登记的删除、以及登记了却仍存在的 id，生成器都会直接报错。
 # =============================================================================
 
 on:
@@ -180,11 +184,13 @@ jobs:
         run: |
           set -euo pipefail
           cat > /tmp/parity-assert.mjs <<'NODE'
-          import { createRequire } from 'node:module';
-          const require = createRequire(import.meta.url);
+          import { readFileSync } from 'node:fs';
           const stamp = process.env.STAMP;
+          // 这里刻意不用 createRequire(import.meta.url) + 相对路径：那会按脚本自身
+          // 所在目录（/tmp）解析，而不是 cwd，runner 上必然 MODULE_NOT_FOUND。
+          // fs 的相对路径按 cwd 解析，而 workflow 的 cwd 就是仓库根。
           const file = `./docs/biomni-parity/MANIFEST-${stamp}.json`;
-          const m = require(file);
+          const m = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
           const rows = m.rows || [];
           const kernelR = rows.filter((x) => x.domain === 'kernel.r');
           const conflicts = rows.filter((x) => x.evidence_conflict);
@@ -196,9 +202,11 @@ jobs:
             if (!ok) fails.push(name);
           };
 
-          // 1) 分母：1758 是这个口径的锚点，变了说明源码/抓包集合变了，不属于本次重算
-          eq('rows.length', rows.length, 1758);
-          eq('summary.total', m.summary && m.summary.total, 1758);
+          // 1) 分母：1752 是这个口径的锚点。相对 1758 的差来自 2026-11-17 清理计划层时
+          //    /api/plans* 与 POST /api/agent-runs 共 7 行的主动退休（生成器 RETIRED 表登记），
+          //    以及替代端点 POST /api/runs 的 1 行新增。未登记的增删都会被生成器直接拒绝。
+          eq('rows.length', rows.length, 1752);
+          eq('summary.total', m.summary && m.summary.total, 1752);
 
           // 2) 撤回声明：kernel.r 里 tianhe-job-submit 必须仍是 partial 且带 evidence_conflict
           const tianhe = kernelR.find((x) => x.id === 'tianhe-job-submit' || x.id === 'kernel.r.tianhe-job-submit');
@@ -230,12 +238,17 @@ jobs:
             unverified: bs.unverified || 0,
             na: bs['n/a'] || 0,
           };
+          // 4.5) 退休登记必须真的生效：分母缩小只能来自这 7 条，且它们必须已不在 rows 里
+          const retired = (m.comparison && m.comparison.retiredIds) || [];
+          eq('retiredIds 行数', retired.length, 7);
+          eq('retiredIds 全部已移出 rows', retired.every((id) => !rows.some((r) => r.id === id)), true);
+
           console.log('=== 四数分列（verified = full + partial）===');
           for (const [k, v] of Object.entries(four)) {
             console.log(`  ${k.padEnd(12)} ${String(v).padStart(4)}  ${((v / rows.length) * 100).toFixed(1)}%`);
           }
           console.log(`  ${'total'.padEnd(12)} ${String(rows.length).padStart(4)}`);
-          eq('verified', four.verified, 615);
+          eq('verified', four.verified, 609);
           eq('fail_closed', four.fail_closed, 131);
           eq('missing', four.missing, 36);
           eq('unverified', four.unverified, 956);

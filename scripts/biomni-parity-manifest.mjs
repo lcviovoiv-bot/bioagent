@@ -1330,8 +1330,33 @@ if (!(baseline.generatedFor < TODAY)) throw new Error("baseline " + baseline.gen
 const baseStatusIds = new Map(baseline.rows.map((r) => [r.id, r.status]));
 const curStatusIds = new Map(rows.map((r) => [r.id, r.status]));
 // 新清单必须是旧清单的超集：删 id 等于靠缩小分母抬分（LEDGER-VERDICT §8.5.2）。
+//
+// 唯一例外是「产品决策主动删除的能力」：它必须在这里具名登记（id + 日期 + 原因），
+// 登记项原样渲染进 MANIFEST-<date>-COMPARISON.md §5，分母缩水因此可见、可审计。
+// 未登记的删除仍然直接失败；登记了但实际仍在清单里也失败（名单过期）。
+const RETIRED = [
+  {
+    date: "2026-11-17",
+    reason:
+      "AnalysisPlan 契约清除（用户裁决）：/api/plans* 与 POST /api/agent-runs 随计划层一并删除，替代端点为 POST /api/runs（另一行 api.route.POST.api-runs）。",
+    ids: [
+      "api.route.GET.api-plans",
+      "api.route.GET.api-plans-id",
+      "api.route.POST.api-agent-runs",
+      "api.route.POST.api-plans",
+      "api.route.POST.api-plans-id-attach-conversation",
+      "api.route.POST.api-plans-id-confirm",
+      "api.route.POST.api-plans-id-lock",
+    ],
+  },
+];
+const RETIRED_BY_ID = new Map(RETIRED.flatMap((g) => g.ids.map((id) => [id, g])));
 const removedIds = [...baseStatusIds.keys()].filter((id) => !curStatusIds.has(id)).sort(codeUnit);
-if (removedIds.length) throw new Error("manifest drops " + removedIds.length + " id(s) present in baseline " + baseline.generatedFor + ": " + removedIds.slice(0, 10).join(", "));
+const retiredIds = removedIds.filter((id) => RETIRED_BY_ID.has(id));
+const unregisteredRemovals = removedIds.filter((id) => !RETIRED_BY_ID.has(id));
+if (unregisteredRemovals.length) throw new Error("manifest drops " + unregisteredRemovals.length + " unregistered id(s) present in baseline " + baseline.generatedFor + ": " + unregisteredRemovals.slice(0, 10).join(", "));
+const staleRetired = [...RETIRED_BY_ID.keys()].filter((id) => curStatusIds.has(id)).sort(codeUnit);
+if (staleRetired.length) throw new Error("RETIRED lists " + staleRetired.length + " id(s) that still exist in this manifest: " + staleRetired.slice(0, 10).join(", "));
 const addedIds = [...curStatusIds.keys()].filter((id) => !baseStatusIds.has(id)).sort(codeUnit);
 const statusChanged = [...curStatusIds.keys()]
   .filter((id) => baseStatusIds.has(id) && baseStatusIds.get(id) !== curStatusIds.get(id))
@@ -1355,6 +1380,7 @@ const comparison = {
   byStatusDelta,
   addedIds,
   removedIds,
+  retiredIds,
   statusChanged,
   newDomains: newDomainCounts,
 };
@@ -1477,7 +1503,17 @@ for (const id of addedIds) md.push(id);
 md.push("```", "");
 md.push("## 5. 消失 id（" + removedIds.length + "）", "");
 if (removedIds.length === 0) md.push("无。");
-else { md.push("```text"); for (const id of removedIds) md.push(id); md.push("```"); }
+else {
+  md.push("全部为脚本 `RETIRED` 表登记的主动退休项，分母因此缩小 " + removedIds.length + " 行；未登记的删除会让生成直接失败。", "");
+  for (const g of RETIRED) {
+    const inGroup = g.ids.filter((id) => removedIds.includes(id)).sort(codeUnit);
+    if (!inGroup.length) continue;
+    md.push("**" + g.date + "**　" + g.reason, "");
+    md.push("```text");
+    for (const id of inGroup) md.push(id);
+    md.push("```", "");
+  }
+}
 md.push("");
 md.push("## 6. 状态变化 id（" + statusChanged.length + "）", "");
 if (statusChanged.length === 0) md.push("无。");
