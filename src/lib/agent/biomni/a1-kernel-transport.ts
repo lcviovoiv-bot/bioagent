@@ -218,7 +218,13 @@ export async function stageKernelProjectFiles(
   const maxBytes = kernelInputMaxBytes();
   const empty: KernelStagedInputs = { staged: [], skipped: [], maxBytes };
   const config = kernelA1Config();
-  if (!config) return empty;
+  if (!config) {
+    // Observability only: an unconfigured transport used to return an empty
+    // staging with no trace at all, which is indistinguishable from "this turn
+    // had no attachments".
+    console.error("a1_kernel_transport_unconfigured", { projectId });
+    return empty;
+  }
   const conversationId = options?.conversationId;
   if (!conversationId) throw new Error("a1_kernel_input_conversation_missing");
   const select = { id: true, name: true, relPath: true, sha256: true, size: true, kind: true, createdAt: true } as const;
@@ -276,6 +282,17 @@ export async function stageKernelProjectFiles(
     );
     if (result.status === "staged") staged.push(result.name);
     else skipped.push({ name: file.name, size, reason: result.reason });
+  }
+  if (!staged.length) {
+    // Observability only: zero staged is legitimate, but it used to leave no
+    // trace. requested>0 with selected=0 means the project/ID filter matched
+    // nothing; selected>0 means every selected file failed to stage.
+    console.error("a1_kernel_staged_zero", {
+      projectId,
+      requested: attachmentIds.length,
+      selected: selected.length,
+      skipped: skipped.length,
+    });
   }
   return { staged, skipped, maxBytes };
 }
