@@ -45,6 +45,8 @@ jobs:
       - name: Install numpy and matplotlib for publication figures
         run: python -m pip install --disable-pip-version-check numpy matplotlib
       - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/plot-publication-style.test.ts tests/plot-specialized-render.test.ts tests/delivery.test.ts tests/catalog.test.ts
+      - name: A1 native tool-call guard (DSML text must never spin as think_only)
+        run: npx tsx --import ./scripts/test-env.ts --test tests/a1-native-tool-call.test.ts
       - name: Parity control evidence (ui.control rows need a runtime capture, not a string; consent banner keeps the reference control names)
         run: npx tsx --import ./scripts/test-env.ts --test tests/parity-control-evidence.test.ts tests/cookie-consent.test.tsx
       - name: Payment coverage (checkout gates, live notify verification, reconciliation)
