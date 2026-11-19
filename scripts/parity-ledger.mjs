@@ -15,19 +15,51 @@
  *   frozen_gap      源码确实缺该 label，按方案「不补页面」冻结
  *   frozen_keep     fail-closed 拒绝实现 / 内核 / R，按方案保持
  *
- * 用法：node scripts/parity-ledger.mjs [--manifest docs/biomni-parity/MANIFEST-20261105.json]
+ * 用法：node scripts/parity-ledger.mjs [--manifest docs/biomni-parity/MANIFEST-20261110.json]
  */
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const argManifest = process.argv.indexOf("--manifest");
+// 默认输入改为 1758 行的 MANIFEST-20261110.json（CANONICAL §一）：
+// 用 1616 那份派发会把 142 个能力点整片漏掉（LEDGER-VERDICT §6.4）。
 const MANIFEST = argManifest > 0
   ? join(ROOT, process.argv[argManifest + 1])
-  : join(ROOT, "docs", "biomni-parity", "MANIFEST-20261105.json");
+  : join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110.json");
 const OUT = join(ROOT, "docs", "biomni-parity", "LEDGER-20261113.json");
+
+/* 运行时证据：ui.* 行的 partial 必须能被一条抓包记录复现，
+ * 判据是 id 尾部的 sha1(tag|name|state)。查不到就按"未测量"派发，
+ * 不能像旧版那样凭 status === partial 直接写"抓包已渲染"。 */
+const RUNTIME_DIR = join(ROOT, "docs", "biomni-parity", "evidence", "runtime-controls");
+const observedControls = new Set();
+if (existsSync(RUNTIME_DIR)) {
+  for (const name of readdirSync(RUNTIME_DIR).filter((n) => n.endsWith(".json"))) {
+    let doc;
+    try {
+      doc = JSON.parse(readFileSync(join(RUNTIME_DIR, name), "utf8").replace(/^\uFEFF/, ""));
+    } catch {
+      continue;
+    }
+    for (const page of Object.values(doc.pages || {})) {
+      if (page.error) continue;
+      for (const c of page.controls || []) {
+        observedControls.add(createHash("sha1").update(`${c.tag}|${c.name}|${c.state}`).digest("hex").slice(0, 6));
+      }
+    }
+  }
+}
+const rowSha = (id) => {
+  const m = /-([0-9a-f]{6})$/.exec(id);
+  return m ? m[1] : null;
+};
+const hasRuntimeEvidence = (row) => {
+  const s = rowSha(row.id);
+  return !!(s && observedControls.has(s));
+};
 
 /* 证据链：若 EVIDENCE 存在，把 verified_dual 的工具行升级为 verified_full。 */
 const EVIDENCE = join(ROOT, "docs", "biomni-parity", "EVIDENCE-20261113.json");
@@ -81,11 +113,40 @@ function classify(row) {
   const { domain, status } = row;
 
   if (domain.startsWith("ui.")) {
+    if (status === "unverified") {
+      const queued = /queued for capture/i.test(row.notes || "");
+      return {
+        disposition: "unverified_unmeasured",
+        blocking: queued ? "credential" : "no-capture-plan",
+        reason: queued
+          ? "已排进 plan.authed.json，等登录态；尚未采集，不得按「已渲染」派工"
+          : "无采集计划（COVERAGE-20261113.md 六类排除项）；未测量，不代表缺失",
+      };
+    }
     if (status === "partial") {
+      // ui.control 的 partial 必须能被运行时抓包复现（id 尾部带 sha1(tag|name|state)）；
+      // ui.page / ui.state 没有控件三元组，只能核抓包文件是否在仓库里。
+      if (domain === "ui.control" && !hasRuntimeEvidence(row)) {
+        return {
+          disposition: "unverified_unmeasured",
+          blocking: "capture",
+          reason: "manifest 标 partial，但运行时抓包里找不到 sha1(tag|name|state)；按未测量处理，先抓包再谈像素比对",
+        };
+      }
+      const captureInRepo = !!row.reference && existsSync(join(ROOT, row.reference));
       return {
         disposition: "improv_ui",
-        blocking: "credential",
-        reason: "label 已在 src，抓包已渲染；缺同环境像素比对，需上游登录",
+        blocking: "pixel-diff",
+        reason: captureInRepo
+          ? "抓包文件在仓库（" + row.reference + "）；缺同环境像素/DOM 比对"
+          : "manifest 标 partial，但抓包文件不在仓库；先复核证据再派工",
+      };
+    }
+    if (status === "n/a") {
+      return {
+        disposition: "frozen_external",
+        blocking: null,
+        reason: "provider-hosted 页面，不归本产品渲染",
       };
     }
     if (status === "missing") {
@@ -195,20 +256,27 @@ const total = rows.length;
 /* 目标口径：
  *   active  = 可推进集（improv_ui + improv_impl + full_no_receipt）
  *   frozen  = 结构性冻结集（frozen_* + blocked_dep 里不可动的部分）
- * 注意 blocked_dep 同时属于 improv 的必要条件，单独统计，不重复计入分母。 */
+ * 注意 blocked_dep 同时属于 improv 的必要条件，单独统计，不重复计入分母。
+ * unverified_unmeasured 单列：它不是"待办"，是"还没测"——混进 active 会把
+ * 阻塞规模虚报（LEDGER-VERDICT §6.5：613 vs 175）。 */
 const ACTIVE = ["improv_ui", "improv_impl", "full_no_receipt"];
 const FROZEN = ["frozen_external", "frozen_gap", "frozen_keep"];
+const UNMEASURED = ["unverified_unmeasured"];
 const active = rows.filter((r) => ACTIVE.includes(r.disposition)).length;
 const frozen = rows.filter((r) => FROZEN.includes(r.disposition)).length;
 const verified = byDisposition.verified_full || 0;
+const unmeasured = rows.filter((r) => UNMEASURED.includes(r.disposition)).length;
 
 const out = {
   schema: "bioagent.parity-ledger/v2",
   generatedFor: "2026-11-13",
+  revision: 2,
   source: {
-    manifest: "docs/biomni-parity/MANIFEST-20261105.json",
+    manifest: relative(ROOT, MANIFEST).split("\\").join("/"),
+    manifestGeneratedFor: m.generatedFor,
     manifestSha256: manifestSha,
     manifestTotal: m.summary?.total ?? total,
+    runtimeControlsDir: existsSync(RUNTIME_DIR) ? relative(ROOT, RUNTIME_DIR).split("\\").join("/") : null,
   },
   summary: {
     total,
@@ -218,10 +286,13 @@ const out = {
     goals: {
       activeDenominator: active,
       frozenDenominator: frozen,
+      unmeasuredDenominator: unmeasured,
       verifiedFull: verified,
       activeCoverage: active ? Number(((verified / active) * 100).toFixed(1)) : 0,
-      // 真 full 比例 = 有回执的 full / 可推进集
-      note: "verifiedFull 当前为 0：账本里所有 full 都没有上游回执",
+      // 真 full 比例 = 有回执的 full / 可推进集；0 不是目标，分母也不是通过率
+      note: verified === 0
+        ? "verifiedFull=0：本版没有任何 full 拿到上游回执"
+        : `verifiedFull=${verified}：来自 EVIDENCE-20261113.json 的 dual/full 回执；不要把它当整站通过率`,
     },
   },
   rows,
@@ -235,5 +306,5 @@ console.log("\n处置分账：");
 for (const [k, v] of Object.entries(byDisposition).sort((a, b) => b[1] - a[1])) {
   console.log(`  ${k.padEnd(18)} ${String(v).padStart(4)}`);
 }
-console.log(`\n可推进集(active) ${active}  冻结集(frozen) ${frozen}  有回执 full ${verified}`);
+console.log(`\n可推进集(active) ${active}  冻结集(frozen) ${frozen}  未测量 ${unmeasured}  有回执 full ${verified}`);
 console.log(`输出 ${OUT.replace(ROOT, ".")}`);
