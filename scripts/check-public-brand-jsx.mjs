@@ -5,14 +5,23 @@ import ts from "typescript";
 import { decodeHTMLStrict } from "entities";
 
 const DEFAULT_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const RETIRED = /Biomni|biomni\.online|support@phylo\.bio|Biomni/gi;
+// One authority, one pattern. This must stay identical to PATTERN in
+// scripts/check-public-brand.mjs. Two hand-maintained copies drift, and this
+// file had already drifted: "Biomni" was listed twice while "BioGenius" was
+// missing, so the guard failed on legitimate upstream attribution and never
+// caught the retired product name. A test compares both literals.
+//
+// "Biomni" is the upstream open-source project, not a retired product brand.
+// Comparison copy, internal module paths and skill data may name it. Only the
+// false self-designation "official Biomni A1" is blocked, as in the main gate.
+const RETIRED = /BioGenius|support@phylo\.bio|官方\s*Biomni\s*A1|official\s+Biomni\s+A1/gi;
 // Only exact, reviewed source attribution or protocol values can be exempted.
 // Product copy and actual upstream names may share the same source file.
-const EXEMPTIONS = [
-  // Pipeline identifier passed to the click handler; not UI copy. The id is
-  // biomni-v1, so the retired-pattern match inside it is "biomni".
-  { path: "src/components/workbench/ResearchRunPane.tsx", context: "attribute:onclick", text: "biomni-v1", match: "biomni" },
-];
+// The list is empty: the aligned pattern above no longer matches bare "biomni",
+// so the former biomni-v1 entry for src/components/workbench/ResearchRunPane.tsx
+// became a dead entry and was removed. For the same reason the special case for
+// `biomniGate={...}` in allowed() was removed instead of kept as dead logic.
+const EXEMPTIONS = [];
 
 // Match JSX's line-whitespace rules before combining static sibling chunks.
 function renderJsxText(text) {
@@ -28,10 +37,8 @@ function renderJsxText(text) {
   return decodeHTMLStrict(normalized);
 }
 
+/** Exemptions are exact on path, context, rendered text and matched token. */
 function allowed(exemptions, path, context, text, match) {
-  // `biomniGate={a1GateMode() === "biomni"}` passes a runtime gate enum, not
-  // product copy, so the protocol value is exempt wherever the prop is set.
-  if (context === "attribute:biomnigate" && text === "biomni" && match === "biomni") return true;
   return exemptions.some((entry) => entry.path === path && entry.context === context && entry.text === text && entry.match === match);
 }
 
