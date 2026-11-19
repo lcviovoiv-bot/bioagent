@@ -109,6 +109,7 @@ jobs:
           tests/auth-logout.test.ts
           tests/data-summary-usage.test.ts
           tests/rnaseq-intake.test.ts tests/rnaseq-intake-api.test.ts
+          tests/api-health-build-anchor.test.ts tests/agent-biomni-failure-code.test.ts
 
 # These are contract/integration checks with synthetic providers. They do not
 # certify deployed cgroup delegation, live paid inference, or scientific output.
