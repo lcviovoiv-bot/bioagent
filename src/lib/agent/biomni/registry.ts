@@ -1192,7 +1192,7 @@ function validateToolArguments(meta: BioAgentToolMeta, args: Record<string, unkn
  */
 const A1_FAILURE_CODE = /^(?:a1_[a-z0-9_]+|funding_[a-z0-9_]+|P\d{4})$/;
 
-function a1FailureCode(error: unknown): string {
+export function a1FailureCode(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   const candidate = typeof code === "string" ? code : error instanceof Error ? error.message : "";
   return A1_FAILURE_CODE.test(candidate) ? candidate : "unknown";
