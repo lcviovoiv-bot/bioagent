@@ -1201,6 +1201,13 @@ function validateToolArguments(meta: BioAgentToolMeta, args: Record<string, unkn
  * so add the head here and the code to the verbatim table in
  * tests/agent-biomni-failure-code.test.ts in the same change.
  *
+ * 维护责任：本表按 head 族匹配（89 个 head 覆盖 443 个 code），因此新增抛错点
+ * 只要 head 已在表内就会自动通过，本表**不再**起“漏了就报错”的作用。
+ * 真正的守门在 tests/agent-biomni-failure-code.test.ts 的 443 条码表——
+ * 新增 code 时必须同步加入该测试，否则等于没有覆盖。
+ * （已知缺口：`chat_execution_failed` / `chat_execution_result_invalid` 的 head
+ * 不在表内，但它们目前只写进返回对象的 errorCode，不经过 a1FailureCode。）
+ *
  * The heads were collected by scanning every `new Error("<code>")`,
  * `fail("<code>")`, custom Error subclass and `code`-carrying throw under
  * src/lib/agent/runtime, src/lib/agent/biomni and src/lib/hpc: 443 distinct
