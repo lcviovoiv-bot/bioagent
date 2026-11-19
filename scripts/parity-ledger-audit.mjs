@@ -58,6 +58,13 @@ const onlyA = [...ma.keys()].filter((k) => !mb.has(k));
 const onlyB = [...mb.keys()].filter((k) => !ma.has(k));
 const shared = [...ma.keys()].filter((k) => mb.has(k));
 
+// 产品决策主动删除的能力不算"缩小分母抬分"：生成器把这类 id 登记在 RETIRED 表里，
+// 并原样写进产物的 comparison.retiredIds。这里直接消费那份登记，不另抄一份名单，
+// 否则两处名单一旦漂移，守卫就会失效。未登记的消失仍然失败。
+const retiredIds = new Set((B.comparison && B.comparison.retiredIds) || []);
+const onlyAUnexpected = onlyA.filter((id) => !retiredIds.has(id));
+const onlyARetired = onlyA.filter((id) => retiredIds.has(id));
+
 const migration = {};
 for (const id of shared) {
   const k = `${ma.get(id).status} -> ${mb.get(id).status}`;
@@ -128,7 +135,7 @@ const enterprise = B.rows.filter((r) => /enterprise/i.test(r.id) && r.domain.sta
 ck('四数之和等于总行数', fourWay(B.rows).sums_to_total, `${JSON.stringify(fourWay(B.rows).buckets)}`);
 ck('summary.total 等于 rows.length（清单自洽）', summaryTotalOk, `${B.summary ? B.summary.total : 'n/a'} vs ${B.rows.length}`);
 ck('状态值全部在 6 态词表内', unknownStatus.length === 0, unknownStatus.join(',') || 'none');
-ck('B 是 A 的严格超集（无 id 消失）', onlyA.length === 0, `onlyInA=${onlyA.length} onlyInB=${onlyB.length}`);
+ck('B 是 A 的超集（消失的 id 必须已登记退休）', onlyAUnexpected.length === 0, `onlyInA=${onlyA.length} 其中已登记退休=${onlyARetired.length} 未登记=${onlyAUnexpected.length} onlyInB=${onlyB.length}`);
 ck('unverified 每条都能归属原因', unvReason.other === 0, JSON.stringify(unvReason));
 ck('unverified 没有被计入 verified', fourWay(B.rows).buckets.unverified === (tally(B.rows)['unverified'] || 0), '');
 ck('unverified 两因之和等于总数', unvReason.excluded_no_plan + unvReason.queued_needs_session === (tally(B.rows)['unverified'] || 0), JSON.stringify(unvReason));
