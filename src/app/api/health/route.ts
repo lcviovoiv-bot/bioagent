@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
 function readBuildAnchor(): { commit: string | null; buildId: string | null; deployedAt: string | null } {
   const env = (value: string | undefined): string | null => value?.trim() || null;
   return {
-    commit: env(process.env.BIOMNI_BUILD_COMMIT ?? process.env.GIT_COMMIT),
+    // Blank and absent mean the same thing: the deploy did not stamp this value,
+    // so an empty BIOMNI_BUILD_COMMIT must not shadow the generic GIT_COMMIT.
+    commit: env(process.env.BIOMNI_BUILD_COMMIT) ?? env(process.env.GIT_COMMIT),
     buildId: env(process.env.BIOMNI_BUILD_ID),
     deployedAt: env(process.env.BIOMNI_DEPLOYED_AT),
   };

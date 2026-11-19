@@ -79,6 +79,13 @@ describe("GET /api/health build anchor", () => {
     assert.deepEqual(body.build, { commit: null, buildId: null, deployedAt: null });
   });
 
+  it("lets the generic commit through when the deploy commit is blank", async () => {
+    // Blank and absent have to mean the same thing: a deploy that injects an
+    // empty BIOMNI_BUILD_COMMIT must not hide the sha it did stamp in GIT_COMMIT.
+    const { body } = await health({ BIOMNI_BUILD_COMMIT: "   ", GIT_COMMIT: "84a558accd48b96e07080418030a2dc0630c65de" });
+    assert.equal(body.build.commit, "84a558accd48b96e07080418030a2dc0630c65de");
+  });
+
   it("reads the env per request rather than at build time", async () => {
     const first = await health({ BIOMNI_BUILD_COMMIT: "aaa111" });
     const second = await health({ BIOMNI_BUILD_COMMIT: "bbb222" });

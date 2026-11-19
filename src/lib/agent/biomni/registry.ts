@@ -38,6 +38,7 @@ import {
   searchBiomniDataLake,
   withInjectedDataLakePath,
 } from "@/lib/agent/biomni/data-lake";
+import { logEvent } from "@/lib/billing/watchdog-sweep";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
@@ -1184,18 +1185,65 @@ function validateToolArguments(meta: BioAgentToolMeta, args: Record<string, unkn
 }
 
 /**
- * A plan draft can fail for reasons the caller can act on, and the thrown
- * value carries that reason as a short code: `a1_*` from the proposal layer,
- * `funding_*` from the billing gate, or Prisma's `P####`. The chat answer keeps
- * the code so the user can tell "project gone" from "goal too long", while
- * anything unrecognised degrades to `unknown` instead of leaking internals.
+ * A plan draft can fail for reasons the caller can act on, and the thrown value
+ * carries that reason as a short code: `a1_*` from the proposal layer,
+ * `funding_*` from the billing gate, Prisma's `P####`, or one of the preflight
+ * and settlement families below. The chat answer keeps the code so the user can
+ * tell "project gone" from "goal too long".
+ *
+ * The two ways of not knowing stay distinguishable:
+ *   - `unknown`      the throw carried no code at all (a bare Error with prose)
+ *   - `unclassified` a code was carried but its family is not listed here, i.e.
+ *                    a throw site was added without updating this list
+ *
+ * Maintenance: a new throw site whose family is not in A1_FAILURE_CODE_HEADS
+ * degrades to `unclassified` for the user while the log keeps the raw message,
+ * so add the head here and the code to the verbatim table in
+ * tests/agent-biomni-failure-code.test.ts in the same change.
+ *
+ * The heads were collected by scanning every `new Error("<code>")`,
+ * `fail("<code>")`, custom Error subclass and `code`-carrying throw under
+ * src/lib/agent/runtime, src/lib/agent/biomni and src/lib/hpc: 443 distinct
+ * codes over 89 heads. The families are deliberately coarse; the point is to
+ * keep third-party strings out of the user-facing answer, not to fingerprint
+ * every throw site.
  */
-const A1_FAILURE_CODE = /^(?:a1_[a-z0-9_]+|funding_[a-z0-9_]+|P\d{4})$/;
+const A1_FAILURE_CODE_HEADS = new Set([
+  "a1", "aggregate", "already", "approval", "approved", "artifact", "authority", "bad",
+  "binding", "biomni", "budget", "busy", "cancel", "charge", "client", "clock",
+  "close", "closing", "config", "deadline", "delivery", "digest", "dispatch", "effect",
+  "endpoint", "event", "evidence", "exec", "execution", "fields", "financial", "format",
+  "funding", "grant", "guardian", "holder", "http", "identity", "input", "inputs",
+  "integer", "integrity", "invalid", "journal", "json", "key", "kms", "legacy",
+  "manifest", "model", "monitor", "never", "nextflow", "noncanonical", "not", "organization",
+  "other", "outputs", "payload", "plan", "prestart", "pristine", "provenance", "quota",
+  "receipt", "reference", "renew", "resource", "resources", "response", "reviewed", "revision",
+  "run", "runtime", "schema", "scientific", "sequence", "settlement", "signature", "snapshot",
+  "started", "storage", "stored", "sts", "terminal", "timeout", "too", "unsupported",
+  "verification",
+]);
+
+/** Prisma's own `P####` codes are already stable identifiers. */
+const PRISMA_FAILURE_CODE = /^P\d{4}$/;
+
+/** A machine code and nothing else: one token, no prose, bounded length. */
+const FAILURE_CODE_SHAPE = /^[A-Za-z][A-Za-z0-9_]{2,63}$/;
+
+function carriedFailureCode(error: unknown): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && FAILURE_CODE_SHAPE.test(code)) return code;
+  // The proposal, funding and preflight layers throw `new Error(code)`: there the
+  // message *is* the code, so a prose message means no code was carried at all.
+  const message = error instanceof Error ? error.message : "";
+  return FAILURE_CODE_SHAPE.test(message) ? message : null;
+}
 
 export function a1FailureCode(error: unknown): string {
-  const code = (error as { code?: unknown } | null)?.code;
-  const candidate = typeof code === "string" ? code : error instanceof Error ? error.message : "";
-  return A1_FAILURE_CODE.test(candidate) ? candidate : "unknown";
+  const code = carriedFailureCode(error);
+  if (!code) return "unknown";
+  if (PRISMA_FAILURE_CODE.test(code)) return code;
+  const head = code.includes("_") ? code.slice(0, code.indexOf("_")) : code;
+  return A1_FAILURE_CODE_HEADS.has(head) ? code : "unclassified";
 }
 
 async function routeToA1Proposal(
@@ -1230,15 +1278,17 @@ async function routeToA1Proposal(
     return `已生成 BioAgent A1 执行计划（运行 ${proposed.runId}）；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
   } catch (error) {
     const code = a1FailureCode(error);
-    // Never log the goal or the raw params: this line goes to server logs.
-    // The bounded message is the only error text that leaves this scope.
-    const message = (error instanceof Error ? error.message : String(error)).slice(0, 500);
-    console.error("[a1-proposal] failed", {
+    // One JSON line for the host log store, so the collector gets userId/code as
+    // fields. Never the goal or the raw params: the bounded message is the only
+    // error text that leaves this scope, and it is what keeps a reason visible
+    // when the code degrades to `unclassified`.
+    logEvent("a1_proposal_failed", {
+      level: "error",
       userId: ctx.userId,
       projectId: ctx.projectId,
       pipelineId: meta.pipelineId || "biomni-v1",
       code,
-      message,
+      message: (error instanceof Error ? error.message : String(error)).slice(0, 500),
     });
     return `错误：计划创建失败（${code}）；未执行、未冻结积分。`;
   }
