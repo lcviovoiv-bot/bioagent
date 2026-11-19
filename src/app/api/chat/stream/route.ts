@@ -171,7 +171,9 @@ export async function POST(req: Request) {
   }
 
   const conversationId = body.conversationId;
-  const query = (body.query ?? "").trim() || (attachmentIds.length ? "请查看附件中的图片。" : "");
+  const query =
+    (body.query ?? "").trim() ||
+    (attachmentIds.length ? await attachmentOnlyQuery(userId, attachmentIds) : "");
 
   // A retried turn (the client lost the stream after the server finished) must
   // replay the stored answer instead of drafting a second plan, run and freeze.
@@ -277,6 +279,31 @@ export async function POST(req: Request) {
       }
     }
   }, { signal: req.signal });
+}
+
+const ATTACHMENT_IMAGE_NAME = /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i;
+const ATTACHMENT_TABLE_NAME = /\.(csv|tsv|xlsx?|txt)$/i;
+
+/**
+ * The replayed user turn for a send that carried files but no text.
+ *
+ * It used to be「请查看附件中的图片。」verbatim for every attachment list, so a
+ * CSV arrived as an image request. The wording is a request for the work and
+ * nothing more: it never claims the files are mounted, staged, uploaded or
+ * otherwise readable by the execution environment.
+ */
+async function attachmentOnlyQuery(userId: string, attachmentIds: string[]): Promise<string> {
+  const names = await prisma.projectFile
+    .findMany({ where: { id: { in: attachmentIds }, project: { userId } }, select: { name: true } })
+    .then((rows) => rows.map((row) => row.name))
+    .catch(() => [] as string[]);
+  const images = names.filter((name) => ATTACHMENT_IMAGE_NAME.test(name)).length;
+  const tables = names.filter((name) => ATTACHMENT_TABLE_NAME.test(name)).length;
+  if (images && !tables) return "请查看附件中的图片。";
+  if (tables && !images) return "请分析我上传的表格。";
+  if (images && tables) return "请分析我上传的图片和表格。";
+  if (names.length) return "请分析我上传的文件。";
+  return "请分析我上传的附件。";
 }
 
 function jsonError(error: string, status: number) {

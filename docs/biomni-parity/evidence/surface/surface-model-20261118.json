@@ -1,0 +1,640 @@
+{
+ "schema": "bioagent.surface-model/v1",
+ "capturedAt": "2026-11-18",
+ "method": "CDP Target.createBrowserContext 隔离匿名 context，未登录态，同一抽取器",
+ "tool": "scripts/anon.mjs",
+ "app_domain_route_scan": {
+  "note": "登录态 fetch follow redirect；只有 3 个 200，16 个 404",
+  "ok": [
+   "/",
+   "/login",
+   "/new"
+  ],
+  "not_found": [
+   "/pricing",
+   "/signin",
+   "/signup",
+   "/terms",
+   "/privacy",
+   "/faq",
+   "/docs",
+   "/about",
+   "/changelog",
+   "/status",
+   "/security",
+   "/contact",
+   "/blog",
+   "/careers",
+   "/legal/terms",
+   "/legal/privacy"
+  ],
+  "ok_count": 3,
+  "not_found_count": 16
+ },
+ "upstream_anonymous_root": {
+  "requested": "https://biomni.phylo.bio/",
+  "final_url": "https://signin.phylo.bio/?client_id=client_01KEFGHEBJP3XMFBQ0TR34DW77&redirect_u",
+  "redirects_to_workos": true,
+  "login_controls": 6,
+  "login_text": "邮箱 / 使用电子邮件继续 / 使用 Google 继续 / 注册 / 服务条款 / 隐私政策"
+ },
+ "ours_anonymous_root": {
+  "final_url": "https://bioagent.cloud/",
+  "is_login_page": true,
+  "controls": 10,
+  "text": "手机号 / 使用手机号继续 / 使用账号密码登录 / 注册 / 服务条款 / 隐私政策 / 联系我们 / ICP 备案"
+ },
+ "domains": [
+  {
+   "host": "phylo.bio",
+   "role": "公司站（营销/法律/招聘/博客）",
+   "controls_home": 42
+  },
+  {
+   "host": "biomni.phylo.bio",
+   "role": "产品应用（未登录→signin）",
+   "controls_home": null
+  },
+  {
+   "host": "api.phylo.bio",
+   "role": "API 基址",
+   "controls_home": null
+  },
+  {
+   "host": "signin.phylo.bio",
+   "role": "WorkOS 托管登录",
+   "controls_home": 6
+  },
+  {
+   "host": "trust.phylo.bio",
+   "role": "SafeBase 第三方 Trust Center",
+   "controls_home": 72
+  }
+ ],
+ "archive_pricing_page": {
+  "file": "_ui_capture/pages/ui__pricing.html",
+  "file_note": "仓库内脱敏副本；采集时的外部副本 69,787 B，此处 69,727 B",
+  "bytes": 69787,
+  "title": "Phylo - AI Agents for Biomedical Research Pricing | Phylo",
+  "og_url": "https://phylo.bio",
+  "domain": "phylo.bio",
+  "ledger_reference_has_domain": false,
+  "nav_in_27_rows": 22,
+  "pricing_specific_in_27_rows": 5
+ },
+ "fail9_reclass": {
+  "missing": [
+   "Careers",
+   "Enterprise",
+   "Team"
+  ],
+  "n_a": [
+   "LinkedIn",
+   "Slack",
+   "X",
+   "Trust Center"
+  ],
+  "present_form_diff": [
+   "Company",
+   "Open menu"
+  ],
+  "sum": 9
+ },
+ "supplementary": [
+  {
+   "side": "upstream",
+   "key": "biomni",
+   "label": "phylo.bio/biomni",
+   "note": "产品介绍（我方无对应页）",
+   "evidence": "upstream-anon-phylo.bio_biomni-20261118.json",
+   "bytes": 7645,
+   "sha256": "03e31021307e92d2",
+   "final_url": "https://phylo.bio/biomni",
+   "title": "Biomni Lab | AI for Biology, Genomics & Drug Discovery",
+   "chars": 4908,
+   "controls": 46,
+   "is_404": false,
+   "exists": true
+  },
+  {
+   "side": "upstream",
+   "key": "blog",
+   "label": "phylo.bio/blog",
+   "note": "博客",
+   "evidence": "upstream-anon-phylo.bio_blog-20261118.json",
+   "bytes": 3847,
+   "sha256": "75265396c5202609",
+   "final_url": "https://phylo.bio/blog",
+   "title": "Blog | Phylo",
+   "chars": 358,
+   "controls": 25,
+   "is_404": false,
+   "exists": true
+  },
+  {
+   "side": "upstream",
+   "key": "docs",
+   "label": "docs.phylo.bio/",
+   "note": "文档域（不存在）",
+   "evidence": "upstream-anon-docs.phylo.bio-20261118.json",
+   "bytes": 1056,
+   "sha256": "db50b1e6d543f174",
+   "final_url": "chrome-error://chromewebdata/",
+   "title": "docs.phylo.bio",
+   "chars": 108,
+   "controls": 4,
+   "is_404": false,
+   "exists": false
+  }
+ ],
+ "upstream_rows": [
+  {
+   "side": "upstream",
+   "key": "root",
+   "label": "biomni.phylo.bio/",
+   "note": "产品域根（未登录→signin）",
+   "evidence": "upstream-anon-root-20261118.json",
+   "bytes": 2300,
+   "sha256": "725a1bae48fb7579",
+   "final_url": "https://signin.phylo.bio/?client_id=client_01KEFGHEBJP3XMFBQ0TR34DW77&redirect_uri=https%3A%2F%2Fapi.phylo.bio%2Fv2%2Fau",
+   "title": "登录",
+   "chars": 49,
+   "controls": 6,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "home",
+   "label": "phylo.bio/",
+   "note": "公司站首页",
+   "evidence": "upstream-anon-phylo.bio-20261118.json",
+   "bytes": 7062,
+   "sha256": "d82ae814ddf8b142",
+   "final_url": "https://phylo.bio/",
+   "title": "Phylo - AI Agents for Biomedical Research",
+   "chars": 3808,
+   "controls": 42,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "pricing",
+   "label": "phylo.bio/pricing",
+   "note": "公司站定价",
+   "evidence": "upstream-anon-phylo.bio_pricing-20261118.json",
+   "bytes": 5695,
+   "sha256": "7019a641955319e0",
+   "final_url": "https://phylo.bio/pricing",
+   "title": "Phylo - AI Agents for Biomedical Research",
+   "chars": 1929,
+   "controls": 35,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "faq",
+   "label": "phylo.bio/faq",
+   "note": "公司站 FAQ",
+   "evidence": "upstream-anon-phylo.bio_faq-20261118.json",
+   "bytes": 9104,
+   "sha256": "7232cf1b3d6aaf1e",
+   "final_url": "https://phylo.bio/faq",
+   "title": "Phylo - AI Agents for Biomedical Research",
+   "chars": 8437,
+   "controls": 56,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "about",
+   "label": "phylo.bio/about",
+   "note": "公司站团队",
+   "evidence": "upstream-anon-phylo.bio_about-20261118.json",
+   "bytes": 11131,
+   "sha256": "9e0f581d2fc4e363",
+   "final_url": "https://phylo.bio/about",
+   "title": "About Us | Phylo",
+   "chars": 2660,
+   "controls": 68,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "careers",
+   "label": "phylo.bio/careers",
+   "note": "公司站招聘",
+   "evidence": "upstream-anon-phylo.bio_careers-20261118.json",
+   "bytes": 4893,
+   "sha256": "5162970b0123d811",
+   "final_url": "https://phylo.bio/careers",
+   "title": "Phylo - AI Agents for Biomedical Research",
+   "chars": 892,
+   "controls": 29,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "usecases",
+   "label": "phylo.bio/use-cases",
+   "note": "公司站用例",
+   "evidence": "upstream-anon-phylo.bio_use-cases-20261118.json",
+   "bytes": 9529,
+   "sha256": "895f28ad2e5a8f29",
+   "final_url": "https://phylo.bio/use-cases",
+   "title": "Use Cases | Phylo",
+   "chars": 1838,
+   "controls": 49,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "enterprise",
+   "label": "phylo.bio/enterprise",
+   "note": "公司站企业",
+   "evidence": "upstream-anon-phylo.bio_enterprise-20261118.json",
+   "bytes": 8146,
+   "sha256": "fe190bb352f0cfed",
+   "final_url": "https://phylo.bio/enterprise",
+   "title": "Phylo - AI Agents for Biomedical Research",
+   "chars": 18433,
+   "controls": 48,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "terms",
+   "label": "phylo.bio/terms",
+   "note": "公司站条款",
+   "evidence": "upstream-anon-phylo.bio_terms-20261118.json",
+   "bytes": 4840,
+   "sha256": "a88179f7859a70ab",
+   "final_url": "https://phylo.bio/terms",
+   "title": "Terms of Service | Phylo",
+   "chars": 63288,
+   "controls": 29,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "privacy",
+   "label": "phylo.bio/privacy",
+   "note": "公司站隐私",
+   "evidence": "upstream-anon-phylo.bio_privacy-20261118.json",
+   "bytes": 7487,
+   "sha256": "55168c1ff31d6003",
+   "final_url": "https://phylo.bio/privacy",
+   "title": "Phylo - AI Agents for Biomedical Research",
+   "chars": 46226,
+   "controls": 46,
+   "is_404": false
+  },
+  {
+   "side": "upstream",
+   "key": "trust",
+   "label": "trust.phylo.bio/",
+   "note": "SafeBase 第三方",
+   "evidence": "upstream-anon-trust-20261118.json",
+   "bytes": 12893,
+   "sha256": "9f70309ef332e3b6",
+   "final_url": "https://trust.phylo.bio/",
+   "title": "Phylo Security Trust Center | Powered by SafeBase",
+   "chars": 2208,
+   "controls": 72,
+   "is_404": false
+  }
+ ],
+ "ours_rows": [
+  {
+   "side": "ours",
+   "key": "root",
+   "label": "bioagent.cloud/",
+   "note": "根 = 登录页",
+   "evidence": "ours-anon-root-20261118.json",
+   "bytes": 2099,
+   "sha256": "728fbe32d9c55558",
+   "final_url": "https://bioagent.cloud/",
+   "title": "智生云算 BioAgent：一键式全流程生信分析",
+   "chars": 122,
+   "controls": 10,
+   "is_404": false
+  },
+  {
+   "side": "ours",
+   "key": "pricing",
+   "label": "bioagent.cloud/pricing",
+   "note": "定价",
+   "evidence": "ours-anon-pricing-20261118.json",
+   "bytes": 5959,
+   "sha256": "8b36f625725acaae",
+   "final_url": "https://bioagent.cloud/pricing",
+   "title": "定价 · 智生云算 BioAgent",
+   "chars": 672,
+   "controls": 31,
+   "is_404": false
+  },
+  {
+   "side": "ours",
+   "key": "faq",
+   "label": "bioagent.cloud/faq",
+   "note": "FAQ",
+   "evidence": "ours-anon-faq-20261118.json",
+   "bytes": 5748,
+   "sha256": "44ab58ba3e0bf5a5",
+   "final_url": "https://bioagent.cloud/faq",
+   "title": "常见问题 · 智生云算 BioAgent",
+   "chars": 1639,
+   "controls": 25,
+   "is_404": false
+  },
+  {
+   "side": "ours",
+   "key": "about",
+   "label": "bioagent.cloud/about",
+   "note": "→/docs/introduction",
+   "evidence": "ours-anon-about-20261118.json",
+   "bytes": 13150,
+   "sha256": "32e29644d288fd67",
+   "final_url": "https://bioagent.cloud/docs/introduction",
+   "title": "产品介绍 · 文档 · 智生云算",
+   "chars": 1281,
+   "controls": 70,
+   "is_404": false
+  },
+  {
+   "side": "ours",
+   "key": "careers",
+   "label": "bioagent.cloud/careers",
+   "note": "404",
+   "evidence": "ours-anon-careers-20261118.json",
+   "bytes": 378,
+   "sha256": "83d0cccb07bd1790",
+   "final_url": "https://bioagent.cloud/careers",
+   "title": "智生云算 BioAgent：一键式全流程生信分析",
+   "chars": 33,
+   "controls": 0,
+   "is_404": true
+  },
+  {
+   "side": "ours",
+   "key": "usecases",
+   "label": "bioagent.cloud/use-cases",
+   "note": "404",
+   "evidence": "ours-anon-use-cases-20261118.json",
+   "bytes": 382,
+   "sha256": "8bf92872e6ac9d01",
+   "final_url": "https://bioagent.cloud/use-cases",
+   "title": "智生云算 BioAgent：一键式全流程生信分析",
+   "chars": 33,
+   "controls": 0,
+   "is_404": true
+  },
+  {
+   "side": "ours",
+   "key": "enterprise",
+   "label": "bioagent.cloud/enterprise",
+   "note": "404",
+   "evidence": "ours-anon-enterprise-20261118.json",
+   "bytes": 384,
+   "sha256": "227270c1e38156ff",
+   "final_url": "https://bioagent.cloud/enterprise",
+   "title": "智生云算 BioAgent：一键式全流程生信分析",
+   "chars": 33,
+   "controls": 0,
+   "is_404": true
+  },
+  {
+   "side": "ours",
+   "key": "research",
+   "label": "bioagent.cloud/research",
+   "note": "404",
+   "evidence": "ours-anon-research-20261118.json",
+   "bytes": 380,
+   "sha256": "fc3a139016dffb9c",
+   "final_url": "https://bioagent.cloud/research",
+   "title": "智生云算 BioAgent：一键式全流程生信分析",
+   "chars": 33,
+   "controls": 0,
+   "is_404": true
+  },
+  {
+   "side": "ours",
+   "key": "blog",
+   "label": "bioagent.cloud/blog",
+   "note": "博客",
+   "evidence": "ours-anon-blog-20261118.json",
+   "bytes": 9530,
+   "sha256": "5fe9bb08f6a1ebad",
+   "final_url": "https://bioagent.cloud/blog",
+   "title": "博客 | BioAgent · 智生云算 BioAgent",
+   "chars": 2897,
+   "controls": 30,
+   "is_404": false
+  },
+  {
+   "side": "ours",
+   "key": "terms",
+   "label": "bioagent.cloud/terms",
+   "note": "条款",
+   "evidence": "ours-anon-terms-20261118.json",
+   "bytes": 5964,
+   "sha256": "07e3b178e9d18a4c",
+   "final_url": "https://bioagent.cloud/terms",
+   "title": "服务条款 · 智生云算 BioAgent",
+   "chars": 1362,
+   "controls": 27,
+   "is_404": false
+  },
+  {
+   "side": "ours",
+   "key": "privacy",
+   "label": "bioagent.cloud/privacy",
+   "note": "隐私",
+   "evidence": "ours-anon-privacy-20261118.json",
+   "bytes": 5961,
+   "sha256": "05fdcafedbc5a21f",
+   "final_url": "https://bioagent.cloud/privacy",
+   "title": "隐私政策 · 智生云算 BioAgent",
+   "chars": 1153,
+   "controls": 27,
+   "is_404": false
+  },
+  {
+   "side": "ours",
+   "key": "trust",
+   "label": "bioagent.cloud/trust",
+   "note": "404",
+   "evidence": "ours-anon-trust-20261118.json",
+   "bytes": 374,
+   "sha256": "6a836658de448a1c",
+   "final_url": "https://bioagent.cloud/trust",
+   "title": "智生云算 BioAgent：一键式全流程生信分析",
+   "chars": 33,
+   "controls": 0,
+   "is_404": true
+  }
+ ],
+ "pairs": [
+  {
+   "key": "root",
+   "verdict": "structurally_aligned",
+   "upstream": {
+    "url": "https://signin.phylo.bio/?client_id=client_01KEFGHEBJP3XMFBQ0TR34DW77&redirect_uri=https%3A%2F%2Fapi.phylo.bio%2Fv2%2Fau",
+    "chars": 49,
+    "controls": 6
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/",
+    "chars": 122,
+    "controls": 10,
+    "redirected": true
+   }
+  },
+  {
+   "key": "pricing",
+   "verdict": "present",
+   "upstream": {
+    "url": "https://phylo.bio/pricing",
+    "chars": 1929,
+    "controls": 35
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/pricing",
+    "chars": 672,
+    "controls": 31,
+    "redirected": false
+   }
+  },
+  {
+   "key": "faq",
+   "verdict": "present",
+   "upstream": {
+    "url": "https://phylo.bio/faq",
+    "chars": 8437,
+    "controls": 56
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/faq",
+    "chars": 1639,
+    "controls": 25,
+    "redirected": false
+   }
+  },
+  {
+   "key": "about",
+   "verdict": "semantic_mismatch",
+   "upstream": {
+    "url": "https://phylo.bio/about",
+    "chars": 2660,
+    "controls": 68
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/docs/introduction",
+    "chars": 1281,
+    "controls": 70,
+    "redirected": true
+   }
+  },
+  {
+   "key": "careers",
+   "verdict": "missing",
+   "upstream": {
+    "url": "https://phylo.bio/careers",
+    "chars": 892,
+    "controls": 29
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/careers",
+    "chars": 33,
+    "controls": 0,
+    "redirected": false
+   }
+  },
+  {
+   "key": "usecases",
+   "verdict": "missing",
+   "upstream": {
+    "url": "https://phylo.bio/use-cases",
+    "chars": 1838,
+    "controls": 49
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/use-cases",
+    "chars": 33,
+    "controls": 0,
+    "redirected": false
+   }
+  },
+  {
+   "key": "enterprise",
+   "verdict": "missing",
+   "upstream": {
+    "url": "https://phylo.bio/enterprise",
+    "chars": 18433,
+    "controls": 48
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/enterprise",
+    "chars": 33,
+    "controls": 0,
+    "redirected": false
+   }
+  },
+  {
+   "key": "terms",
+   "verdict": "present",
+   "upstream": {
+    "url": "https://phylo.bio/terms",
+    "chars": 63288,
+    "controls": 29
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/terms",
+    "chars": 1362,
+    "controls": 27,
+    "redirected": false
+   }
+  },
+  {
+   "key": "privacy",
+   "verdict": "present",
+   "upstream": {
+    "url": "https://phylo.bio/privacy",
+    "chars": 46226,
+    "controls": 46
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/privacy",
+    "chars": 1153,
+    "controls": 27,
+    "redirected": false
+   }
+  },
+  {
+   "key": "trust",
+   "verdict": "third_party",
+   "upstream": {
+    "url": "https://trust.phylo.bio/",
+    "chars": 2208,
+    "controls": 72
+   },
+   "ours": {
+    "url": "https://bioagent.cloud/trust",
+    "chars": 33,
+    "controls": 0,
+    "redirected": false
+   }
+  }
+ ],
+ "counts": {
+  "structurally_aligned": 1,
+  "present": 4,
+  "semantic_mismatch": 1,
+  "missing": 3,
+  "third_party": 1
+ },
+ "closes": {
+  "pairs_total": 10,
+  "counts_sum": 10,
+  "fail9_sum": 9
+ }
+}

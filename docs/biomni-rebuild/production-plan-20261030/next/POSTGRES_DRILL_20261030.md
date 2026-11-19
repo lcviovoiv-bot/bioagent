@@ -110,5 +110,4 @@ schema_migrations=6
 
 证据文件：
 
-- `biomni-postgres-drill.dump`
 - `biomni-postgres-drill.sql`

@@ -9,6 +9,10 @@ import { SUPPORT_MAILTO } from "@/lib/brand";
 import { T } from "@/lib/i18n";
 
 const LINKS = [
+  { href: "/use-cases", id: "use-cases", label: "用例" },
+  { href: "/enterprise", id: "enterprise", label: "企业" },
+  { href: "/research", id: "research", label: "科研" },
+  { href: "/careers", id: "careers", label: "招聘" },
   { href: "/docs", id: "docs", label: "文档" },
   { href: "/docs/introduction", id: "about", label: "关于" },
   { href: "/pricing", id: "pricing", label: "定价" },

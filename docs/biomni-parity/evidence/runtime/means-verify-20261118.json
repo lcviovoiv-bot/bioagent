@@ -1,0 +1,56 @@
+{
+ "input_rows": 24,
+ "output_rows": 8,
+ "matched": 8,
+ "all_match": true,
+ "rows": [
+  {
+   "key": "ACTB|control",
+   "upstream": 102,
+   "recomputed": 102,
+   "match": true
+  },
+  {
+   "key": "ACTB|treated",
+   "upstream": 100,
+   "recomputed": 100,
+   "match": true
+  },
+  {
+   "key": "EGFR|control",
+   "upstream": 6,
+   "recomputed": 6,
+   "match": true
+  },
+  {
+   "key": "EGFR|treated",
+   "upstream": 13,
+   "recomputed": 13,
+   "match": true
+  },
+  {
+   "key": "MYC|control",
+   "upstream": 8,
+   "recomputed": 8,
+   "match": true
+  },
+  {
+   "key": "MYC|treated",
+   "upstream": 18,
+   "recomputed": 18,
+   "match": true
+  },
+  {
+   "key": "TP53|control",
+   "upstream": 12,
+   "recomputed": 12,
+   "match": true
+  },
+  {
+   "key": "TP53|treated",
+   "upstream": 22,
+   "recomputed": 22,
+   "match": true
+  }
+ ]
+}

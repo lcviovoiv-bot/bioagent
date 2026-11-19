@@ -15,9 +15,16 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { seedDatabase } from "../clarification-approval-negative-20261028/seed.mjs";
 
+// 这两个路径过去各写死过一台机器的绝对路径；缺变量当场报错，比静默写到死路径好。
+function requiredEnv(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+}
+
 const root = process.cwd();
 const require = createRequire(join(root, "package.json"));
-const toolDir = process.env.BIOMNI_PLAYWRIGHT_DIR || "C:/Users/LC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
+const toolDir = requiredEnv("BIOMNI_PLAYWRIGHT_DIR");
 const { chromium } = createRequire(join(toolDir, "package.json"))("playwright-core");
 const chrome = process.env.BIOMNI_CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const tempParent = realpathSync(tmpdir());

@@ -64,7 +64,7 @@ export function PublicMenu({
         </span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-background px-5 pb-8 pt-16 lg:hidden">
+        <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background px-5 pb-8 pt-16 lg:hidden">
           <button
             type="button"
             aria-label={closeLabel}

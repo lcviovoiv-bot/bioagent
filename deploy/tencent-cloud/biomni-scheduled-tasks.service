@@ -1,6 +1,6 @@
 [Unit]
 Description=Biomni scheduled task executor (WP7-f cron tick)
-Documentation=https://github.com/lcviovoiv-bot/BioGenius/blob/main/docs/biomni-rebuild/WP7-FEATURE-AUDIT-20261109.md
+Documentation=https://github.com/lcviovoiv-bot/bioagent/blob/main/docs/biomni-rebuild/WP7-FEATURE-AUDIT-20261109.md
 # Reads/writes the same SQLite file as biomni.service; start after it exists.
 After=network.target biomni.service
 Wants=biomni.service

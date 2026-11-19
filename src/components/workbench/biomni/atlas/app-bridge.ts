@@ -9,6 +9,19 @@ import type { AppId } from "./app-meta";
  * normalization): a dashboard query for one disease, or a profile query for one
  * target, can only be served the snapshot recorded for that exact query — never
  * another state's payload. Uncaptured queries keep the bundle's own error state.
+ *
+ * Atlas snapshots are stored per purpose (`d/<disease>-<fp8>.json` for the
+ * dashboard, `p/<GENE>-<fp8>.json` for a target profile) and located through
+ * `app-query-index.json`, so the first screen downloads the dashboard block only
+ * and a target profile is fetched the first time that target is opened. Before
+ * the split, the same data sat in one 12 MB file that the first `app.query`
+ * always downloaded whole.
+ *
+ * `fp8` is the FNV-1a fingerprint of the file's own bytes, recorded in the index.
+ * A shard whose bytes do not match that fingerprint is not the recording it
+ * claims to be (stale CDN copy, partial deploy, hand edit) and is treated as
+ * unrecorded: the bridge falls back to the archived file instead of answering
+ * from whatever happens to be on disk.
  */
 
 export type AppQuerySnapshot = { sql: string; data: unknown };
@@ -63,6 +76,163 @@ export type AppQueryAnswer = { ok: true; data: unknown } | { ok: false; error: s
 
 /** Answer one app.query: a captured query gets its snapshot, anything else an explicit error. */
 export function answerAppQuery(rows: AppQuerySnapshot[], sql: string): AppQueryAnswer {
+  const hit = matchAppSnapshot(rows, sql);
+  return hit ? { ok: true, data: hit.data } : { ok: false, error: UNCAPTURED_QUERY_ERROR };
+}
+
+/**
+ * Apps whose snapshots are split into per-purpose files. MJFF keeps the single
+ * archived file: it is 719 KB and both of its snapshots are needed on the first
+ * screen, so splitting would only add a request.
+ */
+const SPLIT_SNAPSHOT_APPS: ReadonlySet<AppId> = new Set<AppId>(["target-atlas"]);
+
+/**
+ * 32-bit FNV-1a over UTF-16 code units, rendered as 8 hex digits. Used twice, for
+ * two different strings: the normalized query (so the index can locate a shard
+ * without storing 13–15 KB of SQL) and the exact content of a shard file (so the
+ * file name and the index can pin what the bytes should be). A query-hash
+ * collision can only cost one wasted fetch — the fetched file is still matched
+ * exactly against the incoming SQL before anything is returned.
+ */
+export function fnv1a32(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+export type AppQueryIndexEntry = {
+  /** Path relative to the app's static root, e.g. `d/ad-1f2e3d4c.json`. */
+  path: string;
+  kind: "dashboard" | "target";
+  /** `fnv1a32(exact file text)`; the downloaded bytes must match it. */
+  fp: string;
+  /** `normalizeAppSql(sql).length` of the recorded query. */
+  len: number;
+  /** `fnv1a32(normalizeAppSql(sql))` of the recorded query. */
+  hash: string;
+  /** Payload string length; diagnostics only, never used for matching. */
+  bytes?: number;
+};
+
+export type AppQueryIndex = { version: 1; files: AppQueryIndexEntry[] };
+
+/**
+ * Written by scripts/atlas-split-snapshots.mjs; validated before it is trusted.
+ * An index without `fp` predates content fingerprints, so it cannot be checked —
+ * treat it as absent and let the archived file answer.
+ */
+function isAppQueryIndex(value: unknown): value is AppQueryIndex {
+  if (!value || typeof value !== "object") return false;
+  const files = (value as { files?: unknown }).files;
+  if (!Array.isArray(files)) return false;
+  return files.every((file) => {
+    const entry = file as Partial<AppQueryIndexEntry> | null;
+    return (
+      !!entry &&
+      typeof entry.path === "string" &&
+      typeof entry.fp === "string" &&
+      typeof entry.hash === "string" &&
+      typeof entry.len === "number" &&
+      (entry.kind === "dashboard" || entry.kind === "target")
+    );
+  });
+}
+
+const indexCache = new Map<AppId, Promise<AppQueryIndex | undefined>>();
+const snapshotFileCache = new Map<string, Promise<AppQuerySnapshot[] | undefined>>();
+
+/**
+ * The index is a few hundred bytes and is warmed while the bundle boots, so the
+ * first app.query resolves without an extra round trip. Failures are not cached:
+ * a missing index (old deployment, rollback in progress) drops this page load to
+ * the single archived file, and the next query retries.
+ */
+export function loadAppQueryIndex(appId: AppId): Promise<AppQueryIndex | undefined> {
+  const cached = indexCache.get(appId);
+  if (cached) return cached;
+  const pending = fetch(`${appPublicBase(appId)}/app-query-index.json`, {
+    cache: "force-cache",
+  })
+    .then((response) => (response.ok ? (response.json() as Promise<unknown>) : undefined))
+    .then((value) => (isAppQueryIndex(value) ? value : undefined))
+    .catch(() => undefined);
+  const tracked = pending.then((index) => {
+    if (!index) indexCache.delete(appId);
+    return index;
+  });
+  indexCache.set(appId, tracked);
+  return tracked;
+}
+
+/**
+ * One snapshot file per query. The bytes are checked against the fingerprint in
+ * the index before they are parsed: a mismatch is not a network error but a
+ * different recording, so it is remembered (the URL names its content — retrying
+ * cannot fix it) and treated exactly like a 404. A network/parse failure is not
+ * remembered; the next query retries.
+ */
+function loadSnapshotFile(
+  appId: AppId,
+  path: string,
+  fingerprint: string,
+): Promise<AppQuerySnapshot[] | undefined> {
+  const key = `${appId}:${path}`;
+  const cached = snapshotFileCache.get(key);
+  if (cached) return cached;
+  const pending = fetch(`${appPublicBase(appId)}/${path}`, { cache: "force-cache" })
+    .then(async (response) => {
+      if (!response.ok) return undefined;
+      const text = await response.text();
+      if (fnv1a32(text) !== fingerprint) return undefined;
+      return JSON.parse(text) as AppQuerySnapshot[];
+    })
+    .catch(() => {
+      snapshotFileCache.delete(key);
+      return undefined;
+    });
+  snapshotFileCache.set(key, pending);
+  return pending;
+}
+
+/** Answer from the whole archived file — the pre-split behaviour, kept as the fallback. */
+async function answerFromArchivedFile(appId: AppId, sql: string): Promise<AppQueryAnswer> {
+  return answerAppQuery(await loadAppSnapshot(appId), sql);
+}
+
+/**
+ * Answer one app.query from the split snapshot files.
+ *
+ * First screen: index (0.2 KB) + the dashboard block. A target profile block is
+ * fetched the first time the user opens that target. Every failure ends in the
+ * same `query snapshot not captured` answer the bundle already renders, so a
+ * missing/removed snapshot can never leave the frame blank:
+ *
+ *   no index      → fall back to the archived 12 MB file (old deployment)
+ *   no entry      → honest miss, no download
+ *   file 404      → fall back to the archived file
+ *   bad fp        → fall back to the archived file (not the bytes on disk)
+ *   exact mismatch→ honest miss (hash collision or drifted SQL)
+ */
+export async function answerAppQueryForApp(appId: AppId, sql: string): Promise<AppQueryAnswer> {
+  if (!SPLIT_SNAPSHOT_APPS.has(appId)) return answerFromArchivedFile(appId, sql);
+
+  const wanted = normalizeAppSql(sql);
+  if (!wanted) return { ok: false, error: UNCAPTURED_QUERY_ERROR };
+
+  const index = await loadAppQueryIndex(appId);
+  if (!index) return answerFromArchivedFile(appId, sql);
+
+  const hash = fnv1a32(wanted);
+  const entry = index.files.find((file) => file.len === wanted.length && file.hash === hash);
+  if (!entry) return { ok: false, error: UNCAPTURED_QUERY_ERROR };
+
+  const rows = await loadSnapshotFile(appId, entry.path, entry.fp);
+  if (!rows) return answerFromArchivedFile(appId, sql);
+
   const hit = matchAppSnapshot(rows, sql);
   return hit ? { ok: true, data: hit.data } : { ok: false, error: UNCAPTURED_QUERY_ERROR };
 }
@@ -206,18 +376,33 @@ function ensureBridgeListener(appId: AppId): Set<AppBridgeHooks> {
       return;
     }
     if (message.operation === "app.query") {
-      void loadAppSnapshot(appId).then((rows) => {
-        const answer = answerAppQuery(rows, String(message.payload?.sql || ""));
-        reply(
-          event.source,
-          {
-            type: "phylo-app-response",
-            requestId: message.requestId,
-            ...answer,
-          },
-          iframe,
-        );
-      });
+      const sql = String(message.payload?.sql || "");
+      void answerAppQueryForApp(appId, sql)
+        .then((answer) => {
+          reply(
+            event.source,
+            {
+              type: "phylo-app-response",
+              requestId: message.requestId,
+              ...answer,
+            },
+            iframe,
+          );
+        })
+        .catch(() => {
+          // Never leave the bundle waiting: a rejection is reported as the error
+          // state it already knows how to render.
+          reply(
+            event.source,
+            {
+              type: "phylo-app-response",
+              requestId: message.requestId,
+              ok: false,
+              error: UNCAPTURED_QUERY_ERROR,
+            },
+            iframe,
+          );
+        });
     }
   }
   window.addEventListener("message", onMessage);
@@ -236,6 +421,9 @@ export function attachAppBridge(
   iframe?: HTMLIFrameElement | null,
 ) {
   if (iframe) bridgeFrames.set(appId, iframe);
+  // Warm the snapshot index while the bundle boots (it is ~0.5 KB), so the first
+  // app.query can go straight to its dashboard file.
+  if (SPLIT_SNAPSHOT_APPS.has(appId)) void loadAppQueryIndex(appId);
   const registry = ensureBridgeListener(appId);
   registry.add(hooks);
   return () => {

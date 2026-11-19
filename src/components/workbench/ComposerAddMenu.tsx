@@ -24,9 +24,8 @@ import {
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
-import { uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { uploadFiles, type ListedFile, type UploadedFile } from "@/lib/uploads/client";
 import { BIOAGENT_SKILLS } from "@/lib/biomni/skills-index";
-import type { ListedFile } from "@/components/workbench/FileUploader";
 import {
   Dialog,
   DialogContent,

@@ -155,8 +155,11 @@ test("upload client keeps relPath and emits mid-flight progress for direct paste
   // Loop 传输没有输入暂存，图片字节根本不在沙箱里。这一段文案的作用是让模型
   // 先知道自己看不到图——否则它会「打开」一个不存在的路径，或者凭文件名编出
   // 图像内容，两种都比承认看不到更糟。
-  assert.match(engine, /本轮附图（执行环境没有这些图片的字节）/);
-  assert.match(engine, /不要声称看过图/);
+  // 这里钉的是三件事而不是整句措辞：标出哪些附件是图片、明说字节不在执行环境、
+  // 禁止声称看过。文案改写过两次，钉整句只会让守卫随措辞漂移而不是随意图漂移。
+  assert.match(engine, /【本轮图片附件】/);
+  assert.match(engine, /图像内容既不在执行环境里，也没有作为视觉输入提供/);
+  assert.match(engine, /不要声称已经看过或描述过图中内容/);
   // 反向钉住：不允许再出现「请打开 {relPath} 并视觉解读」这种做不到的指令。
   assert.doesNotMatch(engine, /请打开并视觉解读/);
   const replay = readFileSync(join(process.cwd(), "src/lib/agent/chat-turn-replay.ts"), "utf8");

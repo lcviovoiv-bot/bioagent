@@ -20,12 +20,12 @@ import { toast } from "sonner";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
-import type { ListedFile } from "@/components/workbench/FileUploader";
+import { DRAFT_CONVERSATION_ID, stashDraftTurn } from "@/components/workbench/biomni/task/draft";
 import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
 import { T, useI18n } from "@/lib/i18n";
-import { describeDuplicates, uploadFiles, type UploadedFile } from "@/lib/uploads/client";
+import { describeDuplicates, uploadFiles, type ListedFile, type UploadedFile } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 
@@ -351,6 +351,10 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [model, setModel] = useState<"standard" | "max">("standard");
   const [modelOpen, setModelOpen] = useState(false);
+  // 首轮要跳到草稿路由跑流式：提前取回它的 chunk，点发送后几乎是瞬时切页。
+  useEffect(() => {
+    router.prefetch(`/workbench/t/${DRAFT_CONVERSATION_ID}`);
+  }, [router]);
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
     value,
     onChange: setValue,
@@ -453,42 +457,25 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     [router],
   );
 
-  const send = useCallback(async () => {
+  const send = useCallback(() => {
     const typed = (areaRef.current?.value ?? value).trim();
     if (sending || uploadInFlight.current) return;
     if (!typed && !attachedFiles.length) return;
     const prompt = typed || (isImageAttachmentName(attachedFiles[0]?.name || "") ? "请查看附件中的图片。" : "请查看附件。");
     if (!prompt) return;
-    const q = [
-      selectedSkill ? `[技能] ${selectedSkill.id}` : "",
-      attachedFiles.length ? `[已上传文件] ${attachedFiles.map((file) => file.name).join("、")}` : "",
-      prompt,
-    ].filter(Boolean).join("\n");
+    // 跳转不等 agent：这一轮交给任务页用 SSE 跑（见 task/draft.ts）。
+    // 技能与附件单独传参，不再拼进 query —— 用户在任务页看到的应该就是自己写的原文。
+    stashDraftTurn({
+      query: prompt,
+      attachments: attachedFiles.map(({ id, name }) => ({ id, name })),
+      ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
+      modelTier: model,
+    });
     setSending(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({
-          query: q,
-          attachmentIds: attachedFiles.map((file) => file.id),
-          ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
-          model,
-        }),
-      });
-      if (!res.ok) throw new Error("chat_request_failed");
-      const data = await res.json() as { conversationId?: unknown };
-      if (typeof data.conversationId !== "string" || !data.conversationId) {
-        throw new Error("chat_conversation_missing");
-      }
-      setAttachedFiles([]);
-      setSelectedSkill(null);
-      router.push(`/workbench/t/${encodeURIComponent(data.conversationId)}${selectedSkill ? `?skill=${encodeURIComponent(selectedSkill.id)}` : ""}`);
-    } catch {
-      setSending(false);
-      toast.error(locale === "en" ? "Could not send the message. Please try again." : "消息发送失败，请重试。");
-    }
-  }, [attachedFiles, locale, model, router, selectedSkill, sending, value]);
+    setAttachedFiles([]);
+    setSelectedSkill(null);
+    router.push(`/workbench/t/${DRAFT_CONVERSATION_ID}`);
+  }, [attachedFiles, model, router, selectedSkill, sending, value]);
 
   const searching = Boolean(query.trim());
   const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>

@@ -15,6 +15,12 @@ import {
 import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import {
+  A1_NATIVE_TOOL_CALL_CODE,
+  A1_NATIVE_TOOL_CALL_MESSAGE,
+  A1NativeToolCallError,
+  a1NativeToolCallLeak,
+} from "@/lib/agent/biomni/a1-native-tool-call";
+import {
   A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE,
   KernelA1Error,
   describeKernelInputs,
@@ -484,8 +490,13 @@ export async function runZhisheng(input: {
   // The A1 sandbox mounts nothing from the cloud drive: only approved inputs
   // arrive, as read-only /inputs/<alias>. The agent therefore cannot enumerate
   // the researcher's uploads from its filesystem, and 「检查我刚上传的数据」 used
-  // to end in 「数据没到」. Hand it the owner-scoped inventory so it answers from
-  // real uploads instead of concluding the upload failed.
+  // to end in 「数据没到」. The owner-scoped inventory tells the model *which*
+  // files exist — it is not how it finds them. Listing a file is not the same
+  // as the execution environment being able to read its bytes, and no host path
+  // (relPath) belongs in it: such a path is syntactically valid but unreadable
+  // in the sandbox, so the model dutifully opens it, gets FileNotFoundError and
+  // explains it as a failed upload — a more convincing wrong answer than an
+  // empty listing ever produced.
   const driveFiles = await prisma.projectFile.findMany({
     where: { projectId: project.id },
     orderBy: { createdAt: "desc" },
@@ -667,7 +678,7 @@ export async function runZhisheng(input: {
             preferredLanguage: detectLanguage(researchGoal),
             projectId: project.id,
             inventoryTotal: inventory.total,
-            inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
+            inventory: inventory.files.map(file => ({ name: file.name, kind: file.kind, sizeBytes: String(file.size) })),
             fastqSamples: facts.fastqSamples,
             observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
             ...(visionImages.length
@@ -774,11 +785,14 @@ export async function runZhisheng(input: {
           kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
           kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
         } else if (imageAttachments.length) {
-          // Loop 传输没有输入暂存：executor 只有 execute(code)，这一轮的上传字节
-          // 根本不在沙箱里。以前这里让模型「打开 {relPath} 并视觉解读」，它只有
-          // 两条路——报文件不存在，或者凭文件名编一段图像结论。后者更糟：细节
-          // 丰富所以显得可信。现在只陈述事实并禁止臆测，同一事实由平台追加到
-          // 用户可见回答（见下方 visionSkips），不指望模型转述。
+          // Loop transport has no kernel staging: executor only has execute(code),
+          // so this turn's upload bytes are nowhere in the sandbox. The old prompt
+          // told the model to open a relPath and "read" the picture, which left it
+          // two options: report a missing file, or invent a caption from the file
+          // name. The second is worse because detail makes it convincing. State
+          // only the fact and forbid guessing; the same fact is appended to the
+          // user-visible answer by the platform (see visionSkips below), so the
+          // model is not relied on to relay it.
           loopImageNotice = imageAttachments.map((file) => ({
             id: file.id,
             name: file.name,
@@ -787,9 +801,11 @@ export async function runZhisheng(input: {
           kernelQuery = [
             q,
             [
-              "【本轮附图（执行环境没有这些图片的字节）】",
-              ...imageAttachments.map((file) => `- ${file.name}（${file.sizeBytes} 字节）`),
-              "本轮无法读取图像内容：不要声称看过图，不要描述坐标轴、聚类、颜色、图例或分组编号，也不要假设任何文件路径可访问。若回答必须依赖图像，直接说明缺什么。",
+              "【本轮图片附件】",
+              ...imageAttachments.map(
+                (file) =>
+                  `- ${file.name}（${file.sizeBytes} 字节）：本轮附带的图片。只有文件名和大小可用；图像内容既不在执行环境里，也没有作为视觉输入提供，所以不要声称已经看过或描述过图中内容（坐标轴、聚类、颜色、图例、分组编号都不要猜），请如实说明你需要哪些信息。`,
+              ),
             ].join("\n"),
           ]
             .filter(Boolean)
@@ -804,7 +820,7 @@ export async function runZhisheng(input: {
             preferredLanguage: detectLanguage(researchGoal),
             projectId: project.id,
             inventoryTotal: inventory.total,
-            inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
+            inventory: inventory.files.map(file => ({ name: file.name, kind: file.kind, sizeBytes: String(file.size) })),
             fastqSamples: facts.fastqSamples,
             observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
           },
@@ -839,6 +855,15 @@ export async function runZhisheng(input: {
         // actually exist. Both are appended deterministically so an answer can
         // never hide an oversized upload or invent a delivered file.
         let platformReply = redactA1Reply(strictTurn.reply);
+        // A1 is a text protocol: a leaked DeepSeek DSML block means the model
+        // chose a tool channel this platform never dispatches, so its own
+        // narration ("所有 execute 都没有回显") is not a result. Replace it with
+        // an explicit failure. This is the only check that also covers the
+        // kernel transport, whose parser lives in upstream a1.py.
+        if (a1NativeToolCallLeak({ reply: platformReply, events: a1Events })) {
+          platformReply = A1_NATIVE_TOOL_CALL_MESSAGE[decision.language === "zh" ? "zh" : "en"];
+          turnTrace.push({ type: "error", round: traceRound(), message: platformReply, code: A1_NATIVE_TOOL_CALL_CODE });
+        }
         const skippedNotice = formatSkippedKernelInputNotice(skippedInputs, kernelInputLimit);
         if (skippedNotice) platformReply = platformReply ? `${platformReply}\n\n${skippedNotice}` : skippedNotice;
         if (a1Transport === "kernel" && kernelSnapshot) {
@@ -884,7 +909,9 @@ export async function runZhisheng(input: {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
       const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
       const balanceFailure = error instanceof KernelA1Error && error.code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE;
-      const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
+      const nativeToolCall = error instanceof A1NativeToolCallError;
+      const traceCode = nativeToolCall ? A1_NATIVE_TOOL_CALL_CODE
+        : configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       const diagnosticCode = balanceFailure ? A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE
         : error instanceof AgentModelHttpError ? error.code : traceCode;
       console.error("a1_turn_failed", {
@@ -894,9 +921,11 @@ export async function runZhisheng(input: {
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      reply = configurationMessage ?? (decision.language === "zh"
-        ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
-        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
+      reply = nativeToolCall
+        ? A1_NATIVE_TOOL_CALL_MESSAGE[decision.language === "zh" ? "zh" : "en"]
+        : configurationMessage ?? (decision.language === "zh"
+          ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
+          : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
       decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
       // Keep any A1 events observed before the failure, then the real error row.
       if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));

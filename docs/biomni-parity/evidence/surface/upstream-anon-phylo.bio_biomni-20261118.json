@@ -1,0 +1,388 @@
+{
+ "requested": "https://phylo.bio/biomni",
+ "ts": "2026-11-18T08:57:10.971Z",
+ "docStatus": [
+  200,
+  200,
+  200
+ ],
+ "url": "https://phylo.bio/biomni",
+ "title": "Biomni Lab | AI for Biology, Genomics & Drug Discovery",
+ "ready": "interactive",
+ "htmlLen": 72786,
+ "bodyKids": 21,
+ "scripts": 30,
+ "chars": 4908,
+ "head": "Use Cases\nEnterprise\nResearch\nBlog\nCompany\nAbout\nCareers\nPricing\nBiomni Lab\nSign in to Biomni Lab\n\nSign in or create an account with Google or email.\n\nContinue to Biomni Lab\n→\n\nBy continuing, you agree to the Terms of Service and Privacy Policy.\n\nThe New Way\nBiologists Work\n\nBiomni Lab is a collaborative AI agent designed for biologists to make more discoveries, faster.\n\nFAQ\n\nLearn about Biomni Lab, its capabilities, and the research behind it.\n\nWhat is Biomni Lab?\n−\n\nBiomni Lab is Phylo's collaborative agentic AI platform and the first Integrated Biology Environment (IBE). It gives scientists one workspace to search literature, design experiments, analyze biological data, interpret results, and plan next steps. Biomni Lab supports research across drug discovery, genomics, bioinformatics, ",
+ "ctrls": [
+  {
+   "tag": "button",
+   "role": "",
+   "text": "",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Company",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "About",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Pricing",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab",
+   "href": "/biomni",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Continue to Biomni Lab\n→",
+   "href": "https://api.phylo.bio/v2/auth/workos/authorize?auth_intent=signin&return_to=%2Fnew",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Terms of Service",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "What is Biomni Lab?\n−",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Who is Biomni Lab for?\n+",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "How is Biomni Lab different from open-source Biomni?\n+",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "How does Biomni Lab support reliable and reproducible resear",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "How does Biomni Lab support enterprise R&D teams?\n+",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Explore Biomni Lab for Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "How does Biomni Lab apply AI for science and biology?\n+",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "AI for biology and scientific research",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "How can Biomni Lab support AI in drug discovery?\n+",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "real-world Biomni Lab use cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "How does Biomni Lab support AI in genomics?\n+",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Can Biomni Lab help with bioinformatics and multi-omics anal",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Where can I learn more about Biomni Lab or start using it?\n+",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "start using Biomni Lab",
+   "href": "https://biomni.phylo.bio/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "real-world use cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab news and research",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab documentation",
+   "href": "https://docs.biomni.phylo.bio/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab for Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Team",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "FAQ",
+   "href": "/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Terms of Service",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Trust Center",
+   "href": "https://trust.phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie Settings",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "X",
+   "href": "https://x.com/phylo_bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "LinkedIn",
+   "href": "https://linkedin.com/company/phylo-bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Email",
+   "href": "mailto:contact@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Slack",
+   "href": "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 46
+}

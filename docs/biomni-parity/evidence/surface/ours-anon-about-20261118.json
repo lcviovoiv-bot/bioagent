@@ -1,0 +1,576 @@
+{
+ "requested": "https://bioagent.cloud/about",
+ "ts": "2026-11-18T08:38:08.523Z",
+ "docStatus": [],
+ "url": "https://bioagent.cloud/docs/introduction",
+ "title": "产品介绍 · 文档 · 智生云算",
+ "ready": "complete",
+ "htmlLen": 113808,
+ "bodyKids": 9,
+ "scripts": 14,
+ "chars": 1281,
+ "head": "BioAgent\n搜索...\nCtrl K\n支持\n打开 BioAgent\n›\n文档\n</>\nAPI\n\n开始使用\n\n产品介绍\n快速开始\n如何描述任务\n常见问题\n\n在 BioAgent 中工作\n\n项目与云盘\n技能\n流水线\n资源\n科学复核\n模型与算力\n\n数据与团队\n\n云存储\n协作\nMCP 连接器\n\n账户\n\n个性化与记忆\n计费常见问题\n\nAPI\n\nAPI 快速开始\n认证\n错误与错误码\n速率限制\n批量分析\n基因列表复核\n运行分析\n用 Python 封装 API\n\nAPI 参考\n\n取消回复\n取消任务\n创建项目\n删除项目\n删除任务\n下载文件\n下载结果\n完成上传\n获取文件\n获取消息\n获取分片上传地址\n获取项目\n获取任务\n列出文件\n列出消息\n列出项目\n列出结果\n列出技能\n列出任务\n复核任务\n发送消息\n启动任务\n更新项目\n上传文件\n\n支持\n\n报告问题\n客户支持\n退款政策\n核验 AI 生成内容\n\n开始使用\n\n复制本页\n产品介绍\n\n一个研究工作台：AI 智能体可以在这里分析数据、运行工具，并产出可核验的结果\n\nBioAgent 是面向生物医学与生命科学工作的 AI 研究工作台。你用自然语言描述目标； BioAgent 可以检查你的文件、检索科学来源、编写并运行代码、使用专用工具，并在同一个任务中返回结果。\n\n你可以做什么\n\nBioAgent 支持：\n\n带来源链接的文献与数据库研究；\n统计分析与可直接发表的图表；\n基因组学、转录组学、单细胞与多组学流程；\n蛋白质结构预测与分子设计；\n使用 Python、R 与 shell 的自定义分析；以及\n更大的 CPU、高内存、GPU 或流水线负载。\n\n可用资源、模型与集成取决于你的套餐与工作区配置。\n\n工作如何组织\n项目\n围绕一个研究问题或数据集，把相关任务与文件归在一起。\n任务\n把一次分析或一条研究线索放在一个聚焦的对话里。\n技能\n为请求附加可复用的、面向具",
+ "ctrls": [
+  {
+   "tag": "a",
+   "role": "",
+   "text": "BioAgent",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "支持",
+   "href": "https://bioagent.cloud",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "打开 BioAgent\n›",
+   "href": "/new",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "文档",
+   "href": "/docs",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "</>\nAPI",
+   "href": "/docs/api/quickstart",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "产品介绍",
+   "href": "/docs/introduction",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "快速开始",
+   "href": "/docs/quickstart",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "如何描述任务",
+   "href": "/docs/how-to-prompt",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "常见问题",
+   "href": "/docs/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "项目与云盘",
+   "href": "/docs/features/projects-and-drive",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "技能",
+   "href": "/docs/features/skills-and-capabilities",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "流水线",
+   "href": "/docs/features/pipelines",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "资源",
+   "href": "/docs/features/resources",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "科学复核",
+   "href": "/docs/features/scientific-review",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "模型与算力",
+   "href": "/docs/features/models-and-compute",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "云存储",
+   "href": "/docs/features/cloud-storage",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "协作",
+   "href": "/docs/features/collaboration",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "MCP 连接器",
+   "href": "/docs/features/connectors",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "个性化与记忆",
+   "href": "/docs/features/memory",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "计费常见问题",
+   "href": "/docs/pricing-faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "API 快速开始",
+   "href": "/docs/api/quickstart",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "认证",
+   "href": "/docs/api/authentication",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "错误与错误码",
+   "href": "/docs/api/errors",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "速率限制",
+   "href": "/docs/api/rate-limits",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "批量分析",
+   "href": "/docs/api/recipes/batch-analysis",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "基因列表复核",
+   "href": "/docs/api/recipes/gene-list-review",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "运行分析",
+   "href": "/docs/api/recipes/running-an-analysis",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "用 Python 封装 API",
+   "href": "/docs/api/recipes/wrapping-the-api-in-python",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "取消回复",
+   "href": "/docs/api-reference/pages/cancel-reply",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "取消任务",
+   "href": "/docs/api-reference/pages/cancel-task",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "创建项目",
+   "href": "/docs/api-reference/pages/create-project",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "删除项目",
+   "href": "/docs/api-reference/pages/delete-project",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "删除任务",
+   "href": "/docs/api-reference/pages/delete-task",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "下载文件",
+   "href": "/docs/api-reference/pages/download-file",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "下载结果",
+   "href": "/docs/api-reference/pages/download-result",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "完成上传",
+   "href": "/docs/api-reference/pages/finalize-upload",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "获取文件",
+   "href": "/docs/api-reference/pages/get-file",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "获取消息",
+   "href": "/docs/api-reference/pages/get-message",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "获取分片上传地址",
+   "href": "/docs/api-reference/pages/get-part-urls",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "获取项目",
+   "href": "/docs/api-reference/pages/get-project",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "获取任务",
+   "href": "/docs/api-reference/pages/get-task",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "列出文件",
+   "href": "/docs/api-reference/pages/list-files",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "列出消息",
+   "href": "/docs/api-reference/pages/list-messages",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "列出项目",
+   "href": "/docs/api-reference/pages/list-projects",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "列出结果",
+   "href": "/docs/api-reference/pages/list-results",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "列出技能",
+   "href": "/docs/api-reference/pages/list-skills",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "列出任务",
+   "href": "/docs/api-reference/pages/list-tasks",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "复核任务",
+   "href": "/docs/api-reference/pages/review-task",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "发送消息",
+   "href": "/docs/api-reference/pages/send-message",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "启动任务",
+   "href": "/docs/api-reference/pages/start-task",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "更新项目",
+   "href": "/docs/api-reference/pages/update-project",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "上传文件",
+   "href": "/docs/api-reference/pages/upload-file",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "报告问题",
+   "href": "/docs/support/bug-reporting",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "客户支持",
+   "href": "/docs/support/customer-support",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "退款政策",
+   "href": "/docs/support/refund-policy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "核验 AI 生成内容",
+   "href": "/docs/support/verifying-ai-generated-content",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "复制本页",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "项目\n围绕一个研究问题或数据集，把相关任务与文件归在一起。",
+   "href": "https://bioagent.cloud/docs/features/projects-and-drive.md",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "技能\n为请求附加可复用的、面向具体领域的工作流。",
+   "href": "https://bioagent.cloud/docs/features/skills-and-capabilities.md",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "科学复核",
+   "href": "https://bioagent.cloud/docs/features/scientific-review.md",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "快速开始\n跑通第一个任务，并处理它的产出。",
+   "href": "https://bioagent.cloud/docs/quickstart.md",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "如何描述任务\n给 BioAgent 提供它所需的上下文与约束。",
+   "href": "https://bioagent.cloud/docs/how-to-prompt.md",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "技能\n从可复用的科学工作流开始。",
+   "href": "https://bioagent.cloud/docs/features/skills-and-capabilities.md",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "模型与算力\n选择模型档位并了解执行方式。",
+   "href": "https://bioagent.cloud/docs/features/models-and-compute.md",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Mintlify",
+   "href": "https://mintlify.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "下一篇\n快速开始",
+   "href": "/docs/quickstart",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "你可以做什么",
+   "href": "#你可以做什么",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "工作如何组织",
+   "href": "#工作如何组织",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "发送请求之后会发生什么",
+   "href": "#发送请求之后会发生什么",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "从这里开始",
+   "href": "#从这里开始",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 70
+}

@@ -23,6 +23,40 @@ export const HISTORY_MAX_CHARS = 6000;
 
 const ELLIPSIS = "…（已截断）";
 
+/**
+ * Attachment names are replayed in one fixed sentence, never as a list or a
+ * table. The names themselves come from the database — i.e. from whatever the
+ * researcher uploaded — so they stay data: "<" is escaped so a crafted file
+ * name cannot open a tag the model reads as an instruction, and a long name is
+ * capped instead of stretching the turn.
+ */
+const ATTACHMENT_NAME_MAX = 60;
+const ATTACHMENT_NAMES_MAX = 3;
+
+function renderAttachmentLine(payload: string): string {
+  let list: unknown;
+  try {
+    list = (JSON.parse(payload || "{}") as { attachments?: unknown }).attachments;
+  } catch {
+    return "";
+  }
+  if (!Array.isArray(list)) return "";
+  const names: string[] = [];
+  for (const raw of list) {
+    const name = (raw as { name?: unknown })?.name;
+    if (typeof name !== "string") continue;
+    const clean = name.replace(/</g, "\\u003c").replace(/\s+/g, " ").trim();
+    if (!clean) continue;
+    names.push(clean.length > ATTACHMENT_NAME_MAX ? `${clean.slice(0, ATTACHMENT_NAME_MAX)}…` : clean);
+  }
+  if (!names.length) return "";
+  const shown = names.slice(0, ATTACHMENT_NAMES_MAX).join("、");
+  const rest = names.length > ATTACHMENT_NAMES_MAX ? ` 等 ${names.length} 个` : "";
+  // The transport really does hand nothing to the sandbox: say so, so a replay
+  // never reads as "these bytes are here for you".
+  return `本轮附件：${shown}${rest}（未载入执行环境）`;
+}
+
 type LooseCard = {
   kind?: unknown;
   plan?: { name?: unknown; estimateCredits?: unknown; status?: unknown };
@@ -159,9 +193,10 @@ export async function loadConversationHistory(input: {
 
   const turns: HistoryTurn[] = rows.reverse().map((m) => {
     const digest = m.role === "assistant" ? renderCardsDigest(m.payload) : "";
+    const attachments = m.role === "assistant" ? "" : renderAttachmentLine(m.payload);
     return {
       role: m.role === "assistant" ? "assistant" : "user",
-      content: digest ? `${m.content}\n（本轮结果：${digest}）` : m.content,
+      content: digest ? `${m.content}\n（本轮结果：${digest}）` : [m.content, attachments].filter(Boolean).join("\n"),
     };
   });
 

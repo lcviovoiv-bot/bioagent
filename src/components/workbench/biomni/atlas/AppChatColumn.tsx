@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleHelp, Copy, Paperclip, Send, Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
-import type { ListedFile } from "@/components/workbench/FileUploader";
+import type { ListedFile } from "@/lib/uploads/client";
 import { authHeaders } from "@/lib/client-auth";
 import { T, useI18n } from "@/lib/i18n";
 

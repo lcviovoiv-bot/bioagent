@@ -13,6 +13,8 @@
     "check:catalog-drift": "tsx scripts/check-catalog-drift.ts",
     "parity:manifest": "node scripts/biomni-parity-manifest.mjs",
     "parity:controls": "node scripts/parity-runtime-controls.mjs",
+    "parity:audit": "node scripts/parity-ledger-audit.mjs",
+    "parity:ledger": "node scripts/parity-ledger.mjs",
     "sms:preflight": "tsx scripts/sms-preflight.ts",
     "payments:preflight": "tsx scripts/payments-preflight.ts",
     "db:push": "prisma db push",

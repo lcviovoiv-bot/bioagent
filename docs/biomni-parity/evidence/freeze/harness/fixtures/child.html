@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Target Atlas — Alzheimer's Disease 147 targets</title>
+<style>
+  body { font: 12px/1.4 system-ui, sans-serif; margin: 0; color: #1b1b1b; background: #f6f1e3; }
+  header { padding: 8px 12px; background: #efeadb; border-bottom: 1px solid #d8d0bd; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid #e4ddcb; padding: 2px 4px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function build() {
+  var app = document.getElementById("app");
+  var elementCount = 0;
+  var textCount = 0;
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    elementCount += 1;
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) {
+      node.textContent = String(text);
+      textCount += 1;
+    }
+    return node;
+  }
+
+  // 页面外壳：品牌名出现 4 次（标题、页头、面包屑、页脚），与真实 Atlas 一致。
+  var header = el("header", "app-header");
+  header.appendChild(el("h1", "title", "Target Atlas"));
+  header.appendChild(el("span", "crumb", "Target Atlas"));
+  header.appendChild(el("span", "subtitle", "Target Atlas — Alzheimer's Disease 147 targets"));
+  app.appendChild(header);
+
+  var toolbar = el("div", "toolbar");
+  var search = el("input", "search");
+  search.setAttribute("placeholder", "Search targets or synonyms...");
+  search.setAttribute("aria-label", "Search targets or synonyms");
+  toolbar.appendChild(search);
+
+  var exportBtn = el("button", "btn", "Export");
+  exportBtn.setAttribute("title", "Export");
+  toolbar.appendChild(exportBtn);
+
+  var weights = el("button", "btn", "Column Weights");
+  toolbar.appendChild(weights);
+
+  var diseaseSelect = el("select", "select");
+  ["Disease: Alzheimer's Disease", "Target", "Pathway", "Genetic Variant", "Drug Class"].forEach(function (label) {
+    var option = el("option", "opt", label);
+    diseaseSelect.appendChild(option);
+  });
+  toolbar.appendChild(diseaseSelect);
+  toolbar.appendChild(el("span", "controls", "Protein Class: All"));
+  toolbar.appendChild(el("span", "controls", "1-100 of 147 targets"));
+  app.appendChild(toolbar);
+
+  // 表格：147 行 × 40 列，元素规模对齐真实页面（6,026 元素 / 594 文本节点量级）。
+  var table = el("table", "targets");
+  var thead = el("thead");
+  var headRow = el("tr");
+  ["Target", "Light Score", "MCoA Score", "Structural Score", "Genetic Type", "Expression", "Pathway", "Drug Class", "Discovery Group", "Notes"]
+    .forEach(function (label) {
+      headRow.appendChild(el("th", "col", label));
+    });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  var tbody = el("tbody");
+  var names = ["APP", "PSEN1", "PSEN2", "APOE", "SORL1", "ABCA7", "CLU", "BIN1", "CR1", "PICALM",
+               "TMEM175", "ATP13A2", "MAPT", "GBA", "LRRK2", "SNCA", "PINK1", "PRKN", "DJ-1", "VPS35"];
+  for (var r = 0; r < 147; r += 1) {
+    var row = el("tr", "row");
+    var name = names[r % names.length] + (r >= names.length ? "-" + r : "");
+    row.appendChild(el("td", "cell name", name));
+    for (var c = 0; c < 9; c += 1) {
+      row.appendChild(el("td", "cell num", ((r * 7 + c * 13) % 100) / 100));
+    }
+    for (var k = 0; k < 30; k += 1) {
+      row.appendChild(el("td", "cell pad", ""));
+    }
+    tbody.appendChild(row);
+  }
+  table.appendChild(tbody);
+  app.appendChild(table);
+
+  var footer = el("footer", "footer");
+  footer.appendChild(el("span", "", "Target Atlas"));
+  footer.appendChild(el("span", "", "Page 1/2"));
+  app.appendChild(footer);
+
+  // 观察者计数：被本地化写入触发的 mutation 总条数，用于验证"收敛"。
+  window.__mutations = 0;
+  window.__mutationBatches = 0;
+  var counter = new MutationObserver(function (records) {
+    window.__mutations += records.length;
+    window.__mutationBatches += 1;
+  });
+  counter.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  window.__fixture = {
+    elements: document.querySelectorAll("*").length,
+    textNodes: textCount,
+    rows: document.querySelectorAll("tbody tr").length,
+    options: document.querySelectorAll("option").length,
+    brandOccurrences: (document.body.textContent.match(/Target Atlas/g) || []).length
+  };
+
+  // 给父页面一个明确的就绪信号（避免用 evaluate 轮询被冻结牵连）。
+  console.log("FIXTURE_READY " + JSON.stringify(window.__fixture));
+})();
+</script>
+</body>
+</html>
