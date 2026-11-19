@@ -229,7 +229,7 @@ def materialise_fixture(idx: int, fixture: dict) -> str:
 def restore_arg_types(value):
     """把 JSON 反序列化丢掉的类型还原回去（仅做无损还原），返回 (新值, 是否发生还原)。
 
-    已证实的丢失点（见 E:/parity-plan-20261113/reports 的类型诊断）：
+    已证实的丢失点（2026-11-13 parity 计划批次里的类型诊断，外部材料未入库）：
       - list[float] -> numpy.ndarray（上游按数组做算术，list 会 TypeError）
       - dict 的数字字符串键 -> float 键（JSON 只能存字符串键）
 

@@ -1,8 +1,14 @@
 # 生成 surface-model-20261118.json：把 12 份匿名采集汇总成可复算对照表
 import json, os, hashlib
 
-EV = r'E:/biomni-dive-20261118/evidence'
+# 12 份 anon 采集 JSON 与本脚本同目录；换机器时可指向另一份采集副本。
+# 旧版把采集机的 E:/biomni-dive-20261118/evidence 写死，除那台机器外一律跑不起来。
+EV = os.environ.get('SURFACE_EVIDENCE_DIR') or os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(EV, 'surface-model-20261118.json')
+
+# 归档截图在仓库内 _ui_capture/pages/。采集时那份在外部副本里，提交前做过脱敏，
+# 字节数因此不同（69,727 B vs 采集时的 69,787 B），所以路径写仓库内的相对位置。
+UI_CAPTURE = os.environ.get('UI_CAPTURE_DIR', '_ui_capture')
 
 UP = [
     ('root',     'upstream-anon-root-20261118.json',              'biomni.phylo.bio/',   '产品域根（未登录→signin）'),
@@ -136,7 +142,8 @@ doc = {
         {'host': 'trust.phylo.bio', 'role': 'SafeBase 第三方 Trust Center', 'controls_home': up_by['trust']['controls']},
     ],
     'archive_pricing_page': {
-        'file': 'E:/BioGenius-a1-e2e-20261105/_ui_capture/pages/ui__pricing.html',
+        'file': f'{UI_CAPTURE}/pages/ui__pricing.html',
+        'file_note': '仓库内脱敏副本；采集时的外部副本 69,787 B，此处 69,727 B',
         'bytes': 69787,
         'title': 'Phylo - AI Agents for Biomedical Research Pricing | Phylo',
         'og_url': 'https://phylo.bio',

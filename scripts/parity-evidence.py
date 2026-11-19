@@ -9,7 +9,7 @@
 
 用法：
     python scripts/parity-evidence.py
-    python scripts/parity-evidence.py --receipts /e/parity-plan-20261113/receipts
+    python scripts/parity-evidence.py --receipts <回执目录>    # 默认 docs/biomni-parity/receipts
 """
 from __future__ import annotations
 

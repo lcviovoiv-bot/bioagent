@@ -40,7 +40,9 @@ description: >-
 
 ## 2. 执行步骤（构建机 Windows，PowerShell）
 
-先自检构建机有没有可用的 Git Bash：`bash -c 'echo ok'` 必须成功。本机上 `C:\Windows\System32\bash.exe` 是坏掉的 WSL 存根（`REGDB_E_CLASSNOTREG`），`deploy/*.sh` 跑不了，所以下面给的是等价的 PowerShell 命令；有 Git Bash 的机器可以直接 `bash deploy/tencent-cloud/build-and-ship-win.sh` 一次覆盖 §2.4–§2.9。git 不在 PATH 时用便携版 `E:\ResDomain\_tools\MinGit\cmd\git.exe`。
+> 路径约定：本文用 `<BUILD_ROOT>` 指代构建机上的工作根目录（放临时 worktree、`outputs/deploy/` 与便携工具的那一级），由执行者按机器情况替换；命令里的 `C:\Windows`、`C:\Program Files` 是系统固定路径，不算占位。
+
+先自检构建机有没有可用的 Git Bash：`bash -c 'echo ok'` 必须成功。本机上 `C:\Windows\System32\bash.exe` 是坏掉的 WSL 存根（`REGDB_E_CLASSNOTREG`），`deploy/*.sh` 跑不了，所以下面给的是等价的 PowerShell 命令；有 Git Bash 的机器可以直接 `bash deploy/tencent-cloud/build-and-ship-win.sh` 一次覆盖 §2.4–§2.9。git 不在 PATH 时用便携版 `<BUILD_ROOT>\_tools\MinGit\cmd\git.exe`。
 
 ### 2.1 先写死版本与目标
 
@@ -55,11 +57,11 @@ git -C <repo> status --porcelain=v1 --untracked-files=all
 有输出就停。如果改动是别人的（共用工作区），不要 reset，建隔离树：
 
 ```powershell
-git -C <主仓> worktree add E:\ResDomain\_release_<date> -b release/<date>-<topic> <base-sha>
+git -C <主仓> worktree add <BUILD_ROOT>\_release_<date> -b release/<date>-<topic> <base-sha>
 # 只把本次改动的文件拷进隔离树，然后
-git -C E:\ResDomain\_release_<date> add -A
-git -C E:\ResDomain\_release_<date> commit -m "<一句话说清本版行为变化>"
-git -C E:\ResDomain\_release_<date> tag v<version>
+git -C <BUILD_ROOT>\_release_<date> add -A
+git -C <BUILD_ROOT>\_release_<date> commit -m "<一句话说清本版行为变化>"
+git -C <BUILD_ROOT>\_release_<date> tag v<version>
 ```
 
 ### 2.3 门禁（构建前）
@@ -94,7 +96,7 @@ node deploy/tencent-cloud/release-provenance.mjs build --deployed ssh
 ### 2.5 暂存与断言
 
 ```powershell
-$stage = 'E:\ResDomain\outputs\deploy\stage-<BUILD_ID>'
+$stage = '<BUILD_ROOT>\outputs\deploy\stage-<BUILD_ID>'
 node deploy/tencent-cloud/release-provenance.mjs stage $stage
 (Get-ChildItem $stage -Recurse -Force | Where-Object LinkType).Count    # 必须 0
 ```
@@ -107,10 +109,10 @@ node deploy/tencent-cloud/release-provenance.mjs stage $stage
 ### 2.6 打包、上传、留回滚点
 
 ```powershell
-tar -czf E:\ResDomain\outputs\deploy\next-<BUILD_ID>.tgz -C $stage .
-Get-FileHash -Algorithm SHA256 E:\ResDomain\outputs\deploy\next-<BUILD_ID>.tgz
+tar -czf <BUILD_ROOT>\outputs\deploy\next-<BUILD_ID>.tgz -C $stage .
+Get-FileHash -Algorithm SHA256 <BUILD_ROOT>\outputs\deploy\next-<BUILD_ID>.tgz
 
-scp -i $HOME\.ssh\biomni-tencent.pem E:\ResDomain\outputs\deploy\next-<BUILD_ID>.tgz ubuntu@1.117.65.211:~/next-ship.tgz
+scp -i $HOME\.ssh\biomni-tencent.pem <BUILD_ROOT>\outputs\deploy\next-<BUILD_ID>.tgz ubuntu@1.117.65.211:~/next-ship.tgz
 ssh -i $HOME\.ssh\biomni-tencent.pem ubuntu@1.117.65.211 "sha256sum ~/next-ship.tgz"
 ```
 
@@ -211,7 +213,7 @@ ssh ... 'sudo rsync -a --delete --exclude "/cache/" /opt/biomni/releases/pre-<ve
 
 ## 5. 工具与路径速查
 
-- 构建机：git `E:\ResDomain\_tools\MinGit\cmd\git.exe`、node v24、Windows 自带 `tar`（bsdtar）、OpenSSH `ssh`/`scp`；**没有 rsync**（rsync 只在服务器上跑）。
+- 构建机：git `<BUILD_ROOT>\_tools\MinGit\cmd\git.exe`、node v24、Windows 自带 `tar`（bsdtar）、OpenSSH `ssh`/`scp`；**没有 rsync**（rsync 只在服务器上跑）。
 - 生产：`ubuntu@1.117.65.211`，app `/opt/biomni/app`，env `/opt/biomni/biomni.env`，服务 `biomni` + `biomni-gateway`，回滚点 `/opt/biomni/releases/`，库备份 `/opt/biomni/backups/`。
 - 域名：https://bioagent.cloud
 - provenance 内部机制、preflight 全表、首装步骤、网关、证据模板：见 [reference.md](reference.md)。
