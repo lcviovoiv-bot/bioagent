@@ -13,7 +13,7 @@ CONF_DIR="${APP_ROOT}"
 BACKUP_DIR="${APP_ROOT}/backups"
 NODE_MAJOR="${NODE_MAJOR:-22}"
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO="${REPO:-git@github.com:lcviovoiv-bot/Biomni.git}"
+REPO="${REPO:-git@github.com:lcviovoiv-bot/bioagent.git}"
 BRANCH="${BRANCH:-main}"
 
 log() { echo -e "\033[36m[install]\033[0m $*"; }

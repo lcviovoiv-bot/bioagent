@@ -1,6 +1,6 @@
 [Unit]
 Description=Biomni Tianhe SSH job status poller
-Documentation=https://github.com/lcviovoiv-bot/Biomni
+Documentation=https://github.com/lcviovoiv-bot/bioagent
 After=network.target biomni.service
 
 [Service]
