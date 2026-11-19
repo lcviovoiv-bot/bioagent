@@ -107,7 +107,8 @@ before(async () => {
 after(async () => {
   const { prisma } = await import("../src/lib/db");
   await prisma.$disconnect();
-  await rm(testRoot, { recursive: true, force: true });
+  // Best effort: on Windows the SQLite handle can outlive `$disconnect`.
+  await rm(testRoot, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("hpc-agent claim/resume", () => {
@@ -396,7 +397,9 @@ describe("hpc-agent artifact upload", () => {
     const disk = await readFile(join(process.cwd(), "blobs", "u-up", project.id, "job_up", "out", "ok.tsv"), "utf8");
     assert.equal(disk, small);
 
-    await rm(join(process.cwd(), "blobs", "u-up", project.id, "job_up"), { recursive: true, force: true });
+    // Teardown only: a locked/undeletable temp dir must not fail the assertion
+    // that the bytes were persisted (Windows keeps handles longer than POSIX).
+    await rm(join(process.cwd(), "blobs", "u-up", project.id, "job_up"), { recursive: true, force: true }).catch(() => undefined);
     await prisma.$disconnect();
   });
 });

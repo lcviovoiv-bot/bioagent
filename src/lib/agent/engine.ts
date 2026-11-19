@@ -53,7 +53,7 @@ import { createA1RunProposal } from "@/lib/agent/runtime/a1-proposal";
 import { runCardRowFromRun, runCardRowFromSpec, type RunCardRow } from "@/lib/agent/runtime/run-card";
 import { a1InputBindingEnabled } from "@/lib/agent/runtime/a1-input-binding";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
-import { loadAttachmentImages, resolveAttachmentMeta, visionUserContent } from "@/lib/agent/attachment-images";
+import { formatVisionSkipNotice, loadAttachmentImagesDetailed, resolveAttachmentMeta, visionUserContent, type AttachmentImageLoad, type SkippedAttachmentImage } from "@/lib/agent/attachment-images";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
@@ -120,6 +120,7 @@ import {
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
 import { biomniCatalogDigest, biomniTool, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
 import { retrieveResources, formatRetrievalAsSuggestions } from "@/lib/agent/biomni/resource-retriever";
+import { upstreamBiomniConfig } from "@/lib/agent/biomni/upstream-config";
 import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
@@ -523,6 +524,12 @@ export async function runZhisheng(input: {
   };
   const cards: ChatCard[] = [];
   let reply = "";
+  /**
+   * 本轮附图里没能送进模型的那几张。由平台在落库前拼进 reply：模型只能回答它
+   * 真收到的图，而界面上缩略图一律显示「已附图」——不写进正文，用户就无从知道
+   * 某张图其实没被看到。
+   */
+  let visionSkips: SkippedAttachmentImage[] = [];
   const thinkingSteps: DialogueThinking[] = [];
   const a1Events: A1Event[] = [];
   /**
@@ -613,8 +620,27 @@ export async function runZhisheng(input: {
         thinking?: DialogueThinking[];
         clarification?: ClarificationCard;
       };
+      // 附图只解码一次：runDialogue 一轮里可能被调用多次（clarify-first、澄清提交、
+      // kernel 失败回落），每轮重读 4MB base64 既慢，也会让「哪几张没进来」散落在
+      // 多份结果里。memo 化后丢弃明细只有一份，落库前统一提示。
+      let visionLoad: AttachmentImageLoad | undefined;
+      const loadVision = async (): Promise<AttachmentImageLoad> => {
+        if (visionLoad) return visionLoad;
+        const loaded = await loadAttachmentImagesDetailed(project.id, input.attachmentIds).catch(() => ({
+          images: [],
+          // 整批读取炸掉时不能静默降级：用户界面上还挂着缩略图。
+          skipped: (input.attachmentIds ?? []).map((id) => ({
+            id,
+            name: "",
+            reason: "读取附件失败，本轮没有图片送入模型",
+          })),
+        }));
+        visionLoad = loaded;
+        visionSkips = loaded.skipped;
+        return loaded;
+      };
       const runDialogue = async (): Promise<ScientificTurn> => {
-        const visionImages = await loadAttachmentImages(project.id, input.attachmentIds).catch(() => []);
+        const visionImages = (await loadVision()).images;
         return runScientificDialogue({
           query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
           skills: input.skills,
@@ -719,6 +745,13 @@ export async function runZhisheng(input: {
         let kernelInputLimit = kernelInputMaxBytes();
         let kernelSnapshot: Awaited<ReturnType<typeof snapshotKernelWorkdir>> = null;
         let kernelQuery = q;
+        // 用户贴的图是唯一「没法靠路径自解释」的输入：其它文件都能用代码读，
+        // 图必须先变成模型能看的字节，或者老实说看不到。
+        const imageAttachments = turnAttachments.filter((file) =>
+          /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name),
+        );
+        /** loop 传输这一轮送不进模型的图；只有该轮回答真的生效时才上报。 */
+        let loopImageNotice: SkippedAttachmentImage[] = [];
         if (a1Transport === "kernel") {
           const staging = await stageKernelProjectFiles(project.id, {
             query: q,
@@ -751,21 +784,29 @@ export async function runZhisheng(input: {
             : "";
           kernelQuery = [q, facts, guidance].filter(Boolean).join("\n\n");
           kernelSnapshot = await snapshotKernelWorkdir(conv.id).catch(() => null);
-        } else if (turnAttachments.some((file) => /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name))) {
-          // Loop transport has no kernel staging: still name this turn's images
-          // so a paste is not silently ignored. It has no vision channel either
-          // — nothing here puts the bytes in front of the model — so the prompt
-          // must not tell it to open a path or "read" the picture. Handing it a
-          // relPath produced a confident caption of an image nobody had seen.
-          const imageLines = turnAttachments
-            .filter((file) => /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name))
-            .map(
-              (file) =>
-                `- ${file.name}（${file.sizeBytes} 字节）：本轮附带的图片。只有文件名和大小可用；图像内容既不在执行环境里，也没有作为视觉输入提供，所以不要声称已经看过或描述过图中内容，请如实说明你需要哪些信息。`,
-            );
+        } else if (imageAttachments.length) {
+          // Loop transport has no kernel staging: executor only has execute(code),
+          // so this turn's upload bytes are nowhere in the sandbox. The old prompt
+          // told the model to open a relPath and "read" the picture, which left it
+          // two options: report a missing file, or invent a caption from the file
+          // name. The second is worse because detail makes it convincing. State
+          // only the fact and forbid guessing; the same fact is appended to the
+          // user-visible answer by the platform (see visionSkips below), so the
+          // model is not relied on to relay it.
+          loopImageNotice = imageAttachments.map((file) => ({
+            id: file.id,
+            name: file.name,
+            reason: "本轮执行模式不提供图片字节（该模式只执行代码，不上传文件）",
+          }));
           kernelQuery = [
             q,
-            ["【本轮图片附件】", ...imageLines].join("\n"),
+            [
+              "【本轮图片附件】",
+              ...imageAttachments.map(
+                (file) =>
+                  `- ${file.name}（${file.sizeBytes} 字节）：本轮附带的图片。只有文件名和大小可用；图像内容既不在执行环境里，也没有作为视觉输入提供，所以不要声称已经看过或描述过图中内容（坐标轴、聚类、颜色、图例、分组编号都不要猜），请如实说明你需要哪些信息。`,
+              ),
+            ].join("\n"),
           ]
             .filter(Boolean)
             .join("\n\n");
@@ -838,6 +879,10 @@ export async function runZhisheng(input: {
             }),
           );
         }
+        // 这一轮的回答就是 loop 跑出来的，附图确实没进去：把事实交给平台拼进
+        // 正文。放在这里而不是分支里，是因为随后可能还走 dialogue 回落——那条
+        // 路径会自己把图送进模型，不能挂「没看到图」的提示。
+        if (loopImageNotice.length) visionSkips = loopImageNotice;
         scientific = {
           reply: platformReply,
           totalTokens: strictTurn.totalTokens,
@@ -1370,6 +1415,14 @@ export async function runZhisheng(input: {
   const clarificationState: ClarificationState | undefined = clarificationCard
     ? { cardId: clarificationCard.id, status: "pending" }
     : undefined;
+
+  // 附图没送达是平台事实，由平台写进落库的回答末尾，和 skip 掉的 kernel 输入同一
+  // 立场。只挂到有正文的回答上：卡片轮（reply 为空）没有正文可挂，也谈不上「回答
+  // 没看图」，硬塞一条提示反而会让纯卡片轮凭空多出一句话。
+  if (visionSkips.length && reply.trim()) {
+    const notice = formatVisionSkipNotice(visionSkips);
+    if (notice) reply = `${reply}\n\n${notice}`;
+  }
 
   const assistantMessage = await prisma.message.create({
     data: {
@@ -2057,7 +2110,12 @@ async function callDeepseek(
       `当前可直接提交并完成真实计算的分析：${userRunnablePipelineLabel()}。` +
       "其他目录条目若尚未开放，应引导用户改用上述流程或 BioAgent 多智能体，不要声称已经能跑完整科学交付。" +
       "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
-      formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 })),
+      // 上游 `use_tool_retriever`（默认 true）决定是否先用检索挑资源再进循环。本平台的
+      // 工具 schema 始终全量注入，检索只出「入口建议」，所以关掉它就等于上游的
+      // 「不做 retrieval，直接全套工具」——不再往 system 里塞建议块。
+      (upstreamBiomniConfig().useToolRetriever
+        ? formatRetrievalAsSuggestions(retrieveResources(query, { limit: 3 }))
+        : ""),
   };
 
   const messages: LlmMessage[] = [

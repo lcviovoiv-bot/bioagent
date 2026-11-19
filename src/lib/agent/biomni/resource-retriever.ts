@@ -19,7 +19,7 @@
  */
 
 import inventoryJson from "../../../../data/biomni-tools/inventory.json";
-import catalogJson from "./data-lake-catalog.json";
+import { BIOMNI_DATA_LAKE_CATALOG } from "./data-lake";
 import softwareJson from "../../../../data/biomni-retrieval/software.json";
 import knowHowJson from "../../../../data/biomni-retrieval/know-how.json";
 
@@ -74,7 +74,9 @@ function toolEntries(): ToolEntry[] {
   return src?.tools ?? [];
 }
 function dataLakeEntries(): DataLakeEntry[] {
-  return (catalogJson as unknown as DataLakeEntry[]);
+  // 用工具侧同一份生效目录（含 BIOMNI_COMMERCIAL_MODE 过滤）：检索若推荐了被排除的
+  // 数据集，模型据此去读会撞许可闸，等于把不可用资源当成可用资源介绍给用户。
+  return BIOMNI_DATA_LAKE_CATALOG as unknown as DataLakeEntry[];
 }
 function softwareEntries(): SoftwareEntry[] {
   return (softwareJson as unknown as { resources: SoftwareEntry[] }).resources;

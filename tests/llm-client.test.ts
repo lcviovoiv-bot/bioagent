@@ -10,7 +10,8 @@ it("sends explicitly configured output and effort parameters without changing de
     const config = resolveLlmConfig({ ...parameterEnv, ...(configured ? { LLM_MAX_OUTPUT_TOKENS: "32768", LLM_REASONING_EFFORT: "high", BIOMNI_TEMPERATURE: "0.1" } : {}) });
     await chatCompletion({ config, messages: [], fetchImpl: async (_url, init) => {
       const body = JSON.parse(String(init?.body));
-      assert.equal(body.max_tokens, configured ? 32768 : undefined);
+      // 未显式配置时发送上游 llm.py 对 Anthropic/Custom 硬编码的 8192，而不是省略字段。
+      assert.equal(body.max_tokens, configured ? 32768 : 8192);
       assert.equal(body.reasoning_effort, configured ? "high" : undefined);
       assert.equal(body.temperature, configured ? 0.1 : 0.7);
       assert.equal(body.effort, undefined);

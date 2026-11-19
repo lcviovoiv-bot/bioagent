@@ -6,7 +6,12 @@ import type {PrismaClient} from '@prisma/client';
 import {EXECUTION_GRANT_SQLITE_DDL} from '../src/lib/agent/runtime/a1-execution-grant-schema';
 import {CLOSE_EVIDENCE_DDL,CLOSE_INTENT_DDL,CLOSE_INDEX_DDLS} from '../src/lib/agent/runtime/runtime-billing-close-intent';
 const dir=mkdtempSync(join(tmpdir(),'approval-fence-')),path=join(dir,'owned.sqlite');process.env.DATABASE_URL=`file:${path.replaceAll('\\','/')}`;process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE='1';process.env.BIOMNI_A1_GATE='frozen';
-let db:PrismaClient,createSession:typeof import('../src/lib/auth').createUserSession,createRun:typeof import('../src/app/api/agent-runs/route').POST,approve:typeof import('../src/app/api/agent-runs/[id]/plans/[revision]/approve/route').POST;
+// Approval refuses a plan no isolated worker could take, and snapshots both
+// operator policies, so a case that wants to reach the close fence has to look
+// like a runnable installation first.
+process.env.BIOMNI_A1_WORKER_URL||='http://127.0.0.1:9';
+process.env.BIOMNI_A1_WORKER_TOKEN||='approval-fence-worker-token-not-a-real-secret';
+let db:PrismaClient,createSession:typeof import('../src/lib/auth').createUserSession,createRun:typeof import('../src/app/api/runs/route').POST,approve:typeof import('../src/app/api/agent-runs/[id]/plans/[revision]/approve/route').POST;
 before(async()=>{const {DatabaseSync}=await import('node:sqlite');const initial=new DatabaseSync(path);initial.close();execFileSync(process.execPath,[resolve('node_modules/prisma/build/index.js'),'db','push','--skip-generate'],{env:process.env,stdio:'pipe'});
  db=(await import('../src/lib/db')).prisma;
  const empty=await db.$queryRawUnsafe<{n:bigint}[]>('SELECT count(*) AS n FROM RuntimeExecutionProvenance');assert.equal(Number(empty[0].n),0);
@@ -15,15 +20,22 @@ before(async()=>{const {DatabaseSync}=await import('node:sqlite');const initial=
  {const migrated=new DatabaseSync(path);try{const {installCanonicalRuntimeSchema}=await import('./fixtures/runtime-schema-setup');installCanonicalRuntimeSchema(migrated);}finally{migrated.close();}}
  const {setFundingFixtureResolverForTests}=await import('../src/lib/agent/runtime/runtime-funding-context');const {runtimeFixtureVerifier}=await import('./fixtures/runtime-schema-setup');
  setFundingFixtureResolverForTests(async identity=>({epochId:'fixture-'+identity.userId,options:{testOnlyVerifier:runtimeFixtureVerifier}}));
- createSession=(await import('../src/lib/auth')).createUserSession;createRun=(await import('../src/app/api/agent-runs/route')).POST;approve=(await import('../src/app/api/agent-runs/[id]/plans/[revision]/approve/route')).POST;});
+ createSession=(await import('../src/lib/auth')).createUserSession;createRun=(await import('../src/app/api/runs/route')).POST;approve=(await import('../src/app/api/agent-runs/[id]/plans/[revision]/approve/route')).POST;});
 after(async()=>{if(db)await db.$disconnect();rmSync(dir,{recursive:true,force:true});});
 let seq=0;
+async function seedRuntimePolicies(){const model=await db.platformConfig.findFirst({where:{namespace:'model-routing',key:'a1-platform-model-policy'},select:{id:true}});
+ if(!model)await db.platformConfig.create({data:{namespace:'model-routing',key:'a1-platform-model-policy',version:1,updatedByAdminId:'fence-test-admin',valueJson:JSON.stringify({enabled:true,model:'deepseek-chat',rateVersion:'v1',rateSource:'operator',inputMicrofenPerMillion:10,outputMicrofenPerMillion:20,promptValidatorId:'bound-v1',contextSource:'operator',validUntil:'2099-01-01T00:00:00.000Z',maxCostMicrofen:100000,maxRequests:8,maxPromptTokens:40000,maxCompletionTokens:4000})}});
+ const execution=await db.platformConfig.findFirst({where:{namespace:'a1-execution',key:'docker-policy'},select:{id:true}});
+ if(!execution)await db.platformConfig.create({data:{namespace:'a1-execution',key:'docker-policy',version:1,updatedByAdminId:'fence-test-admin',valueJson:JSON.stringify({schema:1,executorSelector:'a1-broker-docker-v1',policyVersion:'a1-docker-policy-candidate-v1',outputPolicyVersion:'a1-output-policy-candidate-v1',image:`fixture.invalid/a1@sha256:${'a'.repeat(64)}`,resources:{total_memory_mib:1024,controller_memory_mib:128,payload_memory_mib:896,total_cpu_millis:2000,controller_cpu_millis:100,payload_cpu_millis:1900,cumulative_cpu_millis:60000,pids:64,scratch_mib:64,wall_seconds:30}})}});}
 async function seed(){const n=++seq,userId=`approve-fence-${n}`;await db.user.create({data:{id:userId,nickname:userId,orgName:'test',phone:`135${String(n).padStart(8,'0')}`,wallet:{create:{availableFen:50000,frozenFen:0}}}});
- const project=await db.project.create({data:{userId,name:'test'}});const plan=await db.analysisPlan.create({data:{userId,projectId:project.id,pipelineId:'biomni-v1',status:'locked',paramsJson:JSON.stringify({inputFileIds:[]}),cpus:2,memMb:1024,timeSec:30,sampleCount:1,estimateFen:0}});const token=await createSession(userId);
+ const project=await db.project.create({data:{userId,name:'test'}});const token=await createSession(userId);
  // The create route binds a funding origin through a trigger that needs an
  // active epoch for this user/project (synthetic, owned test DB only).
  const {insertRuntimeFundingEpoch}=await import('./fixtures/runtime-schema-setup');await insertRuntimeFundingEpoch(db,{userId,projectId:project.id});
- const response=await createRun(new Request('http://localhost/api/agent-runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({projectId:project.id,planId:plan.id,idempotencyKey:`approval-fence-test-${n}`})}));assert.equal(response.status,201,await response.clone().text());
+ await seedRuntimePolicies();
+ // Runs are submitted as a spec, not as an AnalysisPlan row: the plan-bound
+ // create endpoint left with the plan layer (S3/S4).
+ const response=await createRun(new Request('http://localhost/api/runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({pipelineId:'biomni-v1',cpus:2,memMb:1024,timeSec:30,params:{inputFileIds:[],execution:'a1'},idempotencyKey:`approval-fence-test-${n}`})}));assert.equal(response.status,201,await response.clone().text());
  const body=await response.json() as {run:{id:string;inputHash:string};planRevision:{budget:unknown}};const request=()=>new Request('http://localhost/approve',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({inputHash:body.run.inputHash,budget:body.planRevision.budget})});
  return {userId,runId:body.run.id,request,ctx:{params:Promise.resolve({id:body.run.id,revision:'1'})}};}
 test('prepared/completed close fence blocks entry to approving without changing revision or funding',async()=>{for(const state of ['prepared','completed']) {const f=await seed();

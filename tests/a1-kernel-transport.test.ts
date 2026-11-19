@@ -242,7 +242,8 @@ describe("runStrictA1Turn kernel path", () => {
       assert.deepEqual(post.body.inputFiles, ["airway_metadata.csv"]);
       assert.equal(post.body.query, "What is 6 * 7?");
       assert.equal(post.body.history.length, 2);
-      assert.equal(post.body.timeoutSeconds, 900);
+      // 上游 BiomniConfig.timeout_seconds 默认 600，内核转发给沙箱的预算与之同口径。
+      assert.equal(post.body.timeoutSeconds, 600);
     } finally {
       await fake.close();
     }

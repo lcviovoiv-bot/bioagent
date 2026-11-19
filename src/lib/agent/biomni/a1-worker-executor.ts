@@ -5,6 +5,7 @@ import {
   type ExecRuntime,
 } from "@/lib/agent/exec-dispatch";
 import type { A1ExecOutcome, A1Executor } from "./a1-loop";
+import { upstreamExecTimeoutMs } from "./upstream-config";
 
 export type A1WorkerExecutorConfig = {
   /** Internal worker base URL, e.g. http://127.0.0.1:18792 */
@@ -45,7 +46,8 @@ function workerLanguage(runtime: ExecRuntime): "python" | "r" | "bash" {
 export function createA1WorkerExecutor(config: A1WorkerExecutorConfig): A1Executor {
   if (!config.token || config.token.length < 16) throw new Error("a1_worker_token_invalid");
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(config.sessionId)) throw new Error("a1_session_id_invalid");
-  const timeoutMs = config.timeoutMs ?? 900_000;
+  // 未显式传超时时走上游口径（BIOMNI_TIMEOUT_SECONDS，默认 600s），而不是本地另立一个默认。
+  const timeoutMs = config.timeoutMs ?? upstreamExecTimeoutMs();
 
   return {
     async execute(code: string, signal?: AbortSignal): Promise<A1ExecOutcome> {

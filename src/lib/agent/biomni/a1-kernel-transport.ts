@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { prisma } from "@/lib/db";
 import { blobPath } from "@/lib/files";
 import type { A1Event } from "./a1-loop";
+import { upstreamExecTimeoutMs } from "./upstream-config";
 
 /**
  * Client for the flag-gated upstream A1 kernel SSE turn route.
@@ -110,8 +111,11 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
     return undefined;
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
-  const configured = Number(env.BIOMNI_A1_KERNEL_TIMEOUT_MS || env.BIOMNI_A1_CHAT_TIMEOUT_MS || 900_000);
-  const timeoutMs = Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 900_000;
+  // 超时口径按上游 `BiomniConfig.timeout_seconds`（单次代码执行，默认 600s）。
+  // 本平台原有的两个毫秒级 env 作为显式覆盖保留：设了就赢，不设就走上游口径。
+  const upstreamTimeoutMs = upstreamExecTimeoutMs(env);
+  const configured = Number(env.BIOMNI_A1_KERNEL_TIMEOUT_MS || env.BIOMNI_A1_CHAT_TIMEOUT_MS || upstreamTimeoutMs);
+  const timeoutMs = Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : upstreamTimeoutMs;
   return {
     baseUrl: parsed.toString().replace(/\/+$/, ""),
     token,

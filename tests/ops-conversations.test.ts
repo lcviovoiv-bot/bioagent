@@ -2,6 +2,9 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   createAdminSession,
   createUserSession,
@@ -12,7 +15,12 @@ import {
 import { GET as listConversations } from "../src/app/api/ops/conversations/route";
 import { GET as getConversationDetail } from "../src/app/api/ops/conversations/[id]/route";
 
-const dbUrl = "file:./ops-conversations.db";
+// Absolute, not `file:./…` (a relative SQLite URL resolves against the directory
+// of the schema the client was generated from, not this checkout), and a fresh
+// path per process: a leftover file from an earlier run silently doubles the
+// seeded rows, because deleting a still-open SQLite file on Windows fails.
+const dbPath = join(mkdtempSync(join(tmpdir(), "biomni-ops-conversations-")), "ops.db").replace(/\\/g, "/");
+const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 
 type Seed = {
@@ -91,8 +99,8 @@ let S: Seed;
 
 before(async () => {
   const { rm } = await import("fs/promises");
-  await rm("prisma/ops-conversations.db", { force: true }).catch(() => undefined);
-  await rm("prisma/ops-conversations.db-journal", { force: true }).catch(() => undefined);
+  await rm(dbPath, { force: true }).catch(() => undefined);
+  await rm(`${dbPath}-journal`, { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -101,9 +109,11 @@ before(async () => {
 });
 
 after(async () => {
-  await S.prisma.$disconnect();
+  // `before` may have thrown before the seed landed; a blind dereference here
+  // replaces the real setup error with "cannot read properties of undefined".
+  await S?.prisma?.$disconnect();
   const { unlink } = await import("fs/promises");
-  await unlink("prisma/ops-conversations.db").catch(() => undefined);
+  await unlink(dbPath).catch(() => undefined);
 });
 
 function reqAsAdmin(token: string, url: string) {

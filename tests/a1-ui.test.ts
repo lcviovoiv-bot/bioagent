@@ -155,9 +155,11 @@ describe("A1 executor layout contract", () => {
     // Close control returns to the single column.
     assert.match(source, /aria-label="关闭执行器"/);
     assert.match(source, /onClose=\{\(\) => setExecutorTurnId\(null\)\}/);
-    // Inline trace only while the split is closed (no duplicate trace).
-    assert.match(source, /\{executorOpen \?/);
-    assert.match(source, /<TraceTimeline events=\{traceEvents\} \/>/);
+    // The toggle names its own state, so the collapsed split is never a dead end.
+    assert.match(source, /\{executorOpen \? "折叠执行器" : "在右侧打开执行器"\}/);
+    // The inline fold is ChatTraceSteps over the same normalized events; the
+    // full TraceTimeline belongs to the executor column (asserted above).
+    assert.match(source, /<ChatTraceSteps\s+events=\{traceEvents\}/);
   });
 
   it("keeps the composer toolbar on one line at 390px", () => {
@@ -169,8 +171,12 @@ describe("A1 executor layout contract", () => {
     // icon must not slide under the model picker on a 390px composer.
     assert.match(shell, /shrink-0 whitespace-nowrap text-sm text-muted-foreground/);
     assert.match(shell, /h-4 w-4 shrink-0 cursor-pointer/);
-    assert.match(shell, /className="px-4 sm:px-8"/);
-    assert.match(shell, /flex items-center justify-between gap-1\.5 px-2 py-1 sm:gap-2/);
+    // One toolbar row even when the left group (add / auto / help) is long:
+    // the left group may shrink but never wraps, the right group stays whole.
+    assert.match(shell, /data-testid="composer-stack-region"/);
+    assert.match(shell, /className="flex items-center justify-between gap-2"/);
+    assert.match(shell, /className="flex min-w-0 items-center gap-1\.5 sm:gap-2"/);
+    assert.match(shell, /className="flex shrink-0 items-center gap-1\.5 sm:gap-2"/);
   });
 
   it("keeps the chat task page on the mobile drawer shell", () => {

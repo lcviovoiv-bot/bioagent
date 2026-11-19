@@ -1,5 +1,6 @@
 import { AgentModelHttpError, agentChatMode, postAgentModel } from "./model-http";
 import profile from "../../../config/biomni-llm-profile.json";
+import { upstreamMaxOutputTokens } from "./biomni/upstream-config";
 import { createSseFramer } from "./sse-framer";
 
 export type LlmRole = "system" | "developer" | "user" | "assistant" | "tool" | string;
@@ -151,8 +152,15 @@ export function resolveLlmConfig(env: LlmEnvironment = process.env): LlmConfig {
   if (!apiKey) throw new LlmConfigError("missing_api_key");
   const rawMaxOutput = trim(env.LLM_MAX_OUTPUT_TOKENS);
   const rawEffort = trim(env.LLM_REASONING_EFFORT);
+  // 推理强度必须配一个**显式**写死的上限。上游 llm.py 没有 reasoning_effort，它的
+  // 8192 只是普通生成的默认值；拿默认值去满足这个守卫，等于把「operator 明确选择了
+  // 推理开销」偷换成「没人管所以按默认走」，成本闸就形同虚设。
+  if (rawEffort && !rawMaxOutput) throw new LlmConfigError("reasoning_output_limit_required");
+  // 上游 `biomni/llm.py` 对 Anthropic 与 Custom 硬编码 `max_tokens=8192`、对 OpenAI 不传；
+  // 这里按同一 source 口径还原该默认，显式 `LLM_MAX_OUTPUT_TOKENS` 仍然优先。
+  const maxOutputTokens = rawMaxOutput ? Number(rawMaxOutput) : upstreamMaxOutputTokens(source);
   const config: LlmConfig = { provider, model, source, temperature, baseUrl: endpoint(base, provider), apiKey, timeoutMs, anthropicVersion: profile.anthropicVersion,
-    ...(rawMaxOutput ? { maxOutputTokens: Number(rawMaxOutput) } : {}),
+    ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
     ...(rawEffort ? { reasoningEffort: rawEffort as LlmConfig["reasoningEffort"] } : {}),
   };
   validateGenerationParameters(config);
