@@ -214,7 +214,7 @@ paused  --resume-> running     "Interrupted" 消失；随后 completed，同一 
 | `new-en` | **1.10 ms** | 44.28 ms / 77,970 B | 147 行、9 处 `Target Atlas` |
 
 zh/en 耗时比 **1.12×**，远低于 3× 门槛；`new-zh` 与 `old-zh-nokick`（同旧代码、不注入后续 mutation）截图 md5 相同，说明修复未改变最终渲染。
-**仍需在生产复验**：以上是本地 fixture，不是 `bioagent.cloud`；补丁发布后须在生产 zh 下重跑 `atlas_verdict.mjs`。
+**已在生产复验通过（2026-11-19，`84a558ac`）**：生产 `bioagent.cloud` 真实登录态下 zh `evaluate` 2 ms / 截图 120 ms，en 2 ms / 75 ms，帧内 147 行表格完整、无冻结。详见 `RELEASE-F12-20261118.md` §⑦ 与 `ATLAS-BETA-MAILTO-20261118.md`。
 
 ---
 
