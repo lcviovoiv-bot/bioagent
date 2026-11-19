@@ -1,6 +1,6 @@
 [Unit]
 Description=Biomni Next.js service
-Documentation=https://github.com/lcviovoiv-bot/BioGenius
+Documentation=https://github.com/lcviovoiv-bot/bioagent
 After=network.target
 
 [Service]

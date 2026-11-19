@@ -17,7 +17,7 @@
 
 [Unit]
 Description=BioAgent A1 upstream kernel (formal)
-Documentation=https://github.com/lcviovoiv-bot/Biomni
+Documentation=https://github.com/lcviovoiv-bot/bioagent
 After=network-online.target
 Wants=network-online.target
 # 5 failed starts in 5 minutes stops the unit instead of a restart loop.
