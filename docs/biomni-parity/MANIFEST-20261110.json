@@ -18,10 +18,10 @@
   "handoff": "origin/main:docs/biomni-1to1-agent-handoff-20261109.md (§4.2 manifest, §WP1 flags, §WP2-2 billing trigger)"
  },
  "summary": {
-  "total": 1758,
+  "total": 1752,
   "byStatus": {
    "full": 149,
-   "partial": 466,
+   "partial": 460,
    "unverified": 956,
    "missing": 36,
    "fail-closed": 131,
@@ -29,7 +29,7 @@
   },
   "byDomain": {
    "api.public": 24,
-   "api.route": 217,
+   "api.route": 211,
    "api.sse": 13,
    "apps.query": 6,
    "billing.trigger": 4,
@@ -60,9 +60,9 @@
    "byStatus": {
     "full": 122,
     "partial": 897,
+    "unverified": 0,
     "missing": 554,
     "fail-closed": 131,
-    "unverified": 0,
     "n/a": 6
    },
    "byDomain": {
@@ -93,18 +93,18 @@
   "current": {
    "file": "docs/biomni-parity/MANIFEST-20261110.json",
    "generatedFor": "2026-11-10",
-   "total": 1758,
+   "total": 1752,
    "byStatus": {
     "full": 149,
-    "partial": 466,
+    "partial": 460,
+    "unverified": 956,
     "missing": 36,
     "fail-closed": 131,
-    "unverified": 956,
     "n/a": 20
    },
    "byDomain": {
     "api.public": 24,
-    "api.route": 217,
+    "api.route": 211,
     "api.sse": 13,
     "apps.query": 6,
     "billing.trigger": 4,
@@ -129,10 +129,10 @@
   },
   "byStatusDelta": {
    "full": 27,
-   "partial": -431,
+   "partial": -437,
+   "unverified": 956,
    "missing": -518,
    "fail-closed": 0,
-   "unverified": 956,
    "n/a": 14
   },
   "addedIds": [
@@ -169,6 +169,7 @@
    "api.route.POST.api-agent-runs-id-subagents",
    "api.route.POST.api-organizations-active",
    "api.route.POST.api-pro-checkout",
+   "api.route.POST.api-runs",
    "api.route.POST.api-scheduled-tasks",
    "api.route.POST.api-settings-api-keys",
    "api.route.POST.api-settings-model-profiles",
@@ -185,7 +186,24 @@
    "api.route.PUT.api-v1-projects-projectId",
    "kernel.a1.solution-display-last-block"
   ],
-  "removedIds": [],
+  "removedIds": [
+   "api.route.GET.api-plans",
+   "api.route.GET.api-plans-id",
+   "api.route.POST.api-agent-runs",
+   "api.route.POST.api-plans",
+   "api.route.POST.api-plans-id-attach-conversation",
+   "api.route.POST.api-plans-id-confirm",
+   "api.route.POST.api-plans-id-lock"
+  ],
+  "retiredIds": [
+   "api.route.GET.api-plans",
+   "api.route.GET.api-plans-id",
+   "api.route.POST.api-agent-runs",
+   "api.route.POST.api-plans",
+   "api.route.POST.api-plans-id-attach-conversation",
+   "api.route.POST.api-plans-id-confirm",
+   "api.route.POST.api-plans-id-lock"
+  ],
   "statusChanged": [
    {
     "id": "api.public.DELETE.experimental-tasks-task-id",
@@ -6298,24 +6316,6 @@
    "notes": "GET /api/payments; route exists, contract test pending"
   },
   {
-   "id": "api.route.GET.api-plans",
-   "domain": "api.route",
-   "reference": "src/app/api/plans/route.ts",
-   "bioagentFile": "src/app/api/plans/route.ts",
-   "status": "partial",
-   "test": "",
-   "notes": "GET /api/plans; route exists, contract test pending"
-  },
-  {
-   "id": "api.route.GET.api-plans-id",
-   "domain": "api.route",
-   "reference": "src/app/api/plans/[id]/route.ts",
-   "bioagentFile": "src/app/api/plans/[id]/route.ts",
-   "status": "partial",
-   "test": "",
-   "notes": "GET /api/plans/[id]; route exists, contract test pending"
-  },
-  {
    "id": "api.route.GET.api-pro-subscription",
    "domain": "api.route",
    "reference": "src/app/api/pro/subscription/route.ts",
@@ -6656,15 +6656,6 @@
    "status": "partial",
    "test": "",
    "notes": "POST /api/account/deletion-request; route exists, contract test pending"
-  },
-  {
-   "id": "api.route.POST.api-agent-runs",
-   "domain": "api.route",
-   "reference": "src/app/api/agent-runs/route.ts",
-   "bioagentFile": "src/app/api/agent-runs/route.ts",
-   "status": "partial",
-   "test": "",
-   "notes": "POST /api/agent-runs; route exists, contract test pending"
   },
   {
    "id": "api.route.POST.api-agent-runs-id-cancel",
@@ -7225,42 +7216,6 @@
    "notes": "POST /api/payments/notify/[channel]; route exists, contract test pending"
   },
   {
-   "id": "api.route.POST.api-plans",
-   "domain": "api.route",
-   "reference": "src/app/api/plans/route.ts",
-   "bioagentFile": "src/app/api/plans/route.ts",
-   "status": "partial",
-   "test": "",
-   "notes": "POST /api/plans; route exists, contract test pending"
-  },
-  {
-   "id": "api.route.POST.api-plans-id-attach-conversation",
-   "domain": "api.route",
-   "reference": "src/app/api/plans/[id]/attach-conversation/route.ts",
-   "bioagentFile": "src/app/api/plans/[id]/attach-conversation/route.ts",
-   "status": "partial",
-   "test": "",
-   "notes": "POST /api/plans/[id]/attach-conversation; route exists, contract test pending"
-  },
-  {
-   "id": "api.route.POST.api-plans-id-confirm",
-   "domain": "api.route",
-   "reference": "src/app/api/plans/[id]/confirm/route.ts",
-   "bioagentFile": "src/app/api/plans/[id]/confirm/route.ts",
-   "status": "partial",
-   "test": "",
-   "notes": "POST /api/plans/[id]/confirm; route exists, contract test pending"
-  },
-  {
-   "id": "api.route.POST.api-plans-id-lock",
-   "domain": "api.route",
-   "reference": "src/app/api/plans/[id]/lock/route.ts",
-   "bioagentFile": "src/app/api/plans/[id]/lock/route.ts",
-   "status": "partial",
-   "test": "",
-   "notes": "POST /api/plans/[id]/lock; route exists, contract test pending"
-  },
-  {
    "id": "api.route.POST.api-pro-checkout",
    "domain": "api.route",
    "reference": "src/app/api/pro/checkout/route.ts",
@@ -7268,6 +7223,15 @@
    "status": "partial",
    "test": "",
    "notes": "POST /api/pro/checkout; route exists, contract test pending"
+  },
+  {
+   "id": "api.route.POST.api-runs",
+   "domain": "api.route",
+   "reference": "src/app/api/runs/route.ts",
+   "bioagentFile": "src/app/api/runs/route.ts",
+   "status": "partial",
+   "test": "",
+   "notes": "POST /api/runs; route exists, contract test pending"
   },
   {
    "id": "api.route.POST.api-scheduled-tasks",
@@ -8446,7 +8410,15 @@
    "bioagentFile": "services/biomni-worker",
    "status": "partial",
    "test": "",
-   "notes": "Tianhe R 4.5.3 validated on yhbatch 7287133; production session pending"
+   "notes": "declaration withdrawn: the bridge pins R 4.2.2 (A1_TIANHE_R_RSCRIPT) and docs/tianhe-r-chat-bridge.md records smoke jobs 7287076-7287079; production session still pending",
+   "evidence_conflict": {
+    "field": "notes",
+    "withdrawn": "Tianhe R 4.5.3 validated on yhbatch 7287133",
+    "conflicts_with": [
+     "docs/tianhe-r-chat-bridge.md",
+     "upstream/biomni/biomni/utils.py run_r_code (tempfile + subprocess.run, no job id)"
+    ]
+   }
   },
   {
    "id": "science-review.api",
@@ -8544,7 +8516,7 @@
    "id": "tool.audit.09-provenance-不暴露-repository-revision-commit-id",
    "domain": "tool.audit",
    "reference": "docs/biomni-parity/matrix.csv#rea-20261103",
-   "bioagentFile": "src/lib/hpc/jobs.ts; src/lib/plan/platform-revision.ts",
+   "bioagentFile": "src/lib/hpc/jobs.ts; src/lib/execution/platform-revision.ts",
    "status": "full",
    "test": "",
    "notes": "provenance 不暴露 repository/revision/commit_id — BioAgent PROVENANCE.json 显式写入 platformRevision、fileListSha256、submitCommandSha256 与 schedulerExternalId，比平台更愿意留痕。"

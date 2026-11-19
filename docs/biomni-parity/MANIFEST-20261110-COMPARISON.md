@@ -3,7 +3,7 @@
 生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。
 
 - 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（1710 行，generatedFor 2026-11-09）
-- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1758 行，generatedFor 2026-11-10）
+- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（1752 行，generatedFor 2026-11-10）
 - 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）
 
 ## 0. A4 目标域前后对比（本 PR 的核心数字）
@@ -28,12 +28,12 @@
 | status | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | full | 122 | 149 | +27 |
-| partial | 897 | 466 | -431 |
+| partial | 897 | 460 | -437 |
+| unverified | 0 | 956 | +956 |
 | missing | 554 | 36 | -518 |
 | fail-closed | 131 | 131 | +0 |
-| unverified | 0 | 956 | +956 |
 | n/a | 6 | 20 | +14 |
-| **total** | **1710** | **1758** | **+48** |
+| **total** | **1710** | **1752** | **+42** |
 
 > 基线文件（11-09 manifest）生成于早于本分支 base 的 checkout：API 路由等行数差异来自 11-09 之后合入 main 的提交，不是本次 A4 改动。A4 只改 `api.public` / `flags.*` / `billing.trigger` 三段的判定与生成文件。
 
@@ -42,7 +42,7 @@
 | domain | 2026-11-09 | 2026-11-10 | delta |
 |---|---:|---:|---:|
 | api.public | 24 | 24 | +0 |
-| api.route | 170 | 217 | +47 |
+| api.route | 170 | 211 | +41 |
 | api.sse | 13 | 13 | +0 |
 | apps.query | 6 | 6 | +0 |
 | billing.trigger | 4 | 4 | +0 |
@@ -66,7 +66,7 @@
 
 新增域行数: api.public=24, apps.query=6, billing.trigger=4, flags.billing=1, flags.capability=16, flags.compliance=2, flags.enterprise=6, flags.observability=5, flags.ops=5, followups=4, science-review=2, trace=4。
 
-## 4. 新增 id（48）
+## 4. 新增 id（49）
 
 ```text
 api.route.DELETE.api-scheduled-tasks-id
@@ -102,6 +102,7 @@ api.route.PATCH.api-subagents-id
 api.route.POST.api-agent-runs-id-subagents
 api.route.POST.api-organizations-active
 api.route.POST.api-pro-checkout
+api.route.POST.api-runs
 api.route.POST.api-scheduled-tasks
 api.route.POST.api-settings-api-keys
 api.route.POST.api-settings-model-profiles
@@ -119,9 +120,22 @@ api.route.PUT.api-v1-projects-projectId
 kernel.a1.solution-display-last-block
 ```
 
-## 5. 消失 id（0）
+## 5. 消失 id（7）
 
-无。
+全部为脚本 `RETIRED` 表登记的主动退休项，分母因此缩小 7 行；未登记的删除会让生成直接失败。
+
+**2026-11-17**　AnalysisPlan 契约清除（用户裁决）：/api/plans* 与 POST /api/agent-runs 随计划层一并删除，替代端点为 POST /api/runs（另一行 api.route.POST.api-runs）。
+
+```text
+api.route.GET.api-plans
+api.route.GET.api-plans-id
+api.route.POST.api-agent-runs
+api.route.POST.api-plans
+api.route.POST.api-plans-id-attach-conversation
+api.route.POST.api-plans-id-confirm
+api.route.POST.api-plans-id-lock
+```
+
 
 ## 6. 状态变化 id（1023）
 
