@@ -56,6 +56,15 @@ import {
 import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { TIPS, TaskComposer } from "./TaskComposer";
 import { NpsSurvey } from "./NpsSurvey";
+import { DRAFT_CONVERSATION_ID, takeDraftTurn } from "./draft";
+
+/** 草稿页把新建页的附件 / 技能 / 模型直接带进来，绕开尚未回填的 state。 */
+type SendOverride = {
+  attachmentIds?: string[];
+  attachments?: Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>;
+  skills?: string[];
+  modelTier?: ModelTier;
+};
 
 /** Composer tip text pinned for what-can capture replay (archive English). */
 const WHAT_CAN_CAPTURED_COMPOSER_TIP =
@@ -132,6 +141,8 @@ function ChatSession({
   const router = useRouter();
   const { t } = useI18n();
   const captured = capturedSession;
+  /** 草稿页：还没有 conversationId，首轮由本页发起并在 done 帧换 URL。 */
+  const isDraft = conversationId === DRAFT_CONVERSATION_ID;
   const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
   const [input, setInput] = useState("");
@@ -286,6 +297,11 @@ function ChatSession({
 
   const loadMessages = useCallback((id: string) => {
     if (captured) return Promise.resolve();
+    // 草稿页还没有会话可拉：首屏由 draft 引导 effect 直接插入用户消息。
+    if (id === DRAFT_CONVERSATION_ID) {
+      setMessagesLoad({ status: "ready", error: null });
+      return Promise.resolve();
+    }
     if (!id || conversationRef.current !== id) return Promise.resolve();
     const seq = ++messageLoadSeq.current;
     setMessagesLoad({ status: "loading", error: null });
@@ -344,7 +360,7 @@ function ChatSession({
     conversationRef.current = conversationId;
     // 使任何在途澄清提交失效：旧会话的结果/错误都不允许回填到新会话。
     clarificationSeq.current += 1;
-    const timer = captured ? null : window.setTimeout(() => void loadMessages(conversationId), 0);
+    const timer = captured || conversationId === DRAFT_CONVERSATION_ID ? null : window.setTimeout(() => void loadMessages(conversationId), 0);
     return () => {
       if (timer !== null) window.clearTimeout(timer);
       streamRef.current?.abort();
@@ -547,11 +563,11 @@ function ChatSession({
     };
   }, [conversationId, handleFilesUploaded, setUploadPending]);
 
-  const send = useCallback((text: string) => {
+  const send = useCallback((text: string, override?: SendOverride) => {
     const trimmed = text.trim();
     if (sending || sendInFlight.current || pendingUploads.current.size > 0) return;
     // Q1: the uploads made for this composer turn ride along with the message.
-    const attachmentIds = pendingAttachments
+    const attachmentIds = override?.attachmentIds ?? pendingAttachments
       .map((attachment) => attachment.id)
       .filter((id): id is string => typeof id === "string" && id.length > 0);
     if (!trimmed && !attachmentIds.length) return;
@@ -560,7 +576,7 @@ function ChatSession({
       : "请查看附件。");
     sendInFlight.current = true;
     const target = conversationId;
-    const optimisticAttachments: CapturedSessionAttachment[] = pendingAttachments.map((attachment) => {
+    const optimisticAttachments: CapturedSessionAttachment[] = (override?.attachments ?? pendingAttachments).map((attachment) => {
       const matched = projectFiles.find((file) => file.id === attachment.id || file.name === attachment.name);
       const relPath = attachment.relPath || matched?.relPath;
       return {
@@ -620,14 +636,16 @@ function ChatSession({
       });
     };
 
+    // 草稿页没有 conversationId：交给服务端建会话，done 帧回传 id。
+    const skillsForTurn = override?.skills ?? (selectedSkill ? [selectedSkill.id] : []);
     streamRef.current = streamZhisheng(
       {
         query,
-        conversationId: target,
+        ...(isDraft ? {} : { conversationId: target }),
         autoStart: autoMode,
-        modelTier,
+        modelTier: override?.modelTier ?? modelTier,
         ...(attachmentIds.length ? { attachmentIds } : {}),
-        ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
+        ...(skillsForTurn.length ? { skills: skillsForTurn } : {}),
       },
       {
         onThinking: (step: ThinkingStep) => {
@@ -643,12 +661,38 @@ function ChatSession({
           if (conversationRef.current !== target) return;
           setLiveTraceEvents((prev) => [...prev, event]);
         },
-        onDone: () => finish(),
+        onDone: (payload?: { conversationId?: string; mode?: string }) => {
+          // 草稿页拿到真实 id 就换 URL；新挂载的 ChatView 会重新拉一次落库后的 transcript。
+          const next = payload?.conversationId;
+          if (isDraft && typeof next === "string" && next) {
+            router.replace(`/workbench/t/${encodeURIComponent(next)}`);
+            return;
+          }
+          finish();
+        },
         onError: (e: { message: string }) => finish(e.message || t("chat.error")),
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, selectedSkill, sending, t, userId]);
+  }, [autoMode, conversationId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, router, selectedSkill, sending, t, userId]);
+
+  /**
+   * 草稿页的首轮：新建页把这一轮放进 sessionStorage 后跳过来，这里取出并立刻发送。
+   * 读后即删（一次消费），刷新页面不会偷偷重跑；发送失败时消息留在列表里可原地重试。
+   */
+  const draftStarted = useRef(false);
+  useEffect(() => {
+    if (!isDraft || captured || draftStarted.current) return;
+    draftStarted.current = true;
+    const turn = takeDraftTurn();
+    if (!turn) return;
+    send(turn.query, {
+      attachmentIds: turn.attachments.map((attachment) => attachment.id),
+      attachments: turn.attachments,
+      ...(turn.skills ? { skills: turn.skills } : {}),
+      ...(turn.modelTier ? { modelTier: turn.modelTier } : {}),
+    });
+  }, [captured, isDraft, send]);
 
   /** Message chrome Retry: resend the latest user turn (minimal regenerate path). */
   const retryLastUser = useCallback(() => {
