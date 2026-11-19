@@ -489,8 +489,13 @@ export async function runZhisheng(input: {
   // The A1 sandbox mounts nothing from the cloud drive: only approved inputs
   // arrive, as read-only /inputs/<alias>. The agent therefore cannot enumerate
   // the researcher's uploads from its filesystem, and 「检查我刚上传的数据」 used
-  // to end in 「数据没到」. Hand it the owner-scoped inventory so it answers from
-  // real uploads instead of concluding the upload failed.
+  // to end in 「数据没到」. The owner-scoped inventory tells the model *which*
+  // files exist — it is not how it finds them. Listing a file is not the same
+  // as the execution environment being able to read its bytes, and no host path
+  // (relPath) belongs in it: such a path is syntactically valid but unreadable
+  // in the sandbox, so the model dutifully opens it, gets FileNotFoundError and
+  // explains it as a failed upload — a more convincing wrong answer than an
+  // empty listing ever produced.
   const driveFiles = await prisma.projectFile.findMany({
     where: { projectId: project.id },
     orderBy: { createdAt: "desc" },
@@ -647,7 +652,7 @@ export async function runZhisheng(input: {
             preferredLanguage: detectLanguage(researchGoal),
             projectId: project.id,
             inventoryTotal: inventory.total,
-            inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
+            inventory: inventory.files.map(file => ({ name: file.name, kind: file.kind, sizeBytes: String(file.size) })),
             fastqSamples: facts.fastqSamples,
             observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
             ...(visionImages.length
@@ -771,7 +776,7 @@ export async function runZhisheng(input: {
             preferredLanguage: detectLanguage(researchGoal),
             projectId: project.id,
             inventoryTotal: inventory.total,
-            inventory: inventory.files.map(file => ({ id: file.id, name: file.name, kind: file.kind, relPath: file.relPath, sizeBytes: String(file.size) })),
+            inventory: inventory.files.map(file => ({ name: file.name, kind: file.kind, sizeBytes: String(file.size) })),
             fastqSamples: facts.fastqSamples,
             observedGroups: { column: facts.metadataGroupColumn, count: facts.metadataGroupCount },
           },
