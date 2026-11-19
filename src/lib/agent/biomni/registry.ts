@@ -1183,6 +1183,21 @@ function validateToolArguments(meta: BioAgentToolMeta, args: Record<string, unkn
   }
 }
 
+/**
+ * A plan draft can fail for reasons the caller can act on, and the thrown
+ * value carries that reason as a short code: `a1_*` from the proposal layer,
+ * `funding_*` from the billing gate, or Prisma's `P####`. The chat answer keeps
+ * the code so the user can tell "project gone" from "goal too long", while
+ * anything unrecognised degrades to `unknown` instead of leaking internals.
+ */
+const A1_FAILURE_CODE = /^(?:a1_[a-z0-9_]+|funding_[a-z0-9_]+|P\d{4})$/;
+
+function a1FailureCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  const candidate = typeof code === "string" ? code : error instanceof Error ? error.message : "";
+  return A1_FAILURE_CODE.test(candidate) ? candidate : "unknown";
+}
+
 async function routeToA1Proposal(
   meta: BioAgentToolMeta,
   args: Record<string, unknown>,
@@ -1213,8 +1228,19 @@ async function routeToA1Proposal(
     });
     await ctx.onProposal?.(proposed.runId);
     return `已生成 BioAgent A1 执行计划（运行 ${proposed.runId}）；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
-  } catch {
-    return "错误：暂时无法创建 BioAgent A1 计划；未执行或提交旧网关。";
+  } catch (error) {
+    const code = a1FailureCode(error);
+    // Never log the goal or the raw params: this line goes to server logs.
+    // The bounded message is the only error text that leaves this scope.
+    const message = (error instanceof Error ? error.message : String(error)).slice(0, 500);
+    console.error("[a1-proposal] failed", {
+      userId: ctx.userId,
+      projectId: ctx.projectId,
+      pipelineId: meta.pipelineId || "biomni-v1",
+      code,
+      message,
+    });
+    return `错误：计划创建失败（${code}）；未执行、未冻结积分。`;
   }
 }
 
