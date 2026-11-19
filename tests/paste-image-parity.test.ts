@@ -12,7 +12,7 @@ import {
   pastedImageTimestamp,
 } from "../src/lib/uploads/paste-image";
 import { messageAttachments, shapeMessage } from "../src/lib/agent/chat-message-view";
-import { visionUserContent, type AttachmentImagePart } from "../src/lib/agent/attachment-images";
+import { formatVisionSkipNotice, visionUserContent, type AttachmentImagePart } from "../src/lib/agent/attachment-images";
 import { buildLlmRequestBody, type LlmConfig, type LlmMessage } from "../src/lib/agent/llm-client";
 
 test("pasted-image naming matches Biomni pasted-image-YYYY-MM-DD_HH-mm-ss-SSS.png", () => {
@@ -84,8 +84,20 @@ test("messageAttachments + shapeMessage expose image preview href", () => {
   assert.equal(message.attachments[0]?.href, shaped[0].href);
 });
 
-test("visionUserContent builds OpenAI image_url parts", () => {
-  const images: AttachmentImagePart[] = [
+test("vision skip notice names every dropped image and stays empty otherwise", () => {
+  assert.equal(formatVisionSkipNotice([]), "");
+  const notice = formatVisionSkipNotice([
+    { id: "1", name: "umap.png", reason: "单张上限 4.0MB（当前 12.3MB），请压缩后重新上传" },
+    { id: "2", name: "", reason: "附件不存在或不属于当前项目" },
+  ]);
+  // 用户必须能在正文里看到「哪张没被看到、为什么」，否则界面上的缩略图会让人
+  // 以为模型读过它。
+  assert.match(notice, /^【附图提示】\n/);
+  assert.match(notice, /- umap\.png：单张上限 4\.0MB（当前 12\.3MB），请压缩后重新上传，本轮回答没有看到它。/);
+  assert.match(notice, /- 附件：附件不存在或不属于当前项目，本轮回答没有看到它。/);
+});
+
+test("visionUserContent builds OpenAI image_url parts", () => {  const images: AttachmentImagePart[] = [
     {
       id: "img1",
       name: "pasted-image.png",
@@ -140,7 +152,13 @@ test("upload client keeps relPath and emits mid-flight progress for direct paste
   const newTask = readFileSync(join(process.cwd(), "src/components/workbench/biomni/NewTaskView.tsx"), "utf8");
   assert.match(newTask, /bioagent:files-changed/);
   const engine = readFileSync(join(process.cwd(), "src/lib/agent/engine.ts"), "utf8");
-  assert.match(engine, /本轮图片附件（请视觉解析）/);
+  // Loop 传输没有输入暂存，图片字节根本不在沙箱里。这一段文案的作用是让模型
+  // 先知道自己看不到图——否则它会「打开」一个不存在的路径，或者凭文件名编出
+  // 图像内容，两种都比承认看不到更糟。
+  assert.match(engine, /本轮附图（执行环境没有这些图片的字节）/);
+  assert.match(engine, /不要声称看过图/);
+  // 反向钉住：不允许再出现「请打开 {relPath} 并视觉解读」这种做不到的指令。
+  assert.doesNotMatch(engine, /请打开并视觉解读/);
   const replay = readFileSync(join(process.cwd(), "src/lib/agent/chat-turn-replay.ts"), "utf8");
   assert.match(replay, /attachmentIds/);
 });

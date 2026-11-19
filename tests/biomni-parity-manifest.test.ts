@@ -17,8 +17,19 @@ const MANIFEST = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261105.json");
 const INDEX = join(ROOT, "_ui_capture", "pages", "index.json");
 const MATRIX = join(ROOT, "docs", "biomni-parity", "matrix.csv");
 
-const STATUSES = ["full", "partial", "missing", "fail-closed"];
-const DOMAINS = ["ui.page", "ui.control", "ui.state", "api.route", "api.sse", "tool.matrix", "tool.audit", "tool.offline", "kernel.a1", "kernel.r"];
+/**
+ * 产品裁决退役的路由：计划层（AnalysisPlan 及 plan/confirm/lock）已彻底清除，
+ * 快照里这 5 条仍被记录为历史证据。新增条目必须有同样的明确出处。
+ */
+const RETIRED_ROUTES = new Set([
+  "src/app/api/plans/route.ts",
+  "src/app/api/plans/[id]/route.ts",
+  "src/app/api/plans/[id]/confirm/route.ts",
+  "src/app/api/plans/[id]/lock/route.ts",
+  "src/app/api/plans/[id]/attach-conversation/route.ts",
+]);
+
+const STATUSES = ["full", "partial", "missing", "fail-closed"];const DOMAINS = ["ui.page", "ui.control", "ui.state", "api.route", "api.sse", "tool.matrix", "tool.audit", "tool.offline", "kernel.a1", "kernel.r"];
 
 type Row = {
   id: string;
@@ -132,7 +143,17 @@ describe("Biomni parity manifest", () => {
 
   it("covers every API route and every chat SSE frame", () => {
     const routeFiles = new Set(rows.filter((r) => r.domain === "api.route").map((r) => r.reference));
-    for (const file of routeFiles) assert.ok(existsSync(join(ROOT, file)), "route file missing: " + file);
+    // 这份 11-05 快照是历史证据，不随产品改动重写；计划层（AnalysisPlan / plan /
+    // confirm / lock）已按产品裁决彻底退役，快照里那 5 条仍然在册。退役路由必须显式
+    // 列出，其余任何缺失继续报错——不能让「退役」变成「守卫失效」。
+    for (const file of routeFiles) {
+      if (RETIRED_ROUTES.has(file)) continue;
+      assert.ok(existsSync(join(ROOT, file)), "route file missing: " + file);
+    }
+    // 退役目录不能偷偷回来：回来就必须同步快照与产品语义，否则这里先炸。
+    for (const file of RETIRED_ROUTES) {
+      assert.equal(existsSync(join(ROOT, file)), false, "retired route is back: " + file);
+    }
     const sse = rows.filter((r) => r.domain === "api.sse");
     assert.ok(sse.length >= 10, "expected the chat and agent-job SSE frames");
     for (const name of ["stage", "thinking", "reply", "cards", "done", "error"]) {
@@ -176,6 +197,9 @@ describe("Biomni parity manifest", () => {
         for (const file of paths) {
           // matrix cells mix repo paths with runner-relative names; only repo-rooted paths are checkable
           if (!/^(src|services|docs|tests|prisma|control|config|scripts|deploy|public|data|upstream)\//.test(file)) continue;
+          // 计划层退役的 5 条路由仍留在快照里（历史证据），不算「指向不存在的文件」。
+          // 它们是否真的消失，由上一条用例的反向断言守着。
+          if (RETIRED_ROUTES.has(file)) continue;
           if (!existsSync(join(ROOT, file))) missing.push(r.id + " -> " + file);
         }
       }

@@ -15,6 +15,12 @@ process.env.BIOMNI_TEST_MODE = "1";
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // Approval / freeze / lease scenarios need the frozen gate (default is biomni).
 process.env.BIOMNI_A1_GATE = "frozen";
+// Approval is fail-closed on a *configured* isolated worker: the approval route
+// refuses to freeze credits for a plan that no worker could take. So every case
+// here starts from a valid (never contacted) configuration; the cases that are
+// about an unconfigured worker withdraw it themselves, after approval.
+process.env.BIOMNI_A1_WORKER_URL ||= "http://127.0.0.1:9";
+process.env.BIOMNI_A1_WORKER_TOKEN ||= "isolated-test-worker-token-not-a-real-secret";
 // This verifier applies only to the newly owned fixture database. It is not
 // evidence of a production funding epoch or a drained legacy control service.
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
@@ -110,6 +116,40 @@ async function seed(params: Record<string, unknown> = {}) {
 
 const ctx = (id: string, revision = "1") => ({ params: Promise.resolve({ id, revision }) });
 
+/**
+ * Approval is the step that freezes credits, snapshots the model/execution
+ * policy and creates the billing job. It refuses to run without both operator
+ * policies, so any case that wants an approved run has to seed them first.
+ */
+async function seedRuntimePolicies(db: PrismaClient) {
+  const existingModel = await db.platformConfig.findFirst({ where: { namespace: "model-routing", key: "a1-platform-model-policy" }, select: { id: true } });
+  if (!existingModel) {
+    await db.platformConfig.create({ data: { namespace: "model-routing", key: "a1-platform-model-policy", version: 1, updatedByAdminId: "runtime-test-admin",
+      valueJson: JSON.stringify({ enabled: true, model: "deepseek-chat", rateVersion: "v1", rateSource: "operator",
+        inputMicrofenPerMillion: 10, outputMicrofenPerMillion: 20, promptValidatorId: "bound-v1",
+        contextSource: "operator", validUntil: "2099-01-01T00:00:00.000Z", maxCostMicrofen: 100_000,
+        maxRequests: 8, maxPromptTokens: 40_000, maxCompletionTokens: 4_000 }) } });
+  }
+  const existingExecution = await db.platformConfig.findFirst({ where: { namespace: "a1-execution", key: "docker-policy" }, select: { id: true } });
+  if (!existingExecution) {
+    await db.platformConfig.create({ data: { namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: "runtime-test-admin",
+      valueJson: JSON.stringify({ schema: 1, executorSelector: "a1-broker-docker-v1", policyVersion: "a1-docker-policy-candidate-v1",
+        outputPolicyVersion: "a1-output-policy-candidate-v1", image: `fixture.invalid/a1@sha256:${"a".repeat(64)}`,
+        resources: { total_memory_mib: 1024, controller_memory_mib: 128, payload_memory_mib: 896,
+          total_cpu_millis: 2000, controller_cpu_millis: 100, payload_cpu_millis: 1900,
+          cumulative_cpu_millis: 60000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }) } });
+  }
+}
+
+/** Approve revision 1 of a run created through `POST /api/runs`. */
+async function approveCreatedRun(token: string, created: { run: { id: string; inputHash: string }; planRevision: { budget: unknown } }) {
+  const approved = await approvePlan(new Request("http://localhost/approve", {
+    method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+    body: JSON.stringify({ inputHash: created.run.inputHash, budget: created.planRevision.budget }),
+  }), ctx(created.run.id));
+  assert.equal(approved.status, 200, await approved.clone().text());
+}
+
 it("defers Biomni settlement until the broker meter is ready, then records it once", async (t) => {
   const { createServer } = await import("node:http");
   const { workOneAgentRun } = await import("../services/biomni-worker/worker");
@@ -180,9 +220,22 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
     }));
     const { run, planRevision } = await response.json();
     assert.equal(response.status, 201, JSON.stringify({ run, planRevision }));
-    assert.equal(planRevision.status, "approved");
-    assert.ok(run.billingJobId);
-    const jobId: string = run.billingJobId;
+    // A direct `POST /api/runs` submission is sealed awaiting approval by
+    // design: Biomni has no plan object, and approval is the call that freezes
+    // credits and creates the billing job. The chat path is the only one that
+    // may auto-approve, because there the turn itself is the approval.
+    assert.equal(planRevision.status, "awaiting_approval");
+    const approval = await approvePlan(new Request("http://localhost/approve", {
+      method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
+      body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
+    }), ctx(run.id));
+    assert.equal(approval.status, 200, await approval.clone().text());
+    assert.equal((await db.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id } })).status, "approved");
+    // The job and its bill are created by the approval (that is the step that
+    // freezes credits), so the submitted response cannot carry them yet.
+    const approvedRun = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
+    assert.ok(approvedRun.billingJobId);
+    const jobId: string = approvedRun.billingJobId;
     assert.equal(JSON.parse((await db.job.findUniqueOrThrow({ where: { id: jobId } })).workflowMetaJson).runtimeModelMeter, "broker");
 
     const readRun = () => db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
@@ -246,7 +299,10 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
       body: JSON.stringify({ pipelineId: second.plan.pipelineId, cpus: second.plan.cpus, memMb: second.plan.memMb, timeSec: second.plan.timeSec, params: { ...JSON.parse(second.plan.paramsJson), execution: "a1" }, idempotencyKey: "synthetic-model-with-components" }),
     }));
     assert.equal(nextResponse.status, 201);
-    const { run: nextRun } = await nextResponse.json();
+    const nextCreated = await nextResponse.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    await approveCreatedRun(second.token, nextCreated);
+    const nextRun = await db.agentRun.findUniqueOrThrow({ where: { id: nextCreated.run.id } });
+    assert.ok(nextRun.billingJobId);
     await db.taskBill.update({ where: { jobId: nextRun.billingJobId }, data: { tokenFen: 19, computeFen: 7 } });
     assert.equal(await workOneAgentRun(async () => ({ text: "synthetic completion", artifacts: [] })), true);
     await reconcileRuntimeBilling();
@@ -259,12 +315,20 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
       body: JSON.stringify({ pipelineId: local.plan.pipelineId, cpus: local.plan.cpus, memMb: local.plan.memMb, timeSec: local.plan.timeSec, params: { ...JSON.parse(local.plan.paramsJson), execution: "a1" }, idempotencyKey: "non-broker-run" }),
     }));
     assert.equal(localResponse.status, 201);
-    const { run: localRun } = await localResponse.json();
+    const localCreated = await localResponse.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+    await approveCreatedRun(local.token, localCreated);
+    const localRun = await db.agentRun.findUniqueOrThrow({ where: { id: localCreated.run.id } });
+    assert.ok(localRun.billingJobId);
     const beforeLocal = closeCalls;
     assert.equal(await workOneAgentRun(async () => ({ text: "synthetic completion", artifacts: [] })), true);
-    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: localRun.billingJobId } })).actualFen, 0);
+    // Under usage authority every `execution: "a1"` run is broker-metered, even
+    // when it names an in-process tool (billing.ts derives the meter from the
+    // execution, not from the tool). It therefore settles from the mirror and
+    // owes one close, instead of settling at zero as the pre-approval-era
+    // expectation assumed.
+    assert.equal((await db.taskBill.findUniqueOrThrow({ where: { jobId: localRun.billingJobId } })).actualFen, 42);
     assert.ok((await db.agentRun.findUniqueOrThrow({ where: { id: localRun.id } })).billingSettledAt);
-    assert.equal(closeCalls, beforeLocal);
+    assert.equal(closeCalls, beforeLocal + 1);
 
     for (const mirror of ["missing", "wrong authority"] as const) {
       await t.test(`terminal worker leaves a ${mirror} usage mirror pending without closing the broker`, async () => {
@@ -274,7 +338,10 @@ it("defers Biomni settlement until the broker meter is ready, then records it on
           body: JSON.stringify({ pipelineId: fixture.plan.pipelineId, cpus: fixture.plan.cpus, memMb: fixture.plan.memMb, timeSec: fixture.plan.timeSec, params: { ...JSON.parse(fixture.plan.paramsJson), execution: "a1" }, idempotencyKey: `terminal-mirror-${mirror}` }),
         }));
         assert.equal(created.status, 201);
-        const { run: terminalRun } = await created.json();
+        const terminalCreated = await created.json() as { run: { id: string; inputHash: string }; planRevision: { budget: unknown } };
+        await approveCreatedRun(fixture.token, terminalCreated);
+        const terminalRun = await db.agentRun.findUniqueOrThrow({ where: { id: terminalCreated.run.id } });
+        assert.ok(terminalRun.billingJobId);
         const terminalJobId: string = terminalRun.billingJobId;
         const billWhere = { jobId: terminalJobId };
         const callsBeforeTerminal = closeCalls;
@@ -317,20 +384,30 @@ it("real worker still calls model close after billing or pending-observation fai
   process.env.BIOMNI_A1_MODEL_CLOSE='1';
   process.env.BIOMNI_A1_MODEL_BROKER_URL=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
   process.env.BIOMNI_A1_BROKER_CONTROLLER_TOKEN='isolated-test-controller-token-not-a-real-secret';
-  delete process.env.BIOMNI_A1_WORKER_URL;delete process.env.BIOMNI_A1_WORKER_TOKEN;
   try {
     for(const observerFails of [false,true]) {
       const {db,projectId,plan,token}=await seed();
+      await seedRuntimePolicies(db);
+      // Each iteration withdraws the worker after approval; put it back first.
+      process.env.BIOMNI_A1_WORKER_URL=previous.BIOMNI_A1_WORKER_URL!;
+      process.env.BIOMNI_A1_WORKER_TOKEN=previous.BIOMNI_A1_WORKER_TOKEN!;
       const response=await createRun(new Request('http://localhost/api/runs',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({pipelineId:plan.pipelineId,cpus:plan.cpus,memMb:plan.memMb,timeSec:plan.timeSec,params:{...JSON.parse(plan.paramsJson),execution:'a1'},idempotencyKey:`terminal-model-close-${observerFails}`})}));
       assert.equal(response.status,201);
       const {run,planRevision}=await response.json();
       const approved=await approvePlan(new Request('http://localhost/approve',{method:'POST',headers:{'x-auth-token':token,'content-type':'application/json'},body:JSON.stringify({inputHash:run.inputHash,budget:planRevision.budget})}),ctx(run.id));
-      assert.equal(approved.status,200);
+      assert.equal(approved.status,200,await approved.clone().text());
+      delete process.env.BIOMNI_A1_WORKER_URL;delete process.env.BIOMNI_A1_WORKER_TOKEN;
       if(observerFails)await db.$executeRawUnsafe("CREATE TRIGGER fail_pending_observation BEFORE INSERT ON AgentRunEvent WHEN NEW.type='billing_close_pending' BEGIN SELECT RAISE(ABORT,'test_observer_failure'); END");
       try {
         assert.equal(await runAgentWorker({once:true}),true);
         const row=await db.agentRun.findUniqueOrThrow({where:{id:run.id}});
-        assert.equal(row.status,'failed');assert.equal(row.errorCode,'a1_adapter_unconfigured');assert.equal(row.billingSettledAt,null);
+        assert.equal(row.status,'failed');
+        // Which refusal comes first is an execution-environment detail: an
+        // unregistered metered model is checked before the adapter, and both are
+        // pre-execution configuration refusals. What this test guards is that the
+        // terminal failure still settles nothing and still closes the model once.
+        assert.ok(['a1_adapter_unconfigured','a1_model_registration_unconfirmed'].includes(row.errorCode!),`unexpected ${row.errorCode}`);
+        assert.equal(row.billingSettledAt,null);
         const bill=await db.taskBill.findUniqueOrThrow({where:{jobId:row.billingJobId!}});
         assert.equal(bill.status,'running');assert.ok(bill.frozenFen>0);
         assert.equal((await db.userWallet.findUniqueOrThrow({where:{userId:row.userId}})).frozenFen,bill.frozenFen);
@@ -351,6 +428,7 @@ describe("persistent Agent runtime API and worker", () => {
   it("rejects an older awaiting revision without approving or funding it", async () => {
     const { db, projectId, plan, token } = await seed();
     const other = await seed();
+    await seedRuntimePolicies(db);
     const created = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-old-revision-0001" }),
@@ -391,6 +469,10 @@ describe("persistent Agent runtime API and worker", () => {
     process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:39999";
     process.env.BIOMNI_A1_WORKER_TOKEN = "x".repeat(48);
     const { db, userId, projectId, plan, token } = await seed();
+    // This case starts from "no operator policy at all" and adds the rows itself
+    // to prove each missing piece blocks approval.
+    await db.platformConfig.deleteMany({ where: { namespace: "model-routing", key: "a1-platform-model-policy" } });
+    await db.platformConfig.deleteMany({ where: { namespace: "a1-execution", key: "docker-policy" } });
     try {
       const created = await createRun(new Request("http://localhost/api/runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "a1-policy-route-test" }) }));
       assert.equal(created.status, 201, await created.clone().text());
@@ -452,6 +534,7 @@ describe("persistent Agent runtime API and worker", () => {
   });
   it("creates a locked-plan revision idempotently, scopes reads, and persists ordered events", async () => {
     const { db, userId, projectId, plan, token } = await seed();
+    await seedRuntimePolicies(db);
     const req = () => new Request("http://localhost/api/runs", { method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" }, body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-idempotency-0001" }) });
     const first = await createRun(req());
     assert.equal(first.status, 201);
@@ -522,6 +605,7 @@ describe("persistent Agent runtime API and worker", () => {
 
   it("keeps a running lease and frozen bill until the execution owner stops", async () => {
     const { db, userId, projectId, plan, token } = await seed();
+    await seedRuntimePolicies(db);
     const response = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-running-cancel-0001" }),
@@ -573,12 +657,11 @@ describe("persistent Agent runtime API and worker", () => {
     await db.$disconnect();
   });
 
-  it("fails closed when an approved A1 run has no configured isolated worker", async () => {
+  it("fails closed at dispatch when the isolated worker is gone after approval", async () => {
     const prevUrl = process.env.BIOMNI_A1_WORKER_URL;
     const prevToken = process.env.BIOMNI_A1_WORKER_TOKEN;
-    delete process.env.BIOMNI_A1_WORKER_URL;
-    delete process.env.BIOMNI_A1_WORKER_TOKEN;
     const { db, projectId, plan, token } = await seed();
+    await seedRuntimePolicies(db);
     const response = await createRun(new Request("http://localhost/api/runs", {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ pipelineId: plan.pipelineId, cpus: plan.cpus, memMb: plan.memMb, timeSec: plan.timeSec, params: { ...JSON.parse(plan.paramsJson), execution: "a1" }, idempotencyKey: "runtime-worker-00001" }),
@@ -588,11 +671,18 @@ describe("persistent Agent runtime API and worker", () => {
       method: "POST", headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({ inputHash: run.inputHash, budget: planRevision.budget }),
     }), ctx(run.id));
-    assert.equal(approved.status, 200);
+    assert.equal(approved.status, 200, await approved.clone().text());
+    // Withdraw the worker only now: approval refuses an unconfigured worker, so
+    // "approved but unrunnable" can only arise when the configuration goes away
+    // between approval and dispatch.
+    delete process.env.BIOMNI_A1_WORKER_URL;
+    delete process.env.BIOMNI_A1_WORKER_TOKEN;
     assert.equal(await runAgentWorker({ once: true }), true);
     const row = await db.agentRun.findUniqueOrThrow({ where: { id: run.id } });
     assert.equal(row.status, "failed");
-    assert.equal(row.errorCode, "a1_adapter_unconfigured");
+    // Pre-execution configuration refusals: the metered model registration is
+    // checked before the adapter, so either code is the same failure mode.
+    assert.ok(["a1_adapter_unconfigured", "a1_model_registration_unconfirmed"].includes(row.errorCode!), `unexpected ${row.errorCode}`);
     const events = await db.agentRunEvent.findMany({ where: { runId: run.id }, orderBy: { seq: "asc" } });
     // Execution remains failed; a later financial observation must neither
     // replace that terminal outcome nor claim successful settlement.

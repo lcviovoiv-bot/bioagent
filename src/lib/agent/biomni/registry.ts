@@ -1213,7 +1213,10 @@ async function routeToA1Proposal(
     });
     await ctx.onProposal?.(proposed.runId);
     return `已生成 BioAgent A1 执行计划（运行 ${proposed.runId}）；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
-  } catch {
+  } catch (error) {
+    // Swallowing this made a broken proposal path look like a model choice:
+    // the user saw "无法创建计划" with no card and no server-side trace.
+    console.error("a1_proposal_failed", error);
     return "错误：暂时无法创建 BioAgent A1 计划；未执行或提交旧网关。";
   }
 }

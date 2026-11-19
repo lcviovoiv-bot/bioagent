@@ -266,10 +266,14 @@ describe("POST /api/chat request validation", () => {
     }
   });
 
-  it("maps a non-string planId to 400 before the engine can hit Prisma", async () => {
+  it("ignores the retired planId instead of failing the turn", async () => {
+    // The plan layer is retired (Biomni has no plan object): `planId` is no
+    // longer part of the request contract, and an old client that still sends
+    // one must not lose its turn over a field nobody reads.
     const response = await callChat("/api/chat", { body: { query: "hi", planId: 7 } });
-    assert.equal(response.status, 400);
-    assert.deepEqual(await json(response), { error: "invalid planId" });
+    assert.equal(response.status, 200);
+    const body = await json(response);
+    assert.equal(body.error, undefined);
   });
 
   it("maps a non-string mode to 400 before the mode parser can throw", async () => {

@@ -1,9 +1,15 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
+import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./chat-isolation.db";
+// Absolute, not `file:./…`: the client resolves a relative SQLite URL against
+// the directory of the schema it was generated from, which is not necessarily
+// this checkout (CI caches, shared dependency trees). That mismatch shows up as
+// "table main.User does not exist" even though `db push` just succeeded.
+const dbPath = join(process.cwd(), "prisma", "chat-isolation.db").replace(/\\/g, "/");
+const dbUrl = `file:${dbPath}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
@@ -36,7 +42,7 @@ let sessionA = "";
 let sessionB = "";
 
 before(async () => {
-  await import("fs/promises").then((m) => m.rm("prisma/chat-isolation.db", { force: true }).catch(() => undefined));
+  await import("fs/promises").then((m) => m.rm(dbPath, { force: true }).catch(() => undefined));
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",

@@ -14,6 +14,7 @@ import {
 } from "./a1-loop";
 import { createA1WorkerExecutor, type A1WorkerExecutorConfig } from "./a1-worker-executor";
 import { kernelA1Config, kernelA1Enabled, runKernelA1Turn } from "./a1-kernel-transport";
+import { upstreamExecTimeoutMs } from "./upstream-config";
 
 export type StrictA1TurnInput = {
   query: string;
@@ -189,12 +190,14 @@ export function strictA1WorkerConfig(
   const baseUrl = env.BIOMNI_A1_CHAT_URL?.trim();
   const token = env.BIOMNI_A1_CHAT_TOKEN?.trim();
   if (!baseUrl || !token) return undefined;
-  const timeoutMs = Number(env.BIOMNI_A1_CHAT_TIMEOUT_MS || 900_000);
+  // 与内核传输同一口径：显式毫秒级 env > 上游 `BIOMNI_TIMEOUT_SECONDS`（默认 600s）。
+  const upstreamTimeoutMs = upstreamExecTimeoutMs(env);
+  const timeoutMs = Number(env.BIOMNI_A1_CHAT_TIMEOUT_MS || upstreamTimeoutMs);
   const sessionId = (conversationId.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120) || "chat");
   return {
     baseUrl,
     token,
     sessionId,
-    timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 900_000,
+    timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : upstreamTimeoutMs,
   };
 }
