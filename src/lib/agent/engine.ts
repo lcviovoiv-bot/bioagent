@@ -15,6 +15,12 @@ import {
 import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
 import {
+  A1_NATIVE_TOOL_CALL_CODE,
+  A1_NATIVE_TOOL_CALL_MESSAGE,
+  A1NativeToolCallError,
+  a1NativeToolCallLeak,
+} from "@/lib/agent/biomni/a1-native-tool-call";
+import {
   A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE,
   KernelA1Error,
   describeKernelInputs,
@@ -800,6 +806,15 @@ export async function runZhisheng(input: {
         // actually exist. Both are appended deterministically so an answer can
         // never hide an oversized upload or invent a delivered file.
         let platformReply = redactA1Reply(strictTurn.reply);
+        // A1 is a text protocol: a leaked DeepSeek DSML block means the model
+        // chose a tool channel this platform never dispatches, so its own
+        // narration ("所有 execute 都没有回显") is not a result. Replace it with
+        // an explicit failure. This is the only check that also covers the
+        // kernel transport, whose parser lives in upstream a1.py.
+        if (a1NativeToolCallLeak({ reply: platformReply, events: a1Events })) {
+          platformReply = A1_NATIVE_TOOL_CALL_MESSAGE[decision.language === "zh" ? "zh" : "en"];
+          turnTrace.push({ type: "error", round: traceRound(), message: platformReply, code: A1_NATIVE_TOOL_CALL_CODE });
+        }
         const skippedNotice = formatSkippedKernelInputNotice(skippedInputs, kernelInputLimit);
         if (skippedNotice) platformReply = platformReply ? `${platformReply}\n\n${skippedNotice}` : skippedNotice;
         if (a1Transport === "kernel" && kernelSnapshot) {
@@ -841,7 +856,9 @@ export async function runZhisheng(input: {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
       const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
       const balanceFailure = error instanceof KernelA1Error && error.code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE;
-      const traceCode = configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
+      const nativeToolCall = error instanceof A1NativeToolCallError;
+      const traceCode = nativeToolCall ? A1_NATIVE_TOOL_CALL_CODE
+        : configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       const diagnosticCode = balanceFailure ? A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE
         : error instanceof AgentModelHttpError ? error.code : traceCode;
       console.error("a1_turn_failed", {
@@ -851,9 +868,11 @@ export async function runZhisheng(input: {
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      reply = configurationMessage ?? (decision.language === "zh"
-        ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
-        : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
+      reply = nativeToolCall
+        ? A1_NATIVE_TOOL_CALL_MESSAGE[decision.language === "zh" ? "zh" : "en"]
+        : configurationMessage ?? (decision.language === "zh"
+          ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
+          : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
       decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
       // Keep any A1 events observed before the failure, then the real error row.
       if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));

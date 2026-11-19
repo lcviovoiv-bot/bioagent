@@ -13,6 +13,7 @@ import {
   type A1LoopResult,
 } from "./a1-loop";
 import { createA1WorkerExecutor, type A1WorkerExecutorConfig } from "./a1-worker-executor";
+import { guardA1NativeToolCalls } from "./a1-native-tool-call";
 import { kernelA1Config, kernelA1Enabled, runKernelA1Turn } from "./a1-kernel-transport";
 
 export type StrictA1TurnInput = {
@@ -126,7 +127,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
   // A test/seam completer does not need provider credentials.
   const config = input.complete ? input.config : (input.config ?? resolveLlmConfig());
 
-  const complete: A1Completer = input.complete ?? (async (messages, onDelta, signal) => {
+  const complete: A1Completer = input.complete ?? guardA1NativeToolCalls(async (messages, onDelta, signal) => {
     if (!config) throw new Error("a1_model_configuration_unavailable");
     const result = await chatCompletionStream({
       messages: toLlm(messages),
