@@ -115,11 +115,26 @@ for (const r of uiA) {
 const checks = [];
 const ck = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
 
+// 清单自洽：summary.total 必须等于 rows.length，四数必须回加到总数。
+// 不写死 1758：下一次重生成行数可能变化，但"自洽"不会变。
+const summaryTotalOk = !B.summary || B.summary.total === B.rows.length;
+const unknownStatus = [...new Set(B.rows.map((r) => r.status))].filter((s) => !STATUSES.includes(s));
+// CANONICAL §3.1 的可执行形式：任何声称 yhbatch 已验证的行都必须带 evidence_conflict。
+const yhbatchClaims = B.rows.filter((r) => /validated on yhbatch/i.test(r.notes || ''));
+const yhbatchUnmarked = yhbatchClaims.filter((r) => !r.evidence_conflict);
+const kernelR = B.rows.filter((r) => r.domain === 'kernel.r');
+const enterprise = B.rows.filter((r) => /enterprise/i.test(r.id) && r.domain.startsWith('ui.'));
+
 ck('四数之和等于总行数', fourWay(B.rows).sums_to_total, `${JSON.stringify(fourWay(B.rows).buckets)}`);
+ck('summary.total 等于 rows.length（清单自洽）', summaryTotalOk, `${B.summary ? B.summary.total : 'n/a'} vs ${B.rows.length}`);
+ck('状态值全部在 6 态词表内', unknownStatus.length === 0, unknownStatus.join(',') || 'none');
 ck('B 是 A 的严格超集（无 id 消失）', onlyA.length === 0, `onlyInA=${onlyA.length} onlyInB=${onlyB.length}`);
 ck('unverified 每条都能归属原因', unvReason.other === 0, JSON.stringify(unvReason));
 ck('unverified 没有被计入 verified', fourWay(B.rows).buckets.unverified === (tally(B.rows)['unverified'] || 0), '');
+ck('unverified 两因之和等于总数', unvReason.excluded_no_plan + unvReason.queued_needs_session === (tally(B.rows)['unverified'] || 0), JSON.stringify(unvReason));
 ck('ui.control 三态之和等于该域总数', (tally(uiB)['unverified'] || 0) + (tally(uiB)['partial'] || 0) + (tally(uiB)['missing'] || 0) + (tally(uiB)['n/a'] || 0) === uiB.length, `${uiB.length}`);
+ck('kernel.r 撤回声明带 evidence_conflict', yhbatchUnmarked.length === 0, `claims=${yhbatchClaims.length} unmarked=${yhbatchUnmarked.length} domainRows=${kernelR.length}`);
+ck('enterprise 控件不得判 partial/full', enterprise.every((r) => r.status === 'missing' || r.status === 'n/a' || r.status === 'unverified'), enterprise.map((r) => r.status).join(',') || 'absent');
 ck('generator 字段一致（同一生成器）', A.generator === B.generator, `${A.generator} vs ${B.generator}`);
 
 const out = {

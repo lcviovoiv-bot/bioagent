@@ -7,7 +7,7 @@
 1. **Biomni 侧**：以 `upstream/biomni/biomni/tool_description/<domain>.py` 为准，逐函数提取用途（22 个学科域）。
 2. **BioAgent 侧**：以 `control/internal/catalog/skus.json`（68 个 SKU）、`src/lib/pipelines/real/registry.ts` 与 `runners/*.ts` 为对照，定位到文件。
 3. **证据侧**：以 `docs/biomni-rebuild/rea-20261103/` 的 8 份深挖报告为准，把实测结论映射到代码。
-4. 每条打 `full / partial / fail-closed / missing`，并注明依赖，**不把「目录里有」当成「能跑」**。
+4. 每条打 `full / partial / fail-closed / missing`（本矩阵的口径；清单侧是六态，`unverified` 的语义见 `CANONICAL.md` §二），并注明依赖，**不把「目录里有」当成「能跑」**。
 
 ## 结论
 
@@ -41,7 +41,8 @@
 `MANIFEST-20261110.json` 是 L1-L5 验收的行级清单（#496 §4.2；A4 修正见
 `docs/biomni-1to1-next-phase-20261109.md` §3）：每个抓取页、每个可见控件、
 每个 API 路由/SSE 帧、每个 matrix 行、每个 A1 内核行为各一行，字段为
-`id / domain / reference / bioagentFile / status / test / notes`；2026-11-09 新增域
+`id / domain / reference / bioagentFile / status / test / notes`；声明被撤回的行另带
+`evidence_conflict`（`field` / `withdrawn` / `conflicts_with`，见 `CANONICAL.md` §3.1）；2026-11-09 新增域
 `trace / followups / science-review / apps.query / api.public / flags.* / billing.trigger`
 的行另带 `confidence`（`captured / inferred / source-insufficient`），开关行带
 `flag / group / bioagentImpl / evidence / decision`。字段口径与 11-09→11-10 的
@@ -61,7 +62,8 @@
   matrix 行（264 = 224 工具 + 40 条 rea 审计）恰好出现一次，且引用文件真实存在。
   11-09/11-10 文件目前只有生成脚本内的自检（引用文件存在、id 唯一、35 个 flag、新增域不得 `full`），
   尚无测试文件覆盖（见对比文档 §7）。
-- status 为 `full / partial / missing / fail-closed / n/a`；`partial` 表示入口存在但未做 1:1 DOM 复验
+- status 为 `full / partial / unverified / missing / fail-closed / n/a`（六态，见 `CANONICAL.md` §二：
+  `unverified` 表示未测量，不得计入通过率分子，也不得降级为 `missing`）；`partial` 表示入口存在但未做 1:1 DOM 复验
   （`api.public` 的 24 行已有 `tests/public-api-openapi-contract.test.ts` 契约测试），`missing` 表示本仓库没有对应实现，不得用"类似/近似"充数；`n/a` 只用于
   D3/D4 明确不复刻的项。新增域一行都没有标 `full`（脚本对新增域的 `full` 直接抛错）。
 - 9 个 `missing_dependency` 工具带 `gate` 字段；52 个 offline 工具 + 114 个精确 fail-closed 条目、R bridge、默认单列 /
