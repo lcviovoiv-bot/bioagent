@@ -27,7 +27,7 @@
 
 ## 二、状态集合（6 个）
 
-生成器 `scripts/biomni-parity-manifest.mjs`（第 54 行）认 6 个状态：
+生成器 `scripts/biomni-parity-manifest.mjs` 的 `STATUSES` 常量（六态表）认 6 个状态：
 
 ```
 full | partial | unverified | missing | fail-closed | n/a
@@ -52,7 +52,7 @@ full | partial | unverified | missing | fail-closed | n/a
 | 行 | `domain == "kernel.r"` 且 `reference` 含 `yhbatch`（当前清单里为 `kernel.r.tianhe-job-submit`） |
 | 原 notes | `Tianhe R 4.5.3 validated on yhbatch 7287133; production session pending` |
 | 问题 | 桥默认 `A1_TIANHE_R_RSCRIPT=/vol8/appsoftware/R/R-4.2.2/bin/Rscript`；`docs/tianhe-r-chat-bridge.md` 记录 smoke 作业 `7287076–7287079`、R 4.2.2。版本号与作业号**均不符** |
-| 处置 | 声明撤回，`status` 保持 `partial`，新增 `evidence_conflict` 字段。**2026-11-18 实测：1758 行清单里 `evidence_conflict` 为 0 条；1616 行那份同样是 0 条 —— 本条修正从未落地过**；根因是生成器把该 notes 写死在种子行（`scripts/biomni-parity-manifest.mjs` 第 498 行）且从不产出该字段，重生成必然覆盖。修法见 `E:/work/patches/ledger-canonical.patch` |
+| 处置 | 声明撤回，`status` 保持 `partial`，新增 `evidence_conflict` 字段。**2026-11-18 实测：1758 行清单里 `evidence_conflict` 为 0 条；1616 行那份同样是 0 条 —— 本条修正从未落地过**；根因是生成器把该 notes 写死在 `kernel.r` 的 `tianhe-job-submit` 种子行（搜 `Tianhe R 4.5.3 validated on yhbatch`）且从不产出该字段，重生成必然覆盖。修法见本 PR 的 diff |
 | 上游对照 | biomni `utils.py:24-52` 的 `run_r_code` 是 tempfile + `subprocess.run(["Rscript", …])`，**没有作业号概念**，该声明在语义上不可判定 |
 
 ### 3.2 `ui.control.a.enterprise-39c441` — partial 改判 missing
@@ -89,11 +89,11 @@ full | partial | unverified | missing | fail-closed | n/a
 
 `npm run parity:manifest` 之后必须核验（标 ★ 的已被 `npm run parity:audit` 写成断言，非 0 退出即失败）：
 
-- [ ] 总行数为 **1758**（不是 1616：生成器第 49 行只写 `MANIFEST-<AS_OF>.json`，1616 那份是 11-05 的历史基线，重生成不会碰它）
+- [ ] 总行数为 **1758**（不是 1616：生成器只按 `PARITY_AS_OF` 写 `MANIFEST-<AS_OF>.json`，1616 那份是 11-05 的历史基线，重生成不会碰它）
 - [ ] ★ 状态值出现 **6 种**（`full/partial/unverified/missing/fail-closed/n/a`）
 - [ ] ★ `unverified` 按原因二分，且两数之和等于 `unverified` 总数（当前 781 无采集计划 + 175 等登录态 = 956）
 - [ ] ★ 四数之和 == 总行数：`verified(full+partial) 615 / fail-closed 131 / missing 36 / unverified 956 / n/a 20 = 1758`
-- [ ] ★ `kernel.r` 的 yhbatch 行带 `evidence_conflict`（若丢失，按 §3.1 改生成器种子行 498，不要手改清单）
+- [ ] ★ `kernel.r` 的 yhbatch 行带 `evidence_conflict`（若丢失，按 §3.1 改生成器里 `kernel.r` 的 `tianhe-job-submit` 种子行——搜 `Tianhe R 4.5.3 validated on yhbatch`，不要手改清单）
 - [ ] ★ `enterprise-39c441` 为 `missing`（已生效；若回退，检查 `_ui_capture` 页面集合）
 - [ ] `ui.control` 行数为 998，其中 `partial` 13 / `missing` 15 / `n/a` 14 / `unverified` 956
 - [ ] ★ 与上一版清单做 id 级对比：`仅上一版有 = 0`（新清单必须是旧清单的超集，禁止靠删 id 抬分）
