@@ -9,12 +9,20 @@ import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-const runtime = process.env.BIOMNI_PLAYWRIGHT_DIR || 'C:/Users/LC/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules';
+
+// 这两个路径过去各写死过一台机器的绝对路径；缺变量当场报错，比静默写到死路径好。
+function requiredEnv(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+}
+
+const runtime = requiredEnv("BIOMNI_PLAYWRIGHT_DIR");
 const {chromium} = createRequire(join(runtime, 'package.json'))('playwright-core');
 const base = process.env.BIOMNI_BASE_URL || 'http://127.0.0.1:4398';
 assert(['127.0.0.1','localhost','[::1]'].includes(new URL(base).hostname));
 const navigationTimeout = Number(process.env.BIOMNI_BROWSER_NAV_TIMEOUT || 120000);
-const out = process.env.BIOMNI_EVIDENCE_DIR || 'E:/ResDomain/outputs/parallel-recommendations-20261026/next-wave/browser';
+const out = requiredEnv("BIOMNI_EVIDENCE_DIR");
 mkdirSync(out,{recursive:true});
 const sha256=p=>createHash('sha256').update(readFileSync(p)).digest('hex');
 const evidence = {scriptSha256:sha256(fileURLToPath(import.meta.url)),sourceSha256:sha256(join(process.cwd(),'src/components/workbench/biomni/BiomniWorkbench.tsx')),revision:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), scope:process.env.BIOMNI_BROWSER_SCOPE || 'Actual headless Chrome and production Next UI; every API is an in-memory HTTP fixture; no database/model/real worker', assertions:[], requests:[], pageErrors:[]};
