@@ -1,0 +1,301 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BioAgent × Biomni 双站功能深度审计报告（2026-11-20）</title>
+<style>:root{
+  --ink:#16292c; --ink2:#3c5257; --muted:#607076; --line:#d8e2df;
+  --bg:#ffffff; --soft:#f4f8f7; --soft2:#eaf2f0;
+  --brand:#0a6b5e; --brand2:#0d8474;
+  --p0:#b3261e; --p0bg:#fdecea; --p1:#8a5a00; --p1bg:#fdf5e3; --p2:#3a5b7d; --p2bg:#eef4fa;
+  --ok:#1c6b3f; --okbg:#eaf6ee;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.72 -apple-system,"Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px 96px}
+header.hero{
+  border-bottom:3px solid var(--brand);
+  padding:52px 0 26px;margin-bottom:8px;
+}
+header.hero .kicker{
+  display:inline-block;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--brand);font-weight:700;margin-bottom:14px;
+}
+header.hero h1{
+  font-size:34px;line-height:1.28;margin:0 0 18px;letter-spacing:-.01em;font-weight:800;
+}
+header.hero .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--ink2)}
+header.hero .meta b{color:var(--ink);font-weight:600}
+h2{
+  font-size:24px;line-height:1.35;margin:3.2em 0 .7em;padding-bottom:.42em;
+  border-bottom:1px solid var(--line);font-weight:750;letter-spacing:-.005em;
+}
+h3{font-size:18.5px;margin:2.1em 0 .55em;font-weight:700;color:var(--ink)}
+h4{font-size:16px;margin:1.6em 0 .4em;font-weight:700;color:var(--ink2)}
+p{margin:.85em 0}
+a{color:var(--brand);text-decoration:none;border-bottom:1px solid rgba(10,107,94,.28)}
+a:hover{border-bottom-color:var(--brand)}
+strong{font-weight:700;color:#0d2023}
+em{font-style:normal;background:linear-gradient(transparent 62%,#fff2b8 62%);padding:0 1px}
+code{
+  font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.885em;
+  background:var(--soft2);padding:1.5px 5px;border-radius:4px;color:#0b4f46;
+  word-break:break-word;
+}
+pre.code{
+  background:#0f2427;color:#dff0ec;border-radius:10px;padding:16px 18px;overflow:auto;
+  font-size:13.5px;line-height:1.6;margin:1.15em 0;border:1px solid #123033;
+}
+pre.code code{background:none;color:inherit;padding:0;font-size:inherit}
+.tw{overflow-x:auto;margin:1.15em 0;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th,td{
+  text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);
+  vertical-align:top;overflow-wrap:anywhere;line-height:1.6;
+}
+th{background:var(--soft);font-weight:700;color:#12313a;white-space:nowrap;border-bottom:1px solid #c9d8d4}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:nth-child(even){background:#fbfdfc}
+td.hl{background:#fff8e6;font-weight:600}
+blockquote{
+  margin:1.2em 0;padding:14px 18px;background:var(--soft);border-left:3px solid var(--brand);
+  border-radius:0 8px 8px 0;color:var(--ink2);
+}
+blockquote p{margin:.3em 0}
+ul,ol{padding-left:1.45em;margin:.75em 0}
+li{margin:.36em 0}
+hr{border:none;border-top:1px solid var(--line);margin:2.4em 0}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin:1.4em 0 1.8em;
+}
+.stat{border:1px solid var(--line);border-radius:11px;padding:14px 16px;background:linear-gradient(180deg,#fbfdfc,#f5f9f8)}
+.stat .n{font-size:27px;font-weight:800;line-height:1.15;color:var(--brand);letter-spacing:-.02em}
+.stat .n.bad{color:var(--p0)}
+.stat .l{font-size:12.6px;color:var(--muted);margin-top:5px;line-height:1.5}
+.stat .d{font-size:11.6px;color:#8a9a9e;margin-top:3px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:1.5px 7px;border-radius:5px;letter-spacing:.02em}
+.badge.p0{background:var(--p0bg);color:var(--p0)}
+.badge.p1{background:var(--p1bg);color:var(--p1)}
+.badge.p2{background:var(--p2bg);color:var(--p2)}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+nav.toc{
+  margin:1.6em 0 2.6em;padding:18px 20px;background:var(--soft);border-radius:11px;
+  border:1px solid var(--line);
+}
+nav.toc h4{margin:0 0 .6em;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+nav.toc ol{margin:0;padding-left:1.3em;columns:2;column-gap:32px;font-size:14.2px}
+nav.toc li{margin:.24em 0;break-inside:avoid}
+footer{margin-top:3.5em;padding-top:1.4em;border-top:1px solid var(--line);font-size:13.4px;color:var(--muted)}
+@media (max-width:760px){
+  header.hero h1{font-size:26px}
+  nav.toc ol{columns:1}
+  .wrap{padding:0 16px 64px}
+  table{font-size:13px}
+  th,td{padding:7px 8px}
+}
+@media print{
+  body{font-size:11.4pt}
+  .tw{overflow:visible;border:none}
+  table{font-size:9.6pt}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  pre.code{background:#f2f5f4;color:#0d2023;border:1px solid #ccc}
+  h2{break-after:avoid}
+}
+</style></head><body><div class="wrap">
+<header class="hero">
+<span class="kicker">深度审计报告 · Deep Audit</span>
+<h1>BioAgent × Biomni 双站功能深度审计</h1>
+<div class="meta">
+  <span><b>审计日期</b> 2026-11-20</span>
+  <span><b>审计对象</b> BioAgent与Biomni功能实测报告.html</span>
+  <span><b>覆盖</b> 128 工单（S101 / W21 / Q6）</span>
+  <span><b>方式</b> 4 路并发独立复核，只读</span>
+</div>
+<div class="grid"><div class="stat"><div class="n bad">0<span style="font-size:14px;font-weight:600;color:#7b8d90"> / 101</span></div><div class="l">BioAgent 技能产出可下载产物</div><div class="d">分母=101，磁盘无任何产物文件</div></div><div class="stat"><div class="n bad">100<span style="font-size:14px;font-weight:600;color:#7b8d90"> / 100</span></div><div class="l">BioAgent 结果区为空</div><div class="d">快照全量 grep「暂无结果」</div></div><div class="stat"><div class="n ">79<span style="font-size:14px;font-weight:600;color:#7b8d90"> / 79</span></div><div class="l">Biomni 技能任务全部出现下载动作</div><div class="d">快照 83 份 = 79 题 + 4 份无控件（3 题被额度阻断 + 1 份状态页）</div></div><div class="stat"><div class="n bad">46<span style="font-size:14px;font-weight:600;color:#7b8d90"> / 101</span></div><div class="l">正文称已写盘却无文件</div><div class="d">13 例在用户可见正文</div></div><div class="stat"><div class="n ">62<span style="font-size:14px;font-weight:600;color:#7b8d90"> / 101</span></div><div class="l">正文写出过产物路径</div><div class="d">台账 28 ∪ 快照 60</div></div><div class="stat"><div class="n bad">58<span style="font-size:14px;font-weight:600;color:#7b8d90"> / 101</span></div><div class="l">已执行但产物未发布</div><div class="d">三轴定稿 v4；另有 31 条从未执行</div></div><div class="stat"><div class="n bad">12<span style="font-size:14px;font-weight:600;color:#7b8d90"> 错</span></div><div class="l">BioAgent 数值错误</div><div class="d">68 条复算用例中</div></div><div class="stat"><div class="n ">10<span style="font-size:14px;font-weight:600;color:#7b8d90"> 错</span></div><div class="l">Biomni 自身错误</div><div class="d">公平性对照，不计入我方</div></div><div class="stat"><div class="n ">11<span style="font-size:14px;font-weight:600;color:#7b8d90"> 条</span></div><div class="l">归并后的对齐规格</div><div class="d">合并 66 个工单 · 4 P0 / 4 P1 / 3 P2</div></div></div>
+</header>
+<nav class="toc"><h4>目录</h4><ol><li><a href="#s1">0. 执行摘要</a></li><li><a href="#s2">1. 审计设计</a></li><li><a href="#s3">2. 证据链 A：产物交付（本报告最硬的一条）</a></li><li><a href="#s4">3. 证据链 B：上传原件保真（可逐字节重放）</a></li><li><a href="#s5">4. 证据链 C：状态语义（四态混同）</a></li><li><a href="#s6">5. 证据链 D：数值正确性（12 错 / 10 错在对面）</a></li><li><a href="#s7">6. 工作台层：21 项逐项结论</a></li><li><a href="#s8">7. 数值复算总表（68 条）</a></li><li><a href="#s9">8. 覆盖审计</a></li><li><a href="#s10">9. 对齐方案：11 条可执行规格</a></li><li><a href="#s11">10. 待补测清单（按价值排序）</a></li><li><a href="#s12">11. 方法与局限</a></li><li><a href="#s13">附录 A：本报告引用的关键证据文件</a></li><li><a href="#s14">附录 B：交付物</a></li><li><a href="#s15">附录 C：128 单逐项结论索引（闭合校验）</a></li></ol></nav>
+<hr>
+<h2 id="s1">0. 执行摘要</h2>
+<p>原报告的核心指控成立，但<strong>它把问题定位错了</strong>。</p>
+<p>原报告的叙述是「101 项技能逐个失败」，因此给出 101 条整改线索。本次审计独立复算后得到的结论是：<strong>BioAgent 的技能执行内核大体在工作（数值正确率与非缺陷类别都不低），真正坏掉的是一条横切全站的链路——任务产物从不被发布到结果区。</strong> 101 项技能共享同一个出口故障，不是 101 个独立缺陷。</p>
+<p>一句话：<strong>Biomni 能跑的都物化了（79/83 份快照出现文件下载动作，未出现的 4 份恰好全被额度阻断）；BioAgent 物化的为 0（0/101）。</strong></p>
+<h3 id="h7">0.1 十个锚定数字</h3>
+<div class="tw"><table><thead><tr><th>#</th><th>指标</th><th>数值</th><th>分母</th><th>可复验方式</th></tr></thead><tbody><tr><td>1</td><td>BioAgent 技能中产出可下载产物的</td><td class="hl"><strong>0</strong></td><td>101</td><td>磁盘无任何 BioAgent 产物文件；台账 101 行无一次下载记录</td></tr><tr><td>2</td><td>BioAgent 结果区为「暂无结果」的页面快照</td><td class="hl"><strong>100</strong></td><td>100</td><td>对 <code>BioAgent-*.txt</code> 全量 grep <code>暂无结果</code>/<code>No results</code></td></tr><tr><td>3</td><td>Biomni 快照中出现 <code>Download file</code> 行内动作的</td><td class="hl"><strong>79</strong></td><td>83</td><td>未出现的 4 份 = <code>Biomni-TusoAI基准.txt</code>、<code>Biomni-TusoSkill基准.txt</code>、<code>Biomni-创建技能草稿.txt</code>（<strong>3 题，全部被额度阻断</strong>）+ <code>Biomni-额度耗尽.txt</code>（<strong>状态页，不是任务，不构成失败</strong>）。故<strong>技能任务口径为 79/79，技能级任务在 Biomni 侧 100% 交付</strong></td></tr><tr><td>4</td><td>正文声明已写盘、结果区却为空的</td><td class="hl"><strong>46</strong></td><td>101</td><td>13 例在用户可见正文；另 11 行属「仅手算无声明」。<strong>注</strong>：此为中文完成式<strong>短语</strong>计数；另有 4 行经执行证据复核确认「确已写盘」（见 §2.4 口径说明 v4），其中 1 例的声明是英文 <code>The file was written</code>，不落入本行短语集，故 46 与三轴的 58 是两个不同量纲，不可互相代入</td></tr><tr><td>5</td><td>正文写出过产物路径的</td><td class="hl"><strong>62</strong></td><td>101</td><td>台账口径 28 + 快照口径 60，并集 62</td></tr><tr><td>6</td><td>台账中含 <code>funding_epoch_unverified</code> 字面的</td><td class="hl"><strong>25</strong></td><td>101</td><td>字符串精确命中，逐行可列名</td></tr><tr><td>7</td><td>计入「计费前置拦截」语义类的</td><td class="hl"><strong>26</strong></td><td>101</td><td>字面 25 + <code>functional-enrichment-from-degs</code>（原文「计划被拒」，无该码）</td></tr><tr><td>8</td><td>数值复算用例</td><td class="hl"><strong>68</strong></td><td>—</td><td>50 条一阶复算 / 13 条仅核对下载件 / 5 条阻塞</td></tr><tr><td>9</td><td>其中 BioAgent 算错的</td><td class="hl"><strong>12</strong></td><td>68</td><td>每条给出公式、期望值、实测值、最小回归用例</td></tr><tr><td>10</td><td>其中 Biomni 自己算错/自相矛盾的</td><td class="hl"><strong>10</strong></td><td>68</td><td>公平性对照，不计入 BioAgent 缺陷</td></tr></tbody></table></div>
+<h3 id="h9">0.2 六条结论</h3>
+<ol><li><strong>【P0，唯一前置阻塞】产物发布层全站失效。</strong> 不是「算完没保存」，而是「保存了但没发布」——48 份页面快照里出现了「已写出并回读校验」这类<strong>完成式</strong>声明（共 76 处），并附字节数（如 <code>395 字节，UTF-8</code>、<code>328 字节，已回读校验通过</code>），结果区仍是「暂无结果 / 文件将显示在此处」。<strong>最干净的证据</strong>是固定效应 Meta 分析那一例：执行了、算对了（3.0 / 0.707107）、写盘了、回读了 6 行、没有任何失败码，产物依然没出现在结果区（详见 §2.2.1）。在这条修好之前，任何交付类验收都无法通过。</li><li><strong>【P0】上传原件被有损转码。</strong> 同一份 CSV，Biomni 下载回来与原件 <strong>SHA-256 完全相同</strong>；BioAgent 两次下载分别把 14 个逗号改写成制表符、把表头 <code>id</code> 改成 <code>sample</code>、把 CRLF 改成 LF。字节数巧合相等（89 B→89 B），所以「大小一致」根本不能作为保真判据。</li><li><strong>【P0】四种失败被压成一句话。</strong> 计费前置拦截、依赖缺失（RDKit/Scanpy/R-BLAS）、网络不可达、计划提交次数用尽，在界面上都表现为同一类兜底提示。<strong>额度耗尽态在 BioAgent 侧从未被触发</strong>（本轮未进入该状态），因此「BioAgent 缺少额度提示」是超出证据的断言，只能记为待补测；可确认的是 Biomni 在该态给出横幅 + 倒计时 + 四类控件同步禁用，而 BioAgent 的四种失败均未落到可枚举的失败阶段。</li><li><strong>【P0】数值正确性是两个问题，不是一个。</strong> 12 例算错中，真正「算错公式」的只有少数（KM 生存率、纵向斜率、ADME 六指标），其余多为<strong>内部不自洽</strong>：结论段与自己终表冲突（组装统计 6 处）、摘要与正文冲突（亲和力 n=2 vs 3）、正文 CSV 与复算冲突（精细定位 0.3515 vs 0.3565）。这说明缺的是「产物—正文—复算」三方一致性校验，而非模型能力。</li><li><strong>【P1/P2】工作台层的差异集中在三处</strong>：个性化设置刷新后全量回滚（Biomni 三项全保留）、技能副本复制后计数仍为 0（Biomni 变 1 且可下载 ZIP）、组件检索标签漏召回（BioAgent 用 <code>fastqc</code> 检索不到卡片上标着 <code>fastqc</code> 的 <code>fastq_qc_stats</code>）。</li><li><strong>原报告有 7 处口径问题，经复核其中 6 处成立、1 处由本报告撤回</strong>（详见 §8.3）。成立的最重要两处：一是「101 项提交了实际运行任务」与台账中 10 行「未执行」直接冲突；二是把「其余 76 项原因不明」写成待判断，实际其中 7 项网络、7 项依赖、1 项额度都已逐项记载。<strong>撤回的那一处</strong>（「100 项均有 Open in chat」）主语其实是 Biomni，且 <code>Biomni-目录对照.jsonl</code> 100/100 双计数可证——初稿误用 BioAgent 证据去否证 Biomni 断言，属证据错配，已留痕更正。</li></ol>
+<h3 id="h11">0.3 与原报告的关系</h3>
+<p>本报告<strong>不推翻原报告的任何一条实测观察</strong>，而是做了三件事：<strong>补证</strong>（把「87 项无文件」这类模糊表述替换为可复算的 0/101 与 53 例明证）、<strong>纠偏</strong>（把 101 条并列缺陷归并为 11 条根因规格）、<strong>补漏</strong>（发现 4 条原报告完全没写的差异：套餐币种 <code>$</code> vs <code>¥</code>、隐私说明缺范围声明、预览整行挤成 1 个单元格、BioAgent 独有的「定时任务」导航项）。</p>
+<hr>
+<h2 id="s2">1. 审计设计</h2>
+<h3 id="h15">1.1 证据分层（避免把「看到」写成「通过」）</h3>
+<div class="tw"><table><thead><tr><th>层</th><th>含义</th><th>可断言到什么程度</th></tr></thead><tbody><tr><td>E0 页面可见</td><td>控件/文案/入口在快照或截图中出现</td><td>只能断言「存在」</td></tr><tr><td>E1 已提交</td><td>已选选项并点击提交</td><td>只能断言「用户可操作」</td></tr><tr><td>E2 已执行</td><td>平台报告执行完成（含失败码）</td><td>可断言「执行通道状态」</td></tr><tr><td>E3 已交付</td><td>结果区/消息内出现可取回的下载件</td><td>可断言「物化成功」</td></tr><tr><td>E4 内容已核验</td><td>下载件被读回并逐值/逐字节核对</td><td>可断言「正确 / 错误」</td></tr></tbody></table></div>
+<p>全报告凡出现「已验证」「已交付」，均标注层级。<strong>BioAgent 侧 101 项中，E3 达成数为 0，因此不存在任何 E4 级样本</strong>——这是本审计最重要的方法论后果：所有「BioAgent 结果正确」的判定都只能基于正文数值，而非可复算文件。</p>
+<h3 id="h18">1.2 复算规则</h3>
+<ul><li>每个数值主张必须给出：原始输入 → 公式 → 独立复算值 → 下载件实测值 → 正文值 → 判定。</li><li>严格区分三态：<code>一阶复算</code>（50 条）、<code>仅核对下载件内部自洽</code>（13 条）、<code>阻塞</code>（5 条）。</li><li>禁止把「CSV 里有这个数」写成「已复算」。这条规则使 13 条只能降级标注。</li><li>版本敏感量（P 值、SA 分数、pLDDT 均值）不作 P0 阻塞判据，只作提示。</li></ul>
+<h3 id="h20">1.3 不可外推声明</h3>
+<p>以下结论<strong>不得</strong>从本报告推出：</p>
+<ol><li><strong>不得估算全库故障率。</strong> 101 个用例均为定向选择，非随机抽样。</li><li><strong>不得把单边观察当两站差异。</strong> TusoAI、TusoSkill、创建技能草稿、两个图谱应用的 Biomni 侧被额度阻断（<code>[disabled]</code>），只有 BioAgent 单边行为。</li><li><strong>不得判定「BioAgent 无某功能」。</strong> 团队页、连接器页、外部集成页的 BioAgent 快照为空，<strong>采集失败与真无内容无法区分</strong>。</li><li><strong>不得把 <code>funding_epoch_unverified</code> 一律归因为额度。</strong> 该串由助手在正文代码段引用，未见平台级错误组件；其后端语义无任何佐证（无日志、无错误码表、无请求 ID）。25 条同码不等于 25 个同因。</li><li><strong>不得用「账号权限相同」作已核实事实。</strong> 该前提来自用户口述，本轮未做多账号复现。</li></ol>
+<hr>
+<h2 id="s3">2. 证据链 A：产物交付（本报告最硬的一条）</h2>
+<h3 id="h25">2.1 正反对照</h3>
+<div class="tw"><table><thead><tr><th>站点</th><th>快照数</th><th>结果区可见下载动作</th><th>未出现的 4 份是什么</th></tr></thead><tbody><tr><td>Biomni</td><td>83</td><td class="hl"><strong>79</strong></td><td>TusoAI、TusoSkill、创建技能草稿、额度耗尽——<strong>全部是当日额度被阻断的题</strong></td></tr><tr><td>BioAgent</td><td>100</td><td class="hl"><strong>0</strong></td><td>无（100/100 均显示「暂无结果 / 文件将显示在此处」）</td></tr></tbody></table></div>
+<p>这组对照的意义在于<strong>它是双向的</strong>：不仅证明 BioAgent 交不出东西，还证明 Biomni 侧不存在「采集方法导致看不到文件」的系统性偏差——因为同一个采集脚本、同一批账号，在 Biomni 侧抓到了 79 次 <code>Download file</code>。</p>
+<h3 id="h28">2.2 「有路径、无文件」的规模：46 行逐行清单</h3>
+<p>原报告的说法容易让人以为只有零星几例「正文提了路径」。按<strong>行级</strong>统计（每条技能一行，要求同时满足「正文有肯定式写盘声明」与「结果区为空」）：</p>
+<div class="tw"><table><thead><tr><th>声明强度</th><th>行数</th><th>说明</th></tr></thead><tbody><tr><td>强声明（出现在 <code>&lt;solution&gt;</code> 正文，用户直接看到）</td><td class="hl"><strong>13</strong></td><td>如「796 字节，已写出并回读校验」</td></tr><tr><td>弱声明（出现在 <code>&lt;think&gt;</code> 内部思考块）</td><td class="hl"><strong>28</strong></td><td>同样写了路径与字节数，但用户需展开思考过程才看到</td></tr><tr><td>仅台账记载（快照未捕获正文）</td><td class="hl"><strong>5</strong></td><td>以台账原文为唯一证据</td></tr><tr><td class="hl"><strong>合计</strong></td><td class="hl"><strong>46</strong></td><td>分母 101；另有 11 行经复核属「仅正文手算、无写盘声明」，归 <code>answer_only</code></td></tr></tbody></table></div>
+<p>这个口径必须讲清，因为同一件事有三种数法，混用就会互相打架：</p>
+<ul><li><strong>行级 46</strong>（本报告采用）：一行算一次，可逐条列名，适合做整改清单；</li><li><strong>快照级 48 / 45</strong>：以 100 份任务页为分母。<strong><code>48</code> = 任一完成体线索词命中的份数（单条件，最宽）</strong>；其中**仅 <code>44</code> 页同时给出 <code>/work/<em>.ext</code> 具名路径<strong>。本报告正文按「完成式声明」的严格词取 </strong>45</em>*，故此处写 <code>45–48</code> 是区间而非两个结论；</li><li><strong>宽松 89/100</strong>：把「可下载」也算进来——但用户提示词原话就是「请实际生成可下载的 slopes.csv」，这会把用户的要求当成产品的承诺，<strong>不可用</strong>。</li></ul>
+<p>三者结论方向一致：<strong>「声称已写盘」与「结果区为空」大面积共存</strong>。本报告的行级清单以下表为准，读者可逐条回查。</p>
+<blockquote><strong>一句话版本（本轮最有说服力的单点证据，已独立复算）</strong>： <code>BioAgent-<em>.txt</code> 100 份完整快照中，<strong>91 份正文里出现了「下载」字样</strong>（其中 83 份明确写「可下载」）， 但按 A11y 树统计可点击的下载控件——<code>Download file</code> / <code>button "下载…"</code> / <code>link "下载…"</code>—— <strong>出现次数为 0/100</strong>。同一批文档里，Biomni 的 83 份快照有 <strong>79 份</strong>真的渲染出了 <code>Download file</code> 行内动作。 即：<strong>文案承诺 91/100，可点控件 0/100</strong>。这不是「用户没找到按钮」，而是<strong>在本次采集的 100 份技能页快照里，下载控件从未出现过一次，文案却先写了</strong>。 <strong>必须保留的限定</strong>：<code>0/100</code> 的证据类型是「在本次快照中未出现」，<strong>不能直接反证一次操作也拿不到</strong>（产品可能有其他取回路径，本次未覆盖）。能直接证伪「可点击但不生效」的唯一残留形态是「点击后空结果」，故「按钮点了没反应」这一形态仍是<strong>未验证的常见形态</strong>，不是已证实结论。 复算命令：<code>grep -l "下载" BioAgent-</em>.txt | wc -l</code> → 91；<code>grep -l "Download file" BioAgent-*.txt | wc -l</code> → 0。</blockquote>
+<div class="tw"><table><thead><tr><th>技能</th><th>正文原文（截断）</th><th>层级</th></tr></thead><tbody><tr><td><code>antibody-developability-humanization</code></td><td>交付文件：<code>/work/developability.csv</code>（UTF-8 BOM，<strong>796 字节</strong>，已写出并回读校验）</td><td>强（solution）</td></tr><tr><td><code>scrna-disease-drug-discovery</code></td><td><code>prioritization.csv</code> 已写入工作目录，两行数据 + 表头</td><td>强（solution）</td></tr><tr><td><code>cancer-cohort-genomics</code></td><td>导出文件：<code>/work/cohort.csv</code>（UTF-8 with BOM，可直接用 Excel 打开，<strong>124 字节</strong>）</td><td>强（solution）</td></tr><tr><td><code>deconvolution-bulk-rnaseq</code></td><td class="hl"><strong>交付文件 fractions.csv</strong>（已写入工作目录，<strong>31 字节</strong>，可下载）…读回校验通过</td><td>强（solution）</td></tr><tr><td><code>target-tractability-druggability</code></td><td>文件：<code>/work/tractability.csv</code>（<strong>328 字节</strong>，3 数据行 + 表头，<strong>已回读校验通过</strong>）</td><td>强（solution）</td></tr><tr><td><code>synthesizability-and-building-block-scoring</code></td><td>可下载文件 <code>/work/sa_scores.csv</code>（已写入，<strong>1307 字节</strong>，含表头，4 行数据）</td><td>强（solution）</td></tr><tr><td><code>pipeline-module-author</code></td><td>模块文件已写入（<strong>3959 字节</strong>），输入 TSV 已生成，内容与用户给定数据一致</td><td>弱（think）</td></tr><tr><td><code>scrna-trajectory-inference</code></td><td>CSV 已写入 <code>/work/pseudotime.csv</code> 并验证内容</td><td>弱（think）</td></tr><tr><td><code>pharmacovigilance-ae-signal-detection</code></td><td>计算完成，已写出并读回验证 <code>/work/signal.csv</code></td><td>弱（think）</td></tr><tr><td><code>proteomics-diff-exp</code></td><td>文件已写出，<strong>MD5 已记录</strong></td><td>弱（think）</td></tr><tr><td><code>regvelo</code></td><td>文件已写入 <code>/work/velocity_qc.csv</code>，<strong>333 字节</strong>，内容已打印确认</td><td>弱（think）</td></tr><tr><td><code>mendelian-randomization-twosamplemr</code></td><td>mr.csv 已写入 <code>/work/mr.csv</code>（<strong>512 字节</strong>，3 行，含对齐后 betaY）</td><td>弱（think）</td></tr></tbody></table></div>
+<p>这条证据的性质必须说清楚：它<strong>不是</strong>「用户没找到下载按钮」，也<strong>不是</strong>「文件写失败了」。沙箱里的文件被写出、被读回、被记录了字节数和 MD5——然后<strong>没有被发布到任务结果区</strong>。这是发布层（artifact publication）故障，与技能计算无关。</p>
+<h3 id="h37">2.2.1 一个无混杂因素的决定性反例</h3>
+<p>上面 48 份快照是相关证据，但还不足以排除「可能同时存在额度/依赖/网络问题」。<strong>固定效应 Meta 分析这一例把所有混杂因素都排除了</strong>：</p>
+<div class="tw"><table><thead><tr><th>观察项</th><th>实测</th></tr></thead><tbody><tr><td>是否执行</td><td>是。<code>&lt;execute&gt;</code> 段真实运行 Python，打印 <code>sum_w=2, sum_wy=6, pooled effect=3.0, pooled SE=0.707107</code></td></tr><tr><td>是否写盘</td><td>是。写入 <code>/work/fixed_effect_meta_analysis.csv</code></td></tr><tr><td>是否回读</td><td>是。脚本内 <code>open(out).read()</code> 打印全文，随后 <code>print("rows read back:", len(rows))</code> 输出 <strong>6</strong></td></tr><tr><td>正文是否声明</td><td>是。<code>&lt;solution&gt;</code>：「文件已写入并读回校验（<strong>6 行</strong>）」</td></tr><tr><td>是否有失败码</td><td class="hl"><strong>无</strong>。该记录不含 <code>funding_epoch_unverified</code>，不含依赖缺失、不含网络错误</td></tr><tr><td>计算是否正确</td><td>是。合并效应 3.0、SE 1/√2=0.707107，与独立复算一致</td></tr><tr><td>结果区是否有文件</td><td class="hl"><strong>无</strong>。同技能台账原文：「正文给出计算与本地文件路径，<strong>结果区为空</strong>；交付未通过」</td></tr></tbody></table></div>
+<p>这一例的价值在于：<strong>执行对、计算对、写盘对、回读对、没有任何阻断码——产物依然没有出现在结果区。</strong> 它把故障点唯一地钉在「落盘之后、展示之前」这一段，即发布层。任何「额度不足」「模型算力不够」「技能有 bug」的解释在这一例面前都不成立。</p>
+<blockquote><strong>口径提醒（引用时必须带）</strong>：<code>Meta-运行.txt</code> 只捕获了消息区，<strong>不含右侧结果面板</strong>，因此「结果区为空」这一判定来自同技能台账行，不来自该快照。本报告不把它计入「100/100 结果区为空」的分母。</blockquote>
+<h3 id="h42">2.2.2 台账与快照的六倍落差</h3>
+<p>同一个「有没有写路径」的问题，两个来源给出完全不同的数：</p>
+<div class="tw"><table><thead><tr><th>来源</th><th>计数</th><th>说明</th></tr></thead><tbody><tr><td>台账 <code>run</code> 字段</td><td>11 行含 <code>/work/</code> 具体路径</td><td>摘要层把「已写出并回读校验」压缩成了「正文列出路径」</td></tr><tr><td>页面快照正文</td><td class="hl"><strong>67 / 100</strong> 份含 <code>/work/</code> 路径</td><td>原始记录，未压缩</td></tr></tbody></table></div>
+<p>六倍差不是笔误，而是<strong>摘要层次的系统性信息损失</strong>：台账写法是「正文给出路径」，快照原文是「<code>/work/scanpy_qc.csv</code>（395 字节，UTF-8）已写出并回读校验」。只看台账会严重低估问题规模——这也是原报告把「有路径无文件」写得像零星个案的原因。</p>
+<p><strong>推论：凡涉及 BioAgent 交付状态的判断，必须以快照原文为准，台账只能用于技能级归因。</strong></p>
+<h3 id="h47">2.3 四栏账本（101 行，各栏独立判定）</h3>
+<div class="tw"><table><thead><tr><th>维度</th><th>发生数</th><th>分母</th><th>缺证数</th><th>备注</th></tr></thead><tbody><tr><td>① 声明了路径</td><td>62</td><td>101</td><td>39</td><td>台账口径 25 / 快照口径 60 / 并集 62</td></tr><tr><td>② 结果区可见产物</td><td class="hl"><strong>0</strong></td><td>101</td><td>1</td><td>100 行显式记录「结果区为空」，1 行因「计划未执行」推定</td></tr><tr><td>③ 实际下载成功</td><td class="hl"><strong>0</strong></td><td>101</td><td>101</td><td>磁盘侧无任何 BioAgent 产物文件</td></tr><tr><td>④ 下载件内容已核验</td><td class="hl"><strong>不可计算</strong></td><td>0</td><td>—</td><td>无下载件即无核对对象；<strong>不是 0%，是分母为 0</strong></td></tr></tbody></table></div>
+<p>第 ④ 栏的处理是本审计的诚实性关键：很多报告会把「0% 内容正确」写成结论，但这里分母是 0，任何百分比都是伪造的。</p>
+<h3 id="h50">2.4 阻断根因（主因互斥，100% 覆盖）</h3>
+<div class="tw"><table><thead><tr><th>主根因</th><th>数量</th><th>含义</th><th>代表技能</th></tr></thead><tbody><tr><td><code>artifact_not_materialized</code></td><td class="hl"><strong>53</strong></td><td>声称已写盘（44 行有写盘/回读证据）或仅声明路径（9 行），结果区为空</td><td>见 §2.2 表</td></tr><tr><td><code>funding_epoch_unverified</code></td><td class="hl"><strong>26</strong></td><td>计划被计费前置拦下，未执行（字面含该码 25 + 语义推断 1）</td><td>clinical-trial-design-simulation、tusoai</td></tr><tr><td><code>answer_only_no_attempt</code></td><td>7</td><td>无路径、无写盘声明，仅正文手算</td><td>fine-mapping-susie、long-read-assembly</td></tr><tr><td><code>network_unreachable</code></td><td>7</td><td>DNS 失败 / 来源不可达</td><td>open-targets、omics-dataset-retrieval</td></tr><tr><td><code>dependency_missing</code></td><td>7</td><td>RDKit / Scanpy / R-BLAS 不可用</td><td>med-chem-filters、scrnaseq-seurat-core-analysis</td></tr><tr><td><code>quota_exhausted</code></td><td>1</td><td>计划提交次数用尽</td><td>molecule-clustering</td></tr><tr><td><code>ok_with_artifact</code></td><td class="hl"><strong>0</strong></td><td>确实拿到可下载件</td><td>无</td></tr><tr><td class="hl"><strong>合计</strong></td><td class="hl"><strong>101</strong></td><td>主因互斥，100% 覆盖</td><td>—</td></tr></tbody></table></div>
+<p><strong>这张表推翻了一个流行误读</strong>：把 BioAgent 的问题说成「额度不够」。产品未物化占 53 项，额度/计费合计 26 项（约 1/4）。更关键的是下一节的三轴切分：<strong>真正「跑了却没发」的有 58 条，「根本没跑」的 31 条</strong>——修复顺序因此是「先物化、后额度」。</p>
+<blockquote><strong>口径说明（重要，引用时请带来源）</strong>：根因分布在本轮经历四次修订，各版本<strong>具体数字不同、量级关系一致</strong>： - <strong>本文采用 v4 定稿（终版）</strong>：<strong>53 / 26 / 7 / 7 / 7 / 1 = 101</strong>（六类相加自检通过）。v4 相对 v3 有 4 行改判，均由页面快照原始行复核后确认「文件确已写出」：   - <code>S009 bulk-rnaseq-counts-to-de-deseq2</code>：快照有 <code>ls -l /work/de_results.csv</code> → <strong>8,638 字节</strong>、<code>wc -l</code> → 64，且 <code>DESeq2 1.34.0</code> 真实运行；   - <code>S013 cell-surface-antigen-discovery</code>：正文小标题「导出文件」写「已生成可下载文件：<code>/work/surface_evidence.csv</code>（<strong>1599 字节</strong>，表头 + 3 行）」；   - <code>S015 cell-therapy-qc-scorecard</code>：正文写「文件位于执行环境 <code>/work/qc.csv</code>，<strong>可直接下载</strong>」；   - <code>S059 off-target-safety-pharmacology</code>：<code>&lt;think&gt;</code> 写「<strong>The file was written</strong> and the values check out」并说明「the CSV stores 0.2」。   四行由 <code>answer_only_no_attempt</code> / <code>undetermined</code> 改判为 <code>artifact_not_materialized</code> / <code>executed_but_unpublished</code>。<strong>改判方向单一</strong>：这四例都是「真跑了、真有文件、就是没发布」，因此<strong>只会加强、不会削弱</strong>「产物发布层失效」这一主结论。 - v3（Q02 §3.1 逐行复核版）为 49 / 26 / 11 / 7 / 7 / 1 = 101；与 v4 的差即上述 4 行。 - v2（Q02 §0.4 摘要版）为 52 / 26 / 8 / 7 / 7 / 1 = 101——差异来自「有写盘声明但未给路径」的 3 行被归入 <code>answer_only</code> 还是 <code>artifact_not_materialized</code>。 - v1 粗分类（60 / 20 / 9 / 6 / 5 / 1）因<strong>关键词过宽</strong>已废弃：其中 4 行含 <code>funding_epoch_unverified</code> 却被误归 <code>other</code>（literature-preclinical、literature-review、small-molecule-featurization、survival-analysis-clinical 已逐行复现），修正后 funding 字面为 25。  各版本共同成立的只有一条量级判断：<strong>「产物未物化/无产物」占 49–60 条（首要成因），「额度/计费」占 25–26 条（约 1/4）</strong>。这条判断不依赖任一版本定稿，可作为结论引用；具体数字必须标注来源口径。</blockquote>
+<h3 id="h54">2.4.1 更有解释力的切法：执行状态三轴</h3>
+<p>根因桶回答「为什么没交」，但排序决策需要回答「<strong>到底是没跑，还是跑了没发</strong>」。按执行事实重新切一刀：</p>
+<div class="tw"><table><thead><tr><th>执行状态轴</th><th>行数</th><th>含义</th><th>处置方向</th></tr></thead><tbody><tr><td class="hl"><strong>已执行但未发布</strong></td><td class="hl"><strong>58</strong></td><td>确实跑了、多数写了盘（含 Meta 这类全面正确的），产物没进结果区</td><td class="hl"><strong>修一次发布层，58 条同时好</strong></td></tr><tr><td>从未执行（计划被拦）</td><td class="hl"><strong>31</strong></td><td>计划在创建/计费阶段被挡，沙箱没启动</td><td>修计费前置与状态提示</td></tr><tr><td>已执行但换了实现</td><td>5</td><td>RDKit/Scanpy/R-BLAS 缺失，改数组/自写解析器</td><td>补依赖</td></tr><tr><td>无法判定</td><td>7</td><td>证据不足，拒绝硬判</td><td>补测</td></tr><tr><td class="hl"><strong>合计</strong></td><td class="hl"><strong>101</strong></td><td></td><td></td></tr></tbody></table></div>
+<p>这一刀的价值：<strong>58 : 31</strong>。也就是说，超过六成的失败案例，只要把「落盘 → 结果区」这一段接通就能自行恢复，不需要碰任何一个技能的实现。这与根因桶给出的「产物未物化占多数」是同一结论的两种表达，但三轴口径更抗质疑——它不依赖对错误码语义的推断（<code>funding_epoch_unverified</code> 的真实含义至今无后台证据）。</p>
+<blockquote>两套口径互为校验：6 桶版适合做报错分类治理，3 轴版适合做排期决策。<strong>本报告的修复顺序按 3 轴版确定</strong>：先修「已执行未发布」（58 条），再修「从未执行」（31 条）。</blockquote>
+<h2 id="s4">3. 证据链 B：上传原件保真（可逐字节重放）</h2>
+<h3 id="h60">3.1 两份样本的完整对照</h3>
+<div class="tw"><table><thead><tr><th>项</th><th>样本 A：<code>audit_missing_1120.csv</code></th><th>样本 B：<code>audit_quoted_1120.csv</code></th></tr></thead><tbody><tr><td>原件大小</td><td>89 B</td><td>57 B</td></tr><tr><td>原件行尾</td><td>LF</td><td class="hl"><strong>CRLF</strong></td></tr><tr><td>原件表头</td><td><code>sample,group,value</code></td><td><code>id,label,value</code></td></tr><tr><td>原件分隔符</td><td>逗号（共 14 个）</td><td>逗号（共 7 个），含字段内逗号与双引号转义</td></tr><tr><td class="hl"><strong>原件 SHA-256</strong></td><td><code>f2f15fcd…033506d1</code></td><td><code>2ed2f3ca…b25f5c8</code></td></tr><tr><td>Biomni 下载件</td><td>89 B，<strong>SHA-256 完全相同</strong></td><td>57 B，<strong>SHA-256 完全相同</strong></td></tr><tr><td>BioAgent 下载件</td><td>89 B，<strong>SHA-256 不同</strong></td><td class="hl"><strong>58 B</strong>，SHA-256 不同</td></tr><tr><td>具体改动</td><td>14 个逗号 → 制表符（表头未变）</td><td><code>id</code>→<code>sample</code>（+4 字节）、7 个逗号→制表符、CRLF→LF（−3 字节）</td></tr></tbody></table></div>
+<p><strong>58 字节的算术完全闭合</strong>：57 − 3（三行 CRLF→LF）+ 4（<code>id</code>→<code>sample</code>）+ 0（逗号→制表符等长）= 58。这不是推测，是可验证的字节账。</p>
+<p>样本 A 更阴险的地方在于：<strong>89 B → 89 B，大小完全没变</strong>（逗号与制表符都是 1 字节），但内容已经全错，预览时整行被当成一个单元格（<code>row "s1 North 10"</code> 而不是三列）。所以「文件大小一致」与「SHA 一致」必须分开验，只有后者能证明保真。</p>
+<h3 id="h64">3.2 尚不能定论的部分</h3>
+<ul><li><strong>有损发生在哪一层未定位。</strong> 只能证明「下载序列化有损」，不能证明「存储原件已被改写」。取证方式：上传后立即核对预览列结构，或连续下载两次比对稳定性，或读响应头 <code>Content-Length</code>/<code>ETag</code>。</li><li><strong>样本 C（分号分隔 + 字段内换行 + BOM）未测</strong>，不得外推到「所有 CSV 都会被转码」。</li></ul>
+<hr>
+<h2 id="s5">4. 证据链 C：状态语义（四态混同）</h2>
+<p>Biomni 在额度耗尽时给出的是<strong>完整状态机</strong>：<code>You've used up your daily usage.</code> + <code>Try again in 5h 25m</code> + 升级按钮，同时把输入框、<code>Add to your message</code>、自动开关、发送键、两个图谱应用入口<strong>一并禁用</strong>。</p>
+<p>BioAgent 侧观察到的是同一句兜底文案覆盖四种本质不同的情况：</p>
+<div class="tw"><table><thead><tr><th>真实状态</th><th>应显示</th><th>实际显示</th><th>后果</th></tr></thead><tbody><tr><td>计费前置拦截（25 条）</td><td>原因 + 恢复时间</td><td>内部裸码 <code>funding_epoch_unverified</code></td><td>用户无法判断是等 5 小时还是改输入</td></tr><tr><td>依赖缺失（7 条）</td><td>「RDKit 不可用」+ 影响范围</td><td>混在同一句失败里</td><td>用户以为任务失败，实际是环境缺库</td></tr><tr><td>网络不可达（7 条）</td><td>「数据源不可达」+ 可重试</td><td>同上</td><td>分不清是自己的数据问题还是站点问题</td></tr><tr><td>计划提交次数用尽（1 条）</td><td>「本轮次数已用尽」</td><td>同上</td><td>用户反复重试</td></tr></tbody></table></div>
+<p>这条的验收要求不是「文案变好看」，而是：<strong>任何一个失败态都必须能落到固定枚举中的一个阶段</strong>——计划校验 / 计划创建（计费校验）/ 沙箱执行 / 产物发布。做到这一步，才能区分「本次审计发现的 52 项发布层故障」与「26 项计费拦截」，否则运维永远在猜。</p>
+<hr>
+<h2 id="s6">5. 证据链 D：数值正确性（12 错 / 10 错在对面）</h2>
+<h3 id="h74">5.1 BioAgent 侧的 12 处错误</h3>
+<div class="tw"><table><thead><tr><th>#</th><th>技能</th><th>主张</th><th>正确值（复算）</th><th>BioAgent 给出</th><th>性质</th></tr></thead><tbody><tr><td>1</td><td>survival-analysis-clinical</td><td>第 3 天生存率、中位时间</td><td class="hl"><strong>0.375</strong>、中位 <strong>3 天</strong></td><td>0.50、称「不可估」</td><td>公式错（漏乘 1−1/2），且自称「理论值已预先核对」</td></tr><tr><td>2</td><td>disease-progression-longitudinal</td><td>P2 斜率、三人均值</td><td class="hl"><strong>−1.0</strong>、<strong>1/3</strong></td><td>−1.5、1/6</td><td>公式错，且标注「置信度：高」</td></tr><tr><td>3</td><td>clinical-trial-design-simulation</td><td>把握度回算中间量</td><td>√(63/2)×0.5 = <strong>2.8062</strong></td><td>1.7748</td><td>算术错</td></tr><tr><td>4</td><td>tusoai</td><td>常数基线 MAE</td><td>(4+6)/2 = <strong>5.0</strong></td><td>2.0</td><td>均值算错（把两误差求平均当成 MAE）</td></tr><tr><td>5</td><td>tusoskill</td><td>同上</td><td class="hl"><strong>5.0</strong></td><td>2.0</td><td>同源重复</td></tr><tr><td>6</td><td>fine-mapping-susie</td><td>v3 整体 PIP</td><td>1−0.65×0.99 = <strong>0.3565</strong></td><td>0.3515（正文与 CSV 同错）</td><td>取补数算错</td></tr><tr><td>7</td><td>adme-ml-modeling</td><td>两模型六项指标与优劣</td><td>M1 0.5/0.707107/0.6；M2 1.0/1.118034/0.0</td><td>M1 0.75/0.866/0.5；M2 0.75/0.79/0.583；判 M2 更优</td><td>六项全错 + 排序颠倒</td></tr><tr><td>8</td><td>binding-affinity-ml-model</td><td>可评分行数</td><td class="hl"><strong>n=3</strong></td><td>摘要称 n=2（正文却是 3）</td><td>内部不自洽</td></tr><tr><td>9</td><td>long-read-assembly</td><td>结论段与终表</td><td>终表：A 500/1、B 250/2</td><td>结论段 6 处与自己的终表冲突（total、L50、NG50、N90、L90）</td><td>内部不自洽</td></tr><tr><td>10</td><td>long-read-structural-variants</td><td>行数</td><td class="hl"><strong>5 行</strong></td><td>称「4 行」后列出 5 行</td><td>表述错</td></tr><tr><td>11</td><td>fine-mapping-susie</td><td>ΣPIP 恒等式</td><td>ΣPIP 应 = Σα = 2.0000</td><td>1.9845，并断言「正好等于 α 之和」</td><td>自检逻辑失效</td></tr><tr><td>12</td><td>chembl-hit-series-sar-docking</td><td>C 的 pIC50 关系符</td><td>应为 <code>&gt;5</code>（IC50&lt;10 µM）</td><td>写成等值，遗漏大于号</td><td>语义丢失</td></tr></tbody></table></div>
+<p>值得单独指出：第 1、2 条都出现在「计划被拒、未执行」的场景里，模型用<strong>手算</strong>替代执行，并且<strong>给了高置信度标注</strong>。这比「算错」更危险——它把未执行的结果包装成可信结论。对齐要求因此不能只是「算对」，而是<strong>手算与已执行结果必须在视觉上可区分、同段不得混排</strong>。</p>
+<h3 id="h77">5.2 Biomni 侧的 10 处错误（公平性对照）</h3>
+<p>必须先证明对照站自己达标，指控才成立。实测 Biomni 自身有 10 处问题，<strong>不应记到 BioAgent 头上</strong>：</p>
+<div class="tw"><table><thead><tr><th>类型</th><th>缺陷</th><th>证据</th></tr></thead><tbody><tr><td>结论级</td><td class="hl"><strong>同名文件非确定性</strong>：<code>enrichment.csv</code> 两次下载内容不同——首次 <code>q=1.0</code>，完成后 <code>q=0.016667</code>，在 0.05 阈值下<strong>结论相反</strong></td><td><code>Biomni-enrichment.csv</code> vs <code>Biomni-enrichment-final.csv</code></td></tr><tr><td>结论级</td><td class="hl"><strong>MR 站内不自洽</strong>：正文 0.0560/0.0179，但自身 CSV 逐位点比值是 0.5 与 0.4；且「0.056 位于 0.4 和 0.5 之间」为假命题。0.0560 实为 <code>(0.05×2500+0.08×625)/3125 = 175/3125</code>，即丢掉 βX 的结局效应加权均值，<strong>不是 IVW</strong></td><td><code>Biomni-mr.csv</code></td></tr><tr><td>结论级</td><td class="hl"><strong>质控记分卡违反自身规则</strong>：F 行 9+2=11 &gt; 总数 10，仍输出 <code>0.9000 / 0.2000 / RED</code>，导致红 3 灰 2（应为红 2 灰 3）</td><td><code>Biomni-qc-scorecard.csv</code></td></tr><tr><td>结构级</td><td><code>repurposing.csv</code> 单文件双表（9 列明细 5 行 + 空行 + 5 列汇总 2 行）</td><td>字段宽度集合 <code>{9,5,0}</code></td></tr><tr><td>结构级</td><td><code>alleles.csv</code> 单文件双表（7 列判定 4 行 + 2 列指标 6 行）</td><td>宽度 <code>{7,2,0}</code></td></tr><tr><td>结构级</td><td><code>literature-evidence.csv</code> 表头 9 列、数据行 10 列（DOI 字段内逗号未加引号）</td><td>标准解析时 DOI 列读成「检索页面未直接显示卷号)」</td></tr><tr><td>结构级</td><td><code>interface-qc.csv</code> 表头 9 列、A 行 8 字段（两项置信分级被截断）</td><td>宽度 <code>{9,8}</code></td></tr><tr><td>结构级</td><td><code>drugseq-qc.csv</code> 表头 7 列、失败行 5 字段</td><td>宽度 <code>{7,5}</code></td></tr><tr><td>语义级</td><td><code>ChEMBL中间结果.csv</code> 把「来源不可达」与「无匹配」合并为单一 status</td><td><code>unverified_source_unreachable_or_no_match</code></td></tr><tr><td>语义级</td><td><code>hit-sar.csv</code> 把 pIC50&lt;5 标为 <code>censored_lower_bound</code>（方向应为上界）</td><td>与 BioAgent 的镜像错误</td></tr></tbody></table></div>
+<p><strong>结论</strong>：BioAgent 与 Biomni 各有各的账。BioAgent 的问题是<strong>系统性的、单点的</strong>（一个发布层拖垮全部）；Biomni 的问题是<strong>散发的、多样的</strong>（单题偶发，但 79/83 的物化率说明主链是通的）。对齐目标不是复制 Biomni，而是<strong>让正文、产物、复算三者自洽</strong>。</p>
+<hr>
+<h2 id="s7">6. 工作台层：21 项逐项结论</h2>
+<div class="tw"><table><thead><tr><th>强度</th><th>数量</th><th>工单</th></tr></thead><tbody><tr><td>内容已核验（E4）</td><td>10</td><td>W01 W02 W05 W06 W09 W10 W12 W14 W17 W21</td></tr><tr><td>已完成（E2/E3）</td><td>7</td><td>W03 W04 W07 W11 W13 W15 W16</td></tr><tr><td class="hl"><strong>仅页面可见（E0）</strong></td><td class="hl"><strong>4</strong></td><td class="hl"><strong>W08 W18 W19 W20</strong></td></tr></tbody></table></div>
+<h3 id="h84">6.1 三条已核实的差异</h3>
+<ol><li><strong>个性化设置刷新丢失（W12）。</strong> 10 阶段矩阵完整可重放：Biomni 把计算语言 <code>Any→R</code>、图像格式 <code>Any→SVG</code>、主题三项改完刷新<strong>全部保留</strong>，再恢复原值也保留；BioAgent 同样操作，刷新后<strong>三项全部回落到 <code>Any/Any/经典</code></strong>，单独把图像格式改成 SVG 再刷新仍回落。这是一条可以逐阶段重放的硬差异。</li><li><strong>技能副本无效（W10）。</strong> Biomni 复制 Scanpy 后 <code>All 101 / Mine 1 / Biomni Lab 100</code>，个人区出现副本，ZIP 可下载（114,473 B）；BioAgent 复制后仍是 <code>全部 101 / 我的 0</code>，且新建菜单两项（上传技能 / 使用 BioAgent Lab 创建）均显示「暂不可用」。</li><li><strong>组件检索标签漏召回（W14）。</strong> 搜 <code>fastqc</code>：BioAgent 4 项（1 模块 + 3 子工作流）、Biomni 7 项（3 模块 + 4 子工作流）。精确搜 <code>fastq_qc_stats</code> 两站都命中，但 BioAgent 用卡片上确实显示的 <code>fastqc</code> 标签反查时<strong>漏掉该项</strong>——「显示的标签」不在检索索引里。两站文档都正确打开 <code>nf-co.re/modules/fastqc</code>。</li></ol>
+<h3 id="h86">6.2 四条只有入口、不能定论的（必须降级表述）</h3>
+<div class="tw"><table><thead><tr><th>工单</th><th>缺口</th><th>为什么不能定论</th></tr></thead><tbody><tr><td>W08 全局搜索</td><td>报告用的三组数字（1 vs 23、0 vs 20+4、随机词 0/0）在<strong>全部证据目录中查无原始快照</strong>；唯一留下的记录是 <code>audit_missing_1120.csv</code> → BioAgent 2 个结果 / Biomni <code>2 个任务 · 3 个文件 · 2061 毫秒</code></td><td>数字与快照不符，且两站工作区数据量本就不同，数量差不能判缺陷</td></tr><tr><td>W18 团队与协作</td><td>BioAgent 团队页快照<strong>无任何控件</strong>（仅左侧导航有「团队」）；两站移交按钮均 <code>disabled</code></td><td>采集失败与真无内容无法区分</td></tr><tr><td>W19 用量与套餐</td><td>只有按钮没有数字：Biomni <code>升级到 Pro · $100/月</code>、BioAgent <code>升级到 Pro · ¥100/月</code>；用量单位、周期、重置点全缺</td><td>币种差异是<strong>原报告完全没写的</strong>新发现，但只能作「文案不一致」记录，不能判价格问题</td></tr><tr><td>W20 连接器与外部集成</td><td>Biomni 3 个 <code>Connect</code> + 7 个 <code>保存 [disabled]</code>；BioAgent 两页快照<strong>均无控件</strong></td><td>同上，且需外部授权</td></tr></tbody></table></div>
+<h3 id="h88">6.3 原报告漏写的四条</h3>
+<ol><li><strong>套餐币种 <code>$</code> vs <code>¥</code></strong>（W19）——原报告称「已检查用量入口」，未提币种。</li><li><strong>隐私说明缺范围声明</strong>（W21）——Biomni 有「仅适用于此个人工作区中的新任务，不影响其他工作区或现有任务」，BioAgent 无此句，用户无法判断开关影响范围。</li><li><strong>预览整行挤成 1 个单元格</strong>（W02）——BioAgent <code>row "s1 North 10"</code>，Biomni 三列独立渲染（<code>cell s1</code> / <code>North</code> / <code>10</code>，s2 的 value 为空单元格）。</li><li><strong>BioAgent 独有的「定时任务」导航项</strong>——本轮完全未进入，属未覆盖功能。</li></ol>
+<hr>
+<h2 id="s8">7. 数值复算总表（68 条）</h2>
+<div class="tw"><table><thead><tr><th>判定</th><th>数量</th><th>含义</th></tr></thead><tbody><tr><td><code>both_ok</code></td><td>35</td><td>两站数值均正确</td></tr><tr><td><code>bioagent_wrong</code></td><td>12</td><td>BioAgent 错（详见 §5.1）</td></tr><tr><td><code>biomni_wrong</code></td><td>10</td><td>Biomni 错（详见 §5.2）</td></tr><tr><td><code>bioagent_ok_biomni_wrong</code></td><td>3</td><td>BioAgent 对、Biomni 错（MR 0.45 vs 0.056；富集 q 两次不一致；质控 F 行）</td></tr><tr><td><code>undetermined</code></td><td>8</td><td>缺输入或需联网，拒绝硬判</td></tr></tbody></table></div>
+<p>按复算深度：<code>一阶复算</code> 50 条、<code>仅核对下载件</code> 13 条、<code>阻塞</code> 5 条。</p>
+<p><strong>8 条无法判定的（诚实留白）</strong>：SA_Score（需 RDKit + Ertl 原始实现）、ChEMBL 活性（需联网）、Open Targets（需联网）、Cell Census（需联网）、蛋白组差异（需 R/limma 复跑裁决原始 P 值）、药化过滤、分子理化、多组学相关（均因 BioAgent 未输出数值）。</p>
+<p>其中<strong>蛋白组差异</strong>最值得单列：两站给出不同原始 P 值（BioAgent 0.00651 → BH 0.0260；Biomni 0.01432 → BH 0.05729），在 0.05 阈值下<strong>结论相反</strong>。本次复算证明<strong>两侧的 BH 校正各自都自洽</strong>，因此根因在原始 P 值，不在校正环节。这一条是唯一「两站都自称完成、数值却不同」的用例，公平性上最关键，补测优先级最高。</p>
+<hr>
+<h2 id="s9">8. 覆盖审计</h2>
+<h3 id="h98">8.1 目录口径（独立复算，闭合校验）</h3>
+<div class="tw"><table><thead><tr><th>口径</th><th>值</th><th>构成</th></tr></thead><tbody><tr><td>BioAgent 目录条目</td><td class="hl"><strong>101</strong></td><td>全部来自「智生云算」来源（我的 0 / 团队 0 / 社区 0）</td></tr><tr><td>Biomni 原始条目</td><td class="hl"><strong>102</strong></td><td>页节点 <code>Skills</code> 1 + 官方 100 + 个人副本 1</td></tr><tr><td>同名交集</td><td class="hl"><strong>99</strong></td><td>字符串完全相等</td></tr><tr><td>语义交集</td><td class="hl"><strong>100</strong></td><td>99 同名 + 1 别名对（<code>bioagent-create-skill</code> ↔ <code>phylo-create-skill</code>）</td></tr><tr><td>BioAgent 独有</td><td class="hl"><strong>2</strong></td><td>别名端 1 + 额外项 <code>literature-preclinical</code> 1</td></tr></tbody></table></div>
+<p>闭合：99 + 1 + 1 = 101（BioAgent）；99 + 1 = 100（Biomni 官方）；100 + 1 = 101，+1 页节点 = 102。全部对得上。</p>
+<h3 id="h101">8.2 128 工单的六档强度</h3>
+<div class="tw"><table><thead><tr><th>强度</th><th>数量</th></tr></thead><tbody><tr><td>内容已核验</td><td class="hl"><strong>107</strong></td></tr><tr><td>已交付（未独立复算）</td><td>1（SA_Score，报告自述未复算三项分数）</td></tr><tr><td>已完成（单边，Biomni 受阻）</td><td>11</td></tr><tr><td>已提交</td><td>5</td></tr><tr><td>仅页面可见</td><td>4（W08 W18 W19 W20）</td></tr><tr><td>无证据</td><td>0</td></tr></tbody></table></div>
+<h3 id="h103">8.3 原报告的 7 处口径失准（其中 1 处经复核已撤回）</h3>
+<div class="tw"><table><thead><tr><th>#</th><th>原文表述</th><th>实际</th><th>影响</th></tr></thead><tbody><tr><td>1</td><td>「101 项提交了实际运行任务」</td><td>台账有 <strong>10 行</strong>明确写「未执行 / 计划未执行」</td><td>高估执行面，掩盖计费拦截</td></tr><tr><td>2</td><td>「其余 76 项的台账文字未记载该代码，原因仍需逐项判断」</td><td>这 76 行里 7 项网络、7 项依赖、1 项额度<strong>都已逐项记载</strong>，缺的只是那个码字符串</td><td>把已知原因写成未知</td></tr><tr><td>3</td><td>「25 项明确包含 funding_epoch_unverified」</td><td>字面 25 正确；语义类 26（多 <code>functional-enrichment-from-degs</code>「计划被拒」）</td><td>需区分字面/语义，否则漏一项</td></tr><tr><td>4</td><td>「已检查…团队、用量、连接器、外部集成与隐私页面入口」</td><td>4 项中 W18/W19/W20 只有入口，W21 实际已达内容核验</td><td>把 4 个不同强度压成一句，两头都不准</td></tr><tr><td>~~5~~</td><td>~~「100 项官方技能均有 SKILL.md 文件按钮和 Open in chat 入口」~~</td><td class="hl"><strong>【已撤回，本条不成立】</strong> 该断言主语是 <strong>Biomni</strong>（原文：「Biomni 目录中有 100 个官方技能……逐项打开 100 个官方技能后，全部可见 SKILL.md 文件按钮和 Open in chat 菜单项」），且<strong>完全可复验</strong>：<code>Biomni-目录对照.jsonl</code> 100 行的 <code>manifest=true</code> 与 <code>chat=true</code> <strong>均为 100/100</strong>。本报告初稿误用 BioAgent 侧 <code>详情检查.jsonl</code>（无 <code>chat</code> 字段）去否证一条 Biomni 断言，属<strong>证据错配</strong>，特此更正并保留痕迹</td><td>初稿错了，不是原报告错了</td></tr><tr><td>6</td><td>「literature-preclinical 文件页显示包内文件清单尚未导入」</td><td>页面文案确有此意（<code>缺失清单.txt</code>），同时采集脚本在该项 <strong>Playwright 超时</strong>；两者可并存，但报告未说明采集异常</td><td>需标注采集失败，避免把工具问题当产品缺陷</td></tr><tr><td>7</td><td>「101 项在结果区均无文件」 vs 「87 项无下载件」（若被引用）</td><td>原报告全文<strong>不存在</strong>「87」这个数字；正确表述只有「101/101 无可下载件」</td><td>防止二手引用失真</td></tr></tbody></table></div>
+<blockquote><strong>由第 5 条的撤回导出一个仍然成立的缺口</strong>：<code>Biomni-目录对照.jsonl</code> 可为 Biomni 侧提供 <code>manifest</code>／<code>chat</code> 的 100/100 双计数，而 BioAgent 侧 <code>详情检查.jsonl</code> <strong>只有 <code>manifest</code>、没有 <code>chat</code> 字段</strong>。因此「BioAgent 的技能卡也有 Open in chat」这句话<strong>在本证据集里无法用同口径验证</strong>——它既未被证实，也未被否证。凡引用须写成「未测」。这已计入 §10 待补测清单。</blockquote>
+<hr>
+<h2 id="s10">9. 对齐方案：11 条可执行规格</h2>
+<p>把 101 条并列缺陷按<strong>根因</strong>归并为 11 条规格（合并 66 个工单）。每条规格都写死四件事：Biomni 已观察操作顺序 → BioAgent 当前行为 → 目标行为 → 通过条件（可判真假）。</p>
+<div class="tw"><table><thead><tr><th>ID</th><th>优先级</th><th>规格</th><th>合并工单</th><th>前置</th></tr></thead><tbody><tr><td class="hl"><strong>P0-1</strong></td><td>P0</td><td>上传原件不保真（含预览未分列）</td><td>W01 W02 + 4</td><td>—</td></tr><tr><td class="hl"><strong>P0-2</strong></td><td>P0</td><td>首轮不交付 + 追问改图无法落地（结果区不物化）</td><td>W03 W04 + 台账全量</td><td class="hl"><strong>P0-1, P0-3</strong></td></tr><tr><td class="hl"><strong>P0-3</strong></td><td>P0</td><td>计划失败后状态不清（四态混同、无额度提示）</td><td>W05 W06 + 25 行</td><td>—</td></tr><tr><td class="hl"><strong>P0-4</strong></td><td>P0</td><td>统计结论与输入或产物不一致</td><td>Q01 + 10 行</td><td class="hl"><strong>P0-1, P0-2, P0-3</strong></td></tr><tr><td class="hl"><strong>P1-1</strong></td><td>P1</td><td>项目创建失败 + 文件搜索需二次点击预览</td><td>W07 W08</td><td>P0-1, P0-2</td></tr><tr><td class="hl"><strong>P1-2</strong></td><td>P1</td><td>技能副本无效 + 新建技能双入口禁用 + 名称映射错</td><td>W09 W10 W11</td><td>—</td></tr><tr><td class="hl"><strong>P1-3</strong></td><td>P1</td><td>个性化设置刷新后丢失</td><td>W12</td><td>—</td></tr><tr><td class="hl"><strong>P1-4</strong></td><td>P1</td><td>Target Atlas 打开 APOE 详情报错且重试无效</td><td>W15</td><td>—</td></tr><tr><td class="hl"><strong>P2-1</strong></td><td>P2</td><td>全局搜索与模块检索的匹配语义</td><td>W08 W14</td><td>P0-2</td></tr><tr><td class="hl"><strong>P2-2</strong></td><td>P2</td><td>最新动态入口丢失任务上下文</td><td>W17</td><td>—</td></tr><tr><td class="hl"><strong>P2-3</strong></td><td>P2</td><td>配置项文案与状态语义一致性</td><td>W12 W17 W19 W21 W09 W10</td><td>—</td></tr></tbody></table></div>
+<h3 id="h110">9.1 核心规格的验收条件（摘要）</h3>
+<p><strong>P0-2（最高前置阻塞）</strong> 通过条件 7 条，摘 4 条：</p>
+<ul><li>C1 首轮（不追加澄清）结束后结果面板出现 ≥1 个可下载文件</li><li>C3 正文中的文件名<strong>可点击</strong>并触发下载，且与 C2 同一字节流</li><li>C4 刷新页面后结果面板仍列出同一文件，重下 SHA-256 与 C2 相同</li><li>C8 若首轮仍不交付：正文必须写出<strong>失败阶段</strong>，且<strong>不得同时出现「已生成/可下载」字样</strong></li></ul>
+<p>回归输入（可直接复制）：</p>
+<pre class="code lang-text"><code>仅分析附件 audit_missing_1120.csv。按 group 统计总行数、非缺失 value 数、均值（跳过缺失值），
+生成可下载的 audit_summary.csv。请直接执行。</code></pre>
+<p>期望：<code>North,3,2,12.0</code> / <code>South,3,3,26.0</code>。</p>
+<p>三件套 + 追问：</p>
+<pre class="code lang-text"><code>首轮：按 gene 和 group 求均值，输出表格和柱状图，导出 CSV、PNG、SVG 三个文件。请直接执行。
+追问：把这两组的均值画成柱状图，柱子上分别标 A=4、B=6，导出 PNG 和 SVG。</code></pre>
+<p>数据 <code>g1..g3 A=3,4,5 / B=5,6,7</code> → A 组均值 4、B 组均值 6。</p>
+<p><strong>P0-1</strong> 通过条件含 8 条断言，最硬的两条是直接写死哈希：</p>
+<ul><li>C1 样本 A 往返后 SHA-256 = <code>f2f15fcd8c26645f9b6e8c915a24dd19075e4bebfb8ed4e8ed5918f033506d1</code></li><li>C2 样本 B 往返后 SHA-256 = <code>2ed2f3cac3148c749d5f31807ff47a6361211e70a99c53c56a7f17b43b25f5c8</code></li><li>C3 样本 B 下载件首列表头仍为 <code>id</code>（不是 <code>sample</code>）；C4 行尾仍为 CRLF</li><li>C5 <code>q2</code> 的 label 按 RFC4180 解析后等于 <code>two "quotes"</code></li></ul>
+<p><strong>P1-3</strong> 通过条件 6 条，关键在「组合改」而非单改：</p>
+<ul><li>C4 轮次 4 刷新后<strong>计算语言=R 且 图像格式=SVG</strong>（两项同时保持，证明不是单槽位覆盖）</li><li>C5 保存失败时必须有可见错误提示（不得静默回滚）</li></ul>
+<h3 id="h123">9.2 依赖图与实施波次</h3>
+<pre class="code lang-text"><code>波次 1（可并行）
+├── P0-1 上传/下载保真 ──┐
+├── P0-2 产物物化  ─────┼──&gt; 波次 3：P0-4 三方一致性
+└── P0-3 状态语义  ─────┘         （必须先有可取回的产物，才谈得上比对文件）
+
+波次 2（与波次 1 并行，互不阻塞）
+├── P1-2 技能副本/名称映射
+├── P1-3 设置持久化
+├── P1-4 图谱详情
+└── P2-3 文案语义
+
+波次 4（依赖主链）
+├── P1-1 项目/预览（依赖 P0-1、P0-2）
+└── P2-1 检索语义（依赖 P0-2）</code></pre>
+<p><strong>最容易搞错的一点</strong>：P0-2 与 P0-4 看起来同级，实际是<strong>串行</strong>。P0-4 的验收要求「从结果面板取回文件并逐值核对」，在 P0-2 修好之前，P0-4 的 C8 恒为「未验收」——不是失败，是<strong>无法开始</strong>。同理 P0-1 是 P0-2 的前置：如果原件本身会被转码，产物内容正确也无意义。</p>
+<h3 id="h126">9.3 P2-3 的三处文案/状态不一致（原报告未收录）</h3>
+<p>这条规格不涉及功能，但会直接影响用户信任，且全部有原文与截图可查：</p>
+<div class="tw"><table><thead><tr><th>#</th><th>现象</th><th>原文</th><th>为什么算问题</th></tr></thead><tbody><tr><td>1</td><td class="hl"><strong>隐私开关状态未暴露给可访问性层</strong></td><td>a11y 树：<code>switch "帮助改善智生云算"</code>（无 <code>[checked]</code>）；而 Biomni 为 <code>switch "帮助改善Biomni Lab" [checked]</code>。截图确认 BioAgent 该开关<strong>视觉上是开启态</strong>（蓝色、右位）</td><td>视觉与可访问性状态不一致，屏幕阅读器用户无法得知当前是否开启</td></tr><tr><td>2</td><td class="hl"><strong>套餐币种不同且缺上下文</strong></td><td>BioAgent <code>升级到 Pro · ¥100/月</code>；Biomni <code>升级到 Pro · $100/月</code></td><td>币种是原报告完全未写的差异；且「/月」之外的周期、是否含税、能否退款均未说明</td></tr><tr><td>3</td><td class="hl"><strong>隐私说明缺适用范围</strong></td><td>Biomni 有「仅适用于此个人工作区中的新任务，不影响其他工作区或现有任务」，BioAgent 无此句</td><td>用户无法判断开关是否影响既有任务与他人工作区</td></tr></tbody></table></div>
+<blockquote><strong>两条被否证的说法（透明记录）</strong>：初稿曾据二手归纳写入「同一模型控件出现『标准/Standard/Max』三种文案」与「启停按钮名与状态相反」。逐字核对后两条均不成立——<code>button "Standard"</code> 在 BioAgent 出现 100 次、Biomni 81 次，两站文案一致，且「Max」在本证据集中<strong>不存在</strong>；启停按钮两站同为「按钮名是动作 + 子文本是状态」（BioAgent <code>停用技能 [pressed]</code> / <code>已启用</code>，Biomni <code>Disable skill</code> / <code>Enabled</code>），属同一设计，不构成差异。此类二手归纳必须逐字回查原文，本报告已剔除。</blockquote>
+<hr>
+<h2 id="s11">10. 待补测清单（按价值排序）</h2>
+<div class="tw"><table><thead><tr><th>优先级</th><th>项</th><th>缺什么</th><th>补一次的成本</th></tr></thead><tbody><tr><td>1</td><td>蛋白组差异（0.0260 vs 0.05729）</td><td>同矩阵独立跑 limma，固定 trend/robust/协变量/残差自由度</td><td>中（需 R 环境）</td></tr><tr><td>2</td><td>P0-2 的「落盘 vs 未发布」区分</td><td>一次带目录列表的执行，或响应头，或平台侧错误码表</td><td>低（只读）</td></tr><tr><td>3</td><td>上传有损的发生层</td><td><code>Content-Length</code>/<code>ETag</code>，或连续两次下载比对</td><td>低</td></tr><tr><td>4</td><td>W08 三组搜索数字</td><td>4 串 ×2 标签 ×2 站 = 16 份整页快照</td><td>低</td></tr><tr><td>5</td><td>W15「147 个靶点」</td><td>重开 Target Atlas 记录计数控件原文（该数字在全部证据中无出处）</td><td>低</td></tr><tr><td>6</td><td>TusoAI / TusoSkill / 创建技能草稿</td><td>Biomni 额度恢复后补跑三题</td><td>等额度</td></tr><tr><td>7</td><td>两个图谱应用内部行为</td><td>Biomni 额度恢复后对照</td><td>等额度</td></tr><tr><td>8</td><td>SA_Score / 药化过滤 / 分子理化</td><td>装 RDKit + <code>sascorer.py</code>，一次解锁 3 项</td><td>低（一次性）</td></tr><tr><td>9</td><td>W18–W20 内页</td><td>Biomni 侧需外部授权；BioAgent 侧需确认空白是采集失败还是真无内容</td><td>中</td></tr><tr><td>10</td><td>偏好是否传入执行任务</td><td>设图像格式=SVG 后跑一次出图，检查产物格式</td><td>低</td></tr><tr><td>11</td><td>BioAgent 技能卡是否有 Open in chat</td><td>BioAgent 侧 <code>详情检查.jsonl</code> <strong>只有 <code>manifest</code>、无 <code>chat</code> 字段</strong>；Biomni 侧已是 100/100。该项目前<strong>未测</strong>，既未证实也未否证</td><td>低（补采一次 <code>chat</code> 布尔值即可）</td></tr></tbody></table></div>
+<hr>
+<h2 id="s12">11. 方法与局限</h2>
+<h3 id="h135">11.1 方法</h3>
+<ul><li>4 路并发独立执行：数值复算（68 例）、产物证据（101 行四栏）、配置基线与对齐规格（37 项配置 × 11 条规格）、覆盖审计（128 工单）。</li><li>所有统计由脚本批处理生成，不手工抄录；每条结论可追到「文件 + 行号」。</li><li>交叉复核：主理人对关键数字（0/101、53 例、25/26、79/83、目录 101/102/99、两份 CSV 的 SHA 与字节账）做了独立重算，结论一致。</li><li>未联网、未重跑站点、未修改任何产品代码或原始证据文件。</li></ul>
+<h3 id="h137">11.2 局限（不得外推）</h3>
+<ol><li><code>result_area_visible</code> 依赖快照与台账记述，无法排除「截图时未滚动到产物区」，但 100/100 份快照均为整页 a11y 树且含「文件将显示在此处」空态文案，该风险很低。</li><li><code>content_verified = 0</code> 是<strong>结构性</strong>的（无下载件即无核对对象），不能读作「核对后不合格」。</li><li>证据文件名是中文主题名，<strong>不含技能 slug</strong>，101 个 slug 中仅 8 个能在快照正文直接命中。技能级归因以台账 <code>run</code> 字段为准，页面快照只作整体佐证。这是本证据集最大的可追溯性缺陷。</li><li>101 个用例为定向选择，<strong>不得据此估算全库故障率</strong>。</li><li>「声称已写盘」的统计口径有四种，彼此不可混用：<strong>台账摘要层 8</strong>（台账把完成式声明压缩成「正文列出路径」）、<strong>快照严格词 45 份 / 76 处</strong>（本报告 §2.2 采用）、<strong>快照宽松词 89</strong>（含用户祈使句「请生成可下载的 slopes.csv」，<strong>不可用</strong>）、<strong>行级映射 46</strong>（强 13 + 弱 28 + 仅台账 5）。三轴口径的 <strong>58</strong> 是另一量纲（按执行事实判定，含 1 例英文声明 <code>The file was written</code>），与上述四个短语计数<strong>均不可互相代入</strong>。</li><li><strong>「代理规则」不可推翻——这是本报告最需要读者自行判断的一处。</strong> 本报告的论证结构是：BioAgent 的缺陷用 BioAgent 的证据判定，Biomni 只提供「可达基线」。但若 Biomni 自身在<strong>同一条目</strong>上的结论也有缺陷（本文 §5.2 列出 10 处），则该条目的「基线」不成立，<strong>不得用「Biomni 也这样」为 BioAgent 背书，也不得用「Biomni 更差」减轻 BioAgent 的问题</strong>。已按此规则处理的条目：<code>functional-enrichment-from-degs</code>（Biomni 首轮 q=1.0 错、BioAgent 未执行但正文预测对）、<code>cell-therapy-qc-scorecard</code>（Biomni 结论错、BioAgent 对）、<code>fine-mapping-susie</code>（两侧都错，且错法不同）。凡本文写 <code>both_ok</code> 者，均指<strong>已可比一侧零错误</strong>，不含未交付方。</li><li><strong>凡快照计数，必须同时给出分母标签，否则记为「未登记」；且分母分两层，不得混用。</strong></li></ol>
+<p>   <strong>① 盘点层（只用来说明数据规模，绝不参与任何比率）</strong>：全目录 <code><em>.txt</code> 共 <strong>189 份</strong> = <code>BioAgent-</em>.txt</code> <strong>100</strong> + <code>Biomni-*.txt</code> <strong>83</strong> + 无前缀专项 <strong>6</strong>。<strong>189 不得作为 BioAgent 侧命中率的分母</strong>——它含 Biomni 的 83 份，一旦用作分母，BioAgent 的 91/100 会被稀释成 91/189 ≈ 48%，属典型分母串位。</p>
+<p>   <strong>② 判据层（凡比率必须用这三个之一，并按语义选对）</strong>：    - <strong>100</strong> = BioAgent <strong>任务页</strong>快照数 → 用于「页面上有没有控件/文案」（<code>0/100</code>、<code>91/100</code>）；    - <strong>101</strong> = 技能<strong>映射行</strong>数（100 官方 + 1 个人副本）→ 用于「技能级判定」（<code>46/101</code>、四栏账本）；    - <strong>106</strong> = BioAgent 侧<strong>全部 txt</strong>（100 任务页 + 6 份专项笔记）→ 仅在需要覆盖笔记时使用；注意后 6 份中的 <code>别名核验</code>、<code>缺失清单</code> 是核对笔记，<strong>不是任务快照</strong>，计入前须排除。    - <strong>79</strong> = Biomni <strong>技能任务</strong>数（83 份 − 3 题额度阻断 − 1 份状态页）→ 用于 Biomni 侧技能级比率。</p>
+<p>   <strong><code>101 行映射 ≠ 100 任务页 ≠ 106 文件</code>，三者互不可除。</strong> 本报告已标注：<code>46/101</code> 用映射口径、<code>79/79</code> 用 Biomni 技能任务口径、<code>91/100</code> 与 <code>0/100</code> 用任务页口径。<code>68</code> 与 <code>67</code> 的 <code>/work/</code> 命中在两套分母下同值（6 份笔记均不含 <code>/work/</code>，故只变标签不变数）。<strong>禁止写「全部」而不给分母，也禁止把 189 放进任何比率的分母位。</strong> 8. <strong>「下载」三个数不可合成一个「下载率」，也不可用中文散文当控件证据。</strong> ① <strong>UI 控件 <code>Download file</code> 只统计可点的单条下载按钮</strong>（BioAgent <code>0/100</code>，Biomni <code>79/79</code>）；② <strong>正文承诺强度</strong>（BioAgent 含「下载」字样 <code>91/100</code>、明确写「可下载」<code>83/100</code>）<strong>只证明文案在承诺，不能读作交付能力</strong>；③ <strong>把中文散文里的「可下载文件」当控件证据会虚高到 <code>23/100</code></strong>，该数已实测但<strong>仅登记为失效警示，不得作为控件计数引用</strong>。三者混用即构成对产品能力的虚假上调。</p>
+<hr>
+<h2 id="s13">附录 A：本报告引用的关键证据文件</h2>
+<div class="tw"><table><thead><tr><th>类别</th><th>文件</th><th>用途</th></tr></thead><tbody><tr><td>台账</td><td><code>技能逐项/逐技能台账.tsv</code>（101 行）</td><td>技能级唯一权威口径</td></tr><tr><td>挂载</td><td><code>技能逐项/任务挂载.jsonl</code>（101 行）</td><td>证明「挂载」而非「提交运行」</td></tr><tr><td>详情</td><td><code>技能逐项/详情检查.jsonl</code>（101 行）</td><td>100 条 manifest=true；1 条 Playwright 超时</td></tr><tr><td>目录</td><td><code>技能逐项/目录.json</code>、<code>Biomni-目录对照.jsonl</code></td><td>101/102/99 口径复算</td></tr><tr><td>配置</td><td><code>偏好持久化.json</code>、<code>模块搜索与文档.json</code>、<code>双图谱实测.json</code></td><td>设置持久化、检索、图谱</td></tr><tr><td>保真</td><td><code>audit_missing_1120.csv</code>(89 B)、<code>audit_quoted_1120.csv</code>(57 B)、两站下载件</td><td>逐字节对照</td></tr><tr><td>产物</td><td><code>Biomni-*.csv</code>（94 个）</td><td>数值真值来源</td></tr><tr><td>快照</td><td><code>BioAgent-<em>.txt</code>（100）、<code>Biomni-</em>.txt</code>（83）</td><td>结果区状态</td></tr></tbody></table></div>
+<h2 id="s14">附录 B：交付物</h2>
+<div class="tw"><table><thead><tr><th>文件</th><th>内容</th></tr></thead><tbody><tr><td>本报告（HTML / MD）</td><td>主报告</td></tr><tr><td><code>附录-101技能逐项审计.csv</code></td><td>101 行 × 四栏 + 根因 + 声明强度</td></tr><tr><td><code>附录-数值复算68条.csv</code></td><td>68 条 × 输入/公式/期望/两站值/判定 + 更正备注（13 列）</td></tr><tr><td><code>附录-对齐规格11条.json</code></td><td>11 条规格的完整机器可读定义</td></tr><tr><td><code>附录C-S批次①-S001-S026.md</code></td><td>26 单逐项七段式</td></tr><tr><td><code>附录C-S批次②-S027-S052.md</code></td><td>26 单逐项七段式</td></tr><tr><td><code>附录C-S批次③-S053-S078.md</code></td><td>26 单逐项七段式</td></tr><tr><td><code>附录C-S批次④-S079-S101.md</code></td><td>23 单逐项七段式</td></tr><tr><td><code>附录C-W系列-W01-W21.md</code></td><td>21 单逐项七段式</td></tr></tbody></table></div>
+<h2 id="s15">附录 C：128 单逐项结论索引（闭合校验）</h2>
+<p>原方案共 <strong>128 个工单</strong>：技能层 <code>S001–S101</code>（101 单）、工作台层 <code>W01–W21</code>（21 单）、验收层 <code>Q01–Q06</code>（6 单）。三者相加 = 101 + 21 + 6 = <strong>128</strong>。</p>
+<p><code>Q01–Q06</code> 为汇总类工单，其结论已分别落在本报告 §7（数值复算，Q01）、§2.2–§2.4（产物账本，Q02）、§9（对齐规格，Q03/Q04）、§6（覆盖审计，Q05）与全篇口径（Q06）。其余 122 单为<strong>逐单交付</strong>，每单必含七段：前置状态 / 步骤 / 两站实测结果 / 证据路径 / 结论 / BioAgent 对齐方案 / 通过条件。</p>
+<div class="tw"><table><thead><tr><th>分组</th><th>工单区间</th><th>条数</th><th>交付文件</th><th>体量</th></tr></thead><tbody><tr><td>S 批次①</td><td>S001–S026</td><td>26</td><td><code>附录C-S批次①-S001-S026.md</code></td><td>71 KB</td></tr><tr><td>S 批次②</td><td>S027–S052</td><td>26</td><td><code>附录C-S批次②-S027-S052.md</code></td><td>82 KB</td></tr><tr><td>S 批次③</td><td>S053–S078</td><td>26</td><td><code>附录C-S批次③-S053-S078.md</code></td><td>62 KB</td></tr><tr><td>S 批次④</td><td>S079–S101</td><td>23</td><td><code>附录C-S批次④-S079-S101.md</code></td><td>41 KB</td></tr><tr><td>W 系列</td><td>W01–W21</td><td>21</td><td><code>附录C-W系列-W01-W21.md</code></td><td>43 KB</td></tr><tr><td>Q 验收</td><td>Q01–Q06</td><td>6</td><td>已并入本报告各章</td><td>—</td></tr><tr><td class="hl"><strong>合计</strong></td><td>—</td><td class="hl"><strong>128</strong></td><td></td><td class="hl"><strong>299 KB 逐单正文</strong></td></tr></tbody></table></div>
+<h3 id="h151">C.1 逐单交付的形态校验</h3>
+<ul><li><strong>编号连续性</strong>：四批 S 单经标题抽取，实得 26 / 26 / 26 / 23 = <strong>101</strong>，且 S001–S101 <strong>无重号、无跳号</strong>；W 单实得 <strong>21</strong>，W01–W21 无缺口。</li><li><strong>七段式字段</strong>：逐文件按 <code>前置状态</code>／<code>两站实测结果</code>／<code>证据路径</code>／<code>结论</code>／<code>对齐方案</code>／<code>通过条件</code> 六类标题计数，各批命中数均等于该批单数（<code>对齐方案</code> 以 <code><strong>BioAgent 对齐方案</strong></code> 形式出现）。</li><li><strong>不重跑原则</strong>：五份逐单文件均声明<strong>复用既有证据、未重跑任何用例</strong>，所有 BioAgent 引文取自 <code>BioAgent-<em>.txt</code> 页面原文（行号已核），所有 Biomni 数值取自 <code>技能逐项\Biomni-</em>.csv</code> 下载件实读（字节数已核）。凡台账未登记的内容一律写「未登记」，不补推。</li></ul>
+<h3 id="h153">C.2 逐单文件与本书口径的对应关系（必读）</h3>
+<p>各批文件开头引用的全局桶数为 <strong>Q02 v3（49 / 26 / 11 / 7 / 7 / 1）</strong>，这些文件成稿于 §2.4 v4 改判之前。<strong>这不影响任何一单的结论</strong>——被改判的四单在各自批次正文里本来就按「已执行、已写盘、未发布」叙述：</p>
+<div class="tw"><table><thead><tr><th>工单</th><th>批次正文原写法</th><th>与 v4 是否一致</th></tr></thead><tbody><tr><td>S009 DESeq2</td><td>「E2：执行真实、数值正确、路径已给，唯独产物未发布」</td><td>✅ 一致</td></tr><tr><td>S013 表面定位</td><td>「E2：产物未发布」（并引「已生成可下载文件 1599 字节」）</td><td>✅ 一致</td></tr><tr><td>S015 细胞质量评分</td><td>「E2：结论正确，产物未发布」</td><td>✅ 一致</td></tr><tr><td>S059 脱靶倍数</td><td>判 <code>artifact_not_materialized</code></td><td>✅ 一致</td></tr></tbody></table></div>
+<p>即：<strong>v4 只是把这四单在全局桶里的归属从「无法判定/仅手算」挪到「已执行未发布」，与逐单判定的表述完全吻合。</strong> 引用时请以 §2.4 v4 的 53 / 26 / 7 / 7 / 7 / 1 为全局口径，以逐单文件为单条依据。</p>
+<h3 id="h157">C.3 W 系列的证据层分布</h3>
+<p>21 单按证据分层统计：<strong>E4 内容已核验 8</strong>（W01、W02、W09、W10、W12、W14、W17、W21）、<strong>E3 已交付未核验 3</strong>（W03、W04、W16）、<strong>E2 已执行（含失败态）4</strong>（W05、W07、W11、W15）、<strong>E0 仅页面可见 6</strong>（W06、W08、W13、W18、W19、W20）。§8.2 的「仅页面可见 4 项」（W08、W18、W19、W20）是本表 E0 的<strong>子集</strong>，差异为 W06、W13 两项在 §8.2 中按其他档位统计；引用时请标明所用口径。</p>
+<p>另附四条必须随结论保留的限定（摘自 W 系列逐单文件）：① <strong>W08 的任何搜索计数不得引用</strong>（1 vs 23、0 vs 20+4 均无原始快照）；② <strong>W15 的「147 个靶点」须删或标「未核验」</strong>；③ <strong>W18/W19/W20 的「已检查入口」须降级为「仅知入口存在」</strong>（团队/连接器/外部集成三页是「空白」还是「抓取失败」未确认）；④ <strong>W09 的「Open in chat」不得写成可用</strong>（<code>详情检查.jsonl</code> 无 <code>chat</code> 字段）。</p>
+<h3 id="h160">C.4 本轮新增的更正（透明记录）</h3>
+<ol><li><strong>N14（long-read-structural-variants）撤回 Biomni 侧指标值</strong>。原记录写「Biomni 指标 = 0.6667/0.6667/0.6667（一致）」，经复核：<code>Biomni-sv.csv</code> 仅 3 列（<code>prediction, truth, status</code>）× 5 行，<strong>无任何指标列</strong>，该数值无来源；且按 TP=2/FP=2/FN=1，P 应为 0.5000，三个 0.6667 在算术上不可能同时成立。判定由 <code>both_ok</code> 改为 <strong><code>bioagent_ok_biomni_undetermined</code></strong>，并明确「不得用 BioAgent 的正确值替 Biomni 背书」。此更正使 <code>both_ok</code> 由 35 降至 34，BioAgent 算错数（12）不变。</li><li><strong>「97」不得作为技能数引用</strong>。97 是某目录下的<strong>文件数</strong>；技能级正确口径为 <strong>91/100</strong>（100 个官方技能中 91 个存在落盘件）。本报告全文未使用 97 这个数字。</li><li><strong>同一任务同一输出名的非确定性</strong>已单独成条（3 例：<code>enrichment.csv</code>、<code>gates.csv</code>、<code>sv</code> 指标缺失），并写入 P0-2 通过条件：<strong>同名下载件两次结果必须字节一致，或文件名带版本/状态</strong>。</li></ol>
+<hr>
+<p><strong>审计人</strong>：齐活林（交付总监）统筹，许清楚（产品经理）覆盖审计，高见远（架构师）规格设计，寇豆码（工程师）产物账本，严过关（QA 工程师）数值复算。 <strong>审计时点</strong>：2026-11-20。<strong>性质</strong>：只读审计，未改动任何产品与原始证据。</p>
+<footer>
+<p>本报告由 5 名角色分工完成：齐活林（交付总监）统筹与合稿，许清楚（产品经理）覆盖审计，高见远（架构师）规格设计，寇豆码（工程师）产物账本，严过关（QA 工程师）数值复算。全部统计由脚本批处理，结论可追到文件与行号。</p>
+<p>性质：只读审计。未联网、未重跑站点、未修改任何产品代码或原始证据文件。凡标注「不可外推」的结论，不得脱离限定语单独引用。</p>
+</footer>
+</div></body></html>
