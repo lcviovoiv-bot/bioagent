@@ -601,7 +601,11 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
     assert.equal((await approve.POST(new Request("http://localhost/approve", { method: "POST", headers, body: "{}" }), { params: Promise.resolve({ id: run.id, revision: "1" }) })).status, 409);
     const cancel = await import("../src/app/api/agent-runs/[id]/cancel/route");
     assert.equal((await cancel.POST(new Request("http://localhost/cancel", { method: "POST", headers }), context)).status, 200);
-    assert.equal(meCalls, 8);
+    // One control-plane identity resolution per route below: list, detail,
+    // artifact index, artifact download, event stream, approve, cancel. It was
+    // 8 while the plan-bound create endpoint still existed; that writer is
+    // retired with the plan layer, so the count tracks the surviving routes.
+    assert.equal(meCalls, 7);
     assert.equal(await prisma.user.count({ where: { phone: user.phone } }), 1);
     assert.equal(await prisma.taskBill.count({ where: { jobId: run.billingJobId! } }), 1);
   } finally {
