@@ -44,7 +44,11 @@ jobs:
               --exclude '.git/' --exclude 'node_modules/' \
               "$WORK"/services/ /opt/biomni/app/services/ || true
             printf '%s\n' "$(git -C "$WORK" rev-parse HEAD)" | sudo tee /opt/biomni/app/VERSION >/dev/null || true
-            for u in a1-chat a1-kernel a1-kernel-proto biomni biomni-gateway biomni-agent-worker; do
+            # GCP 只承载 A1 内核与 CI runner：对外 Web 层（biomni.service + nginx:80）
+            # 已于 2026-11-20 下线，它不再是第二生产。这里刻意不重启 biomni /
+            # biogenius-gateway —— 否则一次 workflow_dispatch 就会把停掉的对外 Web
+            # 重新拉起，而本 workflow 只同步 src/、不重建 .next，源码与产物会不一致。
+            for u in a1-chat a1-kernel a1-kernel-proto biomni-agent-worker; do
               if systemctl list-unit-files | grep -q "^${u}.service"; then
                 sudo systemctl restart "$u" || true
                 systemctl is-active "$u" || true
