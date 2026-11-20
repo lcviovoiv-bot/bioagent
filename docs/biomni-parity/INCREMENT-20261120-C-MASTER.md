@@ -274,6 +274,12 @@ a3_code   → {agent_runtime:"a3", tool_mode:"code"}
 
 顺手捞到的、文档里没写的：账单词条里有整套 **银行转账/ACH** 文案（「等待银行处理」「银行正在划转款项…2 到 4 个工作日」「Stripe 安全处理」），而 `enable-ach-checkout = false` —— 文案先上、开关后开。
 
+**账单 API 换了挂载点**：前端现在打的是 `api.phylo.bio/billing/*`（**不带 `/v2`**）：`/billing/balance`、`/billing/subscription`、`/billing/payment-method`、`/billing/prepaid-credits`、`/billing/billing-details`，都带 `?org_id=`。历史记录里是 `/v2/billing/*`。匿名侧两边都 401、无法判定是别名还是迁移，只能记录「前端已切到根挂载」。
+
+一个采集坑顺便记下：首次抓账单页时 `payment-method` 与 `prepaid-credits` 返回 **404**，复采同一对端点返回 **200** —— 是首屏并发时的瞬时竞态，**不能当「端点下线」读**。这条与上午 S3 那条同属一类：单次 404 不足以定性，必须复采。
+
+`/settings/admin` 会重定向回 `/settings`（当前账号虽是组织管理员，也没有独立的组织管理页），所以组织管理面只能从 `/admin/*` 那 27 条路由名反推。
+
 ## 11. 我方 parity 缺口（三条，都可直接落）
 
 | # | 项 | 文档/上游 | 我方 | 影响 |
