@@ -1,0 +1,102 @@
+﻿skill,file_page,mount_label,path_declared,path_evidence,result_area_visible,download_ok,content_verified,cause_primary,cause_evidence,artifact_status,claim_class,claim_quote,biomni_counterpart,biomni_files,strength
+clinical-trial-design-simulation,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-size.csv,E4 可对照
+clinicaltrials-landscape,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),network_unreachable,literal,executed_but_unpublished,completion_claim,文件已写入工作目录，可从任务结果区下载,yes,Biomni-trials.csv,E4 可对照
+literature-deep-review,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,<think>evidence.csv 已写入，共 4 行,yes,Biomni-literature-report.pdf;Biomni-综述-evidence.csv;Biomni-综述-review.md;Biomni-综述-review.pdf,E4 可对照
+adme-ml-modeling,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-metrics.csv,E4 可对照
+antibody-developability-humanization,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,**交付文件**：`/work/developability.csv`（UTF-8 BOM，796 字节，已写出并回读校验）,yes,Biomni-developability.csv,E4 可对照
+binder-antibody-design,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,none,,yes,Biomni-confidence.csv;Biomni-interface-qc.csv,E4 可对照
+biomol-structure-prep,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,文件已写入工作目录，可直接下载,yes,Biomni-cleaned.pdb,E4 可对照
+bulk-omics-clustering,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,no,,E2 单边
+bulk-rnaseq-counts-to-de-deseq2,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-de_results.csv,E4 可对照
+binding-affinity-ml-model,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-affinity.csv,E4 可对照
+cancer-cohort-genomics,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,imperative_or_prompt,**导出文件**：`/work/cohort.csv`（UTF-8 with BOM，可直接用 Excel 打开，124 字节） ``` cohort,positive_patients,total_patients,frequency,positive_ids A,2,4,0.5,a1;a3 B,1,2,0.5,b2 Overall,3,6,0.5,a1;,yes,Biomni-cohort.csv,E4 可对照
+cell-cell-communication,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-comm.csv,E4 可对照
+cell-surface-antigen-discovery,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-surface-evidence.csv,E4 可对照
+cell-therapy-car-design,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,矩阵已导出为可下载文件：`car_evidence.csv`（UTF-8-SIG，528 字节，3 行）,yes,Biomni-car-evidence.csv,E4 可对照
+cell-therapy-qc-scorecard,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-qc-scorecard.csv,E4 可对照
+chembl-hit-series-sar-docking,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,sar.csv 已写出 399 字节，内容如上,yes,Biomni-hit-sar.csv,E4 可对照
+chip-atlas-diff-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,<solution> 已完成两组峰区计数的比较，结果文件已生成：`/work/diff_peaks.csv`（391 字节，5 行 + 表头）,yes,Biomni-diff_peaks.csv,E4 可对照
+chip-atlas-peak-enrichment,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,enrich.csv 已写入 /work,yes,Biomni-peak-enrich.csv,E4 可对照
+chip-atlas-target-genes,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,文件已写出，可直接交付,yes,Biomni-promoter-targets.csv,E4 可对照
+clinical-variant-allelic-series,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,alleles.csv 已写出,no,,E2 单边
+coexpression-network,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,edges.csv 已写入 /work/edges.csv，56 字节，内容已核对,no,,E2 单边
+consensus-disease-signature,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-consensus.csv,E4 可对照
+deconvolution-bulk-rnaseq,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,completion_claim,**交付文件 fractions.csv**（已写入工作目录，31 字节，可下载） ``` sample,A,B X,0.7,0.3 Y,0.2,0.8 ``` 读回校验通过：两行比例和均为 1.0，重构观测值与输入逐元素完全一致,yes,Biomni-fractions.csv,E4 可对照
+direction-of-effect-concordance,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,<think>direction.csv 已写入 /work/direction.csv，内容与规则一致：A inhibit(1,0)、B conflict(1,1)、C activate(0,1)、D unknown(0,0),yes,Biomni-direction.csv,E4 可对照
+disease-progression-longitudinal,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-slopes.csv,E4 可对照
+drug-bioactivity-chembl,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),network_unreachable,literal,never_executed_blocked,none,,yes,Biomni-ChEMBL中间结果.csv;Biomni-ChEMBL最终结果.csv,E4 可对照
+drug-repurposing-indication-expansion,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-repurposing.csv,E4 可对照
+drug-seq-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,imperative_or_prompt,### 合格药物的逐基因平均签名（药物 A） | 基因 | 重复1 log2FC | 重复2 log2FC | 平均 log2FC | |---|---|---|---| | gene_1 | 2.0 | 4.0 | **3.0** | | gene_2 | 1.0 | 2.0 | **1.5** | | gene_3 | −1.0 | −2.0 | **−,yes,Biomni-drugseq-qc.csv,E4 可对照
+elastic-net-biomarker-panel,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-predictions-elastic.csv,E4 可对照
+evidence-synthesis-meta-analysis,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,imperative_or_prompt,**计算过程** - 权重 w_i = 1/SE_i² = 1/1² = 1，两项研究权重相同 - Σw = 2，Σw·θ = 1×2 + 1×4 = 6 - 合并效应 θ_FE = 6/2 = **3.0** - 合并标准误 SE = 1/√Σw = 1/√2 = **0.707107** - z = 4.2426，95% CI = [1.6141, 4.,no,,E2 单边
+experimental-design-statistics,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,no,,E2 单边
+fine-mapping-susie,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-fine.csv,E4 可对照
+flow-cytometry-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,gates.csv 已写入 /work，96 字节，内容已回读确认,yes,Biomni-gates.csv;Biomni-gates_root.csv,E4 可对照
+free-wilson-analysis,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-fw.csv,E4 可对照
+functional-enrichment-from-degs,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,inferred,never_executed_blocked,none,,yes,Biomni-enrichment-final.csv;Biomni-enrichment.csv,E4 可对照
+generative-molecule-design,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),dependency_missing,literal,executed_alternative_impl,completion_claim,结果已写入 /work/candidates.csv（2 个候选：1-丁醇、1-戊醇）,yes,Biomni-primary-alcohols.csv,E4 可对照
+genetic-constraint-gating,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,constraint.csv 已写入 /work/constraint.csv，106 字节，内容已回读确认,yes,Biomni-constraint.csv,E4 可对照
+genetic-variant-annotation,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-annotations.csv,E4 可对照
+grn-pyscenic,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,completion_claim,## 导出的可下载文件 `/work/regulon_summary.csv`（86 字节，已实际写出并回读校验）： ```csv regulon,mean_A,mean_B,diff_B_minus_A,n_A,n_B TF1,0.2,0.7,0.5,2,2 TF2,0.8,0.6,-0.2,2,2 ``` ## 重要说明 1. **AUC 不是表达量,yes,Biomni-regulon.csv,E4 可对照
+gwas-to-function-twas,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-twas.csv,E4 可对照
+immune-repertoire-airr,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,CSV 已写入 /work/repertoire.csv,yes,Biomni-repertoire.csv,E4 可对照
+knowledge-graph-target-reasoning,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,kg.csv 已写出（114 字节）,yes,Biomni-kg.csv,E4 可对照
+large-scale-virtual-screening,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,CSV 已写入 /work/screening.csv,yes,Biomni-screening.csv,E4 可对照
+library-design-enumeration,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-library.csv,E4 可对照
+ligand-binding-mode-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-contacts.csv,E4 可对照
+literature-preclinical,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-preclinical.csv,E4 可对照
+literature-review,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-literature-evidence.csv,E4 可对照
+long-read-assembly,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-assembly.csv,E4 可对照
+long-read-structural-variants,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-sv.csv,E4 可对照
+matched-molecular-pairs,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,none,,yes,Biomni-pairs.csv,E4 可对照
+med-chem-filters,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),dependency_missing,literal,executed_but_unpublished,imperative_or_prompt,<think>I have the file. Now I should also verify duplicate detection is chemically sound: CCO and OCC are indeed the same molecule (ethanol) — same atoms, same bonds, just written ,yes,Biomni-filters.csv,E4 可对照
+mendelian-randomization-twosamplemr,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,mr.csv 已写入 /work/mr.csv（512 字节，3 行，含对齐后 betaY、纳入状态、比值）,yes,Biomni-mr.csv,E4 可对照
+methods-landscape-review,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),network_unreachable,literal,executed_but_unpublished,completion_claim,现在改用规定的 `<execute>` 标签重新执行同一段代码，真正生成 /work/methods.csv 并回读校验,yes,Biomni-methods.csv,E4 可对照
+microbiome-analysis,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-alpha.csv,E4 可对照
+microplate-layout-design,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,文件已写出 16 行,yes,Biomni-plate.csv,E4 可对照
+molecular-property-admet,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),dependency_missing,literal,executed_alternative_impl,none,,yes,Biomni-descriptors.csv;Biomni-properties.csv,E4 可对照
+molecule-clustering,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),quota_exhausted,literal,never_executed_blocked,none,,no,,E2 单边
+multi-omics-integration,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-omics.csv,E4 可对照
+off-target-safety-pharmacology,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-margins.csv,E4 可对照
+omics-dataset-retrieval,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),network_unreachable,literal,executed_but_unpublished,completion_claim,<think>文件已生成并核验,yes,Biomni-dataset.csv,E4 可对照
+open-targets,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),network_unreachable,literal,never_executed_blocked,none,,yes,Biomni-cataract.csv,E4 可对照
+pcr-primer-design,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-primer-qc.csv,E4 可对照
+pharmacovigilance-ae-signal-detection,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,</think> 计算完成，已写出并读回验证 `/work/signal.csv`,yes,Biomni-signal.csv,E4 可对照
+bioagent-create-skill,SKILL.md 入口可见,挂载为 phylo-create-skill,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,none,,no,,E2 单边
+pipeline-from-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-reads-main.nf;Biomni-reads-result.tsv;Biomni-reads-source.zip,E4 可对照
+pipeline-hpc-validate,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-preflight.csv,E4 可对照
+pipeline-module-author,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,<think> 模块文件已写入（3959 字节），输入 TSV 已生成，内容与用户给定数据一致：B,0,yes,Biomni-module-output.tsv;Biomni-module-sum.py,E4 可对照
+pkpd-pharmacometrics,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,pk_summary.csv 已写入 /work，含参数、数值、单位三列（另加备注列）,yes,Biomni-pk_summary.csv,E4 可对照
+polygenic-risk-score-prs-catalog,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-scores.csv,E4 可对照
+pooled-crispr-screens,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-pooled.csv,E4 可对照
+positional-analog-scanning,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,scan.csv 已写出,yes,Biomni-position-scan.csv,E4 可对照
+protein-structure-prediction,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-myoglobin.pdb,E4 可对照
+proteomics-diff-exp,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,<think>文件已写出，MD5 已记录,yes,Biomni-proteomics.csv,E4 可对照
+r-group-decomposition,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),dependency_missing,literal,executed_alternative_impl,none,,yes,Biomni-rgroups.csv,E4 可对照
+rare-disease-case-prioritization,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-rare-ranking.csv,E4 可对照
+real-world-evidence,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-risk.csv,E4 可对照
+regvelo,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,文件已写入 /work/velocity_qc.csv，333 字节，内容已打印确认,yes,Biomni-velocity.csv,E4 可对照
+rnaseq-fastq-to-counts,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-tiny-assignments.csv;Biomni-tiny-counts.csv,E4 可对照
+scaffold-and-ring-systems-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),network_unreachable,literal,never_executed_blocked,none,,yes,Biomni-scaffolds.csv,E4 可对照
+scatac-multiome-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-frip.csv,E4 可对照
+scrna-disease-drug-discovery,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,none,,yes,Biomni-donor-priorities.csv,E4 可对照
+scrna-trajectory-inference,SKILL.md 入口可见,同名标签已验证,yes,explicit_path,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,CSV 已写入 /work/pseudotime.csv 并验证内容,yes,Biomni-pseudotime.csv,E4 可对照
+scrnaseq-scanpy-core-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),dependency_missing,literal,executed_alternative_impl,none,,yes,Biomni-scanpy_qc.csv,E4 可对照
+scrnaseq-seurat-core-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),dependency_missing,literal,executed_alternative_impl,none,,yes,Biomni-seurat_qc.csv,E4 可对照
+sgrna-design,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,none,,yes,Biomni-guide-qc.csv,E4 可对照
+signature-response-enrichment,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-response.csv,E4 可对照
+signature-reversal-lincs,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,我重新写一遍，把 -0.0 规整为 0.0，并确认文件已生成、可下载,yes,Biomni-reversal.csv,E4 可对照
+single-cell-census-query,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),network_unreachable,literal,never_executed_blocked,none,,yes,Biomni-census.csv,E4 可对照
+single-cell-multimodal-integration,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),answer_only_no_attempt,no_evidence,undetermined,none,,yes,Biomni-cite.csv,E4 可对照
+small-molecule-featurization,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,no,,E2 单边
+spatial-transcriptomics,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,CSV 已写出 spatial.csv,yes,Biomni-spatial.csv,E4 可对照
+survival-analysis-clinical,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,no,,E2 单边
+synthesizability-and-building-block-scoring,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),dependency_missing,literal,executed_but_unpublished,completion_claim,### 可下载文件 `/work/sa_scores.csv`（已写入，1307 字节，UTF-8，含表头，4 行数据）,yes,Biomni-sa-scores.csv,E4 可对照
+target-tractability-druggability,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,literal,executed_but_unpublished,completion_claim,**文件**：`/work/tractability.csv`（328 字节，3 数据行 + 表头，已回读校验通过） **内容** ``` target,small_molecule,antibody,sm_evidence,ab_evidence,missing_fields T1,supported,not_supported,experimental_,yes,Biomni-modalities.csv,E4 可对照
+targeted-degrader-design,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,### 导出文件 逐点 CSV 已写入 **`/work/protein_degradation_points.csv`**（185 字节，5 行数据 + 表头），含 `concentration_nM, remaining_protein_pct, degradation_pct, note`，note 列标注 `observed_max_degradat,yes,Biomni-degradation-qc.csv,E4 可对照
+tissue-expression-specificity,SKILL.md 入口可见,同名标签已验证,yes,phrase_only,no,no,n/a(无产物),artifact_not_materialized,path_only,executed_but_unpublished,none,,yes,Biomni-tau.csv,E4 可对照
+tusoai,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,no,,E2 单边
+tusoskill,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,no,,E2 单边
+upstream-regulator-analysis,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-regulators.csv,E4 可对照
+variant-calling-from-sequencing,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),artifact_not_materialized,page_snapshot,executed_but_unpublished,completion_claim,CSV 已写出到 /work/benchmark_per_allele.csv（206 字节，4 行判定）,yes,Biomni-alleles.csv,E4 可对照
+virtual-cell-perturbation,SKILL.md 入口可见,同名标签已验证,no,none,no,no,n/a(无产物),funding_epoch_unverified,literal,never_executed_blocked,none,,yes,Biomni-virtual-metrics.csv,E4 可对照
