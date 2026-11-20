@@ -67,7 +67,7 @@ describe("GEO public facts", () => {
     assert.match(llms, /## 第三方引用 \/ Third-party/);
     assert.match(jsonld, /sameAs: \[THIRD_PARTY_X_PROFILE\]/);
     assert.doesNotMatch(jsonld, /mp\.weixin\.qq\.com|status\/2108434708518560096/);
-    assert.equal(THIRD_PARTY_X_PROFILE, "https://x.com/BiomniDaily");
+    assert.equal(THIRD_PARTY_X_PROFILE, "https://x.com/BioAgentDaily");
     assert.equal(
       THIRD_PARTY_LINKS.find((item) => item.url === THIRD_PARTY_X_PROFILE)?.url,
       THIRD_PARTY_X_PROFILE,

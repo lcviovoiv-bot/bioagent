@@ -38,17 +38,17 @@ export const THIRD_PARTY_LINKS = [
     url: "https://mp.weixin.qq.com/s/zRfqt5atbfFeRi19zGLtrA",
   },
   {
-    label: "X @BiomniDaily 种子帖",
-    url: "https://x.com/BiomniDaily/status/2108434708518560096",
+    label: "X @BioAgentDaily 种子帖",
+    url: "https://x.com/BioAgentDaily/status/2108434708518560096",
   },
   {
-    label: "X @BiomniDaily",
-    url: "https://x.com/BiomniDaily",
+    label: "X @BioAgentDaily",
+    url: "https://x.com/BioAgentDaily",
   },
 ] as const;
 
 /** Organization sameAs: the X profile, not an article or a single status. */
-export const THIRD_PARTY_X_PROFILE = "https://x.com/BiomniDaily";
+export const THIRD_PARTY_X_PROFILE = "https://x.com/BioAgentDaily";
 
 export const VALUE_SAVINGS = "省时、省力、省经费";
 export const VALUE_FLOW = "一键式全流程";
