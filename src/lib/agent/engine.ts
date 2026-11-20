@@ -855,11 +855,13 @@ export async function runZhisheng(input: {
         // actually exist. Both are appended deterministically so an answer can
         // never hide an oversized upload or invent a delivered file.
         let platformReply = redactA1Reply(strictTurn.reply);
-        // A1 is a text protocol: a leaked DeepSeek DSML block means the model
-        // chose a tool channel this platform never dispatches, so its own
-        // narration ("所有 execute 都没有回显") is not a result. Replace it with
-        // an explicit failure. This is the only check that also covers the
-        // kernel transport, whose parser lives in upstream a1.py.
+        // A1 is a text protocol: a DeepSeek DSML block that reached the reply or
+        // the persisted events without being translated is a tool call this
+        // platform never dispatched, so the model's own narration ("所有
+        // execute 都没有回显") is not a result. Replace it with an explicit
+        // failure. Loop turns translate whitelisted blocks in the transport
+        // before events exist; this is the check that also covers the kernel
+        // transport, whose parser lives in upstream a1.py.
         if (a1NativeToolCallLeak({ reply: platformReply, events: a1Events })) {
           platformReply = A1_NATIVE_TOOL_CALL_MESSAGE[decision.language === "zh" ? "zh" : "en"];
           turnTrace.push({ type: "error", round: traceRound(), message: platformReply, code: A1_NATIVE_TOOL_CALL_CODE });
