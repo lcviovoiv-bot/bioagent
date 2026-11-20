@@ -44,6 +44,28 @@ test("approval route accepts a DB round-tripped frozen bundle and rejects a corr
     });
     setFundingFixtureResolverForTests(async (identity) => ({ epochId: `epoch-${identity.userId}`, options: { testOnlyVerifier: verifier } }));
     resetResolver = () => setFundingFixtureResolverForTests(undefined);
+    // Approval of an A1 run freezes the platform model policy and the reviewed
+    // execution policy in the same transaction, and fail-closes 503
+    // `a1_model_policy_unavailable` / `a1_execution_policy_*` when either
+    // PlatformConfig row is absent. They are operator-owned server config, so a
+    // fresh database has none: seed the reviewed shapes here. The resources fit
+    // this fixture's approved 2 cpu / 1024 MiB / 30 s plan.
+    await db.platformConfig.createMany({ data: [
+      { namespace: "model-routing", key: "a1-platform-model-policy", version: 1, updatedByAdminId: "synthetic-test", valueJson: JSON.stringify({
+        enabled: true, model: "test-model", rateVersion: "v1", rateSource: "synthetic-test",
+        inputMicrofenPerMillion: 1, outputMicrofenPerMillion: 1, promptValidatorId: "validator1",
+        contextSource: "synthetic-test", validUntil: "2099-01-01T00:00:00.000Z",
+        maxCostMicrofen: 2, maxRequests: 1, maxPromptTokens: 1, maxCompletionTokens: 1,
+      }) },
+      { namespace: "a1-execution", key: "docker-policy", version: 1, updatedByAdminId: "synthetic-test", valueJson: JSON.stringify({
+        schema: 1, executorSelector: "a1-broker-docker-v1",
+        policyVersion: "a1-docker-policy-candidate-v1", outputPolicyVersion: "a1-output-policy-candidate-v1",
+        image: `fixture.invalid/image@sha256:${"a".repeat(64)}`,
+        resources: { total_memory_mib: 256, controller_memory_mib: 32, payload_memory_mib: 224,
+          total_cpu_millis: 1000, controller_cpu_millis: 100, payload_cpu_millis: 900,
+          cumulative_cpu_millis: 10000, pids: 64, scratch_mib: 64, wall_seconds: 10 },
+      }) },
+    ] });
 
     const { createUserSession } = await import("../src/lib/auth");
     const { POST: createRun } = await import("../src/app/api/runs/route");
