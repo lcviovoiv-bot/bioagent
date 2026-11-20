@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/auth"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/funding"
 )
 
 // WB4S — real transaction interleaving evidence. These tests run against the

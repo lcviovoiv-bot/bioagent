@@ -3,8 +3,8 @@ package auth
 import (
 	"encoding/json"
 	"errors"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/demopolicy"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/funding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/demopolicy"
 	"io"
 	"net/http"
 	"regexp"

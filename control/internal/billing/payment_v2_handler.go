@@ -3,7 +3,7 @@ package billing
 import (
 	"encoding/json"
 	"errors"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/auth"
 	"io"
 	"net/http"
 )

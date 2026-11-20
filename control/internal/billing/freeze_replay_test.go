@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/testfunding"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/testpgconfig"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/auth"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testpgconfig"
 )
 
 // WB4R — freeze replay tests against a REAL isolated PostgreSQL through the
