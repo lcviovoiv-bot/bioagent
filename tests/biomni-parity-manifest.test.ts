@@ -29,6 +29,34 @@ const RETIRED_ROUTES = new Set([
   "src/app/api/plans/[id]/attach-conversation/route.ts",
 ]);
 
+/**
+ * 页面路由扁平化：`src/app/workbench/<x>` 已搬到 `src/app/<x>`（工作台外壳仍在
+ * `src/app/workbench`）。快照记的是搬家前的路径，这里给一条前缀映射；映射目标
+ * 必须真实存在 —— 页面被删掉照样炸，映射不是免责。
+ */
+const ROUTE_MOVES: [string, string][] = [
+  ["src/app/workbench/settings/", "src/app/settings/"],
+  ["src/app/workbench/files/", "src/app/files/"],
+  ["src/app/workbench/pipelines/", "src/app/pipelines/"],
+  ["src/app/workbench/new/", "src/app/new/"],
+  ["src/app/workbench/skills/", "src/app/skills/"],
+];
+
+/**
+ * 计划层（AnalysisPlan / `src/lib/plan/`）已按产品裁决彻底清除，快照里仍留有
+ * 历史引用。与 RETIRED_ROUTES 同口径：只登记已裁决退役的，其余缺失继续报错。
+ */
+const RETIRED_FILES = new Set(["src/lib/plan/platform-revision.ts"]);
+
+/** 快照里的路径按「搬家前 → 搬家后」解析；任何一个候选存在即算命中。 */
+function resolvesInThisCheckout(file: string): boolean {
+  if (existsSync(join(ROOT, file))) return true;
+  for (const [from, to] of ROUTE_MOVES) {
+    if (file.startsWith(from) && existsSync(join(ROOT, to + file.slice(from.length)))) return true;
+  }
+  return false;
+}
+
 const STATUSES = ["full", "partial", "missing", "fail-closed"];const DOMAINS = ["ui.page", "ui.control", "ui.state", "api.route", "api.sse", "tool.matrix", "tool.audit", "tool.offline", "kernel.a1", "kernel.r"];
 
 type Row = {
@@ -154,6 +182,9 @@ describe("Biomni parity manifest", () => {
     for (const file of RETIRED_ROUTES) {
       assert.equal(existsSync(join(ROOT, file)), false, "retired route is back: " + file);
     }
+    for (const file of RETIRED_FILES) {
+      assert.equal(existsSync(join(ROOT, file)), false, "retired file is back: " + file);
+    }
     const sse = rows.filter((r) => r.domain === "api.sse");
     assert.ok(sse.length >= 10, "expected the chat and agent-job SSE frames");
     for (const name of ["stage", "thinking", "reply", "cards", "done", "error"]) {
@@ -200,7 +231,9 @@ describe("Biomni parity manifest", () => {
           // 计划层退役的 5 条路由仍留在快照里（历史证据），不算「指向不存在的文件」。
           // 它们是否真的消失，由上一条用例的反向断言守着。
           if (RETIRED_ROUTES.has(file)) continue;
-          if (!existsSync(join(ROOT, file))) missing.push(r.id + " -> " + file);
+          // 计划层退役文件同上：真消失由反向断言（不存在 check）守着。
+          if (RETIRED_FILES.has(file)) continue;
+          if (!resolvesInThisCheckout(file)) missing.push(r.id + " -> " + file);
         }
       }
     }
