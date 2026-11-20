@@ -582,9 +582,12 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
   try {
     const runs = await import("../src/app/api/agent-runs/route");
     assert.equal((await runs.GET(new Request(`http://localhost/api/agent-runs?projectId=${run.projectId}`, { headers }))).status, 200);
-    // The plan-scoped create route is a legacy reader: it resolves the session
-    // first, then refuses a body with no plan to attach to.
-    assert.equal((await runs.POST(new Request("http://localhost/api/agent-runs", { method: "POST", headers, body: JSON.stringify({ projectId: run.projectId, idempotencyKey: run.idempotencyKey }) }))).status, 400);
+    // The plan-bound create endpoint that used to live here went away with the
+    // plan layer (S3/S4): runs are submitted through `POST /api/runs`, which
+    // derives the spec from the request instead of naming an AnalysisPlan row.
+    // Assert the retirement rather than the old 400, so a resurrected
+    // plan-scoped writer fails here instead of quietly coming back.
+    assert.equal("POST" in runs, false, "plan-bound create on /api/agent-runs must stay retired");
     const detail = await import("../src/app/api/agent-runs/[id]/route");
     assert.equal((await detail.GET(new Request("http://localhost/run", { headers }), context)).status, 200);
     const listing = await import("../src/app/api/agent-runs/[id]/artifacts/route");
