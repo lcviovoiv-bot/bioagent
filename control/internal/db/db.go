@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/demopolicy"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/demopolicy"
 )
 
 // Canonical demo account. Must match Prisma seed (src/lib/auth.ts + prisma/seed.ts):

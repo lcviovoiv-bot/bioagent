@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/billing"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/billing"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/funding"
 )
 
 // ConfirmInput is the billing payload for plan confirm. Resource fields are
