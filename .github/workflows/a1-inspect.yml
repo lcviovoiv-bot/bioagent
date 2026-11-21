@@ -27,6 +27,10 @@ on:
         description: data-plane selection to write last in the env file ("keep" leaves it alone)
         required: true
         default: "keep"
+      kernel_probe:
+        description: run one kernel chat turn on the host and print its log lines
+        required: true
+        default: "false"
 
 jobs:
   inspect:
@@ -101,6 +105,38 @@ jobs:
           echo "===== a1-guardian state"
           systemctl show a1-guardian -p ActiveState -p SubState -p NRestarts -p Result 2>/dev/null || echo "  (absent)"
           sudo ls -la /run/a1-guardian 2>/dev/null || echo "  (/run/a1-guardian missing)"
+
+      - name: kernel turn probe with logs
+        if: github.event.inputs.kernel_probe == 'true'
+        run: |
+          set -uo pipefail
+          # Chat turns fail as `scientific_model_unavailable` on the app side while
+          # the kernel unit logs nothing, so the probe and the log read have to
+          # happen on the same host in the same minute: the wrapper only reports a
+          # generic a1_kernel_turn_failed over SSE.
+          TOKEN=""
+          for f in /etc/biomni-worker/chat.env /etc/biomni-worker/rpc.env /etc/biomni-worker/secrets.env; do
+            if sudo test -f "$f"; then
+              echo "-- token keys in $f:"
+              sudo sed -n 's/^\([A-Za-z0-9_]*TOKEN[A-Za-z0-9_]*\)=.*/     \1/p' "$f" || true
+              candidate=$(sudo sed -n 's/^\([A-Za-z0-9_]*KERNEL[A-Za-z0-9_]*TOKEN\)=.*/\1/p' "$f" | head -1)
+              if [ -n "${candidate:-}" ] && [ -z "$TOKEN" ]; then
+                TOKEN=$(sudo sed -n "s/^${candidate}=//p" "$f" | head -1 | tr -d '\r\n')
+                echo "   using $candidate"
+              fi
+            fi
+          done
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::no kernel token found in /etc/biomni-worker/*.env; skipping probe"
+            exit 0
+          fi
+          before=$(date -u +%H:%M:%S)
+          curl -skS -m 90 -X POST "https://127.0.0.1:8443/v1/chat/a1/kernel/turn" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"conversationId\":\"probeinspect1\",\"query\":\"只回答一个数字：2+2\",\"history\":[],\"turnId\":\"probeinspect1\",\"timeoutSeconds\":45,\"inputFiles\":[]}" \
+            | grep -E '^(event|data):' | tail -6 || true
+          echo "== journal since $before (unfiltered tail)"
+          sudo journalctl --since "$before" --no-pager -o cat 2>/dev/null | grep -viE 'prisma:error|\[agent-worker\] run failed|sudo\[' | tail -40 || true
 
       - name: system snapshot
         run: |
