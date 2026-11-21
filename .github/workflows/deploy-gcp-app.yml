@@ -57,10 +57,20 @@ jobs:
             # `400 scientific_input_metadata_invalid` while `services/` was
             # already synced. Restart it with the other A1 units; the guard
             # below keeps hosts that do not run it unaffected.
+            failed=0
             for u in a1-chat a1-kernel a1-kernel-proto biomni-agent-worker biomni-rpc-a1; do
               if systemctl list-unit-files | grep -q "^${u}.service"; then
-                sudo systemctl restart "$u" || true
-                systemctl is-active "$u" || true
+                if sudo systemctl restart "$u"; then
+                  echo "restarted $u: $(systemctl is-active "$u" || true)"
+                else
+                  # `... || true` used to hide this: the sync "succeeded", the
+                  # unit stayed dead, and the next person debugged the caller
+                  # instead of the deployment. Report and remember the failure.
+                  echo "::error::restart failed for $u"
+                  failed=1
+                  sudo systemctl status "$u" --no-pager -l | tail -30 || true
+                  sudo journalctl -u "$u" -n 60 --no-pager || true
+                fi
               fi
             done
             # Prove what the rpc server will read after this restart instead of
@@ -72,6 +82,22 @@ jobs:
               echo
             fi
             systemctl cat biomni-rpc-a1 2>/dev/null | sed -n '/ExecStart/p' || true
+            # Functional liveness of the upstream behind /v1/approved-runs: an
+            # unauthenticated upload must come back 401 from the rpc server. A
+            # 502 means nothing is listening there, which is the one outcome a
+            # services/ sync must never leave behind silently.
+            probe=$(curl -skS -m 10 -o /dev/null -w '%{http_code}' -X POST \
+              "https://127.0.0.1:8443/v1/approved-runs/00000000-0000-4000-8000-000000000000/inputs/1/f1" || true)
+            echo "data_plane_probe=$probe"
+            if [ "$probe" != "401" ]; then
+              echo "::error::/v1/approved-runs upstream is not answering (probe=$probe)"
+              sudo systemctl status biomni-rpc-a1 --no-pager -l | tail -30 || true
+              sudo journalctl -u biomni-rpc-a1 -n 80 --no-pager || true
+              failed=1
+            fi
+            if [ "$failed" != "0" ]; then
+              exit 1
+            fi
           else
             echo "NO_APP_DIR"
           fi
