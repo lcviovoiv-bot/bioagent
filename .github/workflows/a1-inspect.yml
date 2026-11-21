@@ -120,6 +120,9 @@ jobs:
               echo "-- token keys in $f:"
               sudo sed -n 's/^\([A-Za-z0-9_]*TOKEN[A-Za-z0-9_]*\)=.*/     \1/p' "$f" || true
               candidate=$(sudo sed -n 's/^\([A-Za-z0-9_]*KERNEL[A-Za-z0-9_]*TOKEN\)=.*/\1/p' "$f" | head -1)
+              # The kernel route authenticates with the chat token on this host;
+              # there is no BIOMNI_A1_KERNEL_TOKEN in any /etc/biomni-worker file.
+              [ -n "${candidate:-}" ] || candidate=$(sudo sed -n 's/^\(BIOMNI_CHAT_A1_TOKEN\)=.*/\1/p' "$f" | head -1)
               if [ -n "${candidate:-}" ] && [ -z "$TOKEN" ]; then
                 TOKEN=$(sudo sed -n "s/^${candidate}=//p" "$f" | head -1 | tr -d '\r\n')
                 echo "   using $candidate"
@@ -143,6 +146,9 @@ jobs:
           set -uo pipefail
           echo "===== processes holding an A1 role"
           ps -eo pid,user,etimes,cmd | grep -E 'kernel|a1-chat|rpc_server|guardian' | grep -v grep | head -20 || true
+          echo "===== disk"
+          df -h / /tmp /var 2>/dev/null | head -6 || true
+          df -i / /tmp /var 2>/dev/null | head -6 || true
           echo "===== all listening sockets"
           sudo ss -lntp 2>/dev/null | sort -k4 | head -30 || true
           echo "===== nginx upstreams for the A1 routes"
