@@ -383,6 +383,10 @@ export async function closeJobBill(input: {
     await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
     return;
   }
+  // No control mirror here (`ownsControlFreeze` above would have released it),
+  // so the wallet settlement is the only close left — and under the control
+  // authority it keeps refusing on purpose: marking the bill settled would
+  // invent a close for money the Go ledger may still hold. Fail closed.
   if (mode === "forfeit") {
     await forfeitBill({ billId: input.billId, actualFen: input.actualFen, note: input.note });
     await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
