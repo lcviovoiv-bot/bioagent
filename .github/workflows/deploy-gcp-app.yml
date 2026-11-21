@@ -54,6 +54,16 @@ jobs:
             sudo rsync -a --delete \
               --exclude '.git/' --exclude 'node_modules/' \
               "$WORK"/services/ /opt/biomni/app/services/
+            # The vendored upstream is verified byte-for-byte against
+            # services/biomni-worker/SOURCE.lock.json at preflight. Sync it with
+            # the same step, otherwise a commit that touches upstream/ upgrades
+            # the lock and leaves the tree behind — which reads as
+            # `biomni_source_lock_mismatch` on every run and nothing else.
+            if [ -d "$WORK/upstream" ]; then
+              sudo rsync -a --delete --exclude '__pycache__/' \
+                "$WORK"/upstream/ /opt/biomni/app/upstream/
+              echo "upstream_files=$(find /opt/biomni/app/upstream/biomni -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | wc -l)"
+            fi
             printf '%s\n' "$(git -C "$WORK" rev-parse HEAD)" | sudo tee /opt/biomni/app/VERSION >/dev/null || true
             # The kernel unit does not run this tree. /opt/biogenius/a1-kernel-prototype/app
             # keeps its own copy of five modules, so a deploy can "succeed" while
@@ -117,6 +127,26 @@ jobs:
             # already synced. Restart it with the other A1 units; the guard
             # below keeps hosts that do not run it unaffected.
             failed=0
+            # `verify_source_lock` reads BIOMNI_SOURCE_ROOT, else "upstream/biomni"
+            # relative to the unit's working directory — which is
+            # services/biomni-worker, i.e. inside the tree this sync replaces. The
+            # host had been keeping a vendored copy there, so the first deploy
+            # that actually synced services/ deleted it and every preflight since
+            # answered `biomni_source_lock_mismatch`. Pin the root to the tree
+            # this deploy owns, through a drop-in, so the hand-built unit file
+            # stays exactly as the operator wrote it.
+            if sudo test -d /opt/biomni/app/upstream/biomni; then
+              rpc_dropin=/etc/systemd/system/biomni-rpc-a1.service.d/source-root.conf
+              if ! sudo test -f "$rpc_dropin"; then
+                sudo mkdir -p "$(dirname "$rpc_dropin")"
+                printf '[Service]\nEnvironment=BIOMNI_SOURCE_ROOT=/opt/biomni/app/upstream/biomni\n' \
+                  | sudo tee "$rpc_dropin" >/dev/null
+                sudo systemctl daemon-reload
+                echo "rpc_source_root_dropin=written"
+              else
+                echo "rpc_source_root_dropin=present"
+              fi
+            fi
             for u in a1-chat a1-kernel a1-kernel-proto biomni-agent-worker biomni-rpc-a1; do
               if systemctl list-unit-files | grep -q "^${u}.service"; then
                 if sudo systemctl restart "$u"; then
