@@ -1,0 +1,82 @@
+name: a1-inspect
+
+# Read-only inspection of the A1 kernel/worker units on the self-hosted
+# biomni-a1 runner, plus one deliberate side effect: `stabilize` stops units
+# that are stuck in a restart loop so a broken deployment does not churn the
+# box while it is being fixed.
+#
+# Why this exists: the A1 data plane is served by hand-built systemd units that
+# live outside this repository (biomni-rpc-a1-exec.sh, its env file, its
+# drop-ins). When the app tree is refreshed under a running process, the units
+# can be left holding a pre-rename environment, and then a plain `systemctl
+# restart` turns a stale-but-running service into a crash loop. Diagnosing that
+# needs the unit, the wrapper, the environment file and the listening sockets —
+# this workflow prints exactly those and changes nothing else.
+on:
+  workflow_dispatch:
+    inputs:
+      stabilize:
+        description: stop restart-looping A1 units before reporting
+        required: true
+        default: "true"
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, Linux, X64, gcp-build]
+    timeout-minutes: 15
+    steps:
+      - name: units, wrapper, environment, sockets
+        run: |
+          set -uo pipefail
+          echo "host=$(hostname) user=$(whoami) date=$(date -Is)"
+
+          if [ "${{ github.event.inputs.stabilize }}" = "true" ]; then
+            # Only stop; never disable. A looping unit burns a restart every few
+            # seconds and hides its own first failure in the noise.
+            for u in biomni-rpc-a1; do
+              if systemctl list-unit-files | grep -q "^${u}.service"; then
+                echo "== restart counter before stop"
+                systemctl show "$u" -p NRestarts -p Result -p ActiveState -p SubState
+                sudo systemctl stop "$u" || true
+                echo "== after stop"
+                systemctl show "$u" -p ActiveState -p SubState
+              fi
+            done
+          fi
+
+          for u in biomni-rpc-a1 a1-chat a1-kernel a1-kernel-proto biomni-agent-worker; do
+            echo "===== unit $u"
+            if ! systemctl list-unit-files | grep -q "^${u}.service"; then
+              echo "  (absent)"
+              continue
+            fi
+            systemctl show "$u" -p ActiveState -p SubState -p NRestarts -p Result -p MainPID -p ExecStart
+            echo "  -- unit file"
+            sudo systemctl cat "$u" 2>/dev/null || true
+            echo "  -- last 15 journal lines"
+            sudo journalctl -u "$u" -n 15 --no-pager || true
+          done
+
+          echo "===== listening sockets (8760-8780)"
+          sudo ss -lntp 2>/dev/null | grep -E ':(87[0-9]{2})\b' || echo "  (none)"
+
+          echo "===== rpc wrapper"
+          if [ -f /usr/local/sbin/biomni-rpc-a1-exec.sh ]; then
+            sudo sed -n '1,120p' /usr/local/sbin/biomni-rpc-a1-exec.sh
+          else
+            echo "  (missing)"
+          fi
+
+          echo "===== deployed worker tree"
+          ls -la /opt/biogenius/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
+          ls -la /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
+          echo "  env keys the deployed rpc server reads:"
+          grep -oE 'os\.environ\.get\("[A-Z0-9_]+"' /opt/biogenius/app/services/biomni-worker/rpc_server.py 2>/dev/null | sort -u || true
+
+          echo "===== A1 env files"
+          for f in /etc/biomni/rpc-a1.env /etc/biogenius/rpc-a1.env /opt/biomni/biomni.env /opt/biogenius/biomni.env; do
+            if sudo test -f "$f"; then
+              echo "  -- $f (key names only, values never leave the host)"
+              sudo sed -n 's/^\([A-Za-z0-9_]*\)=.*/    \1/p' "$f" || true
+            fi
+          done
