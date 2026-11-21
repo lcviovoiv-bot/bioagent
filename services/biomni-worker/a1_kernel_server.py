@@ -432,6 +432,40 @@ def _send_turn_frame(channel: Connection, kind: str, value: Any) -> None:
     channel.send_bytes(raw)
 
 
+_CHILD_FAILURE_MAX = 200
+
+
+def _child_failure_detail(error: BaseException) -> str:
+    """Describe a failed turn without reproducing anything it was told.
+
+    Exception *messages* in this path are provider payloads: an upstream SDK
+    error carries the response body, and a balance error carries the account
+    notice. The journal is therefore allowed to name the failure class and the
+    numeric facts that classify it, and nothing else.
+    """
+    parts = [type(error).__name__]
+    status = getattr(error, "status_code", None)
+    if status is None:
+        status = getattr(error, "status", None)
+    if type(status) is int:
+        parts.append(f"status={status}")
+    if isinstance(error, ImportError):
+        missing = getattr(error, "name", None)
+        if isinstance(missing, str) and re.fullmatch(r"[A-Za-z0-9_.]{1,80}", missing):
+            parts.append(f"module={missing}")
+    errno = getattr(error, "errno", None)
+    if type(errno) is int:
+        parts.append(f"errno={errno}")
+    return " ".join(parts)[:_CHILD_FAILURE_MAX]
+
+
+def _report_child_failure(error: BaseException) -> None:
+    try:
+        print(f"a1_kernel_child_failed {_child_failure_detail(error)}", file=sys.stderr, flush=True)
+    except Exception:  # a diagnostic must never become the failure
+        pass
+
+
 def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
     try:
         if os.name == "posix":
@@ -459,7 +493,12 @@ def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
         _send_turn_frame(channel, "result", {"answer": result.answer, "rounds": result.rounds})
     except Exception as error:
         # The parent owns the public envelope; only this fixed classifier may
-        # cross the private channel as a failure value.
+        # cross the private channel as a failure value. The reason still has to
+        # exist somewhere, and the journal is that somewhere: without it the
+        # parent can only report `kernel_turn_child_failed` and every cause —
+        # missing provider key, unreachable endpoint, broken sandbox — looks
+        # identical from the outside.
+        _report_child_failure(error)
         try:
             code = _PROVIDER_BALANCE_CODE if _is_provider_balance_error(error) else None
             _send_turn_frame(channel, "failure", code)
@@ -532,6 +571,11 @@ def _run_isolated_turn(
                 continue
             if kind == "eof":
                 if result is None:
+                    print(
+                        f"a1_kernel_turn_child_exited exit={child.exitcode} ready={ready}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
                     raise RuntimeError("kernel_turn_child_failed")
                 while child.is_alive():
                     if cancel_event.is_set():

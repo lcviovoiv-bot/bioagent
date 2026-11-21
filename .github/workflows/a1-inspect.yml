@@ -141,6 +141,45 @@ jobs:
           echo "== journal since $before (unfiltered tail)"
           sudo journalctl --since "$before" --no-pager -o cat 2>/dev/null | grep -viE 'prisma:error|\[agent-worker\] run failed|sudo\[' | tail -40 || true
 
+      - name: kernel child self-report
+        run: |
+          set -uo pipefail
+          # The kernel turn child swallows its own exception and reports only a
+          # fixed classifier over the private channel, so the parent can do no
+          # better than `kernel_turn_child_failed`. Until the child states why it
+          # died, collect the three things that can make it die silently: a
+          # stale code copy under the unit's own app dir, an environment file
+          # that no longer matches the code's variable names, and memory.
+          PROTO=/opt/biogenius/a1-kernel-prototype/app
+          echo "===== prototype app dir"
+          sudo ls -la "$PROTO" 2>/dev/null | head -30 || echo "  (missing)"
+          echo "===== prototype vs app-tree copies (md5)"
+          for f in a1_kernel_server.py a1_kernel_adapter.py a1_kernel_contract.py kernel_extensions.py mcp_config.py; do
+            p=$(sudo md5sum "$PROTO/$f" 2>/dev/null | cut -d' ' -f1)
+            a=$(md5sum /opt/biomni/app/services/biomni-worker/"$f" 2>/dev/null | cut -d' ' -f1)
+            printf '  %-26s proto=%s app=%s %s\n' "$f" "${p:-absent}" "${a:-absent}" \
+              "$([ -n "${p:-}" ] && [ "${p:-x}" = "${a:-y}" ] && echo same || echo DIFF)"
+          done
+          echo "===== kernel unit environment file (names and value lengths only)"
+          ENVF=/etc/biomni-worker/a1-kernel-proto.env
+          if sudo test -f "$ENVF"; then
+            systemctl show a1-kernel-proto -p EnvironmentFiles 2>/dev/null || true
+            sudo awk -F= '/^[ \t]*[A-Za-z0-9_]+=/ {
+                k=$1; sub(/^[ \t]*/, "", k);
+                v=substr($0, index($0, "=") + 1);
+                printf "    %-42s len=%d\n", k, length(v)
+              }' "$ENVF" || true
+            echo "  -- legacy spellings still present: $(sudo grep -c '^[ \t]*BIOGENIUS_' "$ENVF" 2>/dev/null || echo 0)"
+          else
+            echo "  ($ENVF missing)"
+          fi
+          echo "===== memory and OOM"
+          free -m 2>/dev/null | head -4 || true
+          nproc 2>/dev/null || true
+          sudo dmesg -T 2>/dev/null | grep -iE 'out of memory|killed process' | tail -5 || echo "  (no oom lines readable)"
+          echo "===== kernel journal, unfiltered"
+          sudo journalctl -u a1-kernel-proto -n 60 --no-pager -o cat 2>/dev/null | tail -60 || true
+
       - name: system snapshot
         run: |
           set -uo pipefail

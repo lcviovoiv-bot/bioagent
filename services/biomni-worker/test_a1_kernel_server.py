@@ -173,6 +173,22 @@ class IsolatedTurnProcessTest(unittest.TestCase):
                     self.assertNotIn(_IPC_PROVIDER_SECRET, frames + json.dumps(record))
         self.assertNotIn(_IPC_PROVIDER_SECRET, logs.getvalue())
 
+    def test_child_failure_line_classifies_without_reproducing_the_message(self):
+        # The journal is the only place a child's death is explained, so it has
+        # to carry enough to tell a missing module from an auth rejection — and
+        # it must not carry the provider's own text, which is what an SDK error
+        # message contains.
+        logs = io.StringIO()
+        with mock.patch.object(sys, "stderr", logs):
+            server._report_child_failure(OSError(13, _IPC_PROVIDER_SECRET))
+            server._report_child_failure(ImportError(_IPC_PROVIDER_SECRET, name="biomni.agent"))
+            server._report_child_failure(RuntimeError(_IPC_PROVIDER_SECRET))
+        text = logs.getvalue()
+        self.assertIn("a1_kernel_child_failed PermissionError errno=13", text)
+        self.assertIn("a1_kernel_child_failed ImportError module=biomni.agent", text)
+        self.assertIn("a1_kernel_child_failed RuntimeError", text)
+        self.assertNotIn(_IPC_PROVIDER_SECRET, text)
+
     def test_concurrent_turns_have_independent_cwd_and_event_streams(self):
         original_cwd = Path.cwd()
         with tempfile.TemporaryDirectory() as root, concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
