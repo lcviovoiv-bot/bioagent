@@ -5,7 +5,18 @@ import { computeRpcRequestDigest } from "./worker";
 import { collectReviewedResult, executeReviewedTool, prepareReviewedTool } from "./reviewed-adapter";
 import type { ResolvedReferenceMount } from "@/lib/agent/runtime/reference-mounts";
 import type { StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
-import { authorizedDataPlaneLoopback, collectScientificOutputs, executeLoopbackAuthorizedRun, prepareScientificInputs, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
+import { authorizedDataPlaneLoopback, collectScientificOutputs, executeLoopbackAuthorizedRun, prepareScientificInputs, readTextLimited, scientificDataPolicyEnabled, scientificDispatchReceipt, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
+
+/**
+ * One bounded line per A1 seam: which stage refused and, when there is one, the
+ * peer's own short code. The run keeps failing with the same stable code; this
+ * only makes the reason visible, because a transport that hides its status
+ * turned a configuration mismatch into a code hunt. Never bytes, never tokens.
+ */
+function traceA1(stage: string, detail?: unknown): void {
+  const text = detail instanceof Error ? `${detail.name}:${detail.message}` : String(detail ?? "");
+  console.error("[a1-adapter]", stage, text.replace(/\s+/g, " ").slice(0, 200));
+}
 
 export type ApprovedExecution = {
   runId: string;
@@ -229,8 +240,19 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
   const executionRoot = a1 ? "/v2/authorized-runs" : "/v1/approved-runs";
   if (a1 && !input.prepareA1Dispatch) throw new Error("dispatch_authority_required");
   if (a1 && !input.waitA1Completion) throw new Error("a1_execution_monitor_required");
-  if(a1&&input.signal.aborted)throw new Error("a1_execution_outcome_unknown");
-  const envelope = a1 ? await input.prepareA1Dispatch!(requestDigest) : undefined;
+  if(a1&&input.signal.aborted){traceA1("aborted-before-dispatch");throw new Error("a1_execution_outcome_unknown");}
+  let envelope: A1DispatchEnvelope | undefined;
+  if (a1) {
+    try {
+      envelope = await input.prepareA1Dispatch!(requestDigest);
+    } catch (error) {
+      // The dispatch authority is the gate between an approved plan and a paid
+      // remote run. Its refusal used to surface only as the caller's generic
+      // outcome code, which is indistinguishable from a transport failure.
+      traceA1("dispatch-refused", error);
+      throw error;
+    }
+  }
   if (envelope && (envelope.requestDigest !== requestDigest || !envelope.ticket || !envelope.dispatchId)) throw new Error("dispatch_envelope_mismatch");
   const authorityHeaders: Record<string,string> = envelope ? {
     "x-biomni-execution-ticket": envelope.ticket,
@@ -273,7 +295,7 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
     throw new Error("a1_execution_outcome_unknown");
   }
   if (!response.ok) {
-    if(a1){void response.body?.cancel().catch(()=>undefined);console.error(`[a1-adapter] execute HTTP ${response.status}`);throw new Error("a1_execution_outcome_unknown");}
+    if(a1){const detail=await readTextLimited(response,240).catch(()=>"");console.error("[a1-adapter] execute HTTP",response.status,detail.replace(/\s+/g," ").slice(0,160));throw new Error("a1_execution_outcome_unknown");}
     let errorCode = `a1_adapter_http_${response.status}`;
     let structured = false;
     try {
@@ -284,7 +306,16 @@ async function executeRemoteApprovedPlan(input: ApprovedExecution, options: { fa
     throw new Error(errorCode);
   }
   if(a1){
-    if(response.status!==202||!envelope||!input.waitA1Completion)throw new Error("a1_execution_outcome_unknown");
+    if(response.status!==202||!envelope||!input.waitA1Completion){
+      // The async authority transport answers 202 plus a dispatch ack. Anything
+      // else here — including a 200 that carries a finished result, which the
+      // sealed loopback data plane sends — has to name itself: silently mapping
+      // it to the outcome code made a client/server contract mismatch look like
+      // an unreachable worker.
+      const detail=await readTextLimited(response,240).catch(()=>"");
+      traceA1("unexpected-status", `${response.status}:${detail}`.slice(0,240));
+      throw new Error("a1_execution_outcome_unknown");
+    }
     const ack=await readJsonLimited(response,true);
     if(!ack||typeof ack!=="object"||Array.isArray(ack))throw new Error("a1_execution_outcome_unknown");
     const a=ack as Record<string,unknown>;

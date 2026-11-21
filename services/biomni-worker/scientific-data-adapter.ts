@@ -45,6 +45,12 @@ function fail(code: string): never { throw new Error(code); }
 
 function inputUploadFailed(): never { throw new Error("scientific_input_upload_failed"); }
 
+/** One bounded line per refused remote seam; machine strings only, never bytes. */
+function traceScientific(stage: string, subject: string, detail: unknown): void {
+  const text = detail instanceof Error ? `${detail.name}:${detail.message}` : String(detail ?? "");
+  console.error("scientific_execute_failed", stage, subject.slice(0, 80), text.replace(/\s+/g, " ").slice(0, 200));
+}
+
 /**
  * One bounded line per refused upload: stage, file name, and either the error
  * code or the HTTP status plus the server's own short code. Never the bytes,
@@ -61,7 +67,7 @@ function reportUploadFailure(stage: "transport" | "status" | "body" | "receipt",
  * rather than buffered whole: only the server's short error code is wanted, and
  * a hostile or wedged peer must not be able to grow this process's heap.
  */
-async function readTextLimited(response: Response, maxBytes: number): Promise<string> {
+export async function readTextLimited(response: Response, maxBytes: number): Promise<string> {
   const stream = response.body;
   if (!stream) return "";
   const reader = stream.getReader();
@@ -201,7 +207,16 @@ function expectedOutputs(plan: Record<string, unknown>): Array<{ name: string; m
 
 export async function collectScientificOutputs(input: ApprovedExecution, raw: unknown, base: string, token: string): Promise<ExecutionResult["artifacts"]> {
   const expected = expectedOutputs(input.plan);
-  if (!Array.isArray(raw) || raw.length !== expected.length) fail("a1_execution_outcome_unknown");
+  if (!Array.isArray(raw) || raw.length !== expected.length) {
+    // The artifact manifest is the contract the executor signs. Collapsing a
+    // broken manifest into the caller's outcome code hid which side disagreed,
+    // so name both lists here — names and counts only, never contents.
+    console.error("scientific_outputs_mismatch",
+      `expected=${expected.map((entry) => entry.name).join(",") || "<none>"}`,
+      `actual=${Array.isArray(raw) ? raw.length : "not-array"}`,
+      JSON.stringify(raw).slice(0, 200));
+    fail("a1_execution_outcome_unknown");
+  }
   const descriptors = raw as Array<Record<string, unknown>>;
   const totalExpected = new Map(expected.map((entry) => [entry.name, entry]));
   const seen = new Set<string>();
@@ -214,7 +229,11 @@ export async function collectScientificOutputs(input: ApprovedExecution, raw: un
     const expectedItem = totalExpected.get(item.name);
     const match = /^biomni-rpc-artifact:([0-9a-f-]{36}):([a-f0-9]{64})$/.exec(item.uri);
     if (Object.keys(item).some((key) => !["name", "uri", "sha256", "sizeBytes", "mediaType"].includes(key)) ||
-        !expectedItem || seen.has(item.name) || item.mediaType !== expectedItem.mediaType || !match || !UUID.test(match[1])) fail("a1_execution_outcome_unknown");
+        !expectedItem || seen.has(item.name) || item.mediaType !== expectedItem.mediaType || !match || !UUID.test(match[1])) {
+      console.error("scientific_output_descriptor_invalid", JSON.stringify(item).slice(0, 200),
+        `expected=${expectedItem ? expectedItem.mediaType : "<unknown-name>"}`);
+      fail("a1_execution_outcome_unknown");
+    }
     seen.add(item.name);
     totalBytes += Number(item.sizeBytes);
     if (totalBytes > MAX_SCIENTIFIC_OUTPUT_BYTES) fail("a1_execution_outcome_unknown");
@@ -274,12 +293,22 @@ export async function executeLoopbackAuthorizedRun(
       },
       body,
     });
-  } catch { fail("a1_execution_outcome_unknown"); }
-  if (response.status !== 200) { await response.body?.cancel().catch(() => undefined); fail("a1_execution_outcome_unknown"); }
+  } catch (error) { traceScientific("transport", "loopback-execute", error); fail("a1_execution_outcome_unknown"); }
+  if (response.status !== 200) {
+    // The sealed plane refuses a plan it cannot express as copy/sha256 work
+    // (a kernel-authored analysis declares outputFiles and no dataPlane), and
+    // it says so in the body. Dropping that body left "outcome unknown" as the
+    // only trace of a refusal the operator could have acted on.
+    const detail = await readTextLimited(response, 240).catch(() => "");
+    traceScientific("status", "loopback-execute", `${response.status}:${detail}`);
+    fail("a1_execution_outcome_unknown");
+  }
   const parsed = await readJsonLimited(response, 64 * 1024);
   const text = parsed.text;
   const artifacts = parsed.artifacts;
   if (parsed.status !== "completed" || typeof text !== "string" || !text.includes("/inputs/") || !Array.isArray(artifacts)) {
+    traceScientific("body", "loopback-execute",
+      `status=${String(parsed.status)} textHasInputs=${typeof text === "string" && text.includes("/inputs/")} artifacts=${Array.isArray(artifacts) ? artifacts.length : "not-array"}`);
     fail("a1_execution_outcome_unknown");
   }
   return { text, artifacts: artifacts as ExecutionResult["artifacts"] };

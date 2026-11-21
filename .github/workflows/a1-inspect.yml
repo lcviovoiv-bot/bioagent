@@ -23,6 +23,10 @@ on:
         description: mirror BIOGENIUS_* env keys to BIOMNI_* in the rpc-a1 env file, then start and probe
         required: true
         default: "false"
+      plane:
+        description: data-plane selection to write last in the env file ("keep" leaves it alone)
+        required: true
+        default: "keep"
 
 jobs:
   inspect:
@@ -97,6 +101,42 @@ jobs:
           echo "===== a1-guardian state"
           systemctl show a1-guardian -p ActiveState -p SubState -p NRestarts -p Result 2>/dev/null || echo "  (absent)"
           sudo ls -la /run/a1-guardian 2>/dev/null || echo "  (/run/a1-guardian missing)"
+
+      - name: select data plane
+        if: github.event.inputs.plane != 'keep'
+        run: |
+          set -uo pipefail
+          ENVF=/etc/biomni-worker/rpc-a1.env
+          if ! sudo test -f "$ENVF"; then
+            echo "::error::$ENVF is missing"
+            exit 1
+          fi
+          # systemd honours the LAST assignment of a repeated key, so appending the
+          # selection is a reversible override that never rewrites (or hides) what
+          # the hand-built file already said.
+          #
+          # Two selections, two contracts: `loopback` is the sealed data plane that
+          # mounts approved bytes and answers a *synchronous* 200 for copy/sha256
+          # operations only, so a kernel-authored analysis plan that declares
+          # outputFiles is refused as authorized_data_plane_unbound. Empty selects
+          # the guardian authority transport (202 + monitor), which is the
+          # documented production setting.
+          value=""
+          if [ "${{ github.event.inputs.plane }}" = "loopback" ]; then value="loopback"; fi
+          {
+            echo ""
+            echo "# Data-plane selection set by the a1-inspect workflow."
+            echo "BIOMNI_A1_AUTHORIZED_DATA_PLANE=${value}"
+            echo "BIOGENIUS_A1_AUTHORIZED_DATA_PLANE=${value}"
+          } | sudo tee -a "$ENVF" >/dev/null
+          sudo systemctl restart biomni-rpc-a1 || true
+          sleep 4
+          echo "== state after restart"
+          systemctl show biomni-rpc-a1 -p ActiveState -p SubState -p NRestarts -p Result
+          echo "== last 20 journal lines"
+          sudo journalctl -u biomni-rpc-a1 -n 20 --no-pager || true
+          echo "== listening sockets (8760-8780)"
+          sudo ss -lntp 2>/dev/null | grep -E ':(87[0-9]{2})\b' || echo "  (none)"
 
       - name: bridge legacy env keys and start the data-plane unit
         if: github.event.inputs.bridge == 'true'
