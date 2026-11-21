@@ -45,6 +45,41 @@ function fail(code: string): never { throw new Error(code); }
 
 function inputUploadFailed(): never { throw new Error("scientific_input_upload_failed"); }
 
+/**
+ * One bounded line per refused upload: stage, file name, and either the error
+ * code or the HTTP status plus the server's own short code. Never the bytes,
+ * never the token — the run keeps failing with the same stable code, this only
+ * makes the reason visible to whoever has to fix the A1 side.
+ */
+function reportUploadFailure(stage: "transport" | "status" | "body" | "receipt", name: string, detail: unknown): void {
+  const text = detail instanceof Error ? `${detail.name}:${detail.message}` : String(detail ?? "");
+  console.error("scientific_input_upload_failed", stage, name.slice(0, 80), text.replace(/\s+/g, " ").slice(0, 200));
+}
+
+/**
+ * The refusal body is remotely controlled, so it is read to a fixed ceiling
+ * rather than buffered whole: only the server's short error code is wanted, and
+ * a hostile or wedged peer must not be able to grow this process's heap.
+ */
+async function readTextLimited(response: Response, maxBytes: number): Promise<string> {
+  const stream = response.body;
+  if (!stream) return "";
+  const reader = stream.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let text = "";
+  try {
+    while (text.length < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  return text.slice(0, maxBytes);
+}
+
 function assertSnapshotMatches(snapshot: StagedInputsSnapshot | undefined, expected: StagedInputsSnapshot, run: ApprovedExecution) {
   if (!snapshot || snapshot.schema !== 1 || snapshot.runId !== run.runId || snapshot.revision !== run.revision ||
       snapshot.inputHash !== run.inputHash || snapshot.ownerId !== run.userId || snapshot.projectId !== run.projectId ||
@@ -115,11 +150,25 @@ export async function prepareScientificInputs(
           method: "POST", headers: { authorization: `Bearer ${token}`, "content-length": String(identity.sizeBytes), "x-biomni-input-metadata": metadata },
           body: Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>, duplex: "half" as never, signal: input.signal,
         } as RequestInit);
-      } catch { inputUploadFailed(); }
-      if (!response.ok) inputUploadFailed();
+      } catch (error) {
+        // A thrown fetch and a refused upload collapsed into one opaque code,
+        // so a production failure could not be told from a TLS/connection
+        // problem or from the server naming its own reason. The status and the
+        // server's code are both bounded machine strings; the bytes never log.
+        reportUploadFailure("transport", identity.name, error);
+        inputUploadFailed();
+      }
+      if (!response.ok) {
+        const detail = await readTextLimited(response, 256).catch(() => "");
+        reportUploadFailure("status", identity.name, `${response.status}:${detail.slice(0, 120)}`);
+        inputUploadFailed();
+      }
       let body: Record<string, unknown>;
-      try { body = await readJsonLimited(response); } catch { inputUploadFailed(); }
-      if (typeof body.receiptId !== "string" || !UUID.test(body.receiptId) || typeof body.identityDigest !== "string" || !SHA256.test(body.identityDigest)) inputUploadFailed();
+      try { body = await readJsonLimited(response); } catch (error) { reportUploadFailure("body", identity.name, error); inputUploadFailed(); }
+      if (typeof body.receiptId !== "string" || !UUID.test(body.receiptId) || typeof body.identityDigest !== "string" || !SHA256.test(body.identityDigest)) {
+        reportUploadFailure("receipt", identity.name, JSON.stringify(body).slice(0, 160));
+        inputUploadFailed();
+      }
       receipts.push({ fileId: identity.fileId, receiptId: body.receiptId, identityDigest: body.identityDigest });
     }
     return {
