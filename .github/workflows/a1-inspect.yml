@@ -35,6 +35,10 @@ on:
         description: reproduce one kernel child turn in the foreground and print its traceback
         required: true
         default: "false"
+      provider_probe:
+        description: spend one token per provider credential found on the host to report which is funded
+        required: true
+        default: "false"
 
 jobs:
   inspect:
@@ -227,6 +231,35 @@ jobs:
               sys.exit(3)
           PY
           sudo bash -c "set -a; for f in /etc/biomni-worker/secrets.env /etc/biomni-worker/chat.env /etc/biomni-worker/a1-kernel-proto.env; do [ -f \"\$f\" ] && . \"\$f\"; done; set +a; cd $PROTO/app && exec $PROTO/venv/bin/python /tmp/kprobe.py $PROTO/app $PROTO" 2>&1 | tail -70 || true
+
+      - name: provider balance probe
+        if: github.event.inputs.provider_probe == 'true'
+        run: |
+          set -uo pipefail
+          # A kernel turn now dies with `402 Insufficient Balance`, which the
+          # server's classifier does not recognise (this provider puts the
+          # reason in `type`, not `code`), so it reaches the app as "model
+          # unavailable". Before touching any code, find out which credential is
+          # actually funded: every env file that carries a provider key gets one
+          # one-token completion, and only the status plus the machine-readable
+          # error type is printed. Keys never leave the host.
+          for f in /etc/biomni-worker/secrets.env /etc/biomni-worker/chat.env /etc/biomni-worker/a1-kernel-proto.env; do
+            [ -f "$f" ] || continue
+            for keyname in DEEPSEEK_API_KEY LLM_API_KEY BIOMNI_CUSTOM_API_KEY OPENAI_API_KEY; do
+              val=$(sudo sed -n "s/^${keyname}=//p" "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$val" ] || continue
+              base=$(sudo sed -n 's/^DEEPSEEK_BASE_URL=//p' "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$base" ] || base=https://api.deepseek.com
+              model=$(sudo sed -n 's/^DEEPSEEK_MODEL=//p' "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$model" ] || model=deepseek-chat
+              code=$(curl -sS -m 30 -o /tmp/probe.json -w '%{http_code}' -X POST "$base/chat/completions" \
+                -H "Authorization: Bearer $val" -H 'content-type: application/json' \
+                -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":1}" || echo "000")
+              etype=$(python3 -c "import json,sys;d=json.load(open('/tmp/probe.json'));e=d.get('error') or {};print(e.get('type') or e.get('code') or 'ok')" 2>/dev/null || echo "unparsed")
+              printf '  %-34s %-22s base=%-28s model=%-14s keylen=%-3s status=%s type=%s\n' \
+                "$(basename "$f")" "$keyname" "$base" "$model" "${#val}" "$code" "$etype"
+            done
+          done
 
       - name: system snapshot
         run: |
