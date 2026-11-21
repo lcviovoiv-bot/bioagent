@@ -111,6 +111,31 @@ class LoopbackDataPlaneTests(unittest.TestCase):
         self.assertEqual(body, {"error": "authorized_data_plane_invalid"})
         self.assertEqual(self.calls, 0)
 
+    def test_input_upload_names_a_protocol_skew_apart_from_a_bad_payload(self) -> None:
+        # A process still running the pre-rename contract reads a header this
+        # server no longer looks at, so the request arrives with no metadata at
+        # all. Reporting that as `scientific_input_metadata_invalid` (the same
+        # code a corrupt payload earns) made a stale rpc process look like a
+        # base64 bug in the worker, so the absent-header case gets its own code.
+        run_id = str(uuid.uuid4())
+        encoded = base64.b64encode(json.dumps(_identity(run_id, "ab" * 32)).encode("utf-8")).decode("ascii")
+        for label, headers in (
+            ("missing", {}),
+            # The retired name must stay retired: accepting it would let the
+            # two sides drift apart again without any test noticing.
+            ("retired", {"X-Biogenius-Input-Metadata": encoded}),
+        ):
+            status, body = self._request(
+                "POST", f"/v1/approved-runs/{run_id}/inputs/1/sample1", PAYLOAD,
+                self._auth({"Content-Type": "application/octet-stream", **headers}))
+            self.assertEqual(status, 400, label)
+            self.assertEqual(body, {"error": "scientific_input_metadata_missing"}, label)
+        status, body = self._request(
+            "POST", f"/v1/approved-runs/{run_id}/inputs/1/sample1", PAYLOAD,
+            self._auth({"Content-Type": "application/octet-stream", "X-Biomni-Input-Metadata": "not base64!"}))
+        self.assertEqual(status, 400)
+        self.assertEqual(body, {"error": "scientific_input_metadata_invalid"})
+
     def test_bound_input_is_visible_in_the_sandbox_and_artifact_matches(self) -> None:
         os.environ["BIOMNI_A1_AUTHORIZED_DATA_PLANE"] = "loopback"
         run_id = str(uuid.uuid4())

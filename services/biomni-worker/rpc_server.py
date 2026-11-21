@@ -1419,7 +1419,15 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
                     self._send(413, {"error": "request_too_large"})
                     return
                 encoded = self.headers.get("X-Biomni-Input-Metadata", "")
-                if not encoded or len(encoded) > 12_000:
+                if not encoded:
+                    # An absent header is a contract/deployment mismatch (the
+                    # caller speaks another revision of this protocol), not a
+                    # malformed payload. Reporting both as one code is what made
+                    # a stale rpc process look like a base64 bug; keep them
+                    # distinguishable so the next skew is a one-line diagnosis.
+                    self._send(400, {"error": "scientific_input_metadata_missing"})
+                    return
+                if len(encoded) > 12_000:
                     self._send(400, {"error": "scientific_input_metadata_invalid"})
                     return
                 try:

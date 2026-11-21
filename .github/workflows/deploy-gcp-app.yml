@@ -48,12 +48,30 @@ jobs:
             # 已于 2026-11-20 下线，它不再是第二生产。这里刻意不重启 biomni /
             # biogenius-gateway —— 否则一次 workflow_dispatch 就会把停掉的对外 Web
             # 重新拉起，而本 workflow 只同步 src/、不重建 .next，源码与产物会不一致。
-            for u in a1-chat a1-kernel a1-kernel-proto biomni-agent-worker; do
+            # `services/` is not only worker helper code: biomni-rpc-a1.service
+            # serves the A1 data plane straight out of this tree. Skipping its
+            # restart leaves the running rpc server on the previous protocol
+            # even though the files on disk are current — that is exactly how a
+            # header rename inside the app tree (X-Biogenius-Input-Metadata ->
+            # X-Biomni-Input-Metadata) turned every sealed-input upload into
+            # `400 scientific_input_metadata_invalid` while `services/` was
+            # already synced. Restart it with the other A1 units; the guard
+            # below keeps hosts that do not run it unaffected.
+            for u in a1-chat a1-kernel a1-kernel-proto biomni-agent-worker biomni-rpc-a1; do
               if systemctl list-unit-files | grep -q "^${u}.service"; then
                 sudo systemctl restart "$u" || true
                 systemctl is-active "$u" || true
               fi
             done
+            # Prove what the rpc server will read after this restart instead of
+            # trusting the rsync exit code: the header name is the whole contract
+            # between the Node worker and this process.
+            if [ -f /opt/biomni/app/services/biomni-worker/rpc_server.py ]; then
+              echo -n "rpc_input_metadata_header="
+              grep -o 'X-[A-Za-z]*-Input-Metadata' /opt/biomni/app/services/biomni-worker/rpc_server.py | sort -u | tr '\n' ' ' || true
+              echo
+            fi
+            systemctl cat biomni-rpc-a1 2>/dev/null | sed -n '/ExecStart/p' || true
           else
             echo "NO_APP_DIR"
           fi
