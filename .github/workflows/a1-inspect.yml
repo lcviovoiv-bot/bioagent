@@ -31,6 +31,14 @@ on:
         description: run one kernel chat turn on the host and print its log lines
         required: true
         default: "false"
+      kernel_repro:
+        description: reproduce one kernel child turn in the foreground and print its traceback
+        required: true
+        default: "false"
+      provider_probe:
+        description: spend one token per provider credential found on the host to report which is funded
+        required: true
+        default: "false"
 
 jobs:
   inspect:
@@ -179,6 +187,79 @@ jobs:
           sudo dmesg -T 2>/dev/null | grep -iE 'out of memory|killed process' | tail -5 || echo "  (no oom lines readable)"
           echo "===== kernel journal, unfiltered"
           sudo journalctl -u a1-kernel-proto -n 60 --no-pager -o cat 2>/dev/null | tail -60 || true
+
+      - name: kernel child reproduction
+        if: github.event.inputs.kernel_repro == 'true'
+        run: |
+          set -uo pipefail
+          # The running kernel server is a hand-copied snapshot under
+          # /opt/biogenius/a1-kernel-prototype/app, so editing the app tree tells
+          # us nothing about it. This step instead runs one upstream turn with
+          # the prototype's own modules and the unit's own environment, with the
+          # child's catch-all removed — the traceback the service never prints.
+          PROTO=/opt/biogenius/a1-kernel-prototype
+          cat > /tmp/kprobe.py <<'PY'
+          import json, os, sys, traceback
+          app, proto = sys.argv[1], sys.argv[2]
+          sys.path.insert(0, app)
+          work = os.path.join(proto, "probe-work")
+          os.makedirs(work, exist_ok=True)
+          import a1_kernel_server as server
+          import a1_kernel_adapter as kernel
+          print("server_file", server.__file__)
+          print("provider_helpers", [n for n in dir(server) if "provider" in n][:8])
+          print("executor_env", repr(os.environ.get("BIOGENIUS_A1_KERNEL_EXECUTOR")), repr(os.environ.get("BIOMNI_A1_KERNEL_EXECUTOR")))
+          print("http_url_env", repr(os.environ.get("BIOGENIUS_A1_KERNEL_HTTP_URL")), repr(os.environ.get("BIOMNI_A1_KERNEL_HTTP_URL")))
+          upstream = os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or os.environ.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT")
+          print("upstream_root", upstream, "exists", os.path.isdir(upstream or ""))
+          try:
+              defaults = kernel.UpstreamConfigDefaults.load(upstream)
+              llm = server.provider_model_from_env(os.environ, upstream_defaults=defaults, config_sources={})
+              factory = server._provider_executor_factory(os.environ, work_dir=work)
+              executor = factory(None) if isinstance(factory, server.HttpExecutorFactory) else factory()
+              result = kernel.run_turn(
+                  "只回答一个数字：2+2", executor=executor, llm=llm, upstream_root=upstream,
+                  work_dir=work, enabled=True, timeout_seconds=120, history=[],
+                  options=kernel.KernelAgentOptions(), input_files=[],
+                  on_event=lambda e: print("EVENT", json.dumps(e, ensure_ascii=False)[:160], flush=True),
+              )
+              print("ANSWER", (result.answer or "")[:300])
+              print("ROUNDS", result.rounds)
+          except BaseException:
+              print("REPRO_FAILED", flush=True)
+              traceback.print_exc()
+              sys.exit(3)
+          PY
+          sudo bash -c "set -a; for f in /etc/biomni-worker/secrets.env /etc/biomni-worker/chat.env /etc/biomni-worker/a1-kernel-proto.env; do [ -f \"\$f\" ] && . \"\$f\"; done; set +a; cd $PROTO/app && exec $PROTO/venv/bin/python /tmp/kprobe.py $PROTO/app $PROTO" 2>&1 | tail -70 || true
+
+      - name: provider balance probe
+        if: github.event.inputs.provider_probe == 'true'
+        run: |
+          set -uo pipefail
+          # A kernel turn now dies with `402 Insufficient Balance`, which the
+          # server's classifier does not recognise (this provider puts the
+          # reason in `type`, not `code`), so it reaches the app as "model
+          # unavailable". Before touching any code, find out which credential is
+          # actually funded: every env file that carries a provider key gets one
+          # one-token completion, and only the status plus the machine-readable
+          # error type is printed. Keys never leave the host.
+          for f in /etc/biomni-worker/secrets.env /etc/biomni-worker/chat.env /etc/biomni-worker/a1-kernel-proto.env; do
+            [ -f "$f" ] || continue
+            for keyname in DEEPSEEK_API_KEY LLM_API_KEY BIOMNI_CUSTOM_API_KEY OPENAI_API_KEY; do
+              val=$(sudo sed -n "s/^${keyname}=//p" "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$val" ] || continue
+              base=$(sudo sed -n 's/^DEEPSEEK_BASE_URL=//p' "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$base" ] || base=https://api.deepseek.com
+              model=$(sudo sed -n 's/^DEEPSEEK_MODEL=//p' "$f" 2>/dev/null | head -1 | tr -d '\r\n')
+              [ -n "$model" ] || model=deepseek-chat
+              code=$(curl -sS -m 30 -o /tmp/probe.json -w '%{http_code}' -X POST "$base/chat/completions" \
+                -H "Authorization: Bearer $val" -H 'content-type: application/json' \
+                -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":1}" || echo "000")
+              etype=$(python3 -c "import json,sys;d=json.load(open('/tmp/probe.json'));e=d.get('error') or {};print(e.get('type') or e.get('code') or 'ok')" 2>/dev/null || echo "unparsed")
+              printf '  %-34s %-22s base=%-28s model=%-14s keylen=%-3s status=%s type=%s\n' \
+                "$(basename "$f")" "$keyname" "$base" "$model" "${#val}" "$code" "$etype"
+            done
+          done
 
       - name: system snapshot
         run: |

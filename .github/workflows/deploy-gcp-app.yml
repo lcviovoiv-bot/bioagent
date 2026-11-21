@@ -44,6 +44,54 @@ jobs:
               --exclude '.git/' --exclude 'node_modules/' \
               "$WORK"/services/ /opt/biomni/app/services/ || true
             printf '%s\n' "$(git -C "$WORK" rev-parse HEAD)" | sudo tee /opt/biomni/app/VERSION >/dev/null || true
+            # The kernel unit does not run this tree. /opt/biogenius/a1-kernel-prototype/app
+            # keeps its own copy of five modules, so a deploy can "succeed" while
+            # the process keeps executing a snapshot from weeks earlier — and
+            # that snapshot predates the BIOGENIUS_* -> BIOMNI_* rename, which
+            # means its environment file and the synced code disagree about the
+            # name of every option. Refresh the copy from the tree just written,
+            # and mirror the legacy spellings into the unit's environment first,
+            # so the restart below lands on one consistent pair of code + config.
+            KPROTO=/opt/biogenius/a1-kernel-prototype
+            KENVF=/etc/biomni-worker/a1-kernel-proto.env
+            if sudo test -d "$KPROTO/app"; then
+              sudo cp -a "$KPROTO/app" "$KPROTO/app.bak-$(date -u +%Y%m%d%H%M%S)" || true
+              for f in a1_kernel_server.py a1_kernel_adapter.py a1_kernel_contract.py kernel_extensions.py mcp_config.py; do
+                src=/opt/biomni/app/services/biomni-worker/$f
+                if [ -f "$src" ]; then
+                  sudo install -m 644 "$src" "$KPROTO/app/$f"
+                  echo "kernel_file $f synced=$(md5sum "$src" | cut -d' ' -f1) live=$(sudo md5sum "$KPROTO/app/$f" | cut -d' ' -f1)"
+                fi
+              done
+            fi
+            if sudo test -f "$KENVF"; then
+              kbase=$(mktemp); kwant=$(mktemp); kadd=$(mktemp)
+              sudo cat "$KENVF" > "$kbase"
+              awk '/^[ \t]*BIOGENIUS_[A-Z0-9_]+=/ {
+                     line=$0; sub(/^[ \t]*/, "", line);
+                     split(line, kv, "="); key=kv[1]; sub(/^BIOGENIUS_/, "", key);
+                     print "BIOMNI_" key "=" substr(line, index(line, "=") + 1)
+                   }' "$kbase" > "$kwant" || true
+              while IFS= read -r line; do
+                [ -n "$line" ] || continue
+                key=${line%%=*}
+                grep -qE "^[ \t]*${key}=" "$kbase" || printf '%s\n' "$line" >> "$kadd"
+              done < "$kwant"
+              if [ -s "$kadd" ]; then
+                echo "kernel_env_mirrored=$(wc -l < "$kadd") (names only)"
+                sed -n 's/^\([A-Za-z0-9_]*\)=.*/  \1/p' "$kadd"
+                {
+                  echo ""
+                  echo "# Mirrored from the legacy BIOGENIUS_* spelling by deploy-gcp-app,"
+                  echo "# so the synced kernel code reads the same settings the unit was"
+                  echo "# built with. Values are copied verbatim and never printed."
+                  cat "$kadd"
+                } | sudo tee -a "$KENVF" >/dev/null
+              else
+                echo "kernel_env_mirrored=0"
+              fi
+              rm -f "$kbase" "$kwant" "$kadd"
+            fi
             # GCP 只承载 A1 内核与 CI runner：对外 Web 层（biomni.service + nginx:80）
             # 已于 2026-11-20 下线，它不再是第二生产。这里刻意不重启 biomni /
             # biogenius-gateway —— 否则一次 workflow_dispatch 就会把停掉的对外 Web
@@ -95,6 +143,22 @@ jobs:
               sudo journalctl -u biomni-rpc-a1 -n 80 --no-pager || true
               failed=1
             fi
+            # The chat path is the kernel unit, which the data-plane probe above
+            # says nothing about. 401/422 both mean the route reached a live
+            # kernel process; 502/000 mean the restart left nothing behind.
+            kprobe=$(curl -skS -m 10 -o /dev/null -w '%{http_code}' -X POST \
+              "https://127.0.0.1:8443/v1/chat/a1/kernel/turn" \
+              -H 'content-type: application/json' -d '{}' || true)
+            echo "kernel_route_probe=$kprobe"
+            case "$kprobe" in
+              401|422) ;;
+              *)
+                echo "::error::kernel route is not answering (probe=$kprobe)"
+                sudo systemctl status a1-kernel-proto --no-pager -l | tail -20 || true
+                sudo journalctl -u a1-kernel-proto -n 40 --no-pager || true
+                failed=1
+                ;;
+            esac
             if [ "$failed" != "0" ]; then
               # A unit that comes back dead because its hand-built environment
               # still carries the pre-rename keys is repaired by running the

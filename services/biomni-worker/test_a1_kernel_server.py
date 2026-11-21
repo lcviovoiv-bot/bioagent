@@ -951,6 +951,12 @@ class KernelServerBoundaryTest(unittest.TestCase):
         for cause, expected in (
             (ProviderError(402, {"error": {"code": "insufficient_balance_error", "message": sensitive}}), balance),
             (ProviderError(402, {"code": "insufficient_balance_error", "message": sensitive}), balance),
+            # DeepSeek's own envelope: the funding fact sits in `type`, while
+            # `code` says `invalid_request_error`. This is the shape that
+            # reached production and was reported as "model unavailable".
+            (ProviderError(402, {"error": {"type": "insufficient_balance_error",
+                                           "code": "invalid_request_error",
+                                           "message": sensitive}}), balance),
             (ProviderError(402, {"code": "other_error", "message": sensitive}), normal),
             (ProviderError(400, {"type": "invalid_request_error", "message": sensitive}), normal),
             (RuntimeError("insufficient_balance_error " + sensitive), normal),

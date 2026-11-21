@@ -394,13 +394,20 @@ class _IsolatedProviderBalanceError(RuntimeError):
 
 def _is_provider_balance_error(error: Exception) -> bool:
     # The OpenAI SDK may normalize the nested error to its inner object.
-    # Only the provider's exact structured code is classified as balance.
+    # Only a structured 402 from the provider is classified as balance.
     provider_error = getattr(sys.modules.get("openai"), "APIStatusError", None)
     if (isinstance(provider_error, type) and isinstance(error, provider_error)
             and getattr(error, "status_code", None) == 402):
         body = error.body
         detail = body.get("error", body) if isinstance(body, Mapping) else None
-        return isinstance(detail, Mapping) and detail.get("code") == "insufficient_balance_error"
+        if not isinstance(detail, Mapping):
+            return False
+        # Providers disagree on where the reason lives. DeepSeek puts
+        # `insufficient_balance_error` in `type` while `code` says
+        # `invalid_request_error`; reading only `code` reported an empty account
+        # as "model unavailable" and sent the operator to inspect a deployment
+        # that was working. Both spellings are the same fact.
+        return "insufficient_balance_error" in {detail.get("code"), detail.get("type")}
     return False
 
 
