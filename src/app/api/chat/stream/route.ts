@@ -274,7 +274,15 @@ export async function POST(req: Request) {
       if (e instanceof ClarificationHttpError) {
         send("error", { code: e.code, message: e.message, retryable: e.retryable });
       } else {
-        console.error("chat_stream_turn_failed", e instanceof Error ? e.name : typeof e);
+        // The name alone left the operator unable to tell "wallet refused a
+        // write" from "the model provider timed out": both arrive as one word.
+        // A machine-shaped code (lowercase snake/kebab, no spaces) is kept,
+        // anything else is dropped so prose and provider detail never land in
+        // the log. The browser still only ever sees the redacted contract.
+        const named = e instanceof Error ? e.name : typeof e;
+        const raw = e instanceof Error ? e.message : "";
+        const code = /^[a-z0-9_.:-]{1,80}$/.test(raw) ? raw : "detail_redacted";
+        console.error("chat_stream_turn_failed", named, code);
         send("error", redactChatError(e));
       }
     }
