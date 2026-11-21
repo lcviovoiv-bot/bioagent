@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { ownsControlFreeze } from "@/lib/billing/freeze-ownership";
 import { freezeForJob, forfeitBill, forfeitBillInTx, settleBill, settleBillInTx, InsufficientBalanceError } from "@/lib/billing/wallet";
 import { ControlCallError, releaseControlBill } from "@/lib/control/billing";
-import { walletAuthority, prismaWalletIsReadOnly } from "@/lib/control/wallet-authority";
+import { walletAuthority } from "@/lib/control/wallet-authority";
 import { callControl } from "@/lib/control/proxy";
 import { estimateFrozenFen } from "@/lib/money";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
@@ -371,21 +371,6 @@ export async function closeJobBill(input: {
     await closeAllowance(measured);
     return;
   }
-  // Production wallet authority is the Go control plane; the Prisma wallet is a
-  // read-only projection and `settleBill`/`forfeitBill` refuse to run at all. A
-  // bill that reached this point has no control mirror either — `ownsControlFreeze`
-  // above would have released it — so there is no ledger to move. Close the row
-  // as a mirror-only record instead of throwing `prisma_wallet_read_only` and
-  // leaving the job open forever.
-  if (prismaWalletIsReadOnly()) {
-    const mirrored = Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen);
-    await prisma.taskBill.update({
-      where: { id: bill.id },
-      data: { actualFen: mirrored, status: mode === "forfeit" ? "forfeit" : "settled" },
-    });
-    await closeAllowance(mirrored);
-    return;
-  }
   if (ownsControlFreeze({ billingAuthority: bill.billingAuthority, controlBillId: bill.controlBillId, workflowMetaJson: input.workflowMetaJson })) {
     await releaseControlFreeze(input.request, input.jobId, input.actualFen, mode);
     await prisma.taskBill.update({
@@ -398,6 +383,10 @@ export async function closeJobBill(input: {
     await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
     return;
   }
+  // No control mirror here (`ownsControlFreeze` above would have released it),
+  // so the wallet settlement is the only close left — and under the control
+  // authority it keeps refusing on purpose: marking the bill settled would
+  // invent a close for money the Go ledger may still hold. Fail closed.
   if (mode === "forfeit") {
     await forfeitBill({ billId: input.billId, actualFen: input.actualFen, note: input.note });
     await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
