@@ -92,6 +92,21 @@ jobs:
           ls -la /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
           echo "  env keys the deployed rpc server reads:"
           grep -oE 'os\.environ\.get\("[A-Z0-9_]+"' /opt/biogenius/app/services/biomni-worker/rpc_server.py 2>/dev/null | sort -u || true
+          # `verify_source_lock` compares the vendored upstream against the
+          # checked-in SOURCE.lock.json, resolved as BIOMNI_SOURCE_ROOT or
+          # "upstream/biomni" relative to the unit's working directory. Both the
+          # resolution base and the tree's file count have to be visible, or a
+          # lock failure cannot be told apart from a deleted vendor directory.
+          echo "  unit working directory: $(systemctl show biomni-rpc-a1 -p WorkingDirectory --value 2>/dev/null)"
+          echo "  BIOMNI_SOURCE_ROOT: $(systemctl show biomni-rpc-a1 -p Environment --value 2>/dev/null | tr ' ' '\n' | grep '^BIOMNI_SOURCE_ROOT=' || echo '(unset)')"
+          for d in /opt/biomni/app/upstream/biomni /opt/biomni/app/services/biomni-worker/upstream/biomni /opt/biogenius/app/upstream/biomni; do
+            if [ -d "$d" ]; then
+              echo "  upstream $d files=$(find "$d" -type f ! -name '*.pyc' | wc -l) lock=$(ls -la "$d/../SOURCE.lock.json" 2>/dev/null | wc -l)"
+            else
+              echo "  upstream $d (missing)"
+            fi
+          done
+          echo "  SOURCE.lock.json entries: $(python3 -c "import json;d=json.load(open('/opt/biomni/app/services/biomni-worker/SOURCE.lock.json'));print(len(d.get('files',{})))" 2>/dev/null || echo '?')"
 
           echo "===== A1 env files"
           for f in /etc/biomni-worker/rpc-a1.env /etc/biomni-worker/rpc.env /etc/biomni-worker/secrets.env /opt/biomni/biomni.env; do
