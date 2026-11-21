@@ -39,6 +39,10 @@ on:
         description: spend one token per provider credential found on the host to report which is funded
         required: true
         default: "false"
+      source_lock_probe:
+        description: re-run the source-lock checks against the unit's resolved upstream root and say which one trips
+        required: true
+        default: "false"
 
 jobs:
   inspect:
@@ -274,6 +278,54 @@ jobs:
               printf '  %-34s %-22s base=%-28s model=%-14s keylen=%-3s status=%s type=%s\n' \
                 "$(basename "$f")" "$keyname" "$base" "$model" "${#val}" "$code" "$etype"
             done
+          done
+
+      - name: source lock probe
+        if: github.event.inputs.source_lock_probe == 'true'
+        run: |
+          set -uo pipefail
+          # `verify_source_lock` collapses every reason into one code, so a
+          # missing directory, a symlink, a changed file set and a changed byte
+          # all look the same from the RPC caller. This re-runs its three checks
+          # and prints which one trips, against the root the unit actually has.
+          echo "== environment of the running rpc unit"
+          systemctl show biomni-rpc-a1 -p Environment --value | tr ' ' '\n' | grep -E 'BIOMNI_SOURCE_ROOT|BIOMNI_A1_DATA|BIOMNI_A1_BROKER' || echo "  (none)"
+          pid=$(systemctl show biomni-rpc-a1 -p MainPID --value 2>/dev/null || echo 0)
+          if [ "${pid:-0}" != "0" ] && sudo test -r "/proc/$pid/environ"; then
+            echo "== BIOMNI_SOURCE_ROOT as the process sees it"
+            sudo tr '\0' '\n' < "/proc/$pid/environ" | grep -E '^BIOMNI_SOURCE_ROOT=' || echo "  (unset in process)"
+          fi
+          cat > /tmp/lockprobe.py <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          lock = Path('/opt/biomni/app/services/biomni-worker/SOURCE.lock.json')
+          print('root', root, 'exists', root.is_dir())
+          if not root.is_dir():
+              sys.exit(0)
+          links = [p.name for p in root.iterdir() if p.is_symlink()]
+          print('top_level_symlinks', links)
+          expected = json.loads(lock.read_text(encoding='utf-8'))['files']
+          actual = {p.relative_to(root).as_posix() for p in (root / 'biomni').rglob('*')
+                    if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'} | {'LICENSE', 'pyproject.toml'}
+          print('lock_entries', len(expected), 'tree_entries', len(actual))
+          print('missing_in_tree', sorted(set(expected) - actual)[:6])
+          print('extra_in_tree', sorted(actual - set(expected))[:6])
+          bad = []
+          for rel, digest in expected.items():
+              path = root / rel
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              if path.suffix in {'.py', '.toml', '.md', '.txt', '.json', '.yaml', '.yml', '.csv', '.tsv'} or path.name == 'LICENSE':
+                  raw = raw.replace(b'\r\n', b'\n')
+              if hashlib.sha256(raw).hexdigest() != digest:
+                  bad.append(rel)
+          print('hash_mismatches', len(bad), bad[:6])
+          PY
+          for root in /opt/biomni/app/upstream/biomni /opt/biogenius/app/upstream/biomni; do
+            echo "== $root"
+            python3 /tmp/lockprobe.py "$root" 2>&1 | tail -10 || true
           done
 
       - name: system snapshot
