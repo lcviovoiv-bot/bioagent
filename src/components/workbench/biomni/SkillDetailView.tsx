@@ -14,7 +14,9 @@ import {
   Folder,
   FolderOpen,
   FolderTree,
+  MessageSquare,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { mdComponents } from "@/components/workbench/biomni/BiomniWorkbench";
 import { cn } from "@/lib/utils";
 import type { BioAgentSkillMeta } from "@/lib/biomni/skills-index";
@@ -124,6 +126,7 @@ export function SkillDetailView({
   brandingNotice?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "files">("overview");
+  const router = useRouter();
   const { locale } = useI18n();
   const [enabled, setEnabled] = useSkillEnabled(skill.id, skill.enabled);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -247,6 +250,22 @@ export function SkillDetailView({
                 </div>
 
                 <div className="flex items-center gap-3 self-start">
+                  {/* Biomni parity: every skill page carries an "Open in chat"
+                      entry that opens a task with this skill already bound.
+                      Before this, the only entries were 复制/停用, which the
+                      audit recorded as 0/101 pages offering a conversation
+                      entry point. */}
+                  <button
+                    type="button"
+                    aria-label={locale === "en" ? "Open in chat" : "在对话中打开"}
+                    onClick={() => router.push(
+                      `/new?skill=${encodeURIComponent(skill.id)}&skillName=${encodeURIComponent(skillDisplayName(skill.id, skill.name))}`,
+                    )}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/10 bg-background px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    {locale === "en" ? "Open in chat" : "在对话中打开"}
+                  </button>
                   <button
                     type="button"
                     aria-label={enabled ? "停用技能" : "启用技能"}

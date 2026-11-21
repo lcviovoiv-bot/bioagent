@@ -1,6 +1,7 @@
 /** Chat plans use the existing review UI, but execute only via official A1. */
 import { randomUUID } from "node:crypto";
 import { bindA1Inputs } from "./a1-input-binding";
+import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
 import type { RunBudget } from "./submit-run";
 
@@ -194,6 +195,11 @@ export async function createA1RunProposal(input: PlanDraftInput & { conversation
     spec,
     idempotencyKey: `chat-a1:${randomUUID()}`,
     autoApprovable: true,
+    // The chat turn is the Biomni request: under the biomni gate the run is
+    // funded as metered usage and owns no funding epoch, so requiring one here
+    // refused every chat plan before the sandbox ever started. The frozen gate
+    // keeps the epoch binding unchanged.
+    fundingScope: a1GateMode() === "biomni" ? "usage" : "epoch",
   });
   return { runId: submitted.run.id, spec, inputHash: submitted.inputHash, budget: submitted.budget };
 }

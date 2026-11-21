@@ -1,5 +1,6 @@
 import {readFundingDecision,readFundingOrigin} from "@/lib/agent/runtime/runtime-funding-origin";
 import {resolveFundingContext} from "@/lib/agent/runtime/runtime-funding-context";
+import {a1GateMode} from "@/lib/agent/a1/gate-mode";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { assertReservationSchemaReady } from "./reservation-schema";
@@ -76,6 +77,15 @@ async function retryTransaction<T>(db: PrismaClient, fn: (tx: Prisma.Transaction
 async function assertRuntimeQuotaNotClosed(tx:Prisma.TransactionClient,jobId:string):Promise<void> {
   const run=await tx.agentRun.findUnique({where:{billingJobId:jobId},select:{id:true,userId:true,projectId:true}});
   if(!run) throw new OrganizationPolicyError("runtime_reservation_binding_invalid");
+  // Usage-funded (Biomni gate) runs never freeze money and never own a funding
+  // epoch/origin/decision, so there is no funding state here that could have
+  // been "closed". Reading the epoch anyway refused admission for a run that is
+  // funded exactly as the gate mode intends.
+  const job=await tx.job.findUnique({where:{id:jobId},include:{bill:true}});
+  if(a1GateMode()==="biomni"&&(job?.bill?.billingAuthority==="usage"||job?.workflowMetaJson?.includes('"billingAuthority":"usage"'))){
+    if(job?.bill&&(job.bill.billingAuthority!=="usage"||job.bill.frozenFen!==0)) throw new OrganizationPolicyError("runtime_reservation_binding_invalid");
+    return;
+  }
   const context=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
   const origin=await readFundingOrigin(closeGrantSql(tx),run.id,context.options);
   if(origin.epochId!==context.epochId) throw new OrganizationPolicyError("runtime_reservation_epoch_mismatch");

@@ -371,6 +371,11 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   useEffect(() => {
     const prompt = searchParams.get("prompt");
     if (prompt) setValue(prompt);
+    // Biomni parity: a skill page's "Open in chat" opens a task with that skill
+    // attached. The binding travels as a URL param so the entry exists at all —
+    // the audit measured 0/101 skill pages offering one.
+    const skill = searchParams.get("skill");
+    if (skill) setSelectedSkill({ id: skill, name: searchParams.get("skillName") || skill });
   }, [searchParams]);
 
   useEffect(() => {

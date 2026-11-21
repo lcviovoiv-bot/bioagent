@@ -85,11 +85,19 @@ export async function fundApprovedRuntime(input: {
     // `freezeForPlanConfirm` refuses it before any outbound call. Short-circuiting
     // earlier would leave the caller's funding_unknown path without the Job and
     // quota reservation it has to reconcile.
-    const funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
-    const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
-    if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
-    const decision=await readFundingDecision(closeGrantSql(tx),run.id,funding.options);
-    if(decision?.kind==="no_funds_close") throw new Error("runtime_funding_closed");
+    // Biomni parity: a usage-funded run owns no epoch, origin or freeze decision,
+    // so resolving one here would reject every approve on a deployment that
+    // legitimately has no epoch rows (`funding_epoch_unverified`) even though
+    // nothing was ever frozen. The usage mirror in Job/TaskBill is the whole gate.
+    let funding: Awaited<ReturnType<typeof resolveFundingContext>> | null = null;
+    let decision: Awaited<ReturnType<typeof readFundingDecision>> | null = null;
+    if (billingAuthority !== "usage") {
+      funding=await resolveFundingContext({runId:run.id,userId:run.userId,projectId:run.projectId}, closeGrantSql(tx).query);
+      const storedOrigin=await readFundingOrigin(closeGrantSql(tx),run.id,funding.options);
+      if(storedOrigin.epochId!==funding.epochId) throw new Error("runtime_funding_epoch_mismatch");
+      decision=await readFundingDecision(closeGrantSql(tx),run.id,funding.options);
+      if(decision?.kind==="no_funds_close") throw new Error("runtime_funding_closed");
+    }
     const approvedBudget = JSON.parse(run.budgetJson) as { maxCostFen?: unknown };
     if (!Number.isSafeInteger(approvedBudget.maxCostFen) || Number(approvedBudget.maxCostFen) < estimateFrozenFen(budget)) throw new Error("runtime_cost_ceiling_changed");
     const existing = await tx.job.findUnique({ where: { id: jobId }, include: { bill: true } });
@@ -118,7 +126,7 @@ export async function fundApprovedRuntime(input: {
           if (!decision || decision.kind!=="local_freeze" || decision.billId!==existing.bill.id || !decision.freezeLedgerId || decision.amountFen!==estimateFrozenFen(budget)) {
             throw new Error("runtime_funding_retry_scope_mismatch");
           }
-          await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.bill.id,freezeLedgerId:decision.freezeLedgerId,amountFen:estimateFrozenFen(budget),request:{pipelinePriceFen:budget.pipelinePriceFen,cpus:budget.cpus,timeSec:budget.timeSec,tokenEstimateFen:budget.tokenEstimateFen}},funding.options);
+          await recordFundingDecision(closeGrantSql(tx),run.id,{kind:"local_freeze",billId:existing.bill.id,freezeLedgerId:decision.freezeLedgerId,amountFen:estimateFrozenFen(budget),request:{pipelinePriceFen:budget.pipelinePriceFen,cpus:budget.cpus,timeSec:budget.timeSec,tokenEstimateFen:budget.tokenEstimateFen}},funding!.options);
           alreadyFunded = true;
         }
       } else if(decision) throw new Error("runtime_funding_retry_scope_mismatch");
