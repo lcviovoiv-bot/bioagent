@@ -96,6 +96,10 @@ jobs:
               failed=1
             fi
             if [ "$failed" != "0" ]; then
+              # A unit that comes back dead because its hand-built environment
+              # still carries the pre-rename keys is repaired by running the
+              # `a1-inspect` workflow with bridge=true: it mirrors BIOGENIUS_*
+              # onto BIOMNI_* in /etc/biomni-worker/*.env and starts the unit.
               exit 1
             fi
           else

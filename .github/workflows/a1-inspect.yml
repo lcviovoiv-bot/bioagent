@@ -85,6 +85,19 @@ jobs:
             fi
           done
 
+      - name: rpc request log tail
+        run: |
+          set -uo pipefail
+          # The rpc server logs one line per request with its status, which is the
+          # only place the vendored server states how it answered a caller whose
+          # own diagnostics never made it into the app log.
+          echo "===== biomni-rpc-a1 requests (last 120 min)"
+          sudo journalctl -u biomni-rpc-a1 --since "-120 min" --no-pager 2>/dev/null \
+            | grep -E 'authorized-runs|approved-runs|data-plane' | tail -40 || echo "  (none)"
+          echo "===== a1-guardian state"
+          systemctl show a1-guardian -p ActiveState -p SubState -p NRestarts -p Result 2>/dev/null || echo "  (absent)"
+          sudo ls -la /run/a1-guardian 2>/dev/null || echo "  (/run/a1-guardian missing)"
+
       - name: bridge legacy env keys and start the data-plane unit
         if: github.event.inputs.bridge == 'true'
         run: |
