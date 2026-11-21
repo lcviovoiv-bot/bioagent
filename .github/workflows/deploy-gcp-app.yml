@@ -132,19 +132,32 @@ jobs:
             # services/biomni-worker, i.e. inside the tree this sync replaces. The
             # host had been keeping a vendored copy there, so the first deploy
             # that actually synced services/ deleted it and every preflight since
-            # answered `biomni_source_lock_mismatch`. Pin the root to the tree
-            # this deploy owns, through a drop-in, so the hand-built unit file
-            # stays exactly as the operator wrote it.
-            if sudo test -d /opt/biomni/app/upstream/biomni; then
-              rpc_dropin=/etc/systemd/system/biomni-rpc-a1.service.d/source-root.conf
-              if ! sudo test -f "$rpc_dropin"; then
-                sudo mkdir -p "$(dirname "$rpc_dropin")"
-                printf '[Service]\nEnvironment=BIOMNI_SOURCE_ROOT=/opt/biomni/app/upstream/biomni\n' \
-                  | sudo tee "$rpc_dropin" >/dev/null
-                sudo systemctl daemon-reload
-                echo "rpc_source_root_dropin=written"
+            # answered `biomni_source_lock_mismatch`.
+            #
+            # The unit's EnvironmentFile defines BIOMNI_SOURCE_ROOT and systemd
+            # applies EnvironmentFile *after* Environment=, so a drop-in loses to
+            # it: the value has to be corrected where the operator put it. Rewrite
+            # that one line (backup first) instead of shadowing it.
+            src_env=/etc/biomni-worker/rpc-a1.env
+            src_want=/opt/biomni/app/upstream/biomni
+            src_dropin=/etc/systemd/system/biomni-rpc-a1.service.d/source-root.conf
+            if sudo test -f "$src_dropin"; then
+              sudo rm -f "$src_dropin"
+              sudo systemctl daemon-reload
+              echo "rpc_source_root_dropin=removed (EnvironmentFile wins over Environment=)"
+            fi
+            if sudo test -f "$src_env" && sudo test -d "$src_want"; then
+              src_have=$(sudo sed -n 's/^BIOMNI_SOURCE_ROOT=//p' "$src_env" | tail -1)
+              if [ "$src_have" = "$src_want" ]; then
+                echo "rpc_source_root=unchanged"
               else
-                echo "rpc_source_root_dropin=present"
+                sudo cp -a "$src_env" "$src_env.bak-$(date -u +%Y%m%d%H%M%S)"
+                if sudo grep -q '^BIOMNI_SOURCE_ROOT=' "$src_env"; then
+                  sudo sed -i "s#^BIOMNI_SOURCE_ROOT=.*#BIOMNI_SOURCE_ROOT=$src_want#" "$src_env"
+                else
+                  printf 'BIOMNI_SOURCE_ROOT=%s\n' "$src_want" | sudo tee -a "$src_env" >/dev/null
+                fi
+                echo "rpc_source_root=rewritten was=${src_have:-<unset>} now=$src_want"
               fi
             fi
             for u in a1-chat a1-kernel a1-kernel-proto biomni-agent-worker biomni-rpc-a1; do

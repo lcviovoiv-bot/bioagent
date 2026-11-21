@@ -102,7 +102,10 @@ jobs:
           # resolution base and the tree's file count have to be visible, or a
           # lock failure cannot be told apart from a deleted vendor directory.
           echo "  unit working directory: $(systemctl show biomni-rpc-a1 -p WorkingDirectory --value 2>/dev/null)"
-          echo "  BIOMNI_SOURCE_ROOT: $(systemctl show biomni-rpc-a1 -p Environment --value 2>/dev/null | tr ' ' '\n' | grep '^BIOMNI_SOURCE_ROOT=' || echo '(unset)')"
+          echo "  BIOMNI_SOURCE_ROOT (Environment=): $(systemctl show biomni-rpc-a1 -p Environment --value 2>/dev/null | tr ' ' '\n' | grep '^BIOMNI_SOURCE_ROOT=' || echo '(unset)')"
+          # EnvironmentFile is applied after Environment=, so the file — not the
+          # unit or any drop-in — is what the process actually receives.
+          echo "  BIOMNI_SOURCE_ROOT (env file): $(sudo sed -n 's/^BIOMNI_SOURCE_ROOT=//p' /etc/biomni-worker/rpc-a1.env 2>/dev/null | tail -1 || echo '(unset)')"
           for d in /opt/biomni/app/upstream/biomni /opt/biomni/app/services/biomni-worker/upstream/biomni /opt/biogenius/app/upstream/biomni; do
             if [ -d "$d" ]; then
               echo "  upstream $d files=$(find "$d" -type f ! -name '*.pyc' | wc -l) lock=$(ls -la "$d/../SOURCE.lock.json" 2>/dev/null | wc -l)"
