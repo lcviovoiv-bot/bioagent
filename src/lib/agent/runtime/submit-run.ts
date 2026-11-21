@@ -64,6 +64,21 @@ export async function submitRunSpec(input: {
    * submission always needs an explicit approval call.
    */
   autoApprovable?: boolean;
+  /**
+   * Which funding record this run owns.
+   *
+   * `epoch` (default) keeps the wallet/frozen invariant: the run must be bound
+   * to a server-owned funding epoch before it exists, which is what
+   * `POST /api/runs` relies on to stay fail-closed in production.
+   *
+   * `usage` is the Biomni-parity path the chat engine uses when
+   * `BIOMNI_A1_GATE=biomni`: upstream has no wallet and no pre-freeze, so the
+   * run is funded as metered usage, owns no epoch/origin/decision, and every
+   * reader that settles or authorizes it takes the usage branch instead. Asking
+   * such a run for an epoch made every chat plan fail at creation with
+   * `funding_epoch_unverified` before a single line of code ran.
+   */
+  fundingScope?: "epoch" | "usage";
   /** Sealed next to the spec, e.g. the human-readable step contract. */
   extra?: Record<string, unknown>;
 }): Promise<SubmittedRun> {
@@ -122,8 +137,12 @@ export async function submitRunSpec(input: {
       idempotencyKey: input.idempotencyKey, inputHash, budgetJson: JSON.stringify(budget),
     } });
     await insertNewRunProvenance(closeGrantSql(tx), run);
-    const funding = await resolveFundingContext({ runId: run.id, userId: run.userId, projectId: run.projectId }, closeGrantSql(tx).query);
-    await insertNewFundingOrigin(closeGrantSql(tx), { runId: run.id, jobId: `ar_${run.id}`, userId: run.userId, projectId: run.projectId, epochId: funding.epochId }, funding.options);
+    // `usage` runs own no funding epoch (see `fundingScope` above). Anything
+    // else keeps the exact fail-closed binding the frozen/wallet path needs.
+    if (input.fundingScope !== "usage") {
+      const funding = await resolveFundingContext({ runId: run.id, userId: run.userId, projectId: run.projectId }, closeGrantSql(tx).query);
+      await insertNewFundingOrigin(closeGrantSql(tx), { runId: run.id, jobId: `ar_${run.id}`, userId: run.userId, projectId: run.projectId, epochId: funding.epochId }, funding.options);
+    }
     await tx.agentPlanRevision.create({ data: {
       id: revisionId, runId, revision: 1, status: "awaiting_approval",
       planJson: JSON.stringify(snapshot),
