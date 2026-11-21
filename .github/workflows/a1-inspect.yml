@@ -102,6 +102,19 @@ jobs:
           systemctl show a1-guardian -p ActiveState -p SubState -p NRestarts -p Result 2>/dev/null || echo "  (absent)"
           sudo ls -la /run/a1-guardian 2>/dev/null || echo "  (/run/a1-guardian missing)"
 
+      - name: system snapshot
+        run: |
+          set -uo pipefail
+          echo "===== processes holding an A1 role"
+          ps -eo pid,user,etimes,cmd | grep -E 'kernel|a1-chat|rpc_server|guardian' | grep -v grep | head -20 || true
+          echo "===== all listening sockets"
+          sudo ss -lntp 2>/dev/null | sort -k4 | head -30 || true
+          echo "===== nginx upstreams for the A1 routes"
+          sudo nginx -T 2>/dev/null | grep -nE 'location |proxy_pass ' | grep -iE 'kernel|approved-runs|authorized|v1/' | head -30 || true
+          echo "===== system journal, kernel/chat errors (last 15 min)"
+          sudo journalctl --since "-15 min" --no-pager 2>/dev/null \
+            | grep -iE 'kernel|a1_chat|Traceback|Error|failed' | grep -viE 'GET /v1/chat/a1/kernel/(files|file)|watchdog_sweep' | tail -40 || true
+
       - name: select data plane
         if: github.event.inputs.plane != 'keep'
         run: |
