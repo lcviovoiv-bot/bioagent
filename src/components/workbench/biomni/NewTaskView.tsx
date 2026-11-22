@@ -706,7 +706,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     </button>
                     <span className="text-sm text-muted-foreground"><T>{"自动"}</T></span>
                     <span
-                      title="自动回答澄清问题并批准计划审核。"
+                      title="不再中途停下确认：每轮直接交给 A1 执行。"
                       className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
                     >
                       <CircleHelp className="h-3.5 w-3.5" />

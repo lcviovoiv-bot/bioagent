@@ -104,9 +104,13 @@ export async function withScheduledTurnBudgetCap<T>(
 }
 
 /**
- * Real turn: mint one user session, call the same engine entry as `/api/chat`
- * with `autoStart` (Biomni-style start) and the conversation from the carrier.
- * Funding, approval, deduction and settlement are the existing engine path.
+ * Real turn: mint one user session and call the same engine entry as `/api/chat`
+ * with the conversation from the carrier.
+ *
+ * There is no "drafted but not started" outcome to detect any more: the engine
+ * drives the A1 kernel in the turn itself, so a turn that returns is a turn that
+ * ran. `engineRunId` only appears when the run surfaces still create a ledger
+ * row; a scheduled turn is complete without one.
  */
 export const defaultScheduledTurnRunner: ScheduledTurnRunner = async (input) => {
   const token = await createUserSession(input.userId);
@@ -126,26 +130,11 @@ export const defaultScheduledTurnRunner: ScheduledTurnRunner = async (input) => 
       conversationId: input.conversationId,
       mode: "orchestrate",
       billingRequest: request,
-      autoStart: true,
     });
     const runCard = result.cards.find(
       (card) => typeof card === "object" && card !== null && (card as { kind?: string }).kind === "run",
     ) as { runId?: unknown } | undefined;
-    const planCards = result.cards.filter(
-      (card) => typeof card === "object" && card !== null && (card as { kind?: string }).kind === "plan",
-    ) as Array<{ plan?: { status?: unknown } }>;
     const engineRunId = runCard && typeof runCard.runId === "string" ? runCard.runId : null;
-    // `autoStart` reports a refused start (including an over-budget turn) inside
-    // the reply instead of throwing, so a drafted-but-never-started plan is a
-    // failed occurrence, not a consumed one.
-    if (!engineRunId && planCards.length > 0) {
-      const budgetRefused = /费用超出上限|积分不足|余额不足|payment_required/.test(result.reply);
-      return {
-        ok: false,
-        code: budgetRefused ? "scheduled_budget_exceeded" : "scheduled_turn_not_started",
-        message: result.reply.slice(-200),
-      };
-    }
     return {
       ok: true,
       conversationId: result.conversationId,

@@ -1,8 +1,6 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import {
   runScientificDialogue,
-  shouldSkipA1AfterClarifyFirst,
-  wantsAnalysisClarifyFirst,
   type DialogueThinking,
 } from "@/lib/agent/scientific-dialogue";
 import {
@@ -50,8 +48,6 @@ import { resolveTierModel, type ModelTier } from "@/lib/agent/biomni/model-tier"
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
-import { createA1RunProposal } from "@/lib/agent/runtime/a1-proposal";
-import { runCardRowFromRun, runCardRowFromSpec, type RunCardRow } from "@/lib/agent/runtime/run-card";
 import { a1InputBindingEnabled } from "@/lib/agent/runtime/a1-input-binding";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
 import { formatVisionSkipNotice, loadAttachmentImagesDetailed, resolveAttachmentMeta, visionUserContent, type AttachmentImageLoad, type SkippedAttachmentImage } from "@/lib/agent/attachment-images";
@@ -61,10 +57,9 @@ import { prisma } from "@/lib/db";
 import { frozenRunFactsForJob } from "@/lib/agent/runtime/run-facts";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
-import { ensureProject, type PlanSpecInput, type ResolvedPlanSpec } from "@/lib/hpc/jobs";
+import { ensureProject } from "@/lib/hpc/jobs";
 import { extractPdfText } from "@/lib/literature/pdf";
 import {
-  draftPaperReproductionPlan,
   extractPaperSignals,
   isPaperReadingIntent,
   isPaperReproductionIntent,
@@ -76,13 +71,10 @@ import {
   PIPELINES,
   catalogListItems,
   userRunnablePipelineLabel,
-  defaultPlanSteps,
   getPipeline,
   pipelinePriceFen,
 } from "@/lib/pipelines/catalog";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
-import { bioskillsForPipeline } from "@/lib/agent/bioskills-retrieve";
-import { pipelinePlanMetadata } from "@/lib/agent/plan-metadata";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import {
@@ -126,8 +118,7 @@ import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
-import { applyRunUtterance, classifyRunUtterance, scrubUncommittedRunClaims } from "@/lib/agent/run-utterance";
-import { startChatRun, type RunStartOutcome } from "@/lib/agent/chat-autostart";
+import { scrubUncommittedRunClaims } from "@/lib/agent/reply-claims";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
@@ -234,25 +225,6 @@ export type ClarificationTurn = {
 };
 
 /**
- * Raised when a draft-producing path is reached without a proposal-ready turn.
- *
- * This is the root-cause guard: `if (!utterance)` used to run the whole keyword
- * cascade even after the model had answered, so a knowledge question could end
- * in a draft. Every drafting path stops here, so a non-propose turn cannot
- * create a run that the user never asked for.
- */
-export class ProposalNotReadyError extends Error {
-  constructor(readonly decision: DialogueDecision) {
-    super(
-      decision.language === "en"
-        ? "I need one more detail before drafting a plan, so nothing was created and no credits were frozen. Tell me the missing item and I will draft from your real data."
-        : "还差一项关键信息才能起草计划，所以本轮没有创建计划、也没有冻结积分。补充后我会按真实数据起草。",
-    );
-    this.name = "ProposalNotReadyError";
-  }
-}
-
-/**
  * Fault-injection seam for the deterministic crash-window tests
  * (CTRL-230-finalization). Empty in production.
  *
@@ -286,13 +258,6 @@ export async function runZhisheng(input: {
    * never freezes credits.
    */
   billingRequest?: Request;
-  /**
-   * Biomni-style start: a plan drafted in this turn is locked and submitted
-   * immediately instead of waiting for a task-card approval. The chat routes
-   * pass `BIOMNI_CHAT_AUTO_START !== "0"`; direct callers (tests, CLI) keep
-   * the explicit two-step path.
-   */
-  autoStart?: boolean;
   /**
    * WP7-a: requested model tier (standard/fast/max). Absent means `standard`.
    * A deployment maps each tier to a model through `BIOAGENT_MODEL_*`; when the
@@ -553,40 +518,8 @@ export async function runZhisheng(input: {
   // Token cost is only ever what the provider reported — no default 8, no
   // invented 400-token floor for turns that never called a model.
   let tokenFen = 0;
-  let approvedThisTurn = false;
   let modelHandled = false;
-  // A clarification answer is research context, not an approval: 「确认/批准」
-  // typed inside an answer must never reach the lock-plan path.
-  const utterance = input.clarification ? null : classifyRunUtterance(q);
-  if (utterance) {
-    // Deterministic lock/approve. Do not let the model claim the job is queued.
-    const outcome = await applyRunUtterance({
-      query: q,
-      userId: input.userId,
-      conversationId: conv.id,
-      runId: input.runId,
-      billingRequest: input.billingRequest,
-    });
-    if (outcome) {
-      reply = outcome.reply;
-      approvedThisTurn = outcome.approved;
-      if (outcome.plan) {
-        const labels = outcome.steps;
-        cards.push(toPlanCard(outcome.plan, labels));
-      }
-      if (outcome.job) {
-        cards.push({
-          kind: "job",
-          jobId: outcome.job.id,
-          status: outcome.job.status,
-          logTail: outcome.job.logTail,
-        });
-      }
-      if (outcome.run) {
-        cards.push({ kind: "run", runId: outcome.run.id, status: outcome.run.status });
-      }
-    }
-  } else if (modelDriven) {
+  if (modelDriven) {
     modelHandled = true;
     const a1Transport = strictA1Transport();
     try {
@@ -690,52 +623,21 @@ export async function runZhisheng(input: {
             projectId: project.id, userId: input.userId, conversationId: conv.id,
             query: researchGoal, researchContext: a1ResearchContext,
             mayDraft: mode !== "explore" && mode !== "catalog", signal: input.signal,
-            onProposal: async (runId) => {
-              // A routed tool drafts by creating the run itself, so the card is
-              // projected from that run's sealed revision 1.
-              const proposal = await prisma.agentRun.findFirstOrThrow({ where: { id: runId, userId: input.userId, projectId: project.id, conversationId: conv.id }, select: { id: true, status: true } });
-              const row = await runCardRowFromRun(proposal);
-              if (row) cards.push(toPlanCard(row, defaultPlanSteps(getPipeline(row.pipelineId))));
-            },
           }),
         });
       };
       let scientific: ScientificTurn | undefined;
-      // Biomni Lab sequence: clarify → propose plan → (autoStart or push) run.
-      // 1) Fresh analysis turn: scientific dialogue first (questionnaire / plan).
-      // 2) Questionnaire Submit: dialogue again to draft the plan — never jump
-      //    straight into kernel execute (that skipped the plan card).
-      if (a1Transport !== "off" && input.clarification) {
-        scientific = await runDialogue();
-      } else if (
-        a1Transport !== "off" &&
-        !input.clarification &&
-        !decideInput.fromClarification &&
-        researchAnswers.length === 0 &&
-        wantsAnalysisClarifyFirst(q) &&
-        !isBareContinuation(q)
-      ) {
-        try {
-          scientific = await runDialogue();
-        } catch (error) {
-          // Clarify-first is best-effort. If the scientific model is down,
-          // fall through to A1/kernel instead of aborting the whole turn
-          // (e.g. CI four-turn kernel regressions with no dialogue provider).
-          console.error("clarify_first_dialogue_failed", {
-            code: error instanceof Error ? error.name : typeof error,
-            message: error instanceof Error ? error.message.slice(0, 160) : String(error).slice(0, 160),
-          });
-          scientific = undefined;
-        }
-      }
-      // Soft skip: a successful clarify-first dialogue (even reply-only, with
-      // no clarification/plan card) owns this turn — do not also run A1.
-      // Intake Submit always skips A1 this turn so the plan can be proposed.
-      const skipA1ThisTurn = shouldSkipA1AfterClarifyFirst({
-        scientific,
-        hasPlanCard: cards.some((card) => card.kind === "plan"),
-        clarificationSubmitted: Boolean(input.clarification),
-      });
+      // Upstream biomni has no clarify → propose → approve sequence: an analysis
+      // request goes straight into the A1 turn, and A1 owns its own plan while
+      // it executes code in the kernel work dir.
+      //
+      // The pre-A1 "clarify-first" dialogue used to run here and then own the
+      // whole turn (`shouldSkipA1AfterClarifyFirst`), so a request that read as
+      // an analysis produced a narrated answer from the dialogue model while the
+      // kernel never executed — no code ran, no file was written, and the
+      // results dock stayed empty no matter how good the prose was. Execution is
+      // no longer skippable: A1 always runs and its work dir is diffed afterwards.
+      const skipA1ThisTurn = false;
       if (a1Transport !== "off" && !skipA1ThisTurn) {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
         // inputs, record the work dir before the turn, and collect what the turn
@@ -946,31 +848,25 @@ export async function runZhisheng(input: {
     }
   }
 
-  const mayPropose = decision.action === "propose";
-  /** The single gate every draft-producing path must pass. */
-  const draftPlan = async (args: PlanSpecInput): Promise<DraftedRun> => {
-    if (!mayPropose) throw new ProposalNotReadyError(decision);
-    return createA1RunProposal({ ...args, conversationId: conv.id, message: `研究任务 ${decision.family}：${q}`, params: { ...args.params, a1ResearchContext } });
-  };
   if (modelHandled) {
     // The model response/card is authoritative for this dialogue turn.
   } else if (cards.some(card => card.kind === "plan")) {
     reply ||= "已生成 BioAgent A1 执行计划。";
-  } else if (!utterance && decision.action === "explain") {
+  } else if (decision.action === "explain") {
     // Knowledge first: answer, never enter the keyword cascade that can draft.
     reply ||= explainFallback(decision, q);
-  } else if (!utterance && decision.action === "clarify") {
+  } else if (decision.action === "clarify") {
     // Ask only what this turn is actually missing; the card is server-authored.
     const card = buildClarificationCard(decision, decideInput);
     cards.push(card);
     reply = clarificationReply(decision, card, facts);
-  } else if (!utterance && decideInput.fromClarification && decision.action === "inspect") {
+  } else if (decideInput.fromClarification && decision.action === "inspect") {
     // An answered intake form may still be waiting for files. Never send that
-    // state through the legacy draft cascade, where it throws ProposalNotReady.
+    // state through the keyword cascade, which used to draft a plan from it.
     reply ||= decision.language === "en"
-      ? "Your answers are saved. Please add the input data for this analysis, then continue; I will use those files and your saved choices to draft the plan."
-      : "已保存你的选择。请补充本次分析所需的输入数据后继续，我会结合实际文件和已填写的信息起草计划。";
-  } else if (!utterance) {
+      ? "Your answers are saved. Please add the input data for this analysis, then continue; A1 will run it on those files with the choices you saved."
+      : "已保存你的选择。请补充本次分析所需的输入数据后继续，A1 会按你保存的信息直接执行。";
+  } else {
   if (/积分|钱包|余额/.test(q)) {
     const w = await prisma.userWallet.findUnique({ where: { userId: input.userId } });
     cards.push({ kind: "wallet", availableFen: w?.availableFen ?? 0, frozenFen: w?.frozenFen ?? 0 });
@@ -1058,80 +954,30 @@ export async function runZhisheng(input: {
         items,
       });
 
-      // User brought raw reads and asked for the full pipeline: propose the
-      // FASTQ SKU instead of stopping at a table report.
+      // User brought raw reads and asked for the full pipeline. Without a model
+      // this turn cannot execute anything, so it states the inventory instead of
+      // drafting a plan that no one would ever run.
       if (wantsRawPipeline) {
-        try {
-          const pipe = getPipeline("bulk-rnaseq-fastq-v1");
-          const plan = await draftPlan({
-            userId: input.userId,
-            message: q,
-            projectId: project.id,
-            pipelineId: pipe.id,
-            // _1/_2 is one sample — never bill it as two.
-            sampleCount: pairs.length,
-            params: {
-              goal: q,
-              fastqPairs: pairs.map((p) => ({
-                sample: p.sample,
-                paired: p.paired,
-                r1: p.r1?.name,
-                r2: p.r2?.name,
-              })),
-            },
-          });
-          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-          const pairLines = fastqPairSummary(pairs).join("、");
-          const intro = `数据集里有 ${pairs.length} 个样本的 FASTQ：${pairLines}。已按「${pipe.name}」起草计划`;
-          reply = `${reply ? `${reply}\n\n` : ""}${intro}。`;
-        } catch (e) {
-          const why = e instanceof Error ? e.message : "请稍后重试";
-          reply = `${reply ? `${reply}\n\n` : ""}已识别到 ${pairs.length} 个样本的 FASTQ，但起草计划失败：${why}`;
-        }
+        reply = `${reply ? `${reply}\n\n` : ""}数据集里有 ${pairs.length} 个样本的 FASTQ：${fastqPairSummary(pairs).join("、")}。Bulk RNA-Seq 全流程由 A1 在沙箱内执行；本轮没有可用的科研模型，因此没有开始执行。`;
       } else if (!report) {
-        reply ||= `检测到 ${pairs.length} 个样本的 FASTQ：${fastqPairSummary(pairs).join("、")}。要做 Bulk RNA-Seq 全流程，请说「用这些 FASTQ 做全流程」。`;
+        reply ||= `检测到 ${pairs.length} 个样本的 FASTQ：${fastqPairSummary(pairs).join("、")}。要做 Bulk RNA-Seq 全流程，直接说「用这些 FASTQ 做全流程」。`;
       }
     }
   } else if (isPaperReproductionIntent(q)) {
-    // 文献复现：上传的 PDF → 抽取方法学/数据源 → 确认门控的复现计划（草稿）。
-    // BioMNI 只有 URL 版抽取；BioMaster 走 pdftotext→BioSkill；这里走智生
-    // 自己的路线：服务端抽文本 + 确定性信号 + 计划起草。起草免费可逆，
-    // 批准/冻结都在提交路径上完成（见 startChatRun），不绕过账务。
-    // 复现计划同样必须过提案门禁：非 propose 轮（例如仅被关键词命中但
-    // 决策停在 inspect/clarify）不得起草，否则间接起草绕门禁。
+    // 文献复现同样不走「起草 → 审批 → 预冻结」：复现就是一次 A1 执行。
+    // 没有模型时只能把已有的确定性抽取结果说清楚，绝不留一张没人执行的计划卡。
     const pdfFiles = await listProjectPdfs(project.id, q);
     const pdf = pdfFiles[0];
-    if (!mayPropose) {
-      // Not proposal-ready: ask for what is missing instead of drafting.
-      if (!pdf) {
-        reply ||= "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
-      } else {
-        reply ||= "论文已经上传，但还差关键信息才能起草复现计划；请补充后再让我起草。";
-      }
-      cards.push({ kind: "notice", tone: "info", text: "等待信息补齐：满足条件后再起草复现计划（未确认不扣积分）。" });
-    } else if (!pdf) {
-      reply ||=
-        "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后我会抽取方法学与数据来源，起草成可确认的复现计划。";
-      cards.push({ kind: "notice", tone: "info", text: "等待文献 PDF：上传后即可起草复现计划（未确认不扣积分）。" });
+    if (!pdf) {
+      reply ||= "要复现文献，请先把论文 PDF 上传到中间栏（拖拽即可）。上传后 A1 会读取方法学与数据来源并直接执行复现。";
+      cards.push({ kind: "notice", tone: "info", text: "等待文献 PDF：上传后由 A1 直接执行复现。" });
     } else {
-      const draft = await draftPaperReproductionPlan({
-        userId: input.userId,
-        projectId: project.id,
-        conversationId: conv.id,
-        pdf: { name: pdf.name, relPath: pdf.relPath, sha256: pdf.sha256, size: pdf.size },
-        query: q,
-      });
-      if (!draft.ok) {
-        reply = `暂时无法起草复现计划：${draft.error}`;
-        cards.push({ kind: "notice", tone: "warn", text: reply });
-      } else {
-        // The reproduction draft *is* a run: project its sealed revision 1 onto
-        // the same card the keyword cascade uses.
-        cards.push(toPlanCard(runCardRowFromSpec(draft.draft.runId, draft.draft.spec), draft.draft.steps));
-        // Override (not ||=): the pre-branch LLM cannot draft a provenance-bound
-        // reproduction plan — the deterministic action result is the truth.
-        reply = `${draft.draft.summary}` + `已起草为复现计划。`;
-      }
+      const signals = await paperSignalsForProjectFile(pdf);
+      const methodLine = signals?.methodsText
+        ? `已抽取方法学段落${signals.software.length ? `，用到 ${signals.software.slice(0, 6).join("、")}` : ""}${signals.geoAccessions.length ? `，公开数据 ${signals.geoAccessions.slice(0, 3).join("、")}` : ""}。`
+        : "";
+      reply = `已读取《${signals?.title || pdf.name}》。${methodLine}本轮没有可用的科研模型，因此没有开始执行复现。`;
+      cards.push({ kind: "notice", tone: "warn", text: reply });
     }
   } else if (isPaperReadingIntent(q) && !reply) {
     // 无 LLM（或 LLM 失败被清空）时的确定性文献摘要兜底；有 LLM 时模型会
@@ -1151,15 +997,15 @@ export async function runZhisheng(input: {
           (signals.methodsText
             ? `方法学段落已抽取${softwareLine}${dataLine}。`
             : `未找到明确的方法学段落${softwareLine}${dataLine}。`) +
-          `需要复现时直接说「复现这篇文献」，我会起草确认门控的复现计划。`;
+          `需要复现时直接说「复现这篇文献」，A1 会直接执行。`;
       }
     }
   } else if (mode === "catalog" || /流程|pipeline|能做什么|服务|价目|目录/.test(q)) {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
     reply ||=
       mode === "catalog"
-        ? "【目录模式】请点选下方流程起草草案。确认后才会预冻结积分。"
-        : "请点选下方流程起草草案。确认后才会预冻结积分。";
+        ? "【目录模式】以下是可用的分析能力；说出你的目标，A1 会自行组合并执行。"
+        : "以下是可用的分析能力；说出你的目标，A1 会自行组合并执行。";
   } else if (classifyZhishengQuery(q) === "coming_soon") {
     reply ||= HUMAN_GENETICS_REFUSAL;
     cards.push({ kind: "notice", tone: "warn", text: reply });
@@ -1168,146 +1014,49 @@ export async function runZhisheng(input: {
     const failedJob = await loadLatestFailedJob(input.userId);
     if (!failedJob) {
       reply ||=
-        `当前没有失败任务可修订。描述课题后我会直接起草并开始执行；失败时把日志发给我，我会起草修订计划。`;
+        `当前没有失败任务可修订。描述课题后 A1 会直接执行；失败时把日志发给我，我会读出原因。`;
     } else {
       // LLM-first revision (BioMaster "Revise plan" parity); deterministic rules
       // remain the fallback when no key is set or the model output is unusable.
+      // The diagnosis is the deliverable here: without a model this turn cannot
+      // re-run the job, so it must not leave a plan card nobody will execute.
       const proposal = await diagnoseFailurePreferred(failedJob, { userHint: q, signal: input.signal });
-      try {
-        const pipe = getPipeline(proposal.pipelineId);
-        const plan = await draftPlan({
-          userId: input.userId,
-          message: q,
-          projectId: project.id,
-          pipelineId: proposal.pipelineId,
-          params: proposal.params,
-          sampleCount: proposal.sampleCount,
-        });
-        const steps = proposal.stepsHint.length ? proposal.stepsHint : defaultPlanSteps(pipe);
-        cards.push(await planCardWithRun(plan, steps));
-        cards.push({
-          kind: "job",
-          jobId: failedJob.id,
-          status: "failed",
-          logTail: failedJob.logTail.slice(-1500),
-        });
-        // Overwrite (not ||=) the pre-branch LLM small talk: it asks the user
-        // to "paste the logs" while we just READ the failed job's logs and
-        // drafted the revision — the deterministic action reply is the truth.
-        const sourceHint = proposal.source === "llm" ? "（智生已阅读日志并重写参数）" : "";
-        reply = `${proposal.reason}${sourceHint} 已起草修订计划。`;
-      } catch (e) {
-        reply = e instanceof Error ? e.message : "无法起草修订计划";
-        cards.push({ kind: "notice", tone: "warn", text: reply });
-      }
+      cards.push({
+        kind: "job",
+        jobId: failedJob.id,
+        status: "failed",
+        logTail: failedJob.logTail.slice(-1500),
+      });
+      const sourceHint = proposal.source === "llm" ? "（智生已阅读日志）" : "";
+      reply = `${proposal.reason}${sourceHint}本轮没有可用的科研模型，因此没有重新执行；带上这些信息再说一次，A1 会按修正后的参数直接跑。`;
     }
   } else if (retrieveMetaIntent(q) === "catalog") {
     cards.push({ kind: "pipelines", items: catalogListItems({ includeComingSoon: true }) });
-    reply ||= "请点选下方流程起草草案。确认后才会预冻结积分。";
+    reply ||= "以下是可用的分析能力；说出你的目标，A1 会自行组合并执行。";
   } else if (mode === "explore") {
     reply ||= await buildExploreReply(q, cards);
   } else {
-    // No pre-baked workflow: the user states a goal and A1 plans its own tool
-    // sequence (upstream Biomni generate -> execute loop). Rule-based retrieval
-    // only suggests a single entry SKU, never a fixed multi-skill chain.
-    const retrieved = selectPipelineFromQuery(q);
-    if (mode === "orchestrate" && classifyZhishengQuery(q) !== "biomni") {
-      // Analyse mode drafts the single retrieved SKU; A1 owns the steps.
-      if (retrieved) {
-        try {
-          const pipe = getPipeline(retrieved.pipelineId);
-          const matchedSkills = bioskillsForPipeline(q, pipe.id);
-          const hierarchy = hubHierarchyParams(pipe.id, retrieved.params);
-          const plan = await draftPlan({
-            userId: input.userId,
-            message: q,
-            projectId: project.id,
-            pipelineId: pipe.id,
-            params: {
-              ...retrieved.params,
-              ...hierarchy,
-              workbenchMode: "orchestrate",
-              ...pipelinePlanMetadata(pipe, matchedSkills),
-            },
-            sampleCount: retrieved.sampleCount,
-          });
-          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-          reply ||= `【分析模式】已起草「${pipe.name}」。`;
-        } catch (e) {
-          reply = e instanceof Error ? e.message : "无法起草计划";
-          cards.push({ kind: "notice", tone: "warn", text: reply });
-        }
-      } else {
-        reply ||=
-          "【分析模式】请描述你的课题（例如肺癌空间单细胞微环境），或从目录点选分析流程。确认后才冻结积分。";
-        cards.push({ kind: "pipelines", items: catalogListItems() });
-      }
-    } else if (classifyZhishengQuery(q) === "biomni") {
-      try {
-        const pipe = getPipeline(decision.pipelineId ?? retrieved?.pipelineId ?? "biomni-v1");
-        const plan = await draftPlan({
-          userId: input.userId, projectId: project.id, pipelineId: pipe.id,
-          message: q, params: { ...retrieved?.params, goal: q, workbenchMode: mode },
-          sampleCount: retrieved?.sampleCount ?? 1,
-        });
-        cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-        reply ||= `已生成 BioAgent A1 执行计划。执行环境未就绪时会明确说明原因，不使用旧分析网关。`;
-      } catch (error) {
-        reply = error instanceof Error ? error.message : "无法创建 A1 计划";
-        cards.push({ kind: "notice", tone: "warn", text: reply });
-      }
-    } else {
-      // The semantic decision names the SKU the turn actually needs (a finished
-      // DE table is a plot, not a full RNA re-run); retrieval is the fallback.
-      const chosenPipelineId = decision.pipelineId ?? retrieved?.pipelineId;
-      if (chosenPipelineId) {
-        try {
-          const pipe = getPipeline(chosenPipelineId);
-          const retrievedParams = retrieved?.pipelineId === chosenPipelineId ? retrieved.params : {};
-          const matchedSkills = bioskillsForPipeline(q, pipe.id);
-          const hierarchy = hubHierarchyParams(pipe.id, retrievedParams);
-          const plan = await draftPlan({
-            userId: input.userId,
-            message: q,
-            projectId: project.id,
-            pipelineId: pipe.id,
-            params: {
-              ...retrievedParams,
-              ...hierarchy,
-              ...pipelinePlanMetadata(pipe, matchedSkills),
-            },
-            sampleCount: retrieved?.sampleCount ?? 1,
-          });
-          cards.push(await planCardWithRun(plan, defaultPlanSteps(pipe)));
-          const skillHint =
-            matchedSkills.length > 0
-              ? ` 已参考相关知识：${matchedSkills.map((s) => s.name).join("、")}。`
-              : "";
-          reply ||=
-            `已起草「${pipe.name}」计划（${pipe.priceCopy}）。${skillHint}`;
-        } catch (e) {
-          reply = e instanceof Error ? e.message : "无法起草计划";
-          cards.push({ kind: "notice", tone: "warn", text: reply });
-          cards.push({ kind: "pipelines", items: catalogListItems() });
-        }
-      } else {
-        reply ||=
-          `${AGENT_SELF_INTRO}你可以：1）选择分析流程；2）上传数据文件；3）用自然语言描述课题——我会直接起草计划并开始执行，积分按预估预冻结、完成后多退少补。任务失败可说「根据日志修订计划」。`;
-        cards.push({
-          kind: "pipelines",
-          items: catalogListItems(),
-        });
-      }
-    }
+    // Upstream Biomni semantics: the user states a goal and A1 plans its own tool
+    // sequence inside the sandbox. There is no draft → approve → freeze step, so
+    // this branch never drafts anything; without a model it can only say so.
+    reply ||=
+      `${AGENT_SELF_INTRO}你可以：1）上传数据文件；2）用自然语言描述课题，A1 会自行规划并执行。本轮没有可用的科研模型，因此没有开始执行。`;
+    cards.push({ kind: "pipelines", items: catalogListItems() });
   }
   }
 
+  // "propose" is only truthful when this turn really produced a plan card. The
+  // heuristic can still classify a request as proposal-ready, and reporting that
+  // as `propose` after the plan layer was retired would tell the caller a plan
+  // exists when nothing was created and nothing will be.
+  if (decision.action === "propose" && !cards.some((card) => card.kind === "plan")) {
+    decision = { ...decision, action: "explain" };
+  }
+
   // Additive Know-How citations — explore mode always prefers cites; others additive.
-  // Lock/approve replies stay exact: citations must not bury the 批准 instruction,
-  // and a clarification card answers in its own words.
+  // A clarification card answers in its own words.
   if (
     !modelHandled &&
-    !utterance &&
     reply &&
     decision.action !== "clarify" &&
     !cards.some((c) => c.kind === "clarification") &&
@@ -1322,68 +1071,18 @@ export async function runZhisheng(input: {
     reply = await attachKnowHow(khQuery, reply, cards, mode === "explore" ? 3 : 2);
   }
 
-  // Biomni parity: a plan drafted in this turn starts in this turn. The
-  // confirmation is the user's own request — no task card sits between a draft
-  // and its execution. Billing authority still comes from the HTTP request
-  // (session + wallet), never from model text.
-  if (input.autoStart && !utterance && input.billingRequest) {
-    // A turn should propose once; if the model proposed more, start only the
-    // newest plan so one message can never freeze two budgets.
-    const startable = cards
-      .filter(
-        (card): card is Extract<ChatCard, { kind: "plan" }> =>
-          card.kind === "plan" && (card.plan.status === "draft" || card.plan.status === "locked"),
-      )
-      .slice(-1);
-    if (startable.length) {
-      const meta = new Map(startable.map((card) => [card.plan.id, { name: card.plan.name, credits: card.plan.estimateCredits }]));
-      const outcomes: RunStartOutcome[] = [];
-      for (const card of startable) {
-        // `card.plan.id` is the run id; approving revision 1 is the start.
-        const outcome = await startChatRun({
-          runId: card.plan.id,
-          userId: input.userId,
-          req: input.billingRequest,
-          conversationId: conv.id,
-        });
-        outcomes.push(outcome);
-        if (outcome.ok) {
-          card.plan.status = "confirmed";
-          cards.push({ kind: "run", runId: outcome.runId, status: outcome.status });
-        }
-      }
-      const summary = outcomes
-        .map((outcome) => {
-          const item = meta.get(outcome.runId);
-          const label = item?.name ? `「${item.name}」` : "计划";
-          return outcome.ok
-            ? `${label}已提交执行，预冻结 ${item?.credits ?? "?"} 积分（运行 ${outcome.runId}）。执行日志会实时回到这条对话。`
-            : `${label}已生成，但没有开始执行：${outcome.reason ?? "原因未知"}`;
-        })
-        .join("\n");
-      reply = reply ? `${reply}\n\n${summary}` : summary;
-      if (outcomes.some((outcome) => outcome.ok)) approvedThisTurn = true;
-    }
-  }
-
-  if (!approvedThisTurn) reply = scrubUncommittedRunClaims(reply);
+  // Upstream biomni starts nothing behind a confirmation: there is no draft that
+  // a turn approves, no revision to lock and no budget to pre-freeze. The old
+  // `autoStart` block approved the newest plan card and froze its budget here —
+  // that is the retired contract, so it is gone. Billing still comes from the
+  // HTTP request (session + wallet) on the run path, never from model text.
+  reply = scrubUncommittedRunClaims(reply);
 
   // One normalized trace timeline per assistant message. It only contains events
   // this turn really observed (provider/tool/A1 events) plus rows derived from
   // persisted cards (plan/citations) and the real final reply. Deterministic
   // turns therefore still carry an honest {type:"answer"} row.
   const finalTraceRound = traceRound();
-  if (approvedThisTurn) {
-    const approvedPlan = [...cards]
-      .reverse()
-      .find((card): card is Extract<ChatCard, { kind: "plan" }> => card.kind === "plan");
-    turnTrace.push({
-      type: "plan_approved",
-      round: finalTraceRound,
-      ...(approvedPlan ? { title: approvedPlan.plan.name } : {}),
-      at: new Date().toISOString(),
-    });
-  }
   const traceEvents = buildAssistantTrace({
     events: turnTrace,
     cards,
@@ -1688,7 +1387,6 @@ export async function runClarificationTurn(input: {
   onTrace?: (event: TraceEvent) => void;
   /** Carries session + wallet authority for a plan this turn may start. */
   billingRequest?: Request;
-  autoStart?: boolean;
   /** WP7-a: the tier the chat request asked for; absent means `standard`. */
   modelTier?: ModelTier;
 }): Promise<ClarificationTurnResult> {
@@ -1757,7 +1455,6 @@ export async function runClarificationTurn(input: {
       onA1Event: input.onA1Event,
       onTrace: input.onTrace,
       billingRequest: input.billingRequest,
-      autoStart: input.autoStart,
       modelTier: input.modelTier,
       clarification: {
         cardId: claim.card.id,
@@ -2007,42 +1704,6 @@ async function attachKnowHow(query: string, reply: string, cards: ChatCard[], li
   return reply;
 }
 
-/** A run drafted this turn, as the draft paths hand it to the card builder. */
-type DraftedRun = { runId: string; spec: ResolvedPlanSpec; inputHash: string };
-
-/**
- * Build the plan card for a run the chat just drafted.
- *
- * The card's `id` is the run id and the card is already *submittable*: the
- * workbench approves the run's revision 1 through
- * `POST /api/agent-runs/{id}/plans/1/approve`. There is no plan row behind it and
- * no lock step between drafting and executing.
- */
-async function planCardWithRun(draft: DraftedRun, steps: string[]): Promise<ChatCard> {
-  return toPlanCard(runCardRowFromSpec(draft.runId, draft.spec), steps);
-}
-
-function toPlanCard(plan: RunCardRow, steps: string[]): ChatCard {
-  const pipe = PIPELINES.find((p) => p.id === plan.pipelineId);
-  return {
-    kind: "plan",
-    plan: {
-      id: plan.id,
-      pipelineId: plan.pipelineId,
-      name: pipe?.name || plan.pipelineId,
-      status: plan.status,
-      cpus: plan.cpus,
-      memMb: plan.memMb,
-      timeSec: plan.timeSec,
-      sampleCount: plan.sampleCount,
-      estimateFen: plan.estimateFen,
-      estimateCredits: creditsFromFen(plan.estimateFen),
-      steps,
-      params: JSON.parse(plan.paramsJson || "{}"),
-    },
-  };
-}
-
 /** Tool context for one turn: what to read, and who may have a plan drafted. */
 type AgentToolContext = DataToolContext & {
   userId?: string;
@@ -2092,9 +1753,9 @@ async function callDeepseek(
     role: "system",
     content:
       `当前日期时间：${nowCn}（北京时间）。用户提到「今天/最近/最新」等时间时以此为基准，不要凭记忆猜测日期。` +
-      "你是 BioAgent—智生，用户的虚拟研究协作者，专为推理、计算和迭代而设计。自我介绍时必须原样使用这句：" + AGENT_SELF_INTRO + "你只能起草或修订分析计划（draft/revise），不得声称任务已提交、已调度超算、已扣费或已跑完。" +
+      "你是 BioAgent—智生，用户的虚拟研究协作者，专为推理、计算和迭代而设计。自我介绍时必须原样使用这句：" + AGENT_SELF_INTRO + "你负责把研究方法和结论讲清楚；真正的执行由 A1 在自己的沙箱里跑代码完成，不得声称任务已提交、已调度超算、已扣费或已跑完。" +
       "不得说「计划已确认并进入执行队列」或「正在提交分析网关」。" +
-      "你起草即执行：计划一经生成，系统会立即锁定并提交执行，按预估预冻结积分，不需要用户再确认、锁定或去任何面板点击。" +
+      "用户给出目标就进入执行：没有计划草稿、没有锁定、没有预冻结积分，也不需要用户去任何面板点击。" +
       "不得声称任务已跑完、已出图或已扣费结算；只能说已提交/正在执行，并给出运行编号（如有）。" +
       "用积分描述费用，不要用人民币符号。" +
       "单细胞 RNA-Seq 不是 Bulk RNA-Seq，不要把 scRNA 当成 counts 差异分析。" +
@@ -2104,12 +1765,12 @@ async function callDeepseek(
           "FASTQ/FQ 原始读段不能按表格预览，但可以直接用于 Bulk RNA-Seq FASTQ 全流程；看到这类文件时不要说它们不可用。" +
           "用户上传了 PDF 文献时，用 read_uploaded_pdf 读取论文正文；回答方法学、数据来源（GSE 编号）、结论等问题必须先读原文，不要凭记忆猜测论文内容。" +
           "用户上传了 Word（.docx）、Excel（.xlsx）或 PPT（.pptx）时，用 read_uploaded_document 读取正文（Excel 会按工作表展开为表头 + 数据行，PPT 按页展开标题/正文与讲者备注）；回答方案、SOP、台账、样本登记表、汇报材料等问题必须先读原文。" +
-          "用户说「复现这篇文献/论文」时，如实在说明：平台会抽取论文方法学与数据信号并起草复现计划，起草后立即提交执行并按预估预冻结积分。" +
+          "用户说「复现这篇文献/论文」时，如实在说明：平台会抽取论文方法学与数据信号，交给 A1 直接执行复现。" +
           "任何涉及「我的数据/我上传的文件/样本数/分组/列名」的问题，必须先调用工具看清真实内容再回答，" +
           "不要凭猜测；工具返回为空或报错时，如实说明并给出下一步建议。" +
           biomniCatalogDigest() +
           "凡是工具返回的数值，直接引用工具结果，不要用你记忆中的数据集规模替代它。" +
-          "需要算力/环境的工具：计划提交后交给分析网关执行，不得说「正在提交分析网关」或「计划已确认并进入执行队列」，也不得声称已经跑出结果。"
+          "需要算力/环境的工具由 A1 在自己的沙箱里调度执行，不得说「正在提交分析网关」或「计划已确认并进入执行队列」，也不得声称已经跑出结果。"
         : "") +
       "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
       "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +

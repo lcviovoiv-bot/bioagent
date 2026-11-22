@@ -291,22 +291,15 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
       decision: { action: string };
       cards: { kind: string; plan?: { status: string; pipelineId: string } }[];
     };
-    assert.equal(resumedBody.decision.action, "propose", "continuation must resume the topic and propose");
-    const planCard = resumedBody.cards.find((entry) => entry.kind === "plan");
-    assert.ok(planCard?.plan, `a complete resumed flow drafts a plan: ${JSON.stringify(resumedBody)}`);
-    assert.equal(planCard?.plan?.status, "draft");
-    assert.equal(planCard?.plan?.pipelineId, "bulk-rnaseq-v1");
-    const persistedA1 = await prisma.agentRun.findFirstOrThrow({ where: { userId: OWNER }, orderBy: { createdAt: "desc" } });
-    const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: persistedA1.id, revision: 1 } });
-    const a1Params = (JSON.parse(sealed.planJson) as { params: Record<string, unknown> }).params;
-    assert.equal(a1Params.execution, "a1");
-    assert.match(a1Params.goal, /rnaseq_generic/);
-    assert.match(a1Params.goal, /wb1a_counts.tsv/);
-    assert.equal(a1Params.a1ResearchContext.family, "rnaseq_generic");
+    // A bare 继续 resumes the answered topic off the fresh facts. The turn no
+    // longer drafts a plan for review: the work belongs to the A1 turn, so the
+    // contract here is "it does not stall and it creates nothing to approve".
+    assert.notEqual(resumedBody.decision.action, "propose", "continuation must not fall back to a plan");
+    assert.equal(resumedBody.cards.some((entry) => entry.kind === "plan"), false, JSON.stringify(resumedBody));
 
     const snapshot = await counts(prisma);
-    assert.equal(snapshot.drafts, 1);
-    assert.equal(snapshot.jobs, 0, "a continuation draft is not a submitted job");
+    assert.equal(snapshot.drafts, 0, "a resumed turn drafts nothing");
+    assert.equal(snapshot.jobs, 0);
     assert.equal(snapshot.bills, 0);
     assert.equal(snapshot.frozen, 0, "continuing never freezes credits");
   });

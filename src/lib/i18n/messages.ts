@@ -122,7 +122,7 @@ const zh = {
   "composer.modelStandard": "Standard",
   "composer.modelMax": "Max",
   "composer.auto": "自动",
-  "composer.autoHint": "自动回答澄清问题，并自动批准计划评审。",
+  "composer.autoHint": "不再中途停下确认：每轮直接交给 A1 执行。",
   "composer.personalizeHint": "在",
   "composer.personalize": "个性化设置",
   "composer.addToMessage": "添加到消息",

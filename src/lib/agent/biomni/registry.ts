@@ -398,13 +398,6 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     summary: "查询锁定官方源码中的工具描述与参数；目录条目不代表运行环境就绪。",
     params: [{name:"query",type:"string",description:"按官方名称、模块或英文描述检索"},{name:"limit",type:"integer",description:"最多20条"}],
   },
-  {
-    name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
-    summary: "生成交给 BioAgent A1 的研究计划；计划生成后由对话立即提交执行并预冻结积分。",
-    needs: ["python"], pipelineId: "biomni-v1",
-    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"},
-      {name:"output_files",type:"string[]",description:"可选：本计划要产出的文件名（csv/tsv/json/txt/png/pdf，最多16个）。A1 只导出这里声明的文件，跑完会回到云盘；不填则不回传任何产物。"}],
-  },
 ];
 
 /**
@@ -474,9 +467,9 @@ function toRoutedParam(p: { name: string; type: string; description: string }, r
 /**
  * Data-driven projection: every upstream tool not already declared explicitly
  * in BIOAGENT_TOOLS becomes a `routed` tool. This is what turns the 198
- * catalog-only tools into "you can route this to a real SKU" — a routed tool
- * drafts a confirm-gated A1 plan (see routeToA1Proposal), it never executes
- * inside the chat turn.
+ * catalog-only tools into tools the official A1 can schedule — a routed tool is
+ * delegated to the A1 sandbox (see routeToA1Proposal), it never executes inside
+ * the chat turn and it never drafts a plan for the user to approve.
  */
 function routedProjection(): BioAgentToolMeta[] {
   const explicit = new Set(BIOAGENT_TOOLS.map((t) => t.name));
@@ -583,8 +576,8 @@ export function biomniCatalogDigest(): string {
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
-    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询；使用 propose_official_biomni_research 创建 A1 计划。重工具（需 python/gpu/数据湖，交给官方 A1：计划生成即提交执行并按预估预冻结积分，` +
-    `不要声称已经跑出结果）：${routed}。`
+    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询。` +
+    `需要 python/gpu/数据湖的工具交给官方 A1 在沙箱内执行——与其它调用一样在本轮就跑，不需要用户批准、锁定或预冻结积分：${routed}。`
   );
 }
 
@@ -593,14 +586,12 @@ export type BioAgentToolSchema = {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
-/** Read-only tools by default; proposal-ready turns also expose A1 proposals. */
+/** Read-only tools by default; A1-facing turns also expose the explicit routed tools. */
 export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): BioAgentToolSchema[] {
-  // Proposal-ready schemas expose only the EXPLICITLY declared routed tools
-  // (the hand-written A1 proposal surface), never the data-driven projection
-  // of the full locked source catalog. Dumping all ~200 projected tools into
-  // the model function schemas would blow past the contract's <128 budget and
-  // defeat the purpose of propose_official_biomni_research (which is the
-  // single routed entry point that resolves catalog names on demand).
+  // Only the EXPLICITLY declared routed tools are exposed, never the data-driven
+  // projection of the full locked source catalog. Dumping all ~200 projected
+  // tools into the model function schemas would blow past the contract's <128
+  // budget; A1 resolves catalog names on demand through its own tool retriever.
   const visible = options.includeRouted
     ? BIOAGENT_TOOLS.filter((t) => t.kind === "native" || t.kind === "routed")
     : ALL_BIOAGENT_TOOLS().filter((t) => t.kind === "native");
@@ -1260,45 +1251,23 @@ async function routeToA1Proposal(
 ): Promise<string> {
   const needs = (meta.needs ?? []).join(" / ") || "额外运行环境";
   const head = `「${meta.name}」（BioAgent ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
-
+  // A routed tool is delegated to the A1 sandbox, and the sandbox is scoped to a
+  // project: without one there is nothing for A1 to stage or execute.
   if (!ctx.userId || !ctx.projectId) {
-    return `${head}请在工作台中打开一个项目后再调用它，我会生成官方 A1 执行计划。`;
+    return `${head}请在工作台中打开一个项目后再调用它，A1 需要项目上下文才能执行。`;
   }
   const argumentError = validateToolArguments(meta, args);
   if (argumentError) return argumentError;
-  const officialProposal = meta.name === "propose_official_biomni_research";
-  if (officialProposal && Array.isArray(args.tool_names) && args.tool_names.some(name => !OFFICIAL_BIOMNI_TOOLS.some(tool => tool.name === name))) {
-    return "错误：请求包含未在锁定官方源码目录中登记的工具；未创建计划。";
-  }
-  try {
-    const { createA1RunProposal } = await import("@/lib/agent/runtime/a1-proposal");
-    const proposed = await createA1RunProposal({
-      userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
-      pipelineId: meta.pipelineId || "biomni-v1",
-      params: officialProposal
-        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate",
-          ...(Array.isArray(args.output_files) && args.output_files.length ? { outputFiles: args.output_files } : {}) }
-        : { goal: ctx.query || `使用 BioAgent A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
-      sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
-    });
-    await ctx.onProposal?.(proposed.runId);
-    return `已生成 BioAgent A1 执行计划（运行 ${proposed.runId}）；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
-  } catch (error) {
-    const code = a1FailureCode(error);
-    // One JSON line for the host log store, so the collector gets userId/code as
-    // fields. Never the goal or the raw params: the bounded message is the only
-    // error text that leaves this scope, and it is what keeps a reason visible
-    // when the code degrades to `unclassified`.
-    logEvent("a1_proposal_failed", {
-      level: "error",
-      userId: ctx.userId,
-      projectId: ctx.projectId,
-      pipelineId: meta.pipelineId || "biomni-v1",
-      code,
-      message: (error instanceof Error ? error.message : String(error)).slice(0, 500),
-    });
-    return `错误：计划创建失败（${code}）；未执行、未冻结积分。`;
-  }
+  // Upstream biomni runs these tools inside the A1 sandbox: A1 keeps its own
+  // tool retriever and decides what to call while it iterates, and the platform
+  // never drafts a plan for the user to approve first.
+  //
+  // This used to create an AgentRun through `createA1RunProposal` and hand the
+  // id back as "已生成执行计划... 预冻结积分". That path was the retired plan
+  // layer: it produced a run the turn could not execute (no guardian authority
+  // in the current deployment), so a routed tool call ended in a plan card and
+  // no output at all. A routed call now only says what happens next.
+  return `${head}它由 BioAgent A1 在自己的沙箱内调度执行；本轮已交给 A1，请等内核回传真实输出，不要声称任务已经跑完或已有结果。`;
 }
 
 /**

@@ -7,8 +7,6 @@ import { loadConversationView } from "@/lib/agent/chat-message-view";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
-import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
-import { readCapabilities } from "@/lib/runtime/capabilities";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 
@@ -45,7 +43,6 @@ export async function POST(req: Request) {
     runId?: string;
     skills?: unknown;
     clarification?: unknown;
-    autoStart?: unknown;
     /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
     modelTier?: unknown;
     /** Q1: project-file IDs of the uploads attached to this message. */
@@ -59,11 +56,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }
   // Validate shape before property reads: JSON `null`/`[]`/primitives must be
-  // 400s, never TypeError from `body.autoStart` (or later field access).
+  // 400s, never TypeError from a later field access.
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
-  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   // Validate before touching string methods / Prisma: wrong types are 400s,
   // never TypeError or Prisma validation 500s.
   if (body.query !== undefined && typeof body.query !== "string") {
@@ -120,7 +116,6 @@ export async function POST(req: Request) {
         submission: body.clarification,
         mode,
         billingRequest: req,
-        autoStart,
         modelTier: modelTier.tier,
         signal: req.signal,
       });
@@ -168,7 +163,6 @@ export async function POST(req: Request) {
     skills,
     attachmentIds,
     billingRequest: req,
-    autoStart,
     modelTier: modelTier.tier,
     signal: req.signal,
   });

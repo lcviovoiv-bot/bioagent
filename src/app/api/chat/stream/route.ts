@@ -12,8 +12,6 @@ import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
 import { sseResponse } from "@/lib/agent/sse-response";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
-import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
-import { readCapabilities } from "@/lib/runtime/capabilities";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 
@@ -56,7 +54,6 @@ export async function POST(req: Request) {
     runId?: string;
     skills?: unknown;
     clarification?: unknown;
-    autoStart?: unknown;
     /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
     modelTier?: unknown;
     /** Q1: project-file IDs of the uploads attached to this message. */
@@ -68,11 +65,10 @@ export async function POST(req: Request) {
     return jsonError("invalid json", 400);
   }
   // Validate shape before property reads: JSON `null`/`[]`/primitives must be
-  // 400s, never TypeError from `body.autoStart` (or later field access).
+  // 400s, never TypeError from a later field access.
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonError("invalid body", 400);
   }
-  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   // Validate before `.trim()` / Prisma: wrong types answer 400 JSON, never an
   // unhandled TypeError. The SSE stream is still opened only for a valid body.
   if (body.query !== undefined && typeof body.query !== "string") {
@@ -199,7 +195,6 @@ export async function POST(req: Request) {
             submission: body.clarification,
             mode,
             billingRequest: req,
-            autoStart,
             modelTier: modelTier.tier,
             signal,
             onProgress: (event) => send("stage", event),
@@ -216,7 +211,6 @@ export async function POST(req: Request) {
             skills,
             attachmentIds,
             billingRequest: req,
-            autoStart,
             modelTier: modelTier.tier,
             signal,
             onProgress: (event) => send("stage", event),
