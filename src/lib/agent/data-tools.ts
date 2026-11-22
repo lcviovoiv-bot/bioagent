@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import { resolve, sep } from "path";
-import { cleanTableText, detectTableKind } from "@/lib/data/profile";
+import { decodeTable } from "@/lib/data/table-decode";
+import { detectTableKind } from "@/lib/data/profile";
 import { formatFileIdentity } from "@/lib/uploads/file-identity";
 import { findProjectFilesByName, loadProjectFilesForChat } from "@/lib/uploads/project-files";
 import { isFastqFilename } from "@/lib/files";
@@ -266,23 +267,27 @@ async function readUploadedTable(ctx: DataToolContext, args: Record<string, unkn
   }
   if (text.length > READ_MAX_BYTES) text = text.slice(0, READ_MAX_BYTES);
 
-  const cleaned = cleanTableText(text);
-  const kind = detectTableKind(file.name, cleaned);
-  const lines = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (!lines.length) return `文件「${file.name}」是空的（0 行）。`;
+  // Decode in memory, never rewrite: the agent must see the same header names,
+  // field boundaries and empty cells the user sees when they open the file.
+  const table = decodeTable(text);
+  const kind = detectTableKind(file.name, text);
+  if (!table.headers.length) return `文件「${file.name}」是空的（0 行）。`;
 
   const requested = Number(args.rows);
   const rows = Math.min(
     Math.max(Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : PREVIEW_DEFAULT_ROWS, 1),
     PREVIEW_MAX_ROWS,
   );
-  const header = lines[0] ?? "";
-  const cols = header.includes("\t") ? header.split("\t").length : header.split(",").length;
+  const header = table.headers.join("\t");
+  const cols = table.headers.length;
 
   return [
-    `文件：${file.name}（kind=${file.kind}，识别为 ${kind}，共 ${lines.length} 行，约 ${cols} 列）`,
-    `以下为前 ${Math.min(rows, lines.length)} 行：`,
-    lines.slice(0, rows).join("\n"),
+    // "行数据（不含表头）" is deliberate: the model quotes these counts back as
+    // `n = …`, so counting the header here is what produced narratives that
+    // disagreed with the result table (P0-4).
+    `文件：${file.name}（kind=${file.kind}，识别为 ${kind}，共 ${table.rows.length} 行数据（不含表头），约 ${cols} 列，分隔符 ${JSON.stringify(table.delimiter)}${table.bom ? "，含 BOM" : ""}${table.rowWidthMismatch.length ? `，${table.rowWidthMismatch.length} 行列数不齐已补空` : ""}）`,
+    `以下为前 ${Math.min(rows, table.rows.length)} 行（制表符分列，空字段保留为空）：`,
+    [header, ...table.rows.slice(0, rows).map((r) => r.join("\t"))].join("\n"),
   ].join("\n");
 }
 

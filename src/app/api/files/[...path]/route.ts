@@ -30,7 +30,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     const candidates = [...new Set([path.join("/"), path.join("\\")])];
     const registered = await prisma.projectFile.findFirst({
       where: { relPath: { in: candidates }, project: { userId } },
-      select: { id: true },
+      select: { id: true, name: true, mime: true },
     });
     if (!registered) return NextResponse.json({ error: "not found" }, { status: 404 });
 
@@ -39,8 +39,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     const buf = await readOwnedBlob({ userId, segments: path });
     if (!buf) return NextResponse.json({ error: "not found" }, { status: 404 });
 
-    const name = path[path.length - 1] || "file";
-    const type = figureMediaType(name);
+    // The stored basename is content-addressed for direct uploads
+    // (`<sha12>.tsv`), so downloading by path would hand the user a hash.
+    // The row holds the name they uploaded; that is the name they get back.
+    const storedName = path[path.length - 1] || "file";
+    const name = registered.name || storedName;
+    const type = registered.mime && registered.mime !== "application/octet-stream"
+      ? registered.mime
+      : figureMediaType(name);
     const inline = new URL(req.url).searchParams.get("inline") === "1" && type.startsWith("image/");
     // Stored volcano SVGs may still have the matplotlib prologue. Rewrite on
     // the way out so an `<img>` thumbnail paints without re-running the job.

@@ -242,6 +242,7 @@ async function registerArtifact(input: {
       size,
       sha256,
       uploadMethod: "kernel",
+      byteFidelity: "generated",
     },
   });
   return { fileId: row.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };

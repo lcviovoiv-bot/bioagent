@@ -82,6 +82,16 @@ export async function readOwnedBlob(input: { userId: string; segments: string[] 
 
 /** Safe `Content-Disposition` for a download (quotes and controls removed). */
 export function contentDisposition(filename: string, inline = false): string {
-  const safe = (filename || "file").replace(/["\\\u0000-\u001f\u007f]/g, "_").slice(0, 255) || "file";
-  return `${inline ? "inline" : "attachment"}; filename="${safe}"`;
+  // ASCII fallback for old clients plus RFC 5987 `filename*` so a Chinese file
+  // name survives instead of turning into `___`. Same shape the artifact route
+  // already used; both now share this implementation.
+  const safe = Array.from(
+    (filename || "file")
+      .toWellFormed()
+      .replace(/[\u0000-\u001f\u007f"\\/]/g, "_")
+      .replace(/[. ]+$/g, ""),
+  ).slice(0, 180).join("") || "file";
+  const ascii = safe.replace(/[^\x20-\x7e]/g, "_");
+  const encoded = encodeURIComponent(safe).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }

@@ -30,6 +30,7 @@ import { allowlistedQueue, defaultYhQueue } from "@/lib/hpc/his";
 import { effectiveThreads, planHaplotypeCalling } from "@/lib/hpc/parallelism";
 import { TianheEmptyArtifactsError, tianheEmptyArtifactPollLimit } from "@/lib/hpc/tianhe";
 import { isFastqFilename, jobWorkDir, stageFileName, writeBlob } from "@/lib/files";
+import { describeStagedInput, isTabularStagedName, stageTabularInput, writeStageManifest, type StagedInputNote } from "@/lib/hpc/stage-tabular";
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
 import { advanceBiomniOrchestration } from "@/lib/hpc/orchestration";
@@ -397,6 +398,10 @@ type BoundInput = {
   sha256: string;
   stagedPath: string;
   source: "project_file" | "dataset_object" | "demo";
+  /** Delimiter detected in the upload. `\t` means the staged copy is byte-exact. */
+  declaredDelimiter?: string;
+  /** True when `in/<name>` is a canonical TSV transcription, not the upload's bytes. */
+  transcoded?: boolean;
 };
 
 function selectedIds(params: Record<string, unknown>, key: "inputFileIds" | "datasetObjectIds") {
@@ -446,6 +451,7 @@ async function stageInputs(
   }
   const destIn = join(workDir, "in");
   const manifest: BoundInput[] = [];
+  const stagedNotes: StagedInputNote[] = [];
   const targets = new Set<string>();
   for (const f of files) {
     const name = stageFileName(f.kind, f.name, pipelineId);
@@ -459,9 +465,20 @@ async function stageInputs(
     const buf = await readFile(join(process.cwd(), "blobs", f.relPath));
     const sha256 = sha256Buffer(buf);
     if (f.sha256 && f.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${f.name}`);
-    await writeFile(join(destIn, name), buf);
+    const staged = await stageTabularInput(destIn, name, buf, { kind: "file", name: f.name });
+    stagedNotes.push(staged.note);
     targets.add(name);
-    manifest.push({ id: f.id, name: f.name, kind: f.kind, sizeBytes: String(buf.length), sha256, stagedPath: join(destIn, name), source: "project_file" });
+    manifest.push({
+      id: f.id,
+      name: f.name,
+      kind: f.kind,
+      sizeBytes: String(buf.length),
+      sha256,
+      stagedPath: join(destIn, name),
+      source: "project_file",
+      declaredDelimiter: staged.declaredDelimiter,
+      transcoded: staged.transcoded,
+    });
   }
   const objects = selectedObjectIds.length
     ? await prisma.datasetObject.findMany({ where: { id: { in: selectedObjectIds }, dataset: { projectId, userId }, status: { in: ["registered", "uploaded"] } } })
@@ -483,17 +500,43 @@ async function stageInputs(
       continue;
     }
     const size = await stageObjectToFile(obj.uri || obj.objectKey, join(destIn, destName));
-    const buf = await readFile(join(destIn, destName));
+    let buf: Buffer = await readFile(join(destIn, destName));
     const sha256 = sha256Buffer(buf);
     if (obj.sha256 && obj.sha256 !== sha256) throw new InputBindingError(`sha256 mismatch for ${obj.name}`);
-    manifest.push({ id: obj.id, name: obj.name, kind: obj.kind, sizeBytes: String(size), sha256, stagedPath: join(destIn, destName), source: "dataset_object" });
+    let declaredDelimiter: string | undefined;
+    let transcoded = false;
+    if (isTabularStagedName(destName)) {
+      const restaged = await stageTabularInput(destIn, destName, buf, { kind: "object", name: obj.name });
+      stagedNotes.push(restaged.note);
+      declaredDelimiter = restaged.declaredDelimiter;
+      transcoded = restaged.transcoded;
+      if (transcoded) buf = restaged.bytes;
+    } else {
+      stagedNotes.push(describeStagedInput(destName, { kind: "object", name: obj.name }, buf));
+    }
+    manifest.push({
+      id: obj.id,
+      name: obj.name,
+      kind: obj.kind,
+      sizeBytes: String(Math.max(size, buf.length)),
+      sha256,
+      stagedPath: join(destIn, destName),
+      source: "dataset_object",
+      declaredDelimiter,
+      transcoded,
+    });
     targets.add(destName);
   }
   const minInputs = getPipeline(pipelineId).deliverySpec?.minInputs ?? 0;
   if (!useDemo && minInputs > 0 && manifest.length < minInputs) {
     throw new InputBindingError(`${pipelineId} 需要至少 ${minInputs} 个显式输入，实际绑定 ${manifest.length} 个`);
   }
-  if (manifest.length) return manifest;
+  if (manifest.length) {
+    // Provenance for the run: which upload each `in/` file came from, and whether
+    // the staged copy differs from the bytes the user holds.
+    await writeStageManifest(destIn, pipelineId, stagedNotes);
+    return manifest;
+  }
   if (!useDemo) throw new MissingInputError();
   const demoCounts = join(process.cwd(), "data/demo/counts.tsv");
   const demoMeta = join(process.cwd(), "data/demo/metadata.tsv");
@@ -1224,6 +1267,7 @@ export async function indexJobOutputs(userId: string, projectId: string, jobId: 
       mime,
       size: BigInt(info.size),
       sha256: hash,
+      byteFidelity: "generated",
     };
     const matches = existing.filter((row) => row.relPath === relPath);
     if (matches.length) {

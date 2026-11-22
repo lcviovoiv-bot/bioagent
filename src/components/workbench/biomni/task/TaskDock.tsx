@@ -685,7 +685,7 @@ function FileAction({
     return (
       <a
         href={href || undefined}
-        download
+        download={file.name}
         title={label}
         aria-label={label}
         className={cn(cls, !href && "pointer-events-none opacity-40")}

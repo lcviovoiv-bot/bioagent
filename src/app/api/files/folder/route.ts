@@ -29,6 +29,7 @@ export async function POST(req: Request) {
         mime: "inode/directory",
         size: BigInt(0),
         uploadMethod: "folder",
+        byteFidelity: "generated",
       },
       select: { id: true, name: true, kind: true, relPath: true, createdAt: true },
     });
