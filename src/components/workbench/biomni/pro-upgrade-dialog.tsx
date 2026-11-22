@@ -151,6 +151,30 @@ export function ProUpgradeDialog({
           </p>
         ) : null}
 
+        {/* 计费口径放在价格旁边：含税、自然月、不结转、可退款，这四条是用户
+            在付款前真正会问的问题，不该只写在服务条款里。 */}
+        <ul className="space-y-1 text-xs text-muted-foreground">
+          {(en
+            ? [
+                "Prices include tax; the invoice is issued automatically after payment.",
+                "A billing month follows the calendar month of purchase, not the signup date.",
+                "Unused quota does not roll over to the next month.",
+                "Unused days in the current period can be refunded pro rata by contacting support.",
+              ]
+            : [
+                "价格为含税价，付款后自动开具发票。",
+                "计费按自然月（或自然年）计算，以购买日期所在月份起算。",
+                "当期未用完的额度不结转到下期。",
+                "当期未使用天数可按比例退款，联系客服办理。",
+              ]
+          ).map((line) => (
+            <li key={line} className="flex items-start gap-1.5">
+              <span aria-hidden="true">·</span>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+
         <div className="flex flex-col-reverse gap-2 sm:grid sm:w-full sm:grid-cols-[0.7fr_1.25fr_1.55fr] sm:gap-2">
           <button
             type="button"
