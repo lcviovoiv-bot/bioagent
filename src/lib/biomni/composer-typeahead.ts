@@ -116,6 +116,38 @@ export function insertComposerTrigger(
   return { value: next, caret: safeCaret + token.length };
 }
 
+/**
+ * A selected mention is one unit to the user, so one Backspace removes all of
+ * `@UniProt `. Byte-wise deletion turned it into `@UniPro` — a token that no
+ * longer resolves to anything, but still looks like a live mention.
+ *
+ * Returns the range to delete, or null when the caret is not right after a
+ * mention that points at a known resource. `labels` are the canonical names the
+ * menu can produce; a bare `@word` the user typed by hand is deliberately not
+ * treated as atomic, because there is nothing to keep intact.
+ */
+export function atomicMentionDeletion(
+  value: string,
+  caret: number,
+  labels: ReadonlyArray<string>,
+): { from: number; to: number } | null {
+  if (caret <= 0 || caret > value.length) return null;
+  const before = value.slice(0, caret);
+  // Optional single trailing space: `selectItem` appends one so the user can
+  // keep typing, and that space belongs to the mention.
+  const match = before.match(/([@#])([^\s@#+*]*)(\s?)$/);
+  if (!match) return null;
+  const label = match[2] ?? "";
+  if (!label || !labels.includes(label)) return null;
+  const start = caret - label.length - 1 - (match[3] ?? "").length;
+  if (start < 0) return null;
+  // Same boundary `detectComposerTrigger` uses: a mention starts a word, so
+  // `me@UniProt` is an email address, not something the menu inserted.
+  const lead = value.slice(0, start);
+  if (lead && !/[\s\n]$/.test(lead)) return null;
+  return { from: start, to: caret };
+}
+
 /** Replace the active trigger token with mention text (resources) or remove it (skills). */
 export function applyComposerTypeaheadSelection(
   value: string,
@@ -123,7 +155,10 @@ export function applyComposerTypeaheadSelection(
   item: ComposerTypeaheadItem,
 ): { value: string; caret: number } {
   if (trigger.kind === "resource") {
-    const mention = `@${item.label} `;
+    // Keep whichever trigger the user actually typed. Hard-coding `@` meant the
+    // `#` row in the menu inserted `@`, so the text the user saw never matched
+    // the character that ended up in the prompt.
+    const mention = `${trigger.trigger}${item.label} `;
     const next = `${value.slice(0, trigger.start)}${mention}${value.slice(trigger.end)}`;
     return { value: next, caret: trigger.start + mention.length };
   }

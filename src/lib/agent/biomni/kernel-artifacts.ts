@@ -1,9 +1,6 @@
-import { createHash } from "node:crypto";
-import { lstat, mkdir, writeFile } from "node:fs/promises";
-import { dirname, extname } from "node:path";
+import { extname } from "node:path";
 
-import { prisma } from "@/lib/db";
-import { blobPath } from "@/lib/files";
+import { publishedRelPath, registerPublishedFile } from "@/lib/files-publish";
 import { kernelA1Config } from "./a1-kernel-transport";
 
 /**
@@ -176,30 +173,10 @@ function rank(entry: KernelFileEntry): number {
   return IMAGE_EXTENSIONS.has(extname(entry.path).toLowerCase()) ? 0 : 1;
 }
 
-/** True when the registered blob exists with exactly the bytes we just fetched. */
-async function blobMatches(relPath: string, bytes: Buffer): Promise<boolean> {
-  try {
-    const info = await lstat(blobPath(relPath.split("/")));
-    return info.isFile() && Number(info.size) === bytes.byteLength;
-  } catch {
-    return false;
-  }
-}
-
-async function writeArtifactBlob(relPath: string, bytes: Buffer): Promise<void> {
-  const full = blobPath(relPath.split("/"));
-  await mkdir(dirname(full), { recursive: true });
-  await writeFile(full, bytes);
-}
-
 /**
- * Register one downloaded result. Re-running the same task rewrites the same
- * relPath instead of piling up duplicate rows for the dock.
- *
- * A row whose blob disappeared (deploy moved the data dir, manual cleanup,
- * partial restore) is repaired from the kernel bytes instead of being skipped
- * just because metadata matched: otherwise preview/download keep 404ing for a
- * file the dock still lists.
+ * Register one downloaded result. `registerPublishedFile` owns the idempotency
+ * contract (same relPath → same row; changed bytes → in-place update; missing
+ * blob → repaired), so the kernel channel and the worker channel cannot drift.
  */
 async function registerArtifact(input: {
   userId: string;
@@ -208,43 +185,31 @@ async function registerArtifact(input: {
   name: string;
   bytes: Buffer;
 }): Promise<KernelArtifact> {
-  const sha256 = createHash("sha256").update(input.bytes).digest("hex");
-  const ext = extname(input.name).toLowerCase();
-  const relPath = [input.userId, input.projectId, "out", input.conversationId, input.name].join("/");
-  const kind = IMAGE_EXTENSIONS.has(ext) ? "plot" : "output";
   const mime = mimeFor(input.name);
-  const size = BigInt(input.bytes.byteLength);
-
-  const existing = await prisma.projectFile.findFirst({ where: { projectId: input.projectId, relPath } });
-  if (existing) {
-    const metadataChanged = existing.sha256 !== sha256 || existing.size !== size;
-    // Repair the bytes when metadata changed OR the blob is gone.
-    if (metadataChanged || !(await blobMatches(relPath, input.bytes))) {
-      await writeArtifactBlob(relPath, input.bytes);
-    }
-    if (metadataChanged) {
-      await prisma.projectFile.update({
-        where: { id: existing.id },
-        data: { size, sha256, mime, kind, name: input.name },
-      });
-    }
-    return { fileId: existing.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };
-  }
-
-  await writeArtifactBlob(relPath, input.bytes);
-  const row = await prisma.projectFile.create({
-    data: {
-      projectId: input.projectId,
-      kind,
-      name: input.name,
-      relPath,
-      mime,
-      size,
-      sha256,
-      uploadMethod: "kernel",
-    },
+  const relPath = publishedRelPath({
+    userId: input.userId,
+    projectId: input.projectId,
+    conversationId: input.conversationId,
+    name: input.name,
   });
-  return { fileId: row.id, name: input.name, relPath, mime, size: input.bytes.byteLength, kind };
+  const published = await registerPublishedFile({
+    userId: input.userId,
+    projectId: input.projectId,
+    relPath,
+    name: input.name,
+    mime,
+    bytes: input.bytes,
+    sourceRef: `kernel-turn:${input.conversationId}`,
+    uploadMethod: "kernel",
+  });
+  return {
+    fileId: published.fileId,
+    name: published.name,
+    relPath: published.relPath,
+    mime: published.mime,
+    size: published.size,
+    kind: published.kind,
+  };
 }
 
 /**

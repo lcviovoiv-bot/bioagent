@@ -16,7 +16,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 APP_DIR="${APP_DIR:-${REPO_ROOT}}"
-SQL_FILE="${SQL_FILE:-${REPO_ROOT}/prisma/sql/20261009_analysis_plan_species.sql}"
+# Empty means "use the reviewed default set" (legacy file + every *_additive.sql).
+SQL_FILE_OVERRIDE="${SQL_FILE:-}"
 
 log() { printf '[sqlite-additive] %s\n' "$*"; }
 die() { printf '[sqlite-additive] %s\n' "$*" >&2; exit 1; }
@@ -54,8 +55,9 @@ ident() {
 
 apply_sql() {
   local db="$1"
+  local sql_file="$2"
   local pending_table="" pending_column="" line table column
-  [ -f "${SQL_FILE}" ] || die "missing ${SQL_FILE}"
+  [ -f "${sql_file}" ] || die "missing ${sql_file}"
   [ -f "${db}" ] || die "database not found: ${db}"
   command -v sqlite3 >/dev/null 2>&1 || die "sqlite3 is not installed (apt install -y sqlite3)"
 
@@ -75,9 +77,14 @@ apply_sql() {
         case "${line}" in
           # Non-null text column with a constant default (legacy rows read '').
           "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" TEXT NOT NULL DEFAULT '';") ;;
+          # Non-null text column with an explicit literal default ('exact', '{}', '[]'…).
+          "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" TEXT NOT NULL DEFAULT '"*"';") ;;
           # Nullable column (WP7-f ScheduledTask lease); legacy rows stay NULL.
           "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" TEXT;") ;;
           "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" DATETIME;") ;;
+          # Boolean columns (Prisma maps them to BOOLEAN/INTEGER affinity on SQLite).
+          "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" BOOLEAN NOT NULL DEFAULT 0;") ;;
+          "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" BOOLEAN NOT NULL DEFAULT 1;") ;;
           *) die "refusing non-additive SQL: ${line}" ;;
         esac
         table="${pending_table}"
@@ -96,7 +103,9 @@ apply_sql() {
           continue
         fi
         count_before="$(sqlite3 "${db}" "SELECT COUNT(*) FROM \"${table}\";")"
-        sqlite3 "${db}" "PRAGMA busy_timeout=8000; ${line}"
+        # `PRAGMA busy_timeout` echoes the value it set; keep the log readable.
+        # Errors still surface on stderr, so a real failure is not swallowed.
+        sqlite3 "${db}" "PRAGMA busy_timeout=8000; ${line}" >/dev/null
         count_after="$(sqlite3 "${db}" "SELECT COUNT(*) FROM \"${table}\";")"
         if [ "${count_before}" != "${count_after}" ]; then
           die "${table}.${column} changed row count ${count_before} -> ${count_after}"
@@ -107,7 +116,7 @@ apply_sql() {
         die "refusing non-additive SQL: ${line}"
         ;;
     esac
-  done < "${SQL_FILE}"
+  done < "${sql_file}"
 
   if [ -n "${pending_table}" ]; then
     die "dangling column marker ${pending_table}.${pending_column}"
@@ -119,8 +128,73 @@ if [ "${1:-}" = "--resolve" ]; then
   exit 0
 fi
 
+# Reviewed CREATE TABLE/INDEX artifacts. Only `CREATE ... IF NOT EXISTS` is
+# accepted, so re-running never rebuilds or drops a table. This is what makes a
+# brand-new table land on hosts that run with BIOMNI_SKIP_DB_PUSH=1 (where
+# `prisma db push` is intentionally skipped because A1/Runtime tables are
+# SQL-owned).
+apply_create_sql() {
+  local db="$1"
+  local sql_file="$2"
+  local stmt="" line
+  [ -f "${sql_file}" ] || die "missing ${sql_file}"
+  [ -f "${db}" ] || die "database not found: ${db}"
+  command -v sqlite3 >/dev/null 2>&1 || die "sqlite3 is not installed (apt install -y sqlite3)"
+
+  apply_stmt() {
+    local sql="$1"
+    case "${sql}" in
+      "CREATE TABLE IF NOT EXISTS "*) ;;
+      "CREATE UNIQUE INDEX IF NOT EXISTS "*) ;;
+      "CREATE INDEX IF NOT EXISTS "*) ;;
+      *) die "refusing non-additive DDL: ${sql:0:120}" ;;
+    esac
+    sqlite3 "${db}" "PRAGMA busy_timeout=8000; ${sql};" >/dev/null
+  }
+
+  while IFS= read -r line || [ -n "${line}" ]; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [ -n "${line}" ] || continue
+    case "${line}" in
+      --*) continue ;;
+    esac
+    stmt="${stmt:+${stmt} }${line}"
+    case "${stmt}" in
+      *";") apply_stmt "${stmt%;}" ; stmt="" ;;
+    esac
+  done < "${sql_file}"
+  [ -z "${stmt}" ] || die "unterminated DDL statement in ${sql_file}: ${stmt:0:120}"
+  log "applied create artifacts: $(basename "${sql_file}")"
+}
+
+# Column migrations: the reviewed legacy file plus every `*_additive.sql` under
+# prisma/sql (sorted, so order is reproducible). SQL_FILE still overrides.
+column_files=()
+if [ -n "${SQL_FILE_OVERRIDE}" ]; then
+  column_files+=("${SQL_FILE_OVERRIDE}")
+else
+  column_files+=("${REPO_ROOT}/prisma/sql/20261009_analysis_plan_species.sql")
+  while IFS= read -r f; do
+    [ -n "${f}" ] || continue
+    column_files+=("${f}")
+  done < <(find "${REPO_ROOT}/prisma/sql" -maxdepth 1 -name '*_additive.sql' 2>/dev/null | sort)
+fi
+
+create_files=()
+while IFS= read -r f; do
+  [ -n "${f}" ] || continue
+  create_files+=("${f}")
+done < <(find "${REPO_ROOT}/prisma/sql" -maxdepth 1 -name '*_create.sql' 2>/dev/null | sort)
+
 DB_PATH="${1:-}"
 if [ -z "${DB_PATH}" ]; then
   DB_PATH="$(resolve_sqlite_file)"
 fi
-apply_sql "${DB_PATH}"
+for f in "${column_files[@]}"; do
+  [ -f "${f}" ] || die "missing ${f}"
+  apply_sql "${DB_PATH}" "${f}"
+done
+for f in "${create_files[@]}"; do
+  apply_create_sql "${DB_PATH}" "${f}"
+done

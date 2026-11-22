@@ -39,6 +39,7 @@ import {
   RenameDialog,
   ReportBugPanel,
   TaskMenu,
+  WhatsNewDialog,
   rectOf,
   type AnchorRect,
 } from "@/components/workbench/biomni/overlays";
@@ -70,6 +71,10 @@ export type SidebarTask = {
 export type ListedFile = {
   id?: string;
   name: string;
+  /** 项目内相对路径（`<uid>/<pid>/in/<stored>`）：搜索命中要靠它定位到具体文件。 */
+  relPath?: string;
+  /** 文件所属项目：命令面板「仅此项目」用它做真实过滤。 */
+  projectId?: string;
   size?: number;
   createdAt?: string;
   /** See SidebarTask.ageLabel. */
@@ -183,6 +188,8 @@ export function BioAgentShell({
   const [renaming, setRenaming] = useState<SidebarTask | null>(null);
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  /** 「最新动态」是就地弹窗：没有 /workbench/whats-new 路由，跳过去只会落空。 */
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
 
   const sidebar = useDragWidth(initialSidebarWidth, BIOMNI_LAYOUT.sidebarMinPx, BIOMNI_LAYOUT.sidebarMaxPx);
   /** 任务/云盘竖向对半：与存档 `height: 50%` + `height: 50%` 一致；拖拽改百分比。 */
@@ -664,7 +671,15 @@ export function BioAgentShell({
                     <span>{t("sidebar.newTask")}</span>
                   </button>
                 )}
-                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/new")}>
+                <IconButton
+                  title={t("sidebar.viewAll")}
+                  onClick={() => {
+                    // 「查看全部」落到项目任务表；没有项目上下文时退回项目页，
+                    // 不再跳到 /new（新建任务与看任务列表是两件事）。
+                    if (project && project.id !== "captured") router.push(`/projects/${project.id}/tasks`);
+                    else router.push("/workbench/projects");
+                  }}
+                >
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -891,12 +906,14 @@ export function BioAgentShell({
         onClose={() => setCmdkOpen(false)}
         tasks={tasks}
         files={files}
+        currentProjectId={project?.id}
       />
 
       {pickerAnchor && (
         <ProjectPicker
           anchor={pickerAnchor}
           current={variant === "picker" ? t("sidebar.selectProject") : (project?.name ?? t("sidebar.quickTask"))}
+          currentProjectId={project?.id === "captured" ? undefined : project?.id}
           onClose={() => setPickerAnchor(null)}
         />
       )}
@@ -932,6 +949,7 @@ export function BioAgentShell({
             setAccountAnchor(null);
             void signOut();
           }}
+          onWhatsNew={() => setWhatsNewOpen(true)}
         />
       )}
 
@@ -1015,8 +1033,11 @@ export function BioAgentShell({
             setCmdkOpen(false);
             setReportOpen(true);
           }}
+          onWhatsNew={() => setWhatsNewOpen(true)}
         />
       )}
+
+      <WhatsNewDialog open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
 
       {(sidebarCollapsed || tasksCollapsed) && !hideSidebar ? (
         <button

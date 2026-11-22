@@ -1,0 +1,408 @@
+{
+  "baseline": "biomni-official",
+  "count": 100,
+  "source": "docs/audits/biomni-bioagent-audit-20261120（Biomni 官方 100 条；已剔除页节点 `Skills` 1 条与个人副本 1 条，二者合计 102）",
+  "note": "Biomni 侧规范名 `phylo-create-skill` 对应本站 `bioagent-create-skill`（别名对，见 ALIASES）；本站 `literature-preclinical` 在 Biomni 官方目录中没有对应项。",
+  "skills": [
+    {
+      "slug": "clinical-trial-design-simulation",
+      "category": "Experimental Design"
+    },
+    {
+      "slug": "clinicaltrials-landscape",
+      "category": "Literature"
+    },
+    {
+      "slug": "adme-ml-modeling",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "antibody-developability-humanization",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "binder-antibody-design",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "binding-affinity-ml-model",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "biomol-structure-prep",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "bulk-omics-clustering",
+      "category": "Multi-Omics"
+    },
+    {
+      "slug": "bulk-rnaseq-counts-to-de-deseq2",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "cancer-cohort-genomics",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "cell-cell-communication",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "cell-surface-antigen-discovery",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "cell-therapy-car-design",
+      "category": "Functional Genomics"
+    },
+    {
+      "slug": "cell-therapy-qc-scorecard",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "chembl-hit-series-sar-docking",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "chip-atlas-diff-analysis",
+      "category": "Epigenomics"
+    },
+    {
+      "slug": "chip-atlas-peak-enrichment",
+      "category": "Epigenomics"
+    },
+    {
+      "slug": "chip-atlas-target-genes",
+      "category": "Epigenomics"
+    },
+    {
+      "slug": "clinical-variant-allelic-series",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "coexpression-network",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "consensus-disease-signature",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "deconvolution-bulk-rnaseq",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "direction-of-effect-concordance",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "disease-progression-longitudinal",
+      "category": "Multi-Omics"
+    },
+    {
+      "slug": "drug-bioactivity-chembl",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "drug-repurposing-indication-expansion",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "drug-seq-analysis",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "elastic-net-biomarker-panel",
+      "category": "Multi-Omics"
+    },
+    {
+      "slug": "evidence-synthesis-meta-analysis",
+      "category": "Data Analysis"
+    },
+    {
+      "slug": "experimental-design-statistics",
+      "category": "Experimental Design"
+    },
+    {
+      "slug": "fine-mapping-susie",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "flow-cytometry-analysis",
+      "category": "Proteomics & Metabolomics"
+    },
+    {
+      "slug": "free-wilson-analysis",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "functional-enrichment-from-degs",
+      "category": "Functional Analysis"
+    },
+    {
+      "slug": "generative-molecule-design",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "genetic-constraint-gating",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "genetic-variant-annotation",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "grn-pyscenic",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "gwas-to-function-twas",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "immune-repertoire-airr",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "knowledge-graph-target-reasoning",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "large-scale-virtual-screening",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "library-design-enumeration",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "ligand-binding-mode-analysis",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "literature-deep-review",
+      "category": "Literature"
+    },
+    {
+      "slug": "literature-review",
+      "category": "General"
+    },
+    {
+      "slug": "long-read-assembly",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "long-read-structural-variants",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "matched-molecular-pairs",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "med-chem-filters",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "mendelian-randomization-twosamplemr",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "methods-landscape-review",
+      "category": "Literature"
+    },
+    {
+      "slug": "microbiome-analysis",
+      "category": "Functional Analysis"
+    },
+    {
+      "slug": "microplate-layout-design",
+      "category": "Experimental Design"
+    },
+    {
+      "slug": "molecular-property-admet",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "molecule-clustering",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "multi-omics-integration",
+      "category": "Multi-Omics"
+    },
+    {
+      "slug": "off-target-safety-pharmacology",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "omics-dataset-retrieval",
+      "category": "Data Discovery"
+    },
+    {
+      "slug": "open-targets",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "pcr-primer-design",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "pharmacovigilance-ae-signal-detection",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "phylo-create-skill",
+      "category": "General"
+    },
+    {
+      "slug": "pipeline-from-analysis",
+      "category": "Data Analysis"
+    },
+    {
+      "slug": "pipeline-hpc-validate",
+      "category": "Data Analysis"
+    },
+    {
+      "slug": "pipeline-module-author",
+      "category": "Data Analysis"
+    },
+    {
+      "slug": "pkpd-pharmacometrics",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "polygenic-risk-score-prs-catalog",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "pooled-crispr-screens",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "positional-analog-scanning",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "protein-structure-prediction",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "proteomics-diff-exp",
+      "category": "Proteomics & Metabolomics"
+    },
+    {
+      "slug": "r-group-decomposition",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "rare-disease-case-prioritization",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "real-world-evidence",
+      "category": "Data Analysis"
+    },
+    {
+      "slug": "regvelo",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "rnaseq-fastq-to-counts",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "scaffold-and-ring-systems-analysis",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "scatac-multiome-analysis",
+      "category": "Epigenomics"
+    },
+    {
+      "slug": "scrna-disease-drug-discovery",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "scrna-trajectory-inference",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "scrnaseq-scanpy-core-analysis",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "scrnaseq-seurat-core-analysis",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "sgrna-design",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "signature-response-enrichment",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "signature-reversal-lincs",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "single-cell-census-query",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "single-cell-multimodal-integration",
+      "category": "Integration"
+    },
+    {
+      "slug": "small-molecule-featurization",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "spatial-transcriptomics",
+      "category": "Transcriptomics"
+    },
+    {
+      "slug": "survival-analysis-clinical",
+      "category": "Multi-Omics"
+    },
+    {
+      "slug": "synthesizability-and-building-block-scoring",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "target-tractability-druggability",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "targeted-degrader-design",
+      "category": "Molecular Design"
+    },
+    {
+      "slug": "tissue-expression-specificity",
+      "category": "Drug Discovery"
+    },
+    {
+      "slug": "tusoai",
+      "category": "Data Analysis"
+    },
+    {
+      "slug": "tusoskill",
+      "category": "Data Analysis"
+    },
+    {
+      "slug": "upstream-regulator-analysis",
+      "category": "Multi-Omics"
+    },
+    {
+      "slug": "variant-calling-from-sequencing",
+      "category": "Genomics & Genetics"
+    },
+    {
+      "slug": "virtual-cell-perturbation",
+      "category": "Transcriptomics"
+    }
+  ]
+}

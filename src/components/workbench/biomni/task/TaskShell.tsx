@@ -26,6 +26,7 @@ import {
 } from "@/components/workbench/biomni/overlays";
 import { FilePreview } from "@/components/workbench/biomni/FilePreview";
 import { ScienceReviewDialog } from "@/components/workbench/biomni/ScienceReviewDialog";
+import { usePanelVisibility } from "@/lib/hooks/use-layout-prefs";
 import { useI18n } from "@/lib/i18n";
 import { detectAppId } from "@/components/workbench/biomni/atlas/app-meta";
 import {
@@ -220,12 +221,13 @@ function ChatSession({
   const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
   const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
   // 默认四个分区全开（与 Biomni 的右侧面板默认一致）：用户不需要先去找「布局」才能看到计算与笔记。
-  const [panels, setPanels] = useState<Record<LayoutPanelKey, boolean>>({
-    todo: true,
-    results: true,
-    compute: true,
-    notes: true,
-  });
+  // 用户改过显隐后写回 localStorage —— 刷新不再复位（`notes-layout-persist`）。
+  const {
+    visible: panels,
+    toggle: togglePanel,
+    setVisible: setPanelVisible,
+    reset: resetPanels,
+  } = usePanelVisibility();
   const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
   /**
    * 执行器分栏默认关闭（Biomni Lab 单列布局）。只有点开某条回答的计划/轨迹卡
@@ -958,7 +960,7 @@ function ChatSession({
                 onDeleteFile={(f) => void deleteFile(f)}
                 onPreviewFile={setPreviewFile}
                 onRefresh={loadFiles}
-                onClose={() => setPanels((v) => ({ ...v, [p.key]: false }))}
+                onClose={() => setPanelVisible(p.key, false)}
               />
             ))}
           </div>
@@ -971,7 +973,8 @@ function ChatSession({
         <LayoutMenu
           anchor={layoutAnchor}
           visible={panels}
-          onToggle={(k) => setPanels((v) => ({ ...v, [k]: !v[k] }))}
+          onToggle={togglePanel}
+          onReset={resetPanels}
           onClose={() => setLayoutAnchor(null)}
         />
       )}

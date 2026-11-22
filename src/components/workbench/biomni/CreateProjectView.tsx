@@ -3,9 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authHeaders } from "@/lib/client-auth";
+import { notifyProjectsChanged } from "@/lib/hooks/use-projects";
 import { T } from "@/lib/i18n";
 
 /* 复刻 /projects：Create a 新建项目 */
+
+/** 失败文案按状态码定，后端只管状态与兜底文本。 */
+function messageFor(status: number, serverError?: string): string {
+  if (status === 409) return "已有同名项目，请换一个名字";
+  if (status >= 500) return "创建失败，请稍后重试";
+  if (status === 400) return serverError || "项目名不能为空";
+  return serverError || "创建失败，请稍后重试";
+}
 
 export function CreateProjectView() {
   const router = useRouter();
@@ -27,12 +36,14 @@ export function CreateProjectView() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data?.error || "创建失败，请稍后重试。");
+        setError(messageFor(res.status, typeof data?.error === "string" ? data.error : undefined));
         setBusy(false);
         return;
       }
       const data = await res.json();
       const id = data?.project?.id || data?.id;
+      // 菜单/下拉里的项目列表靠这个事件刷新，不必等用户手动重载。
+      notifyProjectsChanged();
       router.push(id ? `/projects/${id}` : "/new");
     } catch {
       setError("网络异常，请稍后重试。");
@@ -58,6 +69,7 @@ export function CreateProjectView() {
                   <input
                     id="name"
                     value={name}
+                    maxLength={64}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Name your project"
                     className="flex w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"

@@ -5,6 +5,7 @@ import { Globe2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import {
+  COMPOSER_RESOURCES,
   resourceKindLabel,
   resourceSectionLabel,
   type ComposerResourceKind,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/biomni/composer-resources";
 import {
   applyComposerTypeaheadSelection,
+  atomicMentionDeletion,
   detectComposerTrigger,
   filterComposerTypeahead,
   insertComposerTrigger,
@@ -165,6 +167,13 @@ function isTextarea(el: ComposerFieldElement): el is HTMLTextAreaElement {
   return el.tagName === "TEXTAREA";
 }
 
+/** True when there is no selected range, i.e. Backspace would delete one unit. */
+function isCaretCollapsed(el: ComposerFieldElement): boolean {
+  if (isTextarea(el)) return (el.selectionStart ?? 0) === (el.selectionEnd ?? 0);
+  const selection = el.ownerDocument.defaultView?.getSelection();
+  return !selection || selection.isCollapsed;
+}
+
 /** Plain-text caret offset inside a textarea or text-only contenteditable. */
 export function getComposerFieldCaret(el: ComposerFieldElement): number {
   if (isTextarea(el)) return el.selectionStart ?? (el.value?.length ?? 0);
@@ -241,6 +250,8 @@ export function useComposerTypeahead({
   const [activeIndex, setActiveIndex] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [resourceSection, setResourceSection] = useState<ComposerResourceSection>("all");
+  /** Canonical names the menu can insert; only those become atomic tokens. */
+  const mentionLabels = useMemo(() => COMPOSER_RESOURCES.map((resource) => resource.name), []);
 
   const syncCaret = useCallback((position?: number) => {
     if (typeof position === "number") {
@@ -307,6 +318,28 @@ export function useComposerTypeahead({
 
   const onTextareaKeyDown = useCallback((event: KeyboardEvent<ComposerFieldElement>) => {
     syncCaret();
+    // Atomic mention: one Backspace removes `@UniProt ` whole. Checked before the
+    // `open` guard, because the menu is closed by the time the token is sitting
+    // in the field — that is exactly when the user deletes it.
+    if (event.key === "Backspace" && !event.shiftKey) {
+      const el = fieldRef.current;
+      if (el && isCaretCollapsed(el)) {
+        const at = getComposerFieldCaret(el);
+        const hit = atomicMentionDeletion(value, at, mentionLabels);
+        if (hit) {
+          event.preventDefault();
+          const next = `${value.slice(0, hit.from)}${value.slice(hit.to)}`;
+          onChange(next);
+          requestAnimationFrame(() => {
+            const node = fieldRef.current;
+            if (!node) return;
+            setComposerFieldCaret(node, hit.from);
+            setCaret(hit.from);
+          });
+          return true;
+        }
+      }
+    }
     if (!open) return false;
     if (event.key === "Escape") {
       event.preventDefault();
@@ -336,7 +369,7 @@ export function useComposerTypeahead({
       return true;
     }
     return false;
-  }, [activeIndex, items, open, selectItem, syncCaret]);
+  }, [activeIndex, items, mentionLabels, onChange, open, selectItem, syncCaret, value]);
 
   const focusComposerTrigger = useCallback((char: ComposerTriggerChar) => {
     const el = fieldRef.current;

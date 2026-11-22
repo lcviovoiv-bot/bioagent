@@ -151,7 +151,9 @@ describe("智生 data tools", () => {
       { projectId: PID },
     );
     assert.match(out, /counts\.tsv/);
-    assert.match(out, /共 4 行/);
+    // Data rows only: the header is not a row. Counting it here is what let the
+    // narrative say `n = 4` for a 3-sample table.
+    assert.match(out, /共 3 行数据（不含表头）/);
     assert.match(out, /约 4 列/);
     assert.match(out, /Tp53/);
     assert.match(out, /treat1/);
@@ -159,10 +161,19 @@ describe("智生 data tools", () => {
 
   it("clamps the requested row count to the preview ceiling", async () => {
     const { runDataTool, PREVIEW_MAX_ROWS } = await import("../src/lib/agent/data-tools");
-    const out = await runDataTool("read_uploaded_table", JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv`, rows: 9999 }), {
+    assert.ok(PREVIEW_MAX_ROWS >= 2, "the ceiling must leave room for a two-row preview");
+    // The fixture only holds 3 data rows, so an over-large request is bounded by
+    // the file itself; a request of 1 proves the clamp and the slicing both work.
+    const all = await runDataTool("read_uploaded_table", JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv`, rows: 9999 }), {
       projectId: PID,
     });
-    assert.match(out, new RegExp(`前 ${Math.min(PREVIEW_MAX_ROWS, 4)} 行`));
+    assert.match(all, /前 3 行/);
+    const one = await runDataTool("read_uploaded_table", JSON.stringify({ name: `${UID}/${PID}/in/counts.tsv`, rows: 1 }), {
+      projectId: PID,
+    });
+    assert.match(one, /前 1 行/);
+    assert.match(one, /Tp53/);
+    assert.doesNotMatch(one, /Myc/, "a one-row preview must stop after the first data row");
   });
 
   it("explains what exists when the name is wrong", async () => {

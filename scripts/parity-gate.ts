@@ -1,0 +1,129 @@
+/**
+ * 双站对齐的本地门禁。
+ *
+ * 为什么不是一行 `tsx --test tests/*.test.ts`：全量套件在基线上本来就有既有
+ * 失败（与本次对齐无关），拿它做门禁只会把人训练成忽略红灯。这里钉住的是
+ * 20261121 这一轮新增/修好的每一条契约，文件名逐个列出 —— 少一个文件就报错，
+ * 不允许门禁静默缩水。
+ *
+ * 用法：
+ *   npm run check:parity            # 跑全部
+ *   npm run check:parity -- --list  # 只打印清单
+ *   npm run check:parity -- anchors # 只跑文件名含 anchors 的
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+/** W1–W9 落地的验收测试。顺序 = 分组顺序，出问题时按组定位。 */
+const GROUPS: { name: string; files: string[] }[] = [
+  {
+    name: "anchors（8 条复算锚点）",
+    files: [
+      "tests/anchors/a1-km.test.ts",
+      "tests/anchors/a2-mae.test.ts",
+      "tests/anchors/a3-bayes.test.ts",
+      "tests/anchors/a4-sample-size.test.ts",
+      "tests/anchors/a5-slope.test.ts",
+      "tests/anchors/a6-rows.test.ts",
+      "tests/anchors/a7-group-mean.test.ts",
+      "tests/anchors/a8-narrative.test.ts",
+    ],
+  },
+  {
+    name: "kernel / 产物发布",
+    files: [
+      "tests/artifact-publish.test.ts",
+      "tests/runs-manifest.test.ts",
+      "tests/files-archive-path.test.ts",
+      "tests/stage-tabular.test.ts",
+      "tests/table-decode.test.ts",
+      "tests/upload-preserve-bytes.test.ts",
+      "tests/uploads.test.ts",
+    ],
+  },
+  {
+    name: "呈现层 / 失败与配额",
+    files: [
+      "tests/run-failure-notice.test.tsx",
+      "tests/chat-file-links.test.tsx",
+      "tests/research-run-pane-downloads.test.tsx",
+      "tests/overlays-search.test.tsx",
+      "tests/whats-new-context.test.tsx",
+      "tests/notes-markdown.test.tsx",
+      "tests/layout-prefs.test.ts",
+      "tests/figure-caption.test.ts",
+    ],
+  },
+  {
+    name: "项目 / 输入卡",
+    files: [
+      "tests/projects-create.test.ts",
+      "tests/composer-atomic-mention.test.ts",
+      "tests/profile.test.ts",
+    ],
+  },
+  {
+    name: "技能目录",
+    files: [
+      "tests/skills-crud.test.ts",
+      "tests/skills-scope.test.ts",
+      "tests/skills-parity.test.ts",
+      "tests/skills-search-rank.test.ts",
+    ],
+  },
+  {
+    name: "设置 / Atlas / 诊断",
+    files: [
+      "tests/settings-personalization.test.ts",
+      "tests/atlas-target-availability.test.ts",
+      "tests/model-diagnostics.test.ts",
+      "tests/error-registry.test.ts",
+      "tests/public-api-limits.test.ts",
+      "tests/agent-data-tools.test.ts",
+    ],
+  },
+];
+
+const args = process.argv.slice(2);
+const only = args.find((a) => !a.startsWith("--")) ?? null;
+const listOnly = args.includes("--list");
+
+const selected = GROUPS.filter((g) => !only || g.name.includes(only) || g.files.some((f) => f.includes(only)));
+const missing = selected.flatMap((g) => g.files.filter((f) => !existsSync(resolve(f))));
+
+if (missing.length > 0) {
+  console.error("门禁清单里的文件不存在，拒绝把缺口当成通过：");
+  for (const file of missing) console.error(`  - ${file}`);
+  process.exit(2);
+}
+
+const files = selected.flatMap((g) => g.files);
+
+if (listOnly) {
+  for (const group of selected) {
+    console.log(`# ${group.name}`);
+    for (const file of group.files) console.log(`  ${file}`);
+  }
+  console.log(`\n共 ${files.length} 个文件`);
+  process.exit(0);
+}
+
+console.log(`对齐门禁：${files.length} 个测试文件`);
+const result = spawnSync(
+  process.execPath,
+  [
+    resolve("node_modules/tsx/dist/cli.mjs"),
+    "--import",
+    "./scripts/test-env.ts",
+    "--test",
+    "--test-concurrency=1",
+    ...files,
+  ],
+  {
+    stdio: "inherit",
+    env: { ...process.env, NODE_ENV: "test", BIOMNI_TEST_MODE: "1" },
+  },
+);
+
+process.exit(result.status ?? 1);

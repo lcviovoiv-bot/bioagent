@@ -44,6 +44,26 @@ export function parseArchivePaths(input: unknown): string[] {
   return paths;
 }
 
+/**
+ * Accept both path shapes callers actually send.
+ *
+ * `ProjectFile.relPath` is stored *with* the owner prefix (`<user>/<project>/out/…`),
+ * and every UI call site passes that value straight through, while this module
+ * documents paths as "relative to the user's blob root" (no prefix). Prepending
+ * `${userId}/` to an already-prefixed path produced `<user>/<user>/…`, matched no
+ * row, and every "全部打包下载" answered 404 — which the dock showed as
+ * 「ZIP 下载失败，请重试。」 for 1, 2 and 2 files alike.
+ *
+ * Stripping is not an ownership check: a path carrying another user's id simply
+ * fails the `project.userId` lookup below.
+ */
+export function stripUserPrefix(userId: string, relPath: string): string {
+  const normalized = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!userId) return normalized;
+  if (normalized === userId) return "";
+  return normalized.startsWith(`${userId}/`) ? normalized.slice(userId.length + 1) : normalized;
+}
+
 async function readOwnedFile(userId: string, relPath: string, root: string) {
   // ProjectFile.relPath is recorded with '/' by uploads and with the native
   // separator by job output indexing. Both candidates include the user id.
@@ -59,15 +79,25 @@ async function readOwnedFile(userId: string, relPath: string, root: string) {
   if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new FilesArchiveError("storage_unavailable");
 
   let size = 0;
-  for (let i = 1; i <= parts.length; i += 1) {
-    const info = await lstat(blobPath(parts.slice(0, i)));
-    if (info.isSymbolicLink()) throw new FilesArchiveError("not_found");
-    if (i === parts.length) {
-      if (!info.isFile()) throw new FilesArchiveError("not_found");
-      size = info.size;
-    } else if (!info.isDirectory()) {
-      throw new FilesArchiveError("not_found");
+  try {
+    for (let i = 1; i <= parts.length; i += 1) {
+      const info = await lstat(blobPath(parts.slice(0, i)));
+      if (info.isSymbolicLink()) throw new FilesArchiveError("not_found");
+      if (i === parts.length) {
+        if (!info.isFile()) throw new FilesArchiveError("not_found");
+        size = info.size;
+      } else if (!info.isDirectory()) {
+        throw new FilesArchiveError("not_found");
+      }
     }
+  } catch (error) {
+    // A row can outlive its blob (a deleted task, a pruned release). That is a
+    // per-file condition, not a broken store: report not_found so the archive
+    // can drop this entry and keep the rest.
+    if (error instanceof FilesArchiveError) throw error;
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === "ENOENT" || code === "ENOTDIR") throw new FilesArchiveError("not_found");
+    throw new FilesArchiveError("storage_unavailable");
   }
 
   const userRoot = await realpath(blobPath([userId]));
@@ -83,17 +113,38 @@ async function readOwnedFile(userId: string, relPath: string, root: string) {
 export async function buildFilesArchive(userId: string, relPaths: string[]) {
   const root = await realpath(blobRoot());
   const zip = new JSZip();
+  const seen = new Set<string>();
+  const skipped: string[] = [];
+  let packed = 0;
   let total = 0;
-  for (const relPath of relPaths) {
-    const { bytes, size } = await readOwnedFile(userId, relPath, root);
-    total += size;
+  for (const raw of relPaths) {
+    const relPath = stripUserPrefix(userId, raw);
+    // Both shapes of the same file must not become two entries.
+    if (!relPath || seen.has(relPath)) continue;
+    seen.add(relPath);
+    let entry: { bytes: Buffer; size: number };
+    try {
+      entry = await readOwnedFile(userId, relPath, root);
+    } catch (error) {
+      // One stale row must not fail the whole download: a task whose result
+      // file was deleted still deserves the rest. A broken blob root is not
+      // per-file, so that still aborts below.
+      if (error instanceof FilesArchiveError && error.code === "not_found") {
+        skipped.push(raw);
+        continue;
+      }
+      throw error;
+    }
+    total += entry.size;
     if (total > ARCHIVE_MAX_BYTES) throw new FilesArchiveError("too_large");
-    zip.file(relPath, bytes);
+    zip.file(relPath, entry.bytes);
+    packed += 1;
   }
+  if (packed === 0) throw new FilesArchiveError("not_found");
   const bytes = await zip.generateAsync({
     type: "nodebuffer",
     compression: "DEFLATE",
     compressionOptions: { level: 6 },
   });
-  return { zipBytes: new Uint8Array(bytes), count: relPaths.length };
+  return { zipBytes: new Uint8Array(bytes), count: packed, skipped };
 }

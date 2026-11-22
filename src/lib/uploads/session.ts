@@ -81,6 +81,7 @@ export function serializeFile(rec: {
   size: bigint | number;
   sha256: string;
   uploadMethod?: string;
+  byteFidelity?: string;
   createdAt: Date;
 }) {
   return {
@@ -88,6 +89,7 @@ export function serializeFile(rec: {
     size: typeof rec.size === "bigint" ? Number(rec.size) : rec.size,
     sizeBytes: String(rec.size),
     uploadMethod: rec.uploadMethod || "direct",
+    byteFidelity: rec.byteFidelity || "",
   };
 }
 
@@ -447,19 +449,17 @@ export async function saveDirectUpload(input: {
     throw new UploadError("首期扩展名受限");
   }
   const project = await ensureProject(input.userId);
-  let buf = Buffer.from(await input.file.arrayBuffer());
+  // P0-1: the bytes on disk are the bytes the user sent. Profiling is derived
+  // data (cached in `profileJson`); it must never replace the original file —
+  // that is what turned commas into tabs and `id` into `sample` on download.
+  const buf = Buffer.from(await input.file.arrayBuffer());
   let kind = inferInputKind(input.file.name);
   let profile: FileProfile | null = null;
-  let cleaned = false;
 
   if (/\.(tsv|csv|txt)$/i.test(input.file.name)) {
     const raw = buf.toString("utf8");
     profile = profileTableFile({ name: input.file.name, text: raw, declaredKind: kind as InputKind });
     kind = profile.detectedKind;
-    if (input.preserveBytes !== true && profile.cleanedText && profile.cleanedText !== raw) {
-      buf = Buffer.from(profile.cleanedText, "utf8");
-      cleaned = true;
-    }
   }
 
   const id = sha256(buf).slice(0, 12);
@@ -467,22 +467,38 @@ export async function saveDirectUpload(input: {
   const ext = extname(input.file.name || "").toLowerCase();
   const stored = `${id}${ext || ".tsv"}`;
   const rel = `${input.userId}/${project.id}/in/${stored}`;
-  // Content-addressed idempotency: re-uploading the same bytes into the same
-  // project must not create a duplicate list entry (the row id is a generated
-  // cuid, so without this guard every re-upload piled up duplicates).
-  // The hit is not a no-op: the existing row is bumped to the top, because a
-  // silent 200 with an older row left the upload looking broken — the row it
-  // matched sits far below newer results in a list sorted by createdAt.
-  const existing = await prisma.projectFile.findFirst({
-    where: { projectId: project.id, sha256: digest },
+  const profileJson = profile ? JSON.stringify(publicProfile(profile, false)) : "";
+  // One visible row per file name: re-uploading the same bytes bumps it, and
+  // uploading different bytes under the same name replaces it (Biomni keeps a
+  // single row for `qa_duplicate.txt`). Different names are separate rows even
+  // when the content matches, so a renamed copy stays findable by its own name.
+  const sameName = await prisma.projectFile.findFirst({
+    where: { projectId: project.id, name: input.file.name, uploadMethod: "direct" },
     orderBy: { createdAt: "desc" },
   });
-  if (existing) {
+  if (sameName && sameName.sha256 === digest) {
     const bumped = await prisma.projectFile.update({
-      where: { id: existing.id },
-      data: { createdAt: new Date() },
+      where: { id: sameName.id },
+      data: { createdAt: new Date(), profileJson, byteFidelity: "exact" },
     });
-    return { file: serializeFile(bumped), profile: publicProfile(profile, cleaned), duplicate: true };
+    return { file: serializeFile(bumped), profile: publicProfile(profile, false), duplicate: true };
+  }
+  if (sameName) {
+    await writeBlob([input.userId, project.id, "in", stored], buf);
+    const replaced = await prisma.projectFile.update({
+      where: { id: sameName.id },
+      data: {
+        kind,
+        relPath: rel,
+        mime: input.file.type || "text/plain",
+        size: BigInt(buf.length),
+        sha256: digest,
+        byteFidelity: "exact",
+        profileJson,
+        createdAt: new Date(),
+      },
+    });
+    return { file: serializeFile(replaced), profile: publicProfile(profile, false), duplicate: false };
   }
   await writeBlob([input.userId, project.id, "in", stored], buf);
   const rec = await prisma.projectFile.create({
@@ -495,9 +511,11 @@ export async function saveDirectUpload(input: {
       size: BigInt(buf.length),
       sha256: digest,
       uploadMethod: "direct",
+      byteFidelity: "exact",
+      profileJson,
     },
   });
-  return { file: serializeFile(rec), profile: publicProfile(profile, cleaned), duplicate: false };
+  return { file: serializeFile(rec), profile: publicProfile(profile, false), duplicate: false };
 }
 
 /** Delete an uploaded file: the DB row is the source of truth, the blob

@@ -521,9 +521,20 @@ model ProjectFile {
   size      BigInt
   sha256    String   @default("")
   uploadMethod String @default("direct")
+  /// `exact`       = stored bytes are the uploaded bytes (readers decode, never rewrite).
+  /// `generated`   = produced by a run/agent, so there is no user upload to compare with.
+  /// `cleaned_legacy` = uploaded before the byte-fidelity switch and irreversibly
+  ///                 canonicalised (CSV→TSV, header rewrite); surfaced as a badge.
+  /// `""`          = pre-switch row whose bytes cannot be verified (migration default).
+  byteFidelity String @default("")
+  /// Cached table profile (JSON) so a file has one profile regardless of reader.
+  profileJson  String @default("")
+  /// Provenance for rows published by a run: `agent-artifact:<id>` | `kernel-turn:<cid>`.
+  sourceRef    String @default("")
   createdAt DateTime @default(now())
 
   @@index([projectId])
+  @@index([projectId, relPath])
 }
 
 /// Multipart / object-store upload session for large inputs.
@@ -598,6 +609,9 @@ model Job {
   timeSec     Int
   logTail     String    @default("")
   error       String    @default("")
+  /// Same four-value enum as AgentRun.failureStage, so a failed pipeline job also
+  /// states which stage refused instead of one generic sentence.
+  failureStage String   @default("")
   /// Test hook: if > 0, watchdog uses this as accrued compute fen
   forceAccruedFen Int   @default(0)
   /// Persisted review/execution stage so it survives a refresh.
@@ -646,6 +660,12 @@ model AgentRun {
   attempt               Int       @default(0)
   cancelRequestedAt     DateTime?
   errorCode             String?
+  /// One of plan_validation | plan_create_billing | sandbox_execution | artifact_publish.
+  /// Inferred from `errorCode` at failure time so every failure states its stage.
+  failureStage          String?
+  /// RunManifestV1 JSON: engine+version, inputs (sha256/rows/cols), metrics,
+  /// artifacts, narrative claims — the contract behind narrative/file/recompute agreement.
+  manifestJson          String    @default("{}")
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   startedAt             DateTime?
@@ -1171,9 +1191,22 @@ model UserProfile {
 }
 
 // Settings → Privacy. A missing row means the reference default (opt in).
+// Settings → Personalisation. Stored as one row per user and written as a whole
+// row (not per-key) so changing two preferences cannot leave one slot behind.
 model UserPreference {
   userId            String   @id
   improveExperience Boolean  @default(true)
+  /// python | r | any — computation language for new tasks.
+  codeLang          String   @default("any")
+  /// png | svg | any — default image format for new tasks.
+  imageFormat       String   @default("any")
+  /// classic | modern — task workspace theme.
+  theme             String   @default("classic")
+  /// JSON array of custom instructions snapshotted when a task is created.
+  instructionsJson  String   @default("[]")
+  reuseLast         Boolean  @default(false)
+  autoReview        Boolean  @default(true)
+  subAgents         Boolean  @default(true)
   updatedAt         DateTime @updatedAt
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -1544,4 +1577,34 @@ model BiomniResultFile {
   @@index([taskId, createdAt])
   @@index([publicResultId])
   @@index([projectId])
+}
+
+/// Skill catalog. The 101 official entries are seeded from the captured
+/// `BIOAGENT_SKILLS` constant; `mine`/`team`/`community` rows are user data so
+/// "Mine" can count, filter and download a copy instead of hard-coding zero.
+model Skill {
+  id           String   @id @default(cuid())
+  /// official | mine | team | community
+  scope        String   @default("official")
+  /// Empty for official rows shared by everyone.
+  ownerUserId  String   @default("")
+  slug         String
+  name         String
+  category     String   @default("General")
+  description  String   @default("")
+  /// SKILL.md body (may be empty when the capture never exported it).
+  body         String   @default("")
+  /// JSON array of package nodes `{path, kind, bytes}`; "[]" means not collected.
+  filesJson    String   @default("[]")
+  /// Set when this row is a site-side alias of an upstream slug.
+  aliasOf      String   @default("")
+  sourceUrl    String   @default("")
+  version      String   @default("")
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([scope, slug])
+  @@unique([ownerUserId, slug])
+  @@index([scope, category])
 }
