@@ -28,6 +28,9 @@ import { approveStagedInputsOrThrow, hasStagedInputs, parseStagedInputs, stageAp
 import { verifyA1ModelPolicy } from "@/lib/agent/runtime/a1-model-policy";
 import { assertRegistrationNotRevoked, consumeReceipt, loadRegistrationKeys, loadStoredReceipt, readApprovedRegistrationRouting, readRegistrationEvidence, readRegistrationRevocation, receiptKeyId, REGISTRATION_REFUSAL_CODE, registrationFailureReason, registrationSecret, selectRegistrationKey, verifyRegistrationReceipt, withFrozenRouting, type PlatformConfigReader, type ReceiptTable } from "@/lib/agent/runtime/a1-model-registration";
 import { collectScientificOutputs, safeScientificReceiptIdentity, scientificDataPolicyEnabled, scientificWireRequestDigest, type ScientificWireExtras } from "./scientific-data-adapter";
+import { publishRunArtifacts, type RunArtifactForPublish } from "@/lib/agent/runtime/artifact-publish";
+import { inferFailureStage } from "@/lib/agent/error-registry";
+import { buildManifest, type ManifestArtifact, type ManifestInput, type RunManifestV1 } from "@/lib/runs/manifest";
 
 const LEASE_MS = 60_000;
 const UNKNOWN_RECONCILE_BATCH = 3;
@@ -398,6 +401,14 @@ export async function workOneAgentRun(
     await verifyResultArtifacts(candidate.id, result);
     const finalized = await finalizeExecution(candidate.id, leaseToken, candidate.userId, candidate.projectId, result);
     if (finalized === "lost") return false;
+    // The terminal transaction is already committed: publishing into the results
+    // dock happens outside it, so a publish failure can never roll back a run.
+    if (finalized === "completed") {
+      await publishArtifactsAfterFinalize({
+        runId: candidate.id, userId: candidate.userId, projectId: candidate.projectId,
+        conversationId: candidate.conversationId, artifacts: result.artifacts,
+      });
+    }
     await attemptTerminalBillingClose(candidate.id, finalized === "completed" ? "completed" : "cancelled");
     // Ledger closure is observational: it must never change the terminal state
     // already written above.
@@ -699,6 +710,12 @@ async function reconcileUnknownExecutions(): Promise<number> {
       const changed = await finalizeRecoveredExecution(run, outcome);
       if (changed) {
         resolved += 1;
+        if (outcome.status === "completed") {
+          await publishArtifactsAfterFinalize({
+            runId: run.id, userId: run.userId, projectId: run.projectId,
+            conversationId: run.conversationId, artifacts: outcome.result.artifacts,
+          });
+        }
         await attemptTerminalBillingClose(run.id, outcome.status);
         await recordModelCloseAfterTerminal(run.id, outcome.status);
       }
@@ -774,6 +791,8 @@ async function finalizeRecoveredExecution(run: {
   id: string; userId: string; projectId: string; updatedAt: Date;
 }, outcome: RecoveredOutcome): Promise<boolean> {
   if (outcome.status === "completed") await verifyResultArtifacts(run.id, outcome.result);
+  const engineVersion = (await prisma.agentRun.findFirst({ where: { id: run.id }, select: { engineVersion: true } }))?.engineVersion ?? "";
+  const manifestJson = outcome.status === "completed" ? await runManifestJson(run.id, engineVersion, outcome.result) : "";
   return prisma.$transaction(async (tx) => {
     const status = outcome.status;
     const changed = await tx.agentRun.updateMany({
@@ -784,6 +803,8 @@ async function finalizeRecoveredExecution(run: {
         endedAt: outcome.endedAt,
         workerLeaseToken: null,
         workerLeaseUntil: null,
+        ...(outcome.status === "failed" ? { failureStage: inferFailureStage(outcome.errorCode) ?? "" } : {}),
+        ...(manifestJson ? { manifestJson } : {}),
       },
     });
     if (changed.count !== 1) return false;
@@ -819,6 +840,134 @@ async function verifyResultArtifacts(runId: string, result: ExecutionResult) {
   }
 }
 
+/**
+ * The run's inputs as a manifest records them (W4): identity from the committed
+ * `input-staging` observation, shape from `ProjectFile.profileJson` — the same
+ * profile the drive shows. An input whose shape was never profiled is left out
+ * instead of being recorded with a guessed row/column count.
+ */
+async function manifestInputsForRun(runId: string): Promise<ManifestInput[]> {
+  const events = await prisma.agentRunEvent.findMany({
+    where: { runId, type: "worker_observation" },
+    orderBy: { seq: "desc" },
+    take: 12,
+    select: { payloadJson: true },
+  });
+  for (const event of events) {
+    let payload: { adapter?: unknown; state?: unknown; inputs?: unknown };
+    try { payload = JSON.parse(event.payloadJson) as typeof payload; } catch { continue; }
+    if (payload.adapter !== "input-staging" || payload.state !== "verified" || !Array.isArray(payload.inputs)) continue;
+    const staged = payload.inputs
+      .map((entry) => entry as { fileId?: unknown; name?: unknown; sha256?: unknown })
+      .filter((entry) => typeof entry.fileId === "string" && typeof entry.name === "string" && typeof entry.sha256 === "string");
+    if (!staged.length) return [];
+    const files = await prisma.projectFile.findMany({
+      where: { id: { in: staged.map((entry) => entry.fileId as string) } },
+      select: { id: true, name: true, sha256: true, profileJson: true },
+    });
+    const byId = new Map(files.map((file) => [file.id, file]));
+    const inputs: ManifestInput[] = [];
+    for (const entry of staged) {
+      const file = byId.get(entry.fileId as string);
+      if (!file) continue;
+      let profile: { rows?: unknown; cols?: unknown } | null = null;
+      try { profile = file.profileJson ? JSON.parse(file.profileJson) as { rows?: unknown; cols?: unknown } : null; } catch { profile = null; }
+      const rows = Number(profile?.rows);
+      const cols = Number(profile?.cols);
+      if (!Number.isSafeInteger(rows) || rows < 0 || !Number.isSafeInteger(cols) || cols < 1) continue;
+      inputs.push({
+        name: file.name,
+        sha256: String(entry.sha256),
+        rows,
+        cols,
+        profile: { rows, cols },
+      });
+    }
+    return inputs;
+  }
+  return [];
+}
+
+/**
+ * Serialize the run manifest for `AgentRun.manifestJson`. Returns "" when there
+ * is nothing to record, so the column keeps its `"{}"` default instead of
+ * storing a manifest that would fail its own structure check.
+ */
+async function runManifestJson(
+  runId: string,
+  engineVersion: string,
+  result: { text?: string; artifacts?: ExecutionResult["artifacts"] },
+): Promise<string> {
+  try {
+    const inputs = await manifestInputsForRun(runId);
+    const artifacts: ManifestArtifact[] = (result.artifacts ?? []).map((artifact) => ({
+      name: artifact.name,
+      sha256: artifact.sha256,
+      bytes: Number(artifact.sizeBytes ?? 0),
+      ...(artifact.mediaType ? { mediaType: artifact.mediaType } : {}),
+    }));
+    if (!inputs.length && !artifacts.length) return "";
+    const manifest: RunManifestV1 = buildManifest({
+      engine: { name: "biomni", version: engineVersion || "unknown" },
+      inputs,
+      artifacts,
+      narrativeText: result.text ?? "",
+    });
+    return JSON.stringify(manifest);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Publish the run's artifacts into the results dock, after the terminal
+ * transaction has committed. Best effort by design: the compute already
+ * succeeded, so a publish failure is an event (`artifact_publish_failed`), never
+ * a failed run. The `/republish` route re-runs exactly this.
+ */
+async function publishArtifactsAfterFinalize(input: {
+  runId: string;
+  userId: string;
+  projectId: string;
+  conversationId?: string | null;
+  artifacts?: ExecutionResult["artifacts"];
+}): Promise<void> {
+  const artifacts: RunArtifactForPublish[] = (input.artifacts ?? []).map((artifact) => ({
+    name: artifact.name,
+    uri: artifact.uri,
+    mediaType: artifact.mediaType,
+    sizeBytes: artifact.sizeBytes,
+    sha256: artifact.sha256,
+  }));
+  if (!artifacts.length) return;
+  try {
+    const outcome = await publishRunArtifacts({
+      runId: input.runId,
+      userId: input.userId,
+      projectId: input.projectId,
+      conversationId: input.conversationId,
+      artifacts,
+    });
+    if (outcome.failed.length) {
+      await appendRunEvent(input.runId, "artifact_publish_failed", {
+        failed: outcome.failed,
+        published: outcome.published.length,
+        skipped: outcome.skipped.length,
+      });
+    } else if (outcome.published.length) {
+      await appendRunEvent(input.runId, "artifact_published", {
+        published: outcome.published,
+        skipped: outcome.skipped.length,
+      });
+    }
+  } catch (error) {
+    // The event itself must not take the worker down; the run is already terminal.
+    await appendRunEvent(input.runId, "artifact_publish_failed", {
+      failed: [{ name: "*", code: error instanceof Error ? error.message.slice(0, 120) : "artifact_publish_failed" }],
+    }).catch(() => undefined);
+  }
+}
+
 function isConfirmedPreExecutionFailure(error: unknown) {
   return error instanceof Error && (isRpcPreExecutionFailureCode(error.message) ||
     ["a1_adapter_unconfigured", "a1_adapter_requires_https", "tool_not_runnable_in_process", "scientific_input_upload_failed"].includes(error.message));
@@ -846,6 +995,8 @@ async function heartbeatRun(runId: string, leaseToken: string, controller: Abort
 }
 
 async function finalizeExecution(runId: string, leaseToken: string, userId: string, projectId: string, result: { text: string; artifacts?: Array<{ name: string; uri: string; mediaType?: string; sizeBytes?: number; sha256: string; metadata?: unknown }> }): Promise<"completed" | "cancelled" | "lost"> {
+  const engineVersion = (await prisma.agentRun.findFirst({ where: { id: runId }, select: { engineVersion: true } }))?.engineVersion ?? "";
+  const manifestJson = await runManifestJson(runId, engineVersion, result);
   return prisma.$transaction(async (tx) => {
     const current = await tx.agentRun.findFirst({ where: { id: runId }, select: { workerLeaseToken: true, status: true, cancelRequestedAt: true } });
     if (current?.workerLeaseToken !== leaseToken) return "lost";
@@ -853,7 +1004,13 @@ async function finalizeExecution(runId: string, leaseToken: string, userId: stri
     const status = cancelled ? "cancelled" : "completed";
     const changed = await tx.agentRun.updateMany({
       where: { id: runId, workerLeaseToken: leaseToken, status: current.status, ...(cancelled ? {} : { cancelRequestedAt: null }) },
-      data: { status, endedAt: new Date(), workerLeaseToken: null, workerLeaseUntil: null },
+      data: {
+        status,
+        endedAt: new Date(),
+        workerLeaseToken: null,
+        workerLeaseUntil: null,
+        ...(cancelled || !manifestJson ? {} : { manifestJson }),
+      },
     });
     if (changed.count !== 1) return "lost";
     if (cancelled) {
@@ -899,7 +1056,7 @@ async function fencePrestartStagingFailure(runId:string,userId:string,projectId:
     const cancelled=current.status==="cancelling" || current.cancelRequestedAt!==null;
     const status=fence.hadUnresolvedExecution?"execution_unknown":cancelled?"cancelled":"failed";
     const resultCode=fence.hadUnresolvedExecution?"execution_outcome_unknown":cancelled?"cancelled":errorCode;
-    const changed=await tx.agentRun.updateMany({where:{id:runId,workerLeaseToken:leaseToken,status:{in:["running","cancelling"]}},data:{status,errorCode:resultCode,endedAt:fence.hadUnresolvedExecution?null:new Date(),workerLeaseToken:null,workerLeaseUntil:null}});
+    const changed=await tx.agentRun.updateMany({where:{id:runId,workerLeaseToken:leaseToken,status:{in:["running","cancelling"]}},data:{status,errorCode:resultCode,failureStage:status==="failed"?(inferFailureStage(resultCode)??""):null,endedAt:fence.hadUnresolvedExecution?null:new Date(),workerLeaseToken:null,workerLeaseUntil:null}});
     if(changed.count!==1)throw new Error("prestart_terminal_race");
     await appendEventTx(tx,runId,fence.hadUnresolvedExecution?"execution_outcome_unknown":status,{errorCode:resultCode});
     await appendEventTx(tx,runId,"billing_close_pending",{reason:"close_evidence_missing",retry:"terminal_billing_reconciler",fenceId:fence.fenceId});
@@ -910,7 +1067,7 @@ async function fencePrestartStagingFailure(runId:string,userId:string,projectId:
 
 async function failRun(runId: string, leaseToken: string, errorCode: string): Promise<boolean> {
   const changed = await prisma.$transaction(async (tx) => {
-    const result = await tx.agentRun.updateMany({ where: { id: runId, workerLeaseToken: leaseToken, status: "running", cancelRequestedAt: null }, data: { status: "failed", errorCode, endedAt: new Date(), workerLeaseToken: null, workerLeaseUntil: null } });
+    const result = await tx.agentRun.updateMany({ where: { id: runId, workerLeaseToken: leaseToken, status: "running", cancelRequestedAt: null }, data: { status: "failed", errorCode, failureStage: inferFailureStage(errorCode) ?? "", endedAt: new Date(), workerLeaseToken: null, workerLeaseUntil: null } });
     if (result.count !== 1) return 0;
     await tx.agentToolInvocation.updateMany({ where: { runId, status: "started" }, data: { status: "failed", errorCode, endedAt: new Date() } });
     await appendEventTx(tx, runId, "failed", { errorCode });
