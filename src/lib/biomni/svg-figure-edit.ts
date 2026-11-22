@@ -244,6 +244,15 @@ export function translateElement(el: Element, dx: number, dy: number): void {
 
 export type SvgViewBox = { x: number; y: number; width: number; height: number };
 
+/** 只认纯数字（可带 px）：`width="100%"` 这种百分比不是坐标，必须忽略。 */
+function numericLength(raw: string | null): number {
+  if (!raw) return Number.NaN;
+  const match = /^\s*([-+]?\d*\.?\d+)(?:px)?\s*$/.exec(raw);
+  if (!match) return Number.NaN;
+  const value = Number.parseFloat(match[1]);
+  return Number.isFinite(value) && value > 0 ? value : Number.NaN;
+}
+
 /** 读 viewBox；缺失时退回 width/height 属性，再退回 640×480（与 PNG 导出一致）。 */
 export function readSvgViewBox(svg: Element): SvgViewBox {
   const raw = svg.getAttribute("viewBox");
@@ -258,13 +267,13 @@ export function readSvgViewBox(svg: Element): SvgViewBox {
       return { x: parts[0], y: parts[1], width: parts[2], height: parts[3] };
     }
   }
-  const w = Number.parseFloat(svg.getAttribute("width") || "");
-  const h = Number.parseFloat(svg.getAttribute("height") || "");
+  const w = numericLength(svg.getAttribute("width"));
+  const h = numericLength(svg.getAttribute("height"));
   return {
     x: 0,
     y: 0,
-    width: Number.isFinite(w) && w > 0 ? w : 640,
-    height: Number.isFinite(h) && h > 0 ? h : 480,
+    width: Number.isFinite(w) ? w : 640,
+    height: Number.isFinite(h) ? h : 480,
   };
 }
 
@@ -308,10 +317,9 @@ export function writeFigureCaption(svg: SVGSVGElement | null | undefined, captio
   const base = captionBaseHeight(svg, vb.height);
   if (!svg.hasAttribute(CAPTION_BASE_ATTR)) {
     svg.setAttribute(CAPTION_BASE_ATTR, String(base));
-    const heightAttr = svg.getAttribute("height");
-    const numeric = heightAttr ? Number.parseFloat(heightAttr) : Number.NaN;
-    if (Number.isFinite(numeric) && numeric > 0) {
-      svg.setAttribute(CAPTION_BASE_HEIGHT_ATTR, String(numeric));
+    const heightAttr = numericLength(svg.getAttribute("height"));
+    if (Number.isFinite(heightAttr)) {
+      svg.setAttribute(CAPTION_BASE_HEIGHT_ATTR, String(heightAttr));
     }
   }
 
