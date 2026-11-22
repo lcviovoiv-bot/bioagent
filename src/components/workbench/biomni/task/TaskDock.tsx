@@ -753,6 +753,8 @@ function DownloadAllMenu({ files }: { files: ResultFile[] }) {
         body: JSON.stringify({ paths: files.map((file) => file.relPath || file.name) }),
       });
       if (!response.ok) throw new Error(`archive_${response.status}`);
+      const skipped = Number(response.headers.get("x-archive-skipped-count") ?? "0");
+      const packed = Number(response.headers.get("x-archive-file-count") ?? "0");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -764,6 +766,12 @@ function DownloadAllMenu({ files }: { files: ResultFile[] }) {
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setOpen(false);
+      // The archive is built server-side from the file list, so a stale row is
+      // dropped instead of failing everything — say so rather than quietly
+      // handing back fewer files than the menu promised.
+      if (Number.isFinite(skipped) && skipped > 0) {
+        setError(t("panel.zipPartial", { count: Number.isFinite(packed) ? packed : 0, skipped }));
+      }
     } catch {
       setError(t("panel.zipFailed"));
     } finally {
