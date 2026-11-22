@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { ensureProject } from "@/lib/hpc/jobs";
+import { createProject } from "@/lib/projects/create";
 import { serializeFile } from "@/lib/uploads/session";
 
 export async function GET(req: Request) {
@@ -44,4 +45,36 @@ export async function GET(req: Request) {
       webLimit: "Web auto-routes by size: <=50MB direct, 50MB-5GB chunked, >5GB multipart object storage",
     },
   });
+}
+
+/**
+ * 新建项目：名称必填，同用户不允许重名。
+ * 错误文案直接给用户看，前端只按 status 兜底，不再各写一套。
+ */
+export async function POST(req: Request) {
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
+
+  const body = (await req.json().catch(() => null)) as { name?: unknown; description?: unknown } | null;
+  const name = typeof body?.name === "string" ? body.name : "";
+  const description = typeof body?.description === "string" ? body.description : "";
+  if (!name.trim()) {
+    return NextResponse.json({ error: "项目名不能为空" }, { status: 400 });
+  }
+
+  try {
+    const result = await createProject({ userId, name, description });
+    if (!result.ok) {
+      if (result.reason === "duplicate") {
+        return NextResponse.json({ error: "已有同名项目，请换一个名字" }, { status: 409 });
+      }
+      if (result.reason === "too_long") {
+        return NextResponse.json({ error: "项目名最多 64 个字符" }, { status: 400 });
+      }
+      return NextResponse.json({ error: "项目名不能为空" }, { status: 400 });
+    }
+    return NextResponse.json({ project: { id: result.id, name: result.name, description: result.description } }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: "创建失败，请稍后重试" }, { status: 500 });
+  }
 }

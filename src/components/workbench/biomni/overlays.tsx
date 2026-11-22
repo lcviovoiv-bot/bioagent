@@ -26,9 +26,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
+import { useProjects } from "@/lib/hooks/use-projects";
 import { useI18n, T } from "@/lib/i18n";
 import { MODEL_TIERS as TIER_KEYS, type ModelTier } from "@/lib/agent/biomni/model-tier";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
+import { WhatsNewView } from "@/components/workbench/biomni/WhatsNewView";
 
 export type AnchorRect = { top: number; left: number; width: number; height: number };
 
@@ -47,18 +49,92 @@ export function rectOf(el: HTMLElement | null): AnchorRect {
  * ------------------------------------------------------------------ */
 
 type SearchKind = "all" | "tasks" | "files" | "projects";
-type Hit = { id: string; title: string; sub: string; time: string; href: string };
+export type SearchHit = { id: string; title: string; sub: string; time: string; href: string };
+
+/**
+ * 文件命中直达预览：`previewFile` 用显示名（FilesView 的深链约定见
+ * `FilesView.tsx` 的 `?previewFile=<name>`），`relPath` 随链接带上，
+ * 同名文件也能看出命中的是哪一个。
+ */
+export function fileHitHref(file: { name: string; relPath?: string }): string {
+  const params = new URLSearchParams();
+  params.set("drive", "project-drive");
+  // FilesView 的深链按显示名匹配（`?previewFile=<name>`，见 FilesView 的
+  // URL→预览同步）；relPath 一并带上，同名文件也能区分是哪一个。
+  params.set("previewFile", file.name);
+  if (file.relPath) params.set("relPath", file.relPath);
+  return `/files?${params.toString()}`;
+}
+
+/**
+ * 命令面板的命中列表。纯函数，便于直接验证「仅此项目」是否真的过滤、
+ * 文件命中是否带预览深链。
+ */
+export function buildSearchHits(args: {
+  kind: SearchKind;
+  query: string;
+  tasks: SidebarTask[];
+  files: ListedFile[];
+  onlyProject: boolean;
+  currentProjectId?: string;
+  labels: { task: string; file: string; project: string };
+  relTime?: (iso?: string) => string;
+}): SearchHit[] {
+  const { kind, tasks, files, onlyProject, currentProjectId, labels } = args;
+  const relTime = args.relTime ?? rel;
+  const kw = args.query.trim().toLowerCase();
+  const scoped = onlyProject && Boolean(currentProjectId);
+  const out: SearchHit[] = [];
+  if (kind === "all" || kind === "tasks") {
+    for (const t of tasks) {
+      if (scoped && t.projectId && t.projectId !== currentProjectId) continue;
+      if (kw && !t.title.toLowerCase().includes(kw)) continue;
+      out.push({
+        id: `t-${t.id}`,
+        title: t.title,
+        sub: labels.task,
+        time: relTime(t.createdAt),
+        href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
+      });
+    }
+  }
+  if (kind === "all" || kind === "files") {
+    for (const f of files) {
+      // 侧栏文件缺少 projectId（抓取回放）时按当前项目处理，不误删。
+      if (scoped && f.projectId && f.projectId !== currentProjectId) continue;
+      if (kw && !f.name.toLowerCase().includes(kw)) continue;
+      out.push({
+        id: `f-${f.id ?? f.name}`,
+        title: f.name,
+        sub: labels.file,
+        time: relTime(f.createdAt),
+        href: fileHitHref(f),
+      });
+    }
+  }
+  if (kind === "all" || kind === "projects") {
+    const projects = ["快速任务"];
+    for (const p of projects) {
+      if (kw && !p.toLowerCase().includes(kw)) continue;
+      out.push({ id: `p-${p}`, title: p, sub: labels.project, time: "", href: "/new" });
+    }
+  }
+  return out;
+}
 
 export function CommandPalette({
   open,
   onClose,
   tasks,
   files,
+  currentProjectId,
 }: {
   open: boolean;
   onClose: () => void;
   tasks: SidebarTask[];
   files: ListedFile[];
+  /** 「仅此项目」据此过滤任务与文件。 */
+  currentProjectId?: string;
 }) {
   const router = useRouter();
   const { tx } = useI18n();
@@ -77,42 +153,19 @@ export function CommandPalette({
     }
   }, [open]);
 
-  const hits = useMemo<Hit[]>(() => {
-    const kw = q.trim().toLowerCase();
-    const out: Hit[] = [];
-    if (kind === "all" || kind === "tasks") {
-      for (const t of tasks) {
-        if (kw && !t.title.toLowerCase().includes(kw)) continue;
-        out.push({
-          id: `t-${t.id}`,
-          title: t.title,
-          sub: tx("快速任务"),
-          time: rel(t.createdAt),
-          href: `/workbench/t/${encodeURIComponent(t.conversationId)}`,
-        });
-      }
-    }
-    if (kind === "all" || kind === "files") {
-      for (const f of files) {
-        if (kw && !f.name.toLowerCase().includes(kw)) continue;
-        out.push({
-          id: `f-${f.id ?? f.name}`,
-          title: f.name,
-          sub: tx("文件"),
-          time: rel(f.createdAt),
-          href: "/files",
-        });
-      }
-    }
-    if (kind === "all" || kind === "projects") {
-      const projects = ["快速任务"];
-      for (const p of projects) {
-        if (kw && !p.toLowerCase().includes(kw)) continue;
-        out.push({ id: `p-${p}`, title: p, sub: tx("项目"), time: "", href: "/new" });
-      }
-    }
-    return out;
-  }, [kind, q, tasks, files, tx]);
+  const hits = useMemo<SearchHit[]>(
+    () =>
+      buildSearchHits({
+        kind,
+        query: q,
+        tasks,
+        files,
+        onlyProject,
+        currentProjectId,
+        labels: { task: tx("快速任务"), file: tx("文件"), project: tx("项目") },
+      }),
+    [currentProjectId, files, kind, onlyProject, q, tasks, tx],
+  );
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(hits.length - 1, 0)));
@@ -267,13 +320,22 @@ export function CommandPalette({
 export function ProjectPicker({
   anchor,
   current,
+  currentProjectId,
   onClose,
 }: {
   anchor: AnchorRect;
   current: string;
+  /** 当前项目：任务列表入口据此落到「项目任务表」。 */
+  currentProjectId?: string;
   onClose: () => void;
 }) {
   const router = useRouter();
+  const { locale } = useI18n();
+  const { projects } = useProjects();
+  const english = locale === "en";
+  // 侧栏「查看全部 / 所有最近任务」都指向项目任务表；没有项目上下文时退回项目页。
+  const tasksHref = currentProjectId ? `/projects/${currentProjectId}/tasks` : "/workbench/projects";
+  const others = projects.filter((project) => project.id !== currentProjectId);
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -298,13 +360,31 @@ export function ProjectPicker({
                 <span className="ml-1 text-muted-foreground"><T>{"(默认)"}</T></span>
               </span>
             </div>
+            {others.length ? (
+              <div className="mt-1 px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                {english ? "Projects" : "项目"}
+              </div>
+            ) : null}
+            {others.map((project) => (
+              <div
+                key={project.id}
+                role="option"
+                onClick={() => {
+                  onClose();
+                  router.push(`/projects/${project.id}`);
+                }}
+                className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
+              >
+                <span className="block max-w-[240px] truncate">{project.name}</span>
+              </div>
+            ))}
           </div>
           <div className="sticky bottom-0 mt-1 border-t border-border bg-popover p-1">
             <div
               role="option"
               onClick={() => {
                 onClose();
-                router.push("/new");
+                router.push(tasksHref);
               }}
               className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
             >
@@ -905,25 +985,93 @@ export function ReportBugPanel({
   );
 }
 
+export const WHATS_NEW_RETURN_KEY = "bioagent:whats-new:returnTo";
+
+/** 打开「最新动态」前记下原地址，关闭时据此回原页。 */
+export function recordWhatsNewReturn(
+  here: string,
+  storage?: Pick<Storage, "setItem">,
+): string {
+  try {
+    (storage ?? window.sessionStorage).setItem(WHATS_NEW_RETURN_KEY, here);
+  } catch {
+    /* 隐私模式下 sessionStorage 可能不可写：弹窗仍可关闭，只是不回跳。 */
+  }
+  return here;
+}
+
+/** 关闭后的跳转目标：只有记录值存在且不等于当前地址时才回跳，避免原地 push。 */
+export function whatsNewCloseHref(here: string, returnTo: string | null | undefined): string {
+  return returnTo && returnTo !== here ? returnTo : "";
+}
+
+/**
+ * 「最新动态」弹窗：就地覆盖当前页，不再走 `/workbench/whats-new`（该路由不存在）。
+ * 关闭时若地址已经变了，回到打开前记录的那一页。
+ */
+export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!open) return;
+    recordWhatsNewReturn(window.location.pathname + window.location.search);
+  }, [open]);
+
+  if (!open) return null;
+  const close = () => {
+    let returnTo: string | null = null;
+    try {
+      returnTo = window.sessionStorage.getItem(WHATS_NEW_RETURN_KEY);
+    } catch {
+      returnTo = null;
+    }
+    onClose();
+    const href = whatsNewCloseHref(window.location.pathname + window.location.search, returnTo);
+    if (href) router.push(href);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] overflow-y-auto" data-testid="whats-new-dialog">
+      <WhatsNewView onClose={close} />
+    </div>
+  );
+}
+
 export function HelpMenu({
   anchor,
   onClose,
   onReport,
+  onWhatsNew,
 }: {
   anchor: AnchorRect;
   onClose: () => void;
   onReport?: () => void;
+  /** 「最新动态」就地开弹窗，不再跳一个不存在的路由。 */
+  onWhatsNew?: () => void;
 }) {
   const [openUp, setOpenUp] = useState(false);
   const [left, setLeft] = useState(anchor.left + anchor.width + 8);
   const [bottom, setBottom] = useState(8);
-  const items: { label: string; icon: React.ReactNode; href?: string; external?: boolean; onClick?: () => void; disabled?: boolean }[] = [
+  const items: {
+    label: string;
+    icon: React.ReactNode;
+    href?: string;
+    external?: boolean;
+    onClick?: () => void;
+    disabled?: boolean;
+    /** 不可用原因：读屏与 hover 都要能说出「为什么点不了」。 */
+    disabledReason?: string;
+  }[] = [
     { label: "支持", icon: <Mail className="h-4 w-4" />, onClick: openPylonChat },
-    { label: "加入Slack", icon: <SlackGlyph className="h-4 w-4" />, disabled: true },
+    {
+      label: "加入Slack",
+      icon: <SlackGlyph className="h-4 w-4" />,
+      disabled: true,
+      disabledReason: "暂未开放：Slack 工作区还在内测，开放后这里会变成邀请入口",
+    },
     { label: "报告错误", icon: <Bug className="h-4 w-4" />, onClick: () => onReport?.() },
     { label: "文档", icon: <BookOpen className="h-4 w-4" />, href: "/docs" },
     { label: "观看教程", icon: <Play className="h-4 w-4" />, href: "/docs/quickstart" },
-    { label: "最新动态", icon: <Sparkles className="h-4 w-4" />, href: "/workbench/whats-new" },
+    { label: "最新动态", icon: <Sparkles className="h-4 w-4" />, onClick: () => onWhatsNew?.() },
   ];
 
   useEffect(() => {
@@ -962,7 +1110,8 @@ export function HelpMenu({
               key={it.label}
               role="menuitem"
               aria-disabled="true"
-              title="暂未开放"
+              aria-label={it.disabledReason ? `${it.label}（${it.disabledReason}）` : it.label}
+              title={it.disabledReason || "暂未开放"}
               className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-muted-foreground opacity-60"
             >
               <span className="flex h-4 w-4 items-center justify-center">{it.icon}</span>
@@ -1064,6 +1213,7 @@ export function AccountMenu({
   onClose,
   onSettings,
   onSignOut,
+  onWhatsNew,
 }: {
   anchor: AnchorRect;
   initials: string;
@@ -1072,9 +1222,10 @@ export function AccountMenu({
   onClose: () => void;
   onSettings: () => void;
   onSignOut: () => void;
+  /** 「功能介绍」就地开弹窗（原来跳 /workbench/whats-new 是死链）。 */
+  onWhatsNew?: () => void;
 }) {
   const { t, locale } = useI18n();
-  const router = useRouter();
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1112,7 +1263,7 @@ export function AccountMenu({
           role="menuitem"
           onClick={() => {
             onClose();
-            router.push("/workbench/whats-new");
+            onWhatsNew?.();
           }}
           className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-accent"
         >
