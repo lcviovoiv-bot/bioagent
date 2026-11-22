@@ -52,9 +52,10 @@ export function loadAppSnapshot(appId: AppId): Promise<AppQuerySnapshot[]> {
  * two dimensions and nothing else. String literals — disease slugs, gene
  * symbols — stay significant: that is what keeps two different queries apart.
  */
-export function normalizeAppSql(sql: string): string {
-  return sql.replace(/\s+/g, " ").trim().toLowerCase();
-}
+// 指纹与归一化与补齐脚本共用一份实现（scripts/atlas-add-target.ts），
+// 两处各写一遍必然漂移，届时索引命中判定会与写入时不一致。
+export { fnv1a32, normalizeAppSql };
+import { fnv1a32, normalizeAppSql } from "@/lib/atlas/fingerprint";
 
 /**
  * Match a bundle query to the snapshot captured for that exact query. There is
@@ -95,15 +96,6 @@ const SPLIT_SNAPSHOT_APPS: ReadonlySet<AppId> = new Set<AppId>(["target-atlas"])
  * collision can only cost one wasted fetch — the fetched file is still matched
  * exactly against the incoming SQL before anything is returned.
  */
-export function fnv1a32(text: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
-}
-
 export type AppQueryIndexEntry = {
   /** Path relative to the app's static root, e.g. `d/ad-1f2e3d4c.json`. */
   path: string;
@@ -166,6 +158,34 @@ export function loadAppQueryIndex(appId: AppId): Promise<AppQueryIndex | undefin
   });
   indexCache.set(appId, tracked);
   return tracked;
+}
+
+/**
+ * Whether the archive actually holds a snapshot for this exact query.
+ *
+ * The dock shows a target list, and clicking a target that was never captured
+ * used to fail *after* the click (`query snapshot not captured`). Asking the
+ * index first turns that into a label on the row. Matching is the same hash the
+ * bridge uses at query time, so a `true` here cannot disagree with what the
+ * click would do.
+ */
+export function isTargetCaptured(index: AppQueryIndex | undefined, sql: string): boolean {
+  if (!index) return false;
+  const hash = fnv1a32(normalizeAppSql(sql));
+  return index.files.some((entry) => entry.kind === "target" && entry.hash === hash);
+}
+
+/**
+ * Drop everything cached for one app. Retry must actually re-fetch: the caches
+ * keep resolved (including empty) results for the page's lifetime, so a bundle
+ * redeployed mid-session stayed invisible until a hard reload.
+ */
+export function bustAppBridgeCache(appId: AppId): void {
+  indexCache.delete(appId);
+  snapshotCache.delete(appId);
+  for (const key of [...snapshotFileCache.keys()]) {
+    if (key.startsWith(`${appId}:`)) snapshotFileCache.delete(key);
+  }
 }
 
 /**
