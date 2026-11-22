@@ -1055,7 +1055,7 @@ export function Composer({
                     <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">{t("composer.auto")}</span>
                     <button
                       type="button"
-                      aria-label="自动回答澄清问题并批准计划审核。"
+                      aria-label="不再中途停下确认：每轮直接交给 A1 执行。"
                       title={t("composer.autoHint")}
                       className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
                     >

@@ -249,7 +249,7 @@ describe("POST /api/chat/stream — request contract", () => {
     }
   });
 
-  it("maps JSON null body to 400 before reading autoStart (no 500)", async () => {
+  it("maps JSON null body to 400 before reading any field (no 500)", async () => {
     const response = await callChatStream("null");
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: "invalid body" });
@@ -288,11 +288,14 @@ describe("POST /api/chat/stream — request contract", () => {
     }
   });
 
-  it("maps a non-string planId to 400 without opening a stream", async () => {
-    const response = await callChatStream({ query: "hi", planId: 7 });
-    assert.equal(response.status, 400);
-    assert.match(response.headers.get("content-type") ?? "", /application\/json/);
-    assert.deepEqual(await response.json(), { error: "invalid planId" });
+  it("binds no plan: `planId` is gone from both chat routes", () => {
+    // The plan layer is retired, so neither route reads a plan id any more. A
+    // client that still sends one is simply ignored — but if the field came back
+    // into the request contract, this fails before it can bind a run to a plan.
+    for (const rel of ["../src/app/api/chat/route.ts", "../src/app/api/chat/stream/route.ts"]) {
+      const route = readFileSync(new URL(rel, import.meta.url), "utf8");
+      assert.doesNotMatch(route, /\bplanId\b/, `${rel} still reads planId`);
+    }
   });
 
   it("maps a non-string mode to 400 without opening a stream", async () => {

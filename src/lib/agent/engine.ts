@@ -117,7 +117,7 @@ import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
 import { retrieveContext, toKnowHowHits } from "@/lib/rag/index";
 import { retrieveMetaIntent, selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { diagnoseFailurePreferred, isReviseIntent, type FailedJobSnapshot } from "@/lib/agent/revise";
-import { scrubUncommittedRunClaims } from "@/lib/agent/run-utterance";
+import { scrubUncommittedRunClaims } from "@/lib/agent/reply-claims";
 import { creditsFromFen, estimateFrozenFen } from "@/lib/money";
 import { projectDataReport, profileTableFile } from "@/lib/data/profile";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
@@ -257,13 +257,6 @@ export async function runZhisheng(input: {
    * never freezes credits.
    */
   billingRequest?: Request;
-  /**
-   * Biomni-style start: a plan drafted in this turn is locked and submitted
-   * immediately instead of waiting for a task-card approval. The chat routes
-   * pass `BIOMNI_CHAT_AUTO_START !== "0"`; direct callers (tests, CLI) keep
-   * the explicit two-step path.
-   */
-  autoStart?: boolean;
   /**
    * WP7-a: requested model tier (standard/fast/max). Absent means `standard`.
    * A deployment maps each tier to a model through `BIOAGENT_MODEL_*`; when the
@@ -1390,7 +1383,6 @@ export async function runClarificationTurn(input: {
   onTrace?: (event: TraceEvent) => void;
   /** Carries session + wallet authority for a plan this turn may start. */
   billingRequest?: Request;
-  autoStart?: boolean;
   /** WP7-a: the tier the chat request asked for; absent means `standard`. */
   modelTier?: ModelTier;
 }): Promise<ClarificationTurnResult> {
@@ -1459,7 +1451,6 @@ export async function runClarificationTurn(input: {
       onA1Event: input.onA1Event,
       onTrace: input.onTrace,
       billingRequest: input.billingRequest,
-      autoStart: input.autoStart,
       modelTier: input.modelTier,
       clarification: {
         cardId: claim.card.id,
