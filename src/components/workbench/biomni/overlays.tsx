@@ -1307,14 +1307,18 @@ export function LayoutMenu({
   anchor,
   visible,
   onToggle,
+  onReset,
   onClose,
 }: {
   anchor: AnchorRect;
   visible: Record<LayoutPanelKey, boolean>;
   onToggle: (key: LayoutPanelKey) => void;
+  /** 四个分区被关光时用户只剩顶栏，必须有一个「一键恢复」的明确出口。 */
+  onReset?: () => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const allOn = LAYOUT_PANELS.every((p) => visible[p.key] !== false);
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1345,6 +1349,21 @@ export function LayoutMenu({
             </button>
           );
         })}
+        {onReset ? (
+          <>
+            <div className="my-1 h-px bg-border" />
+            <button
+              type="button"
+              role="menuitem"
+              disabled={allOn}
+              onClick={onReset}
+              data-layout-reset="1"
+              className="flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
+            >
+              {t("layout.reset")}
+            </button>
+          </>
+        ) : null}
       </div>
     </div>
   );

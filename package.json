@@ -12,6 +12,7 @@
     "test:settle-loop": "tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/control-ledger-loop.test.ts",
     "check:catalog-drift": "tsx scripts/check-catalog-drift.ts",
     "check:skills-parity": "tsx scripts/skills-parity.ts --check",
+    "check:parity": "tsx scripts/parity-gate.ts",
     "parity:manifest": "node scripts/biomni-parity-manifest.mjs",
     "parity:controls": "node scripts/parity-runtime-controls.mjs",
     "parity:audit": "node scripts/parity-ledger-audit.mjs",

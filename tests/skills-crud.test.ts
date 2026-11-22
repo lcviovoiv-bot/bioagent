@@ -1,19 +1,46 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { prisma } from "../src/lib/db";
-import {
-  createSkill,
-  deleteSkill,
-  duplicateSkill,
-  getSkill,
-  parseSkillBody,
-  slugify,
-  updateSkill,
-  seedOfficialSkills,
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import type { PrismaClient } from "@prisma/client";
+import type {
+  createSkill as CreateSkill,
+  deleteSkill as DeleteSkill,
+  duplicateSkill as DuplicateSkill,
+  getSkill as GetSkill,
+  parseSkillBody as ParseSkillBody,
+  slugify as Slugify,
+  updateSkill as UpdateSkill,
+  seedOfficialSkills as SeedOfficialSkills,
 } from "../src/lib/skills/service";
+
+/**
+ * 技能 CRUD 走真库。之前的写法直接 `import { prisma }`，要求仓库根有 `.env`
+ * 里的 DATABASE_URL —— 干净检出上整块被 cancel（DATABASE_URL not found），
+ * 等于门禁形同虚设。现在自己起一个临时 SQLite，跑完即删。
+ */
+const tmpBase = existsSync("E:/workbuddy/_tmp") ? "E:/workbuddy/_tmp" : tmpdir();
+const testDirectory = mkdtempSync(join(tmpBase, "biomni-skills-crud-"));
+const dbFile = join(testDirectory, "skills.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
+process.env.DATABASE_URL = dbUrl;
+process.env.BIOMNI_TEST_MODE = "1";
 
 const OWNER = "test-skill-owner-crud";
 const OTHER = "test-skill-owner-other";
+
+let prisma: PrismaClient;
+let createSkill: typeof CreateSkill;
+let deleteSkill: typeof DeleteSkill;
+let duplicateSkill: typeof DuplicateSkill;
+let getSkill: typeof GetSkill;
+let parseSkillBody: typeof ParseSkillBody;
+let slugify: typeof Slugify;
+let updateSkill: typeof UpdateSkill;
+let seedOfficialSkills: typeof SeedOfficialSkills;
 
 async function ensureUser(id: string) {
   await prisma.user.upsert({
@@ -29,6 +56,25 @@ async function cleanMine() {
 
 describe("技能 CRUD", () => {
   before(async () => {
+    const { DatabaseSync } = await import("node:sqlite");
+    new DatabaseSync(dbFile).close();
+    execFileSync(
+      process.execPath,
+      [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"],
+      { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" },
+    );
+    const db = await import("../src/lib/db");
+    prisma = db.prisma;
+    const service = await import("../src/lib/skills/service");
+    createSkill = service.createSkill;
+    deleteSkill = service.deleteSkill;
+    duplicateSkill = service.duplicateSkill;
+    getSkill = service.getSkill;
+    parseSkillBody = service.parseSkillBody;
+    slugify = service.slugify;
+    updateSkill = service.updateSkill;
+    seedOfficialSkills = service.seedOfficialSkills;
+
     await ensureUser(OWNER);
     await ensureUser(OTHER);
     await cleanMine();
@@ -36,7 +82,13 @@ describe("技能 CRUD", () => {
   });
 
   after(async () => {
-    await cleanMine();
+    await cleanMine().catch(() => undefined);
+    await prisma?.$disconnect().catch(() => undefined);
+    try {
+      rmSync(testDirectory, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
   });
 
   it("slugify 把名称压成 kebab-case，中文名回落到 skill", () => {

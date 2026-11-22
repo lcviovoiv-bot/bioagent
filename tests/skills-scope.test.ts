@@ -1,18 +1,43 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { prisma } from "../src/lib/db";
-import {
-  countByScope,
-  createSkill,
-  deleteSkill,
-  getSkill,
-  listSkills,
-  seedOfficialSkills,
-  updateSkill,
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import type { PrismaClient } from "@prisma/client";
+import type {
+  countByScope as CountByScope,
+  createSkill as CreateSkill,
+  deleteSkill as DeleteSkill,
+  getSkill as GetSkill,
+  listSkills as ListSkills,
+  seedOfficialSkills as SeedOfficialSkills,
+  updateSkill as UpdateSkill,
 } from "../src/lib/skills/service";
+
+/**
+ * 技能来源隔离走真库。和 skills-crud 一样自建临时 SQLite —— 干净检出没有
+ * `.env` 时也能跑，跑完即删，不碰任何人的 dev.db。
+ */
+const tmpBase = existsSync("E:/workbuddy/_tmp") ? "E:/workbuddy/_tmp" : tmpdir();
+const testDirectory = mkdtempSync(join(tmpBase, "biomni-skills-scope-"));
+const dbFile = join(testDirectory, "skills.db");
+const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
+process.env.DATABASE_URL = dbUrl;
+process.env.BIOMNI_TEST_MODE = "1";
 
 const ALICE = "test-skill-scope-alice";
 const BOB = "test-skill-scope-bob";
+
+let prisma: PrismaClient;
+let countByScope: typeof CountByScope;
+let createSkill: typeof CreateSkill;
+let deleteSkill: typeof DeleteSkill;
+let getSkill: typeof GetSkill;
+let listSkills: typeof ListSkills;
+let seedOfficialSkills: typeof SeedOfficialSkills;
+let updateSkill: typeof UpdateSkill;
 
 async function ensureUser(id: string) {
   await prisma.user.upsert({
@@ -28,6 +53,24 @@ async function cleanMine() {
 
 describe("技能来源隔离", () => {
   before(async () => {
+    const { DatabaseSync } = await import("node:sqlite");
+    new DatabaseSync(dbFile).close();
+    execFileSync(
+      process.execPath,
+      [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"],
+      { env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe" },
+    );
+    const db = await import("../src/lib/db");
+    prisma = db.prisma;
+    const service = await import("../src/lib/skills/service");
+    countByScope = service.countByScope;
+    createSkill = service.createSkill;
+    deleteSkill = service.deleteSkill;
+    getSkill = service.getSkill;
+    listSkills = service.listSkills;
+    seedOfficialSkills = service.seedOfficialSkills;
+    updateSkill = service.updateSkill;
+
     await ensureUser(ALICE);
     await ensureUser(BOB);
     await cleanMine();
@@ -35,7 +78,13 @@ describe("技能来源隔离", () => {
   });
 
   after(async () => {
-    await cleanMine();
+    await cleanMine().catch(() => undefined);
+    await prisma?.$disconnect().catch(() => undefined);
+    try {
+      rmSync(testDirectory, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
   });
 
   it("官方目录镜像成 101 条，scope 全部是 official 且 ownerUserId 为空", async () => {

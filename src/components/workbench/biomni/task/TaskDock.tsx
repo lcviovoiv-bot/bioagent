@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   ArrowUpDown,
   Bell,
@@ -37,7 +39,7 @@ import { AppFrame } from "@/components/workbench/biomni/atlas/AppFrame";
 import { APP_META } from "@/components/workbench/biomni/atlas/app-meta";
 import { useI18n, T } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
-import { isCapturedResultFile, type CapturedSessionTodo, type ResultFile } from "./ChatColumn";
+import { isCapturedResultFile, mdComponents, type CapturedSessionTodo, type ResultFile } from "./ChatColumn";
 import { RunFailureNotice } from "./RunFailureNotice";
 
 /** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
@@ -472,6 +474,32 @@ export function readStoredNote(
 }
 
 /**
+ * 打开笔记时进哪个视图：已有内容直接看排版（用户最常做的是「回看」），
+ * 空白会话进编辑（用户最常做的是「写」）。纯函数，便于锁住这个口径。
+ */
+export function initialNotesMode(stored: string): "edit" | "preview" {
+  return stored.trim() ? "preview" : "edit";
+}
+
+/**
+ * 笔记预览本体 —— 与回答正文共用 `mdComponents`，所以 `## ` 真的会变成
+ * `<h2>`（此前笔记只有一个 textarea，Markdown 永远原样显示）。字号在窄栏里
+ * 收紧一档，避免 H1/H2 撑破右侧面板。
+ */
+export function NotesMarkdown({ text }: { text: string }) {
+  return (
+    <div
+      data-notes-preview="ready"
+      className="m-2 mt-1 min-h-[88px] flex-1 overflow-auto rounded-md border border-border bg-background p-3 text-sm leading-relaxed text-foreground [&_h1]:!mb-2 [&_h1]:!mt-3 [&_h1]:!text-[19px] [&_h2]:!mb-2 [&_h2]:!mt-3 [&_h2]:!text-[17px] [&_h3]:!mb-1 [&_h3]:!mt-2 [&_h3]:!text-[15px] [&_p]:!mb-2"
+    >
+      <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+/**
  * 笔记分区：本地持久化（不经过后端），但同样按 capture 的
  * loading / empty / error + retry 呈现。保存失败时保留文本并提供重试。
  */
@@ -485,6 +513,13 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
   const [saveError, setSaveError] = useState(false);
   const [loadToken, setLoadToken] = useState(0);
   const [saveToken, setSaveToken] = useState(0);
+  /**
+   * 笔记支持 Markdown（空态文案里就写着「支持 Markdown」），但之前只有一个
+   * textarea，`## ` 永远原样显示 —— 实测报告里的 `notes-heading-isolation`。
+   * 补一个编辑/预览切换：已有内容的会话默认进预览（用户打开就看见排版），
+   * 空白会话默认进编辑（打开就能写）。
+   */
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
   const lastSaved = useRef("");
   const alive = useRef(true);
 
@@ -497,6 +532,7 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
         const raw = readStoredNote(window.localStorage, key);
         lastSaved.current = raw;
         setText(raw);
+        setMode(initialNotesMode(raw));
         setState("ready");
       } catch {
         setState("error");
@@ -551,24 +587,63 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {text.trim() ? null : (
-        <div data-panel-state="empty" className="px-3 pb-1 pt-3 text-center">
-          <img src="/wet_lab.png" alt="No notes" className="mx-auto mb-3 h-24 w-24 object-contain opacity-50" />
-          <p className="text-sm text-foreground">{t("panel.emptyNotes")}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground/70">{t("panel.emptyNotesHint")}</p>
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col" data-notes-mode={mode}>
+      <div className="flex flex-shrink-0 items-center gap-1 border-b border-border px-2 py-1">
+        {(
+          [
+            ["edit", "panel.notesModeEdit"],
+            ["preview", "panel.notesModePreview"],
+          ] as const
+        ).map(([value, labelKey]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => setMode(value)}
+            className={cn(
+              "inline-flex h-6 items-center rounded px-2 text-[11px] transition-colors",
+              mode === value
+                ? "bg-primary/10 font-medium text-primary"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            {t(labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {mode === "preview" ? (
+        text.trim() ? (
+          <NotesMarkdown text={text} />
+        ) : (
+          <p
+            data-notes-preview="empty"
+            className="m-2 mt-1 rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground"
+          >
+            {t("panel.notesPreviewEmpty")}
+          </p>
+        )
+      ) : (
+        <>
+          {text.trim() ? null : (
+            <div data-panel-state="empty" className="px-3 pb-1 pt-3 text-center">
+              <img src="/wet_lab.png" alt="No notes" className="mx-auto mb-3 h-24 w-24 object-contain opacity-50" />
+              <p className="text-sm text-foreground">{t("panel.emptyNotes")}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground/70">{t("panel.emptyNotesHint")}</p>
+            </div>
+          )}
+          <label className="sr-only" htmlFor={`notes-${conversationId}`}>
+            {t("panel.myNotes")}
+          </label>
+          <textarea
+            id={`notes-${conversationId}`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder={t("panel.emptyNotesHint")}
+            className="m-2 mt-1 min-h-[88px] flex-1 resize-none rounded-md border border-border bg-muted/30 p-2 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+          />
+        </>
       )}
-      <label className="sr-only" htmlFor={`notes-${conversationId}`}>
-        {t("panel.myNotes")}
-      </label>
-      <textarea
-        id={`notes-${conversationId}`}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        placeholder={t("panel.emptyNotesHint")}
-        className="m-2 mt-1 min-h-[88px] flex-1 resize-none rounded-md border border-border bg-muted/30 p-2 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
-      />
       <div
         role="status"
         aria-live="polite"
