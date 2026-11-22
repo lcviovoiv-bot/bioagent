@@ -35,10 +35,14 @@ describe("WB4A source gate: single event subscription, no legacy SSE loop", () =
   it("downloads route through the existing contracts with visible server errors", () => {
     assert.ok(PANE_SRC.includes("/artifacts/archive?ids="));
     assert.ok(PANE_SRC.includes("/report?format=html"));
-    assert.ok(PANE_SRC.includes("artifact_integrity_check_failed"));
-    assert.ok(PANE_SRC.includes("archive_too_large"));
     assert.ok(PANE_SRC.includes("revokeObjectURL"));
     assert.ok(PANE_SRC.includes("activeRunRef"));
+  });
+  it("failure copy comes from the one registry — no second table in this pane (W3)", () => {
+    assert.equal(PANE_SRC.includes("ARCHIVE_ERROR_COPY"), false, "the archive copy table is gone");
+    assert.equal(PANE_SRC.includes("RUN_ERROR_COPY"), false, "the run copy table is gone");
+    assert.ok(PANE_SRC.includes("describeError"), "copy is resolved through the registry");
+    assert.ok(PANE_SRC.includes("<RunFailureNotice"), "the persisted errorCode renders as a notice");
   });
 });
 
@@ -272,7 +276,7 @@ describe("WB4A ResearchRunPane downloads (jsdom real mount)", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
-    assert.ok(second.container.textContent?.includes("run_not_found") || second.container.textContent?.includes("HTTP 404"), "the report 404 is visible");
+    assert.ok(second.container.textContent?.includes("运行不存在") || second.container.textContent?.includes("HTTP 404"), "the report 404 is visible");
     await act(async () => {
       second.root.unmount();
     });

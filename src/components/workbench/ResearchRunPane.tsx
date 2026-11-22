@@ -6,10 +6,30 @@ import { authHeaders } from "@/lib/client-auth";
 import { RunTimeline } from "@/components/workbench/RunTimeline";
 import { useRunEvents } from "@/lib/agent/use-run-events";
 import { RUN_EVENT_TERMINAL } from "@/lib/agent/run-event-client";
-import { T } from "@/lib/i18n";
+import { describeError, UNKNOWN_ERROR_COPY } from "@/lib/agent/error-registry";
+import {
+  EngineVersionBadge,
+  RunFailureNotice,
+  VersionSensitiveNote,
+  parseManifestEngine,
+} from "@/components/workbench/biomni/task/RunFailureNotice";
+import { QuotaBanner } from "@/components/workbench/biomni/task/QuotaBanner";
+import { TraceExportButton } from "@/components/workbench/biomni/task/TaskTrace";
+import { reportQuotaBlock, useQuotaGate } from "@/lib/hooks/use-quota-gate";
+import { T, useI18n } from "@/lib/i18n";
 
 type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number };
-type Run = { id: string; status: string; planId: string | null; errorCode?: string | null };
+type Run = {
+  id: string;
+  status: string;
+  planId: string | null;
+  errorCode?: string | null;
+  /** Persisted at failure time by the runtime; unknown/missing → no stage line. */
+  failureStage?: string | null;
+  /** RunManifestV1 JSON — engine{name,version} feeds the version badge (W4). */
+  manifestJson?: string | null;
+  startedAt?: string | null;
+};
 type Revision = { revision: number; status: string; inputHash: string; budgetJson: string; planJson: string };
 type ScientificCheck = { name: string; status: "pass" | "warn" | "fail"; detail: string };
 type ScientificReview = { checks: ScientificCheck[]; warnings: string[]; acknowledgedWarnings: string[]; submittable: boolean };
@@ -28,63 +48,53 @@ const LABELS: Record<string, string> = {
 };
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
 
-/** Human copy for the archive/report API's leak-free error bodies (#244). */
-const ARCHIVE_ERROR_COPY: Record<string, string> = {
-  bad_request: "打包请求不合法（未选择产物）",
-  archive_too_many_items: "选择的产物数量超过打包上限",
-  archive_too_large: "产物总体积超过打包上限（413）",
-  artifact_not_found: "产物不存在或无权访问（404）",
-  artifact_integrity_check_failed: "产物完整性校验失败（409），请重试",
-  artifact_storage_unavailable: "存储暂不可用，请稍后重试（503）",
-  archive_busy: "打包服务繁忙，请稍后重试（503）",
-  client_disconnect: "下载被中断，请重试",
-};
-
 /**
- * Human copy for the run lifecycle APIs (create / approve / cancel / detail).
- * Every code the server can leak-free emit surfaces as readable text; an
- * unknown code still surfaces as its raw code (visible, never a fake success).
- * A1-not-released (503) and funding-outcome-unknown (503) are explicit blocked
- * states, not silent failures.
+ * Every failure reaches the screen through `describeError` (W3). This pane used
+ * to carry two hand-maintained tables (run lifecycle + archive/report) that had
+ * already drifted from each other; both are gone. What survives here is the
+ * *code*, because `RunFailureNotice` needs it to pick copy, stage and the
+ * retry advice — the copy itself lives in one place only.
  */
-const RUN_ERROR_COPY: Record<string, string> = {
-  project_not_found: "项目不存在或无权访问（404）",
-  plan_not_found: "分析计划不存在或无权访问（404）",
-  conversation_not_found: "会话不存在或无权访问（404）",
-  plan_requires_lock: "计划尚未锁定，先检查并锁定计划后再建立运行（409）",
-  idempotency_key_conflict: "该幂等键已绑定另一计划，请重新发起（409）",
-  plan_invalid: "计划内容不合法，无法建立运行（409）",
-  revision_not_approvable: "该版本当前不可批准（状态不匹配，409）",
-  input_hash_mismatch: "输入指纹已变化，请重新载入后再批准（409）",
-  budget_mismatch: "预算与冻结快照不一致，请刷新后重试（409）",
-  budget_exceeded: "预算超出该计划上限，请修正后重试（409）",
-  plan_inputs_changed: "计划输入在批准前发生了变化，请重新检查（409）",
-  approved_snapshot_changed: "待批准快照已变化，请重新载入（409）",
-  scientific_review_required: "科学设计审核未通过或存在未确认警告，先完成审核（409）",
-  runtime_preflight_failed: "运行前置校验失败，无法批准（409）",
-  revision_approval_race: "版本批准发生并发竞争，请刷新后重试（409）",
-  run_approval_race: "运行批准发生并发竞争，请刷新后重试（409）",
-  runtime_approval_cancelled: "运行在批准期间被取消（409）",
-  runtime_funding_failed: "运行预算冻结失败，未启动（409）",
-  a1_adapter_unconfigured: "官方 A1 执行环境尚未放行，运行已阻止（503）",
-  a1_adapter_requires_https: "官方 A1 执行地址必须为 HTTPS，运行已阻止（503）",
-  funding_outcome_unknown: "预算冻结结果待核查，运行未确认启动（503）",
-  cancel_race_retry: "取消操作发生并发竞争，请重试（409）",
-  run_not_found: "运行不存在或不属于当前用户（404）",
-};
+class ApiFailure extends Error {
+  readonly code: string | null;
+  constructor(message: string, code: string | null) {
+    super(message);
+    this.name = "ApiFailure";
+    this.code = code;
+  }
+}
+
+function failureMessage(code: string | null, status?: number): string {
+  const described = describeError(code);
+  if (described.known) return described.copyZh;
+  if (described.code) return UNKNOWN_ERROR_COPY;
+  return status ? `HTTP ${status}` : UNKNOWN_ERROR_COPY;
+}
+
+function asFailure(cause: unknown, fallback = "加载失败"): ApiFailure {
+  if (cause instanceof ApiFailure) return cause;
+  if (cause instanceof Error) return new ApiFailure(cause.message || fallback, null);
+  return new ApiFailure(fallback, null);
+}
 
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, { ...options, credentials: "same-origin", headers: { "Content-Type": "application/json", ...authHeaders(), ...options.headers } });
   const data = await response.json();
-  if (!response.ok) throw new Error((typeof data.error === "string" && data.error ? RUN_ERROR_COPY[data.error] ?? data.error : undefined) || `HTTP ${response.status}`);
+  if (!response.ok) {
+    const code = typeof data.error === "string" && data.error ? data.error : null;
+    throw new ApiFailure(failureMessage(code, response.status), code);
+  }
   return data as T;
 }
 
 export function ResearchRunPane() {
+  const { locale } = useI18n();
+  const quota = useQuotaGate();
   const [projectId, setProjectId] = useState("");
   const [runs, setRuns] = useState<Run[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [error, setError] = useState("");
+  /** Pane-level failure: the message shown is derived from `code`, never typed twice. */
+  const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [acknowledgedWarnings, setAcknowledgedWarnings] = useState<string[]>([]);
@@ -92,6 +102,8 @@ export function ResearchRunPane() {
   const [enzymes, setEnzymes] = useState("EcoRI, BamHI");
   const [selectedArtifacts, setSelectedArtifacts] = useState<string[]>([]);
   const [downloading, setDownloading] = useState("");
+  const [republishing, setRepublishing] = useState(false);
+  const [traceOpen, setTraceOpen] = useState(false);
   // A terminal event may refresh an older run while the user selects another.
   // Only the latest request for the currently selected run may update detail.
   const selectedRunRef = useRef<string | null>(null);
@@ -99,6 +111,16 @@ export function ResearchRunPane() {
   const acknowledgementScopeRef = useRef<string | null>(null);
   const activeRunRef = useRef<string | null>(null);
   const runId = detail?.run.id;
+
+  /** One funnel for every failure: keep the code, let the notice explain it. */
+  const fail = useCallback((cause: unknown, fallback = "加载失败") => {
+    const next = asFailure(cause, fallback);
+    if (next.code) {
+      // A 402 anywhere closes the send gate for every surface that reads it.
+      reportQuotaBlock({ code: next.code });
+    }
+    setFailure(next);
+  }, []);
 
   const refresh = useCallback(async (id: string) => {
     if (selectedRunRef.current !== id) return;
@@ -154,15 +176,15 @@ export function ResearchRunPane() {
         const history = await api<{ runs: Run[] }>(`/api/agent-runs?projectId=${encodeURIComponent(data.project.id)}&take=30`);
         if (!active) return;
         setRuns(history.runs);
-      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "加载失败"); }
+      } catch (cause) { if (active) fail(cause, "加载失败"); }
       finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, []);
+  }, [fail]);
 
   async function action(fn: () => Promise<void>) {
-    setError(""); setBusy(true);
-    try { await fn(); } catch (cause) { setError(cause instanceof Error ? cause.message : "操作失败"); }
+    setFailure(null); setBusy(true);
+    try { await fn(); } catch (cause) { fail(cause, "操作失败"); }
     finally { setBusy(false); }
   }
 
@@ -187,7 +209,7 @@ export function ResearchRunPane() {
     const controller = new AbortController();
     downloadControllers.current.add(controller);
     setDownloading(target);
-    setError("");
+    setFailure(null);
     try {
       const path =
         target === "archive"
@@ -202,12 +224,12 @@ export function ResearchRunPane() {
         throw cause;
       }
       if (!response.ok) {
-        let message = `HTTP ${response.status}`;
+        let code: string | null = null;
         try {
           const body = (await response.json()) as { error?: string };
-          if (body.error) message = ARCHIVE_ERROR_COPY[body.error] ?? body.error;
+          if (typeof body.error === "string" && body.error) code = body.error;
         } catch { /* binary or empty error body */ }
-        throw new Error(message);
+        throw new ApiFailure(failureMessage(code, response.status), code);
       }
       const blob = await response.blob();
       // The run switched or the pane went away while the bytes were in
@@ -231,7 +253,7 @@ export function ResearchRunPane() {
       }, 60_000);
     } catch (cause) {
       // A switch/unmount abort is a controlled discard, not a user-facing error.
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "下载失败");
+      if (!controller.signal.aborted) fail(cause, "下载失败");
     } finally {
       downloadControllers.current.delete(controller);
       setDownloading("");
@@ -256,9 +278,12 @@ export function ResearchRunPane() {
         throw cause;
       }
       if (!response.ok) {
-        let message = `成果下载失败（HTTP ${response.status}）`;
-        try { message = ((await response.json()) as { error?: string }).error || message; } catch { /* binary or empty error response */ }
-        throw new Error(message);
+        let code: string | null = null;
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (typeof body.error === "string" && body.error) code = body.error;
+        } catch { /* binary or empty error response */ }
+        throw new ApiFailure(failureMessage(code, response.status), code);
       }
       const blob = await response.blob();
       if (forRun !== activeRunRef.current || controller.signal.aborted) return;
@@ -277,13 +302,47 @@ export function ResearchRunPane() {
     }
   }
 
+  /**
+   * "Computed but not published" repair (W2). Re-publishing is additive and
+   * idempotent server-side, so a failed publish never means re-running the
+   * science — the artifacts are already there, only their registration is not.
+   */
+  async function republish() {
+    if (!runId || republishing) return;
+    setRepublishing(true);
+    setFailure(null);
+    try {
+      const response = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}/republish`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+      });
+      const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const code = typeof body.error === "string" && body.error ? body.error : null;
+      if (!response.ok || body.ok === false) throw new ApiFailure(failureMessage(code, response.status), code);
+      await refresh(runId);
+    } catch (cause) {
+      fail(cause, "重新发布失败");
+    } finally {
+      setRepublishing(false);
+    }
+  }
+
   const button = "rounded-md border border-border px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring";
+  const engineBadge = parseManifestEngine(detail?.run.manifestJson ?? null);
   return <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-6 bg-background p-4 text-foreground sm:p-8">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
       <div><p className="text-sm text-muted-foreground">BioAgent Research</p><h1 className="text-2xl font-semibold"><T>{"科研执行工作台"}</T></h1><p className="mt-1 text-sm text-muted-foreground"><T>{"审核方法与资源预算，查看实际工具观测和成果。"}</T></p></div>
       <Link href="/new" className={button}><T>{"返回对话与数据"}</T></Link>
     </header>
-    {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+    {quota.blocked ? <QuotaBanner locale={locale} /> : null}
+    {failure ? (
+      failure.code ? (
+        <RunFailureNotice code={failure.code} locale={locale} onRetry={() => void action(async () => { if (runId) await refresh(runId); })} />
+      ) : (
+        <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{failure.message}</p>
+      )
+    ) : null}
     {loading ? <p role="status"><T>{"正在读取项目与运行记录…"}</T></p> : <div className="grid min-w-0 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="space-y-5">
         <section className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -315,15 +374,27 @@ export function ResearchRunPane() {
       {detail ? <div className="min-w-0 space-y-5">
         <section className="rounded-lg border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-semibold">{LABELS[detail.run.status] ?? detail.run.status}</h2>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h2 className="font-semibold">{LABELS[detail.run.status] ?? detail.run.status}</h2>
+              {/* W4: what computed this run, straight from the manifest. */}
+              <EngineVersionBadge manifestJson={detail.run.manifestJson} locale={locale} />
+            </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy || downloading !== ""} className={button} onClick={() => void downloadBlob("report")}>
                 {downloading === "report" ? "生成报告中…" : "查看报告"}
               </button>
-              {!TERMINAL.has(detail.run.status) && <button type="button" disabled={busy} className={button} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/cancel`, { method: "POST" }); await refresh(detail.run.id); })}><T>{"取消运行"}</T></button>}
+              {!TERMINAL.has(detail.run.status) && <button type="button" disabled={busy || quota.blocked} className={button} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/cancel`, { method: "POST" }); await refresh(detail.run.id); })}><T>{"取消运行"}</T></button>}
             </div>
           </div>
-          {detail.run.errorCode && <p className="mt-3 text-sm text-destructive">{detail.run.errorCode}</p>}
+          {/* W3: every persisted failure states its stage and its human cause. */}
+          {detail.run.errorCode && (
+            <RunFailureNotice
+              code={detail.run.errorCode}
+              stage={detail.run.failureStage}
+              locale={locale}
+              className="mt-3"
+            />
+          )}
           {revision && <div className="mt-4 space-y-3 border-t border-border pt-4">
             <h3 className="font-medium"><T>{"方法与预算审核 · 版本"}</T>{revision.revision}</h3>
             <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{JSON.stringify(JSON.parse(revision.planJson), null, 2)}</pre>
@@ -342,17 +413,36 @@ export function ResearchRunPane() {
                 ? <p className="text-sm text-destructive"><T>{"存在未通过的科学设计检查，必须先修正计划。"}</T></p>
                 : warnings.some((warning) => !acknowledgedWarnings.includes(warning)) && <p className="text-sm text-amber-700 dark:text-amber-300"><T>{"确认全部科学设计警告后才能批准运行。"}</T></p>}
             </div>}
-            <button type="button" disabled={busy || !canApproveScientificReview} className={`${button} bg-primary text-primary-foreground`} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/plans/${revision.revision}/approve`, { method: "POST", body: JSON.stringify({ inputHash: revision.inputHash, budget: JSON.parse(revision.budgetJson), acknowledgedWarnings }) }); await refresh(detail.run.id); })}><T>{"批准此版本与预算"}</T></button>
+            <button type="button" disabled={busy || quota.blocked || !canApproveScientificReview} className={`${button} bg-primary text-primary-foreground`} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/plans/${revision.revision}/approve`, { method: "POST", body: JSON.stringify({ inputHash: revision.inputHash, budget: JSON.parse(revision.budgetJson), acknowledgedWarnings }) }); await refresh(detail.run.id); })}><T>{"批准此版本与预算"}</T></button>
           </div>}
         </section>
-        <section aria-label="执行事件"><h2 className="mb-3 font-medium"><T>{"执行事件"}</T></h2><RunTimeline runId={runId!} source={runEvents} /></section>
-        {!!detail.artifacts.length && <section>
+        <section aria-label="执行事件">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-medium"><T>{"执行事件"}</T></h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* P1: the entry into the generation steps, and their JSON export. */}
+              <button type="button" aria-expanded={traceOpen} className={button} onClick={() => setTraceOpen((value) => !value)}>
+                {traceOpen ? "收起生成步骤" : "查看生成步骤"}
+              </button>
+              <TraceExportButton
+                runId={detail.run.id}
+                locale={locale}
+                engine={engineBadge}
+                startedAt={detail.run.startedAt ?? null}
+                events={runEvents.events}
+              />
+            </div>
+          </div>
+          {traceOpen ? <RunTimeline runId={runId!} source={runEvents} /> : null}
+        </section>
+        {detail.artifacts.length ? <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-medium"><T>{"成果清单"}</T></h2>
             <button type="button" disabled={busy || downloading !== "" || selectedArtifacts.length === 0} className={button} onClick={() => void downloadBlob("archive")}>
               {downloading === "archive" ? "打包中…" : `打包下载所选 ZIP（${selectedArtifacts.length}）`}
             </button>
           </div>
+          {engineBadge?.versionSensitive ? <VersionSensitiveNote locale={locale} className="mb-2" /> : null}
           <ul className="space-y-2">{detail.artifacts.map((artifact) => {
             const checked = selectedArtifacts.includes(artifact.id);
             return <li key={artifact.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
@@ -370,7 +460,20 @@ export function ResearchRunPane() {
               <button type="button" disabled={busy} className={button} onClick={() => void action(() => downloadArtifact(artifact))}><T>{"下载成果"}</T></button>
             </li>;
           })}</ul>
-        </section>}
+        </section> : TERMINAL.has(detail.run.status) ? (
+          // The run ended but nothing is published: usually artifact_publish failed
+          // after the science finished. Offer the additive repair instead of a
+          // silent empty list.
+          <section className="rounded-lg border border-border bg-card p-5" data-republish-hint="true">
+            <h2 className="font-medium"><T>{"没有已发布的产物"}</T></h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              <T>{"如果结果已经算出却没出现在这里，通常是产物发布失败，重新发布即可，不必重跑。"}</T>
+            </p>
+            <button type="button" disabled={busy || republishing || quota.blocked} className={`${button} mt-3`} onClick={() => void republish()}>
+              {republishing ? "重新发布中…" : "产物未发布？重新发布"}
+            </button>
+          </section>
+        ) : null}
       </div> : <section className="rounded-lg border border-border p-6"><h2 className="font-medium"><T>{"选择或建立科研运行"}</T></h2><p className="mt-2 text-sm text-muted-foreground"><T>{"已锁定计划仍需审核本次运行的具体版本与资源预算，批准后才交给执行服务。"}</T></p></section>}
     </div>}
   </main>;

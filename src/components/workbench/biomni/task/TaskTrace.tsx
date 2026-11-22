@@ -1,7 +1,9 @@
 "use client";
 
-import { Brain, ChevronRight, Code2, X } from "lucide-react";
+import { useState } from "react";
+import { Download, Brain, ChevronRight, Code2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { authHeaders } from "@/lib/client-auth";
 import type { A1StreamEvent } from "@/lib/agent/stream-client";
 import { planTraceSummary } from "@/lib/agent/biomni/a1-event-groups";
 import { pickTraceEvents, type SessionDetailSource } from "@/lib/agent/biomni/trace-source";
@@ -285,6 +287,164 @@ export function BiomniExecutorPanel({
         )}
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * P1 — 「导出轨迹」: the run's durable event log as one JSON file.
+ *
+ * The export is a snapshot a user can attach to a bug report or re-read later:
+ * `{ runId, engine, startedAt, events[] }`. Events come from the read-only
+ * `/api/agent-runs/[id]/trace` route (the authoritative persisted log) and fall
+ * back to the live subscription's events when that request fails — an export
+ * from a stale-but-real timeline beats a "导出失败" toast.
+ * ------------------------------------------------------------------ */
+
+export type TraceExportEvent = {
+  seq: number;
+  type: string;
+  payload?: unknown;
+  createdAt?: string;
+};
+
+export type TraceExportPayload = {
+  runId: string;
+  engine: { name: string; version: string } | null;
+  startedAt: string | null;
+  events: TraceExportEvent[];
+};
+
+/** Shape returned by `GET /api/agent-runs/[id]/trace` (extra fields ignored). */
+type TraceSnapshot = {
+  engine?: unknown;
+  startedAt?: unknown;
+  events?: unknown;
+};
+
+function normalizeExportEvent(raw: unknown): TraceExportEvent | null {
+  const row = rawTrace(raw);
+  if (!row) return null;
+  const seq = typeof row.seq === "number" && Number.isFinite(row.seq) ? row.seq : null;
+  const type = typeof row.type === "string" ? row.type.trim() : "";
+  if (seq === null || !type) return null;
+  return {
+    seq,
+    type,
+    ...(row.payload !== undefined ? { payload: row.payload } : {}),
+    ...(typeof row.createdAt === "string" ? { createdAt: row.createdAt } : {}),
+  };
+}
+
+/** Pure: normalizes + orders events, drops malformed rows, never throws. */
+export function buildTraceExport(input: {
+  runId: string;
+  engine?: { name?: unknown; version?: unknown } | null;
+  startedAt?: string | null;
+  events?: unknown[] | null;
+}): TraceExportPayload {
+  const events = (input.events ?? [])
+    .map(normalizeExportEvent)
+    .filter((event): event is TraceExportEvent => event !== null)
+    .sort((a, b) => a.seq - b.seq);
+  const name = typeof input.engine?.name === "string" ? input.engine.name.trim() : "";
+  const version = typeof input.engine?.version === "string" ? input.engine.version.trim() : "";
+  return {
+    runId: input.runId,
+    engine: name && version ? { name, version } : null,
+    startedAt: typeof input.startedAt === "string" && input.startedAt ? input.startedAt : null,
+    events,
+  };
+}
+
+export function traceExportJson(payload: TraceExportPayload): string {
+  return JSON.stringify(payload, null, 2);
+}
+
+/** Browser-only: save the JSON through a blob URL. Returns false when it could not. */
+export function saveTraceJson(filename: string, text: string): boolean {
+  if (typeof document === "undefined" || typeof URL?.createObjectURL !== "function") return false;
+  const blob = new Blob([text], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.rel = "noopener";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
+}
+
+export function TraceExportButton({
+  runId,
+  locale,
+  engine = null,
+  startedAt = null,
+  events = [],
+  disabled = false,
+  className,
+}: {
+  runId: string;
+  locale: "zh" | "en";
+  engine?: { name: string; version: string } | null;
+  startedAt?: string | null;
+  events?: unknown[] | null;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const en = locale === "en";
+
+  async function onClick() {
+    if (!runId || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      let snapshot: TraceSnapshot | null = null;
+      try {
+        const response = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}/trace`, {
+          credentials: "same-origin",
+          headers: { ...authHeaders() },
+        });
+        if (response.ok) snapshot = (await response.json()) as TraceSnapshot;
+      } catch {
+        /* fall back to the in-memory timeline */
+      }
+      const payload = buildTraceExport({
+        runId,
+        engine: (snapshot?.engine as { name?: unknown; version?: unknown } | undefined) ?? engine,
+        startedAt: (typeof snapshot?.startedAt === "string" ? snapshot.startedAt : startedAt) ?? null,
+        events: Array.isArray(snapshot?.events) ? snapshot.events : events,
+      });
+      if (!saveTraceJson(`trace-${runId.slice(-8)}.json`, traceExportJson(payload))) {
+        setError(en ? "Export failed" : "导出失败");
+      }
+    } catch {
+      setError(en ? "Export failed" : "导出失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      <button
+        type="button"
+        data-trace-export="true"
+        onClick={() => void onClick()}
+        disabled={disabled || busy || !runId}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs transition-colors hover:bg-muted/50 disabled:opacity-50",
+          className,
+        )}
+      >
+        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+        {busy ? (en ? "Exporting…" : "导出中…") : en ? "Export trace" : "导出轨迹"}
+      </button>
+      {error ? <span role="alert" className="text-[11px] text-destructive">{error}</span> : null}
+    </span>
   );
 }
 

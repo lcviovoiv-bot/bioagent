@@ -8,6 +8,7 @@ import {
   FAILURE_STAGES,
   inferFailureStage,
   isFailureStage,
+  isQuotaErrorCode,
   UNKNOWN_ERROR_COPY,
 } from "../src/lib/agent/error-registry";
 
@@ -72,6 +73,51 @@ describe("error registry", () => {
   it("exports the legacy Record<code, string> projection used by older call sites", () => {
     for (const [code, spec] of Object.entries(ERROR_REGISTRY)) {
       assert.equal(ERROR_COPY[code], spec.copyZh, `${code} copy drifted between the two exports`);
+    }
+  });
+
+  it("knows every code the run/executor paths can persist", () => {
+    for (const code of [
+      "a1_executor_failed",
+      "chat_execution_result_invalid",
+      "runner_unavailable",
+      "runner_threw",
+      "empty_result",
+      "subagent_failed",
+      "llm_config_unknown",
+      "llm_request_unknown",
+      "billing_unavailable",
+      "billing_record_failed",
+      "funding_interrupted",
+      "budget_too_small",
+      "event_budget_exhausted",
+    ]) {
+      assert.equal(describeError(code).known, true, `${code} must have copy, not the unknown fallback`);
+    }
+  });
+});
+
+describe("quota errors", () => {
+  it("classifies every 402-family code as a quota block", () => {
+    for (const [code, spec] of Object.entries(ERROR_REGISTRY)) {
+      if (spec.http === 402) assert.equal(isQuotaErrorCode(code), true, `${code} exits at 402`);
+    }
+    for (const code of [
+      "payment_required",
+      "insufficient_balance",
+      "a1_kernel_provider_insufficient_balance",
+      "quota_exceeded",
+      "concurrency_exceeded",
+      "a1_turn_cost_limit_exceeded",
+      "a1_session_cost_limit_exceeded",
+    ]) {
+      assert.equal(isQuotaErrorCode(code), true, `${code} must close the gate`);
+    }
+  });
+
+  it("does not gate on ordinary validation failures", () => {
+    for (const code of ["plan_invalid", "run_not_found", "artifact_publish_failed", "", "  ", null, undefined]) {
+      assert.equal(isQuotaErrorCode(code), false, `${String(code)} is not a quota problem`);
     }
   });
 });

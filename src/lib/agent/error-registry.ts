@@ -97,7 +97,30 @@ export const ERROR_REGISTRY: Record<string, ErrorSpec> = {
     "plan_create_billing",
     "模型供应商额度不足，本轮未执行。",
     402,
+    true,
   ),
+  // ---- quota / wallet (402 + 429). Every 402 code feeds the quota gate. ----
+  payment_required: S("plan_create_billing", "余额不足，本次运行未启动，请充值后重试。", 402, true),
+  /** Legacy alias of `payment_required`; older clients still emit it. */
+  insufficient_balance: S("plan_create_billing", "余额不足，本次运行未启动，请充值后重试。", 402, true),
+  budget_exhausted: S("plan_create_billing", "本次预算已用尽，未继续执行，请补充额度后重试。", 402, true),
+  quota_exceeded: S("plan_create_billing", "已达到当前用量上限，额度恢复后可再次发起。", 429, true),
+  concurrency_exceeded: S("plan_create_billing", "并发任务已达上限，请等待其他运行结束后重试。", 429, true),
+  limit_unconfigured: S("plan_create_billing", "用量上限尚未配置，暂时无法发起运行，请联系管理员。", 503),
+  a1_turn_cost_limit_exceeded: S(
+    "plan_create_billing",
+    "单轮花费超出上限，请缩小任务范围后重试。",
+    409,
+  ),
+  a1_session_cost_limit_exceeded: S(
+    "plan_create_billing",
+    "本会话花费超出上限，请新开会话或调整预算。",
+    409,
+  ),
+  budget_too_small: S("plan_validation", "预算低于单次运行的最低开销，请上调预算。", 409),
+  billing_unavailable: S("plan_create_billing", "计费服务暂不可用，运行未启动，请稍后重试。", 503, true),
+  billing_record_failed: S("plan_create_billing", "计费记录写入失败，运行未确认启动，请稍后重试。", 503, true),
+  funding_interrupted: S("plan_create_billing", "预算冻结过程被中断，运行未确认启动，请重试。", 503, true),
 
   // ---- sandbox / model ----
   scientific_model_unavailable: S("sandbox_execution", "科研模型暂时不可用，请稍后重试。", 503, true),
@@ -109,6 +132,17 @@ export const ERROR_REGISTRY: Record<string, ErrorSpec> = {
   review_material_missing: S("sandbox_execution", "会话材料不足，无法进行科学审查。", 400),
   invalid_review_request: S("sandbox_execution", "审查请求不合法（400）。", 400),
   message_not_found: S("sandbox_execution", "被审查的消息不存在或无权访问（404）。", 404),
+
+  // ---- sandbox / executor / subagent (reached as Run.errorCode or Job.error) ----
+  a1_executor_failed: S("sandbox_execution", "执行器在沙箱内失败，本轮未产出结果，可重试。", 502, true),
+  chat_execution_result_invalid: S("sandbox_execution", "执行器返回的结果结构不合法，本轮已作废，请重试。", 502, true),
+  runner_unavailable: S("sandbox_execution", "执行环境暂不可用，任务仍在排队，请稍后重试。", 503, true),
+  runner_threw: S("sandbox_execution", "执行进程异常退出，本轮未产出结果，请重试。", 502, true),
+  empty_result: S("sandbox_execution", "本轮没有任何产出，请补充条件后重试。", 502, true),
+  subagent_failed: S("sandbox_execution", "子任务执行失败，请查看轨迹后重试。", 502, true),
+  llm_config_unknown: S("sandbox_execution", "模型配置缺失，本轮无法执行，请联系管理员。", 503),
+  llm_request_unknown: S("sandbox_execution", "模型请求失败且原因未知，本轮已作废，请重试。", 502, true),
+  event_budget_exhausted: S("sandbox_execution", "事件额度已用尽，本轮提前结束，可重试。", 429, true),
 
   // ---- artifacts ----
   artifact_not_found: S("artifact_publish", "产物不存在或无权访问（404）。", 404),
@@ -154,3 +188,28 @@ export function inferFailureStage(code: string | null | undefined): FailureStage
 export const ERROR_COPY: Record<string, string> = Object.fromEntries(
   Object.entries(ERROR_REGISTRY).map(([code, spec]) => [code, spec.copyZh]),
 );
+
+/**
+ * Codes that mean "you are out of allowance", not "this run was wrong".
+ *
+ * Two families: anything the registry prices at 402 (wallet / provider balance),
+ * and the rate-limit codes that behave the same from the user's side — the fix
+ * is wait-or-top-up, never edit the plan. Kept here so the quota gate (UI) and
+ * the server's 402 paths agree on one list instead of drifting apart.
+ */
+const QUOTA_EXTRA_CODES = new Set([
+  "quota_exceeded",
+  "concurrency_exceeded",
+  "a1_turn_cost_limit_exceeded",
+  "a1_session_cost_limit_exceeded",
+  "insufficient_balance",
+  "payment_required",
+  "a1_kernel_provider_insufficient_balance",
+]);
+
+export function isQuotaErrorCode(code: string | null | undefined): boolean {
+  const key = typeof code === "string" ? code.trim() : "";
+  if (!key) return false;
+  if (QUOTA_EXTRA_CODES.has(key)) return true;
+  return ERROR_REGISTRY[key]?.http === 402;
+}

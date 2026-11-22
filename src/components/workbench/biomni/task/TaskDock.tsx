@@ -38,6 +38,7 @@ import { APP_META } from "@/components/workbench/biomni/atlas/app-meta";
 import { useI18n, T } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { isCapturedResultFile, type CapturedSessionTodo, type ResultFile } from "./ChatColumn";
+import { RunFailureNotice } from "./RunFailureNotice";
 
 /** 各分区的空态文案，取自平台 i18n（taskView 段）原文。 */
 export const PANEL_EMPTY: Record<
@@ -215,7 +216,7 @@ function ComputePanelBody({
   state: PanelLoadState;
   onRetry: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [tab, setTab] = useState<ComputeTabKey>("machines");
   const [openJob, setOpenJob] = useState<string | null>(null);
   const [postmortem, setPostmortem] = useState<{ id: string; text: string } | null>(null);
@@ -369,6 +370,7 @@ function ComputePanelBody({
                   {!canStop && ["completed", "failed", "cancelled", "settled"].includes(job.status) ? (
                     <a
                       href={`/api/jobs/${encodeURIComponent(job.id)}/download`}
+                      download
                       onClick={(event) => event.stopPropagation()}
                       className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent"
                     >
@@ -387,9 +389,16 @@ function ComputePanelBody({
                   ) : null}
                 </div>
                 {openJob === job.id ? (
-                  <pre className="max-h-40 overflow-auto border-t border-border/40 bg-muted/20 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                    {job.logTail || job.error || "暂无日志输出"}
-                  </pre>
+                  <div className="border-t border-border/40">
+                    {/* A failed job's code used to live only in the log tail — say
+                        what happened, in words, before the raw output. */}
+                    {job.status === "failed" && job.error ? (
+                      <RunFailureNotice code={job.error} locale={locale} className="m-1.5" />
+                    ) : null}
+                    <pre className="max-h-40 overflow-auto bg-muted/20 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                      {job.logTail || job.error || "暂无日志输出"}
+                    </pre>
+                  </div>
                 ) : null}
                 {postmortem?.id === job.id ? (
                   <pre className="max-h-56 overflow-auto border-t border-border/40 bg-muted/10 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
