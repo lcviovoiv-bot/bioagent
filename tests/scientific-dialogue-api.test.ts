@@ -123,31 +123,30 @@ it("uses one model-owned dynamic dialogue across scientific domains rather than 
   }
 });
 
-it("stores arbitrary option meanings, preserves them in A1 proposals, and replays without another model call", async () => {
+it("stores arbitrary option meanings, carries them into the next turn, and never drafts a plan", async () => {
   modelReplies({ tool_calls: [toolCall("ask_clarification", form("protein_design"))] });
   const first = await chat({ query: "Plan a paired proteomics differential abundance study" });
   const card = first.cards.find((c: { kind: string }) => c.kind === "clarification") as ClarificationCard;
   const submission = { cardId: card.id, submissionId: "design-1", answers: [{ questionId: "protein_design", optionIds: ["paired_age"], text: "批准" }] };
-  modelReplies({ tool_calls: [toolCall("propose_official_biomni_research", { goal: "Paired proteomics adjusted for age; input acquisition remains a prerequisite; deliver differential abundance and QC." })] }, { content: "The draft is ready to review." });
+  modelReplies({ content: "Understood: paired design adjusted for age. A1 will run it on the uploaded data." });
   const result = await chat({ conversationId: first.conversationId, clarification: submission });
-  assert.equal(result.decision.action, "propose");
-  assert.equal(requests.length, 2, "one tool invocation round and one model summary");
-  assert.match(JSON.stringify(requests[0].messages), /Paired design adjusted for age/);
-  const planCard = result.cards.find((c: { kind: string }) => c.kind === "plan");
-  assert.ok(planCard, JSON.stringify(result));
+  assert.equal(requests.length, 1, "the submission turn answers in one model round");
+  // The submitted meaning is research context for the answering turn.
+  const secondPrompt = JSON.stringify(requests[0].messages);
+  assert.match(secondPrompt, /Paired design adjusted for age/);
+  assert.match(secondPrompt, /donor pairing/);
+  // Upstream biomni has no plan to approve: the answer is the whole turn, and
+  // approval words typed inside a form never became a card or a spend.
+  assert.equal(result.cards.some((c: { kind: string }) => c.kind === "plan"), false, JSON.stringify(result));
+  assert.notEqual(result.decision.action, "propose");
   const { prisma } = await import("../src/lib/db");
   await assertNoPlanLayer(prisma);
-  const params = (planCard as { plan: { params: Record<string, unknown>; status: string } }).plan.params;
-  assert.equal((planCard as { plan: { status: string } }).plan.status, "draft", "approval words in a form never approve/lock the plan");
-  assert.equal(params.execution, "a1");
-  assert.match(String(params.goal), /Paired design adjusted for age/);
-  assert.match(String(params.goal), /donor pairing/);
-  assert.match(String(params.goal), /Plan a paired proteomics/);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: owner } })).frozenFen, 0);
   const replay = await chat({ conversationId: first.conversationId, clarification: submission });
   assert.equal(replay.replayed, true);
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 1);
   await assertNoPlanLayer(prisma);
+  assert.equal(result.cards.some((c: { kind: string }) => c.kind === "plan"), false);
 });
 
 it("does not run the legacy workflow fallback on missing model configuration", async () => {

@@ -14,22 +14,22 @@
   "method": "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), test coverage, A-batch oracle receipts (data/biomni-tools/tool-oracle-receipts.json), and a static parity diff of TS params vs upstream Python schema. The registry/inventory join itself executes no tool; runnable/validated come only from recorded oracle receipts whose source hashes still match.",
   "summary": {
     "inventoryTools": 224,
-    "registryTools": 229,
-    "matrixTools": 229,
-    "registryOnlyTools": 5,
-    "registered": 229,
+    "registryTools": 228,
+    "matrixTools": 228,
+    "registryOnlyTools": 4,
+    "registered": 228,
     "unregistered": 0,
     "native": 20,
-    "routed": 209,
+    "routed": 208,
     "runnable": 55,
     "runnableUnknown": 18,
     "nativeCallable": 20,
-    "planDraftable": 209,
-    "testReferenced": 7,
+    "planDraftable": 208,
+    "testReferenced": 6,
     "validated": 28,
     "oracleReceipts": 55,
     "oracleReceiptsStale": 0,
-    "blocked": 209,
+    "blocked": 208,
     "paramParityDiffs": 17,
     "paramParityByCategory": {
       "intentional-simplification": 17
@@ -37,31 +37,6 @@
     "inventoryVersionHash": "7d860b03fa7324193aeecd1441f660c10b167a706155ba0af50a8620413c4ca8"
   },
   "tools": [
-    {
-      "module": "a1_proposal",
-      "name": "propose_official_biomni_research",
-      "registered": true,
-      "kind": "routed",
-      "discoverable": false,
-      "runnable": false,
-      "validated": false,
-      "nativeCallable": false,
-      "planDraftable": true,
-      "testReferenced": true,
-      "testReferenceFiles": [
-        "tests/official-source-reuse.test.ts"
-      ],
-      "blocked": true,
-      "blockedReason": "plan draft only; approved runtime rejects routed tools",
-      "pipelineId": "biomni-v1",
-      "needs": [
-        "python"
-      ],
-      "inInventory": false,
-      "executionStatus": null,
-      "paramParity": null,
-      "oracleReceipt": null
-    },
     {
       "module": "biochemistry",
       "name": "analyze_circular_dichroism_spectra",
