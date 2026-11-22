@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 type Slide = {
@@ -73,7 +72,7 @@ const SLIDES: Slide[] = [
   },
 ];
 
-export function WhatsNewView() {
+export function WhatsNewView({ onClose }: { onClose?: () => void } = {}) {
   const [page, setPage] = useState(0);
   const slide = SLIDES[page];
 
@@ -92,13 +91,14 @@ export function WhatsNewView() {
               October 28, 2026 <span className="mx-1">·</span> View all updates
             </p>
           </div>
-          <Link
-            href="/new"
+          <button
+            type="button"
+            onClick={onClose}
             aria-label="Close"
             className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <X className="h-4 w-4" />
-          </Link>
+          </button>
         </div>
 
         <div className="flex items-center gap-2 px-7 pt-4">
@@ -162,12 +162,13 @@ export function WhatsNewView() {
               Next <ChevronRight className="h-4 w-4" />
             </button>
           ) : (
-            <Link
-              href="/new"
+            <button
+              type="button"
+              onClick={onClose}
               className="inline-flex h-9 items-center gap-1 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
             >
               Got it <ChevronRight className="h-4 w-4" />
-            </Link>
+            </button>
           )}
         </div>
       </section>
