@@ -297,8 +297,13 @@ def validate_request(body: Any, idempotency_key: str, config: Config, *, scienti
         raise RpcError(400, "approved_plan_required")
     if "_scientificData" in plan:
         raise RpcError(422, "approved_plan_invalid")
-    if not isinstance(plan.get("planId"), str) or not isinstance(plan.get("pipelineId"), str):
-        raise RpcError(422, "approved_plan_invalid")
+    # Upstream biomni has no plan identity: an A1 run is a goal plus params, and
+    # the executor (`a1_control_runner` line ~126) re-checks `params` and reads
+    # `goal`/`prompt` itself. Requiring `planId` here rejected every plan the
+    # control plane approves after the plan layer was retired, because the
+    # persisted `AgentPlanRevision.planJson` carries `specId`+`pipelineId` but no
+    # `planId`. The structural requirements are therefore: a dict plan, and dict
+    # params when params are present.
     params = plan.get("params")
     if params is not None and not isinstance(params, dict):
         raise RpcError(422, "approved_plan_invalid")
