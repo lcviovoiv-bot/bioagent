@@ -1,8 +1,6 @@
 import { resolveContextCompactionConfig, describeContextCompactionPolicy, type CompactionAudit } from "./context-compaction";
 import {
   runScientificDialogue,
-  shouldSkipA1AfterClarifyFirst,
-  wantsAnalysisClarifyFirst,
   type DialogueThinking,
 } from "@/lib/agent/scientific-dialogue";
 import {
@@ -700,41 +698,17 @@ export async function runZhisheng(input: {
         });
       };
       let scientific: ScientificTurn | undefined;
-      // Biomni Lab sequence: clarify → propose plan → (autoStart or push) run.
-      // 1) Fresh analysis turn: scientific dialogue first (questionnaire / plan).
-      // 2) Questionnaire Submit: dialogue again to draft the plan — never jump
-      //    straight into kernel execute (that skipped the plan card).
-      if (a1Transport !== "off" && input.clarification) {
-        scientific = await runDialogue();
-      } else if (
-        a1Transport !== "off" &&
-        !input.clarification &&
-        !decideInput.fromClarification &&
-        researchAnswers.length === 0 &&
-        wantsAnalysisClarifyFirst(q) &&
-        !isBareContinuation(q)
-      ) {
-        try {
-          scientific = await runDialogue();
-        } catch (error) {
-          // Clarify-first is best-effort. If the scientific model is down,
-          // fall through to A1/kernel instead of aborting the whole turn
-          // (e.g. CI four-turn kernel regressions with no dialogue provider).
-          console.error("clarify_first_dialogue_failed", {
-            code: error instanceof Error ? error.name : typeof error,
-            message: error instanceof Error ? error.message.slice(0, 160) : String(error).slice(0, 160),
-          });
-          scientific = undefined;
-        }
-      }
-      // Soft skip: a successful clarify-first dialogue (even reply-only, with
-      // no clarification/plan card) owns this turn — do not also run A1.
-      // Intake Submit always skips A1 this turn so the plan can be proposed.
-      const skipA1ThisTurn = shouldSkipA1AfterClarifyFirst({
-        scientific,
-        hasPlanCard: cards.some((card) => card.kind === "plan"),
-        clarificationSubmitted: Boolean(input.clarification),
-      });
+      // Upstream biomni has no clarify → propose → approve sequence: an analysis
+      // request goes straight into the A1 turn, and A1 owns its own plan while
+      // it executes code in the kernel work dir.
+      //
+      // The pre-A1 "clarify-first" dialogue used to run here and then own the
+      // whole turn (`shouldSkipA1AfterClarifyFirst`), so a request that read as
+      // an analysis produced a narrated answer from the dialogue model while the
+      // kernel never executed — no code ran, no file was written, and the
+      // results dock stayed empty no matter how good the prose was. Execution is
+      // no longer skippable: A1 always runs and its work dir is diffed afterwards.
+      const skipA1ThisTurn = false;
       if (a1Transport !== "off" && !skipA1ThisTurn) {
         // Kernel turns execute in the kernel's own work dir: stage this turn's
         // inputs, record the work dir before the turn, and collect what the turn
