@@ -34,8 +34,47 @@ import { describeStagedInput, isTabularStagedName, stageTabularInput, writeStage
 import { newId } from "@/lib/ids";
 import { nanoid } from "nanoid";
 import { advanceBiomniOrchestration } from "@/lib/hpc/orchestration";
+import { inferFailureStage, type FailureStage } from "@/lib/agent/error-registry";
+import { buildManifest, type ManifestArtifact, type RunManifestV1 } from "@/lib/runs/manifest";
+import { parseArtifactEnvelope } from "@/lib/hpc/agent-channel";
 
 type ChainStepRef = { sku?: string };
+
+/**
+ * The stage a failed job stopped in (W3). A known error code already carries its
+ * stage in `error-registry`; a prose adapter error does not, so each call site
+ * states the stage it knows and the registry wins when it has an opinion.
+ */
+function jobFailureStage(code: string | null | undefined, fallback: FailureStage): string {
+  return inferFailureStage(code) ?? fallback;
+}
+
+/**
+ * The Job-channel manifest (W4) embedded in `workflowMetaJson.manifest` — the
+ * job table has no manifest column and does not need one. It records the engine
+ * identity, the delivered artifacts the agent verified, and the claims in the
+ * failure note, so a report and its files can be compared after the fact.
+ */
+async function jobManifest(job: FinalizableJob, note: string): Promise<RunManifestV1> {
+  const envelope = parseArtifactEnvelope(job.agentArtifactsJson ?? "");
+  const artifacts: ManifestArtifact[] = [];
+  for (const entry of envelope?.manifest ?? []) {
+    const sha256 = String(entry.sha256 ?? "").toLowerCase();
+    const path = String(entry.path ?? "");
+    if (!/^[a-f0-9]{64}$/.test(sha256) || !path) continue;
+    artifacts.push({
+      name: path.split("/").filter(Boolean).pop() || path,
+      sha256,
+      bytes: Math.max(0, Number(entry.sizeBytes ?? 0)),
+    });
+  }
+  return buildManifest({
+    engine: { name: job.pipelineId, version: await platformRevision() },
+    artifacts,
+    narrativeText: note,
+  });
+}
+
 import {
   assertCanConfirm,
   assertCanSubmit,
@@ -345,7 +384,13 @@ async function abandonUnsubmittedJob(jobId: string, request?: Request) {
   if (job.status === "queued" || job.status === "running" || job.status === "staging_out") {
     await prisma.job.update({
       where: { id: jobId },
-      data: { status: "failed", endedAt: new Date(), error: job.error || "确认失败" },
+      data: {
+        status: "failed",
+        endedAt: new Date(),
+        error: job.error || "确认失败",
+        // Never submitted: the freeze/start stage refused, not the sandbox.
+        failureStage: jobFailureStage(job.error, "plan_create_billing"),
+      },
     });
   }
   return true;
@@ -620,6 +665,8 @@ async function holdOrFailEmptyTianheRetrieve(
       status: "failed",
       endedAt: new Date(),
       error: `${note}，已失败关闭。`,
+      // The compute finished; nothing was delivered — the artifact stage failed.
+      failureStage: jobFailureStage("artifact_publish_failed", "artifact_publish"),
       logTail: tail,
       workflowMetaJson: serializeWorkflowMeta({
         ...meta,
@@ -754,6 +801,8 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
           status: "failed",
           endedAt: new Date(),
           error: `交付验收失败：必需产物缺失或为空 ${invalidOutputs.join(", ")}`,
+          // The run produced a package; the delivery gate refused it.
+          failureStage: jobFailureStage("artifact_publish_failed", "artifact_publish"),
           logTail: st.logTail,
         },
       });
@@ -820,6 +869,7 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
     await indexJobOutputs(job.userId, job.projectId, job.id);
   } else if (st.status === "failed" || st.status === "cancelled") {
     const revise = job.adapter === "biomni";
+    const adapterError = userFacingAdapterError(st.logTail) || st.status;
     await prisma.job.update({
       where: { id: job.id },
       data: {
@@ -827,7 +877,10 @@ export async function syncJob(jobId: string, opts?: { request?: Request }) {
         workflowStage: revise ? "revise_draft" : job.workflowStage,
         logTail: st.logTail,
         endedAt: new Date(),
-        error: userFacingAdapterError(st.logTail) || st.status,
+        error: adapterError,
+        // The scheduler/adapter reports failure during execution. A cancelled
+        // job did not fail, so it carries no stage.
+        failureStage: st.status === "failed" ? jobFailureStage(adapterError, "sandbox_execution") : "",
       },
     });
     if (job.bill) {
@@ -882,6 +935,8 @@ type FinalizableJob = {
   endedAt: Date | null;
   error?: string;
   workflowMetaJson: string | null;
+  /// Verified artifact envelope (manifest-first) written by the HPC agent upload.
+  agentArtifactsJson?: string;
   bill?: { id: string; status: string; tokenFen: number } | null;
 };
 
@@ -1059,6 +1114,8 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
         data: {
           status: "failed",
           error: `完成门禁失败：必需交付物缺失或为空：${invalidOutputs.join(", ")}`,
+          // Completed by the adapter, refused by the delivery gate.
+          failureStage: jobFailureStage("artifact_publish_failed", "artifact_publish"),
           workflowStage: "revise_draft",
           workflowMetaJson: serializeWorkflowMeta({
             ...meta,
@@ -1178,6 +1235,20 @@ export async function finalizeTerminalJob(job: FinalizableJob, opts?: { request?
     // L1 self-improvement: sediment a postmortem lesson (idempotent, fail-closed).
     const { ingestFailedJob } = await import("@/lib/ops/postmortem");
     await ingestFailedJob(job.id);
+  }
+  // W4: the Job channel has no manifest column, so the manifest is embedded in
+  // workflowMetaJson. The meta is re-read first so a stage written while this
+  // function ran is not overwritten by a stale snapshot.
+  try {
+    const fresh = await prisma.job.findUnique({ where: { id: job.id }, select: { workflowMetaJson: true } });
+    const metaBase = parseWorkflowMeta(fresh?.workflowMetaJson ?? job.workflowMetaJson);
+    const manifest = await jobManifest(job, job.error || "");
+    await prisma.job.update({
+      where: { id: job.id },
+      data: { workflowMetaJson: JSON.stringify({ ...metaBase, manifest }) },
+    });
+  } catch {
+    // Provenance must never block terminal settlement.
   }
   await prisma.job.updateMany({
     where: { id: job.id, endedAt: null },

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   assertManifestConsistent,
+  buildManifest,
   diffClaims,
   duplicateClaimKeys,
   emptyManifest,
@@ -60,8 +61,29 @@ describe("narrative claim consistency", () => {
     const mismatches = diffClaims([{ key: "p_value", value: 0.3515, text: "p_value = 0.3515" }], { p_value: 0.3565 });
     assert.equal(mismatches.length, 1);
     assert.equal(mismatches[0].claimed, 0.3515);
-    assert.equal(mismatches[0].measured, 0.3565);
+    assert.equal(mismatches[0].actual, 0.3565);
+    assert.equal(mismatches[0].ok, false);
     assert.ok(mismatches[0].relative > 0.014, `relative ${mismatches[0].relative}`);
+  });
+
+  it("`all: true` gives one row per claim with `{ key, claimed, actual, ok }`", () => {
+    const rows = diffClaims(
+      [
+        { key: "n", value: 2 },
+        { key: "p_value", value: 0.3515 },
+        { key: "runtime_seconds", value: 12 },
+      ],
+      { n: 3, p_value: 0.3565 },
+      { all: true },
+    );
+    assert.deepEqual(
+      rows.map((row) => [row.key, row.claimed, row.actual, row.ok]),
+      [
+        ["n", 2, 3, false],
+        ["p_value", 0.3515, 0.3565, false],
+        ["runtime_seconds", 12, null, true],
+      ],
+    );
   });
 
   it("does not flag rounding noise", () => {
@@ -122,5 +144,62 @@ describe("extracting claims from prose", () => {
 
   it("returns nothing for empty input", () => {
     assert.deepEqual(extractNumericClaims(""), []);
+  });
+});
+
+describe("building a manifest from a finished run", () => {
+  it("normalizes keys, drops non-finite metrics and collapses repeated identical claims", () => {
+    const manifest = buildManifest({
+      engine: { name: "DESeq2", version: "1.42.0" },
+      metrics: { N: 3, "P-value": 0.3565, broken: Number.NaN },
+      narrativeText: "共 n = 3 个样本，n = 3 复查一致。",
+    });
+    assert.deepEqual(manifest.metrics, { n: 3, p_value: 0.3565 });
+    assert.deepEqual(manifest.narrative.claims.map((claim) => [claim.key, claim.value]), [["n", 3]]);
+  });
+
+  it("keeps artifacts and inputs verbatim, and produces a {version, engine, inputs, metrics, artifacts, narrative} shape", () => {
+    const built = buildManifest({
+      engine: { name: "edgeR", version: "4.0.0", versionSensitive: true },
+      inputs: [{ name: "counts.tsv", sha256: SHA, rows: 3, cols: 2 }],
+      artifacts: [{ name: "deg.tsv", sha256: SHA, bytes: 10, mediaType: "text/tab-separated-values" }],
+      metrics: { n: 3 },
+    });
+    assert.equal(built.version, RUN_MANIFEST_VERSION);
+    assert.deepEqual(Object.keys(built).sort(), ["artifacts", "engine", "inputs", "metrics", "narrative", "version"]);
+    assert.deepEqual(assertManifestConsistent(built), []);
+  });
+
+  it("turns a stated-but-unmeasured number into a consistency issue, not a thrown error", () => {
+    const built = buildManifest({
+      engine: { name: "DESeq2", version: "1.42.0" },
+      inputs: [{ name: "counts.tsv", sha256: SHA, rows: 3, cols: 2 }],
+      metrics: { n: 3, p_value: 0.3565 },
+      narrativeText: "共 n = 2 个样本，p_value: 0.3515。",
+    });
+    const problems = assertManifestConsistent(built).join("\n");
+    assert.match(problems, /narrative\.claims\.n=2 与指标 3 不一致/);
+    assert.match(problems, /narrative\.claims\.p_value=0\.3515 与指标 0\.3565 不一致/);
+  });
+
+  it("flags two different values for one key and a row/column count that disagrees with the profile", () => {
+    const problems = assertManifestConsistent(
+      manifest({
+        inputs: [{ name: "counts.tsv", sha256: SHA, rows: 3, cols: 2, profile: { rows: 4, cols: 2 } }],
+        narrative: { claims: [{ key: "n", value: 2 }, { key: "N", value: 3 }] },
+      }),
+    ).join("\n");
+    assert.match(problems, /inputs\[0\]\.rows=3 与 profile\.rows=4 不一致/);
+    assert.match(problems, /narrative\.claims 的 n 出现了不同数值/);
+  });
+
+  it("is silent when the body agrees with the metrics", () => {
+    const built = buildManifest({
+      engine: { name: "DESeq2", version: "1.42.0" },
+      inputs: [{ name: "counts.tsv", sha256: SHA, rows: 3, cols: 2, profile: { rows: 3, cols: 2 } }],
+      metrics: { n: 3, p_value: 0.3565 },
+      narrativeText: "n = 3，p_value = 0.3565。",
+    });
+    assert.deepEqual(assertManifestConsistent(built), []);
   });
 });
