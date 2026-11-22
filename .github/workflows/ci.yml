@@ -25,6 +25,8 @@ jobs:
           check-latest: false
       - run: npm ci
       - run: npm run check:catalog-drift
+      # 技能目录 101 ↔ Biomni 官方 100 的对齐门禁（99 同名 + 1 别名 + 1 本站独有）
+      - run: npm run check:skills-parity
 
   settle-and-figures:
     runs-on: [self-hosted, Linux, X64, gcp-build]
