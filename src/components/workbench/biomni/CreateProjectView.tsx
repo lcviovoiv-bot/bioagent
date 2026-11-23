@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authHeaders } from "@/lib/client-auth";
 import { notifyProjectsChanged } from "@/lib/hooks/use-projects";
-import { T } from "@/lib/i18n";
+import { T, useI18n } from "@/lib/i18n";
 
 /* 复刻 /projects：Create a 新建项目 */
 
@@ -18,6 +18,8 @@ function messageFor(status: number, serverError?: string): string {
 
 export function CreateProjectView() {
   const router = useRouter();
+  // 占位符也走 tx：中文界面下原本露出英文 "Name your project"。
+  const { tx } = useI18n();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,7 +73,7 @@ export function CreateProjectView() {
                     value={name}
                     maxLength={64}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Name your project"
+                    placeholder={tx("给项目起个名字")}
                     className="flex w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
                   />
                 </div>
@@ -83,7 +85,7 @@ export function CreateProjectView() {
                     id="description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe your project, goals, subject, etc..."
+                    placeholder={tx("描述这个项目的目标、研究对象等…")}
                     className="flex min-h-[80px] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
                   />
                 </div>

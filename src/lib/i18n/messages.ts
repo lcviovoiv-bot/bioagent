@@ -298,7 +298,7 @@ const zh = {
   "settings.uiLanguageHint": "选择界面显示语言。",
   "settings.customInstructions": "自定义指令",
   "settings.customInstructionsHint":
-    "指导 Biomni 如何为您服务的持久指令和偏好。在下方添加条目来自定义您的体验。",
+    "指导 BioAgent 如何为您服务的持久指令和偏好。在下方添加条目来自定义您的体验。",
   "settings.noInstructions": "还没有自定义指令。在下方添加条目，告诉 BioAgent 该怎么回答你。",
   "settings.addEntry": "添加新条目…",
   "settings.addEntryButton": "添加条目",
