@@ -23,7 +23,7 @@ import {
  * WB1A — 多话题动态澄清的多轮边界。
  *
  * Layer 1 locks the pure policy contracts: what a bare continuation is, that a
- * resumed topic (hint + persisted answers + fresh facts) actually proposes, and
+ * resumed topic (hint + persisted answers + fresh facts) actually executes, and
  * that topic switches never inherit another topic's questions.
  *
  * Layer 2 drives the real HTTP entries end-to-end: answered card → upload →
@@ -96,8 +96,8 @@ describe("dialogue policy: bare continuation detection", () => {
   });
 });
 
-describe("dialogue policy: a resumed topic proposes from fresh facts", () => {
-  it("resumes with hint + persisted answers and proposes once data arrived", () => {
+describe("dialogue policy: a resumed topic executes from fresh facts", () => {
+  it("resumes with hint + persisted answers and executes once data arrived", () => {
     const decision = decideDialogueHeuristic({
       query: "继续",
       facts: completeRnaFacts,
@@ -106,7 +106,7 @@ describe("dialogue policy: a resumed topic proposes from fresh facts", () => {
       familyHint: "rnaseq_generic",
       fromClarification: true,
     });
-    assert.equal(decision.action, "propose");
+    assert.equal(decision.action, "execute");
     assert.equal(decision.family, "rnaseq_generic");
     assert.deepEqual(decision.missing, []);
     assert.equal(decision.pipelineId, "bulk-rnaseq-v1");
@@ -294,7 +294,7 @@ describe("POST /api/chat — multi-turn continuation through the real entries", 
     // A bare 继续 resumes the answered topic off the fresh facts. The turn no
     // longer drafts a plan for review: the work belongs to the A1 turn, so the
     // contract here is "it does not stall and it creates nothing to approve".
-    assert.notEqual(resumedBody.decision.action, "propose", "continuation must not fall back to a plan");
+    assert.notEqual(resumedBody.decision.action, "clarify", "a bare 继续 must not re-ask the topic it was just told");
     assert.equal(resumedBody.cards.some((entry) => entry.kind === "plan"), false, JSON.stringify(resumedBody));
 
     const snapshot = await counts(prisma);

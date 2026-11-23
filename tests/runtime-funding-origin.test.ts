@@ -35,7 +35,11 @@ test('epoch validation is repeated for read and decision, and verifier cannot re
 test('canonical SQL preserves epoch row and all checks and triggers under matching Prisma push',()=>{const dir=mkdtempSync(join(tmpdir(),'funding-push-')),path=join(dir,'owned.sqlite'),schema=join(dir,'schema.prisma'),db=new DatabaseSync(path);try{
  const sql=readFileSync(resolve('prisma/sql/20261102_runtime_funding_origin.sql'),'utf8').replaceAll('\r\n','\n');const parts=[...FUNDING_TABLE_DDLS,...FUNDING_INDEX_DDLS,...FUNDING_TRIGGER_DDLS];assert.equal(sql.replace(/\s+/g,' ').trim(),parts.map(x=>x+';').join(' ').replace(/\s+/g,' ').trim());db.exec(sql);
  db.prepare('INSERT INTO RuntimeFundingEpoch VALUES(?,?,?,?,?,?,?)').run('ep','local-funding-origin-v1','local','{}','{}','a'.repeat(64),'active');const before=db.prepare("SELECT type,name,sql FROM sqlite_master WHERE name LIKE 'RuntimeFunding%' AND sql IS NOT NULL ORDER BY type,name").all();
- const full=readFileSync(resolve('prisma/schema.prisma'),'utf8');writeFileSync(schema,`datasource db {\n provider = "sqlite"\n url = env("DATABASE_URL")\n}\nmodel RuntimeFundingEpoch {${full.split('model RuntimeFundingEpoch {')[1]}`);
+ const full=readFileSync(resolve('prisma/schema.prisma'),'utf8');/* Push the whole schema: the epoch model cannot stand alone — the funding
+// models after it declare `User` relations, and a slice of the file has no
+// `User` model to point at (P1012). A matching push must leave the canonical
+// funding DDL byte-identical either way. */
+writeFileSync(schema,full);
  const out=spawnSync(process.execPath,[resolve('node_modules/prisma/build/index.js'),'db','push','--skip-generate','--schema',schema],{env:{...process.env,DATABASE_URL:`file:${path.replaceAll('\\','/')}`},encoding:'utf8',timeout:60000});assert.equal(out.status,0,out.stderr);assert.deepEqual(db.prepare("SELECT type,name,sql FROM sqlite_master WHERE name LIKE 'RuntimeFunding%' AND sql IS NOT NULL ORDER BY type,name").all(),before);assert.equal(db.prepare('SELECT count(*) AS n FROM RuntimeFundingEpoch').get().n,1);
  }finally{db.close();rmSync(dir,{recursive:true,force:true});}});
 test('new-run creation and origin roll back together; an existing legacy row is not backfilled by reads',async()=>{const f=fixture();try{

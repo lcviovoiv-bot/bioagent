@@ -29,7 +29,7 @@ export type SubmittedRun = {
 
 /**
  * Create a run from a resolved spec — the one path into the runtime, shared by
- * `POST /api/runs` and the chat engine.
+ * `POST /api/agent-runs` and any server-owned caller.
  *
  * The engine used to draft an AnalysisPlan row and let the browser lock and
  * confirm it. Every actor that matters (revision, execution grant, admission,
@@ -55,16 +55,6 @@ export async function submitRunSpec(input: {
   spec: ResolvedPlanSpec;
   idempotencyKey: string;
   /**
-   * The request that drafted the plan is the request that runs it, so the run
-   * may be driven to `queued` without a second human click.
-   *
-   * Only the chat path sets this: there the turn itself is the approval
-   * (BioMNI has no plan-approval step, and the chat routes already start a
-   * drafted plan in the same turn). `POST /api/runs` leaves it off, so a direct
-   * submission always needs an explicit approval call.
-   */
-  autoApprovable?: boolean;
-  /**
    * Which funding record this run owns.
    *
    * `epoch` (default) keeps the wallet/frozen invariant: the run must be bound
@@ -79,6 +69,8 @@ export async function submitRunSpec(input: {
    * `funding_epoch_unverified` before a single line of code ran.
    */
   fundingScope?: "epoch" | "usage";
+  /** Warnings the caller acknowledged in the same request that submitted the work. */
+  acknowledgedWarnings?: string[];
   /** Sealed next to the spec, e.g. the human-readable step contract. */
   extra?: Record<string, unknown>;
 }): Promise<SubmittedRun> {
@@ -110,7 +102,7 @@ export async function submitRunSpec(input: {
   // Preflight runs before any write: a submission that cannot be reviewed must
   // not leave a run behind that no card will ever approve.
   const submissionBundle = freezeRuntimeSubmission(spec.params);
-  const scientificReview = reviewRuntimePlan(spec.params);
+  const scientificReview = reviewRuntimePlan(spec.params, input.acknowledgedWarnings ?? []);
 
   const runId = randomUUID();
   const revisionId = randomUUID();
@@ -125,7 +117,6 @@ export async function submitRunSpec(input: {
     estimateFen: spec.estimateFen,
     submissionBundle,
     scientificReview,
-    ...(input.autoApprovable ? {} : { requiresExplicitApproval: true }),
     ...(input.extra ?? {}),
   };
 

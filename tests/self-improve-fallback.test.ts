@@ -9,6 +9,10 @@
  * closed loop for the exact failure shape that leaked.
  */
 
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so
+// a URL assigned below the imports leaves the app on `.env`'s dev.db while the
+// fixture writes its own file — `hits` then counts rows from earlier runs.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
@@ -22,7 +26,7 @@ import { join } from "path";
 // below would pass vacuously.
 process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS = "1";
 
-const dbUrl = "file:./self-improve-fallback.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOMNI_CHAT_LLM = "0";
 process.env.BIOMNI_SELF_IMPROVE = "1";
@@ -86,8 +90,6 @@ before(async () => {
   // the CLI and would otherwise spawn the real one and send a live message.
   const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
   setCliRunnerForTests(async () => ({ stdout: JSON.stringify({ ok: false, error: { type: "test-double" } }) }));
-  await rm("prisma/self-improve-fallback.db", { force: true }).catch(() => undefined);
-  await rm("prisma/self-improve-fallback.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -99,7 +101,7 @@ after(async () => {
   const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
   setCliRunnerForTests(null);
   delete process.env.BIOMNI_FEISHU_WEBHOOK_URL;
-  await rm("prisma/self-improve-fallback.db", { force: true }).catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("failure signature fallback (L1/L3)", () => {
@@ -214,7 +216,10 @@ describe("empty-error jobs stay inside the loop", () => {
     const text = String((recorded[0].body as { content?: { text?: string } }).content?.text || "");
     assert.match(text, /lesson\.review/);
     assert.match(text, /job_fb_a|plot-agent-v1/);
-    assert.match(text, /\/ops\/reviews/);
+    // The review queue moved to the admin console; the notification must link
+    // there and nowhere else (a stale /ops/reviews link is a dead end).
+    assert.match(text, /\/admin\/reviews/);
+    assert.doesNotMatch(text, /\/ops\/reviews/);
     await prisma.$disconnect();
   });
 

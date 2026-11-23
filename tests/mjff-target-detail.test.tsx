@@ -25,8 +25,8 @@ test("MJFF target detail drawer reproduces the captured TMEM175 strings and sect
   assert.match(html, /aria-label="Close details panel"/);
   assert.match(html, /Open TMEM175 profile →/);
   assert.match(html, /href="\/targets\/TMEM175.html"/);
-  // the captured accordion order and headings
-  assert.match(html, /Selected 2×2 scoring/);
+  // the captured accordion order and headings（渲染走 <At en="…"/>，默认 locale 是中文）
+  assert.match(html, /已选 2×2 评分/);
   assert.match(html, /<summary>Scores/);
   assert.match(html, /<summary>Genetics/);
   assert.match(html, /<summary>Pre-clinical evidence/);
@@ -67,15 +67,16 @@ test("MJFF target detail drawer reproduces the captured TMEM175 strings and sect
   assert.match(html, /https:\/\/platform\.opentargets\.org\/target\/ENSG00000127419/);
   assert.match(html, /GeneCards ↗/);
   assert.match(html, /https:\/\/www\.genecards\.org\/cgi-bin\/carddisp\.pl\?gene=TMEM175/);
-  // captured source chips
+  // captured source chips（"Biomni Agent" 这个来源标签已随品牌统一为 BioAgent）
   assert.match(html, />T2T</);
-  assert.match(html, />Biomni Agent</);
+  assert.match(html, />BioAgent</);
+  assert.doesNotMatch(html, />Biomni Agent</);
 });
 
 test("MJFF target profile renders the same evidence as a full profile", () => {
   const html = renderToStaticMarkup(<MjffTargetProfile gene="TMEM175" onBack={() => undefined} />);
   assert.match(html, /data-target-profile="TMEM175"/);
-  assert.match(html, /Target profile/);
+  assert.match(html, /靶点档案/);
   assert.match(html, /← Back to dashboard/);
   assert.match(html, /<h2>TMEM175<\/h2>/);
   assert.match(html, /transmembrane protein 175/);
@@ -147,7 +148,7 @@ test("MJFF detail opens from the table and the profile opens from the captured l
   const dialog = container.querySelector('aside[aria-label="Target details for TMEM175"]');
   assert.ok(dialog, "the captured target detail drawer opens");
   assert.match(dialog.textContent ?? "", /Open TMEM175 profile →/);
-  assert.match(dialog.textContent ?? "", /Selected 2×2 scoring/);
+  assert.match(dialog.textContent ?? "", /已选 2×2 评分/);
 
   const profileLink = dialog.querySelector<HTMLAnchorElement>(".tdp-lede a");
   assert.ok(profileLink, "the profile link is present");
@@ -155,7 +156,7 @@ test("MJFF detail opens from the table and the profile opens from the captured l
 
   const profile = container.querySelector('[data-target-profile="TMEM175"]');
   assert.ok(profile, "the full profile replaces the dashboard");
-  assert.match(profile.textContent ?? "", /Target profile/);
+  assert.match(profile.textContent ?? "", /靶点档案/);
   assert.match(profile.textContent ?? "", /Back to dashboard/);
   assert.match(profile.textContent ?? "", /transmembrane protein 175/);
 

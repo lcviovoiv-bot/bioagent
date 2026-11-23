@@ -1,3 +1,5 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+import { ownedDbDir, ownedDbFile, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
@@ -8,10 +10,9 @@ import { PrismaClient } from "@prisma/client";
 // 绝对路径：Prisma 客户端按「生成 schema 所在的目录」解析相对 sqlite URL，而本工作树
 // 的 node_modules 是指向另一份 checkout 的 junction，相对路径会落到那边的 prisma/。
 // 结果就是 `db push` 刚建好的表在客户端眼里不存在（报 Project/ProjectFile 表缺失）。
-// 用绝对路径保证 CLI 与客户端指同一个文件。
-const dbPath = join(process.cwd(), "prisma", "literature-pdf.db").replace(/\\/g, "/");
-const dbUrl = "file:" + dbPath;
-process.env.DATABASE_URL = dbUrl;
+// 用仓库外的绝对路径保证 CLI 与客户端指同一个文件，且不在 checkout 里留库。
+const dbPath = ownedDbFile.replace(/\\/g, "/");
+const dbUrl = ownedDbUrl;
 // 复现草稿要封存 provenance 并读 funding epoch，两者都是 `db push` 表达不了的
 // 运行时约束：只有这三个开关同时成立，测试侧的合成 epoch 才会被认（fixture gate）。
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
@@ -73,8 +74,6 @@ const PAPER_PDF = buildMinimalPdf(
 );
 
 before(async () => {
-  await rm("prisma/literature-pdf.db", { force: true }).catch(() => undefined);
-  await rm("prisma/literature-pdf.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -98,10 +97,9 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
   const { setFundingFixtureResolverForTests } = await import("../src/lib/agent/runtime/runtime-funding-context");
   setFundingFixtureResolverForTests(undefined);
-  await unlink("prisma/literature-pdf.db").catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 function blobsRoot() {
@@ -271,12 +269,11 @@ describe("paper signals and pipeline mapping (deterministic)", () => {
   });
 });
 
-describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => {
-  it("drafts a plan from the uploaded PDF without freezing or submitting", async () => {
+describe("reproduction submit is provenance-bound and fails closed without A1 (DB)", () => {
+  it("refuses the reproduction before the first write when no A1 worker is configured", async () => {
     const prisma = new PrismaClient();
     const { ensureProject } = await import("../src/lib/hpc/jobs");
     const { draftPaperReproductionPlan } = await import("../src/lib/literature/reproduce");
-    const { getPipeline } = await import("../src/lib/pipelines/catalog");
     await prisma.user.create({
       data: {
         id: "u-lit-repro",
@@ -313,30 +310,16 @@ describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => 
       pdf: { name: file.name, relPath: file.relPath, sha256: file.sha256, size: file.size },
       query: "复现这篇文献",
     });
-    assert.equal(result.ok, true, result.ok ? "" : result.error);
-    if (!result.ok) return;
-
-    assert.equal(result.draft.pipelineId, "scrna-seq-v1");
-    assert.ok(getPipeline(result.draft.pipelineId));
-    const params = result.draft.spec.params as {
-      source?: string;
-      paper?: { doi?: string[]; geoAccessions?: string[]; sha256?: string; software?: string[] };
-      methodsSummary?: string;
-      mappingRationale?: string;
-    };
-    assert.equal(params.source, "paper-reproduction");
-    assert.deepEqual(params.paper?.doi, ["10.1038/nature15393"]);
-    assert.deepEqual(params.paper?.geoAccessions, ["GSE140228"]);
-    assert.equal(params.paper?.sha256, "lit-repro-sha");
-    assert.ok((params.paper?.software || []).includes("Seurat"));
-    assert.ok(params.methodsSummary && params.methodsSummary.length > 0);
-    assert.match(params.mappingRationale || "", /单细胞/);
-    // Confirm gate: no job, no freeze from drafting.
+    // 复现已经没有「起草 → 确认 → 预冻结」这一段：一次调用就要么派发，要么拒绝。
+    // 本套件不配置 A1 worker，所以必须在第一个写入之前拒绝 —— 留一个封存但永远
+    // 无法派发的 run，正是被删掉的审批卡掩盖的那种孤儿记录。
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error, "a1_adapter_unconfigured");
+    // 零副作用：没有 job、没有 run、没有冻结。
     assert.equal(await prisma.job.count({ where: { userId: "u-lit-repro" } }), 0);
+    assert.equal(await prisma.agentRun.count({ where: { userId: "u-lit-repro" } }), 0);
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: "u-lit-repro" } });
     assert.equal(wallet.frozenFen, 0);
-    assert.ok(result.draft.steps.length >= 3);
-    assert.equal(result.draft.llmSteps, false); // no key configured in this suite
     await rm(abs, { force: true }).catch(() => undefined);
     await prisma.$disconnect();
   });
@@ -378,7 +361,7 @@ describe("reproduction draft is confirm-gated and provenance-bound (DB)", () => 
 });
 
 describe("engine reproduction branch (end to end, no LLM)", () => {
-  it("drafts a confirm-gated reproduction plan when the user says 复现这篇文献", async () => {
+  it("states the extracted signals instead of leaving an unsubmitted plan card", async () => {
     const prisma = new PrismaClient();
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const { ensureProject } = await import("../src/lib/hpc/jobs");
@@ -412,19 +395,18 @@ describe("engine reproduction branch (end to end, no LLM)", () => {
     });
 
     const out = await runZhisheng({ query: "复现这篇文献", userId: "u-lit-engine" });
-    const planCard = out.cards.find((c) => c.kind === "plan");
-    assert.ok(planCard, "expected a plan card");
-    if (planCard?.kind !== "plan") return;
-    assert.equal(planCard.plan.status, "draft");
-    assert.equal(planCard.plan.pipelineId, "scrna-seq-v1");
-    assert.ok(planCard.plan.steps.length >= 3);
-    // Honest copy: draft only, confirm gate wording, no queue claims.
-    assert.match(out.reply, /复现计划|起草/);
-    assert.match(out.reply, /锁定|确认/);
+    // 复现不走「起草 → 审批 → 预冻结」：有模型就由 A1 直接执行，没有模型就只把
+    // 已抽取的信号说清楚。两种情况下都不该再出现计划卡。
+    assert.equal(out.cards.some((c) => c.kind === "plan"), false, "no plan card may come back");
+    assert.match(out.reply, /已读取《/);
+    assert.match(out.reply, /没有开始执行复现/);
+    const notice = out.cards.find((c) => c.kind === "notice");
+    assert.ok(notice, "the turn states why nothing ran");
     assert.doesNotMatch(out.reply, /已进入执行队列|正在提交分析网关|已扣费|已冻结/);
-    // No billing side effects from drafting.
+    // 没有模型就没有执行，也就没有账。
     const wallet = await prisma.userWallet.findUniqueOrThrow({ where: { userId: "u-lit-engine" } });
     assert.equal(wallet.frozenFen, 0);
+    assert.equal(await prisma.job.count({ where: { userId: "u-lit-engine" } }), 0);
     await rm(abs, { force: true }).catch(() => undefined);
     await prisma.$disconnect();
   });

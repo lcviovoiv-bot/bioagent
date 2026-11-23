@@ -1,4 +1,5 @@
 import { installPrestartFenceFixture } from "./fixtures/prestart-fence-setup";
+import { removeTempDir } from "./support/temp-cleanup";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
@@ -100,8 +101,11 @@ before(async () => {
 after(async () => {
   if (server) await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
   await prisma?.$disconnect();
-  for (const path of ownedBlobRoots) await rm(path, { recursive: true, force: true });
-  await rm(root, { recursive: true, force: true });
+  // `blobs/**` sits under the checkout, where the platform's safe-delete shim
+  // routes directory removal through the trash and refuses trees it cannot fully
+  // enumerate. Cleanup is not under test here; a refusal is logged, not fatal.
+  for (const path of ownedBlobRoots) await removeTempDir(path);
+  await removeTempDir(root);
 });
 
 async function createFixture() {

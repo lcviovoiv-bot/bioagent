@@ -131,6 +131,15 @@ function pipInstall(args: string[]) {
   assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`.slice(-2500));
 }
 
+// zs_viz lives in a Linux environment, so the probe shims written by
+// `ensureVizPrefix` are POSIX shell scripts (`#!/bin/sh` + /usr/bin/python3).
+// Windows CreateProcess refuses to start those (WinError 193, "%1 is not a
+// valid Win32 application"), so the two figure-engine cases below can only run
+// where that prefix shape is real. They stay mandatory on Linux CI; skipping
+// here is honest about the platform, not a relaxation of the contract.
+const POSIX_ONLY_SKIP =
+  process.platform === "win32" ? "zs_viz prefix is a POSIX probe shim; exercised on Linux CI" : null;
+
 async function ensureVizPrefix(dir: string) {
   if (!pythonImports("import numpy, matplotlib, pypdf")) {
     pipInstall(["numpy", "matplotlib", "pypdf"]);
@@ -182,7 +191,8 @@ describe("batch B SKU happy-path e2e", () => {
     });
   }
 
-  it("run_task.sh plot-pro-v1 kind=pca", async () => {
+  it("run_task.sh plot-pro-v1 kind=pca", async (t) => {
+    if (POSIX_ONLY_SKIP) return t.skip(POSIX_ONLY_SKIP);
     const workDir = await mkdtemp(join(tmpdir(), "sku-b-plot-pro-"));
     const prefix = await mkdtemp(join(tmpdir(), "zs-viz-ci-"));
     try {
@@ -251,7 +261,8 @@ describe("batch B SKU happy-path e2e", () => {
     }
   });
 
-  it("run_task.sh plot-pro R kinds fail closed without figure packages", async () => {
+  it("run_task.sh plot-pro R kinds fail closed without figure packages", async (t) => {
+    if (POSIX_ONLY_SKIP) return t.skip(POSIX_ONLY_SKIP);
     const prefix = await mkdtemp(join(tmpdir(), "zs-viz-ci-"));
     const demo = join(process.cwd(), "data/demo/skus/plot-pro-v1");
     const meta = "sample\tgroup\nC1\tctrl\nC2\tctrl\nC3\tctrl\nC4\tctrl\nT1\ttreat\nT2\ttreat\nT3\ttreat\nT4\ttreat\n";

@@ -32,7 +32,7 @@ const runtimeBudget = { cpuSeconds: budget.cpuSeconds, memoryMb: budget.memoryMb
 let prisma: typeof import("../src/lib/db").prisma;
 let auth: typeof import("../src/lib/auth");
 let hashRunSpecRecords: typeof import("../src/lib/agent/runtime/run-spec").hashRunSpecRecords;
-let POST: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
+let POST: typeof import("../src/lib/agent/runtime/approve-and-dispatch").approveAndDispatchRun;
 let workOneAgentRun: typeof import("../services/biomni-worker/worker").workOneAgentRun;
 
 before(async () => {
@@ -51,7 +51,7 @@ before(async () => {
   ({ prisma } = await import("../src/lib/db"));
   auth = await import("../src/lib/auth");
   ({ hashRunSpecRecords } = await import("../src/lib/agent/runtime/run-spec"));
-  ({ POST } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
+  ({ approveAndDispatchRun: POST } = await import("../src/lib/agent/runtime/approve-and-dispatch"));
   ({ workOneAgentRun } = await import("../services/biomni-worker/worker"));
 });
 

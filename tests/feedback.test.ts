@@ -1,9 +1,13 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so
+// a URL assigned below the imports leaves the routes on `.env`'s dev.db while
+// this file seeds its own — every seed then hits a duplicate primary key.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./feedback-test.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 
 const UA = "u-fb-a";
@@ -66,9 +70,6 @@ async function triage(id: string, body: unknown) {
 }
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm("prisma/feedback-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/feedback-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -104,8 +105,8 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/feedback-test.db").catch(() => undefined);
+  const { rm } = await import("fs/promises");
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("feedback submission", () => {

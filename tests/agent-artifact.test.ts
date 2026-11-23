@@ -1,3 +1,7 @@
+// Must stay the first import: it pins DATABASE_URL before any module that
+// evaluates `src/lib/db` (and caches the client on globalThis) is loaded, so the
+// application layer and this suite's own PrismaClient share one database.
+import { ownedDbFile } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -17,9 +21,8 @@ import {
 } from "../src/lib/agent/runtime/artifact";
 import { resolveRunArtifactBytes, stageRunArtifact } from "../src/lib/agent/runtime/artifact-storage";
 
-const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-artifact-")), "artifact.db");
+const dbFile = ownedDbFile;
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
-process.env.DATABASE_URL = dbUrl;
 const artifactRoot = join(tmpdir(), `biomni-artifact-store-${Date.now()}`);
 process.env.BIOMNI_ARTIFACT_ROOT = artifactRoot;
 

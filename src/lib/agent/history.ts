@@ -76,10 +76,10 @@ function clip(text: string, max: number): string {
 /**
  * Compress a stored assistant payload into one line of plain prose.
  *
- * The reply text alone loses what was actually *produced* — a plan draft, a
- * catalog, a data check. Replaying a short digest of the cards keeps follow-ups
- * like 「把刚才那个计划的样本数改成 3」 answerable without spending a screenful
- * of tokens re-serialising the card JSON.
+ * The reply text alone loses what was actually *produced* — a catalog, a data
+ * check, a run. Replaying a short digest of the cards keeps follow-ups like
+ * 「把刚才那个分析的样本数改成 3」 answerable without spending a screenful of
+ * tokens re-serialising the card JSON.
  */
 export function renderCardsDigest(payload: string): string {
   let cards: unknown;
@@ -94,18 +94,6 @@ export function renderCardsDigest(payload: string): string {
   for (const raw of cards) {
     const c = raw as LooseCard;
     switch (c?.kind) {
-      case "plan": {
-        const p = c.plan;
-        if (p) {
-          notes.push(
-            `已起草计划「${String(p.name ?? "")}」，预估 ${String(p.estimateCredits ?? "?")} 积分，状态 ${String(p.status ?? "draft")}`,
-          );
-        }
-        break;
-      }
-      case "upgrade_draft":
-        notes.push(`建议升级为「${String(c.name ?? "")}」草案`);
-        break;
       case "pipelines":
         notes.push(`展示了 ${Array.isArray(c.items) ? c.items.length : 0} 个分析项目目录`);
         break;

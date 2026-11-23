@@ -116,13 +116,13 @@ function comment(text: string): string {
 }
 
 /**
- * Customer-readable analysis program for one locked plan.
+ * Customer-readable analysis program for one submitted run.
  * Comments are Chinese (with a short English gloss) so a non-expert can
  * follow each step. The script uses only the Python standard library.
  */
 export function renderAnalysisBundle(input: AnalysisScriptInput): AnalysisBundle {
   const seed = analysisSeed(input.planId);
-  const steps = input.steps.length ? input.steps : [{ label: "按已锁定计划执行分析" }];
+  const steps = input.steps.length ? input.steps : [{ label: "按本次提交的目标执行分析" }];
   const inputs = input.inputs.length ? input.inputs : [{ name: "in/" }];
   const paramNote = {
     pipelineId: input.pipelineId,

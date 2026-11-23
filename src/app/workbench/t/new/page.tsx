@@ -32,7 +32,6 @@ export default async function TaskDraftPage() {
         biomniGate={a1GateMode() === "biomni"}
         sessionDetailSource={capabilities.sessionDetailSource}
         drawMolecule={capabilities.drawMolecule}
-        autoModeAvailable={capabilities.autoMode}
         showSubagentTrace={capabilities.subagentTrace}
       />
     </BioAgentShell>

@@ -95,6 +95,48 @@ describe("the spoken confirmation flow stays retired", () => {
   });
 });
 
+describe("the run-level approval surface stays retired", () => {
+  const RETIRED_PATHS = [
+    "src/app/api/runs/route.ts",
+    "src/app/api/agent-runs/[id]/plans",
+    "src/lib/agent/plan-approval.ts",
+    "src/lib/agent/plan-metadata.ts",
+    "src/lib/agent/runtime/run-card.ts",
+    "src/lib/runs/unified.ts",
+    "src/lib/agent/runtime-client.ts",
+  ];
+
+  it("ships no second submission or approval endpoint", () => {
+    for (const rel of RETIRED_PATHS) {
+      assert.equal(
+        existsSync(fileURLToPath(new URL(`../${rel}`, import.meta.url))),
+        false,
+        `${rel} must not exist`,
+      );
+    }
+  });
+
+  it("keeps the one POST /api/agent-runs as the submission that also dispatches", () => {
+    const route = readFileSync(new URL("../src/app/api/agent-runs/route.ts", import.meta.url), "utf8");
+    assert.match(code(route), /submitRunRequest/, "POST /api/agent-runs must forward to the one-shot submission");
+    const submit = readFileSync(new URL("../src/lib/agent/runtime/submit-and-dispatch.ts", import.meta.url), "utf8");
+    assert.match(code(submit), /dispatchSealedRun\(/, "submission must dispatch inside the same request");
+    // A snapshot flag that only said "this still needs a click" has no meaning
+    // once dispatch happens in the submitting request; it must not come back.
+    const seal = readFileSync(new URL("../src/lib/agent/runtime/submit-run.ts", import.meta.url), "utf8");
+    assert.doesNotMatch(code(seal), /requiresExplicitApproval/, "the seal must not record a pending approval");
+  });
+
+  it("has no source file auto-approving a sealed revision", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(fileURLToPath(new URL("../src/", import.meta.url)))) {
+      const body = code(readFileSync(file, "utf8"));
+      if (/\bautoApprovable\b/.test(body)) offenders.push(`${file}: autoApprovable`);
+    }
+    assert.deepEqual(offenders, [], "auto-approval markers are still referenced");
+  });
+});
+
 describe("queue claims the turn never earned", () => {
   it("strips a queue claim out of an otherwise useful reply", () => {
     const mixed = scrubUncommittedRunClaims("好的。计划已确认并进入执行队列。请稍后查看。");

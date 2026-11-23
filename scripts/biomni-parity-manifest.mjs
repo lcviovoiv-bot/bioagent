@@ -1338,7 +1338,7 @@ const RETIRED = [
   {
     date: "2026-11-17",
     reason:
-      "AnalysisPlan 契约清除（用户裁决）：/api/plans* 与 POST /api/agent-runs 随计划层一并删除，替代端点为 POST /api/runs（另一行 api.route.POST.api-runs）。",
+      "AnalysisPlan 契约清除（用户裁决）：/api/plans* 与 POST /api/agent-runs 随计划层一并删除。2026-11-23 起 /api/runs 与其审批路由也已删除——提交与派发合并为一次 POST /api/agent-runs（提交即派发）。",
     ids: [
       "api.route.GET.api-plans",
       "api.route.GET.api-plans-id",

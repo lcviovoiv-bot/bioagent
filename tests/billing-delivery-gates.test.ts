@@ -1,3 +1,5 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -7,12 +9,9 @@ import { join } from "path";
 import { jobWorkDir } from "../src/lib/files";
 import { isAgentDryRun } from "../src/lib/workflow/stages";
 
-const dbUrl = "file:./billing-delivery-gates.db";
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 
 before(async () => {
-  await rm("prisma/billing-delivery-gates.db", { force: true }).catch(() => undefined);
-  await rm("prisma/billing-delivery-gates.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -20,7 +19,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm("prisma/billing-delivery-gates.db", { force: true }).catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("billing delivery and dry-run gates", () => {
@@ -74,7 +73,7 @@ describe("billing delivery and dry-run gates", () => {
     const { finalizeTerminalJob } = await import("../src/lib/hpc/jobs");
     const job = await prisma.job.findUniqueOrThrow({
       where: { id: jobId },
-      include: { bill: true, plan: true },
+      include: { bill: true },
     });
     await finalizeTerminalJob(job);
     const after = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });
@@ -133,7 +132,7 @@ describe("billing delivery and dry-run gates", () => {
     const { finalizeTerminalJob } = await import("../src/lib/hpc/jobs");
     const job = await prisma.job.findUniqueOrThrow({
       where: { id: jobId },
-      include: { bill: true, plan: true },
+      include: { bill: true },
     });
     await finalizeTerminalJob(job);
     const after = await prisma.job.findUniqueOrThrow({ where: { id: jobId }, include: { bill: true } });

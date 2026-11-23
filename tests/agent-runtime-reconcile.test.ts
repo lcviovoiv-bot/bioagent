@@ -1,3 +1,6 @@
+// Must stay the first import: it pins DATABASE_URL before any module that
+// evaluates `src/lib/db` (and caches the client on globalThis) is loaded.
+import { ownedDbFile as dbFile, ownedDbUrl as dbUrl } from "./support/owned-db-env";
 import { fundingEpochDigest, insertNewFundingOrigin, recordFundingDecision, type FundingEpochVerifier } from "../src/lib/agent/runtime/runtime-funding-origin";
 import { setFundingFixtureResolverForTests } from "../src/lib/agent/runtime/runtime-funding-context";
 const fixtureEnvNames = ["NODE_ENV", "BIOMNI_TEST_MODE", "BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE"] as const;
@@ -12,7 +15,10 @@ import { removeTempDir } from "./support/temp-cleanup";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+// Type-only on purpose: a value import of @prisma/client is hoisted above the
+// DATABASE_URL assignment below, and Prisma then resolves the client against
+//  (prisma/dev.db) instead of the database this file owns.
+import type { PrismaClient } from "@prisma/client";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -28,11 +34,8 @@ let workOneAgentRun: typeof import("../services/biomni-worker/worker").workOneAg
 let resolveRunArtifactBytes: typeof import("../src/lib/agent/runtime/artifact-storage").resolveRunArtifactBytes;
 let stageRunArtifact: typeof import("../src/lib/agent/runtime/artifact-storage").stageRunArtifact;
 
-const dbFile = join(mkdtempSync(join(tmpdir(), "biomni-runtime-reconcile-")), "runtime.db");
-const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const artifactRoot = mkdtempSync(join(tmpdir(), "biomni-runtime-artifacts-"));
 const ownedBlobRoots: string[] = [];
-process.env.DATABASE_URL = dbUrl;
 process.env.BIOMNI_ARTIFACT_ROOT = artifactRoot;
 process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:8765";
 process.env.BIOMNI_A1_WORKER_TOKEN = "test-token-for-runtime-reconciliation-0001";
@@ -43,7 +46,7 @@ before(async () => {
   rawDb.exec("PRAGMA user_version=0");
   rawDb.close();
   execFileSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "db", "push", "--skip-generate"], {
-    env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "pipe",
+    env: { ...process.env, DATABASE_URL: dbUrl }, stdio: "inherit",
   });
   // This is the newly owned test DB, before any test data exists. Prisma cannot
   // express the canonical CHECK constraints or unique-index readiness contract.

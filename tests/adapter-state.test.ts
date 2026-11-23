@@ -51,6 +51,8 @@ describe("adapter disk state", () => {
     liveAdapterRecs.delete(externalId);
     const st = await localAdapter.status(externalId);
     assert.equal(st.status, "failed");
-    assert.match(st.logTail, /进程重启/);
+    // 文案是「local adapter 进程已重启且无落盘快照；请重提该作业。」
+    assert.match(st.logTail, /进程已重启/);
+    assert.match(st.logTail, /请重提该作业/);
   });
 });

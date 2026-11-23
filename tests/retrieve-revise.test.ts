@@ -136,7 +136,7 @@ describe("revise intent and diagnoseFailure", () => {
   });
 });
 
-describe("engine: revise creates draft without freeze", () => {
+describe("engine: revise diagnoses without a draft or a freeze", () => {
   before(async () => {
     const { DatabaseSync } = await import("node:sqlite");
     const rawDb = new DatabaseSync(dbFile);
@@ -164,7 +164,7 @@ describe("engine: revise creates draft without freeze", () => {
     await unlink(dbFile).catch(() => undefined);
   });
 
-  it("drafts revision plan without charging", async () => {
+  it("diagnoses the failed job and neither drafts a plan nor charges", async () => {
     const { runZhisheng } = await import("../src/lib/agent/engine");
     const prisma = new PrismaClient();
     const uid = "u-revise-p0";
@@ -202,16 +202,21 @@ describe("engine: revise creates draft without freeze", () => {
     });
 
     const revised = await runZhisheng({ query: "任务失败了，根据日志修订计划再跑一次", userId: uid });
-    const revCard = revised.cards.find((c) => c.kind === "plan");
-    assert.ok(revCard && revCard.kind === "plan");
-    assert.equal(revCard.plan.status, "draft");
-    assert.ok(revCard.plan.sampleCount >= 6);
-    assert.equal(revCard.plan.params.revisedFromJobId, "job-revise-p0");
-    assert.match(revised.reply, /修订计划/);
-    assert.doesNotMatch(revised.reply, /已提交超算|已经扣费/);
+    // A revision turn reads the log and returns the diagnosis. There is no
+    // draft → approve → freeze step any more, so it must not hand back a plan
+    // card the user would have to confirm, and it must not dispatch a run.
+    assert.equal(revised.cards.some((c) => c.kind === "plan"), false);
+    const jobCard = revised.cards.find((c) => c.kind === "job");
+    assert.ok(jobCard && jobCard.kind === "job");
+    assert.equal(jobCard.jobId, "job-revise-p0");
+    assert.equal(jobCard.status, "failed");
+    assert.match(revised.reply, /分组不足 2 个重复/);
+    assert.match(revised.reply, /没有重新执行/);
+    assert.doesNotMatch(revised.reply, /已提交超算|已经扣费|确认计划/);
 
     const bills = await prisma.taskBill.count({ where: { userId: uid } });
-    assert.equal(bills, 0, "unconfirmed revision must not freeze credits");
+    assert.equal(bills, 0, "a revision turn never freezes credits");
+    assert.equal(await prisma.agentRun.count({ where: { userId: uid } }), 0, "and never starts a run on its own");
 
     await prisma.$disconnect();
   });

@@ -1,3 +1,5 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -5,15 +7,9 @@ import { execSync } from "child_process";
 import { estimateFrozenFen, FEN_PER_CORE_HOUR } from "../src/lib/money";
 import { accruedFen } from "../src/lib/billing/watchdog";
 
-const dbUrl = "file:./billing-test.db";
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 
 before(async () => {
-  // Own database + explicit cleanup (a Windows-locked unlink in a previous
-  // run used to leak rows into the next run as unique-constraint failures).
-  const { rm } = await import("fs/promises");
-  await rm("prisma/billing-test.db", { force: true }).catch(() => undefined);
-  await rm("prisma/billing-test.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -21,8 +17,8 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/billing-test.db").catch(() => undefined);
+  const { rm } = await import("fs/promises");
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("estimateFrozenFen", () => {

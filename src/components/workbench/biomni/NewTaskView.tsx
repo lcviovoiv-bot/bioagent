@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  CircleHelp,
   FlaskConical,
   LayoutDashboard,
   Paperclip,
@@ -331,7 +330,6 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const searchParams = useSearchParams();
   const { locale } = useI18n();
   const [value, setValue] = useState("");
-  const [autoMode, setAutoMode] = useState(true);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const uploadInFlight = useRef(false);
@@ -685,33 +683,6 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     disabled={sending}
                   />
                   {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autoMode}
-                      aria-label="自动"
-                      onClick={() => setAutoMode((v) => !v)}
-                      className={cn(
-                        "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-                        autoMode ? "bg-primary" : "bg-input",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none block h-3 w-3 rounded-full bg-background shadow-sm transition-transform",
-                          autoMode ? "translate-x-3" : "translate-x-0",
-                        )}
-                      />
-                    </button>
-                    <span className="text-sm text-muted-foreground"><T>{"自动"}</T></span>
-                    <span
-                      title="不再中途停下确认：每轮直接交给 A1 执行。"
-                      className="inline-flex h-4 w-4 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
-                    >
-                      <CircleHelp className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

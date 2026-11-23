@@ -76,9 +76,6 @@ async function jobManifest(job: FinalizableJob, note: string): Promise<RunManife
 }
 
 import {
-  assertCanConfirm,
-  assertCanSubmit,
-  initialWorkflowStage,
   isAgentDryRun,
   parseWorkflowMeta,
   serializeWorkflowMeta,

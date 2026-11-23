@@ -27,10 +27,11 @@
  */
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { removeTempDir } from "./support/temp-cleanup";
 
 const ROOT = process.cwd();
 const API = join(ROOT, "src", "app", "api");
@@ -44,8 +45,14 @@ process.env.BIOMNI_AGENT_TOKEN = "route-smoke-agent-token-0123456789";
 process.env.BIOMNI_AGENT_ID = "route-smoke-agent";
 delete process.env.BIOMNI_CONTROL_SERVICE_TOKEN;
 
-after(() => {
-  rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+after(async () => {
+  // Loading the route modules instantiates the app's Prisma singleton against
+  // this temp database, so the file is still open when the hook runs and Windows
+  // refuses the unlink. Disconnect first, then let the shared cleanup tolerate
+  // whatever the platform still holds: teardown is not what this suite asserts.
+  const { prisma } = await import("../src/lib/db");
+  await prisma.$disconnect().catch(() => undefined);
+  await removeTempDir(directory);
 });
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
@@ -142,6 +149,11 @@ const PUBLIC_ROUTES = new Set([
   "src/app/api/auth/sms/route.ts#GET",
   "src/app/api/auth/sms/route.ts#POST",
   "src/app/api/bioskills/route.ts#GET",
+  // 官方技能目录是只读公开面：游客可以列出 official 技能并查看详情，
+  // 响应里只有 `authenticated: false`，不含任何账号数据。写入（POST/PATCH/DELETE）
+  // 仍然走 requireLinkedUser，不在本白名单里。
+  "src/app/api/skills/route.ts#GET",
+  "src/app/api/skills/[id]/route.ts#GET",
   "src/app/api/internal/a1/grants/[dispatchId]/bootstrap/route.ts#POST",
   "src/app/api/internal/a1/grants/[dispatchId]/claim/route.ts#POST",
   "src/app/api/internal/a1/grants/[dispatchId]/closing-seal/route.ts#POST",

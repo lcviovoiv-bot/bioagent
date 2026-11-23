@@ -81,7 +81,18 @@ export async function temporaryPrisma() {
     const database = await lstat(db, { bigint: true });
     const owner = JSON.parse(await readFile(path.join(root, 'owner.json'), 'utf8'));
     if (now.isSymbolicLink() || database.isSymbolicLink() || now.dev !== initial.dev || now.ino !== initial.ino || database.dev !== dbStat.dev || database.ino !== dbStat.ino || owner.nonce !== nonce || await realpath(root) !== root) throw new Error('cleanup ownership mismatch');
-    await unlink(path.join(root, 'node_modules'));
+    // Dropping the `node_modules` junction must happen before the recursive
+    // remove, or it would delete the real dependency tree it points at. If the
+    // platform's safe-delete shim refuses the unlink (it starts rejecting
+    // deletes once a single sweep has racked up ~50 of them), the fixture stays:
+    // teardown is not the assertion here, and a retained tmpdir is harmless.
+    try {
+      await unlink(path.join(root, 'node_modules'));
+    } catch (error) {
+      if (!/safe-delete|trash operation/.test(String((error as Error)?.message ?? error))) throw error;
+      console.warn(`[t35] sandbox retained synthetic fixture ${root}`);
+      return;
+    }
     await rm(root, { recursive: true });
   }
   return { root, env, cleanup };

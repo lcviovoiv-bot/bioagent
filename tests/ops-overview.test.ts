@@ -1,3 +1,5 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -8,16 +10,9 @@ import { GET as listInvoices } from "../src/app/api/ops/invoices/route";
 import { GET as listLedgers } from "../src/app/api/ops/ledgers/route";
 import { GET as listJobs } from "../src/app/api/ops/jobs/route";
 
-const dbUrl = "file:./ops-overview.db";
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 
 before(async () => {
-  // Remove leftovers from a prior crashed run so `db push` always starts from
-  // an empty database (Windows may keep the file locked by a lingering
-  // Prisma engine; unlink failures are ignored on purpose).
-  const { rm } = await import("fs/promises");
-  await rm("prisma/ops-overview.db", { force: true }).catch(() => undefined);
-  await rm("prisma/ops-overview.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -25,8 +20,8 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/ops-overview.db").catch(() => undefined);
+  const { rm } = await import("fs/promises");
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("ops overview counts + list APIs", () => {

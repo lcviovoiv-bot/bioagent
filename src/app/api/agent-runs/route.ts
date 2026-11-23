@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
+import { submitRunRequest } from "@/lib/agent/runtime/submit-and-dispatch";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Read-only run listing. Runs are submitted through `POST /api/runs`, which
- * derives the spec from the request instead of naming an AnalysisPlan row; the
- * plan-bound create endpoint that used to live here went away with the plan
- * layer (S3/S4).
+ * The runtime run collection.
+ *
+ * `GET` lists runs. `POST` is the only way in: it resolves a spec from the
+ * request, seals it, funds it and dispatches it in the same call, so a run is
+ * never left waiting for a second approval click. The handler itself lives in
+ * `submit-and-dispatch.ts` because the chat-adjacent callers reach the same
+ * code; this file owns only the HTTP surface.
  */
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -26,4 +30,9 @@ export async function GET(req: Request) {
   const hasMore = runs.length > take;
   if (hasMore) runs.pop();
   return NextResponse.json({ runs, nextCursor: hasMore ? runs.at(-1)?.id ?? null : null });
+}
+
+/** Submit a resolved spec and dispatch it. One call, one run, no approval. */
+export async function POST(req: Request) {
+  return submitRunRequest(req);
 }

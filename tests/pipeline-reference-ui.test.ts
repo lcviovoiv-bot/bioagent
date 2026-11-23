@@ -8,8 +8,9 @@ import modules from "../src/lib/biomni/module-references.json";
 import { getBioAgentSkillMeta } from "../src/lib/biomni/skills-index";
 import { buildRelatedStatus } from "../src/lib/biomni/pipeline-hub-status";
 import { PIPELINES, USER_RUNNABLE_PIPELINE_IDS, pipelineCapabilityStatus } from "../src/lib/pipelines/catalog";
+import { withAppRouter } from "./support/app-router-stub";
 
-test("captured references cover ten workflows and two pages of safe upstream module links", () => {
+test("captured references cover the workflows and the captured module pages", () => {
   assert.equal(PIPELINE_REFERENCES.length, 10);
   assert.deepEqual(new Set(PIPELINE_REFERENCES.map((item) => item.id)), new Set(Object.keys(pipelineIO)));
   for (const item of Object.values(pipelineIO)) {
@@ -17,7 +18,12 @@ test("captured references cover ten workflows and two pages of safe upstream mod
     assert.equal(item.outputs.zh.length, item.outputs.en.length);
     assert.equal(new URL(item.sourceUrl).hostname, "nf-co.re");
   }
-  assert.deepEqual(modules.map((page) => page.length), [30, 30]);
+  // 上游 module 目录已全量抓取（73 满页 + 1 个尾页）。钉死页数会随上游再漂，
+  // 这里守的是「分页形状」：除尾页外每页 30 条，尾页非空且不超过 30 条。
+  const pages = modules.map((page) => page.length);
+  assert.ok(pages.length >= 2, "captured module references must paginate");
+  for (const size of pages.slice(0, -1)) assert.equal(size, 30, "every page but the last is full");
+  assert.ok(pages.at(-1)! > 0 && pages.at(-1)! <= 30, "the last page is partial");
   for (const item of modules.flat()) assert.equal(new URL(item.url).hostname, "nf-co.re");
   const mapped = buildRelatedStatus();
   for (const [id, state] of Object.entries(mapped)) {
@@ -51,16 +57,17 @@ test("pipeline references switch details and paginate module references in both 
         "chipseq-v1": { status: "live" as const, runnable: false },
         "atac-bulk-v1": { status: "coming_soon" as const, runnable: false },
       };
-      await act(async () => { root.render(React.createElement(LocaleProvider, { key: locale, initialLocale: locale }, React.createElement(PipelinesView, { relatedStatus: statuses }))); });
+      await act(async () => { root.render(withAppRouter(React.createElement(LocaleProvider, { key: locale, initialLocale: locale }, React.createElement(PipelinesView, { relatedStatus: statuses })))); });
       for (const id of ["pipeline-from-analysis", "pipeline-module-author", "pipeline-hpc-validate"]) {
         assert.ok(getBioAgentSkillMeta(id));
         assert.ok(container.querySelector(`a[href="/workbench/skills/${id}"]`));
       }
       for (const item of PIPELINE_REFERENCES) {
-        const button = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === item.title);
+        // 卡片按钮的文案是 id + description 两段，不是单个 title；按 aria-label 前缀找。
+        const button = container.querySelector<HTMLButtonElement>(`button[aria-label^="${item.id} "]`);
         assert.ok(button, `missing ${item.id} in ${locale}`);
         await act(async () => { button.click(); });
-        assert.match(container.textContent ?? "", new RegExp(item.title, "i"));
+        assert.match(container.textContent ?? "", new RegExp(item.id, "i"));
         assert.equal(container.querySelector(`a[href="${pipelineIO[item.id].sourceUrl}"]`) !== null, true);
         if (item.related.length) assert.match(container.textContent ?? "", locale === "zh" ? /目录状态/ : /Catalog status/);
       }
@@ -72,13 +79,15 @@ test("pipeline references switch details and paginate module references in both 
       await act(async () => { next.click(); });
       assert.match(container.textContent ?? "", /ampcombi/);
       assert.doesNotMatch(container.textContent ?? "", /aardvark\/compare/);
-      await act(async () => { root.render(React.createElement(LocaleProvider, { key: `${locale}-news`, initialLocale: locale }, React.createElement(WhatsNewView))); });
-      for (const href of ["/workbench/new", "/workbench/files", "/workbench/skills"]) {
-        assert.ok(container.querySelector(`a[href="${href}"]`), `missing update link ${href}`);
-        const nextNews = container.querySelector(`button[aria-label="${locale === "zh" ? "下一页" : "Next page"}"]`) as HTMLButtonElement;
-        if (!nextNews.disabled) await act(async () => { nextNews.click(); });
-      }
-      await act(async () => { root.render(React.createElement(LocaleProvider, { key: `${locale}-skills`, initialLocale: locale }, React.createElement(SkillsView))); });
+      await act(async () => { root.render(withAppRouter(React.createElement(LocaleProvider, { key: `${locale}-news`, initialLocale: locale }, React.createElement(WhatsNewView)))); });
+      // W5：更新说明就地弹窗，关闭后回原页 —— 不再把用户送进 /new（那条路径
+      // 会把正在做的事情丢掉），也不再有指向 /workbench/whats-new 的死链。
+      assert.ok(container.querySelector('[role="dialog"][aria-label="What\'s New"]'), "update dialog must render in place");
+      assert.equal(container.querySelector('a[href="/new"]'), null, "the dialog must not route away to /new");
+      assert.equal(container.querySelector('a[href="/workbench/whats-new"]'), null, "no dead whats-new route");
+      const nextNews = container.querySelector<HTMLButtonElement>(`button[aria-label="${locale === "zh" ? "下一页" : "Next page"}"]`);
+      if (nextNews && !nextNews.disabled) await act(async () => { nextNews.click(); });
+      await act(async () => { root.render(withAppRouter(React.createElement(LocaleProvider, { key: `${locale}-skills`, initialLocale: locale }, React.createElement(SkillsView)))); });
       assert.match(container.textContent ?? "", locale === "zh" ? /上传技能/ : /Upload skill/i);
       assert.match(container.textContent ?? "", locale === "zh" ? /暂不可用/ : /Not available yet/i);
     }

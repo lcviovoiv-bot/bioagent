@@ -1,10 +1,18 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so
+// a URL assigned below the imports is not necessarily the one the routes use. A
+// per-process temp file also removes the residue that used to break this suite:
+// `before()` deleted a repo-relative `prisma/project-file-lookup.db`, which the
+// previous run's engine could still hold, so the delete silently failed and the
+// second run collided on the fixed `u-filewin` primary key.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
+import { rm } from "node:fs/promises";
 import { PrismaClient } from "@prisma/client";
 import { isDegLikeName, isIntermediateTableName, fileMentions } from "../src/lib/uploads/file-identity.ts";
 
-const dbUrl = "file:./project-file-lookup.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 process.env.HPC_ADAPTER = "mock";
 process.env.BIOMNI_CONTROL_PROXY = "0";
@@ -17,9 +25,6 @@ const VOLCANO_JOB = "job_volcanonote1";
 const FILLER = 600;
 
 before(async () => {
-  const { rm } = await import("node:fs/promises");
-  await rm("prisma/project-file-lookup.db", { force: true }).catch(() => undefined);
-  await rm("prisma/project-file-lookup.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -27,8 +32,7 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("node:fs/promises");
-  await unlink("prisma/project-file-lookup.db").catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("file identity", () => {

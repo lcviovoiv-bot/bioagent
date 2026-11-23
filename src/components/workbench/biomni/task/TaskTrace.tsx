@@ -221,7 +221,6 @@ export function BiomniExecutorPanel({
   onClose,
   sessionDetailSource = "trace",
   drawMolecule = false,
-  autoModeAvailable = true,
 }: {
   liveEvents: A1StreamEvent[];
   persisted?: ChatMessage;
@@ -230,8 +229,6 @@ export function BiomniExecutorPanel({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
-  /** WP7-e: whether the Auto Mode toggle is available at all. */
-  autoModeAvailable?: boolean;
 }) {
   const events = liveEvents.length ? liveEvents : persisted?.a1Events ?? [];
   const live = liveEvents.length > 0;

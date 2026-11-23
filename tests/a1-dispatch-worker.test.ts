@@ -34,6 +34,10 @@ let rpc: Server;
 const received: {body:Record<string, any>;headers:Record<string, string | string[] | undefined>}[] = [];
 let legacyExecutorCalls=0;
 let authorityResponseStatus=404;
+// This suite asserts that an epoch quarantine fences the dispatch writer. That
+// fence exists only for an epoch-funded run: under the default biomni gate a run
+// is usage-funded and owns no epoch, so pin the frozen gate for the whole file.
+process.env.BIOMNI_A1_GATE="frozen";
 
 before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
@@ -144,10 +148,12 @@ async function runWorkerCase(quarantine:boolean,redirectStatus?:307|308) {
  const priorRequests=received.length;
  const f=await owner();
  const {createA1RunProposal}=await import("../src/lib/agent/runtime/a1-proposal");
- const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
  const proposed=await createA1RunProposal({userId:f.user.id,projectId:f.project.id,conversationId:f.conversation.id,pipelineId:"biomni-v1",cpus:1,memMb:512,timeSec:30,params:{goal:"Explain a synthetic sequence concept",inputFileIds:[]}});
  const response=await approveRun(proposed,f.token);
  assert.equal(response.status,200,await response.clone().text());const data=await response.json();assert.equal(data.run.status,"queued");
+ // Baseline after dispatch funded the run: on the frozen gate the balance moved
+ // at dispatch, so the pre-submission balance would make later checks wrong.
+ const walletBefore=(await prisma.userWallet.findUniqueOrThrow({where:{userId:f.user.id}})).availableFen;
  const {signRegistrationReceipt}=await import("../src/lib/agent/runtime/a1-model-registration");
  const approval=await prisma.agentModelApproval.findUniqueOrThrow({where:{runId:data.run.id}});
  const receipt={schemaVersion:1 as const,runId:data.run.id,revisionId:approval.revisionId,policyHash:approval.policyHash,model:"synthetic-model",configVersion:1,receiptId:randomUUID(),issuedAt:new Date(Date.now()-1000).toISOString(),validUntil:new Date(Date.now()+600_000).toISOString()};

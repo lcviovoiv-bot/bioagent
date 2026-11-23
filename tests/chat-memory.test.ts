@@ -83,15 +83,26 @@ describe("renderCardsDigest", () => {
     const { renderCardsDigest } = await import("../src/lib/agent/history");
     const payload = JSON.stringify({
       cards: [
-        { kind: "plan", plan: { name: "Bulk RNA-Seq", estimateCredits: "12", status: "draft" } },
+        { kind: "pipelines", items: [{ id: "a" }, { id: "b" }] },
+        { kind: "job", jobId: "ar_1", status: "queued" },
         { kind: "citations", docs: [{ id: "1" }, { id: "2" }] },
       ],
       mode: "orchestrate",
     });
     const digest = renderCardsDigest(payload);
-    assert.match(digest, /已起草计划「Bulk RNA-Seq」/);
-    assert.match(digest, /预估 12 积分/);
+    assert.match(digest, /展示了 2 个分析项目目录/);
+    assert.match(digest, /任务 ar_1 当前状态 queued/);
     assert.match(digest, /引用了 2 条内部依据/);
+  });
+
+  it("digests nothing for the retired plan cards", async () => {
+    const { renderCardsDigest } = await import("../src/lib/agent/history");
+    const plan = JSON.stringify({ cards: [{ kind: "plan", plan: { name: "Bulk RNA-Seq", estimateCredits: "12", status: "draft" } }] });
+    const upgrade = JSON.stringify({ cards: [{ kind: "upgrade_draft", name: "Bulk RNA-Seq" }] });
+    // A resurrected plan card must be visible here, not silently replayed as if
+    // the product still drafted plans.
+    assert.equal(renderCardsDigest(plan), "");
+    assert.equal(renderCardsDigest(upgrade), "");
   });
 
   it("counts a catalog card so 「刚才那些流程」 stays answerable", async () => {
@@ -151,9 +162,9 @@ describe("conversation memory (DB)", () => {
       data: {
         conversationId: conv.id,
         role: "assistant",
-        content: "已按单细胞流程起草。",
+        content: "已交给 A1 执行。",
         payload: JSON.stringify({
-          cards: [{ kind: "plan", plan: { name: "scRNA-Seq", estimateCredits: "30", status: "draft" } }],
+          cards: [{ kind: "job", jobId: "ar_mem-1", status: "queued" }],
         }),
       },
     });
@@ -164,8 +175,9 @@ describe("conversation memory (DB)", () => {
       ["user", "assistant"],
     );
     assert.equal(turns[0].content, "做单细胞 RNA-Seq 分析");
-    // The card digest rides along, so 智生 remembers it drafted a plan.
-    assert.match(turns[1].content, /已起草计划「scRNA-Seq」/);
+    // The card digest rides along, so 智生 remembers which run it started.
+    assert.match(turns[1].content, /任务 ar_mem-1 当前状态 queued/);
+    assert.doesNotMatch(turns[1].content, /已起草计划/);
 
     // Someone else's id must not surface this transcript.
     const foreign = await loadConversationHistory({ conversationId: conv.id, userId: "u-mem-other" });

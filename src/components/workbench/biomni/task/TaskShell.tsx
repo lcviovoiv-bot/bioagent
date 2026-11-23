@@ -79,7 +79,6 @@ export function ChatView({
   biomniGate = false,
   sessionDetailSource = "trace",
   drawMolecule = false,
-  autoModeAvailable = true,
   showSubagentTrace = false,
 }: {
   conversationId: string;
@@ -95,8 +94,6 @@ export function ChatView({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
-  /** WP7-e: whether the Auto Mode toggle is available at all. */
-  autoModeAvailable?: boolean;
   /** WP7-d/B6-1: expand subagent rows into their own nested trace. */
   showSubagentTrace?: boolean;
 }) {
@@ -112,7 +109,6 @@ export function ChatView({
         biomniGate={biomniGate}
         sessionDetailSource={sessionDetailSource}
         drawMolecule={drawMolecule}
-        autoModeAvailable={autoModeAvailable}
       />
     </TraceDisplayProvider>
   );
@@ -126,7 +122,6 @@ function ChatSession({
   biomniGate = false,
   sessionDetailSource = "trace",
   drawMolecule = false,
-  autoModeAvailable = true,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -136,8 +131,6 @@ function ChatSession({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
-  /** WP7-e: whether the Auto Mode toggle is available at all. */
-  autoModeAvailable?: boolean;
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -171,7 +164,6 @@ function ChatSession({
   /** task-8: extra trace frames from the SSE (tool/plan/answer/citations/...). */
   const [liveTraceEvents, setLiveTraceEvents] = useState<unknown[]>([]);
   const streamRef = useRef<{ abort: () => void } | null>(null);
-  const [autoMode, setAutoMode] = useState(captured ? false : autoModeAvailable);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
@@ -644,7 +636,6 @@ function ChatSession({
       {
         query,
         ...(isDraft ? {} : { conversationId: target }),
-        autoStart: autoMode,
         modelTier: override?.modelTier ?? modelTier,
         ...(attachmentIds.length ? { attachmentIds } : {}),
         ...(skillsForTurn.length ? { skills: skillsForTurn } : {}),
@@ -676,7 +667,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [autoMode, conversationId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, router, selectedSkill, sending, t, userId]);
+  }, [conversationId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, router, selectedSkill, sending, t, userId]);
 
   /**
    * 草稿页的首轮：新建页把这一轮放进 sessionStorage 后跳过来，这里取出并立刻发送。
@@ -873,8 +864,6 @@ function ChatSession({
               onStop={() => streamRef.current?.abort()}
               sending={sending}
               disabled={!sending && !input.trim() && pendingAttachments.length === 0}
-              autoMode={autoMode}
-              onAutoModeChange={setAutoMode}
               modelTier={modelTier}
               onModelChange={setModelAnchor}
               tipIndex={tipIndex}
@@ -890,7 +879,6 @@ function ChatSession({
               selectedSkill={selectedSkill}
               onRemoveSkill={() => setSelectedSkill(null)}
               drawMolecule={drawMolecule}
-              autoModeAvailable={autoModeAvailable}
             />
             </div>
             </div>

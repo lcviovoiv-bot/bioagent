@@ -1,12 +1,18 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, and
+// a repo-relative `prisma/self-improve.db` cannot be reset reliably — `before()`
+// deleted it while the previous run's engine could still hold it, the delete
+// failed silently, and the suite then collided on its fixed user/admin ids.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, readFileSync } from "fs";
+import { rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 
 // Deterministic, DB-isolated, no-LLM environment for the self-improvement loop.
-const dbUrl = "file:./self-improve.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOMNI_CHAT_LLM = "0";
 process.env.BIOMNI_SELF_IMPROVE = "1";
@@ -14,9 +20,6 @@ const lessonsRoot = mkdtempSync(join(tmpdir(), "bg-lessons-"));
 process.env.BIOMNI_LESSONS_ROOT = lessonsRoot;
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm("prisma/self-improve.db", { force: true }).catch(() => undefined);
-  await rm("prisma/self-improve.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -24,8 +27,7 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/self-improve.db").catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 const FAIL_A = "批次校验失败：每个分组至少 2 个样本";

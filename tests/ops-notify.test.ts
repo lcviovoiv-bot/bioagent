@@ -6,6 +6,13 @@
  * dead network, rejected message — may ever fail the proposal itself.
  */
 
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so
+// a URL assigned below the imports leaves the client on `.env`'s dev.db while
+// this file's `db push` seeds a different file. A per-process directory also
+// makes residue between runs impossible — the old relative `file:./ops-notify.db`
+// sat inside the checkout, and `before()` could not delete it while the previous
+// run's engine still held it, so the second run collided on AdminUser.username.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, afterEach, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
@@ -25,7 +32,7 @@ import {
 // below would be suppressed and the assertions would pass vacuously.
 process.env.BIOMNI_NOTIFY_ALLOW_IN_TESTS = "1";
 
-const dbUrl = "file:./ops-notify.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 
 type Recorded = { url: string; body: Record<string, unknown> };
@@ -86,8 +93,6 @@ function stubFetch(opts: { status?: number; body?: Record<string, unknown>; thro
 
 before(async () => {
   installDefaultCliStub();
-  await rm("prisma/ops-notify.db", { force: true }).catch(() => undefined);
-  await rm("prisma/ops-notify.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -108,7 +113,7 @@ afterEach(() => {
 
 after(async () => {
   setCliRunnerForTests(null);
-  await rm("prisma/ops-notify.db", { force: true }).catch(() => undefined);
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 async function waitForWebhook(timeoutMs = 2000): Promise<Recorded | null> {
