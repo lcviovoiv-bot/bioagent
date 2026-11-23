@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { decodeTable } from "@/lib/data/table-decode";
 import { useI18n } from "@/lib/i18n";
 import { authHeaders } from "@/lib/client-auth";
 import { useDragWidth } from "@/components/workbench/biomni/shell";
@@ -38,6 +39,8 @@ type DriveFile = {
   mime?: string;
   size?: number;
   sizeBytes?: string;
+  /** `exact` = stored bytes are the upload; `generated` = produced by a run; `""` = legacy upload. */
+  byteFidelity?: string;
   createdAt?: string;
 };
 
@@ -469,6 +472,18 @@ export function FilesView() {
                                 )}
                               </span>
                               <span className="font-medium">{f.name}</span>
+                              {isLegacyCleaned(f) ? (
+                                <span
+                                  title={
+                                    locale === "en"
+                                      ? "Uploaded before byte-fidelity was fixed: headers/line endings may have been rewritten. Re-upload to restore the original bytes."
+                                      : "旧版上传：表头或换行可能已被改写，字节无法还原。重新上传即可恢复原件。"
+                                  }
+                                  className="flex-shrink-0 rounded border border-amber-500/40 bg-amber-500/10 px-1 py-px text-[10px] font-medium leading-4 text-amber-600 dark:text-amber-400"
+                                >
+                                  {locale === "en" ? "legacy" : "旧版"}
+                                </span>
+                              ) : null}
                               <button
                                 type="button"
                                 title="预览文件"
@@ -501,7 +516,7 @@ export function FilesView() {
                             {menuFile === f.id ? (
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
                                 {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Preview" : "预览"}</button> : null}
-                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
+                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} download={f.name} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
                                 <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">{locale === "en" ? "Delete" : "删除"}</button>
                               </div>
                             ) : null}
@@ -726,12 +741,11 @@ function TablePreview({ url, name, headerRow }: { url: string; name: string; hea
         if (!res.ok) throw new Error(String(res.status));
         const text = await res.text();
         if (!alive) return;
-        const sep = name.toLowerCase().endsWith(".tsv") ? "\t" : ",";
-        const parsed = text
-          .split(/\r?\n/)
-          .filter((l) => l.length > 0)
-          .slice(0, 200)
-          .map((l) => l.split(sep));
+        // Decode instead of splitting: quote-aware (`, ` inside a quoted field
+        // stays one cell), delimiter sniffed from content, and every row padded
+        // to the header width so a short row cannot shift the columns.
+        const table = decodeTable(text, { maxRows: 200 });
+        const parsed = [table.headers, ...table.rows];
         setRows(parsed);
       } catch {
         if (alive) setError("预览加载失败（可能是不受支持的格式或文件过大）。");
@@ -780,8 +794,12 @@ function TablePreview({ url, name, headerRow }: { url: string; name: string; hea
           {body.map((r, ri) => (
             <tr key={ri} className="even:bg-muted/20">
               {r.map((c, ci) => (
-                <td key={ci} className="whitespace-nowrap border-b border-border/30 px-2 py-1">
-                  {c}
+                <td
+                  key={ci}
+                  aria-label={c === "" ? "空值" : undefined}
+                  className="whitespace-nowrap border-b border-border/30 px-2 py-1"
+                >
+                  {c === "" ? <span className="text-muted-foreground/50">—</span> : c}
                 </td>
               ))}
             </tr>
@@ -795,6 +813,18 @@ function TablePreview({ url, name, headerRow }: { url: string; name: string; hea
 function isSheet(name: string) {
   const l = name.toLowerCase();
   return l.endsWith(".csv") || l.endsWith(".tsv") || l.endsWith(".xlsx") || l.endsWith(".xls");
+}
+
+/**
+ * Rows written before the byte-fidelity switch carry no `byteFidelity` value.
+ * Their stored bytes may already be a canonicalised rewrite of the upload, and
+ * that is irreversible — so the row is flagged instead of silently trusted.
+ * Generated artifacts (`generated`) and new uploads (`exact`) are never flagged.
+ */
+function isLegacyCleaned(file: { byteFidelity?: string; kind?: string; name: string }) {
+  if (file.kind === "folder") return false;
+  if (file.byteFidelity !== "" && file.byteFidelity !== undefined) return false;
+  return /\.(csv|tsv|txt)$/i.test(file.name);
 }
 
 function isImage(name: string) {

@@ -46,7 +46,7 @@ export async function POST(req: Request) {
       headline: report.headline,
       readyFor: report.readyFor,
       crossIssues: report.crossIssues,
-      profiles: report.profiles.map(({ cleanedText: _c, ...rest }) => rest),
+      profiles: report.profiles.map(({ canonicalText: _c, ...rest }) => rest),
     },
     fastq: {
       count: fastqFiles.length,

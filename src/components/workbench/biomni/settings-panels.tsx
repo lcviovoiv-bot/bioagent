@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -358,9 +358,94 @@ export function PersonalizationPanel() {
   const [reuseLast, setReuseLast] = useState(false);
   const [autoReview, setAutoReview] = useState(true);
   const [subAgents, setSubAgents] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  // 读回：刷新后必须还是用户改过的值（原先控件只有本地 state，一刷新全复位）。
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/settings/personalization", { headers: authHeaders(), cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as Partial<{
+          codeLang: "python" | "r" | "any";
+          imageFormat: "png" | "svg" | "any";
+          theme: "classic" | "modern";
+          instructions: string[];
+          reuseLast: boolean;
+          autoReview: boolean;
+          subAgents: boolean;
+        }>;
+        if (!alive) return;
+        if (data.codeLang) setLang(data.codeLang);
+        if (data.imageFormat) setImgFormat(data.imageFormat);
+        if (data.theme) setTheme(data.theme);
+        if (Array.isArray(data.instructions)) setInstructions(data.instructions);
+        if (typeof data.reuseLast === "boolean") setReuseLast(data.reuseLast);
+        if (typeof data.autoReview === "boolean") setAutoReview(data.autoReview);
+        if (typeof data.subAgents === "boolean") setSubAgents(data.subAgents);
+      } catch {
+        if (alive) setSaveError("读取个性化设置失败，当前显示的是默认值。");
+      } finally {
+        if (alive) setLoaded(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const payload = useMemo(
+    () => ({ codeLang: lang, imageFormat: imgFormat, theme, instructions, reuseLast, autoReview, subAgents }),
+    [lang, imgFormat, theme, instructions, reuseLast, autoReview, subAgents],
+  );
+
+  // 防抖保存：整对象一次 PUT，多改几项不会互相覆盖，也不会每敲一个字打一次库。
+  // `loaded` 之前不保存，否则默认值会在读回完成前把服务端已有设置冲掉。
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        setSaving(true);
+        try {
+          const res = await fetch("/api/settings/personalization", {
+            method: "PUT",
+            headers: { ...authHeaders(), "content-type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          setSaveError("");
+        } catch {
+          setSaveError("保存失败：改动只在本次页面有效，刷新后会丢失。");
+        } finally {
+          setSaving(false);
+        }
+      })();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [loaded, payload]);
 
   return (
     <SettingsCard title={t("settings.personalizationTitle")}>
+      <p className="mb-3 text-xs text-muted-foreground">
+        {locale === "en"
+          ? "These preferences apply only to newly created tasks; running and finished conversations keep their own settings."
+          : "这些偏好只对新建任务生效；正在运行或已完成的对话保持原有设置。"}
+      </p>
+      {saveError ? (
+        <p
+          role="alert"
+          className="mb-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+        >
+          {saveError}
+        </p>
+      ) : saving ? (
+        <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
+          {locale === "en" ? "Saving…" : "保存中…"}
+        </p>
+      ) : null}
       <div className="space-y-5">
         <div className="space-y-2">
           <label className={labelSmCls}>{t("settings.preferredLanguage")}</label>
@@ -1137,6 +1222,10 @@ export function PrivacyPanel() {
         {loading && <p role="status" className="text-xs text-muted-foreground"><T>{"加载隐私设置…"}</T></p>}
         {saving && <p role="status" className="text-xs text-muted-foreground"><T>{"保存中…"}</T></p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {/* 说清作用范围：用户会合理地以为这个开关会影响团队/组织里的其他成员。 */}
+        <p className="text-xs text-muted-foreground">
+          <T>{"该设置仅适用于此个人工作区中新建的任务；已共享到团队或组织的内容不受影响。"}</T>
+        </p>
       </div>
     </SettingsCard>
   );

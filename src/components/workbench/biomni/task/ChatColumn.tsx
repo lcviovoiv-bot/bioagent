@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useMemo, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
@@ -22,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
+import { apiFilesHref } from "@/lib/workbench/run-results";
 import { cn } from "@/lib/utils";
 import type { A1StreamEvent, ThinkingStep } from "@/lib/agent/stream-client";
 import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
@@ -61,7 +63,7 @@ export type ResultFile = import("@/lib/workbench/run-results").ResultFile;
  *   所以按同名字号/间距显式还原）
  * ---------------------------------------------------------------- */
 
-export const mdComponents: Components = {
+const BASE_MD_COMPONENTS: Components = {
   h1: ({ children }) => (
     <h1 className="mb-4 mt-6 break-words text-2xl font-bold first:mt-0">{children}</h1>
   ),
@@ -137,6 +139,133 @@ export const mdComponents: Components = {
   ),
   td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
 };
+
+export const mdComponents: Components = BASE_MD_COMPONENTS;
+
+/* ------------------------------------------------------------------ *
+ * W2 — file names inside the answer body are clickable
+ *
+ * The body mentions `airway_ma_plot.png` and the user expects to click it.
+ * The safe rule is lookup-only: a token becomes a link **only** when it exactly
+ * matches a name in this turn's result map (`Map<name, href>`). A method name, a
+ * gene symbol or a bare number that happens to look like a file stays plain
+ * text, so the body can never invent a download that does not exist.
+ *
+ * Only prose containers (p/li/td/th) are walked, and `<code>`/`<pre>`/`<a>` are
+ * never descended into — code samples keep their literal text.
+ * ------------------------------------------------------------------ */
+
+/** Anything with a display name and a resolvable URL (MessageArtifact / ResultFile). */
+export type FileLinkSource = {
+  name: string;
+  href?: string | null;
+  relPath?: string | null;
+};
+
+/** `name → href`, skipping nameless rows and rows with no address. */
+export function buildFileLinkMap(
+  files: readonly FileLinkSource[] | null | undefined,
+  userId = "",
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const file of files ?? []) {
+    const name = typeof file?.name === "string" ? file.name.trim() : "";
+    if (!name || map.has(name)) continue;
+    const href =
+      (typeof file.href === "string" && file.href.trim()) ||
+      (file.relPath ? apiFilesHref(userId, file.relPath) : undefined) ||
+      "";
+    if (href) map.set(name, href);
+  }
+  return map;
+}
+
+/** A file name must stand alone: `plot.png` inside `my_plot.png.bak` is not a hit. */
+const NAME_EDGE = "A-Za-z0-9_.-";
+
+function linkifyText(text: string, links: Map<string, string>, keyPrefix: string): ReactNode[] {
+  if (!text || links.size === 0) return [text];
+  const names = [...links.keys()].sort((a, b) => b.length - a.length);
+  const pattern = new RegExp(
+    `(?<![${NAME_EDGE}])(${names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![${NAME_EDGE}])`,
+    "g",
+  );
+  const out: ReactNode[] = [];
+  let cursor = 0;
+  let index = 0;
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > cursor) out.push(text.slice(cursor, start));
+    const name = match[0];
+    out.push(
+      <a
+        key={`${keyPrefix}-${index++}`}
+        href={links.get(name)}
+        // `download` keeps the browser from renaming the bytes after the last `/`.
+        download={name}
+        className="text-[var(--link)] underline underline-offset-2 hover:text-[var(--link-hover)]"
+        data-file-link={name}
+      >
+        {name}
+      </a>,
+    );
+    cursor = start + name.length;
+  }
+  if (cursor < text.length) out.push(text.slice(cursor));
+  return out;
+}
+
+/**
+ * Elements whose children are literal text, never a file name.
+ *
+ * Both forms have to be listed: the raw tag names cover elements react-markdown
+ * has not replaced yet, and the component references cover what it hands us —
+ * by then `type` is the function component from `BASE_MD_COMPONENTS`, so a
+ * string-only check silently walks into inline code and linkifies it.
+ */
+const LITERAL_CHILD_TYPES = new Set<unknown>([
+  "code",
+  "pre",
+  "a",
+  BASE_MD_COMPONENTS.code,
+  BASE_MD_COMPONENTS.pre,
+  BASE_MD_COMPONENTS.a,
+]);
+
+function linkifyChildren(children: ReactNode, links: Map<string, string>, keyPrefix: string): ReactNode {
+  let index = 0;
+  return Children.map(children, (child) => {
+    if (typeof child === "string") return linkifyText(child, links, `${keyPrefix}-${index++}`);
+    if (!isValidElement(child)) return child;
+    const type = child.type;
+    if (LITERAL_CHILD_TYPES.has(type)) return child;
+    const props = child.props as { children?: ReactNode };
+    if (props?.children === undefined) return child;
+    return cloneElement(child as ReactElement<{ children?: ReactNode }>, {
+      children: linkifyChildren(props.children, links, `${keyPrefix}-${index++}`),
+    });
+  });
+}
+
+/** Base markdown components, with file-name lookup enabled in the four prose containers. */
+export function createMdComponents(links?: Map<string, string> | null): Components {
+  if (!links || links.size === 0) return BASE_MD_COMPONENTS;
+  const prose = <K extends "p" | "li" | "td" | "th">(key: K): Components[K] => {
+    const base = BASE_MD_COMPONENTS[key]! as unknown as (props: { children?: ReactNode }) => ReactNode;
+    return ((props: { children?: ReactNode }) =>
+      base({
+        ...props,
+        children: linkifyChildren(props.children, links, key),
+      })) as unknown as Components[K];
+  };
+  return {
+    ...BASE_MD_COMPONENTS,
+    p: prose("p"),
+    li: prose("li"),
+    td: prose("td"),
+    th: prose("th"),
+  };
+}
 
 /** One result file the kernel produced for this turn, served by /api/files. */
 export type MessageArtifact = {
@@ -1045,6 +1174,9 @@ export function MessageRow({
   const followUpCard = isUser ? null : capturedCardOf(message, "followups");
   const capabilityCard = isUser ? null : capturedCardOf(message, "capability-footer");
   const traceEvents = useMemo(() => normalizeTraceMessage(message, sessionDetailSource), [message, sessionDetailSource]);
+  // W2: only names this turn actually produced become links (lookup, never guess).
+  const fileLinks = useMemo(() => buildFileLinkMap(message.artifacts ?? []), [message.artifacts]);
+  const markdownComponents = useMemo(() => createMdComponents(fileLinks), [fileLinks]);
   const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
   const sourceCount = sourcesCard?.count ?? sourcesFromTrace;
@@ -1186,7 +1318,7 @@ export function MessageRow({
                 data-testid="streaming-text-root"
                 className="prose prose-base max-w-full break-words min-w-0 overflow-wrap-anywhere prose-pre:whitespace-pre-wrap prose-pre:break-words prose-pre:overflow-x-auto prose-code:break-words prose-a:break-all [&_p]:!text-[15px] [&_li]:!text-[15px] [&_h1]:!text-[22px] [&_h2]:!text-[19px] [&_h3]:!text-[17px] [&_h4]:!text-[15px] [&_*]:break-words"
               >
-                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                <ReactMarkdown components={markdownComponents} remarkPlugins={[remarkGfm]}>
                   {message.content}
                 </ReactMarkdown>
               </div>
@@ -1201,7 +1333,7 @@ export function MessageRow({
               approvedReply={planCard.approvedReply}
             >
               {planCard.bodyMarkdown ? (
-                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>
+                <ReactMarkdown components={markdownComponents} remarkPlugins={[remarkGfm]}>
                   {planCard.bodyMarkdown}
                 </ReactMarkdown>
               ) : null}

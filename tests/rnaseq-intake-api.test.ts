@@ -131,7 +131,7 @@ it("accepts the legacy free-text table answer with no table without hitting the 
   await assertNoPlanLayer((await import("../src/lib/db")).prisma);
 });
 
-it("submits the clarification without drafting a plan or freezing credits", async () => {
+it("includes inherited strict/report choices in the turn context while a successor card is processing", async () => {
   const { prisma } = await import("../src/lib/db");
   await prisma.projectFile.create({ data: { projectId, name: "counts.tsv", kind: "counts", relPath: "test/counts.tsv", size: 1n, sha256: "test" } });
   const conversation = await prisma.conversation.create({ data: { userId: owner, projectId } });
@@ -146,11 +146,42 @@ it("submits the clarification without drafting a plan or freezing credits", asyn
   ];
   await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: "Follow-up", payload: JSON.stringify({ cards: [card], clarification: { cardId: card.id, status: "pending", topic: "rnaseq_generic:counts.tsv", contextAnswers: inherited } }) } });
   const result = await chat({ conversationId: conversation.id, clarification: { cardId: card.id, submissionId: "successor", answers: [{ questionId: "comparison", optionIds: [], text: "treated vs control" }] } });
-  // 澄清提交后不再起草计划卡：答案进入 A1 的 goal，由一次提交直接执行。
-  // 本套件没有科研模型，因此这一轮不产生 run，也不动账。
-  assert.equal(result.cards.some((c: { kind: string }) => c.kind === "plan"), false, "no plan card may come back");
-  assert.match(String(result.reply ?? ""), /没有开始执行|A1/);
+
+  // The plan layer is retired: answering a card runs the A1 turn directly, so
+  // this turn must not come back with a plan card, a drafted run or a freeze.
+  // (This used to be asserted the other way round — a plan card whose id was the
+  // run id, read back off the sealed agentPlanRevision revision 1.)
+  assert.equal(result.cards.some((c: { kind: string }) => c.kind === "plan"), false, JSON.stringify(result.cards));
+  assert.notEqual(result.decision.action, "propose");
+  assert.equal(await prisma.agentRun.count(), 0);
   await assertNoPlanLayer(prisma);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: owner } })).frozenFen, 0);
-  assert.equal(await prisma.agentRun.count({ where: { userId: owner } }), 0);
+
+  // The point of the successor card is that only `comparison` is still open: the
+  // inherited data_source/thresholds/deliverables answers must not be re-asked.
+  const followUpCards = result.cards.filter((c: { kind: string }) => c.kind === "clarification") as ClarificationCard[];
+  const reAsked = followUpCards.flatMap(c => c.questions.map(q => q.id)).filter(id => ["data_source", "thresholds", "deliverables"].includes(id));
+  assert.deepEqual(reAsked, []);
+  assert.doesNotMatch(result.reply, /还差一项/);
+
+  // ...and they are still on the topic record the next turn reads them from,
+  // together with the answer submitted against the successor card.
+  const { answeredSlotsForTopic } = await import("../src/lib/agent/clarification-state");
+  const saved = await answeredSlotsForTopic({ conversationId: conversation.id, userId: owner, topic: "rnaseq_generic:counts.tsv" });
+  const savedAnswer = (id: string) => saved.answers.find(a => a.questionId === id)!;
+  assert.equal(savedAnswer("data_source").optionIds[0], "counts");
+  assert.equal(savedAnswer("thresholds").optionIds[0], "strict");
+  assert.equal(savedAnswer("deliverables").optionIds[0], "report");
+  assert.equal(savedAnswer("comparison").text, "treated vs control");
+
+  // The scientific meaning of those choice ids is materialised by the same
+  // annotator the A1 research context is built from. The retired plan goal string
+  // (which used to carry `fdrLessThan` / `GO/pathway enrichment` verbatim) is no
+  // longer the place that holds them.
+  const { researchAnswerContext } = await import("../src/lib/agent/dialogue-policy");
+  const annotated = researchAnswerContext(saved.answers);
+  const answer = (id: string) => annotated.find(a => a.questionId === id)!;
+  assert.deepEqual(answer("thresholds").significance, { fdrLessThan: 0.01, absoluteLog2FCGreaterThan: 2 });
+  assert.ok(answer("deliverables").requestedOutputs?.includes("GO/pathway enrichment"), JSON.stringify(answer("deliverables")));
+  assert.ok(answer("deliverables").requestedOutputs?.includes("written summary report"), JSON.stringify(answer("deliverables")));
 });

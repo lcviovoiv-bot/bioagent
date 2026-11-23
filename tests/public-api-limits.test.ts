@@ -393,8 +393,8 @@ test("the shared secure blob reader is exported for both download surfaces", asy
   assert.equal(module.figureMediaType("a.PNG"), "image/png");
   assert.deepEqual(module.safeBlobSegments("u/p/in/a.txt"), ["u", "p", "in", "a.txt"]);
   assert.equal(module.safeBlobSegments("../etc/passwd"), null);
-  assert.equal(module.contentDisposition('a"b.txt'), 'attachment; filename="a_b.txt"');
-  assert.equal(module.contentDisposition("a.png", true), 'inline; filename="a.png"');
+  assert.equal(module.contentDisposition('a"b.txt'), 'attachment; filename="a_b.txt"; filename*=UTF-8\'\'a_b.txt');
+  assert.equal(module.contentDisposition("a.png", true), 'inline; filename="a.png"; filename*=UTF-8\'\'a.png');
   // The v1 content route and the product route share the helper (no duplicate boundary).
   const v1 = readFileSync(join(process.cwd(), "src", "app", "api", "v1", "experimental", "files", "[fileId]", "content", "route.ts"), "utf8");
   const product = readFileSync(join(process.cwd(), "src", "app", "api", "files", "[...path]", "route.ts"), "utf8");

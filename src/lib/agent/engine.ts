@@ -43,6 +43,7 @@ import { redactKernelPaths } from "@/lib/agent/biomni/kernel-paths";
 import { AI_DISCLOSURE_AI_GENERATED } from "@/lib/agent/ai-disclosure";
 import type { A1Event } from "@/lib/agent/biomni/a1-loop";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
+import { modelFailureLog } from "@/lib/agent/model-diagnostics";
 import { resolveTierModel, type ModelTier } from "@/lib/agent/biomni/model-tier";
 import { dialogueModelSnapshot } from "@/lib/agent/dialogue-model-snapshot";
 import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
@@ -796,6 +797,9 @@ export async function runZhisheng(input: {
         code: diagnosticCode,
         transport: a1Transport,
         events: a1Events.length,
+        // Names the cause (auth / model_not_found / rate_limited / timeout …)
+        // so 「科研模型暂时不可用」 stops being the only observable fact.
+        ...modelFailureLog(error),
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.

@@ -266,6 +266,8 @@ export const TEXT_EN: Record<string, string> = {
   "您的密码": "Your password",
   "您的手机号": "Your phone number",
   "您的邮箱地址": "Your email address",
+  "给项目起个名字": "Name your project",
+  "描述这个项目的目标、研究对象等…": "Describe your project, goals, subject, etc...",
   "成果清单": "Results list",
   "我们不会出售个人信息。为提供短信、支付、云计算、备份等必要服务，可能委托合格服务商处理，并通过合同和权限控制限定其用途。除法律法规、司法机关或监管机关依法要求外，不会向第三方披露你的业务数据。": "We do not sell personal information. To provide essential services such as SMS, payments, cloud computing and backups, we may engage qualified processors under contracts and permission controls that limit their use. We do not disclose your business data to third parties except as required by laws, judicial or regulatory authorities.",
   "我们仅为提供身份验证、分析计算、结果交付、计费与发票、客户支持、安全审计、故障排查和服务改进而使用上述信息；不会将你的业务数据用于与提供服务无关的广告画像。": "We use the information only for authentication, analysis compute, result delivery, billing and invoicing, customer support, security auditing, troubleshooting and service improvement; we do not use your business data for advertising profiling unrelated to the service.",
