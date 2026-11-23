@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from "node:test";
+import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import React from "react";
@@ -93,12 +93,21 @@ function installFetch() {
   }) as typeof fetch;
 }
 
+/**
+ * Roots this file has mounted. Every test unmounts explicitly, but a failing
+ * assertion skips that line, and a leaked root keeps rendering into the shared
+ * jsdom document — which is how one stale expectation cascaded into the two
+ * suites that ran after it. `afterEach` tears down whatever is still standing.
+ */
+const mounted: Array<{ container: HTMLElement; root: { unmount: () => void } }> = [];
+
 async function mountShell(useCapture = true) {
   const { createRoot, shell, nav } = await loadModules();
   const { BioAgentShell } = shell;
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
+  mounted.push({ container, root });
   await act(async () => {
     root.render(
       <nav.AppRouterContext.Provider value={ROUTER as never}>
@@ -139,6 +148,17 @@ beforeEach(() => {
   pushed.length = 0;
   installFetch();
   window.localStorage.clear();
+});
+
+afterEach(async () => {
+  for (const { container, root } of mounted.splice(0)) {
+    try {
+      await act(async () => root.unmount());
+    } catch {
+      // a root whose render already failed has nothing left to tear down
+    }
+    container.remove();
+  }
 });
 
 describe("W0 shell: search entry and Ctrl+K palette", () => {
@@ -190,7 +210,9 @@ describe("W0 shell: 查看全部", () => {
     assert.ok(viewAll.length >= 2, "tasks and drive headers both carry 查看全部");
 
     await click(viewAll[0]);
-    assert.deepEqual(pushed, ["/new"], "查看全部 goes to the current workbench landing");
+    // W5: 「查看全部」落到任务表，不再跳到 /new（新建任务 ≠ 看任务列表）。抓取回放
+    // 的项目 id 是 "captured"，没有真实任务表可去，因此退回项目页。
+    assert.deepEqual(pushed, ["/workbench/projects"], "查看全部 falls back to the project list for a captured replay");
     await act(async () => root.unmount());
   });
 });

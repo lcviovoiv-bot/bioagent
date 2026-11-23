@@ -80,8 +80,11 @@ test("pipeline references switch details and paginate module references in both 
       assert.match(container.textContent ?? "", /ampcombi/);
       assert.doesNotMatch(container.textContent ?? "", /aardvark\/compare/);
       await act(async () => { root.render(withAppRouter(React.createElement(LocaleProvider, { key: `${locale}-news`, initialLocale: locale }, React.createElement(WhatsNewView)))); });
-      // 更新说明只留一个「新建任务」入口（页面路由已从 /workbench/* 搬到根路径）。
-      assert.ok(container.querySelector('a[href="/new"]'), "missing update link /new");
+      // W5：更新说明就地弹窗，关闭后回原页 —— 不再把用户送进 /new（那条路径
+      // 会把正在做的事情丢掉），也不再有指向 /workbench/whats-new 的死链。
+      assert.ok(container.querySelector('[role="dialog"][aria-label="What\'s New"]'), "update dialog must render in place");
+      assert.equal(container.querySelector('a[href="/new"]'), null, "the dialog must not route away to /new");
+      assert.equal(container.querySelector('a[href="/workbench/whats-new"]'), null, "no dead whats-new route");
       const nextNews = container.querySelector<HTMLButtonElement>(`button[aria-label="${locale === "zh" ? "下一页" : "Next page"}"]`);
       if (nextNews && !nextNews.disabled) await act(async () => { nextNews.click(); });
       await act(async () => { root.render(withAppRouter(React.createElement(LocaleProvider, { key: `${locale}-skills`, initialLocale: locale }, React.createElement(SkillsView)))); });
