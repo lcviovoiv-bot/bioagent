@@ -23,25 +23,32 @@
 
 ## 二、不通过（含根因与定位）
 
-### D1 技能详情页全部卡在「正在加载技能…」（严重）
+### D1（判定已撤回）技能详情页「全卡加载态」——实为抓取/判读误差
 
-- 现象：任意 `/skills/<slug>`（官方或旧别名）页面正文只有加载态；服务器返回 200。
-- 根因链：
-  1. 该路由有 `src/app/skills/[id]/loading.tsx`，即页面被包在 Suspense 里；
-  2. 产线 HTML 里 `<div hidden id="S:0">` 内是**未解析的占位** `<template id="P:1">`，全文只有一处激活脚本 `$RC("B:0","S:0")`，**没有** `S:1` 的激活脚本；
-  3. 因此内层边界永不落地，用户永远看到 `loading.tsx` 的兜底。
-- 与代码无关的证据：用本地 `.next`（`BUILD_ID=WnvLu8nFEoJUx5rm1HUE7`，与产线同一份产物）`next start` 复现同样现象；直接 `curl` 的 HTML 里正文其实在 flight 数据中（含「临床试验」「把握度」「已启用」），说明**服务端渲染是成功的，坏在流式片段与激活脚本不配套**。
-- **已排除是产物陈旧**：删掉 `.next` 重新 `next build`（`BUILD_ID=H9ia0a1jmUf-SCnvoCUNA`）后，
-  输出形态一模一样（仍只有 `$RC("B:0","S:0")`，`S:1` 无激活脚本），浏览器里仍然只有加载态，
-  且**没有任何 JS 报错**（`window.onerror` / `unhandledrejection` / `console.error` 全空）。
-  浏览器 DOM 完整（89 KB，http/1.1），不是传输截断。
-- 影响：技能详情（P1-2 的「新建并跳详情」「官方只读提示」）无法在产线验收。
-- 继续排查的下一步：`/pipelines` 也有 `loading.tsx` 但能正常解析，所以问题不在 `loading.tsx` 本身；
-  最可能的差别是「动态段 + 服务端 `await` 数据」这条路径。可做的一次判别实验：
-  给该页加 `export const dynamic = "force-dynamic"`（或临时移走 `loading.tsx`）后重建，
-  看 `S:1` 是否出现配套激活脚本。
+- **2026-11-23 18:05 复核（CDP + 真实 Chrome，两条进入路径）**：直接打开
+  `/skills/clinical-trial-design-simulation` → 正文 8321 字符、标题与 markdown 都在；
+  从 `/skills` 列表真实鼠标点击进入 → t+500ms 起就是完整正文，`正在加载技能` 不出现；
+  console error 0、network loadingFailed 0。
+- **产线 101 个 slug 全量扫描**：HTTP 100 个 200，其中 **99 个带边界激活脚本**；
+  唯一没有的是旧别名 `phylo-create-skill`（它走 308 分支，响应里本来就没有正文）。
+- **原判的技术错误**：该页的收尾脚本是 `$RS("S:1","P:1")`（乱序流式 swap），
+  不是 `$RC`。只对 `$RC` 计数会得到 0，于是被误读成「边界永不落地」。
+  同理，「删 .next 重建后形态不变」也被这条误读带偏——形态确实不变，因为本来就该是 `$RS`。
+- **仍然存在的两个真问题，已在本轮修掉（commit `f9496b75`）**：
+  1. 正文被塞进 `<div hidden id="S:1">`，可见性依赖 body 末尾的激活脚本。尾部脚本一旦缺失
+     （网关缓冲截断、chunk 404、关闭 JS），就退化成永久加载态且零报错。实测关闭 JS 时
+     body 可见文本只有 7 个字符。修法：删掉 `src/app/skills/[id]/loading.tsx`，首屏正文直出。
+  2. `notFound()` / `permanentRedirect()` 在兜底壳 flush 之后才抛，只能返回 **200 + 纯骨架**
+     （软 404 / 软 308）。删掉 `loading.tsx` 后恢复真实状态码：未知 slug **404**、旧别名 **308**。
+- **结论**：D1 作为「产线阻断项」**撤回**；作为「首屏结构 + 软 404」的隐患**已修**。
+  修复后本地实测：`/skills/rnaseq-fastq-to-counts` 200 且正文直出（`skill-loading`=0、`$RS`=0）。
+- 完整证据与判别见 `docs/biomni-parity/D1-ROOTCAUSE.md`。
 
-### D2 Atlas 未采集靶点没有任何预标注，点进去才失败
+### D2（已修复）Atlas 未采集靶点没有任何预标注，点进去才失败
+
+- **状态**：commit `f9496b75` 已修。生产构建 + 真实 Chrome 实测：147 行里 145 行显示「未采集」，
+  点 APOE 不再整页报错（就地给出「该靶点尚未采集档案快照…」），点 APP 仍正常进档案页。
+  实现与验收见 `docs/biomni-parity/D2-ATLAS-CAPTURE.md`。
 
 - 现象：`/workbench/apps/target-atlas` 正常（147 targets，APOE 0.76 在列），但列表里**没有**「未采集」标注；点 APOE 后 iframe 报 `query snapshot not captured` + 一个无效的 Retry。
 - 根因：`isTargetCaptured()`（`atlas/app-bridge.ts:172`）在 `src/` 下**没有任何调用点** —— W8 只写了纯函数和 8 条单测，UI 从未接线，所以测试绿但功能没生效。
