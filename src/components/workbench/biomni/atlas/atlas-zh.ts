@@ -149,4 +149,8 @@ export const ATLAS_ZH: Record<string, string> = {
   "Parkinson's Disease Therapeutic Target Prioritization": "帕金森病治疗靶点优先级排序",
   "The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T)": "迈克尔·J·福克斯帕金森研究基金会 · 靶点到疗法（T2T）",
   "Alzheimer's Disease Therapeutic Target Prioritization": "阿尔茨海默病治疗靶点优先级排序",
+  // 采集状态标注（capture-labels.ts）：bundle 的表格行注入，不走 translateDoc。
+  "Not captured": "未采集",
+  "This target has no captured profile snapshot yet, so its expression and genetic evidence are unavailable.":
+    "该靶点尚未采集档案快照，暂无表达与遗传证据。",
 };

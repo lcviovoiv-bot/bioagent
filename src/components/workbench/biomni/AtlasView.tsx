@@ -10,6 +10,7 @@ import { AppChatColumn } from "./atlas/AppChatColumn";
 import { AppPanelChrome } from "./atlas/AppPanelChrome";
 import { APP_COPY_ZH, APP_META, isAppId, type AppId } from "./atlas/app-meta";
 import { attachAppBridge } from "./atlas/app-bridge";
+import { disposeAtlasCapture, installAtlasCaptureLabels } from "./atlas/capture-labels";
 import { applyFrameLocalization } from "./atlas/localize-frame";
 import { T, useI18n } from "@/lib/i18n";
 
@@ -67,15 +68,22 @@ export function AtlasAppPage({
   // 语言切换时对嵌入的复刻应用重新套用本地化（不重载 iframe）。
   useEffect(() => {
     applyFrameLocalization(frameRef.current, locale);
-  }, [locale, frameSrc]);
+    // 「未采集」标记的文案跟着语言变；索引已缓存，这次只重写已有标记。
+    if (appId === "target-atlas") installAtlasCaptureLabels(frameRef.current, locale);
+  }, [locale, frameSrc, appId]);
 
   // The captured app bundles are the only faithful implementation of the app surface.
   // Mirror their document title into the breadcrumb (e.g. "APP | Target Atlas") so
   // the target-profile states match the capture.
   useEffect(() => {
-    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb }, frameRef.current);
+    const frame = frameRef.current;
+    const cleanup = attachAppBridge(appId, { onPageTitle: setBreadcrumb }, frame);
     setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
-    return cleanup;
+    return () => {
+      cleanup();
+      // 标注层的观察器与点击守卫只服务当前 document，面板卸载时一并拆掉。
+      disposeAtlasCapture(frame?.contentDocument ?? null);
+    };
   }, [appId]);
 
   return (
@@ -95,7 +103,11 @@ export function AtlasAppPage({
         <AppPanelChrome tabTitle={meta.tabTitle} breadcrumb={breadcrumb}>
           <iframe
             ref={frameRef}
-            onLoad={() => applyFrameLocalization(frameRef.current, locale)}
+            onLoad={() => {
+              applyFrameLocalization(frameRef.current, locale);
+              // 表格行由 bundle 渲染：等它的文档就绪后再按索引标注「未采集」。
+              if (appId === "target-atlas") installAtlasCaptureLabels(frameRef.current, locale);
+            }}
             title={meta.tabTitle}
             src={frameSrc ?? undefined}
             data-app-src={`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`}
