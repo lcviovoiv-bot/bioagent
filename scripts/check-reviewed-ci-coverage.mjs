@@ -51,7 +51,6 @@ export const REVIEWED_TESTS = [
   { file: "tests/biomni-admin.test.ts", packages: ["WB3A-regression"], status: "merged" },
   { file: "tests/agent-runtime-billing.test.ts", packages: ["WB3B-regression"], status: "merged" },
   { file: "tests/agent-runtime-reconcile.test.ts", packages: ["WB3B-regression"], status: "merged" },
-  { file: "tests/plan-approval.test.ts", packages: ["WB5B-regression"], status: "merged" },
   { file: "tests/browser/fresh-database-fixture.test.mjs", packages:["controller-fixture-safety"], status:"merged" },
   { file: "tests/agent-reference-approval-worker.test.ts", packages:["controller-reference-chain"], status:"merged" },
   { file: "tests/reviewed-ci-coverage.test.ts", packages: ["WB6R"], status: "merged" },

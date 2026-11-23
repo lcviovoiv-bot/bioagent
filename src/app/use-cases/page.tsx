@@ -236,7 +236,7 @@ export default async function UseCasesPage() {
       <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">
         {en
           ? "These are analysis scenarios already wired up on BioAgent. Each card opens the capability it runs on, so the scenario and the runnable entry never drift apart. Jobs are dispatched to the National Supercomputing Center in Changsha (Tianhe) and settled by core-hours or usage."
-          : "这些是 BioAgent 上已经接通的生信分析场景。每张卡片都指向它实际运行的能力条目，场景与可执行入口不会各说各话。确认计划后作业调度到国家超算长沙（天河）执行，按核时或用量结算。"}
+          : "这些是 BioAgent 上已经接通的生信分析场景。每张卡片都指向它实际运行的能力条目，场景与可执行入口不会各说各话。提交后作业调度到国家超算长沙（天河）执行，按核时或用量结算。"}
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link

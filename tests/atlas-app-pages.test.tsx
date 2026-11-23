@@ -5,25 +5,29 @@ import { readFileSync, existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AtlasView } from "../src/components/workbench/biomni/AtlasView";
 import { ATLAS, MJFF, MJFF_FILTERS, MJFF_PANEL_GROUPS, MJFF_POINTS, ATLAS_PANEL } from "../src/components/workbench/biomni/atlas/app-data";
+import { withAppRouter } from "./support/app-router-stub";
 
 const appRoot = new URL("../", import.meta.url);
 const bundle = (app: "atlas" | "mjff", file: string) =>
   readFileSync(new URL(`../public/bioagent-apps/${app}/${file}`, import.meta.url), "utf8");
 
-const atlasHtml = () => renderToStaticMarkup(<AtlasView appId="target-atlas" />);
-const mjffHtml = () => renderToStaticMarkup(<AtlasView appId="mjff" />);
+// AtlasView 内部渲染 AppChatColumn，后者调 useRouter()。纯 renderToStaticMarkup
+// 没有 app router context，会抛 "invariant expected app router to be mounted"。
+const atlasHtml = () => renderToStaticMarkup(withAppRouter(<AtlasView appId="target-atlas" />));
+const mjffHtml = () => renderToStaticMarkup(withAppRouter(<AtlasView appId="mjff" />));
 
 test("Target Atlas app page embeds the captured upstream bundle in the app iframe", () => {
   const html = atlasHtml();
-  // shell top bar + chat column (captured copy)
-  assert.match(html, /Welcome to Target Atlas \(beta\): Pick a disease from the disease menu, then:/);
-  assert.match(html, /Filter and re-rank: filter and sort any evidence column, or adjust column weights to change what counts most\./);
-  assert.match(html, /Compare in 2×2 View: plot any two evidence fields across all targets\./);
-  assert.match(html, /Open a target: see the evidence behind its score, then its full profile\./);
-  assert.match(html, /Ask BioAgent: chat about any profile/);
-  assert.match(html, /Ask BioAgent to create skills to save reusable workflows/);
+  // shell top bar + chat column（开场白随 app 壳中文化，措辞对应捕获页的英文原文）
+  assert.match(html, /欢迎使用 Target Atlas（beta）：先从疾病菜单里选一个疾病，然后：/);
+  assert.match(html, /筛选与重排：按任意证据列筛选、排序，或调整列权重，改变各因素的分量。/);
+  assert.match(html, /2×2 视图对比：任选两个证据维度，在所有靶点上做对比。/);
+  assert.match(html, /打开靶点：查看该评分背后的证据，再进入完整档案。/);
+  assert.match(html, /问 BioAgent：就任意档案对话/);
+  assert.match(html, /让 BioAgent 创建技能，把可复用流程保存下来/);
   assert.match(html, /问我任何问题\.\.\./);
-  assert.match(html, /自动/);
+  // Auto 开关已随自动模式一并退役，composer 只剩一个模式标签。
+  assert.doesNotMatch(html, /aria-label="自动"/);
   assert.match(html, /Max/);
   // app panel chrome
   assert.match(html, /Target Atlas \(beta\)/);
@@ -41,8 +45,8 @@ test("Target Atlas app page embeds the captured upstream bundle in the app ifram
 
 test("MJFF app page embeds the captured upstream bundle in the app iframe", () => {
   const html = mjffHtml();
-  assert.match(html, /Welcome to the MJFF Targets to Therapies \(T2T\) Parkinson&#x27;s Atlas\. You can:/);
-  assert.match(html, /Ask BioAgent: chat about any profile/);
+  assert.match(html, /欢迎使用 MJFF 靶点到疗法（T2T）帕金森图谱。你可以：/);
+  assert.match(html, /问 BioAgent：就任意档案对话/);
   assert.match(html, /MJFF T2T Parkinson/);
   assert.match(html, /Parkinson&#x27;s Disease Therapeutic Target Prioritization \| Michael J\. Fox Foundation/);
   assert.match(html, /<iframe[^>]*title="MJFF T2T Parkinson&#x27;s Atlas"/);
@@ -56,8 +60,10 @@ test("MJFF app page embeds the captured upstream bundle in the app iframe", () =
 test("the app route keeps the captured top bar, bundle CSS and the production title", () => {
   const page = readFileSync(new URL("../src/app/workbench/apps/[appId]/page.tsx", import.meta.url), "utf8");
   assert.match(page, /import \{ ChatTopbar \}/);
-  assert.match(page, /projectName="Quick Tasks"/);
-  assert.match(page, /taskTitle="Untitled Session"/);
+  // 顶部栏文案已按 locale 切换：默认（zh）读「快捷任务 / 未命名会话」，
+  // en 才读捕获页面的 "Quick Tasks / Untitled Session"。
+  assert.match(page, /projectName=\{locale === "en" \? "Quick Tasks" : "快捷任务"\}/);
+  assert.match(page, /taskTitle=\{locale === "en" \? "Untitled Session" : "未命名会话"\}/);
   assert.match(page, /atlas-app\.css/);
   assert.match(page, /mjff-app\.css/);
   assert.match(page, /title: \{ absolute: "应用" \}/);

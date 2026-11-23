@@ -30,10 +30,10 @@ process.env.DATABASE_URL = dbUrl;
 
 let appPrisma: typeof import("../src/lib/db").prisma;
 let createUserSession: typeof import("../src/lib/auth").createUserSession;
-let createRun: typeof import("../src/app/api/runs/route").POST;
+let createRun: typeof import("./support/park-run").createParkedRun;
 let listRuns: typeof import("../src/app/api/agent-runs/route").GET;
 let getRun: typeof import("../src/app/api/agent-runs/[id]/route").GET;
-let approvePlan: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
+let approvePlan: typeof import("../src/lib/agent/runtime/approve-and-dispatch").approveAndDispatchRun;
 let cancelRun: typeof import("../src/app/api/agent-runs/[id]/cancel/route").POST;
 let streamEvents: typeof import("../src/app/api/agent-runs/[id]/events/route").GET;
 let runAgentWorker: typeof import("../services/biomni-worker/worker").runAgentWorker;
@@ -71,10 +71,10 @@ before(async () => {
   // starts with a different DATABASE_URL (as on CI and Tianhe).
   ({ prisma: appPrisma } = await import("../src/lib/db"));
   ({ createUserSession } = await import("../src/lib/auth"));
-  ({ POST: createRun } = await import("../src/app/api/runs/route"));
+  ({ createParkedRun: createRun } = await import("./support/park-run"));
   ({ GET: listRuns } = await import("../src/app/api/agent-runs/route"));
   ({ GET: getRun } = await import("../src/app/api/agent-runs/[id]/route"));
-  ({ POST: approvePlan } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
+  ({ approveAndDispatchRun: approvePlan } = await import("../src/lib/agent/runtime/approve-and-dispatch"));
   ({ POST: cancelRun } = await import("../src/app/api/agent-runs/[id]/cancel/route"));
   ({ GET: streamEvents } = await import("../src/app/api/agent-runs/[id]/events/route"));
   ({ runAgentWorker } = await import("../services/biomni-worker/worker"));

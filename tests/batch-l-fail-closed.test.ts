@@ -205,7 +205,9 @@ describe("batch L GPU/weight fail-closed", () => {
       await executeRealRunner({ pipelineId: "sc-foundation-v1", workDir: cellDir });
       const embeddings = await readFile(join(cellDir, "out", "embeddings.tsv"), "utf8");
       const cellReport = await readFile(join(cellDir, "out", "REPORT.md"), "utf8");
-      assert.equal(embeddings, "cell\td0\td1\nc1\t0.125\t-0.5\n");
+      // Windows 上的 Python `write_text` 走文本模式，会把 `\n` 写成 `\r\n`。
+      // 行尾是宿主机行为，不是 runner 的契约；比较内容前统一成 LF。
+      assert.equal(embeddings.replace(/\r\n/g, "\n"), "cell\td0\td1\nc1\t0.125\t-0.5\n");
       assert.equal(existsSync(join(cellDir, "out", "cell_types.tsv")), false);
       assert.match(cellReport, /没有编造嵌入或细胞类型/);
       assert.match(cellReport, /embed\.py/);

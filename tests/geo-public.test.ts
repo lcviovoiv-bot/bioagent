@@ -36,7 +36,10 @@ describe("GEO public facts", () => {
     assert.match(META_TITLE, /BioAgent/);
     assert.match(META_TITLE, new RegExp(FLOW));
     assert.match(META_DESCRIPTION, /AI 智能体/);
-    assert.match(META_DESCRIPTION, /确认后预冻结积分/);
+    // Retired: nothing is frozen after a confirmation step any more; the budget
+    // is frozen when the task is submitted.
+    assert.match(META_DESCRIPTION, /按预算冻结积分/);
+    assert.doesNotMatch(META_DESCRIPTION, /确认后预冻结/);
     assert.match(META_DESCRIPTION, /天河/);
     assert.match(META_DESCRIPTION, new RegExp(SAVINGS));
     assert.match(META_DESCRIPTION, new RegExp(FLOW));

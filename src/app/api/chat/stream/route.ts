@@ -23,7 +23,7 @@ import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
  * user saw nothing until the whole turn finished. This endpoint emits the same
  * work as an ordered event stream so the chat can render the thinking process:
  *
- *   stage    → coarse phase transition (e.g. 解析意图 → 起草计划 → 完成)
+ *   stage    → coarse phase transition (e.g. 解析意图 → 交给 A1 执行 → 完成)
  *   thinking → one visible reasoning step from a tool-calling round
  *   a1       → strict A1 event (thinking / execute / observation / solution)
  *   reply    → the final assistant text (may arrive before cards)

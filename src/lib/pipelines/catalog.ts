@@ -875,16 +875,14 @@ export function assertPipelineSubmittable(id: string, params?: Record<string, un
 export function assertPlanRouteEvidence(
   pipelineId: string,
   params?: Record<string, unknown> | null,
-  opts: { requireProvenance?: boolean } = {},
 ): PipelineDef {
-  const pipe = getPipeline(pipelineId); // throws on an unknown route id
-  const provenance = readRouteProvenance(params);
-  if (opts.requireProvenance && !provenance) {
-    throw new Error(
-      "计划缺少路由证据（selected_route_id / routeSource）：无法确认该计划由检索得到，已拒绝生成。请通过检索或目录点选起草计划。",
-    );
-  }
-  return pipe;
+  // The params argument is kept in the signature because callers pass the resolved request
+  // through here; the route id is read from it by readRouteProvenance() when a
+  // caller needs provenance. There is no optional "must have provenance" mode:
+  // nothing ever required it, and the rejection copy described a plan draft that
+  // no longer exists.
+  void params;
+  return getPipeline(pipelineId); // throws on an unknown route id
 }
 
 /** Route provenance carried on plan params, if any. */

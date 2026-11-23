@@ -509,7 +509,7 @@ describe("flag-gated routes", () => {
 
   it("does not hand run approval to Go job create when the local user is missing", async () => {
     hits.length = 0;
-    const { POST } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route");
+    const { approveAndDispatchRun: POST } = await import("../src/lib/agent/runtime/approve-and-dispatch");
     const ctx = { params: Promise.resolve({ id: "run_abc", revision: "1" }) };
     process.env.BIOMNI_CONTROL_PROXY = "0";
     const before = hits.length;

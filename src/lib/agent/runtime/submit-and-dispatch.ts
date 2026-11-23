@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { requireUserId, unauthorized } from "@/lib/auth";
-import { mergeRuns, summarizeRuns } from "@/lib/runs/unified";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
@@ -12,111 +10,46 @@ import { getPipeline } from "@/lib/pipelines/catalog";
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
 import { submitRunSpec } from "@/lib/agent/runtime/submit-run";
 import { assertProConcurrency, assertProDailyUsage, ProLimitError } from "@/lib/billing/pro-subscription";
-
-export const dynamic = "force-dynamic";
+import { dispatchSealedRun } from "@/lib/agent/runtime/approve-and-dispatch";
+import type { RunBudget } from "@/lib/agent/runtime/submit-run";
+import { reviewRuntimePlan } from "@/lib/agent/runtime/preflight";
+import { a1WorkerConfigurationError } from "@/lib/agent/runtime/a1-proposal";
 
 /**
- * Read-only aggregation over the two execution surfaces.
- *
- * This is the first slice of the `/api/runs` convergence described in
- * `docs/backend/AUDIT-20261103.md`: the legacy `/api/jobs` and
- * `/api/agent-runs` collections stay untouched, and this endpoint exposes one
- * ordered list plus counters so a caller does not have to merge them itself.
- *
- * It never writes, never triggers the watchdog and never touches billing, so
- * adding it cannot change the behaviour of the existing routes.
+ * The sealed resource envelope of a reviewed upstream tool: one core, 512 MiB,
+ * 30 s. It is a fixed contract, so the caller may not widen it. Exported because
+ * the one-shot submission and the test fixture that parks a run before dispatch
+ * must apply exactly the same numbers — a fixture that drifts here would test a
+ * snapshot no real request can produce.
  */
-
-const DEFAULT_TAKE = 30;
-const MAX_TAKE = 100;
-
-function parseTake(value: string | null): number {
-  const parsed = Number(value ?? DEFAULT_TAKE);
-  if (!Number.isFinite(parsed)) return DEFAULT_TAKE;
-  return Math.min(Math.max(Math.trunc(parsed), 1), MAX_TAKE);
+export function reviewedToolEnvelope(params: Record<string, unknown>): { cpus?: number; memMb?: number; timeSec?: number; sampleCount?: number; routeSource?: string } {
+  return params.execution === "reviewed-upstream-tool"
+    ? { cpus: 1, memMb: 512, timeSec: 30, sampleCount: 1, routeSource: "reviewed-upstream-tool" }
+    : {};
 }
 
-export async function GET(req: Request) {
-  const userId = await requireUserId(req);
-  if (!userId) return unauthorized();
-
-  const url = new URL(req.url);
-  const take = parseTake(url.searchParams.get("take"));
-  const projectId = url.searchParams.get("projectId");
-  const where = projectId ? { userId, projectId } : { userId };
-
-  const [jobs, agentRuns] = await Promise.all([
-    prisma.job.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take,
-      select: {
-        id: true,
-        userId: true,
-        projectId: true,
-        pipelineId: true,
-        adapter: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    }),
-    prisma.agentRun.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take,
-      select: {
-        id: true,
-        userId: true,
-        projectId: true,
-        status: true,
-        engineVersion: true,
-        billingJobId: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    }),
-  ]);
-
-  const runs = mergeRuns(jobs, agentRuns).slice(0, take);
-  const summary = summarizeRuns(runs);
-
-  return NextResponse.json({
-    runs: runs.map((run) => ({
-      ...run,
-      createdAt: run.createdAt.toISOString(),
-      updatedAt: run.updatedAt.toISOString(),
-    })),
-    summary: {
-      total: summary.total,
-      byStatus: summary.byStatus,
-      byKind: summary.byKind,
-      oldestActive: summary.oldestActive
-        ? {
-            ...summary.oldestActive,
-            createdAt: summary.oldestActive.createdAt.toISOString(),
-            updatedAt: summary.oldestActive.updatedAt.toISOString(),
-          }
-        : null,
-    },
-    take,
-  });
+/** Warnings a submission carries must be acknowledged by the caller or refused. */
+export function readAcknowledgedWarnings(value: unknown): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((entry): entry is string => typeof entry === "string");
 }
 
 /**
- * Submit a run directly — no draft plan, no lock, no confirm.
+ * The one way to put work into the runtime: resolve a spec from the request,
+ * seal it, price it, fund it and dispatch it — in this same request.
  *
- * biomni upstream has no plan object: a turn resolves its inputs, is approved
- * for a budget, and runs. This is that shape. The resolved spec is hashed into
- * `AgentRun.inputHash` and sealed into revision 1, which is exactly what the
- * approval and execution-grant paths already read, so nothing is trusted less
- * than before — there is simply no intermediate row left to keep in sync.
+ * biomni has no plan object and no approval step. A turn resolves its inputs and
+ * runs; this is that shape. The resolved spec is hashed into `AgentRun.inputHash`
+ * and sealed into revision 1, which is what the execution grant, admission and
+ * policy readers consume, so nothing is trusted less than before — there is just
+ * no intermediate row and no second click.
  *
- * Submission and approval stay two calls on purpose: money moves at approval, so
- * the caller gets the priced revision first and posts
- * `/api/agent-runs/:id/plans/:revision/approve` after the user has seen it.
+ * Dispatch happens through the fenced transaction in `approve-and-dispatch`:
+ * funding, the policy snapshot and the broker receipt are bound exactly as they
+ * were when this was a separate call.
  */
-export async function POST(req: Request) {
+export async function submitRunRequest(req: Request): Promise<NextResponse> {
   const blocked = maintenanceBlocked("runs");
   if (blocked) return blocked;
   const userId = await requireLinkedUser(req);
@@ -128,6 +61,7 @@ export async function POST(req: Request) {
   let body: {
     pipelineId?: unknown; params?: unknown; cpus?: unknown; memMb?: unknown; timeSec?: unknown;
     sampleCount?: unknown; conversationId?: unknown; idempotencyKey?: unknown; message?: unknown;
+    acknowledgedWarnings?: unknown;
   };
   try { body = await req.json() as typeof body; } catch { return NextResponse.json({ error: "invalid_json" }, { status: 400 }); }
   if (typeof body.pipelineId !== "string" || !body.pipelineId || body.pipelineId.length > 120) {
@@ -144,6 +78,15 @@ export async function POST(req: Request) {
   if (!isA1 && !reviewed) return NextResponse.json({ error: "sku_track_removed" }, { status: 410 });
   if (reviewed && (body.pipelineId !== "biomni-v1" || params.reviewedTool !== "find_restriction_sites")) {
     return NextResponse.json({ error: "reviewed_tool_not_allowed" }, { status: 400 });
+  }
+  const envelope = reviewedToolEnvelope(params);
+  const acknowledgedWarnings = readAcknowledgedWarnings(body.acknowledgedWarnings);
+  // An A1 run cannot be dispatched without a worker, and dispatch happens in this
+  // same request: refusing here is what keeps a misconfigured deployment from
+  // sealing a run that nothing will ever pick up.
+  if (isA1) {
+    const configurationError = a1WorkerConfigurationError();
+    if (configurationError) return NextResponse.json({ error: configurationError }, { status: 503 });
   }
 
   // A1 may request a smaller bounded envelope; validate before any write so an
@@ -179,6 +122,26 @@ export async function POST(req: Request) {
     // different project would hide a caller bug, so that is a conflict.
     if (prior.projectId !== project.id) return NextResponse.json({ error: "idempotency_key_conflict" }, { status: 409 });
     const revision = await prisma.agentPlanRevision.findFirst({ where: { runId: prior.id }, orderBy: { revision: "desc" } });
+    // A replay of a run whose dispatch never completed is still owed an
+    // execution — but only if what it parked is a sealed revision this caller can
+    // still be held to. A run left by the old two-step flow has nothing to
+    // dispatch, so it is returned as it stands instead of being guessed at.
+    const sealedReplay = prior.status === "waiting_for_approval"
+      && revision?.status === "awaiting_approval"
+      && Boolean(prior.inputHash)
+      && revision.inputHash === prior.inputHash;
+    if (sealedReplay) {
+      const dispatched = await dispatchSealedRun({
+        runId: prior.id,
+        inputHash: prior.inputHash ?? "",
+        budget: JSON.parse(revision!.budgetJson) as RunBudget,
+        acknowledgedWarnings,
+        request: req,
+      });
+      if (dispatched.status !== 200) return dispatched;
+      const { run: liveRun } = (await dispatched.json()) as { run: unknown };
+      return NextResponse.json({ run: liveRun, conversationId: prior.conversationId, planRevision: revision, idempotentReplay: true });
+    }
     return NextResponse.json({ run: prior, conversationId: prior.conversationId, planRevision: revision, idempotentReplay: true });
   }
 
@@ -201,11 +164,11 @@ export async function POST(req: Request) {
       params,
       // A reviewed upstream tool is a fixed contract: one core, 512 MiB, 30s.
       // The caller may not widen it, exactly as the old draft path pinned it.
-      cpus: reviewed ? 1 : (typeof body.cpus === "number" ? body.cpus : undefined),
+      cpus: envelope.cpus ?? (typeof body.cpus === "number" ? body.cpus : undefined),
       // No explicit count: infer from the reads staged in the project, the same
       // way the old draft path did, instead of freezing a catalog default.
-      sampleCount: reviewed ? 1 : (typeof body.sampleCount === "number" && body.sampleCount > 0 ? body.sampleCount : (await inferSampleCountFromFastq(project.id)) || undefined),
-      ...(reviewed ? { memMb: 512, timeSec: 30, routeSource: "reviewed-upstream-tool" } : {}),
+      sampleCount: envelope.sampleCount ?? (typeof body.sampleCount === "number" && body.sampleCount > 0 ? body.sampleCount : (await inferSampleCountFromFastq(project.id)) || undefined),
+      ...envelope,
       ...a1Resources,
       ...(typeof body.message === "string" ? { message: body.message } : {}),
     });
@@ -216,6 +179,23 @@ export async function POST(req: Request) {
   if (reviewed) {
     try { await readReviewedSequence({ userId, projectId: project.id, params: spec.params }); }
     catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_preflight_failed" }, { status: 409 }); }
+  }
+
+  /**
+   * There is no second click in which to acknowledge a warning, so the
+   * acknowledgement has to arrive with the submission itself. Refusing here —
+   * before the run, its revision and its thread exist — is what keeps an
+   * unsubmittable design from leaving behind a row no request can ever
+   * dispatch, which is the exact failure the removed approve step used to hide.
+   */
+  let scientificReview: ReturnType<typeof reviewRuntimePlan>;
+  try {
+    scientificReview = reviewRuntimePlan(spec.params, acknowledgedWarnings ?? []);
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "scientific_design_invalid" }, { status: 409 });
+  }
+  if (!scientificReview.submittable) {
+    return NextResponse.json({ error: "scientific_review_required", scientificReview }, { status: 409 });
   }
 
   /**
@@ -245,18 +225,36 @@ export async function POST(req: Request) {
       conversationId: threadId,
       spec,
       idempotencyKey,
+      acknowledgedWarnings,
+    });
+    /**
+     * biomni has no approval step: the request that prices the work is the
+     * request that runs it. The dispatch transaction is called here, in the same
+     * request, so no row is ever left waiting for a second click.
+     */
+    const dispatched = await dispatchSealedRun({
+      runId: submitted.run.id,
+      inputHash: submitted.inputHash,
+      budget: submitted.budget,
+      acknowledgedWarnings,
+      request: req,
+    });
+    if (dispatched.status !== 200) return dispatched;
+    const { run: liveRun } = (await dispatched.json()) as { run: unknown };
+    // Read the revision back: dispatch moved it out of `awaiting_approval`, and
+    // returning the pre-dispatch status would describe a state that no longer
+    // exists.
+    const sealed = await prisma.agentPlanRevision.findFirst({
+      where: { runId: submitted.run.id },
+      orderBy: { revision: "desc" },
+      select: { revision: true, status: true, inputHash: true, budgetJson: true },
     });
     return NextResponse.json({
-      run: submitted.run,
+      run: liveRun,
       conversationId: threadId,
-      planRevision: {
-        revision: submitted.revision.revision,
-        status: submitted.revision.status,
-        inputHash: submitted.inputHash,
-        budget: submitted.budget,
-        scientificReview: submitted.scientificReview,
-        estimateFen: submitted.estimateFen,
-      },
+      planRevision: sealed
+        ? { revision: sealed.revision, status: sealed.status, inputHash: sealed.inputHash, budget: JSON.parse(sealed.budgetJson) }
+        : null,
     }, { status: 201 });
   } catch (error) {
     // A thread we minted for a run that never materialised would sit in the

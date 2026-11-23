@@ -100,8 +100,9 @@ export function readCapabilities(env: NodeJS.ProcessEnv = process.env): RuntimeC
     docsUrl: docsUrl(env),
     drawMolecule: booleanFlag(env, ["DRAW_MOLECULE", "NEXT_PUBLIC_ENABLE_DRAW_MOLECULE"], DEFAULTS.drawMolecule),
     // Auto Mode has no approval to automate any more (the turn always runs to the
-    // A1 kernel), so its default comes from the upstream auto-start flag it used
-    // to drive. The capability still gates the composer affordance.
+    // A1 kernel) and the composer switch is gone, so this is an upstream parity
+    // flag a deployment can read back — not a UI affordance. Its default comes
+    // from the env value it used to gate.
     autoMode: booleanFlag(env, ["AUTO_MODE", "NEXT_PUBLIC_ENABLE_AUTO_MODE"], envAutoStartDefault(env)),
     cronJobs: booleanFlag(env, ["ENABLE_CRON_JOBS", "NEXT_PUBLIC_ENABLE_CRON_JOBS"], DEFAULTS.cronJobs),
     subagentTrace: booleanFlag(

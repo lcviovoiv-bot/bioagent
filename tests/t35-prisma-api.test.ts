@@ -78,17 +78,35 @@ async function main() {
     const body = { namespace, key, value: { enabled: true }, reason: 'synthetic publication', requestId: 'legacy-request-1', expectedVersion: 0 };
     const request = (data: unknown) => new Request('http://test.local/api/ops/biomni/config', { method: 'PUT', headers, body: JSON.stringify(data) });
     assert.equal((await PUT(request(body))).status, 201);
-    assert.equal((await PUT(request({ ...body, reason: 'different operation reason', rollbackTargetVersion: 999 }))).status, 200);
-    passed('existing API ignores reason/unknown rollback target in request identity (gap)');
+    // Rollback is not implemented. Operation/target metadata used to be read as
+    // an ordinary publish and silently ignored, so a client could believe a
+    // rollback had been applied; it is now refused before any write happens.
+    const rejected = await PUT(request({ ...body, reason: 'different operation reason', rollbackTargetVersion: 999 }));
+    assert.equal(rejected.status, 400);
+    assert.equal((await rejected.json()).error, 'unsupported_operation');
+    assert.equal(await old.platformConfigChange.count({ where: { requestId: body.requestId } }), 1);
+    // A replay that disagrees on the reason is a conflict, never a silent 200.
+    const drifted = await PUT(request({ ...body, reason: 'different operation reason' }));
+    assert.equal(drifted.status, 409);
+    assert.equal((await drifted.json()).error, 'idempotency_key_conflict');
+    passed('rollback metadata is refused and reason drift conflicts');
     class BodyBarrier extends Request {
       async json() {
         try { assert.equal((await peer()).result, 'revoked'); } catch (error) { console.error('PEER_FAILURE', error); throw error; }
         return { ...body, value: { enabled: false }, expectedVersion: 1, requestId: 'legacy-request-2' };
       }
     }
-    assert.equal((await PUT(new BodyBarrier(request(body)))).status, 201);
-    assert.equal(await old.opsAudit.count(), 0);
-    passed('real existing handler permits revocation after gate/before body; no PUT audit (gap)');
+    // The gate still runs before the body is read, but the publish transaction
+    // re-checks the session after writing: a revocation that lands while the
+    // body is being parsed now rolls the whole write back instead of slipping
+    // through the gate-to-body window.
+    assert.equal((await PUT(new BodyBarrier(request(body)))).status, 403);
+    // Nothing from the revoked attempt persists — neither the version row nor
+    // its audit entry. The only survivors are the first publish above.
+    assert.deepEqual(await old.platformConfigChange.findMany({ where: { requestId: 'legacy-request-2' } }), []);
+    assert.equal(await old.opsAudit.count({ where: { note: 'legacy-request-2' } }), 0);
+    assert.equal(await old.opsAudit.count(), 1);
+    passed('revocation during body parsing rolls the publish back; no PUT audit');
     await old.adminSession.update({ where: { id: 'browser-session' }, data: { revokedAt: null } });
     const original = await old.platformConfigChange.findMany({ orderBy: { version: 'asc' } });
     const sql = await readFile('tests/fixtures/t35-governance-upgrade.sql', 'utf8');
@@ -129,12 +147,13 @@ async function main() {
     assert.equal(objects.find(row => row.type === 'table').sql, expectedTable);
     passed('installed trigger/index SQL and hash byte CHECK present');
     const credential = await selectCredential(request(body));
-    const publish = { kind: 'publish' as const, requestId: 'candidate-publish-1', expectedVersion: 2, reason: 'candidate synthetic publication', value: { enabled: true } };
-    assert.deepEqual(await writeOperation(db, credential, publish), { replay: false, version: 3 });
-    assert.deepEqual(await writeOperation(db, credential, publish), { replay: true, version: 3 });
+    // Only the first PUT above committed, so the live version is 1.
+    const publish = { kind: 'publish' as const, requestId: 'candidate-publish-1', expectedVersion: 1, reason: 'candidate synthetic publication', value: { enabled: true } };
+    assert.deepEqual(await writeOperation(db, credential, publish), { replay: false, version: 2 });
+    assert.deepEqual(await writeOperation(db, credential, publish), { replay: true, version: 2 });
     await assert.rejects(writeOperation(db, credential, { ...publish, reason: 'different reason binding' }), /idempotency_conflict/);
     passed('candidate publish and durable identity replay/reason conflict');
-    const rollback = { kind: 'rollback' as const, requestId: 'candidate-rollback-1', expectedVersion: 3, reason: 'candidate synthetic rollback', targetId: original[0].id };
+    const rollback = { kind: 'rollback' as const, requestId: 'candidate-rollback-1', expectedVersion: 2, reason: 'candidate synthetic rollback', targetId: original[0].id };
     await writeOperation(db, credential, rollback);
     const sameValueTarget = await db.platformConfigChange.findUnique({ where: { requestId: publish.requestId } });
     assert.equal(sameValueTarget.afterJson, original[0].afterJson);
@@ -153,7 +172,7 @@ async function main() {
     await old.adminSession.update({ where: { id: 'browser-session' }, data: { expiresAt: new Date(Date.now() + 1000) } });
     const beforeExpiry = await db.platformConfig.findUnique({ where: { namespace_key: { namespace, key } } });
     let finalHookRan = false;
-    await assert.rejects(writeOperation(db, credential, { ...publish, requestId: 'expire-candidate-1', expectedVersion: 4 }, { beforeFinalAuth: async () => {
+    await assert.rejects(writeOperation(db, credential, { ...publish, requestId: 'expire-candidate-1', expectedVersion: 3 }, { beforeFinalAuth: async () => {
       finalHookRan = true;
       await new Promise(resolve => setTimeout(resolve, 1100));
     } }), /forbidden/);

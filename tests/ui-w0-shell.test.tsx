@@ -244,7 +244,10 @@ describe("W0 shell: 选择项目 + rail", () => {
 
     const label = sw.querySelector("span.text-\\[10px\\]");
     assert.ok(label, "PROJECT eyebrow label renders");
-    assert.equal(label.textContent, "项目");
+    // The captured Lab chrome keeps this eyebrow English in both locales
+    // (`messages.ts`: "zh eyebrow stays English `Project`") while the control's
+    // accessible name stays Chinese — that mix is the contract, not a miss.
+    assert.equal(label.textContent, "Project");
     assert.match(label.className, /uppercase/);
     assert.match(sw.textContent ?? "", /Quick Tasks/);
     await act(async () => root.unmount());

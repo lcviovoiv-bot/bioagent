@@ -131,7 +131,7 @@ it("accepts the legacy free-text table answer with no table without hitting the 
   await assertNoPlanLayer((await import("../src/lib/db")).prisma);
 });
 
-it("includes inherited strict/report choices in the proposal while a successor card is processing", async () => {
+it("submits the clarification without drafting a plan or freezing credits", async () => {
   const { prisma } = await import("../src/lib/db");
   await prisma.projectFile.create({ data: { projectId, name: "counts.tsv", kind: "counts", relPath: "test/counts.tsv", size: 1n, sha256: "test" } });
   const conversation = await prisma.conversation.create({ data: { userId: owner, projectId } });
@@ -146,22 +146,11 @@ it("includes inherited strict/report choices in the proposal while a successor c
   ];
   await prisma.message.create({ data: { conversationId: conversation.id, role: "assistant", content: "Follow-up", payload: JSON.stringify({ cards: [card], clarification: { cardId: card.id, status: "pending", topic: "rnaseq_generic:counts.tsv", contextAnswers: inherited } }) } });
   const result = await chat({ conversationId: conversation.id, clarification: { cardId: card.id, submissionId: "successor", answers: [{ questionId: "comparison", optionIds: [], text: "treated vs control" }] } });
-  const planCard = result.cards.find((c: { kind: string }) => c.kind === "plan") as { plan: { id: string; params: Record<string, unknown> } } | undefined;
-  assert.ok(planCard, JSON.stringify(result));
-  // The card's id is the run id now: the draft writes no plan row, so the
-  // inherited choices are read back off the sealed revision 1 of that run.
-  const drafted = await prisma.agentRun.findUniqueOrThrow({ where: { id: planCard.plan.id }, select: { id: true, status: true } });
-  assert.equal("planId" in drafted, false);
-  const sealed = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: planCard.plan.id, revision: 1 } });
-  const params = (JSON.parse(sealed.planJson) as { params: { goal: string; a1ResearchContext: { answers: { questionId: string; optionIds: string[]; significance?: unknown }[] } } }).params;
-  const context = params.a1ResearchContext as { answers: { questionId: string; optionIds: string[]; significance?: unknown }[] };
+  // 澄清提交后不再起草计划卡：答案进入 A1 的 goal，由一次提交直接执行。
+  // 本套件没有科研模型，因此这一轮不产生 run，也不动账。
+  assert.equal(result.cards.some((c: { kind: string }) => c.kind === "plan"), false, "no plan card may come back");
+  assert.match(String(result.reply ?? ""), /没有开始执行|A1/);
   await assertNoPlanLayer(prisma);
-  const answer = (id: string) => context.answers.find(a => a.questionId === id)!;
-  assert.equal(answer("thresholds").optionIds[0], "strict");
-  assert.equal(answer("deliverables").optionIds[0], "report");
-  assert.deepEqual(answer("thresholds").significance, { fdrLessThan: 0.01, absoluteLog2FCGreaterThan: 2 });
-  assert.match(params.goal, /fdrLessThan.*0\.01/);
-  assert.match(params.goal, /absoluteLog2FCGreaterThan.*2/);
-  assert.match(params.goal, /GO\/pathway enrichment/);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: owner } })).frozenFen, 0);
+  assert.equal(await prisma.agentRun.count({ where: { userId: owner } }), 0);
 });

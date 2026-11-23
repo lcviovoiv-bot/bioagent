@@ -1,5 +1,5 @@
 // WB-03R2：unknown 资金态必须经过真实审批 API。从
-// src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts 的 POST 进入：
+// src/lib/agent/runtime/approve-and-dispatch.ts 的 POST 进入：
 // 合法本地登录态（签名 session token）→ locked plan → 正确 inputHash/快照/budget/预检
 // → control 冻结 transport stub 模拟「请求已发出、响应丢失」。
 // 断言真实 HTTP 状态、run 进入 funding_unknown、事件、job/reservation/window/账本
@@ -19,12 +19,17 @@ const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 process.env.SESSION_SECRET = "wb03r2-approval-test-secret";
+// The lost-freeze-response fence only exists for a control-ledger run. Under the
+// default `biomni` gate a run is funded as usage: no control call is made, so
+// there is no unknown outcome to surface. Pin the documented rollback switch and
+// keep the assertion on the real 503 rather than deleting the branch's coverage.
+process.env.BIOMNI_A1_GATE = "frozen";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let billing: typeof import("../src/lib/agent/runtime/billing");
 type RunSpec = import("../src/lib/agent/runtime/run-spec").RunSpec;
 let auth: typeof import("../src/lib/auth");
-let POST: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
+let POST: typeof import("../src/lib/agent/runtime/approve-and-dispatch").approveAndDispatchRun;
 
 before(async () => {
   const sqlite = await import("node:sqlite");
@@ -53,7 +58,7 @@ before(async () => {
   ({ prisma } = await import("../src/lib/db"));
   billing = await import("../src/lib/agent/runtime/billing");
   auth = await import("../src/lib/auth");
-  ({ POST } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
+  ({ approveAndDispatchRun: POST } = await import("../src/lib/agent/runtime/approve-and-dispatch"));
 });
 
 after(async () => {

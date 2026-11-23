@@ -1,3 +1,7 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+// A `file:./…` URL assigned below the imports sends the routes to `.env`'s
+// dev.db while the fixtures write here — every insert then fails on a foreign key.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -16,8 +20,7 @@ import { POST as decide } from "../src/app/api/ops/ai/reviews/[id]/route";
 import { POST as apply } from "../src/app/api/ops/ai/changes/[id]/apply/route";
 import { GET as listReviews } from "../src/app/api/ops/ai/reviews/route";
 
-const dbUrl = "file:./ai-ops.db";
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 
 before(async () => {
   // Belt and braces. This suite drives proposeChange through the real HTTP
@@ -27,12 +30,6 @@ before(async () => {
   // notices for proposals that only exist in this throwaway database.
   const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
   setCliRunnerForTests(async () => ({ stdout: JSON.stringify({ ok: false, error: { type: "test-double" } }) }));
-  // Remove leftovers from a prior crashed run so `db push` always starts from
-  // an empty database (Windows may keep the file locked by a lingering
-  // Prisma engine; unlink failures are ignored on purpose).
-  const { rm } = await import("fs/promises");
-  await rm("prisma/ai-ops.db", { force: true }).catch(() => undefined);
-  await rm("prisma/ai-ops.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -42,8 +39,8 @@ before(async () => {
 after(async () => {
   const { setCliRunnerForTests } = await import("../src/lib/ops/notify-feishu");
   setCliRunnerForTests(null);
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/ai-ops.db").catch(() => undefined);
+  const { rm } = await import("fs/promises");
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 async function seedSuper() {

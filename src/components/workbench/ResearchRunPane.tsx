@@ -8,11 +8,8 @@ import { useRunEvents } from "@/lib/agent/use-run-events";
 import { RUN_EVENT_TERMINAL } from "@/lib/agent/run-event-client";
 import { T } from "@/lib/i18n";
 
-type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number };
 type Run = { id: string; status: string; planId: string | null; errorCode?: string | null };
 type Revision = { revision: number; status: string; inputHash: string; budgetJson: string; planJson: string };
-type ScientificCheck = { name: string; status: "pass" | "warn" | "fail"; detail: string };
-type ScientificReview = { checks: ScientificCheck[]; warnings: string[]; acknowledgedWarnings: string[]; submittable: boolean };
 type Detail = { run: Run; revisions: Revision[]; lastEventSeq: number; artifacts: { id: string; name: string; sha256: string; sizeBytes: string }[] };
 
 /**
@@ -41,30 +38,21 @@ const ARCHIVE_ERROR_COPY: Record<string, string> = {
 };
 
 /**
- * Human copy for the run lifecycle APIs (create / approve / cancel / detail).
- * Every code the server can leak-free emit surfaces as readable text; an
- * unknown code still surfaces as its raw code (visible, never a fake success).
- * A1-not-released (503) and funding-outcome-unknown (503) are explicit blocked
- * states, not silent failures.
+ * Human copy for the run lifecycle APIs (submit / cancel / detail). Every code
+ * the server can emit leak-free surfaces as readable text; an unknown code still
+ * shows as its raw code (visible, never a fake success). A1-not-released (503)
+ * and funding-outcome-unknown (503) are explicit blocked states.
  */
 const RUN_ERROR_COPY: Record<string, string> = {
   project_not_found: "项目不存在或无权访问（404）",
-  plan_not_found: "分析计划不存在或无权访问（404）",
   conversation_not_found: "会话不存在或无权访问（404）",
-  plan_requires_lock: "计划尚未锁定，先检查并锁定计划后再建立运行（409）",
-  idempotency_key_conflict: "该幂等键已绑定另一计划，请重新发起（409）",
-  plan_invalid: "计划内容不合法，无法建立运行（409）",
-  revision_not_approvable: "该版本当前不可批准（状态不匹配，409）",
-  input_hash_mismatch: "输入指纹已变化，请重新载入后再批准（409）",
-  budget_mismatch: "预算与冻结快照不一致，请刷新后重试（409）",
-  budget_exceeded: "预算超出该计划上限，请修正后重试（409）",
-  plan_inputs_changed: "计划输入在批准前发生了变化，请重新检查（409）",
-  approved_snapshot_changed: "待批准快照已变化，请重新载入（409）",
-  scientific_review_required: "科学设计审核未通过或存在未确认警告，先完成审核（409）",
-  runtime_preflight_failed: "运行前置校验失败，无法批准（409）",
-  revision_approval_race: "版本批准发生并发竞争，请刷新后重试（409）",
-  run_approval_race: "运行批准发生并发竞争，请刷新后重试（409）",
-  runtime_approval_cancelled: "运行在批准期间被取消（409）",
+  idempotency_key_conflict: "该幂等键已绑定另一次提交，请重新发起（409）",
+  plan_invalid: "运行参数不合法，无法建立运行（409）",
+  scientific_review_required: "科学设计审核存在未确认警告，拒绝执行（409）",
+  nextflow_approved_bundle_changed: "提交内容在冻结后发生变化，拒绝执行（409）",
+  reviewed_tool_not_allowed: "只允许运行已审阅的工具（400）",
+  sku_track_removed: "该提交方式已退役（410）",
+  invalid_a1_resource_limits: "资源上限超出允许范围（400）",
   runtime_funding_failed: "运行预算冻结失败，未启动（409）",
   a1_adapter_unconfigured: "官方 A1 执行环境尚未放行，运行已阻止（503）",
   a1_adapter_requires_https: "官方 A1 执行地址必须为 HTTPS，运行已阻止（503）",
@@ -72,7 +60,6 @@ const RUN_ERROR_COPY: Record<string, string> = {
   cancel_race_retry: "取消操作发生并发竞争，请重试（409）",
   run_not_found: "运行不存在或不属于当前用户（404）",
 };
-
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, { ...options, credentials: "same-origin", headers: { "Content-Type": "application/json", ...authHeaders(), ...options.headers } });
   const data = await response.json();
@@ -87,7 +74,6 @@ export function ResearchRunPane() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [acknowledgedWarnings, setAcknowledgedWarnings] = useState<string[]>([]);
   const [sequenceFile, setSequenceFile] = useState<File | null>(null);
   const [enzymes, setEnzymes] = useState("EcoRI, BamHI");
   const [selectedArtifacts, setSelectedArtifacts] = useState<string[]>([]);
@@ -96,7 +82,6 @@ export function ResearchRunPane() {
   // Only the latest request for the currently selected run may update detail.
   const selectedRunRef = useRef<string | null>(null);
   const refreshGeneration = useRef(0);
-  const acknowledgementScopeRef = useRef<string | null>(null);
   const activeRunRef = useRef<string | null>(null);
   const runId = detail?.run.id;
 
@@ -105,12 +90,6 @@ export function ResearchRunPane() {
     const generation = ++refreshGeneration.current;
     const value = await api<Detail>(`/api/agent-runs/${encodeURIComponent(id)}`);
     if (selectedRunRef.current !== id || refreshGeneration.current !== generation) return;
-    const revision = value.revisions.find((item) => item.status === "awaiting_approval");
-    const acknowledgementScope = JSON.stringify([id, revision?.revision ?? null]);
-    if (acknowledgementScopeRef.current !== acknowledgementScope) {
-      acknowledgementScopeRef.current = acknowledgementScope;
-      setAcknowledgedWarnings([]);
-    }
     activeRunRef.current = id;
     setDetail(value);
     setSelectedArtifacts([]);
@@ -165,18 +144,6 @@ export function ResearchRunPane() {
     try { await fn(); } catch (cause) { setError(cause instanceof Error ? cause.message : "操作失败"); }
     finally { setBusy(false); }
   }
-
-  const revision = detail?.revisions.find((r) => r.status === "awaiting_approval");
-  let scientificReview: ScientificReview | undefined;
-  if (revision) {
-    try {
-      const parsed = JSON.parse(revision.planJson) as { scientificReview?: ScientificReview };
-      scientificReview = parsed.scientificReview;
-    } catch { scientificReview = undefined; }
-  }
-  const warnings = scientificReview?.warnings ?? [];
-  const hasScientificFailure = scientificReview?.checks.some((check) => check.status === "fail") ?? false;
-  const canApproveScientificReview = scientificReview === undefined || (!hasScientificFailure && warnings.every((warning) => acknowledgedWarnings.includes(warning)));
 
   /** Shared bounded-download lifecycle: abort + stale-discard + URL release.
    * Downloads never set the pane-wide `busy` — a long ZIP build must not lock
@@ -280,7 +247,7 @@ export function ResearchRunPane() {
   const button = "rounded-md border border-border px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring";
   return <main className="mx-auto flex min-h-screen max-w-7xl flex-col gap-6 bg-background p-4 text-foreground sm:p-8">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
-      <div><p className="text-sm text-muted-foreground">BioAgent Research</p><h1 className="text-2xl font-semibold"><T>{"科研执行工作台"}</T></h1><p className="mt-1 text-sm text-muted-foreground"><T>{"审核方法与资源预算，查看实际工具观测和成果。"}</T></p></div>
+      <div><p className="text-sm text-muted-foreground">BioAgent Research</p><h1 className="text-2xl font-semibold"><T>{"科研执行工作台"}</T></h1><p className="mt-1 text-sm text-muted-foreground"><T>{"提交后立即执行；这里查看真实工具观测与成果。"}</T></p></div>
       <Link href="/new" className={button}><T>{"返回对话与数据"}</T></Link>
     </header>
     {error && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
@@ -288,7 +255,7 @@ export function ResearchRunPane() {
       <aside className="space-y-5">
         <section className="space-y-3 rounded-lg border border-border bg-card p-4">
           <h2 className="font-medium"><T>{"限制酶位点分析"}</T></h2>
-          <p className="text-sm text-muted-foreground"><T>{"使用 BioAgent 工具分析单条 DNA 序列。上传 FASTA，直接建立待审核运行，确认预算后执行。"}</T></p>
+          <p className="text-sm text-muted-foreground"><T>{"使用 BioAgent 工具分析单条 DNA 序列。上传 FASTA 即提交执行，不再有预算审核步骤。"}</T></p>
           <input aria-label="DNA 序列文件" type="file" accept=".fa,.fasta,.txt" disabled={busy} onChange={(event) => { setSequenceFile(event.target.files?.[0] ?? null); }} className="w-full text-sm" />
           <label className="block text-sm"><T>{"限制酶（英文逗号分隔）"}</T><input value={enzymes} onChange={(event) => { setEnzymes(event.target.value); }} disabled={busy} className="mt-1 w-full rounded-md border border-input bg-background p-2" /></label>
           <button type="button" className={button} disabled={busy || !sequenceFile} onClick={() => void action(async () => {
@@ -299,16 +266,16 @@ export function ResearchRunPane() {
             const response = await fetch("/api/files", { method: "POST", credentials: "same-origin", headers: authHeaders(), body: form });
             const uploaded = await response.json() as { file?: { id: string }; error?: string };
             if (!response.ok || !uploaded.file) throw new Error(uploaded.error || "上传失败");
-            // One call: the spec is resolved, priced and sealed into revision 1.
-            // There is no draft plan and no lock step — the run is the object
-            // the reviewer sees, and approval is the only remaining gate.
-            const created = await api<{ run: Run }>("/api/runs", { method: "POST", body: JSON.stringify({ pipelineId: "biomni-v1", cpus: 1, sampleCount: 1, idempotencyKey: crypto.randomUUID(), params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [uploaded.file.id], biomniArgs: { enzymes: names, is_circular: false } } }) });
+            // One call: the spec is resolved, priced, sealed and dispatched. There
+            // is no draft, no review screen and no second click — the run comes
+            // back queued.
+            const created = await api<{ run: Run }>("/api/agent-runs", { method: "POST", body: JSON.stringify({ pipelineId: "biomni-v1", cpus: 1, sampleCount: 1, idempotencyKey: crypto.randomUUID(), params: { execution: "reviewed-upstream-tool", reviewedTool: "find_restriction_sites", inputFileIds: [uploaded.file.id], biomniArgs: { enzymes: names, is_circular: false } } }) });
             const previousRunId = selectedRunRef.current;
             selectedRunRef.current = created.run.id;
             try { await refresh(created.run.id); }
             catch (error) { if (selectedRunRef.current === created.run.id) { selectedRunRef.current = previousRunId; if (previousRunId) await refresh(previousRunId).catch(() => undefined); } throw error; }
             setRuns((previous) => [created.run, ...previous.filter((run) => run.id !== created.run.id)]);
-          })}><T>{"建立待审核运行"}</T></button>
+          })}><T>{"提交并执行"}</T></button>
         </section>
         <section><h2 className="mb-2 font-medium"><T>{"运行记录"}</T></h2><ul className="space-y-1">{runs.map((run) => <li key={run.id}><button type="button" className={`${button} w-full text-left ${run.id === runId ? "bg-sidebar-accent" : ""}`} disabled={busy} onClick={() => void action(async () => { const previousRunId = selectedRunRef.current; selectedRunRef.current = run.id; try { await refresh(run.id); } catch (error) { if (selectedRunRef.current === run.id) { selectedRunRef.current = previousRunId; if (previousRunId) await refresh(previousRunId).catch(() => undefined); } throw error; } })}><span className="block truncate">{run.id.slice(-12)}</span><span className="text-xs text-muted-foreground">{run.id === runId ? LABELS[detail?.run.status ?? run.status] ?? detail?.run.status ?? run.status : LABELS[run.status] ?? run.status}</span></button></li>)}</ul></section>
       </aside>
@@ -324,26 +291,6 @@ export function ResearchRunPane() {
             </div>
           </div>
           {detail.run.errorCode && <p className="mt-3 text-sm text-destructive">{detail.run.errorCode}</p>}
-          {revision && <div className="mt-4 space-y-3 border-t border-border pt-4">
-            <h3 className="font-medium"><T>{"方法与预算审核 · 版本"}</T>{revision.revision}</h3>
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{JSON.stringify(JSON.parse(revision.planJson), null, 2)}</pre>
-            <p className="break-all font-mono text-xs text-muted-foreground"><T>{"输入指纹："}</T>{revision.inputHash}</p>
-            <pre className="text-xs">{JSON.stringify(JSON.parse(revision.budgetJson) as Budget, null, 2)}</pre>
-            {scientificReview && <div className="space-y-2 rounded-md border border-border p-3">
-              <h4 className="text-sm font-medium"><T>{"科学设计审核"}</T></h4>
-              {scientificReview.checks.map((check) => <p key={check.name} className={`text-sm ${check.status === "fail" ? "text-destructive" : check.status === "warn" ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
-                {check.status === "fail" ? "阻断" : check.status === "warn" ? "需确认" : "通过"} · {check.name}：{check.detail}
-              </p>)}
-              {warnings.map((warning) => <label key={warning} className="flex items-start gap-2 text-sm">
-                <input type="checkbox" checked={acknowledgedWarnings.includes(warning)} onChange={(event) => setAcknowledgedWarnings((previous) => event.target.checked ? [...new Set([...previous, warning])] : previous.filter((name) => name !== warning))} />
-                <span><T>{"我已阅读并接受此警告："}</T>{warning}</span>
-              </label>)}
-              {hasScientificFailure
-                ? <p className="text-sm text-destructive"><T>{"存在未通过的科学设计检查，必须先修正计划。"}</T></p>
-                : warnings.some((warning) => !acknowledgedWarnings.includes(warning)) && <p className="text-sm text-amber-700 dark:text-amber-300"><T>{"确认全部科学设计警告后才能批准运行。"}</T></p>}
-            </div>}
-            <button type="button" disabled={busy || !canApproveScientificReview} className={`${button} bg-primary text-primary-foreground`} onClick={() => void action(async () => { await api(`/api/agent-runs/${detail.run.id}/plans/${revision.revision}/approve`, { method: "POST", body: JSON.stringify({ inputHash: revision.inputHash, budget: JSON.parse(revision.budgetJson), acknowledgedWarnings }) }); await refresh(detail.run.id); })}><T>{"批准此版本与预算"}</T></button>
-          </div>}
         </section>
         <section aria-label="执行事件"><h2 className="mb-3 font-medium"><T>{"执行事件"}</T></h2><RunTimeline runId={runId!} source={runEvents} /></section>
         {!!detail.artifacts.length && <section>
@@ -371,7 +318,7 @@ export function ResearchRunPane() {
             </li>;
           })}</ul>
         </section>}
-      </div> : <section className="rounded-lg border border-border p-6"><h2 className="font-medium"><T>{"选择或建立科研运行"}</T></h2><p className="mt-2 text-sm text-muted-foreground"><T>{"已锁定计划仍需审核本次运行的具体版本与资源预算，批准后才交给执行服务。"}</T></p></section>}
+      </div> : <section className="rounded-lg border border-border p-6"><h2 className="font-medium"><T>{"选择或建立科研运行"}</T></h2><p className="mt-2 text-sm text-muted-foreground"><T>{"选择一次运行查看执行事件与成果；新提交会立即进入队列。"}</T></p></section>}
     </div>}
   </main>;
 }

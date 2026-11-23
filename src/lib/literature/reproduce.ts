@@ -313,7 +313,7 @@ export async function draftPaperReproductionPlan(
       : "；论文未标注公开数据编号，确认时请补充数据来源";
     const summary =
       `已从《${signals.title || input.pdf.name}》${doiLine}抽取方法学与数据信号${dataLine}。` +
-      `按${match.rationale}起草为「${pipe.name}」复现计划（草稿，未锁定不冻结积分）。` +
+      `按${match.rationale}映射为「${pipe.name}」复现任务，并已提交 A1 执行（按预算冻结积分）。` +
       (structured?.caveats?.length ? `复现风险：${structured.caveats.slice(0, 3).join("；")}。` : "");
 
     return {

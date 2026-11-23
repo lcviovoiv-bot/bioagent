@@ -147,8 +147,10 @@ describe("workbench task list keeps finished analyses", () => {
     await prisma.$disconnect();
     await seedFundingEpoch(U, project.id);
 
-    // One call drafts the run: there is no plan row, and a card's id is its run.
-    const { POST } = await import("../src/app/api/runs/route");
+    // The rail only needs a real run row to point at, so this uses the fixture
+    // that seals without dispatching: there is no plan row, and a card's id is
+    // its run. Dispatch itself is covered by the submission suites.
+    const { createParkedRun : POST} = await import("./support/park-run");
     const res = await call(POST, "http://localhost/api/runs", {
       method: "POST",
       body: {

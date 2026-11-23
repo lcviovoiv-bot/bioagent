@@ -158,23 +158,6 @@ function redactA1Reply(reply: string): string {
 
 export type ChatCard =
   | {
-      kind: "plan";
-      plan: {
-        id: string;
-        pipelineId: string;
-        name: string;
-        status: string;
-        cpus: number;
-        memMb: number;
-        timeSec: number;
-        sampleCount: number;
-        estimateFen: number;
-        estimateCredits: string;
-        steps: string[];
-        params: Record<string, unknown>;
-      };
-    }
-  | {
       kind: "pipelines";
       items: {
         id: string;
@@ -191,14 +174,6 @@ export type ChatCard =
   | { kind: "run"; runId: string; status: string }
   | { kind: "notice"; tone: "warn" | "info"; text: string }
   | { kind: "citations"; docs: { id: string; title: string; snippet: string }[] }
-  | {
-      kind: "upgrade_draft";
-      pipelineId: string;
-      name: string;
-      reason: string;
-      sampleCount?: number;
-      params?: Record<string, unknown>;
-    }
   | {
       kind: "data_qa";
       headline: string;
@@ -248,7 +223,6 @@ export async function runZhisheng(input: {
   skills?: string[];
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
   mode?: WorkbenchMode;
-  /** Plan the workbench is showing, so 「确认计划」locks that draft. */
   /** The run this turn is focused on, when the user names one. */
   runId?: string;
   /**
@@ -807,7 +781,7 @@ export async function runZhisheng(input: {
         cards.push(scientific.clarification);
         decision = { ...decision, action: "clarify", missing: scientific.clarification.questions.map(question => question.id as DialogueSlotId) };
       } else {
-        decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "explain" };
+        decision = { ...decision, action: "explain" };
       }
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
@@ -830,7 +804,7 @@ export async function runZhisheng(input: {
         : configurationMessage ?? (decision.language === "zh"
           ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"
           : "The research model is temporarily unavailable. Check its configuration or retry later; your submitted information is preserved.");
-      decision = { ...decision, action: cards.some(card => card.kind === "plan") ? "propose" : "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
+      decision = { ...decision, action: "inspect", source: "heuristic_after_model", reason: "scientific model unavailable" };
       // Keep any A1 events observed before the failure, then the real error row.
       if (a1Events.length) turnTrace.push(...traceEventsFromA1(a1Events));
       // Real failure, user-safe copy only (never raw provider/db detail).
@@ -846,8 +820,6 @@ export async function runZhisheng(input: {
 
   if (modelHandled) {
     // The model response/card is authoritative for this dialogue turn.
-  } else if (cards.some(card => card.kind === "plan")) {
-    reply ||= "已生成 BioAgent A1 执行计划。";
   } else if (decision.action === "explain") {
     // Knowledge first: answer, never enter the keyword cascade that can draft.
     reply ||= explainFallback(decision, q);
@@ -1041,14 +1013,6 @@ export async function runZhisheng(input: {
   }
   }
 
-  // "propose" is only truthful when this turn really produced a plan card. The
-  // heuristic can still classify a request as proposal-ready, and reporting that
-  // as `propose` after the plan layer was retired would tell the caller a plan
-  // exists when nothing was created and nothing will be.
-  if (decision.action === "propose" && !cards.some((card) => card.kind === "plan")) {
-    decision = { ...decision, action: "explain" };
-  }
-
   // Additive Know-How citations — explore mode always prefers cites; others additive.
   // A clarification card answers in its own words.
   if (
@@ -1068,10 +1032,10 @@ export async function runZhisheng(input: {
   }
 
   // Upstream biomni starts nothing behind a confirmation: there is no draft that
-  // a turn approves, no revision to lock and no budget to pre-freeze. The old
-  // `autoStart` block approved the newest plan card and froze its budget here —
-  // that is the retired contract, so it is gone. Billing still comes from the
-  // HTTP request (session + wallet) on the run path, never from model text.
+  // a turn approves, no revision to lock and no budget to pre-freeze. The retired
+  // turn-level approval step used to approve the newest plan card and freeze its
+  // budget right here; it is gone. Billing still comes from the HTTP request
+  // (session + wallet) on the run path, never from model text.
   reply = scrubUncommittedRunClaims(reply);
 
   // One normalized trace timeline per assistant message. It only contains events
@@ -1641,29 +1605,16 @@ async function buildExploreReply(q: string, cards: ChatCard[]): Promise<string> 
 
   if (retrieved) {
     const pipe = getPipeline(retrieved.pipelineId);
-    cards.push({
-      kind: "upgrade_draft",
-      pipelineId: pipe.id,
-      name: pipe.name,
-      reason: `升级为「${pipe.name}」草案（仍须确认）`,
-      sampleCount: retrieved.sampleCount,
-      params: {
-        ...retrieved.params,
-        ...hubHierarchyParams(pipe.id, retrieved.params),
-        workbenchMode: "explore",
-        exploreUpgrade: true,
-      },
-    });
     return (
       `【探索模式】检索到可能相关流程「${pipe.name}」。` +
-      `当前仅探讨与引用，未起草可跑计划、未冻结积分。需要跑算时请升级为草案并确认。`
+      "当前仅探讨与引用，未提交任务、未冻结积分。要真正跑算时，把目标说清楚即可，A1 会直接开始执行。"
     );
   }
 
   cards.push({ kind: "pipelines", items: catalogListItems() });
   return (
     "【探索模式】我可以帮你检索目录与经验知识、讨论假设与文献式问题。" +
-    "不会默认起草冻结作业。若要跑分析，请点「升级为草案」。"
+    "不会默认提交作业。要跑分析时，把目标说清楚即可，A1 会直接开始执行。"
   );
 }
 
@@ -1769,7 +1720,7 @@ async function callDeepseek(
           "需要算力/环境的工具由 A1 在自己的沙箱里调度执行，不得说「正在提交分析网关」或「计划已确认并进入执行队列」，也不得声称已经跑出结果。"
         : "") +
       "对话历史会一并提供：用户用「它/这个/刚才那个/改成…」等指代时，按上文理解并直接沿用已确认的参数，" +
-      "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已起草计划时，修订请求应基于该计划而非另起一个。" +
+      "不要重复询问已经说过的信息（样本数、物种、组织、目标等）；上文已说明分析方案时，修订请求应基于该方案而非另起一个。" +
       `当前可直接提交并完成真实计算的分析：${userRunnablePipelineLabel()}。` +
       "其他目录条目若尚未开放，应引导用户改用上述流程或 BioAgent 多智能体，不要声称已经能跑完整科学交付。" +
       "用中文简短、面向研究者回答；不要提及 stub、formalUse、needs_env、SKU、占位 runner、内部成熟度或开发调试信息。" +
@@ -1857,14 +1808,14 @@ export async function dispatchAgentTool(
     if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
     return runDataTool(name as DataToolName, argsJson, ctx);
   }
-  // A routed Biomni tool drafts a plan through the gateway (`runBiomniTool` →
-  // `routeToA1Proposal` → owned A1 proposal). That side effect must not happen on
-  // an explain/inspect/clarify turn: only a propose turn (which already passed
-  // the server-side sufficiency gate) may let a tool reach the gateway. The
-  // registry itself is shared with the master, so the gate lives upstream here.
+  // A routed Biomni tool hands the request to the A1 gateway (`runBiomniTool` →
+  // `routeToA1Proposal`). That side effect must not happen on an
+  // explain/inspect/clarify turn: only a turn whose mode allows execution may let
+  // a tool reach the gateway. The registry itself is shared with the master, so
+  // the gate lives upstream here.
   const meta = biomniTool(name);
   if (meta?.kind === "routed" && !ctx?.mayDraft) {
-    return `错误：工具「${name}」需要先确认分析条件，本轮只读回答阶段不会起草计划或冻结积分。补齐数据后我会在计划卡片里请你在右侧确认。`;
+    return `错误：工具「${name}」需要先确认分析条件，本轮只读回答阶段不会提交任务或冻结积分。补齐数据后直接说清目标，A1 就会开始执行。`;
   }
   // Routed Biomni tools need to know whose project to draft a plan into; native
   // ones only need the caller's blobs (and some need nothing at all).

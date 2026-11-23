@@ -7,6 +7,14 @@ import { join, resolve } from "node:path";
 
 const helper = resolve("deploy/tencent-cloud/release-provenance.mjs");
 
+// MSYS/GNU tar reads `D:\path` as `host:path` and tries to reach host "D", so
+// hand it a POSIX-shaped path on Windows. The shipped script copies with fs
+// (deliberately, to avoid tar quirks); only this test shells out to tar.
+const tarPath = (p: string) =>
+  process.platform === "win32"
+    ? p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, (_, drive: string) => `/${drive.toLowerCase()}`)
+    : p;
+
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), "release-provenance-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -132,8 +140,8 @@ test("verified staging and actual tar preserve nested cache and exclude root cac
   const archive = join(f.root, "node_modules/payload.tar");
   const extracted = join(f.root, "node_modules/extracted");
   mkdirSync(extracted);
-  execFileSync("tar", ["cf", archive, "-C", stage, "."]);
-  execFileSync("tar", ["xf", archive, "-C", extracted]);
+  execFileSync("tar", ["cf", tarPath(archive), "-C", tarPath(stage), "."]);
+  execFileSync("tar", ["xf", tarPath(archive), "-C", tarPath(extracted)]);
   assert.equal(existsSync(join(stage, "cache")), false);
   assert.equal(existsSync(join(stage, "release-provenance.json.tmp")), false);
   assert.equal(readFileSync(join(stage, "server/cache/runtime.js"), "utf8"), "nested runtime");

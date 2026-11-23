@@ -13,12 +13,12 @@ import {
  * survived `classifyPlanUtterance` ran the whole keyword cascade, so "FDR 是什么"
  * could match /测序/ and end in a plan card, and a half-specified request was
  * silently costed with the SKU's default sample count. This module decides, per
- * turn, whether the assistant should explain, inspect, clarify or propose — and
+ * turn, whether the assistant should explain, inspect, clarify or execute — and
  * when it clarifies, which gaps are genuinely missing for the *next* step.
  *
  * Decisions come from a validated model call when one is available, and from a
  * deterministic classifier otherwise. A model answer never gets to invent
- * questions: slot vocabulary is closed, and a propose is only legal with no
+ * questions: slot vocabulary is closed, and an execute is only legal with no
  * blocking gap left.
  */
 
@@ -48,7 +48,7 @@ export const DECISIVE_ANSWER_PROMPT =
   "6. 免责声明限额：最多一句，放在末尾，不得占据正文篇幅，不得用「建议咨询专业人士」代替判断。";
 
 export type DialogueLanguage = "zh" | "en";
-export type DialogueAction = "explain" | "inspect" | "clarify" | "propose";
+export type DialogueAction = "explain" | "inspect" | "clarify" | "execute";
 
 export const DIALOGUE_FAMILIES = [
   "research",
@@ -487,7 +487,7 @@ function deColumnsKnown(facts: ProjectFacts): { table: string; log2fc: boolean; 
   return null;
 }
 
-/** Blocking gaps for the family. An empty array means the turn may propose. */
+/** Blocking gaps for the family. An empty array means the turn may execute. */
 export function blockingMissing(input: DecideInput, family: DialogueFamily): DialogueSlotId[] {
   const { facts } = input;
   const q = input.query;
@@ -605,7 +605,7 @@ function factsAnchor(facts: ProjectFacts): string {
 
 function actionFor(input: DecideInput, family: DialogueFamily, missing: DialogueSlotId[]): DialogueAction {
   if (family === "knowledge" || family === "unsupported") return "explain";
-  if (family === "troubleshoot") return input.facts.failedJobId ? "propose" : "inspect";
+  if (family === "troubleshoot") return input.facts.failedJobId ? "execute" : "inspect";
   // No downloader is wired: without an accession we ask for one, with one we
   // answer honestly instead of drafting a run that cannot fetch the data.
   if (family === "public_data") return missing.length ? "clarify" : "inspect";
@@ -613,7 +613,7 @@ function actionFor(input: DecideInput, family: DialogueFamily, missing: Dialogue
   if (missing.length) return "clarify";
   // No data yet: a draft would have to invent inputs, so stay read-only.
   if (!hasFamilyData(family, input.facts, input)) return "inspect";
-  return "propose";
+  return "execute";
 }
 
 export function decideDialogueHeuristic(input: DecideInput): DialogueDecision {
@@ -638,7 +638,7 @@ export function decideDialogueHeuristic(input: DecideInput): DialogueDecision {
  * Model-assisted decision (validated, never trusted for authority)
  * ------------------------------------------------------------------ */
 
-const ACTIONS: readonly DialogueAction[] = ["explain", "inspect", "clarify", "propose"];
+const ACTIONS: readonly DialogueAction[] = ["explain", "inspect", "clarify", "execute"];
 const LANGUAGES: readonly DialogueLanguage[] = ["zh", "en"];
 const ANSWERABLE_FAMILIES = DIALOGUE_FAMILIES;
 
@@ -679,14 +679,14 @@ export function buildDecisionPrompt(input: DecideInput): string {
   ].join("\n");
   return [
     "你是对话规划器。只输出 JSON，不要解释。",
-    'JSON: {"action":"explain|inspect|clarify|propose","family":"<family>","topic":"<short key>","language":"zh|en","missing":["<slot>"],"reason":"<short>"}',
+    'JSON: {"action":"explain|inspect|clarify|execute","family":"<family>","topic":"<short key>","language":"zh|en","missing":["<slot>"],"reason":"<short>"}',
     `family ∈ ${DIALOGUE_FAMILIES.join(" | ")}`,
     `slot ∈ ${DIALOGUE_SLOTS.join(" | ")}`,
     "规则：",
-    "- explain：知识/概念问题，直接回答，不建计划。",
+    "- explain：知识/概念问题，直接回答，不提交任务。",
     "- inspect：需要先只读查看已有文件/日志/余额/目录，或当前没有可推进的数据。",
     "- clarify：要推进分析但缺关键信息；missing 列出本次研究尚未确认的必要项；RNA-seq 首次澄清一起确认 data_source、comparison、thresholds、deliverables，已答的不要再列。",
-    "- propose：信息足够，可以起草计划；propose 时 missing 必须为空。",
+    "- execute：信息足够，本轮直接交给 A1 执行；execute 时 missing 必须为空。",
     "- RNA-seq 差异分析同时要求火山图时，family 必须为 rnaseq_generic；不能因 volcano/plot 改成 de_visualization。",
     "- rnaseq_generic 的 missing 必须包含所有尚未确认的必要项，不得只问其中一项。",
     "- 不要把所有问题都当成 RNA 全流程；已有差异表只画图就不要要求 FASTQ。",
@@ -731,16 +731,16 @@ export function parseModelDecision(raw: string, input: DecideInput): DialogueDec
   const missing = [...new Set(rawMissing as DialogueSlotId[])];
   if (missing.some((slot) => !allowed.includes(slot))) return null;
   if (new Set(rawMissing).size !== rawMissing.length) return null;
-  if (action === "propose" && missing.length) return null;
+  if (action === "execute" && missing.length) return null;
   // A model may not propose against data the project does not hold: that is how
   // a "default 6 samples" draft used to appear from nowhere.
-  if (action === "propose" && !hasFamilyData(family, input.facts, input)) return null;
-  // A propose is only legal for families whose next step is a draft, and only
+  if (action === "execute" && !hasFamilyData(family, input.facts, input)) return null;
+  // An execute is only legal for families whose next step is a real run, and only
   // when the *server-side* gap check is empty. The model saying `missing: []`
   // cannot override what the project facts actually lack (e.g. counts with no
   // metadata must still ask for the comparison), so we re-run blockingMissing
   // here rather than trusting the model's own list.
-  if (action === "propose") {
+  if (action === "execute") {
     if (!PROPOSE_FAMILIES.has(family)) return null;
     const realGaps = blockingMissing(input, family).filter((slot) => !new Set(input.answeredSlots ?? []).has(slot));
     if (realGaps.length) return null;
@@ -772,12 +772,12 @@ export function parseModelDecision(raw: string, input: DecideInput): DialogueDec
 const CARD_COPY = {
   zh: {
     title: "开始前还差几项信息",
-    description: (found: string) => (found ? `我已经看到：${found}。只问还没确认的部分。` : "还缺少可以推进的输入，确认后我再起草计划。"),
+    description: (found: string) => (found ? `我已经看到：${found}。只问还没确认的部分。` : "还缺少可以推进的输入，补齐后我直接开始执行。"),
     optionsHint: "（推荐项只是提示，不会自动选中或提交）",
   },
   en: {
     title: "A few details before I start",
-    description: (found: string) => (found ? `I can already see: ${found}. I will only ask what is still unclear.` : "There is not enough input to proceed yet. Confirm these and I will draft the plan."),
+    description: (found: string) => (found ? `I can already see: ${found}. I will only ask what is still unclear.` : "There is not enough input to proceed yet. Fill these in and I will start running it."),
     optionsHint: "(recommendations are hints only — nothing is auto-selected or submitted)",
   },
 } as const;
@@ -872,13 +872,13 @@ export function clarificationReply(
       decision.family === "literature_reproduce"
         ? "要复现文献，我还需要论文本身。"
         : "我先确认分析所需的信息。";
-    return `${head}${found ? `我在项目里看到：${found}。` : ""}请补充：${asked}。回答后我再按实际数据起草计划。`;
+    return `${head}${found ? `我在项目里看到：${found}。` : ""}请补充：${asked}。回答后我直接按实际数据开始执行。`;
   }
   const head =
     decision.family === "literature_reproduce"
       ? "To reproduce the paper I need the paper itself."
       : "Let me confirm the details needed for this analysis.";
-  return `${head}${found ? ` I can see: ${found}.` : ""} Please confirm: ${asked}. Once answered I will draft from your real data.`;
+  return `${head}${found ? ` I can see: ${found}.` : ""} Please confirm: ${asked}. Once answered I will run it on your real data.`;
 }
 
 /** Honest copy for explain turns without a model reply. */
@@ -890,6 +890,6 @@ export function explainFallback(decision: DialogueDecision, query: string): stri
       : "This is outside what the platform actually runs today (for example structure prediction, docking or cryo-EM reconstruction). I will not fabricate a result. Expression, variant, epigenomic or figure work is available.";
   }
   return zh
-    ? `这是概念问题，我先直接解释，不会因此起草计划或冻结积分。关于「${query.slice(0, 60)}」，可以继续问我具体指标或实验设计上的取舍。`
-    : `This is a conceptual question, so I answer it directly — no plan, no credits. Ask me about the specific metric or design trade-off in “${query.slice(0, 60)}” and I will go deeper.`;
+    ? `这是概念问题，我先直接解释，不会因此提交任务或冻结积分。关于「${query.slice(0, 60)}」，可以继续问我具体指标或实验设计上的取舍。`
+    : `This is a conceptual question, so I answer it directly — no submitted job, no credits. Ask me about the specific metric or design trade-off in “${query.slice(0, 60)}” and I will go deeper.`;
 }

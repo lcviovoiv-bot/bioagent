@@ -40,6 +40,10 @@ const RETIRED_ROUTES = new Set([
   "src/app/api/plans/[id]/confirm/route.ts",
   "src/app/api/plans/[id]/lock/route.ts",
   "src/app/api/plans/[id]/attach-conversation/route.ts",
+  // 计划层的最后一个面：run 级审批（提交 → 审批 → 派发）在 2026-11-23 被
+  // 「提交即派发」取代，`/api/runs` 直投入口一并删除。快照仍按历史证据记录。
+  "src/app/api/runs/route.ts",
+  "src/app/api/agent-runs/[id]/plans/[revision]/approve/route.ts",
 ]);
 
 /**
@@ -266,12 +270,30 @@ describe("Biomni parity manifest", () => {
   it("keeps the live baseline free of stale references", () => {
     // 在用清单由生成器产出，生成器本身会拒绝写指向缺失文件的清单；这里再独立守一道，
     // 让「删了文件但没重算清单」在 CI 就红，而不是等到下一次账本重算才发现。
-    // 这一条不给任何豁免，也不走 ROUTE_MOVES：基线的路径必须是当前树的真路径。
+    //
+    // 分母 1758 是裁决口径（LEDGER-VERDICT-20261118 §「分母固定 1758，不得按已验证
+    // 项重算」），而这个生成器在本机已不可重放（上游漂移会把 runnable 打成 0）。所以
+    // 产品裁决退役的路径不靠重算基线来消化，而是**显式登记**在 RETIRED_ROUTES /
+    // RETIRED_FILES 里，并双向守：
+    //   - 白名单之外任何缺失继续报错（豁免不是免责）；
+    //   - 白名单条目不得悄悄回来（反向断言在这里也做一次，不依赖 11-05 快照那条）。
+    // 仍然不走 ROUTE_MOVES：基线的路径必须是当前树的真路径。
     const live = JSON.parse(readFileSync(LIVE_MANIFEST, "utf8").replace(/^\uFEFF/, "")) as Manifest;
     assert.equal(live.schema, "bioagent.biomni-parity-manifest/v2");
     assert.equal(live.generatedFor, "2026-11-10");
     assert.ok(live.rows.length > 1700, "live baseline looks truncated: " + live.rows.length + " rows");
-    const missing = unaccountedPaths(live.rows, (file) => existsSync(join(ROOT, file)));
+    const exempted = new Set<string>();
+    const missing = unaccountedPaths(live.rows, (file) => {
+      if (existsSync(join(ROOT, file))) return true;
+      if (RETIRED_ROUTES.has(file) || RETIRED_FILES.has(file)) {
+        exempted.add(file);
+        return true;
+      }
+      return false;
+    });
     assert.deepEqual(missing, [], "live baseline references files that do not exist");
+    for (const file of exempted) {
+      assert.equal(existsSync(join(ROOT, file)), false, "retired path is back: " + file);
+    }
   });
 });

@@ -56,7 +56,7 @@ export const VALUE_FLOW = "一键式全流程";
 export const META_TITLE = `${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}：一键式全流程生信分析`;
 
 export const META_DESCRIPTION =
-  "智生云算（BioAgent）是 AI 智能体生信分析平台：对话生成计划，确认后预冻结积分，并把分析作业调度到国家超算长沙（天河）执行，按核时结算。一键式全流程，帮实验室省时、省力、省经费。";
+  "智生云算（BioAgent）是 AI 智能体生信分析平台：你用对话说清目标，A1 自主规划并在沙箱里执行，任务提交时按预算冻结积分，作业调度到国家超算长沙（天河）运行，按核时结算。一键式全流程，帮实验室省时、省力、省经费。";
 
 export const OG_IMAGE = {
   url: "/og.png",

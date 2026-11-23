@@ -85,9 +85,13 @@ describe("TianheYhAdapter reserved interface", () => {
       assert.equal(getAdapter().name, "local");
       process.env.NODE_ENV = "development";
       assert.equal(getAdapter().name, "local");
-      // Production defaults cluster work to Tianhe instead of the in-process
-      // runner; light SKUs are still pinned local by resolveApproveAdapter.
+      // getAdapter() never guesses a cluster from NODE_ENV: only HPC_ADAPTER
+      // selects one. Whether a given SKU goes to Tianhe in production is decided
+      // per job by resolveApproveAdapter (tests/tianhe-sku-matrix.test.ts), which
+      // keeps light SKUs and the stub adapters local.
       process.env.NODE_ENV = "production";
+      assert.equal(getAdapter().name, "local");
+      process.env.HPC_ADAPTER = "tianhe-yh";
       assert.equal(getAdapter().name, "tianhe-yh");
     } finally {
       if (prev === undefined) delete process.env.HPC_ADAPTER;

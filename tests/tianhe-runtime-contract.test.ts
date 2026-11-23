@@ -30,8 +30,11 @@ async function runPlotPro(task: Record<string, unknown>, env: Record<string, str
   try {
     const pipe = join(work, "pipe");
     await mkdir(join(pipe, "plots"), { recursive: true });
-    await copyFile(join(TIANHE, "analysis.py"), join(pipe, "analysis.py"));
-    await copyFile(join(TIANHE, "reference.py"), join(pipe, "reference.py"));
+    // analysis.py imports its sibling modules at load time; a partial copy makes
+    // the run fail with ModuleNotFoundError before render.py is ever reached.
+    for (const module of ["analysis.py", "reference.py", "host_offload.py", "gpu_infer.py", "biomni_invoke.py"]) {
+      if (existsSync(join(TIANHE, module))) await copyFile(join(TIANHE, module), join(pipe, module));
+    }
     // Stub engine: record argv, then write the files plot_pro reads back.
     await writeFile(
       join(pipe, "plots", "render.py"),

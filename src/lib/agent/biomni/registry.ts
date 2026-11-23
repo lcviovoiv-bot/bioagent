@@ -380,7 +380,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     module: "molecular_biology",
     kind: "routed",
     summary:
-      "设计 CRISPR knockout sgRNA（读取数据湖 sgRNA_KO_SP_*.txt）。在天河 BioAgent 环境执行，对话内只起草计划。",
+      "设计 CRISPR knockout sgRNA（读取数据湖 sgRNA_KO_SP_*.txt）。由 A1 在自己的沙箱内调度执行。",
     needs: ["python", "large-data"],
     pipelineId: "molbio-clone-v1",
     params: [
@@ -776,7 +776,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const head = query
       ? `BioAgent 数据湖检索「${query}」（${entries.length} 条）：`
       : `BioAgent 数据湖目录（前 ${entries.length}/${status.catalogCount} 项）：`;
-    return `${head}\n${formatCatalogLines(entries)}\n${mountedNote}\n需要某文件时用 describe_biomni_data_lake_file；依赖数据湖的计算工具（如 design_knockout_sgrna）会起草天河计划。`;
+    return `${head}\n${formatCatalogLines(entries)}\n${mountedNote}\n需要某文件时用 describe_biomni_data_lake_file；依赖数据湖的计算工具（如 design_knockout_sgrna）交给 A1 在沙箱内执行。`;
   },
 
   search_biomni_data_lake: (args) => {

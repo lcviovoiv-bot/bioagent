@@ -133,12 +133,12 @@ type Trust = { title: string; body: string };
 
 const TRUST: Trust[] = [
   {
-    title: "计划先行",
-    body: "系统先把要跑什么写成计划，你确认后才预冻结积分并提交作业。计算之前就能看到将发生什么。",
+    title: "目标即执行",
+    body: "你用一句话说清目标，A1 自主规划并在自己的沙箱里执行；任务提交时按预算冻结积分，不会跑到一半再问你要不要付费。",
   },
   {
     title: "算力与结算可追溯",
-    body: "确认后的作业调度到国家超算长沙（天河）执行，按核时或用量结算，差额多退少补。",
+    body: "提交后的作业调度到国家超算长沙（天河）执行，按核时或用量结算，差额多退少补。",
   },
   {
     title: "团队协作",
@@ -152,12 +152,12 @@ const TRUST: Trust[] = [
 
 const TRUST_EN: Trust[] = [
   {
-    title: "Plan first",
-    body: "The system writes out what will run before anything starts. Credits are pre-frozen and the job submitted only after you confirm, so the work is visible before compute.",
+    title: "Goal in, execution out",
+    body: "State the goal in one sentence and A1 plans the steps and runs them in its own sandbox. The budget is frozen when the task is submitted, not halfway through asking whether to pay.",
   },
   {
     title: "Traceable compute and billing",
-    body: "Confirmed jobs are dispatched to the National Supercomputing Center in Changsha (Tianhe) and settled by core-hours or usage, with any difference refunded or charged.",
+    body: "Submitted jobs are dispatched to the National Supercomputing Center in Changsha (Tianhe) and settled by core-hours or usage, with any difference refunded or charged.",
   },
   {
     title: "Team collaboration",
@@ -175,8 +175,8 @@ const STEPS: { title: string; body: string }[] = [
     body: "团队在对话里写清分析目标、数据与约束，不需要先搭环境或写脚本。",
   },
   {
-    title: "确认计划",
-    body: "系统给出可编辑的分析计划；确认后才预冻结积分，未确认不产生计算。",
+    title: "A1 自主执行",
+    body: "A1 在沙箱里自己拆解步骤、写代码并运行；任务提交时按预算冻结积分，不产生计算就不扣费。",
   },
   {
     title: "执行与结算",
@@ -190,8 +190,8 @@ const STEPS_EN: { title: string; body: string }[] = [
     body: "The team states the analysis goal, data and constraints in conversation, with no environment setup or scripting up front.",
   },
   {
-    title: "Confirm the plan",
-    body: "The system returns an editable plan. Credits are pre-frozen only after confirmation; nothing computes before that.",
+    title: "A1 runs it",
+    body: "A1 breaks the work into steps, writes the code and runs it in its own sandbox. Credits are frozen by budget when the task is submitted; nothing computes, nothing is charged.",
   },
   {
     title: "Run and settle",
@@ -215,8 +215,8 @@ export default async function EnterprisePage() {
       </h1>
       <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">
         {en
-          ? "From early biology to the clinic, one platform covers the analysis chain. Teams describe the goal, confirm a plan, and the compute is dispatched and settled in the same place — so the handoff between data, scripts, queues and bills stops being the bottleneck."
-          : "从早期发现到临床，一条平台覆盖整段分析链路。团队把目标讲清楚、确认计划，计算与结算都在同一个地方完成——数据、脚本、排队与账单之间的交接不再成为瓶颈。"}
+          ? "From early biology to the clinic, one platform covers the analysis chain. Teams describe the goal, A1 plans and executes it, and the compute is dispatched and settled in the same place — so the handoff between data, scripts, queues and bills stops being the bottleneck."
+          : "从早期发现到临床，一条平台覆盖整段分析链路。团队把目标讲清楚，A1 自己规划并执行，计算与结算都在同一个地方完成——数据、脚本、排队与账单之间的交接不再成为瓶颈。"}
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <a

@@ -15,6 +15,11 @@ const dbFile = fixture.path;
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
+// This suite asserts the frozen (wallet pre-freeze) authority end to end: one
+// reserve, one TaskBill freeze, one settle, one quota release. The default
+// `biomni` gate funds runs as usage instead — zero frozen, no epoch — so the
+// rollback switch is what this chain is about.
+process.env.BIOMNI_A1_GATE = "frozen";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let billing: typeof import("../src/lib/agent/runtime/billing");

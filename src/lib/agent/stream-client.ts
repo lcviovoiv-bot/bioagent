@@ -91,8 +91,6 @@ export type ChatTurnBody = {
   /** Skill slugs attached in the composer; server resolves the bodies. */
   skills?: string[];
   clarification?: ClarificationSubmission;
-  /** WP7-e: Auto Mode for this turn; omitted means "server default". */
-  autoStart?: boolean;
   /**
    * WP7-a: requested model tier (standard/fast/max). Omitted means `standard`,
    * which the server treats as the unchanged default; an unknown value is a 400.

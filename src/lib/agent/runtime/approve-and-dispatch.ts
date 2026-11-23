@@ -1,6 +1,25 @@
+/**
+ * Approve one sealed revision and dispatch it — the only transaction that turns
+ * a created run into a queued one.
+ *
+ * This used to be `POST /api/agent-runs/:id/plans/:revision/approve`: a second
+ * HTTP round trip the caller made after submitting. biomni has no such step —
+ * an input set is priced, funded and run — so that endpoint is gone. The
+ * transaction is not, because it is where the money, the policy snapshot and
+ * the broker receipt are bound under one fence. Callers reach it exactly once,
+ * immediately after `submitRunSpec` sealed revision 1, with the request that
+ * created the run: the freeze still happens under the session that asked for
+ * the work, and never on a later, unattended click.
+ *
+ * The route signature (`req`, `ctx.params`) is kept on purpose. The guards
+ * inside read the caller from the session, and re-checking the sealed hash and
+ * budget against the persisted revision is what proves the dispatched work is
+ * the work that was priced.
+ */
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
+import type { RunBudget } from "./submit-run";
 import { appendRunEvent } from "@/lib/agent/runtime/store";
 import { hashRunSpec, type RunSpec } from "@/lib/agent/runtime/run-spec";
 import { fundApprovedRuntime, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
@@ -24,9 +43,9 @@ import { freezeExecutionPolicySnapshot } from "@/lib/agent/runtime/a1-execution-
 import { loadFrozenModelRouting, type FrozenModelRouting, type PlatformConfigReader } from "@/lib/agent/runtime/a1-model-registration";
 import { issueRegistrationReceiptForApproval, type IssuanceTx } from "@/lib/agent/runtime/a1-registration-receipt-issuer";
 
-export const dynamic = "force-dynamic";
-
 type Budget = { cpuSeconds: number; memoryMb: number; maxToolCalls: number; maxCostFen: number };
+
+/** Statuses that mean the dispatch transaction already ran for this run. */
 
 /** Caller owns transaction; acquire the SQLite writer lock before binding/fence reads. */
 async function assertApprovalUnfenced(tx: Prisma.TransactionClient, id: string, userId: string, requireFunded: boolean): Promise<void> {
@@ -47,7 +66,10 @@ function fenceError(error:unknown): boolean {
   return error instanceof Error && /^(runtime_close_fenced|close_schema_not_ready|runtime_approval_binding_invalid)$/.test(error.message);
 }
 
-export async function POST(req: Request, ctx: { params: Promise<{ id: string; revision: string }> }) {
+export async function approveAndDispatchRun(
+  req: Request,
+  ctx: { params: Promise<{ id: string; revision: string }> },
+): Promise<NextResponse> {
   const userId = await requireLinkedUser(req);
   if (userId instanceof Response) return userId;
   const { id, revision: revisionText } = await ctx.params;
@@ -62,7 +84,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
   if (!run) return NextResponse.json({ error: "run_not_found" }, { status: 404 });
   const planRevision = await prisma.agentPlanRevision.findFirst({ where: { runId: id, revision: revisionNumber } });
   if (!planRevision) return NextResponse.json({ error: "revision_not_found" }, { status: 404 });
-  if (run.status !== "waiting_for_approval" || planRevision.status !== "awaiting_approval") return NextResponse.json({ error: "revision_not_approvable", status: planRevision.status }, { status: 409 });
+  // One dispatch per sealed revision. Submission-level replays are handled
+  // before this point by the idempotency key in `submitRunRequest`; a second
+  // dispatch attempt against a revision that already left the waiting state is
+  // a conflict, not a silent success.
+  if (run.status !== "waiting_for_approval" || planRevision.status !== "awaiting_approval") {
+    return NextResponse.json({ error: "revision_not_approvable", status: planRevision.status }, { status: 409 });
+  }
   if (body.inputHash !== run.inputHash || body.inputHash !== planRevision.inputHash) return NextResponse.json({ error: "input_hash_mismatch" }, { status: 409 });
   let snapshot: { specId?: string; pipelineId?: string; params?: unknown; cpus?: number; memMb?: number; timeSec?: number; sampleCount?: number };
   let budget: Budget;
@@ -208,7 +236,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; re
     return NextResponse.json({ error: error instanceof Error ? error.message : "runtime_funding_failed" }, { status: 409 });
   }
   await appendRunEvent(id, "plan_approved", { revision: revisionNumber, inputHash: freshHash, budget, approvedByUserId: userId });
-  await appendRunEvent(id, "queued", { message: "已批准，等待受控 worker 领取" });
+  await appendRunEvent(id, "queued", { message: "已冻结预算并进入队列，等待受控 worker 领取" });
   const updatedRun = await prisma.agentRun.findFirstOrThrow({ where: { id, userId } });
   return NextResponse.json({ run: updatedRun, revision: revisionNumber });
 }
@@ -217,4 +245,45 @@ function isBudget(value: unknown): value is Budget {
   if (!value || typeof value !== "object") return false;
   const budget = value as Record<string, unknown>;
   return Number.isSafeInteger(budget.cpuSeconds) && Number(budget.cpuSeconds) > 0 && Number.isSafeInteger(budget.memoryMb) && Number(budget.memoryMb) > 0 && Number.isSafeInteger(budget.maxToolCalls) && Number(budget.maxToolCalls) > 0 && Number.isSafeInteger(budget.maxCostFen) && Number(budget.maxCostFen) >= 0;
+}
+
+/** Only the identity of the caller travels: the body is rebuilt from the seal. */
+function sessionHeaders(request: Request): Headers {
+  const headers = new Headers({ "content-type": "application/json" });
+  for (const name of ["cookie", "authorization", "x-auth-token", "x-user-id"]) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return headers;
+}
+
+/**
+ * Dispatch the run `submitRunSpec` just sealed.
+ *
+ * The values are handed over rather than re-parsed from the caller's request:
+ * that body has already been consumed, and re-sending the frozen hash and budget
+ * is what lets the shared transaction re-derive and compare them against the
+ * persisted revision. A run whose seal no longer matches is refused, so this is
+ * not a shortcut past the checks — it is the same check with a fresh body.
+ */
+export async function dispatchSealedRun(input: {
+  runId: string;
+  inputHash: string;
+  budget: RunBudget;
+  acknowledgedWarnings?: string[];
+  request: Request;
+}): Promise<NextResponse> {
+  const body = JSON.stringify({
+    inputHash: input.inputHash,
+    budget: input.budget,
+    acknowledgedWarnings: input.acknowledgedWarnings ?? [],
+  });
+  return approveAndDispatchRun(
+    new Request(`http://runtime.internal/api/agent-runs/${encodeURIComponent(input.runId)}/dispatch`, {
+      method: "POST",
+      headers: sessionHeaders(input.request),
+      body,
+    }),
+    { params: Promise.resolve({ id: input.runId, revision: "1" }) },
+  );
 }

@@ -10,8 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata({
     title: en ? "Research" : "科研",
     description: en
-      ? `How BioAgent (${PRODUCT_NAME_EN}) is built and evaluated: real results on real compute, visible plans, reproducible runs and explicitly stated limits. Read the principles, current directions and public material.`
-      : `智生云算（${PRODUCT_NAME_EN}）的研究与方法：在真实算力上跑出真实结果、计划可见、过程可复现、限制写清楚。了解我们的评估原则、当前研究方向与公开材料。`,
+      ? `How BioAgent (${PRODUCT_NAME_EN}) is built and evaluated: real results on real compute, inspectable execution traces, reproducible runs and explicitly stated limits. Read the principles, current directions and public material.`
+      : `智生云算（${PRODUCT_NAME_EN}）的研究与方法：在真实算力上跑出真实结果、执行轨迹可复核、过程可复现、限制写清楚。了解我们的评估原则、当前研究方向与公开材料。`,
     path: "/research",
   });
 }
@@ -25,7 +25,7 @@ const PRINCIPLES: Principle[] = [
   },
   {
     title: "过程可核查",
-    body: "对话先给出可编辑的分析计划，确认后才预冻结积分并提交作业。计算之前就能看到将要运行什么。",
+    body: "A1 在沙箱里执行的每一步代码、每次观察和产出文件都记在同一条执行轨迹里，事后可以顺着轨迹复核它是怎么跑出来的。",
   },
   {
     title: "边界写清楚",
@@ -44,7 +44,7 @@ const PRINCIPLES_EN: Principle[] = [
   },
   {
     title: "Verifiable process",
-    body: "The conversation returns an editable plan; credits are pre-frozen and the job submitted only after confirmation. What will run is visible before compute.",
+    body: "Every piece of code A1 runs in its sandbox, every observation and every produced file is recorded on one execution trace, so the run can be reviewed step by step afterwards.",
   },
   {
     title: "Limits stated plainly",
@@ -153,8 +153,8 @@ export default async function ResearchPage() {
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">{en ? "Research and method" : "研究与方法"}</h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
         {en
-          ? `We treat "can it produce a real result" as the research question. Every capability has to run on real compute, every plan has to be visible before it runs, and every limit has to be written down. This page keeps citations and our own work separate: the references below belong to the upstream open-source project and its academic team, while the engineering and validation work described here is ours.`
-          : "我们把“能不能出真实结果”当作研究问题：每个能力都要在真实算力上跑通，每份计划都要在运行前可见，每条限制都要写下来。本页把引用与自己的工作分开写：下列参考文献属于上游开源项目及其学术团队，本页描述的工程与验证工作属于我们。"}
+          ? `We treat "can it produce a real result" as the research question. Every capability has to run on real compute, every run has to leave an inspectable trace, and every limit has to be written down. This page keeps citations and our own work separate: the references below belong to the upstream open-source project and its academic team, while the engineering and validation work described here is ours.`
+          : "我们把“能不能出真实结果”当作研究问题：每个能力都要在真实算力上跑通，每次执行都要留下可复核的轨迹，每条限制都要写下来。本页把引用与自己的工作分开写：下列参考文献属于上游开源项目及其学术团队，本页描述的工程与验证工作属于我们。"}
       </p>
 
       <section className="mt-12">
@@ -237,7 +237,7 @@ export default async function ResearchPage() {
               {en ? "Documentation" : "文档"}
             </Link>
             <span className="ml-2 text-muted-foreground">
-              {en ? "— how the workbench and the plan/compute/billing chain work." : "—— 工作台以及计划、计算、结算这条链路怎么走。"}
+              {en ? "— how the workbench and the execution/compute/billing chain work." : "—— 工作台以及执行、计算、结算这条链路怎么走。"}
             </span>
           </li>
           <li>

@@ -1,3 +1,8 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation and
+// caches the client on globalThis. A `file:./…` URL assigned below the imports
+// resolves into `prisma/` and, worse, lands *after* the app already connected to
+// `.env`'s dev.db — the fixture would write one database and the routes read another.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -13,15 +18,9 @@ import {
 import { GET as getOps } from "../src/app/api/ops/route";
 import { GET as getFile } from "../src/app/api/files/[...path]/route";
 
-const dbUrl = "file:./auth-session.db";
-process.env.DATABASE_URL = dbUrl;
+const dbUrl = ownedDbUrl;
 
 before(async () => {
-  // Explicit cleanup: a Windows-locked unlink in a previous run leaks rows
-  // into the next run as unique-constraint failures. Always start empty.
-  const { rm } = await import("fs/promises");
-  await rm("prisma/auth-session.db", { force: true }).catch(() => undefined);
-  await rm("prisma/auth-session.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -29,8 +28,8 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/auth-session.db").catch(() => undefined);
+  const { rm } = await import("fs/promises");
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("session auth", () => {

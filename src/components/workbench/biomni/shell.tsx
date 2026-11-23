@@ -722,8 +722,6 @@ export function Composer({
   onStop,
   sending = false,
   disabled,
-  autoMode,
-  onAutoModeChange,
   model,
   onModelChange,
   tip,
@@ -738,7 +736,6 @@ export function Composer({
   selectedSkill,
   onRemoveSkill,
   drawMolecule = false,
-  autoModeAvailable = true,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -746,8 +743,6 @@ export function Composer({
   onStop?: () => void;
   sending?: boolean;
   disabled?: boolean;
-  autoMode: boolean;
-  onAutoModeChange: (v: boolean) => void;
   model: string;
   onModelChange: (anchor: AnchorBox) => void;
   tip: string;
@@ -768,8 +763,6 @@ export function Composer({
   onRemoveSkill?: () => void;
   /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
   drawMolecule?: boolean;
-  /** WP7-e: hide the Auto Mode switch when the capability is off. */
-  autoModeAvailable?: boolean;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const pasteBusy = useRef(false);
@@ -1032,41 +1025,6 @@ export function Composer({
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
-                    {autoModeAvailable ? (
-                      <div className="flex items-center gap-2 px-3 py-1.5">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autoMode}
-                      aria-label={t("composer.auto")}
-                      onClick={() => onAutoModeChange(!autoMode)}
-                      className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-                        autoMode ? "bg-primary" : "bg-input",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-sm ring-0 transition-transform",
-                          autoMode ? "translate-x-4" : "translate-x-0",
-                        )}
-                      />
-                    </button>
-                    <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">{t("composer.auto")}</span>
-                    <button
-                      type="button"
-                      aria-label="不再中途停下确认：每轮直接交给 A1 执行。"
-                      title={t("composer.autoHint")}
-                      className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
-                        <path d="M12 17h.01" strokeLinecap="round" />
-                      </svg>
-                    </button>
-                      </div>
-                    ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <button

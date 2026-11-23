@@ -28,15 +28,15 @@ function createStorage(initial: Record<string, string> = {}) {
   };
 }
 
-test("catalog carries all 92 captured skills including med-chem-filters", () => {
-  assert.equal(BIOAGENT_SKILLS.length, 92);
-  assert.equal(new Set(BIOAGENT_SKILLS.map((skill) => skill.id)).size, 92);
+test("catalog carries all 101 captured skills including med-chem-filters", () => {
+  assert.equal(BIOAGENT_SKILLS.length, 101);
+  assert.equal(new Set(BIOAGENT_SKILLS.map((skill) => skill.id)).size, 101);
   const medChem = BIOAGENT_SKILLS.find((skill) => skill.id === "med-chem-filters");
   assert.ok(medChem);
   assert.equal(medChem.name, "med-chem-filters");
   assert.equal(medChem.category, "Drug Discovery");
   assert.equal(medChem.enabled, true);
-  assert.equal(medChem.updated, "Last updated 2026年10月31日");
+  assert.equal(medChem.updated, "Last updated 2026年11月7日");
   assert.match(medChem.description, /PAINS/);
   assert.match(medChem.description, /Lilly MedChem/);
   assert.match(medChem.description, /molecular-property-admet/);

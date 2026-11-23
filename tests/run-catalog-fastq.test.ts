@@ -138,17 +138,16 @@ describe("catalog runs are usable end to end", () => {
         query: "不用 counts 表，只用我上传的 FASTQ 做 Bulk RNA-Seq 全流程（质控、比对、定量）",
         userId: U,
       });
-      assert.match(result.reply, /已按「Bulk RNA-Seq 全流程 FASTQ」起草计划/);
+      // This suite configures no research model, so the turn must stop at "I read
+      // the inputs": it names the reads it found, says it did not start, and
+      // leaves no plan card, no run, and no frozen credits behind.
+      assert.match(result.reply, /1 个样本的 FASTQ/);
+      assert.match(result.reply, /没有可用的科研模型/);
       assert.doesNotMatch(result.reply, /样本对不上/);
-      const card = result.cards.find((c) => c.kind === "plan");
-      assert.ok(card && card.kind === "plan");
-      if (card?.kind === "plan") {
-        assert.equal(card.plan.pipelineId, "bulk-rnaseq-fastq-v1");
-        // The card is a projection of the run the turn drafted: no plan row.
-        const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: card.plan.id } });
-        assert.equal("planId" in run, false);
-        await assertNoPlanLayer(prisma);
-      }
+      assert.doesNotMatch(result.reply, /起草计划/);
+      assert.equal(result.cards.some((c) => c.kind === "plan"), false);
+      assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId: U } })).frozenFen, 0);
+      await assertNoPlanLayer(prisma);
     } finally {
       await removeTempDir(join(process.cwd(), "blobs", U, project.id));
     }

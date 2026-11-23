@@ -49,10 +49,8 @@ function isPayload(value: Record<string, unknown>): boolean {
  */
 export function AtlasAppPage({
   appId,
-  autoModeAvailable = true,
 }: {
   appId: AppId;
-  autoModeAvailable?: boolean;
 }) {
   const meta = APP_META[appId];
   const { locale } = useI18n();
@@ -88,7 +86,6 @@ export function AtlasAppPage({
           welcome={copy.welcome}
           bullets={copy.bullets}
           hint={copy.hint}
-          autoModeAvailable={autoModeAvailable}
         />
       </div>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
@@ -109,12 +106,10 @@ export function AtlasAppPage({
 
 export function AtlasView({
   appId,
-  autoModeAvailable = true,
 }: {
   appId: string;
-  autoModeAvailable?: boolean;
 }) {
-  if (isAppId(appId)) return <AtlasAppPage appId={appId} autoModeAvailable={autoModeAvailable} />;
+  if (isAppId(appId)) return <AtlasAppPage appId={appId} />;
   return <AtlasRequest key={appId} appId={appId} />;
 }
 

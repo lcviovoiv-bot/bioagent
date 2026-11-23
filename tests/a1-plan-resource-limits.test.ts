@@ -9,7 +9,6 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 const fixtureVerifier: FundingEpochVerifier = async claim => ({authorized:true,epochId:claim.epochId,protocol:claim.protocol,authority:claim.authority,scopeJson:claim.scopeJson,evidenceDigest:claim.evidenceDigest});
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { approveRun } from "./support/approve-run";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { removeTempDir } from "./support/temp-cleanup";
 import { tmpdir } from "node:os";
@@ -28,7 +27,7 @@ process.env.BIOMNI_A1_WORKER_URL = "http://127.0.0.1:43129";
 process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credential";
 let prisma: typeof import("../src/lib/db").prisma;
 let createSession: typeof import("../src/lib/auth").createUserSession;
-let post: typeof import("../src/app/api/runs/route").POST;
+let post: typeof import("../src/lib/agent/runtime/submit-and-dispatch").submitRunRequest;
 const blobDirs: string[] = [];
 
 before(async () => {
@@ -77,7 +76,7 @@ before(async () => {
         cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
   } });
   ({ createUserSession: createSession } = await import("../src/lib/auth"));
-  ({ POST: post } = await import("../src/app/api/runs/route"));
+  ({ submitRunRequest: post } = await import("../src/lib/agent/runtime/submit-and-dispatch"));
 });
 
 after(async () => {
@@ -128,9 +127,10 @@ test("A1 top-level resource limits persist into the sealed revision and run budg
   assert.equal(snapshot.cpus, 1); assert.equal(snapshot.memMb, 1280); assert.equal(snapshot.timeSec, 600);
   assert.equal(snapshot.params.memMb, 256, "body.params is opaque and cannot override top-level resource input");
 
-  const approved = await approveRun({ runId: created.run.id, inputHash: created.planRevision.inputHash, budget: created.planRevision.budget }, f.token);
-  assert.equal(approved.status, 200, await approved.clone().text());
-  const { run } = await approved.json();
+  // Submitting is dispatching: the request that priced the work is the one that
+  // funded and queued it, so the run is already out of `waiting_for_approval`.
+  const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: created.run.id } });
+  assert.equal(run.status, "queued", "the one-shot submission dispatches the sealed run");
   const budget = JSON.parse(run.budgetJson);
   assert.equal(budget.memoryMb, 1280); assert.equal(budget.cpuSeconds, 600);
   const frozen = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: run.id, status: "approved" } });

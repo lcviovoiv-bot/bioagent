@@ -316,6 +316,8 @@ describe("settlement observability", () => {
   });
 
   it("does not emit the event under the frozen gate", async () => {
+    // 默认 gate 已是 `biomni`（usage 记账），frozen 是回滚闸门，必须显式声明。
+    process.env.BIOMNI_A1_GATE = "frozen";
     process.env[guard.TURN_COST_LIMIT_ENV] = "100";
     const f = await seedUser();
     const { runId, jobId } = await seedSettledUsage({ userId: f.userId, projectId: f.projectId, conversationId: await seedConversation(f.userId, f.projectId), actualFen: 0 });
@@ -328,6 +330,9 @@ describe("settlement observability", () => {
 
 describe("HPC wallet pre-check", () => {
   it("is a no-op outside the biomni gate", async () => {
+    // 余额预检只在 `biomni` 闸门（按次计量）下生效；frozen 回滚闸门走 wallet 冻结，
+    // 因此这里必须显式声明 gate，而不是依赖默认值。
+    process.env.BIOMNI_A1_GATE = "frozen";
     const f = await seedUser({ availableFen: 0 });
     await guard.assertHpcWalletPrecheck({ userId: f.userId, estimateFen: 10_000 });
   });

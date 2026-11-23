@@ -98,6 +98,12 @@ function runPlotChild(input: {
       PATH: process.env.PATH || "/usr/bin",
       NODE_ENV: process.env.NODE_ENV,
       PYTHONPATH: process.env.PYTHONPATH,
+      // Windows resolves user site-packages (`pip --user` matplotlib) through
+      // %APPDATA%/%USERPROFILE%, never through HOME. Dropping them makes the
+      // child import-fail and silently degrade every figure to the SVG fallback.
+      APPDATA: process.env.APPDATA,
+      LOCALAPPDATA: process.env.LOCALAPPDATA,
+      USERPROFILE: process.env.USERPROFILE,
     };
     const child = spawn(process.execPath, [cli, worker], {
       cwd: process.cwd(),

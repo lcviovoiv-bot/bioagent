@@ -7,16 +7,19 @@
  * rather than throw.
  */
 
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation.
+// The suite used to `rmSync` a repo-relative `prisma/rag-memory.db` at load time,
+// which (a) left the previous run's rows behind whenever the delete lost a race
+// and (b) tripped the platform's bulk-delete guard once a full sweep had already
+// racked up deletions in the same turn. A per-process temp file needs neither.
+import { ownedDbUrl } from "./support/owned-db-env";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
-import { rmSync } from "fs";
 
-const dbUrl = "file:./rag-memory.db";
+const dbUrl = ownedDbUrl;
 process.env.DATABASE_URL = dbUrl;
 
-rmSync("prisma/rag-memory.db", { force: true });
-rmSync("prisma/rag-memory.db-journal", { force: true });
 execSync("npx prisma db push --skip-generate --accept-data-loss", {
   env: { ...process.env, DATABASE_URL: dbUrl },
   stdio: "inherit",

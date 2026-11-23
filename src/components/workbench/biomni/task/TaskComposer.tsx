@@ -22,8 +22,6 @@ export function TaskComposer({
   onStop,
   sending,
   disabled,
-  autoMode,
-  onAutoModeChange,
   onModelChange,
   onFilesChanged,
   onFilesUploaded,
@@ -36,7 +34,6 @@ export function TaskComposer({
   selectedSkill,
   onRemoveSkill,
   drawMolecule,
-  autoModeAvailable,
   tipOverride,
 }: Pick<
   ComposerProps,
@@ -46,8 +43,6 @@ export function TaskComposer({
   | "onStop"
   | "sending"
   | "disabled"
-  | "autoMode"
-  | "onAutoModeChange"
   | "onModelChange"
   | "onFilesChanged"
   | "onFilesUploaded"
@@ -60,7 +55,6 @@ export function TaskComposer({
   | "selectedSkill"
   | "onRemoveSkill"
   | "drawMolecule"
-  | "autoModeAvailable"
 > & { modelTier: ModelTier; tipIndex: number; tipOverride?: string }) {
   const { t } = useI18n();
   return (
@@ -71,8 +65,6 @@ export function TaskComposer({
       onStop={onStop}
       sending={sending}
       disabled={disabled}
-      autoMode={autoMode}
-      onAutoModeChange={onAutoModeChange}
       model={
         modelTier === "max"
           ? t("composer.modelMax")
@@ -93,7 +85,6 @@ export function TaskComposer({
       selectedSkill={selectedSkill}
       onRemoveSkill={onRemoveSkill}
       drawMolecule={drawMolecule}
-      autoModeAvailable={autoModeAvailable}
     />
   );
 }
