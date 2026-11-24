@@ -203,7 +203,7 @@ export default async function PricingPage() {
 
       <p className="mt-10 text-sm text-muted-foreground">
         {en ? "Questions about pricing? See " : "对定价有疑问？查看"}{" "}
-        <a href="https://bioagent.cloud/docs/faq" className="font-medium underline underline-offset-4 hover:text-foreground">
+        <a href="https://bioagent.cloud/docs/pricing-faq" className="font-medium underline underline-offset-4 hover:text-foreground">
           {en ? "Pricing FAQ" : "定价常见问题"}
         </a>
         {en ? ", or contact " : "，或联系"}{" "}
