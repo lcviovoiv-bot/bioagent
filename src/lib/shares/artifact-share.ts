@@ -20,6 +20,7 @@
 import { prisma } from "@/lib/db";
 import { blobPath } from "@/lib/files";
 import { lstat } from "fs/promises";
+import { sharesActiveOrganization, sharingCapability } from "@/lib/organizations/sharing";
 
 export const ARTIFACT_SHARE_KINDS = ["session_result", "project_file", "project_upload"] as const;
 export const ARTIFACT_SHARE_AUDIENCES = ["people", "workspace"] as const;
@@ -161,6 +162,13 @@ export type CreateArtifactShareInput = {
 export async function createArtifactShare(input: CreateArtifactShareInput) {
   const kind = requireEnum(input.kind, ARTIFACT_SHARE_KINDS, "invalid_share_kind");
   const audience = requireEnum(input.audience, ARTIFACT_SHARE_AUDIENCES, "invalid_share_audience");
+  // 上游同款前置：个人工作区 403 `Sharing is not enabled for this workspace`，
+  // 连实体都不给建 —— 否则会留下一堆永远打不开的分享行。
+  const capability = await sharingCapability(input.userId);
+  if (!capability.enabled) throw new ArtifactShareError("sharing_disabled_for_workspace", 403);
+  if (audience === "workspace" && !capability.canShareWithWorkspace) {
+    throw new ArtifactShareError("workspace_sharing_restricted_to_admins", 403);
+  }
   const ids = [...new Set(input.artifactIds.filter((id) => typeof id === "string" && id.trim()))];
   if (!ids.length) throw new ArtifactShareError("artifact_required", 400);
   if (ids.length > 50) throw new ArtifactShareError("too_many_artifacts", 400);
@@ -235,15 +243,6 @@ export async function revokeArtifactShare(input: { userId: string; shareId: stri
   return { shareId: updated.id, state: "revoked" as const };
 }
 
-async function sharesAnOrganization(a: string, b: string): Promise<boolean> {
-  const rows = await prisma.organizationMember.findMany({
-    where: { userId: { in: [a, b] }, status: "active" },
-    select: { organizationId: true, userId: true },
-  });
-  const mine = new Set(rows.filter((row) => row.userId === a).map((row) => row.organizationId));
-  return rows.some((row) => row.userId === b && mine.has(row.organizationId));
-}
-
 /** 读分享：`viewerUserId` 为 null 表示匿名。 */
 export async function readArtifactShare(input: { shareId: string; viewerUserId: string | null }): Promise<ArtifactShareView> {
   const share = await prisma.artifactShare.findUnique({
@@ -257,7 +256,7 @@ export async function readArtifactShare(input: { shareId: string; viewerUserId: 
   const isOwner = Boolean(viewer && viewer === share.sharedByUserId);
   const isGrantee = Boolean(viewer && grantees.includes(viewer));
   const workspaceVisible = share.audience === "workspace" && Boolean(viewer) && !isOwner && !isGrantee
-    ? await sharesAnOrganization(share.sharedByUserId, viewer as string)
+    ? await sharesActiveOrganization(share.sharedByUserId, viewer as string)
     : false;
   const canView = isOwner || isGrantee || workspaceVisible;
 

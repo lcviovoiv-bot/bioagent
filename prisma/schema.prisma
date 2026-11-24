@@ -42,6 +42,13 @@ model Organization {
   slug        String   @unique
   ownerUserId String
   status      String   @default("active")
+  /// 工作区类型（上游 `org.type`）：personal | team | enterprise。
+  /// 我方没有 Organization 行的用户即 personal workspace；本表的行由
+  /// 「创建团队」产生，所以既有行一律是 team，个人工作区不会出现在这里。
+  type        String   @default("team")
+  /// 组织级开关 JSON，当前只有 `only_admins_can_share_projects_with_workspace`。
+  /// 与上游 `PUT /v2/organizations/{id} {settings:{…}}` 同义。
+  settingsJson String  @default("{}")
   createdAt   DateTime @default(now())
 }
 
@@ -459,11 +466,31 @@ model Project {
   /// Empty until inferred or set. Values match Tianhe ref/<species>/<build>.
   species     String   @default("")
   genomeBuild String   @default("")
+  /// 工作区可见性（对齐上游 `workspace-access`）：
+  /// `""` = Only people invited · `viewer` = Everyone Viewer · `editor` = Everyone Editor。
+  workspaceAccess String @default("")
   createdAt DateTime @default(now())
   files     ProjectFile[]
   datasets  Dataset[]
   jobs      Job[]
   uploads   UploadSession[]
+  members   ProjectMember[]
+}
+
+/// 项目成员（对齐上游 `projects/{id}/members`）。角色只有 viewer/editor：
+/// 归属人（`Project.userId`）是 owner，不重复建行；这样「owner 判定」仍是一列，
+/// 不会出现两处 owner 互相打架。
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  /// viewer | editor
+  role      String   @default("viewer")
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId])
 }
 
 /// Large / TB-scale inputs: prefer external_path (compute near data); object for CLI sync.

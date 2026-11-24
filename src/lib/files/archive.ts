@@ -3,6 +3,7 @@ import { lstat, realpath, readFile } from "node:fs/promises";
 import { isAbsolute, relative, sep } from "node:path";
 import { prisma } from "@/lib/db";
 import { blobPath, blobRoot } from "@/lib/files";
+import { resolveProjectAccess } from "@/lib/projects/access";
 
 export const ARCHIVE_MAX_FILES = 200;
 export const ARCHIVE_MAX_BYTES = 256 * 1024 * 1024;
@@ -64,17 +65,8 @@ export function stripUserPrefix(userId: string, relPath: string): string {
   return normalized.startsWith(`${userId}/`) ? normalized.slice(userId.length + 1) : normalized;
 }
 
-async function readOwnedFile(userId: string, relPath: string, root: string) {
-  // ProjectFile.relPath is recorded with '/' by uploads and with the native
-  // separator by job output indexing. Both candidates include the user id.
-  const candidates = [...new Set([`${userId}/${relPath}`, `${userId}\\${relPath.replace(/\//g, "\\")}`])];
-  const registered = await prisma.projectFile.findFirst({
-    where: { relPath: { in: candidates }, project: { userId } },
-    select: { id: true },
-  });
-  if (!registered) throw new FilesArchiveError("not_found");
-
-  const parts = [userId, ...relPath.split("/")];
+async function readResolvedFile(ownerId: string, segments: string[], root: string) {
+  const parts = segments;
   const rootInfo = await lstat(root);
   if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new FilesArchiveError("storage_unavailable");
 
@@ -100,13 +92,42 @@ async function readOwnedFile(userId: string, relPath: string, root: string) {
     throw new FilesArchiveError("storage_unavailable");
   }
 
-  const userRoot = await realpath(blobPath([userId]));
+  const userRoot = await realpath(blobPath([ownerId]));
   const withinUser = relative(userRoot, await realpath(blobPath(parts)));
   if (!withinUser || isAbsolute(withinUser) || withinUser === ".." || withinUser.startsWith(`..${sep}`)) {
     throw new FilesArchiveError("not_found");
   }
 
   return { bytes: await readFile(blobPath(parts)), size };
+}
+
+/**
+ * 把调用方给的一条 relPath 解析成「归属人 + 落地段 + 压缩包内路径」。
+ *
+ * 与单文件下载同一个口径：先按 relPath 找到行，再用 `resolveProjectAccess`
+ * 判角色；归属人是最先支持的，成员（viewer/editor）与工作区可见随后也能打包。
+ * 路径前缀必须是归属人的 id —— 否则压缩包会把别人的目录结构带进来。
+ */
+async function resolveArchiveTarget(userId: string, raw: string) {
+  const normalized = String(raw || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  const shapes = (path: string) => [...new Set([path, path.replace(/\//g, "\\")])];
+  const findRow = (path: string) =>
+    prisma.projectFile.findFirst({ where: { relPath: { in: shapes(path) } }, select: { projectId: true } });
+  // 调用方可能给「相对自己根」的路径（`out/x.csv`）也可能给整条 relPath。
+  // 先按原样找；找不到再补上调用方自己的前缀 —— 旧行为就是后者。
+  let path = normalized;
+  let row = await findRow(path);
+  if (!row && normalized && !normalized.startsWith(`${userId}/`)) {
+    path = `${userId}/${normalized}`;
+    row = await findRow(path);
+  }
+  if (!row) throw new FilesArchiveError("not_found");
+  const access = await resolveProjectAccess(userId, row.projectId);
+  if (!access || access.role === "none") throw new FilesArchiveError("not_found");
+  const ownerId = access.project.userId;
+  const segments = path.split("/");
+  if (segments[0] !== ownerId) throw new FilesArchiveError("not_found");
+  return { ownerId, segments, entryPath: stripUserPrefix(ownerId, path) };
 }
 
 /**
@@ -118,7 +139,7 @@ async function readOwnedFile(userId: string, relPath: string, root: string) {
  */
 const ARCHIVE_ENTRY_DATE = new Date(Date.UTC(1980, 0, 2, 0, 0, 0));
 
-/** Build a ZIP of owned project files. Never reads outside the caller's blob root. */
+/** Build a ZIP of project files the caller may read. Never reads outside the owner's blob root. */
 export async function buildFilesArchive(userId: string, relPaths: string[]) {
   const root = await realpath(blobRoot());
   const zip = new JSZip();
@@ -138,13 +159,23 @@ export async function buildFilesArchive(userId: string, relPaths: string[]) {
   let packed = 0;
   let total = 0;
   for (const raw of relPaths) {
-    const relPath = stripUserPrefix(userId, raw);
+    let target: Awaited<ReturnType<typeof resolveArchiveTarget>>;
+    try {
+      target = await resolveArchiveTarget(userId, raw);
+    } catch (error) {
+      if (error instanceof FilesArchiveError && error.code === "not_found") {
+        skipped.push(raw);
+        continue;
+      }
+      throw error;
+    }
+    const relPath = target.entryPath;
     // Both shapes of the same file must not become two entries.
     if (!relPath || seen.has(relPath)) continue;
     seen.add(relPath);
     let entry: { bytes: Buffer; size: number };
     try {
-      entry = await readOwnedFile(userId, relPath, root);
+      entry = await readResolvedFile(target.ownerId, target.segments, root);
     } catch (error) {
       // One stale row must not fail the whole download: a task whose result
       // file was deleted still deserves the rest. A broken blob root is not

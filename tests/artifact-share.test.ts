@@ -80,12 +80,13 @@ before(async () => {
   }
   await prisma.project.create({ data: { id: PROJECT, userId: OWNER, name: "分享项目" } });
   await prisma.conversation.create({ data: { id: CONV, userId: OWNER, projectId: PROJECT, title: "钙信号分析" } });
-  // OWNER 与 COLLEAGUE 同组织；STRANGER 不在。
+  // OWNER / GRANTEE / COLLEAGUE 同组织（team workspace）；STRANGER 没有组织 = 个人工作区。
   await prisma.organization.create({ data: { id: ORG, name: "lab", slug: ORG, ownerUserId: OWNER } });
   await prisma.organizationMember.createMany({
     data: [
       { id: `om-${suffix}-1`, organizationId: ORG, userId: OWNER, role: "owner" },
       { id: `om-${suffix}-2`, organizationId: ORG, userId: COLLEAGUE, role: "member" },
+      { id: `om-${suffix}-3`, organizationId: ORG, userId: GRANTEE, role: "member" },
     ],
   });
 });
@@ -199,5 +200,32 @@ describe("artifact share", () => {
     const filtered = await lib.listArtifactShares({ userId: OWNER, artifactId: "sh-gone" });
     assert.equal(filtered.length, 1);
     assert.equal(filtered[0].fileCount, 1);
+  });
+
+  it("refuses to share from a personal workspace (upstream returns 403 too)", async () => {
+    // STRANGER 没有任何 active 组织 = personal workspace。
+    await assert.rejects(
+      () => lib.createArtifactShare({ userId: STRANGER, kind: "project_file", artifactIds: ["sh1"], audience: "workspace" }),
+      (error: unknown) => error instanceof lib.ArtifactShareError
+        && error.code === "sharing_disabled_for_workspace" && error.status === 403,
+    );
+  });
+
+  it("honours only_admins_can_share_projects_with_workspace", async () => {
+    await prisma.organization.update({
+      where: { id: ORG },
+      data: { settingsJson: JSON.stringify({ only_admins_can_share_projects_with_workspace: true }) },
+    });
+    const capability = await (await import("../src/lib/organizations/sharing")).sharingCapability(COLLEAGUE);
+    assert.equal(capability.enabled, true);
+    assert.equal(capability.canShareWithWorkspace, false, "a plain member loses workspace-wide sharing");
+    // 组织管理员（owner）不受影响，个人定向分享也不受这条开关限制。
+    const admin = await (await import("../src/lib/organizations/sharing")).sharingCapability(OWNER);
+    assert.equal(admin.canShareWithWorkspace, true);
+    const personal = await lib.createArtifactShare({
+      userId: OWNER, kind: "session_result", artifactIds: ["sh1"], audience: "people", granteeUserIds: [GRANTEE],
+    });
+    assert.equal(personal.state, "available");
+    await prisma.organization.update({ where: { id: ORG }, data: { settingsJson: "{}" } });
   });
 });

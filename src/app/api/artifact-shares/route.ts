@@ -1,27 +1,46 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { assertSameOrigin } from "@/lib/settings/http";
+import { sharingCapability } from "@/lib/organizations/sharing";
 import { ArtifactShareError, createArtifactShare, listArtifactShares } from "@/lib/shares/artifact-share";
 
 export const dynamic = "force-dynamic";
 
 /**
- * GET  /api/artifact-shares?kind=&artifactId=   我发起的分享
+ * GET  /api/artifact-shares?kind=&artifactId=   我发起的分享 + 本工作区的分享能力
  * POST /api/artifact-shares {kind, artifactIds, audience, granteeUserIds}
  *
  * 对齐上游 `GET/POST /v2/artifact-shares`：分享是独立资源，不是会话分享的开关。
+ * 个人工作区下 POST 返回 403 `sharing_disabled_for_workspace`（与上游同码）；
+ * GET 里带 `capability`，前端据此决定「分享链接」这一项显不显示 —— 上游也是
+ * `fileSharing` 为空就整块不渲染。
  */
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   const url = new URL(req.url);
   try {
-    const shares = await listArtifactShares({
-      userId,
-      kind: url.searchParams.get("kind"),
-      artifactId: url.searchParams.get("artifactId"),
-    });
-    return NextResponse.json({ shares }, { headers: { "Cache-Control": "private, no-store" } });
+    const [shares, capability] = await Promise.all([
+      listArtifactShares({
+        userId,
+        kind: url.searchParams.get("kind"),
+        artifactId: url.searchParams.get("artifactId"),
+      }),
+      sharingCapability(userId),
+    ]);
+    return NextResponse.json(
+      {
+        shares,
+        capability: {
+          enabled: capability.enabled,
+          workspaceType: capability.workspaceType,
+          canShareWithWorkspace: capability.canShareWithWorkspace,
+          onlyAdminsCanShareProjectsWithWorkspace: capability.onlyAdminsCanShareProjectsWithWorkspace,
+          deniedReason: capability.deniedReason,
+        },
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch {
     return NextResponse.json({ error: "unavailable" }, { status: 503 });
   }

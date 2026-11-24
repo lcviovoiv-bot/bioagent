@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
 import { loadConversationView } from "@/lib/agent/chat-message-view";
 import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
+import { canWriteProject, resolveProjectAccess } from "@/lib/projects/access";
+import { checkConversationMove } from "@/lib/projects/task-move";
 
 /**
  * Per-task management for the workbench sidebar 「分析项目」 rail.
@@ -174,10 +176,16 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 
   if (typeof body.projectId === "string" && body.projectId) {
-    const project = await prisma.project.findFirst({ where: { id: body.projectId, userId }, select: { id: true } });
-    if (!project) return NextResponse.json({ error: "项目不存在" }, { status: 404 });
-    await prisma.conversation.update({ where: { id }, data: { projectId: project.id } });
-    return NextResponse.json({ ok: true, projectId: project.id });
+    // 目标项目要可写：owner 或 editor 成员，工作区可见性只给读，不能搬进来。
+    const access = await resolveProjectAccess(userId, body.projectId);
+    if (!access || !canWriteProject(access.role)) return NextResponse.json({ error: "项目不存在" }, { status: 404 });
+    const project = { id: access.project.id };
+    // 上游口径：任务跨项目搬移要求「容器已回收」。即使状态是 completed，只要
+    // `has_active_work` 为 true 菜单就是禁用的（`cannotMoveSandboxActive`）。
+    // 判定在 `projects/task-move.ts`，这里只翻状态码。
+    const move = await checkConversationMove({ conversationId: id, destProjectId: project.id });
+    if (!move.movable) return NextResponse.json({ error: move.reason }, { status: 409 });
+    return NextResponse.json({ ok: true, projectId: move.projectId });
   }
 
   let title = typeof body.title === "string" ? body.title.replace(/\s+/g, " ").trim() : "";
