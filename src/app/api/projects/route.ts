@@ -4,6 +4,7 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { ensureProject } from "@/lib/hpc/jobs";
 import { createProject } from "@/lib/projects/create";
 import { serializeFile } from "@/lib/uploads/session";
+import { isHiddenRunArtifact } from "@/lib/files/hidden-artifacts";
 
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     project,
     projects,
-    files: files.map(serializeFile),
+    files: files.filter((file) => !isHiddenRunArtifact(file.name || file.relPath)).map(serializeFile),
     datasets: datasets.map((d) => ({
       ...d,
       objects: d.objects.map((o) => ({ ...o, sizeBytes: o.sizeBytes.toString() })),

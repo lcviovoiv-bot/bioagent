@@ -39,3 +39,19 @@
 - 其余四项经上游站点实证与代码复核后维持：笔记本导出、逐文件分享、项目级邀请为零；从文件定位计算步骤为「数据写入、UI 未读」（`ProjectFile.sourceRef` 有写无读）。
 - 上游对应实现与端点清单见 `docs/biomni-parity/DEEP-DIVE-20261124-result-collab.md`。
 - 施工口径见 `docs/biomni-parity/ALIGN-CONFIG-20261124.md`：按上游字段名/枚举/默认值对齐的配置目标与批次。其中文件级跨项目搬移（B1）已落地，`/api/files/[id]/move` 现接受 `destProjectId`。
+
+## 状态更新（2026-11-24 22:xx，B1–B5 落地后）
+
+上文的缺口判定是对**当时 HEAD** 的事实记录，保留不动；这里只补「现在已补到什么程度」，
+口径仍以 `docs/biomni-parity/ALIGN-CONFIG-20261124.md` 为准。
+
+| 能力 | 上文判定 | 现在的状态 |
+|---|---|---|
+| 逐文件分享 | 代码不存在 | **已补**：`ArtifactShare`/`ArtifactShareFile` + 5 端点 + `/f/[shareId]`，四态与上游同名（`tests/artifact-share.test.ts`） |
+| 项目级邀请 | 代码不存在 | **已补**：`ProjectMember` + members/workspace-access 六端点，个人工作区 403 同码（`tests/project-access.test.ts`） |
+| 跨项目移动（文件） | 只支持同项目换目录 | **已补**：`destProjectId` + 字节搬迁（`tests/files-cross-project-move.test.ts`）；文件夹仍拒（上游是 SSE 进度流） |
+| 跨项目移动（任务） | 已存在 | **已补闸门**：活跃 run / 非终态作业 → 409 `cannot_move_sandbox_active`（`tests/conversation-move-guard.test.ts`） |
+| 执行笔记本导出 | 零实现 | **不补**：上游本身也没有导出入口（运行态文件 + 前端过滤）。只照抄过滤规则 |
+| 从文件定位步骤 | `sourceRef` 有写无读 | **已补**：按上游 `message_id` 口径反查产出消息 + tool 级步骤（`tests/files-provenance.test.ts`） |
+
+仍未做：双账号端到端邀请实测（缺第二账号凭据）；`chat-access` 任务交接（未验，不落代码）。

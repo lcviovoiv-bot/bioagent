@@ -64,6 +64,17 @@ const GROUPS: { name: string; files: string[] }[] = [
     ],
   },
   {
+    name: "协作 / 分享 / 溯源（B1–B5）",
+    files: [
+      "tests/files-cross-project-move.test.ts",
+      "tests/artifact-share.test.ts",
+      "tests/project-access.test.ts",
+      "tests/conversation-move-guard.test.ts",
+      "tests/files-provenance.test.ts",
+      "tests/workspace-config-migration.test.ts",
+    ],
+  },
+  {
     name: "技能目录",
     files: [
       "tests/skills-crud.test.ts",

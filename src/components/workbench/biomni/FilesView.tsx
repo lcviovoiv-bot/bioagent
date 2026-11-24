@@ -69,6 +69,21 @@ export function FilesView() {
   const [menuFile, setMenuFile] = useState<string | null>(null);
   // 逐文件分享（对齐上游 artifact-shares）：菜单点一下就建分享并把 /f/<id> 复制到剪贴板。
   const [shareLink, setShareLink] = useState<string | null>(null);
+  /** 工作区能否分享：个人工作区下上游整块不渲染，我方同样把菜单项藏起来。 */
+  const [sharingEnabled, setSharingEnabled] = useState(false);
+  /**
+   * 结果行「在轨迹中查看来源」（对齐上游 `View source in trace`）：锚点是产出该文件的
+   * 那条助手消息，展开的是该消息的 tool 级步骤。上游就地展开，我方用同一个面板
+   * 展示步骤并给「打开任务」，因为消息区没有 message 级锚点。
+   */
+  const [provenance, setProvenance] = useState<{
+    fileId: string;
+    name: string;
+    taskName: string | null;
+    conversationId: string | null;
+    messageId: string | null;
+    steps: Array<{ round: number; name: string; title: string; durationMs: number | null; isError: boolean }>;
+  } | null>(null);
   const [folderOpen, setFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState("");
@@ -145,6 +160,19 @@ export function FilesView() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // 分享能力随工作区走：个人工作区下上游整块不渲染分享入口，我方同样把
+  // 菜单项藏起来，而不是点下去才吃 403。
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/artifact-shares", { headers: authHeaders() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { capability?: { enabled?: boolean } } | null) => {
+        if (alive && body?.capability?.enabled) setSharingEnabled(true);
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
 
   // URL → 预览状态：Biomni 的预览是深链驱动，`previewFile` 变化（含从云盘栏
   // 反复点不同的眼睛）都要重新打开对应文件；关闭预览会把参数清掉。
@@ -266,6 +294,43 @@ export function FilesView() {
             <button type="button" onClick={() => setShareLink(null)} className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent" aria-label={locale === "en" ? "Dismiss" : "关闭"}>
               <X className="h-3.5 w-3.5" />
             </button>
+          </div>
+        ) : null}
+
+        {provenance ? (
+          <div className="border-b bg-muted/30 px-4 py-2 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="shrink-0 font-medium text-foreground">{locale === "en" ? "Source in trace:" : "轨迹来源："}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">{provenance.name}</span>
+              {provenance.conversationId ? (
+                <a
+                  className="shrink-0 text-[11px] text-[var(--primary-text)] hover:underline"
+                  href={`/workbench/t/${encodeURIComponent(provenance.conversationId)}`}
+                >
+                  {provenance.taskName || (locale === "en" ? "Open task" : "打开任务")}
+                </a>
+              ) : null}
+              <button type="button" onClick={() => setProvenance(null)} className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent" aria-label={locale === "en" ? "Dismiss" : "关闭"}>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {provenance.steps.length ? (
+              <ol className="mt-1.5 space-y-0.5 pl-1">
+                {provenance.steps.map((step, index) => (
+                  <li key={`${step.round}-${step.name}-${index}`} className="flex items-center gap-2 text-[11px]">
+                    <span className="w-8 shrink-0 text-muted-foreground">#{step.round}</span>
+                    <span className={cn("min-w-0 flex-1 truncate", step.isError ? "text-destructive" : "text-foreground")}>{step.title}</span>
+                    {step.durationMs !== null ? <span className="shrink-0 text-muted-foreground">{step.durationMs}ms</span> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {provenance.messageId
+                  ? locale === "en" ? "This turn recorded no tool steps." : "该轮没有记录 tool 步骤。"
+                  : locale === "en" ? "No producing message found (imported or pruned file)." : "未找到产出该文件的消息（导入或被清理的文件）。"}
+              </p>
+            )}
           </div>
         ) : null}
 
@@ -528,8 +593,30 @@ export function FilesView() {
                             {menuFile === f.id ? (
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
                                 {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Preview" : "预览"}</button> : null}
-                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} download={f.name} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
                                 {f.kind !== "folder" ? (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={async () => {
+                                      setMenuFile(null);
+                                      try {
+                                        const res = await fetch(`/api/files/${encodeURIComponent(f.id)}/provenance`, { headers: authHeaders() });
+                                        const body = (await res.json().catch(() => null)) as
+                                          | { provenance?: { fileId: string; taskName: string | null; conversationId: string | null; messageId: string | null; steps: Array<{ round: number; name: string; title: string; durationMs: number | null; isError: boolean }> } }
+                                          | null;
+                                        if (!res.ok || !body?.provenance) return;
+                                        setProvenance({ ...body.provenance, name: f.name });
+                                      } catch {
+                                        // 查不到来源不打断文件操作。
+                                      }
+                                    }}
+                                    className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                                  >
+                                    {locale === "en" ? "View source in trace" : "在轨迹中查看来源"}
+                                  </button>
+                                ) : null}
+                                <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} download={f.name} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
+                                {f.kind !== "folder" && sharingEnabled ? (
                                   <button
                                     type="button"
                                     role="menuitem"

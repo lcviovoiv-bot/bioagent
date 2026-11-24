@@ -37,9 +37,15 @@
 ```
 Project.workspaceAccess  String @default("")      // "" = Only people invited | "viewer" | "editor"
 ProjectMember { projectId, userId, role("viewer"|"editor"), createdAt, @@unique([projectId,userId]) }
+Organization.type        String @default("team")  // personal | team | enterprise（本表行由「创建团队」产生）
 Organization.settingsJson String @default("{}")   // {"only_admins_can_share_projects_with_workspace": boolean}
-FLAG enable_team_sharing                           // 默认 false，与上游同为组织侧开关
+FLAG enable_team_sharing                           // 默认 true；真正挡住分享的是 org.type === "personal"
 ```
+
+> 修正（第三轮实证 `b157c4ad`）：旗标默认**不是** false。上游账号实测
+> `feature_flags.enable_team_sharing === true && org.type ∈ {team,enterprise}` 才放行，
+> 个人工作区是被 `org.type` 挡的（403 `Sharing is not enabled for this workspace`）。
+> 照抄 predicate，不把旗标写成第二个权限源。
 
 判定收敛：新增 `src/lib/projects/access.ts::resolveProjectAccess(userId, projectId)` → `owner|editor|viewer|none`，
 把 95 处 `project: { userId }` 逐面替换。**这是安全语义变更，必须一个面一批、带回归测试**，不做一次性大改。
@@ -66,14 +72,23 @@ ArtifactShareFile { shareId, index(Int), fileId }
 
 ### 3.4 笔记本
 
-A1 每轮把 `execution_trace/<machine_id>.ipynb` 落到 `out/<conversationId>/`，
-附件列表过滤 `^execution_trace.*\.ipynb$`（与上游 `endsWith(".ipynb") && startsWith("execution_trace")` 一致），
-下载复用现有 `/api/files/...`。先做「产物 + 可下载」，编辑器（`NotebookEdit`/`NotebookRun`）不在本阶段。
+> 修正（第三轮实证 `b157c4ad`）：上游**没有导出入口**。`/workspace/execution.ipynb` 是
+> 沙箱内运行态文件：会出现在 results 数组里，但前端 `endsWith(".ipynb") && startsWith("execution_trace")`
+> 主动过滤，不进任何文件列表。所以本批**不造导出按钮**，只做同一套过滤。
+
+列表接口按上游同一条件过滤（`src/lib/files/hidden-artifacts.ts`），字节仍可下载、删除/搬移不受影响。
+「笔记本可视化」作为产品能力在上游不存在，不虚构。
 
 ### 3.5 文件→步骤
 
-读 `ProjectFile.sourceRef`（`agent-artifact:<id>` / `kernel-turn:<cid>`）反查产物行，
-对外给 `task_link{projectId, conversationId}`；粒度到会话，不造步骤级字段。
+> 修正（第三轮实证 `b157c4ad`）：上游的锚点是 **`message_id`**，不是 `sourceRef` 字符串
+> （`files/results` 每个 result 带 `{result_id, message_id, file_path}`，点 `View source in trace`
+> 就地展开**该消息**的 tool 级步骤）。我方没有 message 列，改用助手消息 payload 反查：
+> `artifacts[].fileId` 命中即产出轮，`traceEvents` 就是步骤 —— 读时不加列、不回填历史。
+
+对外 `GET /api/files/[id]/provenance` → `{conversationId, messageId, taskName, sourceRef, steps[]}`；
+文件菜单「在轨迹中查看来源」展示步骤并给「打开任务」深链 `/workbench/t/<conversationId>`。
+找不到产出消息时 `messageId: null`、`steps: []`，不编造。
 
 ## 四、批次与验收判据
 
@@ -81,11 +96,17 @@ A1 每轮把 `execution_trace/<machine_id>.ipynb` 落到 `out/<conversationId>/`
 |---|---|---|---|
 | B1 | 文件级跨项目搬移 | `tests/files-cross-project-move.test.ts` 6/6；`api-route-smoke` 3/3 | **已落地** |
 | B2 | `ArtifactShare` + 5 端点 + `/f/[shareId]` | 创建→公开读→撤销三态；非 grantee 拒绝；字节缺失判 `gone` | **已落地**（`tests/artifact-share.test.ts` 6/6） |
-| B3 | `ProjectMember` + workspace-access + `enable_team_sharing` + 95 处判定收敛 | 每个改造面附 owner/editor/viewer/none 四态回归 | 待开工 |
-| B4 | notebook 产物 + 附件过滤 | 一轮真实 A1 跑次产出 ipynb、可下载、不进附件列表 | 待开工 |
-| B5 | `sourceRef` 读面 / task_link | 结果区点文件名能回到产生它的会话 | 待开工 |
+| B3 | `ProjectMember` + workspace-access + `enable_team_sharing` + 归属判定收敛 | 每个改造面附 owner/editor/viewer/none 四态回归 | **已落地**（`tests/project-access.test.ts` 5/5、`tests/workspace-config-migration.test.ts` 5/5） |
+| B3b | 任务移动 `has_active_work` 拦截 | 活跃 run / 非终态作业 → 409 `cannot_move_sandbox_active` | **已落地**（`tests/conversation-move-guard.test.ts` 5/5） |
+| B4 | notebook 过滤（上游无导出） | `execution_trace*.ipynb` 不进列表、字节仍可下载 | **已落地**（`tests/files-provenance.test.ts` 覆盖过滤判定） |
+| B5 | `message_id` 级溯源 | 结果行能给产出消息 + tool 级步骤，无产出轮不编造 | **已落地**（`tests/files-provenance.test.ts` 4/4） |
 
 批次之间互不阻塞，但 B3 必须在 B2 之后：分享的 `audience:"workspace"` 依赖 workspace access 才能算对人。
+
+**B3 的一个现实约束（未变）**：`project: { userId }` 全仓 95 处，本批只收敛了
+「文件字节读面（`/api/files/[...path]`、`files/archive.ts`）」「分享创建/读取」「任务移动目标项目」
+这三类；其余写面（作业派发、计费、上传落位）保持 owner-only —— 成员是读面语义，
+不是把账本也开放。逐面替换的清单式收敛不追求一次改完。
 
 ## 五、明确不做
 
