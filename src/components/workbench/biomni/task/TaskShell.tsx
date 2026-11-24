@@ -154,6 +154,12 @@ function ChatSession({
    */
   const [pendingAttachments, setPendingAttachments] = useState<Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
+  /**
+   * 草稿页首轮带过来的技能 slug。草稿页没有 URL query，也没有会话记录可读，
+   * 如果只靠 `topbarSkill` 顶部那只技能标签永远不出现（B-TOP-1）。
+   * 换到真实会话 URL 后由 `?skill=` 接棒，这个 state 自然作废。
+   */
+  const [draftSkill, setDraftSkill] = useState<string | null>(null);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const lastUserMessageId = [...messages].reverse().find((message) => message.role === "user")?.id;
   const [sending, setSending] = useState(false);
@@ -634,6 +640,8 @@ function ChatSession({
 
     // 草稿页没有 conversationId：交给服务端建会话，done 帧回传 id。
     const skillsForTurn = override?.skills ?? (selectedSkill ? [selectedSkill.id] : []);
+    // 草稿页没有会话记录，先把本轮技能记在本地，顶栏标签才能立刻显示。
+    if (isDraft && skillsForTurn.length) setDraftSkill(skillsForTurn[0]);
     streamRef.current = streamZhisheng(
       {
         query,
@@ -660,7 +668,12 @@ function ChatSession({
           // 草稿页拿到真实 id 就换 URL；新挂载的 ChatView 会重新拉一次落库后的 transcript。
           const next = payload?.conversationId;
           if (isDraft && typeof next === "string" && next) {
-            router.replace(`/workbench/t/${encodeURIComponent(next)}`);
+            // 技能 slug 随 URL 一起搬过去：任务页只认 `?skill=`，不带就会在换 URL
+            // 的瞬间把顶栏标签丢掉（刷新/直接打开链接同理）。
+            const carriedSkill = skillsForTurn[0];
+            router.replace(
+              `/workbench/t/${encodeURIComponent(next)}${carriedSkill ? `?skill=${encodeURIComponent(carriedSkill)}` : ""}`,
+            );
             return;
           }
           finish();
@@ -748,7 +761,7 @@ function ChatSession({
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   }, [elapsed, sending]);
   /** Captured sessions carry their own chip + runtime readout (6m 44s). */
-  const displaySkill = captured?.skill ?? topbarSkill;
+  const displaySkill = captured?.skill ?? topbarSkill ?? draftSkill ?? undefined;
   const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
   const todoItems = useMemo(
     () => capturedTodoItems(captured, messages, [...liveA1Events, ...liveTraceEvents]),
