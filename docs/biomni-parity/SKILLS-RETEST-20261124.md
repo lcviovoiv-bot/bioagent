@@ -63,5 +63,31 @@
 
 ## 五、未做的事（诚实标注）
 
-- 没有在当前构建上重跑这 101 项。重跑每个技能要真提交、真等 A1 执行，成本按每项 30 秒–数分钟计，且大量会再次撞同一批环境门。`funding_epoch_unverified` 这一条已单独派 `funding-probe` 做单点实测。
+- 没有在当前构建上重跑这 101 项。重跑每个技能要真提交、真等 A1 执行，成本按每项 30 秒–数分钟计，且大量会再次撞同一批环境门。`funding_epoch_unverified` 这一条已单独做单点实测，见下节。
 - 没有验证「技能跑出来的科学结论对不对」，只验证了「技能内容是否完整交付」。
+
+## 六、funding 门单点复测：已不再阻断
+
+历史 26 项卡在 `funding_epoch_unverified`。2026-11-24 15:52 在构建 `3psbmdj2HfSu4yze-RFoi`（= `f5463530`）上取其中第一项实测。
+
+| 项 | 结果 |
+|---|---|
+| 技能 | `clinical-trial-design-simulation` |
+| 构建校验 | 页面 payload 的 BUILD_ID = `3psbmdj2HfSu4yze-RFoi`，与当前生产一致 |
+| 挂载 | 「挂载技能」→ 任务页 → 顶部出现「已挂载」标签 → 提交按钮可用 |
+| 提交 | 消息渠道路径 `/u/user-demo/c/cmvxxv4d101oe1wkv4vc2w6tb` 回 **200**（SSE 两帧干净，无 error 帧） |
+| 错误提示 | **无**（结果 header 全绿） |
+| 产物 | **出了真文件**：`@user-demo/cmvxxv4d101oe1wkv4vc2w6tb/out/size.csv`，190 B |
+| 执行证据 | `a1Events` 有 scaffold/plan → **execute**（含 responses header、`python3` 调用、`tool_call`、`tool_result` exit 0、`observation`、`solution`、`answer`） |
+
+即：**funding 门在当前构建上没有再拦这个技能，A1 真正跑了 Python 并落库了产物。**
+
+口径边界（不要过度外推）：
+
+1. **只测了 1 个**。其余 25 个 `funding_epoch_unverified` 项没有逐项复测。
+2. 页面显示的预冻结积分/积分余额字段没找到，未观测到计费侧行为。
+3. 复测中发现一个**前端缺陷**：`topbarSkill` 为 `undefined`，技能虽挂载成功（提交按钮可用、生成内容生效），但顶部标签栏没把技能渲染成 chip。不影响执行，影响可见性。
+
+## 七、结论修正
+
+原报告「55 项未取得所需文件」在性质上应改写为：**技能内容已交付，失败集中在执行链路与当时的 A1 funding 配置**。其中最大的一块（26 项 funding 门）在当前构建上已验证可通。

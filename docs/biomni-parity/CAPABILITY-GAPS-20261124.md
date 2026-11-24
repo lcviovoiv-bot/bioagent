@@ -11,6 +11,7 @@
 | 逐文件分享 | **未实现** | `src/app/api/share/route.ts` 与 `[token]/route.ts` 只接 `conversationId`（2 处），无 `fileId` 粒度 |
 | 双账号邀请与撤销 | **项目级未实现；组织级已实现** | `prisma/schema.prisma` 有 `OrganizationMember`(48) / `OrganizationInvitation`(63) / `ShareLink`(1263)，**没有** `ProjectMember`；`src/app/api/projects/**` 下无 member/invite 路由；组织级路由齐全：`/api/organizations/[id]/invitations`、`/invitations/[invitationId]`、`/invitations/accept`、`/invitations/lookup` |
 | 跨项目移动 | **未实现** | `src/app/api/**` 与 `src/lib/**` 无 `moveToProject` / `transferProject`；grep 命中项全部来自 `skills-content-captured.ts` 的技能说明正文，不是代码 |
+| 技能挂载后顶部不显示技能标签 | **前端缺陷** | 2026-11-24 16:02 实测：`clinical-trial-design-simulation` 挂载成功（提交按钮可用、A1 生成内容生效、产物落库），但 `topbarSkill` 为 `undefined`，标签栏没渲染 chip。不影响执行，影响可见性 |
 
 ## 结果区菜单的实际能力（实测 + 代码双证）
 
