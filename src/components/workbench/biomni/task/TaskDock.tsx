@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { apiFilesHref } from "@/lib/workbench/run-results";
+import { apiFilesHref, archivePathOf } from "@/lib/workbench/run-results";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import {
@@ -834,7 +834,9 @@ function DownloadAllMenu({ files }: { files: ResultFile[] }) {
       const response = await fetch("/api/files/archive", {
         method: "POST",
         headers: { ...authHeaders(), "content-type": "application/json" },
-        body: JSON.stringify({ paths: files.map((file) => file.relPath || file.name) }),
+        // 结果面板的 relPath 是剥过前缀的展示路径，服务端按 ProjectFile.relPath
+        // 精确匹配必然 404；这里必须是 store 里的完整存储路径。
+        body: JSON.stringify({ paths: files.map((file) => archivePathOf(file)) }),
       });
       if (!response.ok) throw new Error(`archive_${response.status}`);
       const skipped = Number(response.headers.get("x-archive-skipped-count") ?? "0");
@@ -865,6 +867,8 @@ function DownloadAllMenu({ files }: { files: ResultFile[] }) {
 
   async function copyList() {
     try {
+      // 清单是给人看的：这里必须是展示路径，别把 <userId>/<projectId>/<conversationId>
+      // 写进用户剪贴板。只有 downloadZip 需要 store 里的真实存储路径。
       await navigator.clipboard.writeText(files.map((file) => file.relPath || file.name).join("\n"));
       setOpen(false);
     } catch {

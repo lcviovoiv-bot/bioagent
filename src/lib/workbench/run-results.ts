@@ -28,12 +28,31 @@ export function apiFilesHref(userId: string, relPath: string): string | undefine
 export type ResultFile = {
   id: string;
   name: string;
+  /**
+   * 展示路径：结果面板剥掉了 <user>/<project> 与 out/<conv> 前缀，只用于渲染与分组。
+   * 它不等于存储路径，不能直接拿去请求 /api/files/archive。
+   */
   relPath: string;
   time: string;
   size?: number;
   /** 运行产物用 run 级下载地址；云盘文件留空。 */
   href?: string;
+  /**
+   * store 里的真实存储路径 <user>/<project>/out/<conv>/<name>，用于 /api/files/archive。
+   * 服务端按 ProjectFile.relPath 精确匹配，所以打包必须用它而不是展示用的 relPath。
+   */
+  archivePath?: string;
 };
+
+/**
+ * 打包 / 复制清单时提交的路径：优先真实存储路径 archivePath；
+ * 没有 archivePath 的历史数据回落到 relPath / name，保持原有行为。
+ */
+export function archivePathOf(
+  file: Pick<ResultFile, "archivePath" | "relPath" | "name">,
+): string {
+  return file.archivePath || file.relPath || file.name;
+}
 
 export type RunArtifactRow = { id?: unknown; name?: unknown };
 

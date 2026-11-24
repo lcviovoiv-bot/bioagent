@@ -397,6 +397,8 @@ function ChatSession({
                 id: f.id ?? "",
                 name: f.name,
                 relPath: displayProjectPath(sourcePath, conversationId),
+                // 展示路径只用于渲染；打包 ZIP 需要 store 里的完整路径。
+                archivePath: sourcePath,
                 href: projectFileHref(projectUserId, sourcePath),
                 time: relativeTime(f.createdAt),
                 size: typeof f.size === "number" ? f.size : 0,
