@@ -430,6 +430,7 @@ export const BIOAGENT_SKILLS: BioAgentSkillMeta[] = [
     description: "Use for literature synthesis focused on preclinical evidence for a target-disease pair. Extracts in vitro assays and cell lines, in vivo model types, dose/route, efficacy, PK/PD and toxicity endpoints, assesses cross-model concordance and IND-enabling gaps, and returns cited narrative plus an evidence table.",
     updated: "Last updated 2026年11月7日",
     enabled: true,
+    detailId: "d5688be208bd2040b21c1ee661cfb8b9",
   },
   {
     id: "literature-review",
