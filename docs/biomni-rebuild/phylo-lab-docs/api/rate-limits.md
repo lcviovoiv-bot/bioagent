@@ -4,7 +4,7 @@
 
 # Rate limits
 
-> Request limits for each Phylo API endpoint
+> Request limits for each BioAgent API endpoint
 
 Limits are per API key, per minute.
 
@@ -20,15 +20,4 @@ Limits are per API key, per minute.
 
 At most 10 tasks can run at once.
 
-Each response includes these headers:
-
-| Header | Meaning |
-| - | - |
-| `phylo-ratelimit-requests-limit` | Requests allowed per minute |
-| `phylo-ratelimit-requests-remaining` | Requests left this minute |
-| `phylo-ratelimit-requests-reset` | When the count resets (RFC 3339, UTC) |
-
 Over the limit, the API returns `429` with `error.type` `rate_limit_error` and a `retry-after` header in seconds.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

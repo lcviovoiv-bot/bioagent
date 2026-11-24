@@ -20,24 +20,23 @@ resistance, and whether it could be a screen artifact. It returns a verdict of
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
+* [An API key](https://bioagent.cloud/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
-* `phylo_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
+* `bioagent_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python),
   saved beside your script
 
 Install `requests`, then set your API key:
 
 ```bash theme={null}
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
-set the `PHYLO_BASE_URL` environment variable to the API base URL shared by your
-Phylo representative.
+The script uses `https://bioagent.cloud/api/v1`. To target another deployment, set the
+`BIOAGENT_BASE_URL` environment variable to that deployment's API base URL.
 
 By default, the script creates a project called "API demo". To use an existing
-project instead, set `PHYLO_PROJECT_ID` to its ID.
+project instead, set `BIOAGENT_PROJECT_ID` to its ID.
 
 ## How it works
 
@@ -47,13 +46,13 @@ the agent's reasons and sources, to `scientist_checklist.md`.
 
 ```python theme={null}
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title="Gene list review: vemurafenib resistance screen",
         initial_messages=[
@@ -62,9 +61,9 @@ def main():
         auto_mode=True,
     )
     print(f"Review task: {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
 
-    results_dir = phylo.download_results(task["id"], Path("gene-review") / task["id"])
+    results_dir = bioagent.download_results(task["id"], Path("gene-review") / task["id"])
     review = json.loads((results_dir / "review.json").read_text())
     flagged = [entry for entry in review if entry["verdict"] == "flag"]
 
@@ -94,8 +93,8 @@ def write_checklist(path, task_url, flagged):
     path.write_text("\n".join(lines) + "\n")
 ```
 
-The link uses `https://biomni.phylo.bio`. If you're an Enterprise customer,
-set `WEB_BASE` to your BioAgent URL.
+The link uses `https://bioagent.cloud`. To point at another deployment, set
+`WEB_BASE` to that deployment's URL.
 
 With Auto mode on, the task does not stop to wait for a person. BioAgent answers
 its own clarification questions and approves its own plan, and marks both in
@@ -108,7 +107,7 @@ Auto mode in the review task: the clarification question was answered automatica
 ## Run the script
 
 Save the [full script](#full-script) as `gene_list_review.py` beside
-`phylo_client.py`, then run:
+`bioagent_client.py`, then run:
 
 ```bash theme={null}
 python gene_list_review.py
@@ -139,7 +138,7 @@ Each checklist entry includes the agent's full reasoning and sources:
 ```markdown scientist_checklist.md theme={null}
 # Gene list review: genes to check
 
-BioAgent's first-pass review: https://biomni.phylo.bio/projects/<project-id>/tasks/<task-id>
+BioAgent's first-pass review: https://bioagent.cloud/projects/<project-id>/tasks/<task-id>
 Reply in that task to ask BioAgent follow-up questions about any gene.
 
 - [ ] **SEPT2**: Not the current approved symbol: SEPT2 is a previous symbol of SEPTIN2 (HGNC:7729); ...
@@ -162,9 +161,9 @@ import json
 import os
 from pathlib import Path
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
-WEB_BASE = "https://biomni.phylo.bio"
+WEB_BASE = "https://bioagent.cloud"
 
 # Top positively selected genes from a genome-wide CRISPR knockout screen for
 # vemurafenib resistance in A375 melanoma cells.
@@ -209,13 +208,13 @@ def write_checklist(path, task_url, flagged):
 
 
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title="Gene list review: vemurafenib resistance screen",
         initial_messages=[
@@ -224,9 +223,9 @@ def main():
         auto_mode=True,
     )
     print(f"Review task: {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
 
-    results_dir = phylo.download_results(task["id"], Path("gene-review") / task["id"])
+    results_dir = bioagent.download_results(task["id"], Path("gene-review") / task["id"])
     review = json.loads((results_dir / "review.json").read_text())
     flagged = [entry for entry in review if entry["verdict"] == "flag"]
 
@@ -241,6 +240,3 @@ def main():
 if __name__ == "__main__":
     main()
 ```
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -45,7 +45,7 @@
 * 在角色允许时重命名、移动或删除内容；以及
 * 查看项目文件活动。
 
-云导入会把外部文件复制到项目存储中。支持的导入流程见[云存储](https://bioagent.cloud/docs/features/cloud-storage.md)。
+云导入会把外部文件复制到项目存储中。支持的导入流程见[云存储](https://bioagent.cloud/docs/features/cloud-storage)。
 
 ## 项目设置
 
@@ -71,5 +71,4 @@
 
 团队工作区可以按 Viewer、Editor 或 Admin 共享项目。项目任务与文件继承该访问权限。只有当前拥有聊天访问权的人可以操控任务，只有任务创建者可以编辑其笔记。
 
-完整角色模型见[协作](https://bioagent.cloud/docs/features/collaboration.md)。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+完整角色模型见[协作](https://bioagent.cloud/docs/features/collaboration)。

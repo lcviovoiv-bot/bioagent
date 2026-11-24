@@ -109,7 +109,7 @@
 > * **结构**：AlphaFold
 > * **可视化**：ggplot2、matplotlib、seaborn
 >
-> 完整列表见[资源](https://bioagent.cloud/docs/features/resources.md)页面。
+> 完整列表见[资源](https://bioagent.cloud/docs/features/resources)页面。
 
 > [accordion] 分析需要多长时间？
 >
@@ -136,7 +136,7 @@
 > * **GPU**：用于特定工具（标注 HPC 徽标），例如 AlphaFold 与深度学习模型
 > * **存储**：分析期间用于中间文件的临时工作区
 >
-> Pro 用户整体拥有更高的资源上限。详情见[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)。
+> Pro 用户整体拥有更高的资源上限。详情见[计费常见问题](https://bioagent.cloud/docs/pricing-faq)。
 
 > [accordion] 运行分析的数量有限制吗？
 >
@@ -144,7 +144,7 @@
 
 > [accordion] 达到限额会发生什么？
 >
-> * **每日用量限额**：任务会排队，直到次日用量重置。更多细节见[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)。
+> * **每日用量限额**：任务会排队，直到次日用量重置。更多细节见[计费常见问题](https://bioagent.cloud/docs/pricing-faq)。
 > * **文件大小限额**：上传会失败并显示错误信息。可以尝试压缩文件或联系支持。
 > * **存储限额**：需要先删除文件才能继续上传。请先下载重要结果。
 
@@ -184,11 +184,11 @@
 
 ## 账户与计费
 
-详细的定价、套餐对比、学术折扣与计费问题，请参阅 **[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)**。
+详细的定价、套餐对比、学术折扣与计费问题，请参阅 **[计费常见问题](https://bioagent.cloud/docs/pricing-faq)**。
 
 > [accordion] 如何删除账户？
 >
-> 联系 [support@phylo.bio](mailto:support@phylo.bio) 管理你的账户。注销后数据会保留 30 天。
+> 联系 [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com) 管理你的账户。注销后数据会保留 30 天。
 
 ## 故障排查
 
@@ -205,14 +205,14 @@
 > * 用 @ 引用提及输入文件
 > * 指定你想使用的工具或方法
 > * 把复杂请求拆成更小的步骤
-> * 详细技巧见[如何描述任务](https://bioagent.cloud/docs/how-to-prompt.md)
+> * 详细技巧见[如何描述任务](https://bioagent.cloud/docs/how-to-prompt)
 
 > [accordion] 遇到错误该怎么办？
 >
 > * 检查错误信息中的具体问题（文件格式错误、缺少数据等）
 > * 尝试用更多细节重新表述请求
 > * 如果错误持续存在，请使用右上角的 bug 图标报告
-> * 更多信息见[报告问题](https://bioagent.cloud/docs/support/bug-reporting.md)页面
+> * 更多信息见[报告问题](https://bioagent.cloud/docs/support/bug-reporting)页面
 
 > [accordion] 文件上传失败，出了什么问题？
 >
@@ -228,6 +228,5 @@
 ## 还有其他问题？
 
 * **[加入我们的 Slack](https://bioagent.cloud)** - 与社区和 BioAgent 团队交流
-* **[联系支持](https://bioagent.cloud/docs/support/customer-support.md)** - 获取支持团队的帮助
-* **[报告问题](https://bioagent.cloud/docs/support/bug-reporting.md)** - 告诉我们哪里出了问题
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+* **[联系支持](https://bioagent.cloud/docs/support/customer-support)** - 获取支持团队的帮助
+* **[报告问题](https://bioagent.cloud/docs/support/bug-reporting)** - 告诉我们哪里出了问题

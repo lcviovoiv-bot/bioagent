@@ -8,7 +8,7 @@
 
 流水线会在多个样本上执行一系列定义好的分析步骤。BioAgent 可以协助准备输入并解释结果，而 **Nextflow** 负责在托管的云端算力上编排工作流。
 
-Phylo 支持来自 [nf-core 社区](https://nf-co.re/) 的选定版本化流水线以及兼容的自定义 Nextflow 工作流。在主导航中打开 **流水线**，即可浏览当前工作区中可用的成熟流水线。你也可以从 **能力** 中的流水线示例开始。
+BioAgent 支持来自 [nf-core 社区](https://nf-co.re/) 的选定版本化流水线以及兼容的自定义 Nextflow 工作流。在主导航中打开 **流水线**，即可浏览当前工作区中可用的成熟流水线。你也可以从 **能力** 中的流水线示例开始。
 
 ## 准备一次运行
 
@@ -48,5 +48,4 @@ Phylo 支持来自 [nf-core 社区](https://nf-co.re/) 的选定版本化流水�
 
 请确认方法与参数适合你的研究问题。新的或修改过的工作流应在有代表性的数据上验证。BioAgent 可以协助准备与解释一次运行，但研究者仍需对方法与结果负责。
 
-[Nextflow](https://www.nextflow.io/) 是由 [Seqera](https://seqera.io/) 及其贡献者社区开发的开源工作流系统。BioAgent 支持 Nextflow 以及选定的 [nf-core](https://nf-co.re/) 流水线。Phylo 与 BioAgent 是独立产品，与 Seqera 或 nf-core 无隶属、赞助或背书关系。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+[Nextflow](https://www.nextflow.io/) 是由 [Seqera](https://seqera.io/) 及其贡献者社区开发的开源工作流系统。BioAgent 支持 Nextflow 以及选定的 [nf-core](https://nf-co.re/) 流水线。BioAgent 与 Seqera、nf-core 无隶属、赞助或背书关系。

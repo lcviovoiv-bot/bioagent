@@ -6,6 +6,8 @@
 
 > 检查已完成任务的分析在科学上是否准确。
 
+> **BioAgent 部分可用**：该调用可以成功，但复核完成后暂不会出现在 `GET /tasks/{task_id}` 的 `reviews` 里；请改为从任务的消息中读取复核输出。
+
 复核智能体会重新阅读已完成任务的分析，检查科学准确性、数据使用是否正确、是否有缺乏支持的断言，以及是否说明了局限性。`idle` 或仍在 `running` 的任务没有可复核内容。
 
 复核在后台运行。此调用立即返回 `status: "running"`，不返回复核本身。完成后，`GET /tasks/{task_id}` 的 `reviews` 会出现新条目。用该条目确切的 `message_id` 通过 `GET /tasks/{task_id}/messages/{message_id}` 读取发现。
@@ -17,14 +19,14 @@
 ````yaml api-reference/openapi.json POST /experimental/tasks/{task_id}/review
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks/{task_id}/review:
@@ -85,5 +87,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

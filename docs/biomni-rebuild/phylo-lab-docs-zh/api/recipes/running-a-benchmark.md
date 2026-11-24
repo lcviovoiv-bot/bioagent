@@ -24,11 +24,11 @@
 
 ```bash theme={null}
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
 脚本使用 `https://bioagent.cloud/v1`。如果您是 Enterprise 客户，
-请将 `PHYLO_BASE_URL` 环境变量设置为您的 BioAgent 代表提供的
+请将 `BIOAGENT_BASE_URL` 环境变量设置为您的 BioAgent 代表提供的
 API base URL。
 
 ## 运行基准测试
@@ -37,13 +37,13 @@ API base URL。
 
 在本 recipe 中，我们将使用 Python 客户端 recipe。
 打开[构建 Python 客户端](/docs/api/recipes/wrapping-the-api-in-python)，
-将客户端保存为 `phylo_client.py`，并放在您运行基准测试的目录中。
-基准测试脚本会从该文件导入 `PhyloClient`。
+将客户端保存为 `bioagent_client.py`，并放在您运行基准测试的目录中。
+基准测试脚本会从该文件导入 `BioAgentClient`。
 
 **2. 创建基准测试脚本**
 
 将以下脚本——包含基准测试和评分的 prompt——保存为
-`benchmark.py`，放在 `phylo_client.py` 旁边：
+`benchmark.py`，放在 `bioagent_client.py` 旁边：
 
 ```python benchmark.py theme={null}
 import json
@@ -52,7 +52,7 @@ from pathlib import Path
 
 import requests
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
 PROMPT = """
 To identify genomic mechanisms driving endocrine resistance, determine whether
@@ -192,9 +192,9 @@ def stage_benchmark_files():
     return paths
 
 
-def run_benchmark_task(phylo, input_paths):
-    # Call the Phylo API to create a project for the benchmark run.
-    project = phylo.create_project(
+def run_benchmark_task(bioagent, input_paths):
+    # Call the BioAgent API to create a project for the benchmark run.
+    project = bioagent.create_project(
         title="Breast-cancer endocrine resistance benchmark",
         description="ESR1 and MAPK alteration mutual exclusivity",
     )
@@ -202,12 +202,12 @@ def run_benchmark_task(phylo, input_paths):
     print(f"Created project: {project_id}")
 
     for input_path in input_paths:
-        # Call the Phylo API to upload each benchmark input to the project.
-        phylo.upload_file(project_id, input_path)
+        # Call the BioAgent API to upload each benchmark input to the project.
+        bioagent.upload_file(project_id, input_path)
         print(f"Uploaded: {input_path.name}")
 
-    # Call the Phylo API to create and start the benchmark task.
-    task = phylo.create_task(
+    # Call the BioAgent API to create and start the benchmark task.
+    task = bioagent.create_task(
         project_id=project_id,
         title="BioAgentBench-DA task da-18-7",
         initial_messages=[{"role": "user", "content": PROMPT}],
@@ -218,37 +218,37 @@ def run_benchmark_task(phylo, input_paths):
     task_id = task["id"]
     print(f"Started task: {task_id}")
 
-    # Poll the Phylo API until the benchmark task finishes.
-    phylo.wait_for_task(task_id)
+    # Poll the BioAgent API until the benchmark task finishes.
+    bioagent.wait_for_task(task_id)
 
-    # Call the Phylo API to download the benchmark task's result files.
-    output_directory = phylo.download_results(
+    # Call the BioAgent API to download the benchmark task's result files.
+    output_directory = bioagent.download_results(
         task_id,
         Path("benchmark-results") / task_id,
     )
     print(f"Benchmark results: {output_directory}")
 
-    # Call the Phylo API to save the full agent trace beside the results.
+    # Call the BioAgent API to save the full agent trace beside the results.
     trace_path = output_directory / "messages.json"
-    trace_path.write_text(json.dumps(phylo.get_all_messages(task_id), indent=2))
+    trace_path.write_text(json.dumps(bioagent.get_all_messages(task_id), indent=2))
     print(f"Benchmark trace: {trace_path}")
     return task_id, output_directory
 
 
-def score_results_with_llm_judge(phylo, benchmark_task_id, output_directory):
-    # Call the Phylo API to create an isolated project for the judge.
-    judge_project = phylo.create_project(
+def score_results_with_llm_judge(bioagent, benchmark_task_id, output_directory):
+    # Call the BioAgent API to create an isolated project for the judge.
+    judge_project = bioagent.create_project(
         title="Breast-cancer endocrine resistance benchmark judge",
     )
     judge_project_id = judge_project["id"]
     print(f"Created judge project: {judge_project_id}")
 
     for filename in ("trace.md", "answer.txt"):
-        # Call the Phylo API to upload each candidate result for judging.
-        phylo.upload_file(judge_project_id, output_directory / filename)
+        # Call the BioAgent API to upload each candidate result for judging.
+        bioagent.upload_file(judge_project_id, output_directory / filename)
 
-    # Call the Phylo API to create and start the judge task.
-    judge_task = phylo.create_task(
+    # Call the BioAgent API to create and start the judge task.
+    judge_task = bioagent.create_task(
         project_id=judge_project_id,
         title=f"Score BioAgentBench-DA task da-18-7 run {benchmark_task_id}",
         initial_messages=[{"role": "user", "content": JUDGE_PROMPT}],
@@ -259,11 +259,11 @@ def score_results_with_llm_judge(phylo, benchmark_task_id, output_directory):
     judge_task_id = judge_task["id"]
     print(f"Started judge task: {judge_task_id}")
 
-    # Poll the Phylo API until the judge task finishes.
-    phylo.wait_for_task(judge_task_id)
+    # Poll the BioAgent API until the judge task finishes.
+    bioagent.wait_for_task(judge_task_id)
 
-    # Call the Phylo API to download the judge task's result files.
-    judge_output_directory = phylo.download_results(
+    # Call the BioAgent API to download the judge task's result files.
+    judge_output_directory = bioagent.download_results(
         judge_task_id,
         output_directory / "judge",
     )
@@ -274,10 +274,10 @@ def score_results_with_llm_judge(phylo, benchmark_task_id, output_directory):
 
 
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     input_paths = stage_benchmark_files()
-    task_id, output_directory = run_benchmark_task(phylo, input_paths)
-    score_results_with_llm_judge(phylo, task_id, output_directory)
+    task_id, output_directory = run_benchmark_task(bioagent, input_paths)
+    score_results_with_llm_judge(bioagent, task_id, output_directory)
 
 
 if __name__ == "__main__":

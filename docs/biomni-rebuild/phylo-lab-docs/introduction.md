@@ -27,7 +27,7 @@ workspace configuration.
 
 ## How work is organized
 
-> [card] [Projects](https://bioagent.cloud/docs/features/projects-and-drive.md)
+> [card] [Projects](https://bioagent.cloud/docs/features/projects-and-drive)
 >
 > Group related tasks and files around a research question or dataset.
 
@@ -35,7 +35,7 @@ workspace configuration.
 >
 > Keep one analysis or research thread in a focused conversation.
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities)
 >
 > Attach reusable, domain-specific workflows to a request.
 
@@ -56,25 +56,22 @@ as background work and report back to the same task.
 
 BioAgent is an assistant, not an authority. Inspect source material, parameters,
 generated files, and important conclusions. For high-stakes work, use
-[Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md) and independent expert review.
+[Scientific Review](https://bioagent.cloud/docs/features/scientific-review) and independent expert review.
 
 ## Start here
 
-> [card] [Quickstart](https://bioagent.cloud/docs/quickstart.md)
+> [card] [Quickstart](https://bioagent.cloud/docs/quickstart)
 >
 > Run a first task and work with its output.
 
-> [card] [How to prompt](https://bioagent.cloud/docs/how-to-prompt.md)
+> [card] [How to prompt](https://bioagent.cloud/docs/how-to-prompt)
 >
 > Give BioAgent the context and constraints it needs.
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities)
 >
 > Start from a reusable scientific workflow.
 
-> [card] [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute.md)
+> [card] [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute)
 >
 > Choose a model profile and understand execution.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

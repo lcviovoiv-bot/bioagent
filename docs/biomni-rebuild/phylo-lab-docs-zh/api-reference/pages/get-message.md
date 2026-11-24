@@ -6,6 +6,8 @@
 
 > 按 id 查询单条消息。
 
+> **BioAgent 部分可用**：消息目前只包含一个 `text` 内容块，下文描述的 `status`、`input`、`tool_use`、`tool_result` 块暂未返回。
+
 适用于你发送的消息、智能体回复，或已完成科学复核返回的 `message_id`。进行中的回复 `status: "running"`；再次读取可获得此后写入的内容。
 
 ## OpenAPI
@@ -13,14 +15,14 @@
 ````yaml api-reference/openapi.json GET /experimental/tasks/{task_id}/messages/{message_id}
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages/{message_id}:
@@ -264,7 +266,7 @@ components:
         generator:
           type: string
           title: Generator
-          default: biomni
+          default: bioagent
         model_ids:
           anyOf:
             - items:
@@ -295,5 +297,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

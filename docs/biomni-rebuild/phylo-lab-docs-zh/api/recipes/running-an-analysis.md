@@ -4,15 +4,15 @@
 
 # 运行并评分一次分析
 
-> 通过 Phylo API 运行一次分析任务，再在第二个任务中为其结果评分
+> 通过 BioAgent API 运行一次分析任务，再在第二个任务中为其结果评分
 
-Phylo API 让你可以用程序运行分析，并自动检查其结果。本示例运行一个基于 BioAgentBench-DA 任务 `da-18-7` 的分析，然后启动第二个 BioAgent 任务来为结果评分。两个任务都运行在 GPT 6 Astra（`model="custom:gpt-6-astra"`）上，这是我们为最高质量分析推荐的模型。
+BioAgent API 让你可以用程序运行分析，并自动检查其结果。本示例运行一个基于 BioAgentBench-DA 任务 `da-18-7` 的分析，然后启动第二个 BioAgent 任务来为结果评分。两个任务都运行在 GPT 6 Astra（`model="custom:gpt-6-astra"`）上，这是我们为最高质量分析推荐的模型。
 
 为确保每个任务都使用你选择的模型，本配方设置了 `disable_fallbacks`。
 
 > [!NOTE]
 >
-> `custom:` 模型必须为你的工作区启用。如果创建任务返回 `403`，请让 Phylo 代表启用它们，或改用 `model="max"` 在 Max 档位上运行。
+> `custom:` 模型必须为你的工作区启用。如果创建任务返回 `403`，请联系 BioAgent 支持启用它们，或改用 `model="max"` 在 Max 档位上运行。
 
 本配方会启动两个 BioAgent 任务：
 
@@ -21,27 +21,27 @@ Phylo API 让你可以用程序运行分析，并自动检查其结果。本示�
 
 ## 前置条件
 
-* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication)
 * Python 3.10 或更高版本，并安装 `requests` 包
 
 安装 `requests`，然后设置 API 密钥：
 
 ```bash theme={null}
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-脚本使用 `https://api.phylo.bio/v1`。如果你是企业客户，请把 `PHYLO_BASE_URL` 环境变量设置为 Phylo 代表提供给你的 API 基础 URL。
+脚本使用 `https://bioagent.cloud/api/v1`。若要改用其他部署，请把 `BIOAGENT_BASE_URL` 环境变量设置为该部署的 API 基础 URL。
 
 ## 运行分析
 
 **1. 设置 Python 客户端**
 
-本配方沿用 Python 客户端配方。打开[构建 Python 客户端](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md)，把客户端保存为 `phylo_client.py`，并放在你运行分析时所在的目录。分析脚本会从该文件导入 `PhyloClient`。
+本配方沿用 Python 客户端配方。打开[构建 Python 客户端](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python)，把客户端保存为 `bioagent_client.py`，并放在你运行分析时所在的目录。分析脚本会从该文件导入 `BioAgentClient`。
 
 **2. 创建分析脚本**
 
-把这个脚本（包含分析与评分提示词）保存为 `analysis.py`，与 `phylo_client.py` 放在同一目录：
+把这个脚本（包含分析与评分提示词）保存为 `analysis.py`，与 `bioagent_client.py` 放在同一目录：
 
 ```python analysis.py theme={null}
 import json
@@ -50,7 +50,7 @@ from pathlib import Path
 
 import requests
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
 PROMPT = """
 To identify genomic mechanisms driving endocrine resistance, determine whether
@@ -190,9 +190,9 @@ def stage_input_files():
     return paths
 
 
-def run_analysis_task(phylo, input_paths):
-    # Call the Phylo API to create a project for the analysis.
-    project = phylo.create_project(
+def run_analysis_task(bioagent, input_paths):
+    # Call the BioAgent API to create a project for the analysis.
+    project = bioagent.create_project(
         title="Breast-cancer endocrine resistance analysis",
         description="ESR1 and MAPK alteration mutual exclusivity",
     )
@@ -200,12 +200,12 @@ def run_analysis_task(phylo, input_paths):
     print(f"Created project: {project_id}")
 
     for input_path in input_paths:
-        # Call the Phylo API to upload each input file to the project.
-        phylo.upload_file(project_id, input_path)
+        # Call the BioAgent API to upload each input file to the project.
+        bioagent.upload_file(project_id, input_path)
         print(f"Uploaded: {input_path.name}")
 
-    # Call the Phylo API to create and start the analysis task.
-    task = phylo.create_task(
+    # Call the BioAgent API to create and start the analysis task.
+    task = bioagent.create_task(
         project_id=project_id,
         title="BioAgentBench-DA task da-18-7",
         initial_messages=[{"role": "user", "content": PROMPT}],
@@ -216,37 +216,37 @@ def run_analysis_task(phylo, input_paths):
     task_id = task["id"]
     print(f"Started task: {task_id}")
 
-    # Poll the Phylo API until the analysis task finishes.
-    phylo.wait_for_task(task_id)
+    # Poll the BioAgent API until the analysis task finishes.
+    bioagent.wait_for_task(task_id)
 
-    # Call the Phylo API to download the analysis task's result files.
-    output_directory = phylo.download_results(
+    # Call the BioAgent API to download the analysis task's result files.
+    output_directory = bioagent.download_results(
         task_id,
         Path("analysis-results") / task_id,
     )
     print(f"Analysis results: {output_directory}")
 
-    # Call the Phylo API to save the full agent trace beside the results.
+    # Call the BioAgent API to save the full agent trace beside the results.
     trace_path = output_directory / "messages.json"
-    trace_path.write_text(json.dumps(phylo.get_all_messages(task_id), indent=2))
+    trace_path.write_text(json.dumps(bioagent.get_all_messages(task_id), indent=2))
     print(f"Analysis trace: {trace_path}")
     return task_id, output_directory
 
 
-def score_results_with_llm_judge(phylo, analysis_task_id, output_directory):
-    # Call the Phylo API to create an isolated project for the judge.
-    judge_project = phylo.create_project(
+def score_results_with_llm_judge(bioagent, analysis_task_id, output_directory):
+    # Call the BioAgent API to create an isolated project for the judge.
+    judge_project = bioagent.create_project(
         title="Breast-cancer endocrine resistance analysis judge",
     )
     judge_project_id = judge_project["id"]
     print(f"Created judge project: {judge_project_id}")
 
     for filename in ("trace.md", "answer.txt"):
-        # Call the Phylo API to upload each candidate result for judging.
-        phylo.upload_file(judge_project_id, output_directory / filename)
+        # Call the BioAgent API to upload each candidate result for judging.
+        bioagent.upload_file(judge_project_id, output_directory / filename)
 
-    # Call the Phylo API to create and start the judge task.
-    judge_task = phylo.create_task(
+    # Call the BioAgent API to create and start the judge task.
+    judge_task = bioagent.create_task(
         project_id=judge_project_id,
         title=f"Score BioAgentBench-DA task da-18-7 run {analysis_task_id}",
         initial_messages=[{"role": "user", "content": JUDGE_PROMPT}],
@@ -257,11 +257,11 @@ def score_results_with_llm_judge(phylo, analysis_task_id, output_directory):
     judge_task_id = judge_task["id"]
     print(f"Started judge task: {judge_task_id}")
 
-    # Poll the Phylo API until the judge task finishes.
-    phylo.wait_for_task(judge_task_id)
+    # Poll the BioAgent API until the judge task finishes.
+    bioagent.wait_for_task(judge_task_id)
 
-    # Call the Phylo API to download the judge task's result files.
-    judge_output_directory = phylo.download_results(
+    # Call the BioAgent API to download the judge task's result files.
+    judge_output_directory = bioagent.download_results(
         judge_task_id,
         output_directory / "judge",
     )
@@ -272,10 +272,10 @@ def score_results_with_llm_judge(phylo, analysis_task_id, output_directory):
 
 
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     input_paths = stage_input_files()
-    task_id, output_directory = run_analysis_task(phylo, input_paths)
-    score_results_with_llm_judge(phylo, task_id, output_directory)
+    task_id, output_directory = run_analysis_task(bioagent, input_paths)
+    score_results_with_llm_judge(bioagent, task_id, output_directory)
 
 
 if __name__ == "__main__":
@@ -293,12 +293,10 @@ if __name__ == "__main__":
 要把它改编为你的分析，你可以：
 
 1. 把 `PROMPT` 与 `JUDGE_PROMPT` 换成你的分析提示词与评分标准。
-2. 以此为起点，做[跨多个数据集的批量分析](https://bioagent.cloud/docs/api/recipes/batch-analysis.md)。
+2. 以此为起点，做[跨多个数据集的批量分析](https://bioagent.cloud/docs/api/recipes/batch-analysis)。
 
-如果选择同时启动多个任务，可能会触达账户限制。这些限制会以 `429` 错误的形式从 Phylo API 或 BioAgent 智能体使用的内部工具（例如在 HPC 上派生的任务）返回。如果遇到这些错误，请限制通过 Phylo API 启动的任务数量。
+如果选择同时启动多个任务，可能会触达账户限制。这些限制会以 `429` 错误的形式从 BioAgent API 或 BioAgent 智能体使用的内部工具（例如在 HPC 上派生的任务）返回。如果遇到这些错误，请限制通过 BioAgent API 启动的任务数量。
 
 ```bash theme={null}
 python analysis.py
 ```
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

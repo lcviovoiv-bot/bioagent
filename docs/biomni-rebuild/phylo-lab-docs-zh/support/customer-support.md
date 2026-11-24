@@ -14,9 +14,9 @@
 
 ## 邮件
 
-> [card] [发邮件给 Phylo 支持](mailto:support@phylo.bio)
+> [card] [发邮件给 BioAgent 支持](mailto:bioagent@mail.grokbot.com)
 >
-> [support@phylo.bio](mailto:support@phylo.bio)
+> [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com)
 
 邮件适合账户、计费、访问权限以及较长的支持请求。不要发送密码、API 密钥、令牌或私钥。
 
@@ -33,7 +33,6 @@
 1. 检查任务状态，并展开相关的错误或工具轨迹。
 2. 只有在不会重复外部写入或产生昂贵作业时，才重试。
 3. 记录任务、时间、客户端以及导致问题的步骤。
-4. 可复现的产品缺陷请使用[报告问题](https://bioagent.cloud/docs/support/bug-reporting.md)。
+4. 可复现的产品缺陷请使用[报告问题](https://bioagent.cloud/docs/support/bug-reporting)。
 
 我们可以协助账户设置、产品使用、异常行为、分析工作流问题、计费与工作区管理。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

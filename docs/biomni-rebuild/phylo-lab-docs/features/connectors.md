@@ -121,6 +121,3 @@ Click the delete icon on a custom connector and confirm. Built-in connectors can
 * **You stay in control.** Disable individual tools or disconnect at any time. Admins control which connectors exist for the organization.
 
 Never paste an external-service credential into a task message or personal instruction. Enter it only in the connector's credential flow.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

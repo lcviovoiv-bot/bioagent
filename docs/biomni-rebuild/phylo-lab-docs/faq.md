@@ -109,7 +109,7 @@ Find answers to common questions about using BioAgent.
 > * **Structure**: AlphaFold
 > * **Visualization**: ggplot2, matplotlib, seaborn
 >
-> See the [Resources](https://bioagent.cloud/docs/features/resources.md) page for a complete list.
+> See the [Resources](https://bioagent.cloud/docs/features/resources) page for a complete list.
 
 > [accordion] How long do analyses take?
 >
@@ -136,7 +136,7 @@ Find answers to common questions about using BioAgent.
 > * **GPU**: Available for specific tools (marked with HPC badge) like AlphaFold and deep learning models
 > * **Storage**: Temporary workspace for intermediate files during analysis
 >
-> Pro users get higher resource limits across the board. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md) for details.
+> Pro users get higher resource limits across the board. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq) for details.
 
 > [accordion] Are there limits on how many analyses I can run?
 >
@@ -144,7 +144,7 @@ Find answers to common questions about using BioAgent.
 
 > [accordion] What happens if I hit a limit?
 >
-> * **Daily usage limit**: Your tasks are queued until your usage resets the next day. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md) for more details.
+> * **Daily usage limit**: Your tasks are queued until your usage resets the next day. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq) for more details.
 > * **File size limit**: Upload will fail with an error message. Try compressing the file or contact support.
 > * **Storage limit**: You'll need to delete files before uploading more. Download important results first.
 
@@ -184,11 +184,11 @@ Find answers to common questions about using BioAgent.
 
 ## Account & Billing
 
-For detailed pricing, plan comparisons, academic discounts, and billing questions, see the **[Pricing FAQ](https://bioagent.cloud/docs/pricing-faq.md)**.
+For detailed pricing, plan comparisons, academic discounts, and billing questions, see the **[Pricing FAQ](https://bioagent.cloud/docs/pricing-faq)**.
 
 > [accordion] How do I delete my account?
 >
-> Contact [support@phylo.bio](mailto:support@phylo.bio) to manage your account. Your data will be retained for 30 days after cancellation.
+> Contact [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com) to manage your account. Your data will be retained for 30 days after cancellation.
 
 ## Troubleshooting
 
@@ -205,14 +205,14 @@ For detailed pricing, plan comparisons, academic discounts, and billing question
 > * Mention your input files using @ references
 > * Specify the tools or methods you want to use
 > * Break complex requests into smaller steps
-> * See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt.md) for detailed tips
+> * See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt) for detailed tips
 
 > [accordion] I got an error. What should I do?
 >
 > * Check the error message for specific issues (wrong file format, missing data, etc.)
 > * Try rephrasing your request with more details
 > * If the error persists, report it using the bug icon in the top-right corner
-> * Check the [Bug Reporting](https://bioagent.cloud/docs/support/bug-reporting.md) page for more information
+> * Check the [Bug Reporting](https://bioagent.cloud/docs/support/bug-reporting) page for more information
 
 > [accordion] My file upload failed. What went wrong?
 >
@@ -228,8 +228,5 @@ For detailed pricing, plan comparisons, academic discounts, and billing question
 ## Still Have Questions?
 
 * **[Join our Slack](https://bioagent.cloud)** - Chat with the community and BioAgent team
-* **[Contact Support](https://bioagent.cloud/docs/support/customer-support.md)** - Get help from our support team
-* **[Report a Bug](https://bioagent.cloud/docs/support/bug-reporting.md)** - Let us know if something isn't working
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+* **[Contact Support](https://bioagent.cloud/docs/support/customer-support)** - Get help from our support team
+* **[Report a Bug](https://bioagent.cloud/docs/support/bug-reporting)** - Let us know if something isn't working

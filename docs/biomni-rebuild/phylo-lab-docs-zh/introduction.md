@@ -23,7 +23,7 @@ BioAgent 支持：
 
 ## 工作如何组织
 
-> [card] [项目](https://bioagent.cloud/docs/features/projects-and-drive.md)
+> [card] [项目](https://bioagent.cloud/docs/features/projects-and-drive)
 >
 > 围绕一个研究问题或数据集，把相关任务与文件归在一起。
 
@@ -31,7 +31,7 @@ BioAgent 支持：
 >
 > 把一次分析或一条研究线索放在一个聚焦的对话里。
 
-> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities)
 >
 > 为请求附加可复用的、面向具体领域的工作流。
 
@@ -45,23 +45,22 @@ BioAgent 支持：
 
 BioAgent 可以规划工作，在需要计算时启动隔离的云端工作区，并在任务推进过程中展示工具活动。生成的产物会出现在对话与「结果」面板中。长时间计算可以作为后台工作继续运行，并把结果回报到同一个任务。
 
-BioAgent 是助手，而不是权威。请核查原始材料、参数、生成文件与重要结论。对于高风险工作，请使用[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)并配合独立的专家复核。
+BioAgent 是助手，而不是权威。请核查原始材料、参数、生成文件与重要结论。对于高风险工作，请使用[科学复核](https://bioagent.cloud/docs/features/scientific-review)并配合独立的专家复核。
 
 ## 从这里开始
 
-> [card] [快速开始](https://bioagent.cloud/docs/quickstart.md)
+> [card] [快速开始](https://bioagent.cloud/docs/quickstart)
 >
 > 跑通第一个任务，并处理它的产出。
 
-> [card] [如何描述任务](https://bioagent.cloud/docs/how-to-prompt.md)
+> [card] [如何描述任务](https://bioagent.cloud/docs/how-to-prompt)
 >
 > 给 BioAgent 提供它所需的上下文与约束。
 
-> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities)
 >
 > 从可复用的科学工作流开始。
 
-> [card] [模型与算力](https://bioagent.cloud/docs/features/models-and-compute.md)
+> [card] [模型与算力](https://bioagent.cloud/docs/features/models-and-compute)
 >
 > 选择模型档位并了解执行方式。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

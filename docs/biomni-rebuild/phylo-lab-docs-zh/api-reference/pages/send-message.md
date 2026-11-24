@@ -6,6 +6,8 @@
 
 > 向智能体发送消息并获取其回复。
 
+> **BioAgent 当前不可用**：`file_ids` 与 `skill` 虽在契约中，但本站目前一律返回 `400 unsupported_field`，只接受 `content`。本页其余内容为上游参考文档。
+
 发送到已有任务。先用 `POST /tasks` 创建任务。如果智能体仍在工作，响应只包含目前的回复；其余部分通过 `GET /tasks/{task_id}/messages/{id}` 获取。
 
 ### 模型档位
@@ -20,7 +22,7 @@
 
 ### 技能
 
-`skill` 在你的消息上运行一个技能。传入[列出技能](https://bioagent.cloud/docs/api-reference/pages/list-skills.md)中的 id 或 name；你的 `content` 作为输入。未知技能返回 `404`。传入 `task_id` 时忽略。
+`skill` 在你的消息上运行一个技能。传入[列出技能](https://bioagent.cloud/docs/api-reference/pages/list-skills)中的 id 或 name；你的 `content` 作为输入。未知技能返回 `404`。传入 `task_id` 时忽略。
 
 ### 附加文件
 
@@ -31,14 +33,14 @@
 ````yaml api-reference/openapi.json POST /experimental/tasks/{task_id}/messages
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:
@@ -222,5 +224,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

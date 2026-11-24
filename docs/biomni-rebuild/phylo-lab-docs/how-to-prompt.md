@@ -109,7 +109,4 @@ model. Do not run the analysis yet.
 ```
 
 For high-impact conclusions, finish with an explicit verification request and
-run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md).
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review).

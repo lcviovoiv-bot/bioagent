@@ -16,9 +16,9 @@
 
 | 你想要… | 从…开始 | 在哪里找到 |
 | - | - | - |
-| 遵循可复用、能适配你文件的科学方法（例如 DESeq2 差异表达流程） | **[技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | 左侧导航中的 **技能**，或输入框中的 **+ → 技能**（输入 `+`） |
-| 每次都按同样方式运行成熟的版本化 Nextflow 工作流（例如 nf-core/rnaseq） | **[流水线](https://bioagent.cloud/docs/features/pipelines.md)** | 左侧导航中的 **流水线**（当工作区可用流水线时） |
-| 让 BioAgent 指向特定数据库、工具或软件包（例如 PubMed） | **[资源](https://bioagent.cloud/docs/features/resources.md)** | 输入框中的 **+ → 资源**（输入 `@`） |
+| 遵循可复用、能适配你文件的科学方法（例如 DESeq2 差异表达流程） | **[技能](https://bioagent.cloud/docs/features/skills-and-capabilities)** | 左侧导航中的 **技能**，或输入框中的 **+ → 技能**（输入 `+`） |
+| 每次都按同样方式运行成熟的版本化 Nextflow 工作流（例如 nf-core/rnaseq） | **[流水线](https://bioagent.cloud/docs/features/pipelines)** | 左侧导航中的 **流水线**（当工作区可用流水线时） |
+| 让 BioAgent 指向特定数据库、工具或软件包（例如 PubMed） | **[资源](https://bioagent.cloud/docs/features/resources)** | 输入框中的 **+ → 资源**（输入 `@`） |
 | 把数据交给 BioAgent | **文件** | **+ → 上传文件**，或 **从已上传文件中选择** |
 
 它们可以组合使用。例如，在同一条请求中同时附加一个技能、一个数据库资源以及你的文件。
@@ -69,5 +69,4 @@
 
 可用性、版本、GPU 类型与资源限制会随套餐与工作区而变化。规划工作流时，请使用产品内目录，而不是复制来的工具清单。
 
-要查找流水线，请打开左侧导航中的 **流水线**。准备与复核 Nextflow 运行的指引见[流水线](https://bioagent.cloud/docs/features/pipelines.md)。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+要查找流水线，请打开左侧导航中的 **流水线**。准备与复核 Nextflow 运行的指引见[流水线](https://bioagent.cloud/docs/features/pipelines)。

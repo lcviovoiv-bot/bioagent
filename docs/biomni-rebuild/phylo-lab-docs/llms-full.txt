@@ -1,5 +1,5 @@
 # Cancel a reply
-Source: https://docs.biomni.phylo.bio/api-reference/pages/cancel-reply
+Source: https://bioagent.cloud/docs/api-reference/pages/cancel-reply
 
 api-reference/openapi.json POST /experimental/tasks/{task_id}/messages/{message_id}/cancel
 Stop the agent while it is writing this reply.
@@ -8,7 +8,7 @@ Cancels the task the message belongs to, since the agent works on one reply at a
 
 
 # Cancel a task
-Source: https://docs.biomni.phylo.bio/api-reference/pages/cancel-task
+Source: https://bioagent.cloud/docs/api-reference/pages/cancel-task
 
 api-reference/openapi.json POST /experimental/tasks/{task_id}/cancel
 Stop a running task.
@@ -17,7 +17,7 @@ The body is optional. Omit it, or send `"force": false`, for a graceful stop. `"
 
 
 # Create a project
-Source: https://docs.biomni.phylo.bio/api-reference/pages/create-project
+Source: https://bioagent.cloud/docs/api-reference/pages/create-project
 
 api-reference/openapi.json POST /projects
 Create a project to group related tasks and files.
@@ -26,7 +26,7 @@ A project groups related tasks and holds the files they read and write.
 
 
 # Delete a project
-Source: https://docs.biomni.phylo.bio/api-reference/pages/delete-project
+Source: https://bioagent.cloud/docs/api-reference/pages/delete-project
 
 api-reference/openapi.json DELETE /projects/{project_id}
 Delete a project and everything in it.
@@ -35,7 +35,7 @@ Its tasks and files become inaccessible immediately. This cannot be undone.
 
 
 # Delete a task
-Source: https://docs.biomni.phylo.bio/api-reference/pages/delete-task
+Source: https://bioagent.cloud/docs/api-reference/pages/delete-task
 
 api-reference/openapi.json DELETE /experimental/tasks/{task_id}
 Delete a task and its messages.
@@ -44,7 +44,7 @@ The task becomes inaccessible immediately. Files the agent produced belong to th
 
 
 # Download a file
-Source: https://docs.biomni.phylo.bio/api-reference/pages/download-file
+Source: https://bioagent.cloud/docs/api-reference/pages/download-file
 
 api-reference/openapi.json GET /experimental/files/{file_id}/content
 Download an input or result file.
@@ -53,7 +53,7 @@ Returns `302 Found` with a `Location` header pointing at a download link that ex
 
 
 # Download a result
-Source: https://docs.biomni.phylo.bio/api-reference/pages/download-result
+Source: https://bioagent.cloud/docs/api-reference/pages/download-result
 
 api-reference/openapi.json GET /experimental/tasks/{task_id}/results/{result_id}/download
 Get a fresh download link for one of a task's result files.
@@ -62,7 +62,7 @@ Returns a new `download_url` for one result file. The URLs returned by `GET /tas
 
 
 # Finalize an upload
-Source: https://docs.biomni.phylo.bio/api-reference/pages/finalize-upload
+Source: https://bioagent.cloud/docs/api-reference/pages/finalize-upload
 
 api-reference/openapi.json POST /experimental/files/{file_id}/finalize
 Finish an upload so the file becomes available to the agent.
@@ -71,7 +71,7 @@ Call this after sending the bytes to the `upload_url` from `POST /experimental/f
 
 
 # Get a file
-Source: https://docs.biomni.phylo.bio/api-reference/pages/get-file
+Source: https://bioagent.cloud/docs/api-reference/pages/get-file
 
 api-reference/openapi.json GET /experimental/files/{file_id}
 Get metadata for one uploaded file.
@@ -80,7 +80,7 @@ Returns metadata, not contents. Download the file with `GET /experimental/files/
 
 
 # Get a message
-Source: https://docs.biomni.phylo.bio/api-reference/pages/get-message
+Source: https://bioagent.cloud/docs/api-reference/pages/get-message
 
 api-reference/openapi.json GET /experimental/tasks/{task_id}/messages/{message_id}
 Look up a single message by id.
@@ -89,7 +89,7 @@ Works for a message you sent, an agent reply, or the `message_id` returned by a 
 
 
 # Get multipart part URLs
-Source: https://docs.biomni.phylo.bio/api-reference/pages/get-part-urls
+Source: https://bioagent.cloud/docs/api-reference/pages/get-part-urls
 
 api-reference/openapi.json POST /experimental/files/{file_id}/parts
 Get upload URLs for a multipart upload's parts.
@@ -100,7 +100,7 @@ You can request parts in batches. PUT each chunk to its URL, keep the `ETag` fro
 
 
 # Get a project
-Source: https://docs.biomni.phylo.bio/api-reference/pages/get-project
+Source: https://bioagent.cloud/docs/api-reference/pages/get-project
 
 api-reference/openapi.json GET /projects/{project_id}
 Get a project by id.
@@ -108,7 +108,7 @@ Get a project by id.
 
 
 # Get a task
-Source: https://docs.biomni.phylo.bio/api-reference/pages/get-task
+Source: https://bioagent.cloud/docs/api-reference/pages/get-task
 
 api-reference/openapi.json GET /experimental/tasks/{task_id}
 Get a task, its status, and any scientific reviews of it.
@@ -129,7 +129,7 @@ When a task stops because your workspace's prepaid credits ran out, `status` is 
 
 
 # List files
-Source: https://docs.biomni.phylo.bio/api-reference/pages/list-files
+Source: https://bioagent.cloud/docs/api-reference/pages/list-files
 
 api-reference/openapi.json GET /experimental/files
 List the files uploaded to a project.
@@ -138,7 +138,7 @@ Returns metadata, not contents. Download a file with `GET /experimental/files/{i
 
 
 # List messages
-Source: https://docs.biomni.phylo.bio/api-reference/pages/list-messages
+Source: https://bioagent.cloud/docs/api-reference/pages/list-messages
 
 api-reference/openapi.json GET /experimental/tasks/{task_id}/messages
 List a task's messages in order, oldest first.
@@ -149,7 +149,7 @@ Your messages have `role: "user"` and the agent's have `role: "assistant"`. Each
 
 
 # List projects
-Source: https://docs.biomni.phylo.bio/api-reference/pages/list-projects
+Source: https://bioagent.cloud/docs/api-reference/pages/list-projects
 
 api-reference/openapi.json GET /projects
 List your projects, newest first.
@@ -158,7 +158,7 @@ A default project exists for unfiled tasks.
 
 
 # List task results
-Source: https://docs.biomni.phylo.bio/api-reference/pages/list-results
+Source: https://bioagent.cloud/docs/api-reference/pages/list-results
 
 api-reference/openapi.json GET /experimental/tasks/{task_id}/results
 List the files the agent produced under a task, each with a download link.
@@ -169,7 +169,7 @@ An unknown `task_id` returns `404`, so an empty `data` array means the task prod
 
 
 # List skills
-Source: https://docs.biomni.phylo.bio/api-reference/pages/list-skills
+Source: https://bioagent.cloud/docs/api-reference/pages/list-skills
 
 api-reference/openapi.json GET /experimental/skills
 List the skills you can run in a task.
@@ -180,7 +180,7 @@ Pass an entry's `id` or `name` as `skill` on `POST /tasks/{id}/messages` to run 
 
 
 # List tasks
-Source: https://docs.biomni.phylo.bio/api-reference/pages/list-tasks
+Source: https://bioagent.cloud/docs/api-reference/pages/list-tasks
 
 api-reference/openapi.json GET /experimental/tasks
 List a project's tasks, newest first.
@@ -188,7 +188,7 @@ List a project's tasks, newest first.
 
 
 # Run a scientific review
-Source: https://docs.biomni.phylo.bio/api-reference/pages/review-task
+Source: https://bioagent.cloud/docs/api-reference/pages/review-task
 
 api-reference/openapi.json POST /experimental/tasks/{task_id}/review
 Check a completed task's analysis for scientific accuracy.
@@ -201,7 +201,7 @@ Calling this while a review is running returns the running state. Calling it aft
 
 
 # Send a message
-Source: https://docs.biomni.phylo.bio/api-reference/pages/send-message
+Source: https://bioagent.cloud/docs/api-reference/pages/send-message
 
 api-reference/openapi.json POST /experimental/tasks/{task_id}/messages
 Send a message to the agent and get its reply.
@@ -228,7 +228,7 @@ An unknown value returns `422`. The tier is fixed when the task is created, so i
 
 
 # Start a task
-Source: https://docs.biomni.phylo.bio/api-reference/pages/start-task
+Source: https://bioagent.cloud/docs/api-reference/pages/start-task
 
 api-reference/openapi.json POST /experimental/tasks
 Create an idle task inside a project, or start it immediately with initial messages.
@@ -241,7 +241,7 @@ Pass `initial_messages` to skip that second call: the messages are delivered to 
 
 
 # Update a project
-Source: https://docs.biomni.phylo.bio/api-reference/pages/update-project
+Source: https://bioagent.cloud/docs/api-reference/pages/update-project
 
 api-reference/openapi.json PUT /projects/{project_id}
 Rename a project or edit its description.
@@ -250,7 +250,7 @@ Only the fields you send change. Send an empty string, such as `"description": "
 
 
 # Upload a file
-Source: https://docs.biomni.phylo.bio/api-reference/pages/upload-file
+Source: https://bioagent.cloud/docs/api-reference/pages/upload-file
 
 api-reference/openapi.json POST /experimental/files
 Start an upload so the agent can use the file in a task.
@@ -275,9 +275,9 @@ Once finalized, attach the `file_id` to a task with `file_ids` on `POST /experim
 
 
 # Authentication
-Source: https://docs.biomni.phylo.bio/api/authentication
+Source: https://bioagent.cloud/docs/api/authentication
 
-Create an API key and authenticate your requests to the Phylo API
+Create an API key and authenticate your requests to the BioAgent API
 
 ## Plan and billing
 
@@ -285,7 +285,7 @@ To use the API, your workspace must be on a Pro or Team plan.
 
 API usage draws only on your workspace's prepaid balance. It does not use your
 daily credit allowance. To add funds, open **Settings → Billing** in
-[Biomni Lab](https://biomni.phylo.bio). If the prepaid balance is empty, the API
+[Biomni Lab](https://bioagent.cloud). If the prepaid balance is empty, the API
 refuses requests that start work and returns a `400` error with the code
 `payment_required`.
 
@@ -294,7 +294,7 @@ refuses requests that start work and returns a `400` error with the code
 A key acts within the workspace it was created in, with your own permissions in
 that workspace.
 
-1. In [Biomni Lab](https://biomni.phylo.bio), open **Settings → API Keys**.
+1. In [Biomni Lab](https://bioagent.cloud), open **Settings → API Keys**.
 2. Click **Create key**, give it a name (e.g. `Batch analysis pipeline`), and
    optionally an expiration.
 
@@ -308,10 +308,10 @@ that workspace.
 For the self-serve platform, use:
 
 ```
-https://api.phylo.bio/v1
+https://bioagent.cloud/api/v1
 ```
 
-If you're an Enterprise customer, contact your Phylo representative for your
+If you're an Enterprise customer, contact your BioAgent representative for your
 API base URL.
 
 ## Authenticate a request
@@ -319,15 +319,15 @@ API base URL.
 Send the key as a **bearer token** in the `Authorization` header:
 
 ```bash curl theme={null}
-curl https://api.phylo.bio/v1/projects \
-  -H "Authorization: Bearer $PHYLO_API_KEY"
+curl https://bioagent.cloud/api/v1/projects \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
 ```python Python theme={null}
 import os, requests
 
-BASE = "https://api.phylo.bio/v1"
-headers = {"Authorization": f"Bearer {os.environ['PHYLO_API_KEY']}"}
+BASE = "https://bioagent.cloud/api/v1"
+headers = {"Authorization": f"Bearer {os.environ['BIOAGENT_API_KEY']}"}
 
 resp = requests.get(f"{BASE}/projects", headers=headers)
 resp.raise_for_status()
@@ -353,9 +353,9 @@ Keys can carry an expiration. An expired key stops working automatically.
 
 
 # Errors
-Source: https://docs.biomni.phylo.bio/api/errors
+Source: https://bioagent.cloud/docs/api/errors
 
-Status codes and error responses for the Phylo API
+Status codes and error responses for the BioAgent API
 
 All errors return the same body:
 
@@ -385,32 +385,32 @@ All errors return the same body:
 
 
 # Quickstart
-Source: https://docs.biomni.phylo.bio/api/quickstart
+Source: https://bioagent.cloud/docs/api/quickstart
 
 From an API key to running an agent task and downloading its results
 
 ## Prerequisites
 
-* [A Phylo account](https://biomni.phylo.bio) on a Pro or Team plan, with a
+* [A BioAgent account](https://bioagent.cloud) on a Pro or Team plan, with a
   prepaid balance. API usage draws only on the prepaid balance, not on your
   daily credit allowance. See [Plan and billing](/api/authentication#plan-and-billing).
 * [An API key](/api/authentication)
 
-The steps below assume your key is set as `PHYLO_API_KEY`:
+The steps below assume your key is set as `BIOAGENT_API_KEY`:
 
 ```bash theme={null}
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
 To test your API key, try listing projects:
 
 ```bash theme={null}
-curl https://api.phylo.bio/v1/projects \
-  -H "Authorization: Bearer $PHYLO_API_KEY"
+curl https://bioagent.cloud/api/v1/projects \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
-Note that `https://api.phylo.bio/v1` is the self-serve base URL. If you're an
-Enterprise customer, contact your Phylo representative for your API base URL.
+Note that `https://bioagent.cloud/api/v1` is the self-serve base URL. If you're an
+Enterprise customer, contact your BioAgent representative for your API base URL.
 
 ## Using a Biomni agent
 
@@ -420,8 +420,8 @@ To get started, let's create a project. Projects group related tasks and
 files:
 
 ```bash theme={null}
-PROJECT_ID=$(curl -s -X POST https://api.phylo.bio/v1/projects \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+PROJECT_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/projects \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"title": "BRCA1 variant workup"}' | jq -r '.id')
 ```
@@ -445,8 +445,8 @@ Now that we have a project, let's start a task. A task is one conversation
 with the agent:
 
 ```bash theme={null}
-TASK_ID=$(curl -s -X POST https://api.phylo.bio/v1/experimental/tasks \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+TASK_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "project_id": "'"$PROJECT_ID"'",
@@ -478,8 +478,8 @@ Now that the agent is working, let's check on it. `status` moves from
 `running` to `completed`, `failed`, or `cancelled`:
 
 ```bash theme={null}
-curl -s https://api.phylo.bio/v1/experimental/tasks/$TASK_ID \
-  -H "Authorization: Bearer $PHYLO_API_KEY" | jq -r '.status'
+curl -s https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" | jq -r '.status'
 ```
 
 The full record returns something like:
@@ -506,8 +506,8 @@ Now that the task is done, let's collect its output. Save the files the
 agent wrote:
 
 ```bash theme={null}
-curl -s "https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+curl -s "https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   | jq -r '.data[] | .download_url + " -o " + .name' \
   | xargs -L1 curl -s
 ```
@@ -543,8 +543,8 @@ Now that we have results, let's keep the conversation going. Ask a
 follow-up in the same task:
 
 ```bash theme={null}
-curl -s -X POST https://api.phylo.bio/v1/experimental/tasks/$TASK_ID/messages \
-  -H "Authorization: Bearer $PHYLO_API_KEY" \
+curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/messages \
+  -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"content": "Which of those three variants has the strongest PARP inhibitor evidence?"}'
 ```
@@ -604,9 +604,9 @@ there is a lot more the agent can do:
 
 
 # Rate limits
-Source: https://docs.biomni.phylo.bio/api/rate-limits
+Source: https://bioagent.cloud/docs/api/rate-limits
 
-Request limits for each Phylo API endpoint
+Request limits for each BioAgent API endpoint
 
 Limits are per API key, per minute.
 
@@ -622,23 +622,15 @@ Limits are per API key, per minute.
 
 At most 10 tasks can run at once.
 
-Each response includes these headers:
-
-| Header | Meaning |
-| - | - |
-| `phylo-ratelimit-requests-limit` | Requests allowed per minute |
-| `phylo-ratelimit-requests-remaining` | Requests left this minute |
-| `phylo-ratelimit-requests-reset` | When the count resets (RFC 3339, UTC) |
-
 Over the limit, the API returns `429` with `error.type` `rate_limit_error` and a `retry-after` header in seconds.
 
 
 # Running a benchmark
-Source: https://docs.biomni.phylo.bio/api/recipes/running-a-benchmark
+Source: https://bioagent.cloud/docs/api/recipes/running-a-benchmark
 
-A pattern for benchmarking Biomni through the Phylo API
+A pattern for benchmarking Biomni through the BioAgent API
 
-When running benchmarks, it can be helpful to manage them using the Phylo API.
+When running benchmarks, it can be helpful to manage them using the BioAgent API.
 This example uses BiomniBench-DA task `da-18-7`, then starts a second Biomni
 task to score the result. When running this recipe with Opus 5, the benchmark
 took around 45 minutes.
@@ -659,12 +651,12 @@ Install `requests`, then set your API key:
 
 ```bash theme={null}
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
-set `PHYLO_BASE_URL` environment variable to the API base URL shared by your
-Phylo representative.
+The script uses `https://bioagent.cloud/api/v1`. If you're an Enterprise customer,
+set `BIOAGENT_BASE_URL` environment variable to the API base URL shared by your
+BioAgent representative.
 
 ## Run the benchmark
 
@@ -672,13 +664,13 @@ Phylo representative.
 
 For the purposes of this recipe, we'll use the Python client recipe.
 Open [Building a Python client](/api/recipes/wrapping-the-api-in-python),
-save the client as `phylo_client.py`, and place it in the directory where
-you will run the benchmark. The benchmark imports `PhyloClient` from that
+save the client as `bioagent_client.py`, and place it in the directory where
+you will run the benchmark. The benchmark imports `BioAgentClient` from that
 file.
 
 **2. Create the benchmark script**
 
-Save this script – which includes prompts for the benchmark and scoring – as `benchmark.py` beside `phylo_client.py`:
+Save this script – which includes prompts for the benchmark and scoring – as `benchmark.py` beside `bioagent_client.py`:
 
 ```python benchmark.py theme={null}
 import json
@@ -687,7 +679,7 @@ from pathlib import Path
 
 import requests
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
 PROMPT = """
 To identify genomic mechanisms driving endocrine resistance, determine whether
@@ -827,9 +819,9 @@ def stage_benchmark_files():
     return paths
 
 
-def run_benchmark_task(phylo, input_paths):
-    # Call the Phylo API to create a project for the benchmark run.
-    project = phylo.create_project(
+def run_benchmark_task(bioagent, input_paths):
+    # Call the BioAgent API to create a project for the benchmark run.
+    project = bioagent.create_project(
         title="Breast-cancer endocrine resistance benchmark",
         description="ESR1 and MAPK alteration mutual exclusivity",
     )
@@ -837,12 +829,12 @@ def run_benchmark_task(phylo, input_paths):
     print(f"Created project: {project_id}")
 
     for input_path in input_paths:
-        # Call the Phylo API to upload each benchmark input to the project.
-        phylo.upload_file(project_id, input_path)
+        # Call the BioAgent API to upload each benchmark input to the project.
+        bioagent.upload_file(project_id, input_path)
         print(f"Uploaded: {input_path.name}")
 
-    # Call the Phylo API to create and start the benchmark task.
-    task = phylo.create_task(
+    # Call the BioAgent API to create and start the benchmark task.
+    task = bioagent.create_task(
         project_id=project_id,
         title="BiomniBench-DA task da-18-7",
         initial_messages=[{"role": "user", "content": PROMPT}],
@@ -853,37 +845,37 @@ def run_benchmark_task(phylo, input_paths):
     task_id = task["id"]
     print(f"Started task: {task_id}")
 
-    # Poll the Phylo API until the benchmark task finishes.
-    phylo.wait_for_task(task_id)
+    # Poll the BioAgent API until the benchmark task finishes.
+    bioagent.wait_for_task(task_id)
 
-    # Call the Phylo API to download the benchmark task's result files.
-    output_directory = phylo.download_results(
+    # Call the BioAgent API to download the benchmark task's result files.
+    output_directory = bioagent.download_results(
         task_id,
         Path("benchmark-results") / task_id,
     )
     print(f"Benchmark results: {output_directory}")
 
-    # Call the Phylo API to save the full agent trace beside the results.
+    # Call the BioAgent API to save the full agent trace beside the results.
     trace_path = output_directory / "messages.json"
-    trace_path.write_text(json.dumps(phylo.get_all_messages(task_id), indent=2))
+    trace_path.write_text(json.dumps(bioagent.get_all_messages(task_id), indent=2))
     print(f"Benchmark trace: {trace_path}")
     return task_id, output_directory
 
 
-def score_results_with_llm_judge(phylo, benchmark_task_id, output_directory):
-    # Call the Phylo API to create an isolated project for the judge.
-    judge_project = phylo.create_project(
+def score_results_with_llm_judge(bioagent, benchmark_task_id, output_directory):
+    # Call the BioAgent API to create an isolated project for the judge.
+    judge_project = bioagent.create_project(
         title="Breast-cancer endocrine resistance benchmark judge",
     )
     judge_project_id = judge_project["id"]
     print(f"Created judge project: {judge_project_id}")
 
     for filename in ("trace.md", "answer.txt"):
-        # Call the Phylo API to upload each candidate result for judging.
-        phylo.upload_file(judge_project_id, output_directory / filename)
+        # Call the BioAgent API to upload each candidate result for judging.
+        bioagent.upload_file(judge_project_id, output_directory / filename)
 
-    # Call the Phylo API to create and start the judge task.
-    judge_task = phylo.create_task(
+    # Call the BioAgent API to create and start the judge task.
+    judge_task = bioagent.create_task(
         project_id=judge_project_id,
         title=f"Score BiomniBench-DA task da-18-7 run {benchmark_task_id}",
         initial_messages=[{"role": "user", "content": JUDGE_PROMPT}],
@@ -894,11 +886,11 @@ def score_results_with_llm_judge(phylo, benchmark_task_id, output_directory):
     judge_task_id = judge_task["id"]
     print(f"Started judge task: {judge_task_id}")
 
-    # Poll the Phylo API until the judge task finishes.
-    phylo.wait_for_task(judge_task_id)
+    # Poll the BioAgent API until the judge task finishes.
+    bioagent.wait_for_task(judge_task_id)
 
-    # Call the Phylo API to download the judge task's result files.
-    judge_output_directory = phylo.download_results(
+    # Call the BioAgent API to download the judge task's result files.
+    judge_output_directory = bioagent.download_results(
         judge_task_id,
         output_directory / "judge",
     )
@@ -909,10 +901,10 @@ def score_results_with_llm_judge(phylo, benchmark_task_id, output_directory):
 
 
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     input_paths = stage_benchmark_files()
-    task_id, output_directory = run_benchmark_task(phylo, input_paths)
-    score_results_with_llm_judge(phylo, task_id, output_directory)
+    task_id, output_directory = run_benchmark_task(bioagent, input_paths)
+    score_results_with_llm_judge(bioagent, task_id, output_directory)
 
 
 if __name__ == "__main__":
@@ -942,22 +934,22 @@ To adapt this to your benchmark, you can either:
 2. Use this as a base for a larger distributed benchmark.
 
 If you choose to launch multiple benchmark tasks at once, you may hit the limits
-for your account. These will be reflected as `429` errors from either the Phylo
+for your account. These will be reflected as `429` errors from either the BioAgent
 API or internal tools used by the Biomni agent, such as tasks spawned on the
 HPC. If you encounter these errors, limit the number of tasks you start with
-the Phylo API.
+the BioAgent API.
 
 Happy benchmarking!
 
 
 # Building a Python client
-Source: https://docs.biomni.phylo.bio/api/recipes/wrapping-the-api-in-python
+Source: https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python
 
 
 
 Until we have an official Python SDK, if you'd like to use a Python library
 rather than interacting directly with the API, you can use this recipe for a
-basic Python SDK for the Phylo API.
+basic Python SDK for the BioAgent API.
 
 ## Prerequisites
 
@@ -968,10 +960,10 @@ Install `requests`, then set your API key:
 
 ```bash theme={null}
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-To use another API base URL, set the `PHYLO_BASE_URL` environment variable.
+To use another API base URL, set the `BIOAGENT_BASE_URL` environment variable.
 
 ## Functions in this recipe
 
@@ -989,9 +981,9 @@ To use another API base URL, set the `PHYLO_BASE_URL` environment variable.
 
 ## Create the client
 
-Copy this file and save it as `phylo_client.py`:
+Copy this file and save it as `bioagent_client.py`:
 
-```python phylo_client.py theme={null}
+```python bioagent_client.py theme={null}
 import json
 import mimetypes
 import os
@@ -1001,7 +993,7 @@ from pathlib import Path, PurePosixPath
 import requests
 
 
-PHYLO_BASE_URL = os.getenv("PHYLO_BASE_URL", "https://api.phylo.bio/v1")
+BIOAGENT_BASE_URL = os.getenv("BIOAGENT_BASE_URL", "https://bioagent.cloud/api/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
 TASK_TIMEOUT_SECONDS = 24 * 60 * 60
@@ -1010,12 +1002,12 @@ MESSAGE_PAGE_LIMIT = 500
 MAX_MESSAGE_PAGES = 1000
 
 
-class PhyloClient:
+class BioAgentClient:
     def __init__(self, api_key=None, api_base=None):
-        self.api_base = (api_base or PHYLO_BASE_URL).rstrip("/")
+        self.api_base = (api_base or BIOAGENT_BASE_URL).rstrip("/")
         self.session = requests.Session()
         self.session.headers["Authorization"] = (
-            f"Bearer {api_key or os.environ['PHYLO_API_KEY']}"
+            f"Bearer {api_key or os.environ['BIOAGENT_API_KEY']}"
         )
 
     def _request(self, method, path, **kwargs):
@@ -1200,32 +1192,32 @@ class PhyloClient:
 
 
 if __name__ == "__main__":
-    print(json.dumps(PhyloClient().list_projects(), indent=2))
+    print(json.dumps(BioAgentClient().list_projects(), indent=2))
 ```
 
 Run it to verify your API key by listing your projects:
 
 ```bash theme={null}
-python phylo_client.py
+python bioagent_client.py
 ```
 
-To import it, place `phylo_client.py` beside your script:
+To import it, place `bioagent_client.py` beside your script:
 
 ```python theme={null}
 # some-directory/
-# ├── phylo_client.py
-# └── benchmark.py  # The file where you're importing phylo_client
+# ├── bioagent_client.py
+# └── benchmark.py  # The file where you're importing bioagent_client
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
-phylo = PhyloClient()
-project = phylo.create_project(title="My API project")
+bioagent = BioAgentClient()
+project = bioagent.create_project(title="My API project")
 print(project["id"])
 ```
 
 
 # FAQ
-Source: https://docs.biomni.phylo.bio/faq
+Source: https://bioagent.cloud/docs/faq
 
 Frequently asked questions about Biomni Lab
 
@@ -1363,7 +1355,7 @@ Find answers to common questions about using Biomni Lab.
 
 > [accordion] Are there limits on how many analyses I can run?
 >
-> Yes. Usage is tracked based on the underlying LLM and compute resources consumed — not a simple message count. Each plan has a daily usage allowance that resets every day, and Pro users get 10x the daily allowance of Free users. You can also run multiple sessions concurrently (Free: up to 5, Pro: up to 10). You can check your current usage on the [Settings](https://biomni.phylo.bio/settings) page.
+> Yes. Usage is tracked based on the underlying LLM and compute resources consumed — not a simple message count. Each plan has a daily usage allowance that resets every day, and Pro users get 10x the daily allowance of Free users. You can also run multiple sessions concurrently (Free: up to 5, Pro: up to 10). You can check your current usage on the [Settings](https://bioagent.cloud/settings) page.
 
 > [accordion] What happens if I hit a limit?
 >
@@ -1380,7 +1372,7 @@ Find answers to common questions about using Biomni Lab.
 
 > [accordion] Can I give a project its own context, instructions, or skills?
 >
-> Yes. Go to [Settings](https://biomni.phylo.bio/settings) → Projects and pick a project. You can set:
+> Yes. Go to [Settings](https://bioagent.cloud/settings) → Projects and pick a project. You can set:
 >
 > * **Project context** — what the agent should know before starting any task here, such as the organism, assay, or dataset you work with
 > * **Custom instructions** — how the agent should respond in this project, for example always showing the code it ran
@@ -1411,7 +1403,7 @@ For detailed pricing, plan comparisons, academic discounts, and billing question
 
 > [accordion] How do I delete my account?
 >
-> Contact [support@phylo.bio](mailto:support@phylo.bio) to manage your account. Your data will be retained for 30 days after cancellation.
+> Contact [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com) to manage your account. Your data will be retained for 30 days after cancellation.
 
 ## Troubleshooting
 
@@ -1456,7 +1448,7 @@ For detailed pricing, plan comparisons, academic discounts, and billing question
 
 
 # Cloud Storage
-Source: https://docs.biomni.phylo.bio/features/cloud-storage
+Source: https://bioagent.cloud/docs/features/cloud-storage
 
 Bring files into a project from connected drives or public links
 
@@ -1499,7 +1491,7 @@ For project file organization, see [Projects & Drive](/features/projects-and-dri
 
 
 # Collaboration
-Source: https://docs.biomni.phylo.bio/features/collaboration
+Source: https://bioagent.cloud/docs/features/collaboration
 
 Share projects with members of your Team workspace
 
@@ -1569,7 +1561,7 @@ For project structure and settings, see
 
 
 # MCP Connectors
-Source: https://docs.biomni.phylo.bio/features/connectors
+Source: https://bioagent.cloud/docs/features/connectors
 
 Connect external tools and services so the agent can use them in your tasks
 
@@ -1691,7 +1683,7 @@ Never paste an external-service credential into a task message or personal instr
 
 
 # Personalization & Memory
-Source: https://docs.biomni.phylo.bio/features/memory
+Source: https://bioagent.cloud/docs/features/memory
 
 Set persistent preferences and project-specific instructions
 
@@ -1750,7 +1742,7 @@ For project-level configuration, see
 
 
 # Models & Compute
-Source: https://docs.biomni.phylo.bio/features/models-and-compute
+Source: https://bioagent.cloud/docs/features/models-and-compute
 
 Choose a model profile and understand how Biomni runs computational work
 
@@ -1811,7 +1803,7 @@ See the [Pricing FAQ](/pricing-faq) for self-serve plan and billing details.
 
 
 # Pipelines
-Source: https://docs.biomni.phylo.bio/features/pipelines
+Source: https://bioagent.cloud/docs/features/pipelines
 
 Prepare, run, and review scientific workflows with Nextflow
 
@@ -1819,7 +1811,7 @@ Pipelines run a defined series of analysis steps across samples. Biomni can help
 prepare inputs and interpret results, while **Nextflow** coordinates the
 workflow on managed cloud compute.
 
-Phylo supports selected versioned pipelines from the [nf-core
+BioAgent supports selected versioned pipelines from the [nf-core
 community](https://nf-co.re/) and compatible custom Nextflow workflows. Open
 **Pipelines** from the main navigation to browse established pipelines available
 in your workspace.
@@ -1875,13 +1867,13 @@ and results.
 
 [Nextflow](https://www.nextflow.io/) is an open-source workflow system developed
 by [Seqera](https://seqera.io/) and its contributor community. Biomni supports
-Nextflow and selected [nf-core](https://nf-co.re/) pipelines. Phylo and Biomni
+Nextflow and selected [nf-core](https://nf-co.re/) pipelines. BioAgent and Biomni
 are independent products and are not affiliated with, sponsored by, or endorsed
 by Seqera or nf-core.
 
 
 # Projects & Drive
-Source: https://docs.biomni.phylo.bio/features/projects-and-drive
+Source: https://bioagent.cloud/docs/features/projects-and-drive
 
 Organize related tasks, files, results, and project-wide instructions
 
@@ -1977,7 +1969,7 @@ See [Collaboration](/features/collaboration) for the complete role model.
 
 
 # Resources
-Source: https://docs.biomni.phylo.bio/features/resources
+Source: https://bioagent.cloud/docs/features/resources
 
 Point Biomni at scientific databases, tools, and packages
 
@@ -2072,7 +2064,7 @@ Nextflow run.
 
 
 # Scientific Review
-Source: https://docs.biomni.phylo.bio/features/scientific-review
+Source: https://bioagent.cloud/docs/features/scientific-review
 
 Ask a second agent to critique a completed Biomni response
 
@@ -2136,7 +2128,7 @@ For clinical, regulatory, safety-critical, or publication-ready work:
 
 
 # Skills
-Source: https://docs.biomni.phylo.bio/features/skills-and-capabilities
+Source: https://bioagent.cloud/docs/features/skills-and-capabilities
 
 Start from a proven scientific workflow
 
@@ -2239,7 +2231,7 @@ Select **Skills** in the left rail to see every Skill available to you. Search
 by name or keyword, filter by category, or filter by source:
 
 * **Mine** — Skills you created or copied.
-* **Biomni Lab** — Skills curated by Phylo.
+* **Biomni Lab** — Skills curated by BioAgent.
 * **Team** — Skills shared in your organization.
 * **Community** — Skills published by other Biomni Lab users.
 * **Shared with Me** — Skills someone shared with you directly. Shown in
@@ -2320,8 +2312,8 @@ cis-eqtl-analysis/
   matches. The description carries most of the signal, so write it carefully.
 * **Your Skills are private by default.** Skills you create, upload, or copy are
   visible only to you until you share them with your team or submit them for
-  Community publication. See the [privacy policy](https://phylo.bio/privacy) for
-  how Phylo handles your data.
+  Community publication. See the [privacy policy](https://bioagent.cloud/privacy) for
+  how BioAgent handles your data.
 
 ![A Skill folder with required SKILL.md and optional references, scripts, examples and templates; Biomni scans descriptions, loads the matching Skill and opens supporting files when needed.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-1-anatomy-of-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=4cc1df316513a37d388e2e4905e44220)
 
@@ -2344,7 +2336,7 @@ The New skill menu.
 
 ### Build it in stages, then create it
 
-Settle the plan before anything is written. Phylo builds its own Skills with
+Settle the plan before anything is written. BioAgent builds its own Skills with
 these four prompts to Biomni:
 
 1. **Define the task.** Ask Biomni to describe the scientific task, its use
@@ -2410,7 +2402,7 @@ it in the Skill Hub and select **More (⋯)**:
   right away. In organization workspaces this reads **Share with
   organization**, and **Share with specific users** is also available.
 * **Make private** stops sharing it.
-* **Publish skill** asks Phylo to review it for **Community**. The Skill shows
+* **Publish skill** asks BioAgent to review it for **Community**. The Skill shows
   **Publish pending** until the review finishes, then **Published** or **Publish
   rejected**. **Cancel** withdraws a pending or rejected request. Community
   publishing isn't available in organization workspaces.
@@ -2445,7 +2437,7 @@ Skills adapt; pipelines repeat. A Skill can launch a pipeline and check its resu
 
 
 # How to Prompt
-Source: https://docs.biomni.phylo.bio/how-to-prompt
+Source: https://bioagent.cloud/docs/how-to-prompt
 
 Give Biomni a clear scientific goal, the right inputs, and useful constraints
 
@@ -2556,7 +2548,7 @@ run [Scientific Review](/features/scientific-review).
 
 
 # Introduction
-Source: https://docs.biomni.phylo.bio/introduction
+Source: https://bioagent.cloud/docs/introduction
 
 A research workspace where an AI agent can analyze data, run tools, and produce verifiable results
 
@@ -2632,19 +2624,19 @@ generated files, and important conclusions. For high-stakes work, use
 
 
 # Pricing FAQ
-Source: https://docs.biomni.phylo.bio/pricing-faq
+Source: https://bioagent.cloud/docs/pricing-faq
 
 Frequently asked questions about Biomni Lab pricing, plans, and billing
 
-## What does Phylo cost?
+## What does BioAgent cost?
 
-Phylo offers an Individual Free plan at no cost, an Individual Pro plan at \$100/month, and a Team plan at \$100/month per standard seat. Researchers at eligible academic or research institutions receive 50% off eligible paid plans, paying \$50/month for Individual Pro or \$50/month per academic Team seat.
+BioAgent offers an Individual Free plan at no cost, an Individual Pro plan at \$100/month, and a Team plan at \$100/month per standard seat. Researchers at eligible academic or research institutions receive 50% off eligible paid plans, paying \$50/month for Individual Pro or \$50/month per academic Team seat.
 
 Monthly and annual billing are both available for paid plans; annual plans are billed once per year.
 
 ## What counts as "usage" and what does "10x daily usage" mean?
 
-Usage is based on the underlying LLM and compute resources consumed by your requests — not a simple message count. The actual usage per request varies highly depending on task complexity; a quick Q\&A uses far less than a multi-step data analysis. Pro users get 10x the daily usage allowance of Free users. You can check your current daily usage on the [Settings](https://biomni.phylo.bio/settings) page.
+Usage is based on the underlying LLM and compute resources consumed by your requests — not a simple message count. The actual usage per request varies highly depending on task complexity; a quick Q\&A uses far less than a multi-step data analysis. Pro users get 10x the daily usage allowance of Free users. You can check your current daily usage on the [Settings](https://bioagent.cloud/settings) page.
 
 Pro includes a standard daily usage allowance of 10x the Free plan's allowance.
 Once you reach that allowance, additional requests may be queued. The queue
@@ -2673,23 +2665,23 @@ We support 10,000+ universities across 200+ countries, plus select non-universit
 
 ### How do I know if the academic discount is applied to my account?
 
-Go to [Settings](https://biomni.phylo.bio/settings) and start the upgrade flow — the price shown will reflect the academic discount (\$50/month instead of \$100/month) if your email qualifies. No payment is charged until you explicitly confirm.
+Go to [Settings](https://bioagent.cloud/settings) and start the upgrade flow — the price shown will reflect the academic discount (\$50/month instead of \$100/month) if your email qualifies. No payment is charged until you explicitly confirm.
 
 ### My university or institution is not recognized. What should I do?
 
-Our list covers 10,000+ universities worldwide and should be comprehensive for most researchers. If your institution is not covered, please reach out to us at [billing@phylo.bio](mailto:billing@phylo.bio) and we will try to add new universities and institutions based on availability.
+Our list covers 10,000+ universities worldwide and should be comprehensive for most researchers. If your institution is not covered, please reach out to us at [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com) and we will try to add new universities and institutions based on availability.
 
 ### How do I upgrade to Pro?
 
-Go to [Settings](https://biomni.phylo.bio/settings), click "Upgrade to Pro," and enter your payment details via Stripe. We accept all major credit cards. Your Pro plan activates immediately after payment.
+Go to [Settings](https://bioagent.cloud/settings), click "Upgrade to Pro," and enter your payment details via Stripe. We accept all major credit cards. Your Pro plan activates immediately after payment.
 
 ### How do I update my payment method?
 
-Go to your [Settings](https://biomni.phylo.bio/settings) page → Billing tab → Payment method item, then click the View button. From there, you can click Update to update your credit card.
+Go to your [Settings](https://bioagent.cloud/settings) page → Billing tab → Payment method item, then click the View button. From there, you can click Update to update your credit card.
 
 ### How do I cancel my Pro subscription?
 
-You can downgrade from [Settings](https://biomni.phylo.bio/settings) at any time. Your Pro access continues until the end of your current billing period, then you'll move to the Free plan. No penalties or cancellation fees.
+You can downgrade from [Settings](https://bioagent.cloud/settings) at any time. Your Pro access continues until the end of your current billing period, then you'll move to the Free plan. No penalties or cancellation fees.
 
 ### What happens when I hit my daily usage limit?
 
@@ -2705,7 +2697,7 @@ When you cancel, your Pro access continues until the end of the period you alrea
 
 ### Is my payment information secure?
 
-Yes. Phylo does not store your card number. All payment processing is handled by Stripe, and your card details never touch our servers.
+Yes. BioAgent does not store your card number. All payment processing is handled by Stripe, and your card details never touch our servers.
 
 ## Team Plan
 
@@ -2779,7 +2771,7 @@ Your address and tax ID appear on the invoice PDF. The online invoice page shows
 
 ### How do I change my billing address or tax ID after upgrading?
 
-Go to [Settings](https://biomni.phylo.bio/settings) → Billing → **Billing details**, then click **Update billing details**. This opens the Stripe billing portal, where you can change the billing name, address and tax ID. No support request is needed.
+Go to [Settings](https://bioagent.cloud/settings) → Billing → **Billing details**, then click **Update billing details**. This opens the Stripe billing portal, where you can change the billing name, address and tax ID. No support request is needed.
 
 On a Team plan, only workspace admins and owners can view or change billing details. Other members do not see them at all — ask an admin on your workspace.
 
@@ -2793,7 +2785,7 @@ Yes. The same **Update billing details** button lets you change the billing emai
 
 
 # Quickstart
-Source: https://docs.biomni.phylo.bio/quickstart
+Source: https://bioagent.cloud/docs/quickstart
 
 Create a task, add your data, and work with Biomni's results
 
@@ -2914,7 +2906,7 @@ the smallest adjusted p-values. Keep the underlying result table unchanged.
 
 
 # Report a Bug
-Source: https://docs.biomni.phylo.bio/support/bug-reporting
+Source: https://bioagent.cloud/docs/support/bug-reporting
 
 Send the details the Biomni team needs to investigate a product issue
 
@@ -2957,7 +2949,7 @@ approved support process for your organization explicitly permits it.
 
 
 # Customer Support
-Source: https://docs.biomni.phylo.bio/support/customer-support
+Source: https://bioagent.cloud/docs/support/customer-support
 
 Get product, account, billing, or technical help
 
@@ -2972,9 +2964,9 @@ happen.
 
 ## Email
 
-> [card] [Email Phylo Support](mailto:support@phylo.bio)
+> [card] [Email BioAgent Support](mailto:bioagent@mail.grokbot.com)
 >
-> [support@phylo.bio](mailto:support@phylo.bio)
+> [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com)
 
 Email is useful for account, billing, access, and longer support requests. Do not
 send passwords, API keys, tokens, or private keys.
@@ -3000,13 +2992,13 @@ workflow questions, billing, and workspace administration.
 
 
 # Refund Policy
-Source: https://docs.biomni.phylo.bio/support/refund-policy
+Source: https://bioagent.cloud/docs/support/refund-policy
 
 When paid Biomni Lab plans qualify for a refund and how to request one
 
 **Effective date:** September 30, 2026
 
-This policy applies to paid Biomni Lab self-serve plans purchased through Phylo (including Pro, Team, monthly, annual, and academic-discounted plans). Enterprise, pilot, SOW, invoice, PO, or custom-contract customers are governed by the terms in their signed agreement.
+This policy applies to paid Biomni Lab self-serve plans purchased through BioAgent (including Pro, Team, monthly, annual, and academic-discounted plans). Enterprise, pilot, SOW, invoice, PO, or custom-contract customers are governed by the terms in their signed agreement.
 
 ## Cancellation
 
@@ -3020,7 +3012,7 @@ This policy applies to paid Biomni Lab self-serve plans purchased through Phylo 
 We may provide a full refund for the current billing period when **all** of the following are true:
 
 1. **Timely request.** The refund request was submitted within **3 days** of the payment for a monthly plan or within **14 days** for an annual plan. Eligibility is based on the time the request is received, even if Support reviews it after the applicable window has closed.
-2. **Minimal usage.** Since the charge, the account has had minimal use of Biomni Lab. Refund eligibility is determined at Phylo’s discretion based on agent runs, task and workflow execution, credit consumption, paid compute, HPC, and other metered platform resources.
+2. **Minimal usage.** Since the charge, the account has had minimal use of Biomni Lab. Refund eligibility is determined at BioAgent’s discretion based on agent runs, task and workflow execution, credit consumption, paid compute, HPC, and other metered platform resources.
 3. **Good standing.** The account is not suspended, terminated, or under review for a Terms of Service, abuse, security, fraud, or payment violation.
 4. **First refund for the period.** The request is not a repeated refund request for the same subscription period or a pattern of subscribe-use-refund behavior.
 
@@ -3034,7 +3026,7 @@ We may refund or correct charges caused by **billing mistakes**, including:
 * You were charged for the wrong plan or billing interval;
 * You were charged under the wrong academic/non-academic price when you were eligible for the academic discount at the time of purchase.
 
-If the issue is an academic discount or institution eligibility problem, please contact [support@phylo.bio](mailto:support@phylo.bio) with the email address and institution that should be associated with the account.
+If the issue is an academic discount or institution eligibility problem, please contact [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com) with the email address and institution that should be associated with the account.
 
 ## Service Issues
 
@@ -3042,7 +3034,7 @@ Because Biomni Lab usage can involve agentic workflows, model calls, credit cons
 
 We may provide a refund, partial refund, or service credit when:
 
-* A sustained Phylo-side outage or platform defect prevented normal use of the paid plan;
+* A sustained BioAgent-side outage or platform defect prevented normal use of the paid plan;
 * A billing or usage-metering issue incorrectly consumed credits or blocked access;
 
 We generally do **not** provide refunds for:
@@ -3051,7 +3043,7 @@ We generally do **not** provide refunds for:
 * User errors, incorrect prompts, or unsuitable uploaded data;
 * Normal queueing, rate limits, or usage limits disclosed in the product;
 * Dissatisfaction after substantial credit, compute, or task usage;
-* Third-party model or infrastructure behavior outside Phylo’s reasonable control, unless it caused a material Phylo-side service failure.
+* Third-party model or infrastructure behavior outside BioAgent’s reasonable control, unless it caused a material BioAgent-side service failure.
 
 ## Team Plans
 
@@ -3069,11 +3061,11 @@ Unless the agreement says otherwise:
 
 * Implementation fees, onboarding fees, prepaid credits, committed usage, and custom deployment fees are non-refundable;
 * Unused committed credits are not automatically refundable;
-* Service credits, rollovers, or other remedies may be offered according to the contract or at Phylo’s discretion.
+* Service credits, rollovers, or other remedies may be offered according to the contract or at BioAgent’s discretion.
 
 ## How to Request a Refund
 
-To request a refund, contact Phylo Support ([support@phylo.bio](mailto:support@phylo.bio)) with:
+To request a refund, contact BioAgent Support ([bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com)) with:
 
 * The email address associated with the account, or the admin email for a Team plan;
 * The charge date and amount;
@@ -3083,13 +3075,13 @@ To request a refund, contact Phylo Support ([support@phylo.bio](mailto:support@p
 
 Approved refunds are returned to the original payment method. Processing times vary by payment provider and bank and may take several business days.
 
-## Phylo’s Discretion
+## BioAgent’s Discretion
 
-Phylo may approve, deny, partially approve, or provide service credit for refund requests based on account history, usage, billing records, service availability, and the specific circumstances of the request. This policy is intended to be fair to customers while accounting for the real costs of agent runs, credits, compute, and other platform resources consumed through Biomni Lab.
+BioAgent may approve, deny, partially approve, or provide service credit for refund requests based on account history, usage, billing records, service availability, and the specific circumstances of the request. This policy is intended to be fair to customers while accounting for the real costs of agent runs, credits, compute, and other platform resources consumed through Biomni Lab.
 
 
 # Verifying AI-Generated Content
-Source: https://docs.biomni.phylo.bio/support/verifying-ai-generated-content
+Source: https://bioagent.cloud/docs/support/verifying-ai-generated-content
 
 How to check whether content came from Biomni, using free tools
 
@@ -3147,5 +3139,3 @@ c2patool figure.png
 * Text watermarks may not survive heavy editing, paraphrasing, or translation.
   A missing marker does not prove that content was written by a person.
 * Files you upload yourself are never marked.
-
-

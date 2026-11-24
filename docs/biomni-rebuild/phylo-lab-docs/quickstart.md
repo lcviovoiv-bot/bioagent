@@ -24,7 +24,7 @@ Keep a task focused on one analysis thread so its files, decisions, and follow-u
 requests remain easy to understand.
 
 If the model selector is available, **Standard** is the default for everyday
-work. See [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute.md) before choosing Fast,
+work. See [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute) before choosing Fast,
 Max, or a custom model.
 
 ## 3. Add files, resources, and Skills
@@ -65,7 +65,7 @@ Compare treatment and control in @counts.csv using the sample labels in
 summary that states every filtering decision.
 ```
 
-See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt.md) for more patterns.
+See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt) for more patterns.
 
 ## 5. Follow the work
 
@@ -99,27 +99,24 @@ the smallest adjusted p-values. Keep the underlying result table unchanged.
 * Open citations and confirm that they support the nearby claim.
 * Inspect generated tables, notebooks, plots, and reports.
 * Ask BioAgent to state assumptions, exclusions, software versions, and parameters.
-* Run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md) on a completed answer.
+* Run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review) on a completed answer.
 * Independently validate results used for clinical, regulatory, or publication
   decisions.
 
 ## Next steps
 
-> [card] [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md)
+> [card] [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive)
 >
 > Organize tasks, files, and project settings.
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities)
 >
 > Attach a reusable scientific workflow.
 
-> [card] [Cloud Storage](https://bioagent.cloud/docs/features/cloud-storage.md)
+> [card] [Cloud Storage](https://bioagent.cloud/docs/features/cloud-storage)
 >
 > Import external files from a connected source or public link.
 
-> [card] [Get support](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [Get support](https://bioagent.cloud/docs/support/customer-support)
 >
 > Contact the team or open the in-product help menu.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

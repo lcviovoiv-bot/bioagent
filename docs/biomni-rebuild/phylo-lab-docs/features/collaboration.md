@@ -68,7 +68,4 @@ Admin access must be assigned to an individual member.
 > tasks/files or while compute and billing activity is unsettled.
 
 For project structure and settings, see
-[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive).

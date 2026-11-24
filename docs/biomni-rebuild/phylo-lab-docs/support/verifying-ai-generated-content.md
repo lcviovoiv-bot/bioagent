@@ -15,7 +15,7 @@ those markers and how anyone can check for them, free of charge.
 >
 > These markers are enabled per deployment. If you are unsure whether your
 > workspace has them, ask your administrator or
-> [contact support](https://bioagent.cloud/docs/support/customer-support.md).
+> [contact support](https://bioagent.cloud/docs/support/customer-support).
 
 ## What BioAgent marks
 
@@ -23,7 +23,7 @@ those markers and how anyone can check for them, free of charge.
 | - | - | - |
 | Results copied to My Drive or a Project Drive, and images BioAgent generates | Object metadata `ai-generated: true` and `generator: bioagent`, plus `task-id` and `model-id` where known | The response headers when downloading the file from BioAgent: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
 | Results downloaded as a ZIP | Response headers `X-AI-Generated: true` and `X-AI-Generator: bioagent` | Your browser's network inspector while downloading |
-| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "bioagent", ...}` | Read the field in the JSON response. See the [API quickstart](https://bioagent.cloud/docs/api/quickstart.md). |
+| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "bioagent", ...}` | Read the field in the JSON response. See the [API quickstart](https://bioagent.cloud/docs/api/quickstart). |
 | Shared session links | A top-level `ai_disclosure` object on the replay payload (no task or model identifiers) | Read the field in the JSON response |
 | Generated images | C2PA Content Credentials embedded by the image model provider, which BioAgent stores unchanged | [Content Credentials Verify](https://contentcredentials.org/verify) or `c2patool <file>` |
 | Text written by Claude models | An imperceptible watermark applied by Anthropic | Anthropic has announced a detection tool but has not released it publicly yet |
@@ -60,6 +60,3 @@ c2patool figure.png
 * Text watermarks may not survive heavy editing, paraphrasing, or translation.
   A missing marker does not prove that content was written by a person.
 * Files you upload yourself are never marked.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

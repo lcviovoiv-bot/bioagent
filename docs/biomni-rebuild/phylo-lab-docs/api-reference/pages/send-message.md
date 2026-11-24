@@ -6,6 +6,8 @@
 
 > Send a message to the agent and get its reply.
 
+> **Not yet available on BioAgent:** `file_ids` and `skill` are part of the contract but are currently rejected with `400 unsupported_field`. Only `content` is accepted today; the rest of this page is the upstream reference.
+
 Sends to an existing task. Create one with `POST /tasks` first. If the agent is still working, the response holds the reply so far; the rest arrives on `GET /tasks/{task_id}/messages/{id}`.
 
 ### Model tier
@@ -20,7 +22,7 @@ An unknown value returns `422`. The tier is fixed when the task is created, so i
 
 ### Skills
 
-`skill` runs a skill on your message. Pass an id or name from [List skills](https://bioagent.cloud/docs/api-reference/pages/list-skills.md); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
+`skill` runs a skill on your message. Pass an id or name from [List skills](https://bioagent.cloud/docs/api-reference/pages/list-skills); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
 
 ### Attached files
 
@@ -32,14 +34,14 @@ An unknown value returns `422`. The tier is fixed when the task is created, so i
 ````yaml api-reference/openapi.json POST /experimental/tasks/{task_id}/messages
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:
@@ -223,5 +225,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

@@ -57,7 +57,4 @@ in personal or project instructions. Use approved connection and secret-manageme
 flows instead.
 
 For project-level configuration, see
-[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive.md).
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+[Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive).

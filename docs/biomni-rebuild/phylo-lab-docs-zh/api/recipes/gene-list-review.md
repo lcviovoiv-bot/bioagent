@@ -12,20 +12,20 @@
 
 ## 前置条件
 
-* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication.md)
+* [一个 API 密钥](https://bioagent.cloud/docs/api/authentication)
 * Python 3.10 或更高版本，并安装 `requests` 包
-* 来自[构建 Python 客户端](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md) 的 `phylo_client.py`，保存在脚本旁边
+* 来自[构建 Python 客户端](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python) 的 `bioagent_client.py`，保存在脚本旁边
 
 安装 `requests`，然后设置 API 密钥：
 
 ```bash theme={null}
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-脚本使用 `https://api.phylo.bio/v1`。如果你是企业客户，请把 `PHYLO_BASE_URL` 环境变量设置为 Phylo 代表提供给你的 API 基础 URL。
+脚本使用 `https://bioagent.cloud/api/v1`。若要改用其他部署，请把 `BIOAGENT_BASE_URL` 环境变量设置为该部署的 API 基础 URL。
 
-默认情况下，脚本会创建一个名为 “API demo” 的项目。若要改用已有项目，请把 `PHYLO_PROJECT_ID` 设置为其 ID。
+默认情况下，脚本会创建一个名为 “API demo” 的项目。若要改用已有项目，请把 `BIOAGENT_PROJECT_ID` 设置为其 ID。
 
 ## 工作方式
 
@@ -33,13 +33,13 @@ export PHYLO_API_KEY="<your-api-key>"
 
 ```python theme={null}
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title="Gene list review: vemurafenib resistance screen",
         initial_messages=[
@@ -48,9 +48,9 @@ def main():
         auto_mode=True,
     )
     print(f"Review task: {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
 
-    results_dir = phylo.download_results(task["id"], Path("gene-review") / task["id"])
+    results_dir = bioagent.download_results(task["id"], Path("gene-review") / task["id"])
     review = json.loads((results_dir / "review.json").read_text())
     flagged = [entry for entry in review if entry["verdict"] == "flag"]
 
@@ -79,7 +79,7 @@ def write_checklist(path, task_url, flagged):
     path.write_text("\n".join(lines) + "\n")
 ```
 
-链接使用 `https://biomni.phylo.bio`。如果你是企业客户，请把 `WEB_BASE` 设置为你的 BioAgent URL。
+链接使用 `https://bioagent.cloud`。若要改用其他部署，请把 `WEB_BASE` 设置为该部署的 URL。
 
 开启 Auto 模式后，任务不会停下来等人。BioAgent 会自行回答自己的澄清问题并批准自己的计划，并在任务中标注这两点。
 
@@ -93,7 +93,7 @@ python gene_list_review.py
 
 ## 运行脚本
 
-把[完整脚本](#完整脚本)保存为 `gene_list_review.py`，与 `phylo_client.py` 放在同一目录，然后运行：
+把[完整脚本](#完整脚本)保存为 `gene_list_review.py`，与 `bioagent_client.py` 放在同一目录，然后运行：
 
 脚本会打印被标记基因的数量，以及清单与任务的路径。结果保存在 `gene-review/<task-id>/` 下。
 
@@ -118,7 +118,7 @@ python gene_list_review.py
 ```markdown scientist_checklist.md theme={null}
 # Gene list review: genes to check
 
-BioAgent's first-pass review: https://biomni.phylo.bio/projects/<project-id>/tasks/<task-id>
+BioAgent's first-pass review: https://bioagent.cloud/projects/<project-id>/tasks/<task-id>
 Reply in that task to ask BioAgent follow-up questions about any gene.
 
 - [ ] **SEPT2**: Not the current approved symbol: SEPT2 is a previous symbol of SEPTIN2 (HGNC:7729); ...
@@ -139,9 +139,9 @@ import json
 import os
 from pathlib import Path
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
-WEB_BASE = "https://biomni.phylo.bio"
+WEB_BASE = "https://bioagent.cloud"
 
 # Top positively selected genes from a genome-wide CRISPR knockout screen for
 # vemurafenib resistance in A375 melanoma cells.
@@ -186,13 +186,13 @@ def write_checklist(path, task_url, flagged):
 
 
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title="Gene list review: vemurafenib resistance screen",
         initial_messages=[
@@ -201,9 +201,9 @@ def main():
         auto_mode=True,
     )
     print(f"Review task: {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
 
-    results_dir = phylo.download_results(task["id"], Path("gene-review") / task["id"])
+    results_dir = bioagent.download_results(task["id"], Path("gene-review") / task["id"])
     review = json.loads((results_dir / "review.json").read_text())
     flagged = [entry for entry in review if entry["verdict"] == "flag"]
 
@@ -218,5 +218,3 @@ def main():
 if __name__ == "__main__":
     main()
 ```
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

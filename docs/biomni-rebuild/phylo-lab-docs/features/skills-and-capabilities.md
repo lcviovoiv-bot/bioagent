@@ -28,9 +28,9 @@ improvising one.
 
 | You want to… | Start with | Where to find it |
 | - | - | - |
-| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
-| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://bioagent.cloud/docs/features/pipelines.md)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
-| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](https://bioagent.cloud/docs/features/resources.md)** | **+ → Resources** in the composer (type `@`) |
+| Follow a reusable scientific method that adapts to your files, such as a DESeq2 differential-expression workflow | **[Skill](https://bioagent.cloud/docs/features/skills-and-capabilities)** | **Skills** in the left navigation, or **+ → Skills** in the composer (type `+`) |
+| Run an established, versioned Nextflow workflow the same way every time, such as nf-core/rnaseq | **[Pipeline](https://bioagent.cloud/docs/features/pipelines)** | **Pipelines** in the left navigation, when pipelines are available in your workspace |
+| Point BioAgent at a specific database, tool, or package, such as PubMed | **[Resource](https://bioagent.cloud/docs/features/resources)** | **+ → Resources** in the composer (type `@`) |
 | Give BioAgent your own data | **Files** | **+ → Upload files**, or **Select from uploaded files** |
 
 You can combine them. For example, attach a Skill and a database Resource to
@@ -105,7 +105,7 @@ Select **Skills** in the left rail to see every Skill available to you. Search
 by name or keyword, filter by category, or filter by source:
 
 * **Mine** — Skills you created or copied.
-* **BioAgent** — Skills curated by Phylo.
+* **BioAgent** — Skills curated by BioAgent.
 * **Team** — Skills shared in your organization.
 * **Community** — Skills published by other BioAgent users.
 * **Shared with Me** — Skills someone shared with you directly. Shown in
@@ -186,8 +186,8 @@ cis-eqtl-analysis/
   matches. The description carries most of the signal, so write it carefully.
 * **Your Skills are private by default.** Skills you create, upload, or copy are
   visible only to you until you share them with your team or submit them for
-  Community publication. See the [privacy policy](https://phylo.bio/privacy) for
-  how Phylo handles your data.
+  Community publication. See the [privacy policy](https://bioagent.cloud/privacy) for
+  how BioAgent handles your data.
 
 ![A Skill folder with required SKILL.md and optional references, scripts, examples and templates; BioAgent scans descriptions, loads the matching Skill and opens supporting files when needed.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-1-anatomy-of-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=4cc1df316513a37d388e2e4905e44220)
 
@@ -210,8 +210,8 @@ The New skill menu.
 
 ### Build it in stages, then create it
 
-Settle the plan before anything is written. Phylo builds its own Skills with
-these four prompts to BioAgent:
+Settle the plan before anything is written. BioAgent builds its own Skills with
+these four prompts:
 
 1. **Define the task.** Ask BioAgent to describe the scientific task, its use
    cases and boundaries, and how it differs from related Skills. Add “Do not
@@ -254,7 +254,7 @@ What to standardize, and how to test it.
 BioAgent can generate synthetic test data and help design the tests. For
 substantial work, turn on **Auto scientific review** (**Settings →
 Personalization**) so a second agent audits the approach. It uses extra credits.
-See [Scientific Review](https://bioagent.cloud/docs/features/scientific-review.md).
+See [Scientific Review](https://bioagent.cloud/docs/features/scientific-review).
 
 ### Quick tips
 
@@ -276,7 +276,7 @@ it in the Skill Hub and select **More (⋯)**:
   right away. In organization workspaces this reads **Share with
   organization**, and **Share with specific users** is also available.
 * **Make private** stops sharing it.
-* **Publish skill** asks Phylo to review it for **Community**. The Skill shows
+* **Publish skill** asks BioAgent to review it for **Community**. The Skill shows
   **Publish pending** until the review finishes, then **Published** or **Publish
   rejected**. **Cancel** withdraws a pending or rejected request. Community
   publishing isn't available in organization workspaces.
@@ -294,20 +294,17 @@ don't update your copy.
 | **Use when** | The right path depends on context, the work is exploratory, or inputs vary and need interpretation | The steps are established, execution must be consistent, or samples run in parallel at scale |
 
 They work best together: a Skill can prepare, launch, and check a
-[pipeline](https://bioagent.cloud/docs/features/pipelines.md) run. When a Skill keeps taking the same path,
+[pipeline](https://bioagent.cloud/docs/features/pipelines) run. When a Skill keeps taking the same path,
 harden that path into a pipeline and have the Skill call it.
 
 ![Skills adapt to context, pipelines repeat established steps at scale, and a Skill can launch a pipeline and check its results.](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-7-skills-or-pipelines.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=67458da638221b80e4de83dfdc86fe67)
 
 Skills adapt; pipelines repeat. A Skill can launch a pipeline and check its results.
 
-> [card] [Browse resources](https://bioagent.cloud/docs/features/resources.md)
+> [card] [Browse resources](https://bioagent.cloud/docs/features/resources)
 >
 > Databases, tools, and packages to add to a request.
 
-> [card] [Write a strong request](https://bioagent.cloud/docs/how-to-prompt.md)
+> [card] [Write a strong request](https://bioagent.cloud/docs/how-to-prompt)
 >
 > Add the context and constraints a workflow needs.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

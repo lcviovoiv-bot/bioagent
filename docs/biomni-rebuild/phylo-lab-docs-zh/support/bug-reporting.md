@@ -32,11 +32,10 @@
 
 ## 其他支持渠道
 
-> [card] [客户支持](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [客户支持](https://bioagent.cloud/docs/support/customer-support)
 >
 > 在线客服、邮件与工作区专属支持。
 
 > [card] [BioAgent 社区](https://bioagent.cloud)
 >
 > 与其他研究者讨论产品使用。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

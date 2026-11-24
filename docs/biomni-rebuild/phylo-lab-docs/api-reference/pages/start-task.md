@@ -6,6 +6,8 @@
 
 > Create an idle task inside a project, or start it immediately with initial messages.
 
+> **Partially available on BioAgent:** `plan_mode`, `auto_mode` and `disable_fallbacks` are validated but not yet applied; `model` is recorded and passed to the engine. The behaviour described below is the upstream contract.
+
 The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
 
 `model` picks the tier the agent runs on. It is fixed when the task is created and cannot be changed afterwards, so start a new task to work on a different tier. Omit it to take the default.
@@ -18,14 +20,14 @@ Pass `initial_messages` to skip that second call: the messages are delivered to 
 ````yaml api-reference/openapi.json POST /experimental/tasks
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks:
@@ -280,5 +282,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

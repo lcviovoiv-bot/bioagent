@@ -63,6 +63,3 @@ For clinical, regulatory, safety-critical, or publication-ready work:
 >
 > Scientific Review reduces the chance that an issue goes unnoticed. It does not
 > replace expert review or independent validation.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

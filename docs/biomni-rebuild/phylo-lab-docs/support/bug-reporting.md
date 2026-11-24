@@ -35,13 +35,10 @@ approved support process for your organization explicitly permits it.
 
 ## Other support channels
 
-> [card] [Customer support](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [Customer support](https://bioagent.cloud/docs/support/customer-support)
 >
 > Live Chat, email, and workspace-specific support.
 
 > [card] [BioAgent community](https://bioagent.cloud)
 >
 > Discuss product usage with other researchers.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

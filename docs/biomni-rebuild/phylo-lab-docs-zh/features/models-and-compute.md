@@ -45,5 +45,4 @@ BioAgent 在隔离的云端工作区中运行代码。它可以使用 Python、R
 
 模型调用与算力都会计入用量。一个复杂任务即使同样从一条消息开始，也可能比一个简短问题消耗更多。套餐限额与并发任务容量会在 BioAgent 中显示，并随套餐而变化。
 
-自助套餐与计费细节见[计费常见问题](https://bioagent.cloud/docs/pricing-faq.md)。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+自助套餐与计费细节见[计费常见问题](https://bioagent.cloud/docs/pricing-faq)。

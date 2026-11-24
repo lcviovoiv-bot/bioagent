@@ -93,5 +93,4 @@
 并告诉我选择模型之前还需要哪些设计细节。先不要运行分析。
 ```
 
-对于高影响结论，最后提出明确的核验请求，并运行[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+对于高影响结论，最后提出明确的核验请求，并运行[科学复核](https://bioagent.cloud/docs/features/scientific-review)。

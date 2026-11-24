@@ -47,5 +47,4 @@ BioAgent 会在不同范围使用对话上下文、个人指令与项目设置�
 
 不要在个人或项目指令中放置密码、API 密钥、访问令牌、私钥或其他凭据。请使用经过批准的连接与密钥管理流程。
 
-项目级配置见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+项目级配置见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive)。

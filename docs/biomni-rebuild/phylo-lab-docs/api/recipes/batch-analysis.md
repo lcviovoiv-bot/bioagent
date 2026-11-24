@@ -6,7 +6,7 @@
 
 > Run one analysis on many datasets in parallel, then grade each result in a second task
 
-[Running and grading an analysis](https://bioagent.cloud/docs/api/recipes/running-an-analysis.md) runs one
+[Running and grading an analysis](https://bioagent.cloud/docs/api/recipes/running-an-analysis) runs one
 analysis task and grades it. This recipe scales that pattern out: it starts the same analysis
 on five datasets at once, and grades each result in its own task as soon as the
 analysis finishes.
@@ -23,24 +23,23 @@ All six tasks in a project, created through the API and running in parallel: fiv
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication.md)
+* [An API key](https://bioagent.cloud/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
-* `phylo_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python.md),
+* `bioagent_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python),
   saved beside your script
 
 Install `requests`, then set your API key:
 
 ```bash theme={null}
 python -m pip install requests
-export PHYLO_API_KEY="<your-api-key>"
+export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://api.phylo.bio/v1`. If you're an Enterprise customer,
-set the `PHYLO_BASE_URL` environment variable to the API base URL shared by your
-Phylo representative.
+The script uses `https://bioagent.cloud/api/v1`. To target another deployment, set the
+`BIOAGENT_BASE_URL` environment variable to that deployment's API base URL.
 
 By default, the script creates a project called "API demo". To use an existing
-project instead, set `PHYLO_PROJECT_ID` to its ID.
+project instead, set `BIOAGENT_PROJECT_ID` to its ID.
 
 ## How it works
 
@@ -53,8 +52,8 @@ same model. `auto_mode=True` lets the task run to completion without stopping
 for a person to answer questions or approve its plan.
 
 ```python theme={null}
-def run_analysis(phylo, project_id, study):
-    task = phylo.create_task(
+def run_analysis(bioagent, project_id, study):
+    task = bioagent.create_task(
         project_id=project_id,
         title=f"TP53 survival: {study}",
         initial_messages=[
@@ -65,8 +64,8 @@ def run_analysis(phylo, project_id, study):
         auto_mode=True,
     )
     print(f"[{study}] analysis task {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
-    return phylo.download_results(task["id"], Path("analysis-results") / study)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
+    return bioagent.download_results(task["id"], Path("analysis-results") / study)
 ```
 
 ### Grade each result in a second task
@@ -77,16 +76,16 @@ grading task in the shared project reads only its own study's files. The
 grading task writes `score.json`, which the script downloads.
 
 ```python theme={null}
-def grade_analysis(phylo, project_id, study, results_dir):
+def grade_analysis(bioagent, project_id, study, results_dir):
     # Upload the analysis output under study-specific names so every grading
     # task in the shared project reads only its own files.
     prefix = f"{study}__"
     for name in ("report.md", "result.json"):
         staged = results_dir / f"{prefix}{name}"
         shutil.copyfile(results_dir / name, staged)
-        phylo.upload_file(project_id, staged)
+        bioagent.upload_file(project_id, staged)
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title=f"Grade TP53 survival: {study}",
         initial_messages=[
@@ -100,8 +99,8 @@ def grade_analysis(phylo, project_id, study, results_dir):
         auto_mode=True,
     )
     print(f"[{study}] grading task {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
-    grade_dir = phylo.download_results(task["id"], results_dir / "grade")
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
+    grade_dir = bioagent.download_results(task["id"], results_dir / "grade")
     return json.loads((grade_dir / "score.json").read_text())
 ```
 
@@ -113,18 +112,18 @@ studies are done, the script prints a summary table.
 
 ```python theme={null}
 def run_study(project_id, study):
-    phylo = PhyloClient()  # one HTTP session per thread
-    results_dir = run_analysis(phylo, project_id, study)
-    score = grade_analysis(phylo, project_id, study, results_dir)
+    bioagent = BioAgentClient()  # one HTTP session per thread
+    results_dir = run_analysis(bioagent, project_id, study)
+    score = grade_analysis(bioagent, project_id, study, results_dir)
     result = json.loads((results_dir / "result.json").read_text())
     return study, result, score
 
 
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
     # At most 10 tasks run at once; each study runs one task at a time.
@@ -140,14 +139,14 @@ def main():
         print(f"{study:34} {ci:22} {result['cox_p']:>8.3g} {score['total_score']:>6}")
 ```
 
-At most 10 tasks can run at once (see [Rate limits](https://bioagent.cloud/docs/api/rate-limits.md)). Each
+At most 10 tasks can run at once (see [Rate limits](https://bioagent.cloud/docs/api/rate-limits)). Each
 study runs one task at a time, so this script never runs more than five tasks.
 If you add more datasets, lower `max_workers` or handle `429` responses.
 
 ## Run the script
 
 Save the [full script](#full-script) as `batch_analysis.py` beside
-`phylo_client.py`, then run:
+`bioagent_client.py`, then run:
 
 ```bash theme={null}
 python batch_analysis.py
@@ -200,7 +199,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from phylo_client import PhyloClient
+from bioagent_client import BioAgentClient
 
 # Five public TCGA PanCancer Atlas studies on cBioPortal.
 STUDIES = [
@@ -251,8 +250,8 @@ Save raw JSON (no code fence) at /mnt/results/score.json:
 """.strip()
 
 
-def run_analysis(phylo, project_id, study):
-    task = phylo.create_task(
+def run_analysis(bioagent, project_id, study):
+    task = bioagent.create_task(
         project_id=project_id,
         title=f"TP53 survival: {study}",
         initial_messages=[
@@ -263,20 +262,20 @@ def run_analysis(phylo, project_id, study):
         auto_mode=True,
     )
     print(f"[{study}] analysis task {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
-    return phylo.download_results(task["id"], Path("analysis-results") / study)
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
+    return bioagent.download_results(task["id"], Path("analysis-results") / study)
 
 
-def grade_analysis(phylo, project_id, study, results_dir):
+def grade_analysis(bioagent, project_id, study, results_dir):
     # Upload the analysis output under study-specific names so every grading
     # task in the shared project reads only its own files.
     prefix = f"{study}__"
     for name in ("report.md", "result.json"):
         staged = results_dir / f"{prefix}{name}"
         shutil.copyfile(results_dir / name, staged)
-        phylo.upload_file(project_id, staged)
+        bioagent.upload_file(project_id, staged)
 
-    task = phylo.create_task(
+    task = bioagent.create_task(
         project_id=project_id,
         title=f"Grade TP53 survival: {study}",
         initial_messages=[
@@ -290,24 +289,24 @@ def grade_analysis(phylo, project_id, study, results_dir):
         auto_mode=True,
     )
     print(f"[{study}] grading task {task['id']}")
-    phylo.wait_for_task(task["id"], poll_interval_seconds=60)
-    grade_dir = phylo.download_results(task["id"], results_dir / "grade")
+    bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
+    grade_dir = bioagent.download_results(task["id"], results_dir / "grade")
     return json.loads((grade_dir / "score.json").read_text())
 
 
 def run_study(project_id, study):
-    phylo = PhyloClient()  # one HTTP session per thread
-    results_dir = run_analysis(phylo, project_id, study)
-    score = grade_analysis(phylo, project_id, study, results_dir)
+    bioagent = BioAgentClient()  # one HTTP session per thread
+    results_dir = run_analysis(bioagent, project_id, study)
+    score = grade_analysis(bioagent, project_id, study, results_dir)
     result = json.loads((results_dir / "result.json").read_text())
     return study, result, score
 
 
 def main():
-    phylo = PhyloClient()
+    bioagent = BioAgentClient()
     project_id = (
-        os.getenv("PHYLO_PROJECT_ID")
-        or phylo.create_project(title="API demo")["id"]
+        os.getenv("BIOAGENT_PROJECT_ID")
+        or bioagent.create_project(title="API demo")["id"]
     )
 
     # At most 10 tasks run at once; each study runs one task at a time.
@@ -326,6 +325,3 @@ def main():
 if __name__ == "__main__":
     main()
 ```
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

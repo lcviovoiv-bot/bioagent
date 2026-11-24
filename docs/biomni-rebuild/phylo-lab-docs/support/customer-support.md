@@ -17,9 +17,9 @@ happen.
 
 ## Email
 
-> [card] [Email Phylo Support](mailto:support@phylo.bio)
+> [card] [Email BioAgent Support](mailto:bioagent@mail.grokbot.com)
 >
-> [support@phylo.bio](mailto:support@phylo.bio)
+> [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com)
 
 Email is useful for account, billing, access, and longer support requests. Do not
 send passwords, API keys, tokens, or private keys.
@@ -38,10 +38,7 @@ The public BioAgent community is available on self-serve workspaces through
 1. Check the task status and expand the relevant error or tool trace.
 2. Retry only if doing so cannot duplicate an external write or expensive job.
 3. Record the task, time, client, and steps that led to the problem.
-4. Use [Report a Bug](https://bioagent.cloud/docs/support/bug-reporting.md) for reproducible product defects.
+4. Use [Report a Bug](https://bioagent.cloud/docs/support/bug-reporting) for reproducible product defects.
 
 We can help with account setup, product usage, unexpected behavior, analysis
 workflow questions, billing, and workspace administration.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

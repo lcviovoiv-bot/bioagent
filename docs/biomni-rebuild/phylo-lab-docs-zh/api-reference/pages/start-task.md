@@ -6,6 +6,8 @@
 
 > 在项目中创建空闲任务，或用初始消息立即启动。
 
+> **BioAgent 部分可用**：`plan_mode`、`auto_mode`、`disable_fallbacks` 只做校验、暂未生效；`model` 会被记录并传给执行引擎。下文描述的行为为上游契约。
+
 任务共享项目文件，并以 `idle` 开始。它会保持空闲，直到你用 `POST /tasks/{id}/messages` 发送第一条消息，使其变为 `running`。用 `GET /tasks/{id}` 读取状态，用 `POST /tasks/{id}/cancel` 停止。
 
 `model` 选择智能体运行的档位。它在任务创建时固定，之后无法更改，因此要换档位请新建任务。省略则使用默认值。
@@ -17,14 +19,14 @@
 ````yaml api-reference/openapi.json POST /experimental/tasks
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks:
@@ -279,5 +281,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

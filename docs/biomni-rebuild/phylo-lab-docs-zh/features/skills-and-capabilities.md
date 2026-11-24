@@ -26,9 +26,9 @@ BioAgent 把通用研究智能体与可复用的 **技能** 结合起来。当�
 
 | 你想要… | 从…开始 | 在哪里找到 |
 | - | - | - |
-| 遵循可复用、能适配你文件的科学方法（例如 DESeq2 差异表达流程） | **[技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)** | 左侧导航中的 **技能**，或输入框中的 **+ → 技能**（输入 `+`） |
-| 每次都按同样方式运行成熟的版本化 Nextflow 工作流（例如 nf-core/rnaseq） | **[流水线](https://bioagent.cloud/docs/features/pipelines.md)** | 左侧导航中的 **流水线**（当工作区可用流水线时） |
-| 让 BioAgent 指向特定数据库、工具或软件包（例如 PubMed） | **[资源](https://bioagent.cloud/docs/features/resources.md)** | 输入框中的 **+ → 资源**（输入 `@`） |
+| 遵循可复用、能适配你文件的科学方法（例如 DESeq2 差异表达流程） | **[技能](https://bioagent.cloud/docs/features/skills-and-capabilities)** | 左侧导航中的 **技能**，或输入框中的 **+ → 技能**（输入 `+`） |
+| 每次都按同样方式运行成熟的版本化 Nextflow 工作流（例如 nf-core/rnaseq） | **[流水线](https://bioagent.cloud/docs/features/pipelines)** | 左侧导航中的 **流水线**（当工作区可用流水线时） |
+| 让 BioAgent 指向特定数据库、工具或软件包（例如 PubMed） | **[资源](https://bioagent.cloud/docs/features/resources)** | 输入框中的 **+ → 资源**（输入 `@`） |
 | 把数据交给 BioAgent | **文件** | **+ → 上传文件**，或 **从已上传文件中选择** |
 
 它们可以组合使用。例如，在同一条请求中同时附加一个技能、一个数据库资源以及你的文件。
@@ -87,7 +87,7 @@ BioAgent 会在开始该轮时读取已附加的技能，并把它与你请求�
 在左侧栏选择 **技能**，查看你可用的所有技能。按名称或关键词搜索，按分类筛选，或按来源筛选：
 
 * **我的** —— 你创建或复制的技能。
-* **BioAgent** —— 由 Phylo 精选的技能。
+* **BioAgent** —— 由 BioAgent 精选的技能。
 * **团队** —— 你组织中共享的技能。
 * **社区** —— 由其他 BioAgent 用户发布的技能。
 * **共享给我** —— 有人直接共享给你的技能。在有此类内容时，组织工作区中会显示。
@@ -149,7 +149,7 @@ cis-eqtl-analysis/
 * **`SKILL.md` 是入口。** 它写明技能名称、何时使用，并告诉智能体该做什么。它是唯一必需的文件。
 * **支持文件是可选的。** 参考资料存放详细方法与文献，脚本处理小型确定性步骤（例如校验或文件转换），示例与模板展示预期输出。
 * **名称与描述决定何时使用。** BioAgent 会看到每个技能的名称与描述，当你的请求匹配时再加载完整指令。描述承载了大部分信号，因此请认真撰写。
-* **你的技能默认私有。** 你创建、上传或复制的技能只有你可见，直到你与团队共享或提交到社区发布。Phylo 如何处理你的数据，见[隐私政策](https://phylo.bio/privacy)。
+* **你的技能默认私有。** 你创建、上传或复制的技能只有你可见，直到你与团队共享或提交到社区发布。BioAgent 如何处理你的数据，见[隐私政策](https://bioagent.cloud/privacy)。
 
 ![技能文件夹：必需的 SKILL.md 与可选的 references、scripts、examples、templates；BioAgent 扫描描述，加载匹配的技能，并在需要时打开支持文件。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-1-anatomy-of-a-skill.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=4cc1df316513a37d388e2e4905e44220)
 
@@ -169,7 +169,7 @@ cis-eqtl-analysis/
 
 ### 分阶段构建，再创建
 
-在写下任何内容之前，先把计划定下来。Phylo 用下面四段向 BioAgent 的提示词来构建自己的技能：
+在写下任何内容之前，先把计划定下来。BioAgent 用下面这四段提示词来构建自己的技能：
 
 1. **定义任务。** 让 BioAgent 描述科学任务、它的使用场景与边界，以及与相关技能的区别。加上“先不要创建技能”。
 2. **约定契约。** 让它提出必需输入、预期输出、假设、何时向你请求澄清，以及何时停止。
@@ -203,7 +203,7 @@ cis-eqtl-analysis/
 | **执行** | 小而有效的数据集能到达预期输出。无效输入（例如样本 ID 不匹配或缺少协变量）会让技能停止，而不是临时发挥。 |
 | **科学正确性** | 结果与批准的参考运行一致，已知阳性信号与阴性对照表现符合预期，重复运行在应一致处保持一致。 |
 
-BioAgent 可以生成合成的测试数据，并帮助设计测试。对于重要工作，请打开 **自动科学复核**（**设置 → 个性化**），让第二个智能体审计方法。它会消耗额外额度。见[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)。
+BioAgent 可以生成合成的测试数据，并帮助设计测试。对于重要工作，请打开 **自动科学复核**（**设置 → 个性化**），让第二个智能体审计方法。它会消耗额外额度。见[科学复核](https://bioagent.cloud/docs/features/scientific-review)。
 
 ### 快速提示
 
@@ -218,7 +218,7 @@ BioAgent 可以生成合成的测试数据，并帮助设计测试。对于重�
 
 * **与团队共享**（在团队工作区中）会立即对你的团队可用。在组织工作区中，该操作显示为 **与组织共享**，同时还有 **与指定用户共享**。
 * **设为私有** 会停止共享。
-* **发布技能** 会请求 Phylo 审核并发布到 **社区**。审核完成前技能会显示 **发布待处理**，之后显示 **已发布** 或 **发布被拒绝**。**取消** 会撤回待处理或被拒绝的请求。组织工作区不支持社区发布。
+* **发布技能** 会请求 BioAgent 审核并发布到 **社区**。审核完成前技能会显示 **发布待处理**，之后显示 **已发布** 或 **发布被拒绝**。**取消** 会撤回待处理或被拒绝的请求。组织工作区不支持社区发布。
 * 发布之后，你的修改仍留在自己的草稿中。**重新发布** 会提交新一次审核，**取消发布** 会把技能从社区移除。
 
 **复制技能** 会给你一份你拥有的独立副本。对原件的修改不会更新你的副本。
@@ -230,17 +230,16 @@ BioAgent 可以生成合成的测试数据，并帮助设计测试。对于重�
 | **行为** | 引导式、探索式：由智能体决定步骤 | 确定性、可重复：相同输入，相同输出 |
 | **何时使用** | 正确路径取决于上下文、工作属于探索性，或输入会变化且需要解释 | 步骤已经确定、执行必须一致，或样本需要大规模并行运行 |
 
-两者配合最好：技能可以准备、启动并检查一次[流水线](https://bioagent.cloud/docs/features/pipelines.md)运行。当某个技能总是走同一条路径时，把该路径固化为流水线，并让技能调用它。
+两者配合最好：技能可以准备、启动并检查一次[流水线](https://bioagent.cloud/docs/features/pipelines)运行。当某个技能总是走同一条路径时，把该路径固化为流水线，并让技能调用它。
 
 ![技能适应上下文，流水线大规模重复既定步骤，技能可以启动流水线并检查结果。](https://mintcdn.com/phylo/hnQ3ag3949XqypFV/images/skills-guide/fig-7-skills-or-pipelines.png?fit=max\&auto=format\&n=hnQ3ag3949XqypFV\&q=85\&s=67458da638221b80e4de83dfdc86fe67)
 
 技能负责适应；流水线负责重复。技能可以启动流水线并检查其结果。
 
-> [card] [浏览资源](https://bioagent.cloud/docs/features/resources.md)
+> [card] [浏览资源](https://bioagent.cloud/docs/features/resources)
 >
 > 可添加到请求中的数据库、工具与软件包。
 
-> [card] [写出有力的请求](https://bioagent.cloud/docs/how-to-prompt.md)
+> [card] [写出有力的请求](https://bioagent.cloud/docs/how-to-prompt)
 >
 > 为工作流补上所需的上下文与约束。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

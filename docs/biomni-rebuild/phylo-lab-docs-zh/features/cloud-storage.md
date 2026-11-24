@@ -34,5 +34,4 @@
 | 附加本地文件或文件夹 | 上传文件 / 上传文件夹 |
 | 让生成的输出与任务保留在一起 | 结果 |
 
-项目文件的组织方式见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+项目文件的组织方式见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive)。

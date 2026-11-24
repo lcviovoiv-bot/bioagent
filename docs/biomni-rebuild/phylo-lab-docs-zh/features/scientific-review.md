@@ -52,4 +52,3 @@
 > [!WARNING]
 >
 > 科学复核可以降低问题被忽略的概率，但不能替代专家复核或独立验证。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

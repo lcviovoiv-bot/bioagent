@@ -47,5 +47,4 @@
 >
 > 移除成员的项目访问权会停止其后续访问，但不会删除其创建的工作。只要其他成员仍拥有项目任务/文件，或计算与计费活动尚未结清，项目删除就会被阻止。
 
-项目结构与设置见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
+项目结构与设置见[项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive)。

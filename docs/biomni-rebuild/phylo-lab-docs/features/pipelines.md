@@ -10,7 +10,7 @@ Pipelines run a defined series of analysis steps across samples. BioAgent can he
 prepare inputs and interpret results, while **Nextflow** coordinates the
 workflow on managed cloud compute.
 
-Phylo supports selected versioned pipelines from the [nf-core
+BioAgent supports selected versioned pipelines from the [nf-core
 community](https://nf-co.re/) and compatible custom Nextflow workflows. Open
 **Pipelines** from the main navigation to browse established pipelines available
 in your workspace.
@@ -66,9 +66,5 @@ and results.
 
 [Nextflow](https://www.nextflow.io/) is an open-source workflow system developed
 by [Seqera](https://seqera.io/) and its contributor community. BioAgent supports
-Nextflow and selected [nf-core](https://nf-co.re/) pipelines. Phylo and BioAgent
-are independent products and are not affiliated with, sponsored by, or endorsed
-by Seqera or nf-core.
-
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
+Nextflow and selected [nf-core](https://nf-co.re/) pipelines. BioAgent is not
+affiliated with, sponsored by, or endorsed by Seqera or nf-core.

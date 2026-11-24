@@ -17,7 +17,7 @@
 
 打开项目并创建新任务。一个任务就是与 BioAgent 的一次对话。请让任务聚焦于一条分析线索，使它的文件、决策与后续请求保持易于理解。
 
-如果模型选择器可用，**Standard** 是日常工作的默认档位。在选择 Fast、Max 或自定义模型之前，请先阅读[模型与算力](https://bioagent.cloud/docs/features/models-and-compute.md)。
+如果模型选择器可用，**Standard** 是日常工作的默认档位。在选择 Fast、Max 或自定义模型之前，请先阅读[模型与算力](https://bioagent.cloud/docs/features/models-and-compute)。
 
 ## 3. 添加文件、资源与技能
 
@@ -51,7 +51,7 @@
 标注的火山图，以及一段简要的方法说明，并写清每一步过滤决策。
 ```
 
-更多写法可参考[如何描述任务](https://bioagent.cloud/docs/how-to-prompt.md)。
+更多写法可参考[如何描述任务](https://bioagent.cloud/docs/how-to-prompt)。
 
 ## 5. 跟进工作进度
 
@@ -80,24 +80,23 @@
 * 打开引用，确认它们支持附近的结论。
 * 检查生成的表格、notebook、图表与报告。
 * 让 BioAgent 说明假设、排除项、软件版本与参数。
-* 对已完成的回答运行[科学复核](https://bioagent.cloud/docs/features/scientific-review.md)。
+* 对已完成的回答运行[科学复核](https://bioagent.cloud/docs/features/scientific-review)。
 * 对用于临床、监管或发表决策的结果进行独立验证。
 
 ## 下一步
 
-> [card] [项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive.md)
+> [card] [项目与云盘](https://bioagent.cloud/docs/features/projects-and-drive)
 >
 > 组织任务、文件与项目设置。
 
-> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities.md)
+> [card] [技能](https://bioagent.cloud/docs/features/skills-and-capabilities)
 >
 > 附加可复用的科学工作流。
 
-> [card] [云存储](https://bioagent.cloud/docs/features/cloud-storage.md)
+> [card] [云存储](https://bioagent.cloud/docs/features/cloud-storage)
 >
 > 从已连接的来源或公开链接导入外部文件。
 
-> [card] [获取支持](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [获取支持](https://bioagent.cloud/docs/support/customer-support)
 >
 > 联系团队，或打开产品内的帮助菜单。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。
