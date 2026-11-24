@@ -142,6 +142,10 @@ const INDIRECT_GUARDS = new Map([
  */
 const PUBLIC_ROUTES = new Set([
   "src/app/api/share/[token]/route.ts#GET",
+  // 逐文件分享的公开读面（对齐上游 /v2/shared/artifacts/*）：匿名可达，
+  // 可见性由响应里的 state 表达，非授权者拿不到文件名与字节。
+  "src/app/api/shared/artifacts/[shareId]/route.ts#GET",
+  "src/app/api/shared/artifacts/[shareId]/files/[index]/route.ts#GET",
   "src/app/api/auth/login/route.ts#POST",
   "src/app/api/auth/logout/route.ts#POST",
   "src/app/api/auth/password-reset/route.ts#POST",

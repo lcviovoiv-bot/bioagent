@@ -80,7 +80,7 @@ A1 每轮把 `execution_trace/<machine_id>.ipynb` 落到 `out/<conversationId>/`
 | 批次 | 内容 | 验收 | 状态 |
 |---|---|---|---|
 | B1 | 文件级跨项目搬移 | `tests/files-cross-project-move.test.ts` 6/6；`api-route-smoke` 3/3 | **已落地** |
-| B2 | `ArtifactShare` + 5 端点 + `/f/[shareId]` | 创建→公开读→撤销三态；非 grantee 拒绝；字节缺失判 `gone` | 待开工 |
+| B2 | `ArtifactShare` + 5 端点 + `/f/[shareId]` | 创建→公开读→撤销三态；非 grantee 拒绝；字节缺失判 `gone` | **已落地**（`tests/artifact-share.test.ts` 6/6） |
 | B3 | `ProjectMember` + workspace-access + `enable_team_sharing` + 95 处判定收敛 | 每个改造面附 owner/editor/viewer/none 四态回归 | 待开工 |
 | B4 | notebook 产物 + 附件过滤 | 一轮真实 A1 跑次产出 ipynb、可下载、不进附件列表 | 待开工 |
 | B5 | `sourceRef` 读面 / task_link | 结果区点文件名能回到产生它的会话 | 待开工 |

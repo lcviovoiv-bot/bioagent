@@ -1280,6 +1280,45 @@ model ShareLink {
   @@index([userId])
 }
 
+/// 逐文件分享（对齐上游 `artifact-shares`）。与会话级 `ShareLink` 并存：
+/// 上游也是两条通道（`TaskShareButton` 与 artifact share 互不替代）。
+///
+/// `kind` 是上游的产物类别，`audience` 决定可见范围，`granteeUserIds` 只在
+/// `people` 下有意义。`state` 只存 `available | revoked` 两个持久态；
+/// `gone`（行在、字节没了）与 `not_shared_with_viewer`（非授权查看者）是读时派生的，
+/// 与上游四态命名一致但不写成列。
+model ArtifactShare {
+  id             String    @id @default(cuid())
+  /// session_result | project_file | project_upload
+  kind           String
+  /// people | workspace
+  audience       String    @default("people")
+  /// JSON array of user ids; meaningful only when audience = "people".
+  granteeUserIds String    @default("[]")
+  sharedByUserId String
+  /// available | revoked
+  state          String    @default("available")
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  files          ArtifactShareFile[]
+
+  @@index([sharedByUserId, createdAt])
+  @@index([kind, createdAt])
+}
+
+/// 分享里的单个文件；`index` 是公开 URL 用的位置（对齐上游 `/files/{index}`）。
+model ArtifactShareFile {
+  id      String        @id @default(cuid())
+  shareId String
+  share   ArtifactShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  index   Int
+  fileId  String
+
+  @@unique([shareId, index])
+  @@index([fileId])
+}
+
 /// WP7-d: one delegated child task. Execution is a separate, reviewed step; the
 /// row only records the request, the budget share and the nested trace.
 model SubagentTask {

@@ -67,6 +67,8 @@ export function FilesView() {
   const [typeFilter, setTypeFilter] = useState<"all" | "table" | "image" | "other">("all");
   const [typeOpen, setTypeOpen] = useState(false);
   const [menuFile, setMenuFile] = useState<string | null>(null);
+  // 逐文件分享（对齐上游 artifact-shares）：菜单点一下就建分享并把 /f/<id> 复制到剪贴板。
+  const [shareLink, setShareLink] = useState<string | null>(null);
   const [folderOpen, setFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState("");
@@ -256,6 +258,16 @@ export function FilesView() {
             ) : null}
           </div>
         </div>
+
+        {shareLink ? (
+          <div className="flex items-center gap-3 border-b bg-primary/5 px-4 py-2 text-xs">
+            <span className="shrink-0 text-muted-foreground">{locale === "en" ? "Share link (workspace):" : "分享链接（同组织可见）："}</span>
+            <a className="min-w-0 flex-1 truncate font-mono text-[11px] text-[var(--primary-text)] hover:underline" href={shareLink} target="_blank" rel="noreferrer">{shareLink}</a>
+            <button type="button" onClick={() => setShareLink(null)} className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent" aria-label={locale === "en" ? "Dismiss" : "关闭"}>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : null}
 
         <div className="flex h-14 items-center justify-between border-b bg-muted/20 px-4">
           <div className="flex items-center gap-3">
@@ -517,6 +529,33 @@ export function FilesView() {
                               <div role="menu" className="absolute right-2 top-8 z-30 w-40 rounded-lg border border-border bg-popover p-1 shadow-xl" onClick={(event) => event.stopPropagation()}>
                                 {f.kind !== "folder" ? <button type="button" role="menuitem" onClick={() => { openPreview(f); setMenuFile(null); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Preview" : "预览"}</button> : null}
                                 <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} download={f.name} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
+                                {f.kind !== "folder" ? (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={async () => {
+                                      setMenuFile(null);
+                                      try {
+                                        const res = await fetch("/api/artifact-shares", {
+                                          method: "POST",
+                                          headers: { "Content-Type": "application/json", ...authHeaders() },
+                                          body: JSON.stringify({ kind: "project_file", artifactIds: [f.id], audience: "workspace" }),
+                                        });
+                                        const body = (await res.json().catch(() => null)) as { share?: { shareId?: string } } | null;
+                                        const shareId = body?.share?.shareId;
+                                        if (!res.ok || !shareId) return;
+                                        const url = `${window.location.origin}/f/${shareId}`;
+                                        setShareLink(url);
+                                        void navigator.clipboard?.writeText(url).catch(() => undefined);
+                                      } catch {
+                                        // 分享失败不打断文件操作，菜单关掉即可。
+                                      }
+                                    }}
+                                    className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                                  >
+                                    {locale === "en" ? "Share link" : "分享链接"}
+                                  </button>
+                                ) : null}
                                 <button type="button" role="menuitem" onClick={async () => { await fetch("/api/files/" + encodeURIComponent(f.id), { method: "DELETE", headers: authHeaders() }); setMenuFile(null); await load(); }} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent">{locale === "en" ? "Delete" : "删除"}</button>
                               </div>
                             ) : null}
