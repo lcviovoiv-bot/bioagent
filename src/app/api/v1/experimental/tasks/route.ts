@@ -5,6 +5,7 @@ import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { taskView } from "@/lib/api-keys/public-view";
+import { schedulePublicTaskTurn } from "@/lib/api-keys/task-turn";
 import { validateCreateTaskInput } from "@/lib/api-keys/task-input";
 
 export const dynamic = "force-dynamic";
@@ -80,9 +81,12 @@ export async function GET(req: Request) {
 /**
  * WP7-b: `POST /experimental/tasks` (CreateTaskRequest).
  *
- * Creates one conversation in the caller's project; `initial_messages` are
- * seeded as plain user messages. Model tier and flags are validated but not yet
- * routed — deployment model selection is unchanged.
+ * Creates one conversation in the caller's project. With `initial_messages` the
+ * task starts immediately: the messages are persisted as the conversation so
+ * far and the last one is dispatched through the chat engine after the
+ * response, so `GET /tasks/{id}` polls from `running` to a terminal status.
+ * The `model` tier is fixed on the conversation; plan/auto flags are still
+ * validated only (the engine has no plan-approval gate to toggle).
  */
 export async function POST(req: Request) {
   const identity = await authenticateApiKey(req);
@@ -120,16 +124,43 @@ export async function POST(req: Request) {
   if (!project) return apiError("project_not_found", 404);
 
   const conversation = await prisma.conversation.create({
-    data: { userId: identity.userId, projectId: project.id, title: parsed.value.title || null },
+    data: {
+      userId: identity.userId,
+      projectId: project.id,
+      title: parsed.value.title || null,
+      // The task-level tier is fixed at creation; the public contract ignores
+      // `model` on later messages, so it is recorded here for every turn.
+      context: JSON.stringify({
+        ...(parsed.value.model ? { model: parsed.value.model } : {}),
+        // A task created with initial messages starts running immediately, so
+        // the 201 already reports the state the poller will see.
+        ...(parsed.value.initialMessages.length
+          ? { apiTurn: { status: "running", startedAt: new Date().toISOString() } }
+          : {}),
+      }),
+    },
     select: { id: true, title: true, createdAt: true, projectId: true, context: true },
   });
-  if (parsed.value.initialMessages.length) {
-    await prisma.message.createMany({
-      data: parsed.value.initialMessages.map((content) => ({
-        conversationId: conversation.id,
-        role: "user",
-        content,
-      })),
+  // `initial_messages` are the conversation so far and the agent starts on the
+  // last one. Persist all of them, then run the last through the same engine
+  // entry `/api/chat` uses; the engine reuses that row instead of appending a
+  // duplicate and reads the earlier ones as history.
+  let lastMessageId: string | null = null;
+  for (const content of parsed.value.initialMessages) {
+    const message = await prisma.message.create({
+      data: { conversationId: conversation.id, role: "user", content },
+      select: { id: true },
+    });
+    lastMessageId = message.id;
+  }
+  if (lastMessageId) {
+    const last = parsed.value.initialMessages[parsed.value.initialMessages.length - 1];
+    schedulePublicTaskTurn({
+      conversationId: conversation.id,
+      userId: identity.userId,
+      userMessageId: lastMessageId,
+      prompt: last,
+      modelTier: parsed.value.model ?? undefined,
     });
   }
   return apiJson(taskView(conversation), 201);

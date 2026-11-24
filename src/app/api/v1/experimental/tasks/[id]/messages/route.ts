@@ -4,6 +4,7 @@ import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { messageList, messageView, sendMessageResult, taskCancelledFromContext, taskView, validateSendMessageInput } from "@/lib/api-keys/public-view";
+import { schedulePublicTaskTurn, beginPublicTaskTurn, taskModelTierFromContext } from "@/lib/api-keys/task-turn";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -63,8 +64,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 /**
  * WP7-b: `POST /experimental/tasks/{task_id}/messages` (SendMessageRequest).
  *
- * Appends one user message to the owned conversation. No model turn is started
- * here: the reply pipeline stays behind the product's own chat route.
+ * Appends one user message to the owned conversation and starts the agent turn
+ * on it. The turn runs through the chat engine after the response (like the
+ * review route), so this request returns the 200 `message_result` immediately
+ * and the caller polls `GET /tasks/{id}` / `GET /messages` for the reply.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -98,5 +101,27 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const message = await prisma.message.create({
     data: { conversationId: id, role: "user", content: parsed.content },
   });
-  return apiJson(sendMessageResult(taskView(task), messageView(message, id)), 201);
+  // Actually run the turn: same engine entry as `/api/chat`, dispatched after
+  // this response. The route already persisted the user message, so the engine
+  // reuses it and the task polls `running` -> `completed`/`failed`. The running
+  // state is written before answering so an immediate poll cannot still see the
+  // previous turn's terminal status.
+  const modelTier = taskModelTierFromContext(task.context);
+  await beginPublicTaskTurn(prisma, {
+    conversationId: id,
+    userId: identity.userId,
+    modelTier,
+    startedAt: new Date().toISOString(),
+  }).catch(() => undefined);
+  schedulePublicTaskTurn(
+    {
+      conversationId: id,
+      userId: identity.userId,
+      userMessageId: message.id,
+      prompt: parsed.content,
+      modelTier,
+    },
+    { begin: false },
+  );
+  return apiJson(sendMessageResult(taskView(task, { status: "running" }), messageView(message, id)), 200);
 }

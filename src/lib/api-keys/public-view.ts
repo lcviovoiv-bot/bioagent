@@ -45,17 +45,57 @@ export type PublicMessageList = {
 };
 
 /**
- * Conversation rows do not persist a run status; the public contract allows
- * "idle" and we report that instead of claiming a run happened.
+ * Conversation rows do not persist a run status; the public API records the
+ * task's own turn state in `Conversation.context.apiTurn` while it runs the
+ * turn in the background. An untouched conversation is still reported as
+ * "idle" rather than claiming a run happened.
  */
-export function taskCancelledFromContext(context: string | null | undefined): boolean {
-  if (typeof context !== "string" || !context.trim()) return false;
+export type PublicTaskStatus = "idle" | "running" | "completed" | "cancelled" | "failed";
+
+export type PublicTaskTurn = {
+  status: "running" | "completed" | "failed";
+  startedAt?: string;
+  endedAt?: string;
+  assistantMessageId?: string;
+  error?: string;
+};
+
+function contextRecord(context: string | null | undefined): Record<string, unknown> | null {
+  if (typeof context !== "string" || !context.trim()) return null;
   try {
     const parsed: unknown = JSON.parse(context);
-    return !!parsed && typeof parsed === "object" && !Array.isArray(parsed) && (parsed as { cancelled?: unknown }).cancelled === true;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function taskCancelledFromContext(context: string | null | undefined): boolean {
+  return contextRecord(context)?.cancelled === true;
+}
+
+/** The last turn this task ran through the public API, if any. */
+export function taskTurnFromContext(context: string | null | undefined): PublicTaskTurn | null {
+  const turn = contextRecord(context)?.apiTurn;
+  if (!turn || typeof turn !== "object" || Array.isArray(turn)) return null;
+  const row = turn as Record<string, unknown>;
+  if (row.status !== "running" && row.status !== "completed" && row.status !== "failed") return null;
+  return {
+    status: row.status,
+    ...(typeof row.startedAt === "string" ? { startedAt: row.startedAt } : {}),
+    ...(typeof row.endedAt === "string" ? { endedAt: row.endedAt } : {}),
+    ...(typeof row.assistantMessageId === "string" ? { assistantMessageId: row.assistantMessageId } : {}),
+    ...(typeof row.error === "string" ? { error: row.error } : {}),
+  };
+}
+
+/**
+ * Task status without the "cancelled wins" rule; callers that already know the
+ * conversation was cancelled should pass `{ cancelled: true }` to `taskView`.
+ */
+export function taskStatusFromContext(context: string | null | undefined): PublicTaskStatus {
+  if (taskCancelledFromContext(context)) return "cancelled";
+  return taskTurnFromContext(context)?.status ?? "idle";
 }
 
 export function taskView(
@@ -66,14 +106,14 @@ export function taskView(
     projectId: string | null;
     context?: string | null;
   },
-  options: { cancelled?: boolean } = {},
+  options: { cancelled?: boolean; status?: PublicTaskStatus } = {},
 ): PublicTask {
   const cancelled = options.cancelled ?? taskCancelledFromContext(conversation.context);
   return {
     id: conversation.id,
     type: "task",
     created_at: conversation.createdAt.toISOString(),
-    status: cancelled ? "cancelled" : "idle",
+    status: cancelled ? "cancelled" : (options.status ?? taskStatusFromContext(conversation.context)),
     project_id: conversation.projectId,
     title: conversation.title ?? null,
     platform: "api",

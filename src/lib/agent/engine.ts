@@ -222,6 +222,13 @@ export async function runZhisheng(input: {
   attachmentIds?: string[];
   /** Skill slugs attached in the composer; resolved to SKILL.md server-side. */
   skills?: string[];
+  /**
+   * Public API only: the caller already persisted this turn's user message
+   * (it must answer with that message id before the turn runs). When set the
+   * engine reuses that row instead of creating a second user message, and
+   * leaves it out of the replay window so the prompt is not sent twice.
+   */
+  persistedUserMessageId?: string;
   /** Workbench entry mode — same confirm gate; changes retrieve vs draft aggressiveness. */
   mode?: WorkbenchMode;
   /** The run this turn is focused on, when the user names one. */
@@ -294,8 +301,13 @@ export async function runZhisheng(input: {
   }
 
   // Read the transcript BEFORE recording this turn, so the window handed to the
-  // model is exactly the prior conversation (no duplicated current query).
-  const history = await loadConversationHistory({ conversationId: conv.id, userId: input.userId });
+  // model is exactly the prior conversation (no duplicated current query). A
+  // caller-persisted turn is excluded: the public API already wrote the prompt.
+  const history = await loadConversationHistory({
+    conversationId: conv.id,
+    userId: input.userId,
+    excludeMessageId: input.persistedUserMessageId,
+  });
   input.onProgress?.({ phase: "context", label: "已读取项目与会话" });
 
   // Accept either env name for the LLM key (matches hasLlmApiKeyConfigured /
@@ -397,35 +409,49 @@ export async function runZhisheng(input: {
   const turnAttachments = input.clarification
     ? []
     : await resolveAttachmentMeta(project.id, input.attachmentIds).catch(() => []);
-  const userMessage = await prisma.message.create({
-    data: {
-      conversationId: conv.id,
-      role: "user",
-      content: input.clarification?.summary?.trim() || input.query,
-      ...(input.clarification
-        ? {
-            payload: JSON.stringify({
-              clarificationSubmission: {
-                cardId: input.clarification.cardId,
-                submissionId: input.clarification.submissionId,
-                claimId: input.clarification.claimId,
-                schemaVersion: 2,
-                answers: input.clarification.answers,
-                canonicalHash: input.clarification.canonicalHash,
-                at: new Date().toISOString(),
-              },
-            }),
-          }
-        : turnAttachments.length
-          ? {
-              payload: JSON.stringify({
-                attachmentIds: turnAttachments.map((file) => file.id),
-                attachments: turnAttachments,
-              }),
-            }
-          : {}),
-    },
-  });
+  // The public API persists the user turn itself so it can return that message
+  // id in the same response that starts the background turn. Reuse it rather
+  // than appending a duplicate; the engine still owns the payload enrichment
+  // below (model snapshot, attachment metadata).
+  const userMessage = input.persistedUserMessageId
+    ? await prisma.message
+        .findFirst({
+          where: { id: input.persistedUserMessageId, conversationId: conv.id, role: "user" },
+          select: { id: true, payload: true },
+        })
+        .then((row) => {
+          if (!row) throw new Error("persisted_user_message_not_found");
+          return row;
+        })
+    : await prisma.message.create({
+        data: {
+          conversationId: conv.id,
+          role: "user",
+          content: input.clarification?.summary?.trim() || input.query,
+          ...(input.clarification
+            ? {
+                payload: JSON.stringify({
+                  clarificationSubmission: {
+                    cardId: input.clarification.cardId,
+                    submissionId: input.clarification.submissionId,
+                    claimId: input.clarification.claimId,
+                    schemaVersion: 2,
+                    answers: input.clarification.answers,
+                    canonicalHash: input.clarification.canonicalHash,
+                    at: new Date().toISOString(),
+                  },
+                }),
+              }
+            : turnAttachments.length
+              ? {
+                  payload: JSON.stringify({
+                    attachmentIds: turnAttachments.map((file) => file.id),
+                    attachments: turnAttachments,
+                  }),
+                }
+              : {}),
+        },
+      });
 
   // The A1 sandbox mounts nothing from the cloud drive: only approved inputs
   // arrive, as read-only /inputs/<alias>. The agent therefore cannot enumerate

@@ -170,11 +170,22 @@ export function windowHistory(
 export async function loadConversationHistory(input: {
   conversationId: string;
   userId: string;
+  /**
+   * The current turn's user message, when the caller already persisted it
+   * (the public API answers with its id before the turn runs). It is the
+   * prompt itself, so replaying it through history would send it twice.
+   */
+  excludeMessageId?: string;
 }): Promise<HistoryTurn[]> {
   const rows = await prisma.message.findMany({
     // Projected run-event lines (role `run_event`) are display-only; a model
     // turn must never read them as something the user said.
-    where: { conversationId: input.conversationId, conversation: { userId: input.userId }, role: { in: ["user", "assistant"] } },
+    where: {
+      conversationId: input.conversationId,
+      conversation: { userId: input.userId },
+      role: { in: ["user", "assistant"] },
+      ...(input.excludeMessageId ? { id: { not: input.excludeMessageId } } : {}),
+    },
     orderBy: { createdAt: "desc" },
     take: HISTORY_MAX_MESSAGES,
   });

@@ -38,6 +38,15 @@ export type PublicResultList = {
 
 const RESULT_ID = /^([A-Za-z0-9_-]{1,64}):(\d{1,3})$/;
 
+/**
+ * A result whose registered `ProjectFile` is known can be fetched with the same
+ * bearer key through the public file-content route. Without it the product's
+ * session-only `/api/files/...` href is the best this deployment can offer.
+ */
+export function publicContentHref(fileId: string): string {
+  return `/api/v1/experimental/files/${encodeURIComponent(fileId)}/content`;
+}
+
 export function resultIdFor(messageId: string, index: number): string {
   return `${messageId}:${index}`;
 }
@@ -121,6 +130,9 @@ export async function enrichRegisteredResultFiles(
       ...file,
       size_bytes: Number.isSafeInteger(size) && size >= 0 ? size : null,
       mime_type: record.mime || null,
+      // Bearer-key callers cannot use the session-only product href; the
+      // public content route serves the same registered bytes.
+      download_url: publicContentHref(record.id),
     };
   });
 }
