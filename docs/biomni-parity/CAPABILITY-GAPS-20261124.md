@@ -38,3 +38,4 @@
 - 「跨项目移动」原判**未实现**不成立。`moveTaskToProject` 在基线 `9895afbf` 就已在 `src/components/workbench/biomni/BiomniShell.tsx:414`，链路为 `PATCH /api/conversations/[id] {projectId}`（`src/app/api/conversations/[id]/route.ts:176`），侧栏右键菜单「移动到项目…」可用。缺的只有**文件/结果集**跨项目搬移（`/api/files/[id]/move` 仅支持同项目换目录）。
 - 其余四项经上游站点实证与代码复核后维持：笔记本导出、逐文件分享、项目级邀请为零；从文件定位计算步骤为「数据写入、UI 未读」（`ProjectFile.sourceRef` 有写无读）。
 - 上游对应实现与端点清单见 `docs/biomni-parity/DEEP-DIVE-20261124-result-collab.md`。
+- 施工口径见 `docs/biomni-parity/ALIGN-CONFIG-20261124.md`：按上游字段名/枚举/默认值对齐的配置目标与批次。其中文件级跨项目搬移（B1）已落地，`/api/files/[id]/move` 现接受 `destProjectId`。
