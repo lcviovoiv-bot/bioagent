@@ -207,5 +207,33 @@ describe("copy list keeps the display path off the internal ids", () => {
     assert.match(listBody, /file\.relPath \|\| file\.name/, "清单必须用展示路径");
     assert.doesNotMatch(listBody, /archivePathOf/, "清单不能把内部 id 写进剪贴板");
   });
+
+  /**
+   * P0 断言「刷新后重下，字节一致」的回归。JSZip 省略 date 时用当前时间，
+   * 同一批文件的两次打包只差 8 字节 DOS 时间戳，sha256 就变了。
+   */
+  it("两次打包同一批文件得到逐字节相同的结果", async () => {
+    const first = await buildFilesArchive(USER, [STORAGE_PATH]);
+    // 跨过 DOS 时间戳的 2 秒粒度，否则旧实现也可能碰巧落在同一格。
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+    const second = await buildFilesArchive(USER, [STORAGE_PATH]);
+    assert.ok(first.zipBytes.length > 0);
+    assert.equal(
+      Buffer.from(second.zipBytes).toString("hex"),
+      Buffer.from(first.zipBytes).toString("hex"),
+      "同一文件集二次打包必须字节一致",
+    );
+
+    const parsed = await JSZip.loadAsync(Buffer.from(first.zipBytes));
+    // 包内条目已剥掉 <user>/ 前缀，只剩 <project>/out/<conversation>/<name>。
+    const entryName = STORAGE_PATH.replace(`${USER}/`, "");
+    const names = Object.keys(parsed.files);
+    assert.ok(
+      names.includes(entryName),
+      `ZIP 内应有该条目，实际条目=${JSON.stringify(names)}`,
+    );
+    const entry = parsed.files[entryName];
+    assert.equal(entry.date.getUTCFullYear(), 1980, "条目时间戳必须固定，不能是当前时间");
+  });
 });
 

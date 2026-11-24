@@ -109,11 +109,31 @@ async function readOwnedFile(userId: string, relPath: string, root: string) {
   return { bytes: await readFile(blobPath(parts)), size };
 }
 
+/**
+ * Reproducible archives. JSZip stamps each entry with the current time when
+ * `date` is omitted, so refreshing and downloading again produced a different
+ * byte stream for the same file set (the diff was 8 bytes of DOS timestamp).
+ * A fixed epoch keeps repeated downloads byte-identical, which is what the
+ * acceptance check "download the same result twice" actually wants.
+ */
+const ARCHIVE_ENTRY_DATE = new Date(Date.UTC(1980, 0, 2, 0, 0, 0));
+
 /** Build a ZIP of owned project files. Never reads outside the caller's blob root. */
 export async function buildFilesArchive(userId: string, relPaths: string[]) {
   const root = await realpath(blobRoot());
   const zip = new JSZip();
   const seen = new Set<string>();
+  /** Directories JSZip would otherwise auto-create with the current time. */
+  const madeDirs = new Set<string>();
+  const ensureDirs = (relPath: string) => {
+    const parts = relPath.split("/");
+    for (let i = 1; i < parts.length; i += 1) {
+      const dir = parts.slice(0, i).join("/");
+      if (madeDirs.has(dir)) continue;
+      madeDirs.add(dir);
+      zip.file(`${dir}/`, null, { date: ARCHIVE_ENTRY_DATE, createFolders: false, dir: true });
+    }
+  };
   const skipped: string[] = [];
   let packed = 0;
   let total = 0;
@@ -137,7 +157,8 @@ export async function buildFilesArchive(userId: string, relPaths: string[]) {
     }
     total += entry.size;
     if (total > ARCHIVE_MAX_BYTES) throw new FilesArchiveError("too_large");
-    zip.file(relPath, entry.bytes);
+    ensureDirs(relPath);
+    zip.file(relPath, entry.bytes, { date: ARCHIVE_ENTRY_DATE, createFolders: false });
     packed += 1;
   }
   if (packed === 0) throw new FilesArchiveError("not_found");
