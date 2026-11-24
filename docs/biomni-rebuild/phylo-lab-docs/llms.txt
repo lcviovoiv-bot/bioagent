@@ -14,6 +14,8 @@
 - [Collaboration](https://bioagent.cloud/docs/features/collaboration): Share projects with members of your Team workspace
 - [MCP Connectors](https://bioagent.cloud/docs/features/connectors): Connect external tools and services so the agent can use them in your tasks
 - [Personalization & Memory](https://bioagent.cloud/docs/features/memory): Set persistent preferences and project-specific instructions
+- [Structure Editing](https://bioagent.cloud/docs/features/structure-editing): Edit structures through text instructions, and see what is not supported yet
+- [Deployment Options](https://bioagent.cloud/docs/features/deployment-options): How BioAgent is delivered as a hosted service, and what is not offered today
 - [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq): Frequently asked questions about Biomni Lab pricing, plans, and billing
 - [Report a Bug](https://bioagent.cloud/docs/support/bug-reporting): Send the details the Biomni team needs to investigate a product issue
 - [Customer Support](https://bioagent.cloud/docs/support/customer-support): Get product, account, billing, or technical help

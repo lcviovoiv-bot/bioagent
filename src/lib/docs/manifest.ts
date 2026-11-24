@@ -87,6 +87,8 @@ export const DOC_SECTIONS: DocSection[] = [
       { slug: "features/resources", title: { zh: "资源", en: "Resources" } },
       { slug: "features/scientific-review", title: { zh: "科学复核", en: "Scientific Review" } },
       { slug: "features/models-and-compute", title: { zh: "模型与算力", en: "Models & Compute" } },
+      { slug: "features/structure-editing", title: { zh: "结构编辑", en: "Structure Editing" } },
+      { slug: "features/deployment-options", title: { zh: "部署选项", en: "Deployment Options" } },
     ],
   },
   {
