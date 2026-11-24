@@ -301,3 +301,150 @@ scripts/atlas-split-snapshots.mjs --check   # 漂移门禁
 - `target_page_genes` / `diseases` / `targets` 都取自 **2026-11-07 的录制快照**，上游若已漂移，候选集会变。
 - PoC 只证明了"能通过信封校验"，**没有**在同一浏览器里渲染验证；§5 A 的假阴性结论来自代码路径
   （`ZE()` 的兜底文案 + 分区 `length` 条件渲染），不是猜测，但补一次真机渲染会更硬。
+
+---
+
+## 10. 授权后的执行尝试（2026-11-24 晚）
+
+用户已口头授权「开始执行」。结论先行：**生成 0 份**。原因不是授权不够，而是**授权指向的
+那份数据本身就只有 demo 抓证量级**——产机 `licensed` 根目录里没有上游数据库，只有与仓库
+`data/atlas/demo/**` **逐字节相同**的 `atlas-evidence.json`。同时，本轮把"数据一到就能落"的
+三件事做完了：**2408 条查询全部复原并校验通过**、**落库管线可在沙箱真实写入且幂等**、
+**上游索取清单已成文**。
+
+### 10.1 产机 `licensed` 根目录实况（`1.117.65.211`，sudo 读）
+
+生效环境（`systemctl show biomni.service` → `/proc/<pid>/environ`）：
+
+```
+BIOMNI_ATLAS_APP_MODE=licensed
+BIOMNI_ATLAS_DATA_ROOT_TARGET_ATLAS=/opt/biomni/atlas/target-atlas
+BIOMNI_ATLAS_DATA_SHA256_TARGET_ATLAS=d6292bb2dff4d74ec57e2da7efe47aa4f739e78750e5853736c75093a8c59cbd
+BIOMNI_ATLAS_DATA_ROOT_MJFF=/opt/biomni/atlas/mjff
+BIOMNI_ATLAS_DATA_SHA256_MJFF=43f858b3450b003c14b69b68b3fb2543bb1d79e808f89b2c729c074f64742601
+```
+
+| 根目录 | 文件（字节） | 条目 | `jq keys` | `targets` / `evidence` | sha256 |
+|---|---|---:|---|---|---|
+| `/opt/biomni/atlas/target-atlas` | `atlas-evidence.json` 54,601；`.bak-20261105-165811` 54,470；`atlas-grant.json` 473 | 3 | `authorization,citations,dataset,evidence,method,schemaVersion,targets` | 147 / 2 | `d6292bb2…8c59cbd` |
+| `/opt/biomni/atlas/mjff` | `atlas-evidence.json` 197,404；`.bak…` 37,125；`atlas-grant.json` 457；`atlas-grant.json.bak…` 451 | 4 | 同上 | 229 / 2 | `43f858b3…742601` |
+
+- 两个 `atlas-evidence.json` 的 sha256 **等于**仓库 `data/atlas/demo/target-atlas/…`（`d6292bb2…`）
+  与 `data/atlas/demo/mjff/…`（`43f858b3…`）；即产机 `licensed` 数据 = 仓库 demo 抓证，不是上游导出。
+- 条目形状是 `{id,label,publishedScore,missing,evidenceIds[,values]}`（atlas 5 字段 / MJFF 6 字段），
+  **不是** profile 的 18 分区载荷——它连"每个靶点一行 SQL 结果"都不含。
+- 产机**没有** Postgres（`systemctl is-active postgresql` → `inactive`），
+  `/opt/biomni` 下无 `*.sqlite/*.db/*.dump/*.jsonl` 导出；全盘 >1 MB 的 atlas/MJFF 文件只有
+  `_ui_capture` 的 HTML 与四个快照文件。
+- 产机 `public/bioagent-apps` 同样是 3 条：`d/ad-5d5af6f5.json`、`p/APP-4cd6c7d3.json`、
+  `p/PSEN1-04f4bf47.json`（+ MJFF `app-query-data.json` 719,194 B），
+  `app-query-index.json` 长度 **3**，四个文件 sha256 与仓库逐字节一致。
+- 授权文件（grant）`scopes` 只有 `display, derive_scores, show_evidence`，`purpose=public_display`，
+  `expiresAt=2027-11-05`；**不含** `export_raw` 之类。所以"授权"目前是**展示授权**，不是数据导出授权。
+- 旁证：`/opt/biomni/biogenius.env-atlas-display-TS=20261105-165839` 这类**备份/模板** env 里
+  记录的 `…DATA_SHA256_TARGET_ATLAS=fe4b78b5…` 与实际文件（`d6292bb2…`）不一致；但**生效的**
+  `/opt/biomni/biomni.env` 与实况一致，服务不会因此 fail-closed。属历史模板残留，不是新缺口。
+
+### 10.2 MJFF 单文件复核：确实只有 1 份完整 profile
+
+`public/bioagent-apps/mjff/app-query-data.json`（719,194 B）是**两条**记录：
+
+| # | 用途 | `data.columns` | 载荷 | 规模 |
+|---|---|---|---|---|
+| 0 | dashboard（`SELECT … 'targets', jsonb_agg(to_jsonb(t) ORDER BY t.rank) … FROM targets t`） | `jsonb_build_object` | `{targets:[…]}` | **229 条**，每条 **55 字段**；其中 **227** 条有 `gene_symbol`（`Cardiolipin`、`Lysophosphatidylinositol` 无） |
+| 1 | target profile（`WITH selected AS … WHERE regexp_replace(…) = 'TMEM175'`） | `coalesce` | 6 顶层键 | 仅 **TMEM175** 一条 |
+
+第 1 条的顶层键是 **6 个，不是 18 个**（18 是 atlas profile 的 schema，MJFF 另一套）：
+`target`(55 字段) / `target_profile`(100 字段) / `genetic_results`(64 条) /
+`expression_results`(48 条) / `publication_evidence`(35 条) / `therapeutic_programs`(3 条)。
+
+→ 226 个 MJFF 详情缺口**确实一份都补不出来**：dashboard 的 55 个字段里没有 `target_profile`、
+没有 `genetic_results`，任何"从 dashboard 行反推 profile"都会重演 §5 A 的假阴性。
+（附录：`app-query-data.json` 走 `answerFromArchivedFile`，按归一化 SQL **精确匹配**，
+一次查询只能命中一条记录，不存在"用 TMEM175 顶替"的可能。）
+
+### 10.3 新证据：2408 条查询全部可复原（数据一到即可落）
+
+上一轮只证明了 `hash=fnv1a32(归一化SQL)`、`fp8=fnv1a32(字节)`。本轮把**查询侧**也测穿了：
+用仓库已录制的同模板快照替换字面量，即可复原任意 target/slug 的精确 SQL。
+
+| 集合 | 复原方法 | 校验结果 |
+|---|---|---|
+| atlas target 2161 | `p/APP-…json` 的 SQL，`'APP'` → `'<GENE>'` | **2161 / 2161** 的 `len + fnv1a32` 与缺口清单一致 |
+| atlas dashboard 21 | `d/ad-…json` 的 SQL，`'ad'` → `'<slug>'` | **21 / 21** 一致 |
+| MJFF target 226 | `app-query-data.json[1].sql`，`'TMEM175'` → `'<GENE>'` | **226 / 226** 一致 |
+
+已入库的生成器是 `scripts/atlas-snapshot-worklist.mjs`（`npx tsx scripts/atlas-snapshot-worklist.mjs --out <dir>`，
+本次实跑打印 `{"total":2408,"verified":2408,"mismatched":0,"sqlBytes":31861189}`）。
+产物 `worklist.{sql,jsonl}`（2408 条完整 SELECT，31.9 MB，不入库；
+`worklist-stats.json` = `{"total":2408,"verified":2408,"mismatched":0,"sqlBytes":31861189}`）。
+这把"缺口"从"我们不知道要问什么"降级成"只差一步执行"。
+
+### 10.4 落库管线：可写、幂等、拒收不合格数据（沙箱实测）
+
+已入库为 `scripts/atlas-snapshot-backfill.mjs`（默认 `--dry-run`，`--apply` 才写）：
+
+- 输入 JSONL `{gene, sql?, profile}`；`sql` 可省，由模板复原并与 `worklist` 的 `len/hash` 对账；
+- 五道闸：信封形状（复刻 bundle `ry()`）→ 顶层分区**恰好**等于契约集合 →
+  `target ≥ 50` 字段 / atlas `profiles[]` 非空 / dashboard `rows,metrics,diseases` 非空 →
+  `gene` 与 `target.gene_symbol` 一致 → 查询键对账；
+- atlas 调仓库既有 `scripts/atlas-add-target.ts`（幂等 + 回读校验 fp）；MJFF 按归一化 SQL 去重后追加单文件。
+
+反例实测（`poc-APOE-partial.json` 原样 + 去掉 `_source/_partial` 两版）：
+
+```json
+{"app":"atlas","mode":"dry-run","accepted":1,"rejected":1,"skipped":0,"written":0,
+ "rejectReasons":{"partial-marker:_partial + partial-marker:_source + unexpected-keys:_source|_partial + target-fields:6<50 + sql-mismatch":1}}
+```
+
+```json
+{"app":"atlas","mode":"dry-run","accepted":0,"rejected":1,"skipped":0,"written":0,
+ "rejectReasons":{"target-fields:6<50 + sql-mismatch":1}}
+```
+
+第二版特意去掉标记，证明拦住它的是**实质深度不足（6/50 字段）**，不是标记名。
+
+沙箱（`E:/tmp/atlas-backfill-20261124/sandbox/`，仓库副本，非仓库）真写两轮：
+
+| 轮 | accepted | rejected | skipped | written | 结果 |
+|---|---:|---:|---:|---:|---|
+| atlas #1 | 1 | 1 | 0 | **1** | 索引 3→4；新条目 `fp` 回读一致，`bytes=1,697,920` |
+| atlas #2 | 1 | 1 | **1** | 0 | 幂等：同 SQL 不重复写 |
+| mjff #1 | 1 | 0 | 0 | **1** | 单文件 2→3 条 |
+| mjff #2 | 1 | 0 | **1** | 0 | 幂等 |
+
+注意一处既有脚本行为（**非本轮引入**）：`atlas-add-target.ts` 无论 kind 都写 `d/<slug>-<fp8>.json`，
+且 `slugFor()` 取 SQL 首个注释片段，实测落成
+`d/-a-target-profile-uses-o-ab910b55.json`；索引 `path` 是唯一权威，前端按索引取文件，功能正确，
+只是目录/文件名与既有 `p/APP-…` 不一致。若日后要统一，改脚本即可，不影响本轮结论。
+
+### 10.5 本轮生成份数：0
+
+| 集合 | 需求 | 本轮可生成 | 依据 |
+|---|---:|---:|---|
+| atlas target 详情 | 2161 | **0** | 产机只有 147 个靶点的 5 字段证据，无 SQL 结果 |
+| atlas 疾病 dashboard | 21 | **0** | 同上，且只有 `ad` 的行集 |
+| MJFF target 详情 | 226 | **0** | 单文件仅 1 份 profile（§10.2） |
+| 合计 | 2408 | **0** | — |
+
+`public/bioagent-apps/**` **未改动**；`docs/` 仅增本节。沙箱产物在 `E:/tmp/atlas-backfill-20261124/`。
+
+### 10.6 向上游要什么（最小集，可直接转发）
+
+完整清单见 `E:/tmp/atlas-backfill-20261124/ASK.md`；要点：
+
+1. **首选**：对只读副本执行 `worklist.sql`（2408 条，参数已代入），按
+   `{"app","kind","param","value"}` 回传每行那个 `text`；只读、无 DDL、无个人数据。
+2. **备选**：导出 16 张关系整行 —— `targets, target_profiles, target_disease_profiles, diseases,
+   dashboard_metrics, genetic_results, expression_results, publication_evidence, publications,
+   publication_experiments, therapeutic_assets, asset_evidence, clinical_trials, target_annotations,
+   profile_expression_summary, therapeutic_programs`。查询里用 `to_jsonb(row)`，只挑列拼不出页面。
+3. **必须保留的过滤**：`asset_evidence.evidence_origin NOT IN
+   ('published_clinical_candidate_target','published_clinical_candidate_indication')`。
+4. **授权口径**：现有 grant 仅 `display/derive_scores/show_evidence`，不含原始行导出；请确认
+   "结果落成本地静态快照"是否在 `display` 范围内，或需新增 scope。
+5. **体量**：atlas target ≈4.3 GB 载荷（2161×≈2.0 MB）、dashboard ≈153 MB（21×7.3 MB）、
+   MJFF ≈39 MB（226×174 KB）；先给 147+21+226 即可覆盖绝大多数点击，余下 2016 later。
+6. **验收**：回来即过 §10.4 五道闸；`worklist-stats.json` 已登记 2408 条 `len/hash`，错一条退一条。
+
+一句话：**授权已到位，数据未到位；查询侧已 100% 就绪，只等上游回传结果。**
