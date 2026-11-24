@@ -300,6 +300,22 @@ export async function runZhisheng(input: {
     conv = await prisma.conversation.findFirstOrThrow({ where: { id: conv.id, userId: input.userId, projectId: project.id } });
   }
 
+  // Remember the skill this thread started with. The task topbar used to read it
+  // from `?skill=` only, so a reload / new tab / sidebar reopen lost the label
+  // (the draft page keeps it in memory until the real conversation id exists).
+  // Written once: the first turn that carries a skill wins and later turns never
+  // rewrite it — the label describes how the analysis was started, not the last
+  // composer chip. `skill: null` in the predicate makes concurrent first turns
+  // converge on one value instead of racing.
+  const turnSkill = input.skills?.map((skill) => skill.trim()).find((skill) => skill.length > 0);
+  if (turnSkill && !conv.skill) {
+    await prisma.conversation.updateMany({
+      where: { id: conv.id, userId: input.userId, skill: null },
+      data: { skill: turnSkill },
+    });
+    conv = { ...conv, skill: turnSkill };
+  }
+
   // Read the transcript BEFORE recording this turn, so the window handed to the
   // model is exactly the prior conversation (no duplicated current query). A
   // caller-persisted turn is excluded: the public API already wrote the prompt.

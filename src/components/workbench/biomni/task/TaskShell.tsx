@@ -160,6 +160,12 @@ function ChatSession({
    * 换到真实会话 URL 后由 `?skill=` 接棒，这个 state 自然作废。
    */
   const [draftSkill, setDraftSkill] = useState<string | null>(null);
+  /**
+   * 会话记录里的技能（`Conversation.skill`，由会话详情接口带回来）。
+   * 刷新、换标签页、从侧栏重新打开会话时 URL 上没有 `?skill=`，草稿 state 也
+   * 早就不在了，这时候只能靠会话记住的那一个值（老会话没有就是 null）。
+   */
+  const [sessionSkill, setSessionSkill] = useState<string | null>(null);
   const lastAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   const lastUserMessageId = [...messages].reverse().find((message) => message.role === "user")?.id;
   const [sending, setSending] = useState(false);
@@ -331,6 +337,11 @@ function ChatSession({
         }
         // 只接收当前代际的最新读取；同会话乱序和 A→B→A 都不能回填旧快照。
         if (conversationRef.current !== id || seq !== messageLoadSeq.current) return;
+        const persistedSkill =
+          data.conversation && typeof data.conversation.skill === "string" && data.conversation.skill
+            ? data.conversation.skill
+            : null;
+        setSessionSkill(persistedSkill);
         setMessages(
           (data.messages || []).map((m: { id: string; role: string; content: string; cards?: unknown; clarificationState?: ClarificationState; thinking?: unknown; a1Events?: unknown; traceEvents?: unknown; artifacts?: unknown; attachments?: unknown; aiDisclosure?: unknown }) => ({
             id: m.id,
@@ -761,7 +772,13 @@ function ChatSession({
     return m > 0 ? `${m}m ${s}s` : `${s}s`;
   }, [elapsed, sending]);
   /** Captured sessions carry their own chip + runtime readout (6m 44s). */
-  const displaySkill = captured?.skill ?? topbarSkill ?? draftSkill ?? undefined;
+  /**
+   * 顶栏技能标签的兜底链（从左到右）：
+   *   捕获会话自带 → URL 的 `?skill=` → 会话记录里的 skill → 草稿页本轮的记忆。
+   * 前三项都能在刷新/换标签页后重新算出来，最后一项只覆盖「草稿页还没换 URL」
+   * 的那几秒。
+   */
+  const displaySkill = captured?.skill ?? topbarSkill ?? sessionSkill ?? draftSkill ?? undefined;
   const displayRuntime = captured?.runtimeLabel ?? runtimeLabel;
   const todoItems = useMemo(
     () => capturedTodoItems(captured, messages, [...liveA1Events, ...liveTraceEvents]),

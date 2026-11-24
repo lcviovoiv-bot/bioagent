@@ -28,7 +28,10 @@ export async function GET(req: Request) {
   // read model is also used by GET /api/conversations/[id], so both views agree.
   const view = await loadConversationView({ conversationId, userId });
   if (!view) return NextResponse.json({ conversationExists: false, messages: [] });
-  return NextResponse.json({ conversationExists: true, messages: view.messages });
+  // `conversation` is the same read model GET /api/conversations/[id] returns
+  // (title/projectId/createdAt/skill), so the task page can restore its topbar
+  // skill label from the thread itself after a reload or a new tab.
+  return NextResponse.json({ conversationExists: true, conversation: view.conversation, messages: view.messages });
 }
 
 export async function POST(req: Request) {

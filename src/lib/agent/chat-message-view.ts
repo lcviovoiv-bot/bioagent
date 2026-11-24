@@ -143,6 +143,13 @@ export type ConversationView = {
     title: string;
     projectId: string | null;
     createdAt: string;
+    /**
+     * Skill slug this thread started with, when it had one. The task topbar
+     * falls back to it after a reload / new tab, where neither the `?skill=`
+     * query nor the draft page's in-memory state survives. `null` for every
+     * thread created before Conversation.skill existed — never invented here.
+     */
+    skill: string | null;
   };
   messages: Array<ShapedMessage | ProjectedRunEvent>;
 };
@@ -158,7 +165,7 @@ export async function loadConversationView(input: {
 }): Promise<ConversationView | null> {
   const conversation = await prisma.conversation.findFirst({
     where: { id: input.conversationId, userId: input.userId },
-    select: { id: true, title: true, projectId: true, createdAt: true },
+    select: { id: true, title: true, projectId: true, createdAt: true, skill: true },
   });
   if (!conversation) return null;
   const rows = await prisma.message.findMany({
@@ -192,6 +199,7 @@ export async function loadConversationView(input: {
       title: conversation.title ?? "",
       projectId: conversation.projectId,
       createdAt: conversation.createdAt.toISOString(),
+      skill: conversation.skill ?? null,
     },
     messages: mergeRunEvents(shaped, runEvents),
   };
