@@ -10,6 +10,7 @@ import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
+import { parseAgentSwarm } from "@/lib/conversations/swarm";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -56,6 +57,10 @@ export async function POST(req: Request) {
     modelTier?: unknown;
     /** Q1: project-file IDs of the uploads attached to this message. */
     attachmentIds?: unknown;
+    /** Biomni Swarm: upstream wire name. Only `true` turns swarm on. */
+    agent_swarm?: unknown;
+    /** Same switch, repo-style camelCase spelling. */
+    agentSwarm?: unknown;
   };
   // Malformed JSON is a client error, not a server crash: answer with the same
   // envelope the SSE route uses instead of letting SyntaxError become a 500.
@@ -103,6 +108,12 @@ export async function POST(req: Request) {
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
     : undefined;
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
+  // 上游只在为 true 时带 `agent_swarm`；这里也只用严格布尔（"true"/1 是 400，
+  // 不做隐式转换），并且只在新建会话时落库（见 engine.runZhisheng）。
+  const agentSwarm = parseAgentSwarm(body.agent_swarm, body.agentSwarm);
+  if (!agentSwarm.ok) {
+    return NextResponse.json({ error: agentSwarm.error }, { status: 400 });
+  }
 
   // 写入面：共享任务只读（语义：成员能读对话，不能写，不能看账本）。
   // 判定必须在服务端 —— 引擎按 `Conversation.userId` 过滤，若放行 editor/viewer
@@ -191,6 +202,7 @@ export async function POST(req: Request) {
     billingRequest: req,
     modelTier: modelTier.tier,
     signal: req.signal,
+    ...(agentSwarm.value ? { agentSwarm: true } : {}),
   });
   return NextResponse.json(result);
 }

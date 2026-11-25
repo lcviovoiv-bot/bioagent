@@ -615,11 +615,31 @@ model Conversation {
   /// Last successful write of `notes`. NULL for rows that predate the column and
   /// for notes that were never written.
   notesUpdatedAt DateTime?
+  /// Biomni Swarm（beta）开关：这一轮是否按「agent swarm / child tasks」发起。
+  /// 上游只在为 true 时才把 `agent_swarm` 带进 create-session 请求体，所以这里
+  /// 默认 false —— 老会话与普通会话保持 false，不改变单会话语义。
+  /// 字段名与上游 wire contract 一致（snake 在 API 层，Prisma 这里用 camel）。
+  /// Added additively via prisma/sql/20261125_conversation_swarm_additive.sql.
+  agentSwarm     Boolean   @default(false)
+  /// 父会话 id：子任务就是普通会话，靠这一列串树（上游 `parent_session_id`）。
+  /// NULL = 根会话。没有 swarm 实体表，也没有单独的 child-task 表。
+  parentSessionId String?
+  /// 根会话 id：从任意后代一键回到整棵树的根（上游 `root_session_id`）。
+  /// NULL = 自己就是根，或该会话不属于任何 swarm 树。
+  rootSessionId   String?
+  /// 后代会话计数，用于「这个会话是不是 swarm 根」以及树入口的角标。
+  /// 上游在同名字段之外还有 `child_count` 回退；我方先只落这一个计数，
+  /// 由后续 swarm 执行器维护，本轮不做写入（见 SPEC 的「未做」一节）。
+  descendantCount Int       @default(0)
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
 
   @@index([userId, jobId])
+  /// 子会话列举（child-tree / 树视图）按父会话过滤。
+  @@index([parentSessionId])
+  /// 从任意后代反查整棵树。
+  @@index([rootSessionId])
 }
 
 model Message {

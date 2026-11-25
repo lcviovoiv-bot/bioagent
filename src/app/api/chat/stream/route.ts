@@ -15,6 +15,7 @@ import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
+import { parseAgentSwarm } from "@/lib/conversations/swarm";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -59,6 +60,10 @@ export async function POST(req: Request) {
     modelTier?: unknown;
     /** Q1: project-file IDs of the uploads attached to this message. */
     attachmentIds?: unknown;
+    /** Biomni Swarm: upstream wire name. Only `true` turns swarm on. */
+    agent_swarm?: unknown;
+    /** Same switch, repo-style camelCase spelling. */
+    agentSwarm?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -104,6 +109,10 @@ export async function POST(req: Request) {
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
     : undefined;
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
+  // Biomni Swarm: same strict contract as the JSON route — absent/false = off,
+  // anything that is not a boolean is a 400 before the SSE stream opens.
+  const agentSwarm = parseAgentSwarm(body.agent_swarm, body.agentSwarm);
+  if (!agentSwarm.ok) return jsonError(agentSwarm.error, 400);
   const isClarification = body.clarification !== undefined;
 
   // 写入面：共享任务只读。与 JSON 路由同一口径，且在打开 SSE 之前就拒绝，
@@ -227,6 +236,7 @@ export async function POST(req: Request) {
             billingRequest: req,
             modelTier: modelTier.tier,
             signal,
+            ...(agentSwarm.value ? { agentSwarm: true } : {}),
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
