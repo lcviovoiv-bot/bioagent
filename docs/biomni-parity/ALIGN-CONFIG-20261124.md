@@ -116,6 +116,12 @@ conversation 直取（`downloadKernelFile` / workdir 列表都在，缺的是「
 | B6 | 成员侧共享项目发现 + 任务只读浏览 | owner/editor/viewer 三态可读；非 owner 写入 403 `shared_task_read_only`；账本不外露 | **已落地（只读）**（`tests/member-task-visibility.test.ts` 7/7） |
 | B7 | 会话笔记（上游 `GET/PUT /v2/sessions/{id}/notes`） | GET/PUT 往返；他人 404；超限 413；迁移幂等 | **已落地**（`tests/conversation-notes.test.ts` 8/8）；偏差：存 DB，未镜像 `NOTES.md` |
 | B8 | `flags` / `queue status` / 会话搜索 | 三端点只读、按用户隔离、不编造排队位次 | **已落地**（`tests/read-surface-endpoints.test.ts` 11/11） |
+| B9 | 写入路径的项目作用域（P0 错配） | 上传 / 新会话 / 数据集 / 作业接受显式 `projectId`；未给才落最早项目；不可写 404/403 而不静默改投 | **已落地**（`tests/project-scope-write.test.ts` 7/7） |
+| B10 | 文件目录面：目录树 / 文件重命名 / 批量删除 | 树按 relPath 聚合、逐条判权；重命名同步 `relPath` 末段；批量删除原子且上限 100 | **已落地**（`tests/files-directory.test.ts` 12/12） |
+| B11 | 文件搜索 | `GET /api/files/search`，名字/路径大小写不敏感，范围=自己可读，空 q 回空数组 | **已落地**（`tests/files-search.test.ts` 8/8） |
+| B12 | 目录级打包下载 | `GET /api/projects/[id]/files/archive`，zip 内保留相对路径，超限报错不截断 | **已落地**（`tests/folder-archive.test.ts` 8/8） |
+| B13 | 用户级记忆（`GET/PUT /api/users/me/memory`） | 单条文本、上限 8000；非空时真实注入 A1 系统提示，`BIOMNI_USER_MEMORY_INJECT=0` 可关 | **已落地**（`tests/user-memory.test.ts` 13/13）；偏差：只存最新一条，无历史版本 |
+| B14 | 化学结构列（CH-1 前半截） | 列嗅探 + 控件 + 单元格契约；无渲染器时退化文本并给原因 | **已落地（渲染器待接）**（`tests/chem-structure-columns.test.ts` 15/15） |
 
 批次之间互不阻塞，但 B3 必须在 B2 之后：分享的 `audience:"workspace"` 依赖 workspace access 才能算对人。
 
@@ -133,6 +139,17 @@ conversation 直取（`downloadKernelFile` / workdir 列表都在，缺的是「
   口径：成员能读对话内容，不能写，不能看账本；`editor` 本轮也只读，因为引擎/作业/结算
   整条写链仍按 `Conversation.userId` 归属，半截放开会把消息写进别人的线程、把账单挂到读的人头上。
   写面留给「写路径整体改归属」那一批。
+
+- **化学结构渲染器**：只落了「列嗅探 + 单元格契约 + 降级」，Ketcher/Indigo 本体没接 ——
+  本机五个并行 worktree 共用一份 `node_modules`，装包会污染其它工作树；渲染失败必须退文本，
+  所以没有渲染器时它就是文本，不宣称「已支持分子渲染」。
+- **3D 结构视图**：上游在缺数据时也是 `unavailable3dReason`，我方直接不暴露该选项。
+- **云存储导入（`/v2/cloud-storage/*` 4 条）**：需要 OAuth/STS 与外部网络出口，属合规评审面，不做半截。
+- **更新日志（`/v2/changelogs*` 3 条）**：需要内容运营流程（谁写、何时发），不是代码缺口。
+- **span 级 trace 视图 / `/v2/analytics/*` / `/v2/mcp/admin/servers`**：证据只到「观测到路由」，
+  没有字段级报文，按本项目规则不猜实现。
+- **文件夹移动 / 结果集搬移**：上游是 SSE 流式进度，我方没有进度面，继续显式拒绝
+  `folder_move_requires_stream`；目录重命名已用「有界同步 + 超界拒绝」的方式补上（W12）。
 
 ## 六、复算方式
 
