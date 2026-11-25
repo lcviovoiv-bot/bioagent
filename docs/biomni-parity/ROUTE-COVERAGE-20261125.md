@@ -26,7 +26,7 @@
 
 | covered | partial | absent | internal | 合计 |
 |---:|---:|---:|---:|---:|
-| 38 | 39 | 14 | 37 | 128 |
+| 40 | 39 | 12 | 37 | 128 |
 
 > 2026-11-25 合并后复核：本波四路代码（trace 下载 / 成员只读 / 会话笔记 / flags·queue·搜索）
 > 落地后改判 5 条，计数由 `27/45/18/38` 变为 `31/44/16/37`（合计仍 128）。
@@ -55,16 +55,20 @@
 > `/v2/files/folders/download` partial→covered（`GET /api/projects/{id}/files/archive`，
 > 目录递归 ZIP，超限报错不截断）、`/v2/users/me/memory` absent→covered
 > （`GET/PUT /api/users/me/memory`，非空时真实注入 A1 系统提示，可关闭）。
+>
+> 第六波再改判 2 条，计数 `38/39/14/37` → `40/39/12/37`：
+> `/v2/files/folders/rename` absent→covered（`PATCH /api/files/folder`，有界同步，超界显式拒绝）、
+> `/v2/users/me/tos` absent→covered（`GET/POST /api/users/me/tos`，版本化接受记录、幂等）。
 
 按域分布：
 
 | 域 | 条数 | covered | partial | absent | internal |
 |---|---:|---:|---:|---:|---:|
-| 认证与账户 | 22 | 11 | 6 | 1 | 4 |
+| 认证与账户 | 22 | 12 | 6 | 0 | 4 |
 | 组织与邀请 | 5 | 3 | 2 | 0 | 0 |
 | 项目 | 2 | 1 | 1 | 0 | 0 |
 | 会话与运行 | 11 | 7 | 4 | 0 | 0 |
-| 文件与存储 | 31 | 8 | 16 | 7 | 0 |
+| 文件与存储 | 31 | 9 | 16 | 6 | 0 |
 | 分享与公开回放 | 3 | 3 | 0 | 0 | 0 |
 | 技能与能力 | 6 | 2 | 2 | 2 | 0 |
 | 集成与连接器 | 5 | 1 | 3 | 1 | 0 |
@@ -99,7 +103,7 @@
 | `/v2/users/me/external-api-keys/` | 1 | covered | `src/app/api/settings/api-keys/[id]/route.ts DELETE` | 按 id 吊销 |
 | `/v2/users/me/onboarding-info` | 1 | partial | `src/app/api/settings/profile/route.ts GET,PUT` | 只有组织/职位/研究方向；无 onboarding 完成态、use_case、data_types 字段 |
 | `/v2/users/me/personalization` | 1 | covered | `src/app/api/settings/personalization/route.ts GET,PUT` | 代码语言/图片格式/主题/附加要求/复用/自动评审/子任务整对象读写 |
-| `/v2/users/me/tos` | 1 | absent | — | 无服务条款接受记录端点；/terms 只是静态页 |
+| `/v2/users/me/tos` | 1 | covered | `src/app/api/users/me/tos/route.ts GET,POST` | 服务条款接受记录：GET 回 `{currentVersion,acceptedVersion,acceptedAt,needsAcceptance}`，POST 记录接受（`INSERT ... ON CONFLICT DO NOTHING`，重复接受不增行、不改首次时间）；版本不符 400 `terms_version_mismatch`；只记 userId+version+acceptedAt（不记 IP/UA）；条款页底部有同意入口。未做「未接受就拦截其它 API」 |
 
 ### 组织与邀请（5 条）
 
@@ -157,7 +161,7 @@
 | `/v2/files/folder-contents` | 1 | covered | `src/app/api/projects/[id]/files/tree/route.ts GET` | 以 `tree?path=<dir>` 等价列目录（同一聚合逻辑，避免两套实现漂移）；`../` 与绝对路径 400 |
 | `/v2/files/folders/download` | 1 | covered | `src/app/api/projects/[id]/files/archive/route.ts GET`<br>`src/app/api/files/archive/route.ts POST` | 目录级 ZIP：`GET /api/projects/{id}/files/archive?path=&depth=`，由 relPath 递归聚合、逐条过 `resolveProjectFileAccess`、过滤 `execution_trace*.ipynb`，zip 内保留相对路径，条目/体积超限直接报错而不静默截断；另有既有的按路径清单打包 `POST /api/files/archive` |
 | `/v2/files/folders/move/stream` | 1 | partial | `src/app/api/files/[id]/move/route.ts POST` | 单文件可跨项目移动；文件夹移动与进度流未实现 |
-| `/v2/files/folders/rename` | 1 | absent | — | 无目录重命名（文件也没有 rename 端点） |
+| `/v2/files/folders/rename` | 1 | covered | `src/app/api/files/folder/route.ts PATCH` | 目录重命名：`PATCH /api/files/folder {path,name}`，有界同步（受影响行 > 500 → 409 `folder_rename_requires_stream`，一条都不改），逐条过 `resolveProjectFileAccess` 且要求可写，重名 409、非法名 400、不可读 404；上游是 SSE 流式进度，我方不做流式 |
 | `/v2/files/move-to-path` | 1 | covered | `src/app/api/files/[id]/move/route.ts POST` | 按 file id + dest_project_id/folderId 移动（上游按路径）；跨项目时可回退复制+删源 |
 | `/v2/files/multipart/abort` | 1 | partial | `src/app/api/uploads/[id]/route.ts GET` | 上传会话只能查状态；无 abort/取消端点（只能等过期） |
 | `/v2/files/multipart/part-urls` | 1 | partial | `src/app/api/uploads/init/route.ts POST`<br>`src/app/api/uploads/[id]/parts/[n]/route.ts PUT` | init 给 uploadId/partSize/partCount，分片直接 PUT；无预签名 part URL |
@@ -263,10 +267,10 @@
 ```text
 evidence endpoints : 128
 coverage entries   : 128
-covered=38 partial=39 absent=14 internal=37 (sum=128)
+covered=40 partial=39 absent=12 internal=37 (sum=128)
 invariant violations: 0 duplicate paths: 0
 partial with empty ours: 2 (/v2/apps/available, /v2/pipelines/catalog)
-ours entries verified: 129 problems: none
+ours entries verified: 131 problems: none
 ① entries == 128 + path match      : PASS
 ② no covered with ours:[]          : PASS
 ③ no absent with ours non-empty    : PASS
@@ -280,11 +284,11 @@ ours entries verified: 129 problems: none
 | 1 | ~~`/v2/sessions/{sid}/notes`（GET/PUT）~~ | **已补**（2026-11-25）：`Conversation.notes` + `/api/conversations/[id]/notes` + 任务页笔记面板 | — | 剩余：镜像到 `execution_trace/NOTES.md`，依赖 A1 workdir 生命周期 |
 | 2 | `/v2/projects/{pid}/sessions` 及项目内结果/文件命名空间 | **写入侧已补**（2026-11-25，W6）：上传/新会话/数据集/作业都接受显式 `projectId`，未给才落最早项目，不可写一律 404/403 而不静默改投；项目内文件树已补。仍缺「项目内会话列表」与「项目内结果集」两个读端点 | 后端：会话按 projectId 过滤的等价端点 | 无（写侧错配已消除，剩下的是命名空间形状） |
 | 3 | ~~`/v2/agent/sessions/search`~~、~~`/v2/agent/files/uploads/search`~~ | **两条都已补**（2026-11-25）：会话检索（本人范围）+ 文件检索（`GET /api/files/search`，按名字/路径、逐条过 `resolveProjectFileAccess`） | — | 剩余：内容级/向量检索（当前明确不做） |
-| 4 | ~~`/v2/files/tree`~~、~~`/v2/files/folder-contents`~~、~~`folders/download`~~、~~`bulk-delete`~~、`folders/rename`、`folders/move/stream` | **除两个流式搬移外都已补**（2026-11-25）：目录树、目录列举、目录递归 ZIP、批量删除、文件重命名；仍缺目录重命名与目录移动（上游走 SSE 流式进度，我方显式拒绝 `folder_*_requires_stream`） | 后端：两个流式端点（需要进度通道与可中断搬移） | 无（其余依赖已解除） |
+| 4 | ~~`/v2/files/tree`~~、~~`/v2/files/folder-contents`~~、~~`folders/download`~~、~~`bulk-delete`~~、~~`folders/rename`~~、`folders/move/stream` | 目录域只剩「目录移动」未补：树、列举、递归 ZIP、批量删除、文件重命名、**目录重命名（有界同步，>500 行显式拒绝）** 都已落地；移动仍缺（上游 SSE 流式，我方拒绝 `folder_move_requires_stream`） | 后端：一个流式端点（进度通道 + 可中断搬移） | 无 |
 | 5 | `/v2/cloud-storage/*`（import、import-by-link、list-s3-bucket、imports/active） | 只有三个云盘连接器的展示开关，无 OAuth/凭证/拉取/导入任务 | 后端：连接实体 + 导入任务表 + 轮询端点；集成：OAuth/STS | 外部云厂商凭证与网络出口；合规评审 |
 | 6 | ~~`/v2/agent/sessions/{sid}/share` 的 invited 模式~~ | **已具备**（合入 #708 后）：创建/改档都收 `invitedUserIds`，`authorizeReplay` 校验受邀人且要求同 active 组织；本条原为证据过期误判 | — | 剩余：邀请名单的邮箱维度（当前只能从同组织成员里选） |
 | 7 | `/v2/changelogs`、`/v2/changelogs/latest`、`/v2/changelogs/` | 用户可见更新日志完全缺失（只有上游 admin 后台的日志维护面） | 后端：只读 changelog 表 + 3 路由；前端：What's new 抽屉 | 内容运营流程（谁写、何时发） |
-| 8 | `/v2/users/me/email/*`、`/v2/users/me/tos`、`/v2/users/me/onboarding-info` | 邮箱是即时改写，无验证；ToS 无接受记录；onboarding 无完成态 | 后端：验证码/双确认、ToS 版本表、onboarding 字段；前端：引导页 | 邮件服务（当前无）与法务文案 |
+| 8 | `/v2/users/me/email/*`、~~`/v2/users/me/tos`~~、`/v2/users/me/onboarding-info` | **ToS 已补**（版本化接受记录 + 幂等）；邮箱仍是即时改写无验证；onboarding 无完成态 | 后端：邮箱验证码/双确认、onboarding 字段；前端：引导页 | 邮件服务（当前无）与法务文案 |
 
 ## 六、附注
 

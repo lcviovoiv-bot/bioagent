@@ -122,6 +122,8 @@ conversation 直取（`downloadKernelFile` / workdir 列表都在，缺的是「
 | B12 | 目录级打包下载 | `GET /api/projects/[id]/files/archive`，zip 内保留相对路径，超限报错不截断 | **已落地**（`tests/folder-archive.test.ts` 8/8） |
 | B13 | 用户级记忆（`GET/PUT /api/users/me/memory`） | 单条文本、上限 8000；非空时真实注入 A1 系统提示，`BIOMNI_USER_MEMORY_INJECT=0` 可关 | **已落地**（`tests/user-memory.test.ts` 13/13）；偏差：只存最新一条，无历史版本 |
 | B14 | 化学结构列（CH-1 前半截） | 列嗅探 + 控件 + 单元格契约；无渲染器时退化文本并给原因 | **已落地（渲染器待接）**（`tests/chem-structure-columns.test.ts` 15/15） |
+| B15 | 目录重命名（有界同步） | 受影响行 ≤500 同步改名并同步 relPath 前缀；超界 409 `folder_rename_requires_stream`，一条都不改 | **已落地**（`tests/folder-rename.test.ts` 9/9） |
+| B16 | 服务条款接受记录 | 版本化、幂等、只记 userId+version+acceptedAt；版本不符 400 | **已落地**（`tests/user-tos.test.ts` 11/11） |
 
 批次之间互不阻塞，但 B3 必须在 B2 之后：分享的 `audience:"workspace"` 依赖 workspace access 才能算对人。
 

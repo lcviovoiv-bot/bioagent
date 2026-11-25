@@ -784,9 +784,11 @@
   {
     "path": "/v2/files/folders/rename",
     "count": 1,
-    "status": "absent",
-    "ours": [],
-    "note": "目录重命名仍缺（上游走 SSE 流式进度）；文件重命名已补为 PATCH /api/files/[id]（只改 basename）"
+    "status": "covered",
+    "ours": [
+      "src/app/api/files/folder/route.ts PATCH"
+    ],
+    "note": "目录重命名：PATCH /api/files/folder {path,name}，有界同步（受影响行 > 500 回 409 folder_rename_requires_stream，一条都不改），逐条过 resolveProjectFileAccess 且要求可写，重名 409、非法名 400、不可读 404；上游是 SSE 流式进度，我方不做流式"
   },
   {
     "path": "/v2/files/move-to-path",
@@ -1095,8 +1097,10 @@
   {
     "path": "/v2/users/me/tos",
     "count": 1,
-    "status": "absent",
-    "ours": [],
-    "note": "无服务条款接受记录端点；/terms 只是静态页"
+    "status": "covered",
+    "ours": [
+      "src/app/api/users/me/tos/route.ts GET,POST"
+    ],
+    "note": "服务条款接受记录：GET 回 {currentVersion,acceptedVersion,acceptedAt,needsAcceptance}，POST 记录接受（INSERT ON CONFLICT DO NOTHING，重复接受不增行、不改首次时间）；版本不符 400 terms_version_mismatch；只记 userId+version+acceptedAt（不记 IP/UA），条款页底部提供同意入口；未做「未接受就拦截其它 API」"
   }
 ]
