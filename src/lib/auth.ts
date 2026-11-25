@@ -241,11 +241,64 @@ export function readUserSessionToken(req: Request): string {
 }
 
 /**
+ * 一次会话查询的三种结局。被 `resolveUserIdFromToken` 和 `resolveUserId` 共用，
+ * 保证「验签 + 查 Session 行」只有一份实现（两套逻辑漂移过一次：签名态 token 的
+ * 行缺失曾经会走到 demo 兜底）。
+ *
+ * `signed` 记录这个 token 是不是签名态，因为两者的失败语义不同：
+ *   - 签名态 token 的行缺失/跨用户/查库异常一律硬失败（签了名就必须对得上，
+ *     不能让一个被登出的旧 token 退化成 demo 用户）；
+ *   - 纯 opaque token 的行缺失才允许 `fallbackDemo`。
+ */
+type UserSessionLookup =
+  | { userId: string }
+  | { reason: "missing" | "mismatch" | "error"; signed: boolean };
+
+async function lookupUserSession(token: string): Promise<UserSessionLookup> {
+  const signed = verifySignedSessionToken(token);
+  const isSigned = Boolean(signed);
+  try {
+    const row = await prisma.session.findUnique({
+      where: { tokenHash: hashSessionToken(token) },
+      select: { userId: true, expiresAt: true, revokedAt: true },
+    });
+    if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) {
+      return { reason: "missing", signed: isSigned };
+    }
+    // 签名里的 userId 与持久行必须指向同一个人，否则 token 是被搬用过/伪造的。
+    if (signed && row.userId !== signed.userId) return { reason: "mismatch", signed: true };
+    return { userId: row.userId };
+  } catch {
+    return { reason: "error", signed: isSigned };
+  }
+}
+
+/**
+ * 按 token **值**解析 userId：验签 → 查 `Session` 行（tokenHash / expiresAt /
+ * revokedAt）→ 返回 userId。语义与 `resolveUserId` 一致，只是不碰请求头。
+ *
+ * 给已经由 `next/headers` 交出 cookie 值的 RSC 用（见 `app/admin/layout.tsx`
+ * 与本仓库 `resolveAdminToken` 的注释）：`cookies()` 的值已经解码，再拼回自造
+ * Request 的 `cookie` 头会把非 ASCII 值写进头部，触发 ByteString TypeError。
+ *
+ * 空 token → null（空 token 永远不是 demo 用户）；查库异常 → null，绝不向上抛，
+ * 调用方（服务端渲染）拿到的只能是「没有身份」而不是 500。
+ */
+export async function resolveUserIdFromToken(token: string | null | undefined): Promise<string | null> {
+  const value = (token || "").trim();
+  if (!value) return null;
+  const lookup = await lookupUserSession(value);
+  return "userId" in lookup ? lookup.userId : null;
+}
+
+/**
  * Resolve the caller. Query `?userId=` is ignored. Empty token is never a demo fallback.
  * Demo login still issues a normal session for `user-demo`.
  *
  * All tokens require a durable Session row. Instances must share that
  * authority so logout cannot be bypassed by a valid signature.
+ *
+ * 会话查询本身委托给 `lookupUserSession`（与 `resolveUserIdFromToken` 同一份实现）。
  */
 export async function resolveUserId(
   req: Request,
@@ -257,30 +310,14 @@ export async function resolveUserId(
     return opts?.fallbackDemo ? DEMO_USER_ID : null;
   }
 
-  const signed = verifySignedSessionToken(token);
-  if (signed) {
-    if (headerUser && headerUser !== signed.userId) return null;
-    try {
-      const row = await prisma.session.findUnique({
-        where: { tokenHash: hashSessionToken(token) },
-        select: { userId: true, expiresAt: true, revokedAt: true },
-      });
-      if (!row || row.userId !== signed.userId || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
-    } catch {
-      return null;
-    }
-    return signed.userId;
+  const lookup = await lookupUserSession(token);
+  if ("userId" in lookup) {
+    if (headerUser && headerUser !== lookup.userId) return null;
+    return lookup.userId;
   }
-
-  const row = await prisma.session.findUnique({
-    where: { tokenHash: hashSessionToken(token) },
-    select: { userId: true, expiresAt: true, revokedAt: true },
-  });
-  if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) {
-    return opts?.fallbackDemo ? DEMO_USER_ID : null;
-  }
-  if (headerUser && headerUser !== row.userId) return null;
-  return row.userId;
+  // 签名态 token 的任何失败、以及查库异常，都不是「换个身份继续」的理由。
+  if (lookup.signed || lookup.reason === "error") return null;
+  return opts?.fallbackDemo ? DEMO_USER_ID : null;
 }
 
 export async function requireUserId(req: Request): Promise<string | null> {
