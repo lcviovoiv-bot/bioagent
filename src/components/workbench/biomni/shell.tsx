@@ -600,6 +600,7 @@ export function ChatTopbar({
   skill,
   runtimeLabel,
   onShare,
+  isShared = false,
   onLayout,
   transferDisabled = true,
 }: {
@@ -608,6 +609,7 @@ export function ChatTopbar({
   skill?: string;
   runtimeLabel?: string;
   onShare?: () => void;
+  isShared?: boolean;
   onLayout?: (anchor: AnchorBox) => void;
   /**
    * 上游规则：只有共享项目里的会话才能移交。本站会话都挂在私人项目下，
@@ -639,12 +641,15 @@ export function ChatTopbar({
         <div className="ml-1 flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            aria-label="分享此会话"
+            aria-label={t(isShared ? "topbar.shared" : "topbar.share")}
             onClick={onShare}
             className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
           >
-            <Share2 className="h-4 w-4" />
-            <span className="hidden text-xs sm:inline">{t("topbar.share")}</span>
+            <span className="relative inline-flex">
+              <Share2 className="h-4 w-4" />
+              {isShared && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-1 ring-background" />}
+            </span>
+            <span className="hidden text-xs sm:inline">{t(isShared ? "topbar.shared" : "topbar.share")}</span>
           </button>
           <button
             type="button"
