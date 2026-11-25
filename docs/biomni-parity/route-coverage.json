@@ -11,7 +11,7 @@
       "src/app/api/agent-runs/route.ts GET,POST",
       "src/app/api/agent-runs/[id]/route.ts GET"
     ],
-    "note": "上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口"
+    "note": "上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；其中 share 的 invited 模式未校验（见 /public/replays/ 条）"
   },
   {
     "path": "/v2/projects/",
@@ -139,11 +139,11 @@
   {
     "path": "/v2/public/replays/",
     "count": 8,
-    "status": "covered",
+    "status": "partial",
     "ours": [
       "src/app/api/share/[token]/route.ts GET"
     ],
-    "note": "公开回放页（会话消息只读，页面 src/app/share/[token]/page.tsx）；invited 模式仅落库 access=invited，匿名读一律 403，未做受邀人校验"
+    "note": "只覆盖 public 粒度：invited 模式仅落库 access=invited，非 anyone 一律 403，受邀人登录也读不到；公开回放页在 src/app/share/[token]/page.tsx"
   },
   {
     "path": "/v2/admin/apps/config",

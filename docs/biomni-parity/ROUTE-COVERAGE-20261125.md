@@ -26,7 +26,7 @@
 
 | covered | partial | absent | internal | 合计 |
 |---:|---:|---:|---:|---:|
-| 28 | 44 | 18 | 38 | 128 |
+| 27 | 45 | 18 | 38 | 128 |
 
 按域分布：
 
@@ -37,7 +37,7 @@
 | 项目 | 2 | 1 | 1 | 0 | 0 |
 | 会话与运行 | 11 | 5 | 4 | 2 | 0 |
 | 文件与存储 | 31 | 2 | 21 | 8 | 0 |
-| 分享与公开回放 | 3 | 3 | 0 | 0 | 0 |
+| 分享与公开回放 | 3 | 2 | 1 | 0 | 0 |
 | 技能与能力 | 6 | 2 | 2 | 2 | 0 |
 | 集成与连接器 | 5 | 1 | 3 | 1 | 0 |
 | 反馈与通知 | 5 | 2 | 3 | 0 | 0 |
@@ -94,7 +94,7 @@
 
 | 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
 |---|---:|---|---|---|
-| `/v2/agent/` | 111 | partial | `src/app/api/chat/route.ts GET,POST`<br>`src/app/api/chat/stream/route.ts POST`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/conversations/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/agent-runs/route.ts GET,POST`<br>`src/app/api/agent-runs/[id]/route.ts GET` | 上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口 |
+| `/v2/agent/` | 111 | partial | `src/app/api/chat/route.ts GET,POST`<br>`src/app/api/chat/stream/route.ts POST`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/conversations/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/agent-runs/route.ts GET,POST`<br>`src/app/api/agent-runs/[id]/route.ts GET` | 上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；其中 share 的 invited 模式未校验（见 /public/replays/ 条） |
 | `/v2/agent/sessions/create` | 10 | partial | `src/app/api/chat/route.ts POST`<br>`src/app/api/conversations/route.ts GET` | 无独立建会话端点：首条 chat 隐式建线程；不能单独指定名称/项目，标题由首轮生成 |
 | `/v2/agent/projects/` | 5 | partial | `src/app/api/agent-runs/route.ts GET`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/projects/[id]/route.ts GET` | 无「按项目的会话列表」端点：agent-runs 支持 projectId 过滤，conversations 不支持，侧栏在客户端按项目过滤 |
 | `/v2/agent/user/sessions/recent` | 5 | covered | `src/app/api/conversations/route.ts GET` | 侧栏任务流即最近会话（含产出的 plan）；与上游 recent 同语义 |
@@ -146,7 +146,7 @@
 
 | 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
 |---|---:|---|---|---|
-| `/v2/public/replays/` | 8 | covered | `src/app/api/share/[token]/route.ts GET` | 公开回放页（会话消息只读，页面 src/app/share/[token]/page.tsx）；invited 模式仅落库 access=invited，匿名读一律 403，未做受邀人校验 |
+| `/v2/public/replays/` | 8 | partial | `src/app/api/share/[token]/route.ts GET` | 只覆盖 public 粒度：invited 模式仅落库 access=invited，非 anyone 一律 403，受邀人登录也读不到；公开回放页在 src/app/share/[token]/page.tsx |
 | `/v2/shared/artifacts/` | 4 | covered | `src/app/api/shared/artifacts/[shareId]/route.ts GET`<br>`src/app/api/shared/artifacts/[shareId]/files/[index]/route.ts GET` | 逐文件分享的匿名读（状态化可见性，不泄露文件名）+ 单文件内容 |
 | `/v2/artifact-shares` | 2 | covered | `src/app/api/artifact-shares/route.ts GET,POST`<br>`src/app/api/artifact-shares/[shareId]/route.ts GET,DELETE` | 独立分享实体：发起、按 kind/artifactId 列出、撤销；个人工作区 POST 403 |
 
@@ -235,7 +235,7 @@
 ```text
 evidence endpoints : 128
 coverage entries   : 128
-covered=28 partial=44 absent=18 internal=38 (sum=128)
+covered=27 partial=45 absent=18 internal=38 (sum=128)
 partial with empty ours: 3 (capacity exists off-endpoint; see note)
 ours route files verified: 59
 ① entries == 128 + path/count match : PASS
