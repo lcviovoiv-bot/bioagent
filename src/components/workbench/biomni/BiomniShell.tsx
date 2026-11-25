@@ -927,6 +927,12 @@ export function BioAgentShell({
             setProjectDialog("rename");
             setProjectAnchor(null);
           }}
+          onShare={project?.id && project.id !== "captured"
+            ? () => {
+                setProjectAnchor(null);
+                router.push(`/projects/${encodeURIComponent(project.id)}/settings`);
+              }
+            : undefined}
           onDelete={() => {
             setProjectDialog("delete");
             setProjectAnchor(null);

@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Share2 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
@@ -101,7 +101,15 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
               <option value="idle">{locale === "en" ? "Idle" : "空闲"}</option>
               <option value="attention">{locale === "en" ? "Attention" : "需关注"}</option>
             </select>
-            <Link href="/new" className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]">
+            {projectId && projectId !== "captured" ? (
+              <Link
+                href={`/projects/${encodeURIComponent(projectId)}/settings`}
+                className="ml-auto inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-accent"
+              >
+                <Share2 className="h-4 w-4" /> {locale === "en" ? "Share" : "分享"}
+              </Link>
+            ) : null}
+            <Link href="/new" className={cn("inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]", (!projectId || projectId === "captured") && "ml-auto")}>
               <Plus className="h-4 w-4" /> {locale === "en" ? "Task" : "任务"}
             </Link>
           </div>

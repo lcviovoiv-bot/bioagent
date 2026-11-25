@@ -6,7 +6,8 @@ import { listProjectMembers, ProjectMemberError, upsertProjectMember } from "@/l
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/projects/[id]/members         项目成员（对齐上游 `GET /v2/projects/{id}/members`）
+ * GET /api/projects/[id]/members          { members, candidates, isOwner }
+ *     `candidates` = 还能邀请的工作区成员，只对归属人非空（上游选择器同口径）。
  * PUT /api/projects/[id]/members         { userId|user_id, role: "viewer"|"editor" }
  *
  * 改成员只有归属人能做；个人工作区下与上游同码 403 `sharing_disabled_for_workspace`。
@@ -16,8 +17,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (userId instanceof NextResponse) return userId;
   const { id } = await ctx.params;
   try {
-    const members = await listProjectMembers(userId, id);
-    return NextResponse.json({ members }, { headers: { "Cache-Control": "private, no-store" } });
+    const listing = await listProjectMembers(userId, id);
+    return NextResponse.json(listing, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof ProjectMemberError) return NextResponse.json({ error: error.code }, { status: error.status });
     return NextResponse.json({ error: "unavailable" }, { status: 503 });

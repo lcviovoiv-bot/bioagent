@@ -88,7 +88,7 @@ describe("project access", () => {
     await members.upsertProjectMember(OWNER, PROJECT, { userId: MATE, role: "editor" });
     assert.equal((await access.resolveProjectAccess(MATE, PROJECT))?.role, "editor");
     assert.equal(access.canWriteProject("editor"), true);
-    assert.equal((await members.listProjectMembers(OWNER, PROJECT)).length, 1);
+    assert.equal((await members.listProjectMembers(OWNER, PROJECT)).members.length, 1);
 
     await members.removeProjectMember(OWNER, PROJECT, MATE);
     assert.equal((await access.resolveProjectAccess(MATE, PROJECT))?.role, "none");
@@ -108,6 +108,25 @@ describe("project access", () => {
       () => members.upsertProjectMember(OWNER, PROJECT, { userId: OWNER, role: "viewer" }),
       (error: unknown) => error instanceof members.ProjectMemberError && error.code === "owner_is_not_a_member",
     );
+  });
+
+  it("lists invite candidates from the workspace, for the owner only", async () => {
+    // 上一例留下 MATE 是 viewer：此时没有可邀请的人。
+    const asOwner = await members.listProjectMembers(OWNER, PROJECT);
+    assert.equal(asOwner.isOwner, true);
+    assert.equal(asOwner.members.some((row) => row.userId === MATE), true);
+    assert.equal(asOwner.candidates.length, 0);
+
+    // 成员能看名单，但看不到「还能邀请谁」这种管理面信息。
+    const asMember = await members.listProjectMembers(MATE, PROJECT);
+    assert.equal(asMember.isOwner, false);
+    assert.equal(asMember.candidates.length, 0);
+
+    // 移出项目后重新出现在候选里；归属人自己永远不在候选里。
+    await members.removeProjectMember(OWNER, PROJECT, MATE);
+    const afterRemoval = await members.listProjectMembers(OWNER, PROJECT);
+    assert.deepEqual(afterRemoval.candidates.map((row) => row.userId), [MATE]);
+    assert.equal(afterRemoval.members.length, 0);
   });
 
   it("opens the project to the workspace only for same-org members", async () => {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
+import { resolveProjectAccess } from "@/lib/projects/access";
 
 /** Jobs that still have live or billable work; deleting them would orphan HPC/ledger state. */
 const ACTIVE_JOB_STATUSES = [
@@ -13,6 +14,27 @@ const ACTIVE_JOB_STATUSES = [
   "staging_out",
   "needs_review",
 ];
+
+/** 项目详情：可读即返回（归属人 / 成员 / 工作区可见），改与删仍各自闸门。 */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const userId = await requireLinkedUser(req);
+  if (userId instanceof NextResponse) return userId;
+  const { id } = await ctx.params;
+  const access = await resolveProjectAccess(userId, id);
+  if (!access || access.role === "none") return NextResponse.json({ error: "not found" }, { status: 404 });
+  return NextResponse.json(
+    {
+      project: {
+        id: access.project.id,
+        name: access.project.name,
+        workspaceAccess: access.project.workspaceAccess,
+      },
+      role: access.role,
+      ownerUserId: access.project.userId,
+    },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
 
 /** 项目重命名：只允许改自己的项目 */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {

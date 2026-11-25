@@ -1160,11 +1160,14 @@ export function ProjectMenu({
   anchor,
   onClose,
   onRename,
+  onShare,
   onDelete,
 }: {
   anchor: AnchorRect;
   onClose: () => void;
   onRename: () => void;
+  /** 分享项目（对齐上游项目菜单里的 Share project）。没有真实项目 id 时不渲染。 */
+  onShare?: () => void;
   onDelete: () => void;
 }) {
   const { t } = useI18n();
@@ -1181,10 +1184,19 @@ export function ProjectMenu({
           <Settings className="h-4 w-4" />
           {t("sidebar.projectSettings")}
         </div>
+        {onShare ? (
+          <div
+            role="menuitem"
+            onClick={onShare}
+            className="mt-0.5 cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+          >
+            {t("sidebar.shareProject")}
+          </div>
+        ) : null}
         <div
           role="menuitem"
           onClick={onRename}
-          className="mt-0.5 cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent"
+          className={cn("cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent", !onShare && "mt-0.5")}
         >
           {t("sidebar.renameProject")}
         </div>

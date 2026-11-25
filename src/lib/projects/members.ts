@@ -44,8 +44,39 @@ async function requireSharing(actorId: string) {
   return capability;
 }
 
+/**
+ * 可邀请的人 = 归属人所在（active）组织的 active 成员，去掉归属人与已在项目里的人。
+ *
+ * 上游的成员选择器只列工作区成员，这里同一口径；只在归属人读取时算，
+ * 普通成员看不到「还能邀请谁」这种管理面信息。
+ */
+async function inviteCandidates(ownerUserId: string, taken: Set<string>) {
+  const memberships = await prisma.organizationMember.findMany({
+    where: { userId: ownerUserId, status: "active" },
+    select: { organizationId: true },
+  });
+  if (!memberships.length) return [];
+  const activeOrgs = await prisma.organization.findMany({
+    where: { id: { in: memberships.map((row) => row.organizationId) }, status: "active" },
+    select: { id: true },
+  });
+  if (!activeOrgs.length) return [];
+  const peers = await prisma.organizationMember.findMany({
+    where: { organizationId: { in: activeOrgs.map((row) => row.id) }, status: "active" },
+    select: { userId: true },
+  });
+  const ids = [...new Set(peers.map((row) => row.userId))].filter((id) => !taken.has(id));
+  if (!ids.length) return [];
+  const users = await prisma.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, nickname: true },
+    orderBy: { nickname: "asc" },
+  });
+  return users.map((user) => ({ userId: user.id, name: user.nickname }));
+}
+
 export async function listProjectMembers(actorId: string, projectId: string) {
-  await requireProject(actorId, projectId, false);
+  const access = await requireProject(actorId, projectId, false);
   const rows = await prisma.projectMember.findMany({
     where: { projectId },
     orderBy: { createdAt: "asc" },
@@ -58,12 +89,17 @@ export async function listProjectMembers(actorId: string, projectId: string) {
       })
     : [];
   const nameById = new Map(users.map((user) => [user.id, user.nickname]));
-  return rows.map((row) => ({
+  const members = rows.map((row) => ({
     userId: row.userId,
     role: row.role,
     name: nameById.get(row.userId) ?? "",
     addedAt: row.createdAt.toISOString(),
   }));
+  const isOwner = access.role === "owner";
+  const candidates = isOwner
+    ? await inviteCandidates(access.project.userId, new Set([access.project.userId, ...members.map((m) => m.userId)]))
+    : [];
+  return { members, candidates, isOwner };
 }
 
 export async function upsertProjectMember(actorId: string, projectId: string, input: { userId: unknown; role: unknown }) {

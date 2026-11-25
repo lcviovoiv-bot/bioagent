@@ -96,7 +96,8 @@ ArtifactShareFile { shareId, index(Int), fileId }
 |---|---|---|---|
 | B1 | 文件级跨项目搬移 | `tests/files-cross-project-move.test.ts` 6/6；`api-route-smoke` 3/3 | **已落地** |
 | B2 | `ArtifactShare` + 5 端点 + `/f/[shareId]` | 创建→公开读→撤销三态；非 grantee 拒绝；字节缺失判 `gone` | **已落地**（`tests/artifact-share.test.ts` 6/6） |
-| B3 | `ProjectMember` + workspace-access + `enable_team_sharing` + 归属判定收敛 | 每个改造面附 owner/editor/viewer/none 四态回归 | **已落地**（`tests/project-access.test.ts` 5/5、`tests/workspace-config-migration.test.ts` 5/5） |
+| B3 | `ProjectMember` + workspace-access + `enable_team_sharing` + 归属判定收敛 | 每个改造面附 owner/editor/viewer/none 四态回归 | **已落地**（`tests/project-access.test.ts` 6/6、`tests/workspace-config-migration.test.ts` 5/5） |
+| B3c | 分享面 UI：`/projects/[id]/settings` + 侧栏「分享项目」 | 三档可见性与上游同值同名、403 整块不渲染、非 owner 只读 | **已落地**（`tests/project-sharing-ui.test.ts` 6/6） |
 | B3b | 任务移动 `has_active_work` 拦截 | 活跃 run / 非终态作业 → 409 `cannot_move_sandbox_active` | **已落地**（`tests/conversation-move-guard.test.ts` 5/5） |
 | B4 | notebook 过滤（上游无导出） | `execution_trace*.ipynb` 不进列表、字节仍可下载 | **已落地**（`tests/files-provenance.test.ts` 覆盖过滤判定） |
 | B5 | `message_id` 级溯源 | 结果行能给产出消息 + tool 级步骤，无产出轮不编造 | **已落地**（`tests/files-provenance.test.ts` 4/4） |
@@ -113,6 +114,11 @@ ArtifactShareFile { shareId, index(Int), fileId }
 - 文件夹与结果集的 SSE 搬移进度：我方没有进度面，先拒绝，不做事后半截。
 - `jobs` / 计费路径的成员可见性：账本必须保持 owner-only，成员只影响读面。
 - 上游 `chat-access` 任务交接：需要第二账号实测，未验，不落代码。
+- **成员侧「共享项目」的发现与任务浏览**：上游的成员是在工作区云盘里看到共享项目、
+  再打开归属人的任务。我方要等价，得放开 `Conversation` / `Message` / `AgentRun` 的读面
+  （`listWorkbenchTasks(userId)` 现在按 userId 过滤，`/workbench/t/[id]` 也只认归属人）。
+  这不是 UI 缺口，是「成员能不能读归属人的对话内容」的语义裁决，单独开一批做；
+  在此之前只给分享面（归属人侧），不给半截的成员入口 —— 点进去空列表比没有更糟。
 
 ## 六、复算方式
 
