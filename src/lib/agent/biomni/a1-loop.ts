@@ -77,6 +77,11 @@ export type A1LoopInput = {
   history?: { role: "user" | "assistant"; content: string }[];
   context?: Record<string, unknown>;
   systemPrompt?: string;
+  /**
+   * 用户级记忆格式化后的一段文本（含标题与冲突说明），空串表示不注入。
+   * 追加在 A1 系统提示末尾，不改写既有规则段落。
+   */
+  userMemoryBlock?: string;
   complete: A1Completer;
   executor: A1Executor;
   signal?: AbortSignal;
@@ -93,7 +98,11 @@ export type A1LoopInput = {
 };
 
 /** The instruction that makes the model speak BioAgent's protocol. */
-export function buildA1SystemPrompt(input: { context?: Record<string, unknown>; extra?: string } = {}): string {
+export function buildA1SystemPrompt(input: {
+  context?: Record<string, unknown>;
+  extra?: string;
+  userMemoryBlock?: string;
+} = {}): string {
   // Project names/metadata are user-controlled. Keep them in one fenced JSON
   // block and escape "<" so a crafted file name cannot close the fence and issue
   // instructions; the rules above stay authoritative.
@@ -126,7 +135,7 @@ Rules:
 - Treat the capability boundary below as authoritative. If a request is not explicitly offline-usable, it is fail-closed: say what is missing and continue with an offline alternative. Never claim GPU, data-lake, external-network or external-binary access, and never claim full BioAgent parity.
 ${capabilityBoundary}
 ${toolCatalog}
-- When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}`;
+- When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}${input.userMemoryBlock ?? ""}`;
 }
 
 function emit(events: A1Event[], onEvent: A1LoopInput["onEvent"], event: A1Event) {
@@ -139,7 +148,7 @@ function emit(events: A1Event[], onEvent: A1LoopInput["onEvent"], event: A1Event
 export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
   const events: A1Event[] = [];
   const messages: A1Message[] = [
-    { role: "system", content: input.systemPrompt ?? buildA1SystemPrompt({ context: input.context }) },
+    { role: "system", content: input.systemPrompt ?? buildA1SystemPrompt({ context: input.context, userMemoryBlock: input.userMemoryBlock }) },
     ...(input.history ?? []),
     { role: "user", content: input.query },
   ];

@@ -54,6 +54,7 @@ import { formatVisionSkipNotice, loadAttachmentImagesDetailed, resolveAttachment
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
+import { loadUserMemoryBlock } from "@/lib/users/memory";
 import { frozenRunFactsForJob } from "@/lib/agent/runtime/run-facts";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
@@ -343,6 +344,10 @@ export async function runZhisheng(input: {
   // deterministic assistant.
   const llmDisabled = process.env.BIOMNI_CHAT_LLM === "0";
   const modelDriven = !llmDisabled;
+  // 用户级记忆：跨会话的稳定偏好，由用户本人维护。读失败或 BIOMNI_USER_MEMORY_INJECT=0
+  // 都是空串（不注入），绝不让一次记忆读取失败拖垮这一轮对话。
+  // 只在这一轮真的要调模型时读，规则回复（BIOMNI_CHAT_LLM=0）不查库。
+  const userMemoryBlock = modelDriven ? await loadUserMemoryBlock(input.userId) : "";
 
   // Real project state for the turn plan: never inferred from the transcript.
   const facts = await collectDialogueFacts(project.id, input.userId);
@@ -603,6 +608,7 @@ export async function runZhisheng(input: {
         return runScientificDialogue({
           query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
           skills: input.skills,
+          userMemoryBlock,
           ...(visionImages.length
             ? {
                 queryContentParts: (() => {
@@ -755,6 +761,7 @@ export async function runZhisheng(input: {
           worker,
           config: modelConfig,
           signal: input.signal,
+          userMemoryBlock,
           kernelInputFiles: stagedInputs,
           onEvent: (event) => {
             a1Events.push(event);

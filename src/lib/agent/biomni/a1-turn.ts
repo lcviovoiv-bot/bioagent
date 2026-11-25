@@ -37,6 +37,11 @@ export type StrictA1TurnInput = {
    * conversation data lake to exactly this set before the prompt is built.
    */
   kernelInputFiles?: string[];
+  /**
+   * 用户级记忆格式化后的一段文本。kernel 传输把它交给上游进程，本进程无法
+   * 改写其系统提示，因此只有 loop 传输会注入（见 W10 报告的边界说明）。
+   */
+  userMemoryBlock?: string;
 };
 
 export type StrictA1TurnResult = {
@@ -147,6 +152,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       query: input.query,
       history: input.history,
       context: { conversationId: input.conversationId, ...input.context },
+      userMemoryBlock: input.userMemoryBlock,
       complete,
       executor,
       signal: input.signal,
