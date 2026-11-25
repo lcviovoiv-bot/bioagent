@@ -24,7 +24,7 @@
       "src/app/api/projects/[id]/workspace-access/route.ts GET,PUT,DELETE",
       "src/app/api/agent-runs/route.ts GET"
     ],
-    "note": "详情/改名删/成员/工作区可见性齐；缺项目内会话、结果、文件、数据集的命名空间端点。上游 97 次多数是 /projects/{pid}/…"
+    "note": "详情/改名删/成员/工作区可见性齐；缺项目内会话、结果、文件、数据集的命名空间端点。上游 97 次多数是 /projects/{pid}/…；且 ensureProject 固定取最早项目，新建项目 B 后上传/新会话仍落 A，按项目邀请会持续错配（协作面，不只文件面）"
   },
   {
     "path": "/v2/know-how/skills/",
