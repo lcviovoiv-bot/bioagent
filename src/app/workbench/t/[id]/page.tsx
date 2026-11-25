@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { BioAgentShell } from "@/components/workbench/biomni/BiomniShell";
 import { ChatView } from "@/components/workbench/biomni/BiomniWorkbench";
 import { getCapturedSession, getCapturedSidebar } from "@/lib/biomni/captured-sessions";
@@ -7,6 +8,7 @@ import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { readCapabilities } from "@/lib/runtime/capabilities";
 import { SESSION_COOKIE, resolveUserIdFromToken } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { resolveConversationAccess } from "@/lib/workbench/conversation-access";
 
 export const metadata: Metadata = {
   title: { absolute: "任务" },
@@ -38,12 +40,12 @@ export const dynamic = "force-dynamic";
  */
 async function readPersistedSkill(
   conversationId: string,
-  userId: string | null,
+  ownerUserId: string | null,
 ): Promise<string | undefined> {
-  if (!userId) return undefined;
+  if (!ownerUserId) return undefined;
   try {
     const row = await prisma.conversation.findFirst({
-      where: { id: conversationId, userId },
+      where: { id: conversationId, userId: ownerUserId },
       select: { skill: true },
     });
     return row?.skill ?? undefined;
@@ -73,8 +75,24 @@ export default async function TaskPage({
   // 这次调用留在 try 之外：它同时是「本路由必须动态渲染」的信号，不能被业务
   // 兜底吞掉。
   const userId = await resolveUserIdFromToken((await cookies()).get(SESSION_COOKIE)?.value);
+
+  // 打开权限也必须落在服务端：项目成员 / 工作区可见者能读，无关用户 404。
+  // 捕获夹具与草稿路由（`/workbench/t/new`）没有库里那一行，跳过判定。
+  let role: "owner" | "editor" | "viewer" = "owner";
+  let ownerUserId = userId;
+  let exists = Boolean(capturedSession) || conversationId === "new";
+  if (!exists && userId) {
+    const resolved = await resolveConversationAccess(userId, conversationId);
+    if (resolved.kind === "ok") {
+      role = resolved.access.role;
+      ownerUserId = resolved.access.conversation.userId;
+      exists = true;
+    }
+  }
+  if (!exists && userId) notFound();
   // 真实会话既没有捕获夹具也没有 URL 里的 `?skill=`，标签只能来自会话记录。
-  const persistedSkill = await readPersistedSkill(conversationId, userId);
+  // 共享读也要读归属人的那一行（这里只是展示用的技能标签，不是写权限）。
+  const persistedSkill = await readPersistedSkill(conversationId, ownerUserId);
   return (
     <BioAgentShell
       activeRail="projects"
@@ -96,6 +114,8 @@ export default async function TaskPage({
         sessionDetailSource={readCapabilities().sessionDetailSource}
         drawMolecule={readCapabilities().drawMolecule}
         showSubagentTrace={readCapabilities().subagentTrace}
+        // 成员（editor / viewer）只读：能看全部对话，不能发消息、改名或删除。
+        readOnly={role !== "owner"}
       />
     </BioAgentShell>
   );

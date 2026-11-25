@@ -56,6 +56,7 @@ const zh = {
   "chat.error": "请求失败，请重试。",
   "chat.emptyTitle": "今天我能帮您处理什么生物医学任务？",
   "chat.emptyHint": "描述你的分析目标，或者把数据集传到云盘后直接引用。",
+  "chat.sharedReadOnly": "共享任务 · 只读：你可以查看这次分析的全部对话，但不能发消息或修改。",
   "chat.working": "分析中…",
   "chat.task": "任务",
 
@@ -388,6 +389,7 @@ const en: Record<MessageKey, string> = {
   "chat.error": "The request failed. Please try again.",
   "chat.emptyTitle": "What can BioAgent help you with?",
   "chat.emptyHint": "Describe your analysis goal, or upload a dataset to the drive and reference it directly.",
+  "chat.sharedReadOnly": "Shared task · read-only: you can read the full analysis, but cannot send messages or change it.",
   "chat.working": "Analyzing…",
   "chat.task": "Task",
   "rail.projects": "Projects",

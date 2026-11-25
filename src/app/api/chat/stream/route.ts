@@ -14,6 +14,7 @@ import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificat
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
+import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -104,6 +105,19 @@ export async function POST(req: Request) {
     : undefined;
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
   const isClarification = body.clarification !== undefined;
+
+  // 写入面：共享任务只读。与 JSON 路由同一口径，且在打开 SSE 之前就拒绝，
+  // 免得客户端收到 200 + error 事件后误以为这一轮已经跑过。
+  if (body.conversationId) {
+    const resolved = await resolveConversationAccess(userId, body.conversationId);
+    if (resolved.kind === "forbidden") return jsonError("conversation_not_found", 404);
+    if (resolved.kind === "ok" && !canWriteConversation(resolved.access.role)) {
+      return NextResponse.json(
+        { code: "shared_task_read_only", error: "共享任务只读，不能发消息" },
+        { status: 403 },
+      );
+    }
+  }
 
   if (isClarification) {
     if (!body.conversationId) return jsonError("conversationId required for clarification", 400);

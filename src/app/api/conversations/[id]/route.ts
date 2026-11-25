@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
-import { loadConversationView } from "@/lib/agent/chat-message-view";
+import { loadConversationView, loadSharedConversationView } from "@/lib/agent/chat-message-view";
 import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
 import { canWriteProject, resolveProjectAccess } from "@/lib/projects/access";
 import { checkConversationMove } from "@/lib/projects/task-move";
+import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
 
 /**
  * Per-task management for the workbench sidebar 「分析项目」 rail.
@@ -15,6 +16,9 @@ import { checkConversationMove } from "@/lib/projects/task-move";
  * - `DELETE` removes a task: the thread (messages cascade via schema) plus any
  *   legacy jobs that never belonged to a run. Runs and their funded jobs stay
  *   as accounting records, so the ledger still reconciles after a deletion.
+ *
+ * 共享任务（项目成员 / 工作区可见）走只读：`GET` 可读，改名、移动、删除与
+ * 发消息一律 403。判定在服务端，不依赖前端隐藏按钮。
  *
  * Jobs that are still queued, running, staging out, or awaiting review are
  * refused: deleting a live task would orphan HPC work. Cancel it first, then
@@ -50,16 +54,44 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   const { id } = await ctx.params;
-  const view = await loadConversationView({ conversationId: id, userId });
+  const resolved = await resolveConversationAccess(userId, id);
+  if (resolved.kind !== "ok") return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
+  const { role, conversation } = resolved.access;
+  // 共享读：用归属人的列取数（消息 / 卡片 / run 事件都是归属人的记录），
+  // 角色的写权限判断不在这里 —— 这里只是读模型。
+  const view = role === "owner"
+    ? await loadConversationView({ conversationId: id, userId })
+    : await loadSharedConversationView({ conversationId: id, ownerUserId: conversation.userId });
   if (!view) return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
   return NextResponse.json({
     conversationExists: true,
+    role,
+    shared: role !== "owner",
     conversation: view.conversation,
     messages: view.messages,
   });
 }
 
 class TaskDeletionConflict extends Error {}
+
+/**
+ * 写入口的统一判定（服务端，前端隐藏按钮不算数）。
+ *
+ * - 无关用户 → 404（不泄露存在性）；
+ * - 共享成员（editor / viewer）→ 403：能读对话，不能改；
+ * - 归属人 → 放行。
+ */
+async function denyWriteUnlessOwner(userId: string, id: string): Promise<NextResponse | null> {
+  const resolved = await resolveConversationAccess(userId, id);
+  if (resolved.kind !== "ok") return NextResponse.json({ error: "会话不存在" }, { status: 404 });
+  if (!canWriteConversation(resolved.access.role)) {
+    return NextResponse.json(
+      { code: "shared_task_read_only", error: "共享任务只读，不能修改或删除" },
+      { status: 403 },
+    );
+  }
+  return null;
+}
 
 function hasActiveLease(token: string | null, until: Date | null, now: number): boolean {
   return until ? until.getTime() >= now : Boolean(token);
@@ -164,6 +196,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   const { id } = await ctx.params;
+  const denied = await denyWriteUnlessOwner(userId, id);
+  if (denied) return denied;
 
   const conv = await prisma.conversation.findFirst({ where: { id, userId }, select: { id: true } });
   if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
@@ -200,6 +234,8 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   const { id } = await ctx.params;
+  const denied = await denyWriteUnlessOwner(userId, id);
+  if (denied) return denied;
 
   try {
     let result = await attemptTaskDeletion(id, userId, true);

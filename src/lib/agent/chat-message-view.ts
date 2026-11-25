@@ -163,13 +163,33 @@ export async function loadConversationView(input: {
   conversationId: string;
   userId: string;
 }): Promise<ConversationView | null> {
+  return loadViewAs(input.conversationId, input.userId);
+}
+
+/**
+ * Load the transcript on behalf of a proven reader (project member / workspace
+ * viewer). `ownerUserId` is the conversation owner, not the caller: every
+ * owner-scoped sub-query (messages, cards, run events, attachment paths) keeps
+ * reading the owner's rows, because the reader may only view them.
+ *
+ * SECURITY: callers MUST first prove read access with
+ * `resolveConversationAccess()`; this function does not re-check membership.
+ */
+export async function loadSharedConversationView(input: {
+  conversationId: string;
+  ownerUserId: string;
+}): Promise<ConversationView | null> {
+  return loadViewAs(input.conversationId, input.ownerUserId);
+}
+
+async function loadViewAs(conversationId: string, ownerUserId: string): Promise<ConversationView | null> {
   const conversation = await prisma.conversation.findFirst({
-    where: { id: input.conversationId, userId: input.userId },
+    where: { id: conversationId, userId: ownerUserId },
     select: { id: true, title: true, projectId: true, createdAt: true, skill: true },
   });
   if (!conversation) return null;
   const rows = await prisma.message.findMany({
-    where: { conversationId: conversation.id, conversation: { userId: input.userId } },
+    where: { conversationId: conversation.id, conversation: { userId: ownerUserId } },
     orderBy: { createdAt: "asc" },
   });
   // Card life cycle is derived from persisted rows, never from the client. A
@@ -177,19 +197,19 @@ export async function loadConversationView(input: {
   // pending card cannot be reused after the conversation moved on.
   const records = await listClarificationRecords({
     conversationId: conversation.id,
-    userId: input.userId,
+    userId: ownerUserId,
   });
   const states = new Map<string, ClarificationState>();
   records.forEach((record, index) => {
     states.set(record.messageId, toClarificationState(record, records.slice(index + 1)));
   });
-  const shaped = rows.map((row) => shapeMessage(row, states.get(row.id), { userId: input.userId }));
+  const shaped = rows.map((row) => shapeMessage(row, states.get(row.id), { userId: ownerUserId }));
   // Run logs are projected into the transcript on read: the same lines the live
   // SSE showed, placed after the turn that started the run. Nothing is written
   // to Message, so model history and card lifecycles stay untouched.
   const runEvents = await projectConversationRunEvents({
     conversationId: conversation.id,
-    userId: input.userId,
+    userId: ownerUserId,
     messages: shaped.map((message) => ({ cards: message.cards })),
   });
   return {
