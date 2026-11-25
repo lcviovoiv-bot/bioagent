@@ -97,6 +97,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/error-registry.test.ts",
       "tests/public-api-limits.test.ts",
       "tests/agent-data-tools.test.ts",
+      // W4 只读可见性面：flags 回显 / queue status / 自己的会话搜索（对齐上游 /v2 只读端点）。
+      "tests/read-surface-endpoints.test.ts",
     ],
   },
 ];
