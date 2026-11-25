@@ -7,15 +7,17 @@ import { sharingCapability, sharesActiveOrganization } from "@/lib/organizations
 import { SettingsHttpError } from "@/lib/settings/http";
 
 type Task = { id: string; userId: string; projectId: string | null };
-export type ReplayOptions = { fileIds: string[]; previewFileIds: string[]; invitedUserIds: string[] };
+export type ReplayOptions = { fileIds: string[]; previewFileIds: string[]; activeFileId: string | null; invitedUserIds: string[] };
 
 export function replayOptions(json: string): ReplayOptions {
-  const empty = { fileIds: [], previewFileIds: [], invitedUserIds: [] };
+  const empty = { fileIds: [], previewFileIds: [], activeFileId: null, invitedUserIds: [] };
   try {
     const data = JSON.parse(json);
     if (!data || typeof data !== "object") return empty;
     const ids = (v: unknown): string[] => Array.isArray(v) ? v.filter((id): id is string => typeof id === "string") : [];
-    return { fileIds: ids(data.fileIds), previewFileIds: ids(data.previewFileIds), invitedUserIds: ids(data.invitedUserIds) };
+    const previewFileIds = ids(data.previewFileIds);
+    const activeFileId = typeof data.activeFileId === "string" && previewFileIds.includes(data.activeFileId) ? data.activeFileId : null;
+    return { fileIds: ids(data.fileIds), previewFileIds, activeFileId, invitedUserIds: ids(data.invitedUserIds) };
   } catch {
     return empty;
   }
@@ -58,9 +60,9 @@ export async function sessionInviteCandidates(task: Task) {
 }
 
 export function ownerLink(share: ShareLink, origin: string) {
-  const { previewFileIds, invitedUserIds } = replayOptions(share.replayOptionsJson);
+  const { previewFileIds, activeFileId, invitedUserIds } = replayOptions(share.replayOptionsJson);
   return { token: share.token, url: origin + "/share/" + share.token, access: share.access,
-    includeFiles: share.includeFiles, createdAt: share.createdAt, previewFileIds, invitedUserIds };
+    includeFiles: share.includeFiles, createdAt: share.createdAt, previewFileIds, activeFileId, invitedUserIds };
 }
 
 export async function authorizeReplay(req: Request, token: string) {

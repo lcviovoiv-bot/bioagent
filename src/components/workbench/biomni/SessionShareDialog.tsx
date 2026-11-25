@@ -47,12 +47,37 @@ export function useSessionShareStatus(conversationId: string | null) {
   return { isShared, onSharedChange };
 }
 
-export function ShareDialog({ open, ...props }: Props) {
-  return open ? <SessionShareForm key={props.conversationId} {...props} /> : null;
+export function ShareDialog({ open, onClose, title, conversationId, onSharedChange }: Props) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  const { locale } = useI18n();
+  const label = (zh: string, en: string) => locale === "en" ? en : zh;
+  if (!open) return null;
+  return (
+    <Dialog.Root open onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/80" />
+        <Dialog.Popup ref={popupRef} initialFocus={popupRef} className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-background p-6 text-foreground shadow-lg outline-none">
+          <header className="space-y-1.5 pr-4">
+            <Dialog.Title className="flex items-center gap-2 text-lg leading-none font-semibold tracking-tight"><Share2 className="size-5" />{label("分享会话", "Share session")}</Dialog.Title>
+            <Dialog.Description className="break-words text-sm text-muted-foreground">{title}</Dialog.Description>
+          </header>
+          <Dialog.Close aria-label={label("关闭", "Close")} className="absolute top-4 right-4 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"><X className="size-4" /></Dialog.Close>
+          <div className="mt-8 mb-4">
+            <SessionShareContent conversationId={conversationId} onSharedChange={onSharedChange} />
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
 }
 
-function SessionShareForm({ onClose, title, conversationId, onSharedChange }: Omit<Props, "open">) {
-  const popupRef = useRef<HTMLDivElement>(null);
+type ContentProps = Pick<Props, "conversationId" | "onSharedChange"> & { title?: string };
+
+export function SessionShareContent(props: ContentProps) {
+  return <SessionShareForm key={props.conversationId} {...props} />;
+}
+
+function SessionShareForm({ conversationId, title, onSharedChange }: ContentProps) {
   const { locale } = useI18n();
   const label = (zh: string, en: string) => locale === "en" ? en : zh;
   const [details, setDetails] = useState<ShareDetails | null>(null);
@@ -61,6 +86,7 @@ function SessionShareForm({ onClose, title, conversationId, onSharedChange }: Om
   const [invited, setInvited] = useState<string[]>([]);
   const [includeFiles, setIncludeFiles] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
+  const [activeFileId, setActiveFileId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"load" | "save" | "copy" | "revoke" | null>(null);
@@ -98,12 +124,17 @@ function SessionShareForm({ onClose, title, conversationId, onSharedChange }: Om
     setBusy(true);
     try {
       const recipients = nextAccess === "invited" ? nextInvited : [];
+      const primary = selected.length === 1 ? selected[0] : activeFileId;
       const response = await fetch("/api/share", {
         method: link ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify(link
           ? { token: link.token, access: nextAccess, invitedUserIds: recipients }
-          : { conversationId, access: nextAccess, includeFiles, previewFileIds: includeFiles ? selected : [], invitedUserIds: recipients }),
+          : {
+            conversationId, access: nextAccess, includeFiles, invitedUserIds: recipients,
+            previewFileIds: includeFiles ? selected : [],
+            activeFileId: includeFiles ? primary : null,
+          }),
       });
       if (!response.ok) throw new Error("save");
       const body: { link: ShareLink } = await response.json();
@@ -131,6 +162,16 @@ function SessionShareForm({ onClose, title, conversationId, onSharedChange }: Om
     else setInvited(ids);
   }
 
+  function togglePreview(id: string) {
+    const next = toggle(selected, id);
+    setSelected(next);
+    if (next.includes(id)) {
+      if (next.length === 1) setActiveFileId(id);
+    } else if (activeFileId === id) {
+      setActiveFileId(next.length === 1 ? next[0] : null);
+    }
+  }
+
   async function revoke() {
     if (!link || !details || busy) return;
     setBusy(true);
@@ -146,6 +187,7 @@ function SessionShareForm({ onClose, title, conversationId, onSharedChange }: Om
       setInvited(current?.invitedUserIds ?? []);
       onSharedChange?.(Boolean(current));
       setSelected([]);
+      setActiveFileId(null);
       setIncludeFiles(true);
       setCopied(false);
     } catch {
@@ -205,70 +247,79 @@ function SessionShareForm({ onClose, title, conversationId, onSharedChange }: Om
   );
 
   return (
-    <Dialog.Root open onOpenChange={(next) => { if (!next) onClose(); }}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/80" />
-        <Dialog.Popup ref={popupRef} initialFocus={popupRef} className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-background p-6 text-foreground shadow-lg outline-none">
-          <header className="space-y-1.5 pr-4">
-            <Dialog.Title className="flex items-center gap-2 text-lg leading-none font-semibold tracking-tight"><Share2 className="size-5" />{label("分享会话", "Share session")}</Dialog.Title>
-            <Dialog.Description className="break-words text-sm text-muted-foreground">{title}</Dialog.Description>
-          </header>
-          <Dialog.Close aria-label={label("关闭", "Close")} className="absolute top-4 right-4 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"><X className="size-4" /></Dialog.Close>
-          <div className="mt-8 mb-4 space-y-3">
-            {!details ? (
-              !error && <p role="status" className="text-sm text-muted-foreground">{label("正在加载…", "Loading…")}</p>
-            ) : !link ? (
-              <>
-                <p className="text-sm leading-5 text-muted-foreground">{label("创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。", "Create a public link so anyone can view this session replay without signing in. You can revoke access at any time.")}</p>
-                {accessControls}
-                <label className="flex cursor-pointer items-start gap-3 py-1">
-                  <input type="checkbox" disabled={busy} checked={includeFiles} onChange={(event) => { setIncludeFiles(event.target.checked); setSelected([]); }} className="mt-0.5 size-4 shrink-0 accent-primary" />
-                  <span className="space-y-1">
-                    <span className="block text-sm font-medium">{label("包含BioAgent生成的文件", "Include files generated by BioAgent")}</span>
-                    <span className="block text-xs leading-5 text-muted-foreground">{label("分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。", "Share files generated by BioAgent in this session so viewers can preview and download them from the replay.")}</span>
-                    <span className="block text-xs leading-5 text-muted-foreground">{label("这仅适用于会话回放中BioAgent生成的文件。", "This applies only to files generated by BioAgent in the session replay.")}</span>
-                  </span>
-                </label>
-                {includeFiles && !!details.eligibleFiles?.length && (
-                  <fieldset disabled={busy} className="ml-7 space-y-1 pt-3">
-                    <legend className="mb-1 flex items-center gap-1.5 text-xs font-medium"><Eye className="size-3.5 text-muted-foreground" />Open files in preview</legend>
-                    <p className="text-xs leading-4 text-muted-foreground">Select files to automatically open as preview tabs when viewers access the shared link.</p>
-                    <div className="mt-1 max-h-36 divide-y divide-border overflow-y-auto rounded-md border border-border">
-                      {details.eligibleFiles.map((file) => (
-                        <label key={file.id} className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-xs leading-4 hover:bg-muted">
-                          <input type="checkbox" checked={selected.includes(file.id)} onChange={() => setSelected(toggle(selected, file.id))} className="size-3.5 shrink-0 accent-primary" />
-                          <FileText className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate" title={file.name}>{file.name}</span>
-                        </label>
-                      ))}
+    <div className="space-y-3" role={title ? "group" : undefined} aria-label={title}>
+      {!details ? (
+        !error && <p role="status" className="text-sm text-muted-foreground">{label("正在加载…", "Loading…")}</p>
+      ) : !link ? (
+        <>
+          <p className="text-sm leading-5 text-muted-foreground">{label("创建公开链接，让任何人无需登录即可查看此会话的回放。您可以随时撤销访问权限。", "Create a public link so anyone can view this session replay without signing in. You can revoke access at any time.")}</p>
+          {accessControls}
+          <label className="flex cursor-pointer items-start gap-3 py-1">
+            <input type="checkbox" disabled={busy} checked={includeFiles} onChange={(event) => {
+              setIncludeFiles(event.target.checked);
+              setSelected([]);
+              setActiveFileId(null);
+            }} className="mt-0.5 size-4 shrink-0 accent-primary" />
+            <span className="space-y-1">
+              <span className="block text-sm font-medium">{label("包含BioAgent生成的文件", "Include files generated by BioAgent")}</span>
+              <span className="block text-xs leading-5 text-muted-foreground">{label("分享此会话中BioAgent生成的结果文件，以便查看者可以从回放中预览和下载。", "Share files generated by BioAgent in this session so viewers can preview and download them from the replay.")}</span>
+              <span className="block text-xs leading-5 text-muted-foreground">{label("这仅适用于会话回放中BioAgent生成的文件。", "This applies only to files generated by BioAgent in the session replay.")}</span>
+            </span>
+          </label>
+          {includeFiles && !!details.eligibleFiles?.length && (
+            <fieldset disabled={busy} className="ml-7 space-y-1 pt-3">
+              <legend className="mb-1 flex items-center gap-1.5 text-xs font-medium"><Eye className="size-3.5 text-muted-foreground" />Open files in preview</legend>
+              <p className="text-xs leading-4 text-muted-foreground">Select files to automatically open as preview tabs when viewers access the shared link.</p>
+              <div className="mt-1 max-h-40 divide-y divide-border overflow-y-auto rounded-md border border-border">
+                {details.eligibleFiles.map((file) => {
+                  const checked = selected.includes(file.id);
+                  const isPrimary = activeFileId === file.id;
+                  return (
+                    <div key={file.id} className="flex items-center gap-2 px-3 py-1.5 text-xs leading-4 hover:bg-muted/50">
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                        <input type="checkbox" checked={checked} onChange={() => togglePreview(file.id)} className="size-3.5 shrink-0 accent-primary" />
+                        <FileText className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate" title={file.name}>{file.name}</span>
+                      </label>
+                      {checked && selected.length > 1 && (
+                        <button type="button" onClick={() => setActiveFileId(file.id)} aria-pressed={isPrimary}
+                          title={isPrimary ? "This file will open in the primary tab" : "Set as the primary tab"}
+                          className={"shrink-0 rounded-md border px-2 py-0.5 text-[10px] transition-colors " +
+                            (isPrimary ? "border-primary bg-primary font-medium text-primary-foreground shadow-sm" : "border-border bg-background text-foreground hover:bg-muted")}>
+                          {isPrimary ? "Primary Tab" : "Set primary"}
+                        </button>
+                      )}
                     </div>
-                  </fieldset>
-                )}
-                <button type="button" disabled={busy} onClick={() => void save(access, invited)} className={primaryButton + " h-10 w-full rounded-full"}><Link2 className="size-4" />{label("创建分享链接", "Create share link")}</button>
-              </>
-            ) : (
-              <>
-                <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted px-3 py-4">
-                  <Link2 className="size-4 shrink-0 text-muted-foreground" />
-                  <input aria-label={label("分享链接", "Share link")} readOnly value={link.url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none" />
-                  <button type="button" onClick={() => void copyLink()} aria-label={copyText} className="rounded-md p-1.5 hover:bg-background">{copied ? <Check className="size-4" /> : <Copy className="size-4" />}</button>
-                </div>
-                {accessControls}
-                {access === "anyone" && <p className="text-xs leading-4 text-muted-foreground">{label("任何拥有此链接的人都可以无需登录即可查看实时回放。", "Anyone with this link can view the live replay without signing in.")}</p>}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-1 text-xs text-muted-foreground">{label("分享到：", "Share to:")}</span>
-                  <a href={"https://twitter.com/intent/tweet?url=" + encodeURIComponent(link.url)} target="_blank" rel="noopener noreferrer" className={outlineButton + " h-8"}><span aria-hidden="true" className="text-base leading-none">𝕏</span>X</a>
-                  <a href={"https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(link.url)} target="_blank" rel="noopener noreferrer" className={outlineButton + " h-8"}><span aria-hidden="true" className="rounded-[2px] bg-foreground px-0.5 font-bold leading-3.5 text-background">in</span>LinkedIn</a>
-                </div>
-                <div className="flex items-center justify-between gap-2 pt-2">
-                  <button type="button" disabled={busy} onClick={() => void revoke()} className={outlineButton + " h-9 text-destructive"}><Unlink2 className="size-4" />{label("撤销", "Revoke")}</button>
-                  <button type="button" onClick={() => void copyLink()} className={primaryButton + " h-9 rounded-md px-3"}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copyText}</button>
-                </div>
-              </>
-            )}
-            {error && <p role="alert" className="space-x-2 text-xs text-destructive"><span>{errors[error]}</span>{error === "load" && <button type="button" onClick={() => { setError(null); setAttempt(attempt + 1); }} className="underline">{label("重试", "Retry")}</button>}</p>}
+                  );
+                })}
+              </div>
+              {selected.length > 1 && !activeFileId && (
+                <p className="text-xs text-amber-600">Select which file should open in the primary tab when the link is opened.</p>
+              )}
+            </fieldset>
+          )}
+          <button type="button" disabled={busy} onClick={() => void save(access, invited)} className={primaryButton + " h-10 w-full rounded-full"}><Link2 className="size-4" />{label("创建分享链接", "Create share link")}</button>
+        </>
+      ) : (
+        <>
+          <div className="flex min-w-0 items-center gap-2 rounded-md bg-muted px-3 py-4">
+            <Link2 className="size-4 shrink-0 text-muted-foreground" />
+            <input aria-label={label("分享链接", "Share link")} readOnly value={link.url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none" />
+            <button type="button" onClick={() => void copyLink()} aria-label={copyText} className="rounded-md p-1.5 hover:bg-background">{copied ? <Check className="size-4" /> : <Copy className="size-4" />}</button>
           </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+          {accessControls}
+          {access === "anyone" && <p className="text-xs leading-4 text-muted-foreground">{label("任何拥有此链接的人都可以无需登录即可查看实时回放。", "Anyone with this link can view the live replay without signing in.")}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs text-muted-foreground">{label("分享到：", "Share to:")}</span>
+            <a href={"https://twitter.com/intent/tweet?url=" + encodeURIComponent(link.url)} target="_blank" rel="noopener noreferrer" className={outlineButton + " h-8"}><span aria-hidden="true" className="text-base leading-none">𝕏</span>X</a>
+            <a href={"https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(link.url)} target="_blank" rel="noopener noreferrer" className={outlineButton + " h-8"}><span aria-hidden="true" className="rounded-[2px] bg-foreground px-0.5 font-bold leading-3.5 text-background">in</span>LinkedIn</a>
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <button type="button" disabled={busy} onClick={() => void revoke()} className={outlineButton + " h-9 text-destructive"}><Unlink2 className="size-4" />{label("撤销", "Revoke")}</button>
+            <button type="button" onClick={() => void copyLink()} className={primaryButton + " h-9 rounded-md px-3"}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copyText}</button>
+          </div>
+        </>
+      )}
+      {error && <p role="alert" className="space-x-2 text-xs text-destructive"><span>{errors[error]}</span>{error === "load" && <button type="button" onClick={() => { setError(null); setAttempt(attempt + 1); }} className="underline">{label("重试", "Retry")}</button>}</p>}
+    </div>
   );
 }

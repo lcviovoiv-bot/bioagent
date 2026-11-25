@@ -46,7 +46,7 @@ test("session share dialog creates, reloads, changes access, copies and revokes 
     if (method === failMethod) return Response.json({ error: "qa_failure" }, { status: 503 });
     if (method === "GET") return Response.json({
       links: [current, olderLink].filter(Boolean),
-      eligibleFiles: [{ id: "file-a", name: "a.csv" }, { id: "file-b", name: "b.csv" }],
+      eligibleFiles: [{ id: "file-a", name: "a.csv" }, { id: "file-b", name: "b.csv" }, { id: "file-c", name: "c.csv" }],
       inviteCandidates: [{ userId: "qa-member", name: "QA member" }],
     });
     if (method === "DELETE") {
@@ -58,9 +58,10 @@ test("session share dialog creates, reloads, changes access, copies and revokes 
     return Response.json({ link: current });
   });
 
-  const [{ createRoot }, { ShareDialog, useSessionShareStatus }, { ChatTopbar }] = await Promise.all([
+  const [{ createRoot }, { ShareDialog, SessionShareContent, useSessionShareStatus }, { ChatTopbar }, { ReplayFiles }] = await Promise.all([
     import("react-dom/client"), import("../src/components/workbench/biomni/SessionShareDialog"),
     import("../src/components/workbench/biomni/shell"),
+    import("../src/app/share/[token]/ReplayFiles"),
   ]);
   const root = createRoot(document.querySelector("#root")!);
   function TaskHeader() {
@@ -91,6 +92,11 @@ test("session share dialog creates, reloads, changes access, copies and revokes 
     assert.ok(result, text);
     return result;
   }
+  function primaryButton(filename: string) {
+    const result = control(filename).closest("label")?.parentElement?.querySelector("button");
+    assert.ok(result, filename);
+    return result;
+  }
   async function click(node: HTMLElement) {
     await act(async () => node.click());
   }
@@ -114,13 +120,28 @@ test("session share dialog creates, reloads, changes access, copies and revokes 
     await click(button("分享"));
     assert.equal(control("b.csv").checked, false);
     await click(control("b.csv"));
+    assert.equal(document.querySelector("button[title='Set as the primary tab']"), null);
+    await click(control("a.csv"));
+    assert.equal(primaryButton("b.csv").textContent, "Primary Tab");
+    await click(primaryButton("a.csv"));
+    await click(control("c.csv"));
+    assert.equal(primaryButton("a.csv").getAttribute("aria-pressed"), "true");
+    await click(control("a.csv"));
+    assert.match(document.body.textContent!, /Select which file should open in the primary tab/);
+    assert.equal(primaryButton("b.csv").textContent, "Set primary");
+    assert.equal(primaryButton("c.csv").textContent, "Set primary");
+    await click(primaryButton("c.csv"));
+    await click(control("c.csv"));
+    await click(control("a.csv"));
+    assert.equal(primaryButton("b.csv").textContent, "Primary Tab");
+    await click(primaryButton("a.csv"));
     await click(button("创建分享链接"));
     assertShared(true);
     assert.ok(releaseStatus);
     await act(async () => releaseStatus!(Response.json({ isShared: false })));
     assertShared(true);
     assert.deepEqual(requests.find((request) => request.method === "POST")?.body, {
-      conversationId: "qa-task", access: "anyone", includeFiles: true, previewFileIds: ["file-b"], invitedUserIds: [],
+      conversationId: "qa-task", access: "anyone", includeFiles: true, previewFileIds: ["file-b", "file-a"], activeFileId: "file-a", invitedUserIds: [],
     });
     assert.equal(document.querySelectorAll('a[target="_blank"]').length, 2);
     assert.equal(document.querySelectorAll("button[aria-label='复制链接']").length, 1);
@@ -158,6 +179,30 @@ test("session share dialog creates, reloads, changes access, copies and revokes 
     assert.equal(control("Anyone with the link").checked, true);
     await reload(3);
     assertShared(false);
+    await act(async () => root.render(createElement(SessionShareContent, { conversationId: "embedded-task", title: "Embedded" })));
+    assert.equal(document.querySelector("[role=dialog]"), null);
+    assert.equal(control("b.csv").checked, false);
+    await click(control("a.csv"));
+    await click(control("b.csv"));
+    await click(primaryButton("b.csv"));
+    await click(control("包含BioAgent"));
+    await click(button("创建分享链接"));
+    assert.deepEqual(requests.at(-1)?.body, {
+      conversationId: "embedded-task", access: "anyone", includeFiles: false, previewFileIds: [], activeFileId: null, invitedUserIds: [],
+    });
+
+    const files = ["one", "two"].map(id => ({ id, name: id + ".bin", url: "/fixture/" + id, size: 4 }));
+    const previewProps = { files, previewFileIds: ["one", "two"], activeFileId: "two" };
+    const tabs = () => [...document.querySelectorAll<HTMLButtonElement>("[aria-label='文件预览'] button")];
+    await act(async () => root.render(createElement(ReplayFiles, { key: 1, ...previewProps })));
+    assert.deepEqual(tabs().map(tab => tab.textContent), ["one.bin", "two.bin"]);
+    assert.equal(tabs()[1].getAttribute("aria-pressed"), "true");
+    await click(tabs()[0]);
+    assert.equal(tabs()[0].getAttribute("aria-pressed"), "true");
+    await act(async () => root.render(createElement(ReplayFiles, { key: 2, ...previewProps })));
+    assert.equal(tabs()[1].getAttribute("aria-pressed"), "true");
+    await act(async () => root.render(createElement(ReplayFiles, { key: 3, ...previewProps, activeFileId: undefined })));
+    assert.equal(tabs()[0].getAttribute("aria-pressed"), "true");
   } finally {
     await act(async () => root.unmount());
   }

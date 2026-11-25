@@ -8,7 +8,7 @@ import { authHeaders } from "@/lib/client-auth";
 import { ReplayFiles, type ReplayFile } from "./ReplayFiles";
 
 type SharedMessage = { id: string; role: string; content: string; createdAt: string };
-type SharedReplay = { title: string | null; files?: ReplayFile[]; previewFileIds?: string[]; messages: SharedMessage[] };
+type SharedReplay = { title: string | null; files?: ReplayFile[]; previewFileIds?: string[]; activeFileId?: string | null; messages: SharedMessage[] };
 
 export default function SharedConversationPage() {
   const params = useParams<{ token: string }>();
@@ -53,7 +53,7 @@ function Replay({ token }: { token: string }) {
             <p className="text-xs uppercase tracking-widest text-muted-foreground">BioAgent shared session</p>
             <h1 className="mt-1 text-2xl font-semibold">{state.replay.title || "分享会话"}</h1>
           </header>
-          <ReplayFiles files={state.replay.files ?? []} previewFileIds={state.replay.previewFileIds ?? []} />
+          <ReplayFiles files={state.replay.files ?? []} previewFileIds={state.replay.previewFileIds ?? []} activeFileId={state.replay.activeFileId} />
           <div className="space-y-5">
             {state.replay.messages.map((message) => (
               <article key={message.id} className={message.role === "user" ? "rounded-lg bg-muted/50 p-4" : "p-4"}>

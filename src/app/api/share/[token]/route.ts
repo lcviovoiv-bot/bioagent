@@ -13,10 +13,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
         select: { id: true, role: true, content: true, createdAt: true } }),
       share.includeFiles ? sessionOutputFiles(task, options.fileIds) : Promise.resolve([]),
     ]);
+    const previewFileIds = options.previewFileIds.filter(id => files.some(file => file.id === id));
+    const activeFileId = options.activeFileId && previewFileIds.includes(options.activeFileId) ? options.activeFileId : null;
     return settingsJson({ title: task.title, includeFiles: share.includeFiles, messages,
       files: files.map(file => ({ id: file.id, name: file.name, size: Number(file.size), mime: file.mime,
         url: "/api/share/" + encodeURIComponent(token) + "/files/" + encodeURIComponent(file.id) })),
-      previewFileIds: options.previewFileIds.filter(id => files.some(file => file.id === id)),
+      previewFileIds, activeFileId,
     });
   } catch (error) { return settingsError(error); }
 }
