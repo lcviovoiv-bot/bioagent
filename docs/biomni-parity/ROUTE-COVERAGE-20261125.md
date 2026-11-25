@@ -26,7 +26,7 @@
 
 | covered | partial | absent | internal | 合计 |
 |---:|---:|---:|---:|---:|
-| 36 | 40 | 15 | 37 | 128 |
+| 38 | 39 | 14 | 37 | 128 |
 
 > 2026-11-25 合并后复核：本波四路代码（trace 下载 / 成员只读 / 会话笔记 / flags·queue·搜索）
 > 落地后改判 5 条，计数由 `27/45/18/38` 变为 `31/44/16/37`（合计仍 128）。
@@ -50,16 +50,21 @@
 > 第四波（文件搜索）再改判 1 条，计数 `35/40/16/37` → `36/40/15/37`：
 > `/v2/agent/files/uploads/search` absent→covered（`GET /api/files/search`，
 > 口径与会话搜索一致：本人可读范围、大小写不敏感子串、空 q 回空数组、`limit<=50`）。
+>
+> 第五波再改判 2 条，计数 `36/40/15/37` → `38/39/14/37`：
+> `/v2/files/folders/download` partial→covered（`GET /api/projects/{id}/files/archive`，
+> 目录递归 ZIP，超限报错不截断）、`/v2/users/me/memory` absent→covered
+> （`GET/PUT /api/users/me/memory`，非空时真实注入 A1 系统提示，可关闭）。
 
 按域分布：
 
 | 域 | 条数 | covered | partial | absent | internal |
 |---|---:|---:|---:|---:|---:|
-| 认证与账户 | 22 | 10 | 6 | 2 | 4 |
+| 认证与账户 | 22 | 11 | 6 | 1 | 4 |
 | 组织与邀请 | 5 | 3 | 2 | 0 | 0 |
 | 项目 | 2 | 1 | 1 | 0 | 0 |
 | 会话与运行 | 11 | 7 | 4 | 0 | 0 |
-| 文件与存储 | 31 | 7 | 17 | 7 | 0 |
+| 文件与存储 | 31 | 8 | 16 | 7 | 0 |
 | 分享与公开回放 | 3 | 3 | 0 | 0 | 0 |
 | 技能与能力 | 6 | 2 | 2 | 2 | 0 |
 | 集成与连接器 | 5 | 1 | 3 | 1 | 0 |
@@ -77,7 +82,7 @@
 | `/v2/auth/workos/invitations/` | 6 | internal | — | WorkOS 邀请对象，上游身份供应商内部面 |
 | `/v2/users/me/preferences` | 5 | partial | `src/app/api/settings/personalization/route.ts GET,PUT`<br>`src/app/api/settings/profile/route.ts GET,PUT` | 个性化七项与资料已落库；上游 preferences 还含 notifications_enabled/auto_review/swarm_mode_tried 等，未逐项落库（default_org 由 organizations/active 承载） |
 | `/v2/users/me` | 4 | covered | `src/app/api/settings/profile/route.ts GET,PUT`<br>`src/app/api/auth/me/route.ts GET` | 本人资料读写（姓名/组织/职位/邮箱/学术主页/ORCID/研究方向） |
-| `/v2/users/me/memory` | 4 | absent | — | 无用户级记忆存储与端点；对话上下文在 Conversation.context，不跨会话可读 |
+| `/v2/users/me/memory` | 4 | covered | `src/app/api/users/me/memory/route.ts GET,PUT` | 用户级记忆：GET/PUT `/api/users/me/memory`（body 收 `memory` 或 `content`），上限 8000 字符（超 413），单用户唯一行；非空时以「用户记忆」段注入 A1 系统提示，`BIOMNI_USER_MEMORY_INJECT=0` 可关闭，读库失败降级为不注入。偏差：上游是否带历史版本 / 工作区维度未确证，我方只存最新一条 |
 | `/v2/auth/logout` | 3 | covered | `src/app/api/auth/logout/route.ts POST` | 清 cookie 会话 |
 | `/v2/auth/me` | 3 | covered | `src/app/api/auth/me/route.ts GET` | 当前账号 + 组织 + 偏好快照；上游同名字段（workos/cognito 标识除外） |
 | `/v2/auth/session` | 3 | covered | `src/app/api/auth/me/route.ts GET` | 无独立 session 刷新端点；cookie 会话态由 /auth/me 呈现 |
@@ -150,7 +155,7 @@
 | `/v2/files/all` | 1 | partial | `src/app/api/projects/route.ts GET` | 只返回 ensureProject 默认项目的文件，不是全部项目的聚合 |
 | `/v2/files/bulk-download/stream` | 1 | partial | `src/app/api/files/archive/route.ts POST` | 只有一次性 ZIP 响应，无 SSE/分块进度流 |
 | `/v2/files/folder-contents` | 1 | covered | `src/app/api/projects/[id]/files/tree/route.ts GET` | 以 `tree?path=<dir>` 等价列目录（同一聚合逻辑，避免两套实现漂移）；`../` 与绝对路径 400 |
-| `/v2/files/folders/download` | 1 | partial | `src/app/api/files/archive/route.ts POST` | ZIP 仅按文件路径收集；无目录递归下载端点 |
+| `/v2/files/folders/download` | 1 | covered | `src/app/api/projects/[id]/files/archive/route.ts GET`<br>`src/app/api/files/archive/route.ts POST` | 目录级 ZIP：`GET /api/projects/{id}/files/archive?path=&depth=`，由 relPath 递归聚合、逐条过 `resolveProjectFileAccess`、过滤 `execution_trace*.ipynb`，zip 内保留相对路径，条目/体积超限直接报错而不静默截断；另有既有的按路径清单打包 `POST /api/files/archive` |
 | `/v2/files/folders/move/stream` | 1 | partial | `src/app/api/files/[id]/move/route.ts POST` | 单文件可跨项目移动；文件夹移动与进度流未实现 |
 | `/v2/files/folders/rename` | 1 | absent | — | 无目录重命名（文件也没有 rename 端点） |
 | `/v2/files/move-to-path` | 1 | covered | `src/app/api/files/[id]/move/route.ts POST` | 按 file id + dest_project_id/folderId 移动（上游按路径）；跨项目时可回退复制+删源 |
@@ -258,10 +263,10 @@
 ```text
 evidence endpoints : 128
 coverage entries   : 128
-covered=36 partial=40 absent=15 internal=37 (sum=128)
+covered=38 partial=39 absent=14 internal=37 (sum=128)
 invariant violations: 0 duplicate paths: 0
 partial with empty ours: 2 (/v2/apps/available, /v2/pipelines/catalog)
-ours entries verified: 127 problems: none
+ours entries verified: 129 problems: none
 ① entries == 128 + path match      : PASS
 ② no covered with ours:[]          : PASS
 ③ no absent with ours non-empty    : PASS
@@ -275,7 +280,7 @@ ours entries verified: 127 problems: none
 | 1 | ~~`/v2/sessions/{sid}/notes`（GET/PUT）~~ | **已补**（2026-11-25）：`Conversation.notes` + `/api/conversations/[id]/notes` + 任务页笔记面板 | — | 剩余：镜像到 `execution_trace/NOTES.md`，依赖 A1 workdir 生命周期 |
 | 2 | `/v2/projects/{pid}/sessions` 及项目内结果/文件命名空间 | **写入侧已补**（2026-11-25，W6）：上传/新会话/数据集/作业都接受显式 `projectId`，未给才落最早项目，不可写一律 404/403 而不静默改投；项目内文件树已补。仍缺「项目内会话列表」与「项目内结果集」两个读端点 | 后端：会话按 projectId 过滤的等价端点 | 无（写侧错配已消除，剩下的是命名空间形状） |
 | 3 | ~~`/v2/agent/sessions/search`~~、~~`/v2/agent/files/uploads/search`~~ | **两条都已补**（2026-11-25）：会话检索（本人范围）+ 文件检索（`GET /api/files/search`，按名字/路径、逐条过 `resolveProjectFileAccess`） | — | 剩余：内容级/向量检索（当前明确不做） |
-| 4 | `/v2/files/tree`、`/v2/files/folder-contents`、`folders/rename`、`folders/download`、`folders/move/stream`、`bulk-delete` | 文件页用扁平列表 + 前端过滤；目录不能改名/递归下载/移动，删除只能逐个 | 后端：目录列举/改名/批量删除/递归 ZIP；前端：树组件 | 依赖项目作用域（第 2 条） |
+| 4 | ~~`/v2/files/tree`~~、~~`/v2/files/folder-contents`~~、~~`folders/download`~~、~~`bulk-delete`~~、`folders/rename`、`folders/move/stream` | **除两个流式搬移外都已补**（2026-11-25）：目录树、目录列举、目录递归 ZIP、批量删除、文件重命名；仍缺目录重命名与目录移动（上游走 SSE 流式进度，我方显式拒绝 `folder_*_requires_stream`） | 后端：两个流式端点（需要进度通道与可中断搬移） | 无（其余依赖已解除） |
 | 5 | `/v2/cloud-storage/*`（import、import-by-link、list-s3-bucket、imports/active） | 只有三个云盘连接器的展示开关，无 OAuth/凭证/拉取/导入任务 | 后端：连接实体 + 导入任务表 + 轮询端点；集成：OAuth/STS | 外部云厂商凭证与网络出口；合规评审 |
 | 6 | ~~`/v2/agent/sessions/{sid}/share` 的 invited 模式~~ | **已具备**（合入 #708 后）：创建/改档都收 `invitedUserIds`，`authorizeReplay` 校验受邀人且要求同 active 组织；本条原为证据过期误判 | — | 剩余：邀请名单的邮箱维度（当前只能从同组织成员里选） |
 | 7 | `/v2/changelogs`、`/v2/changelogs/latest`、`/v2/changelogs/` | 用户可见更新日志完全缺失（只有上游 admin 后台的日志维护面） | 后端：只读 changelog 表 + 3 路由；前端：What's new 抽屉 | 内容运营流程（谁写、何时发） |

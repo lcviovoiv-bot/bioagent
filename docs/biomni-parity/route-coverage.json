@@ -268,9 +268,11 @@
   {
     "path": "/v2/users/me/memory",
     "count": 4,
-    "status": "absent",
-    "ours": [],
-    "note": "无用户级记忆存储与端点；对话上下文在 Conversation.context，不跨会话可读"
+    "status": "covered",
+    "ours": [
+      "src/app/api/users/me/memory/route.ts GET,PUT"
+    ],
+    "note": "用户级记忆文本：GET/PUT /api/users/me/memory，body 收 memory 或 content，上限 8000 字符（超 413），单用户唯一行；非空时以「用户记忆」段注入 A1 系统提示，BIOMNI_USER_MEMORY_INJECT=0 可关闭，读库失败降级为不注入。偏差：上游是否带历史版本/工作区维度未确证，我方只存最新一条"
   },
   {
     "path": "/v2/admin/capabilities",
@@ -763,11 +765,12 @@
   {
     "path": "/v2/files/folders/download",
     "count": 1,
-    "status": "partial",
+    "status": "covered",
     "ours": [
+      "src/app/api/projects/[id]/files/archive/route.ts GET",
       "src/app/api/files/archive/route.ts POST"
     ],
-    "note": "ZIP 仅按文件路径收集；无目录递归下载端点"
+    "note": "目录级 ZIP 已可下载：GET /api/projects/{id}/files/archive?path=&depth=，由 relPath 递归聚合、逐条过 resolveProjectFileAccess、过滤 execution_trace*.ipynb，zip 内保留相对路径；条目/体积超限直接报错不静默截断。另有既有的按路径清单打包 POST /api/files/archive"
   },
   {
     "path": "/v2/files/folders/move/stream",
