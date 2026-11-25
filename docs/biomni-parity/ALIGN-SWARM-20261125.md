@@ -1,0 +1,310 @@
+# Swarm 对齐施工合同（2026-11-25）
+
+来源：`DEEP-DIVE-20261125-swarm.md`（上游事实层）+ 本机基线 `D:/Temp/bioagent-ship-share-a92a1e2b`（= 生产 `b907c7a2`）
++ 本批新增 `src/lib/agent/swarm/plan.ts`（计划语言，16/16 断言）。
+
+这份文档是**可施工的目标**，不是又一遍盘点。逐项给出「上游事实 → 我方目标 → 差集 → 批次 → 验收」。
+凡上游没有、由我方定的，都标 **【我方裁决】** 并写理由；凡不确定的，写进 §九，不许含糊过去。
+
+---
+
+## 一、三条必须先裁决的产品冲突
+
+### R1 批准只存在于 Swarm 路径 【我方裁决】
+
+2026-11-22 的裁决是「对话路径不再中途停下确认」，那次删的是**计划卡 → 用户批准 → 才执行**的整条链。
+Swarm 的批准不是同一样东西：它批准的是**成本承诺**（跑多少个 agent、多少轮、多少钱），不是「方案是否合理」。
+两者并存的口径必须写死，否则又会退回到「结果区永远空」：
+
+| 路径 | 确认次数 | 确认对象 |
+|---|---|---|
+| 单 agent（默认） | **0** | 无 |
+| Swarm（用户显式开启） | **1，且仅 1 次** | 范围 + agent 数 + 预算 + 轮数，一张卡 |
+
+批准之后**不再有任何确认**；steering 是改方向的消息，不是审批。
+
+### R2 `subAgents` 开关必须真正 gate，并且只 gate「自动委派」【我方裁决】
+
+现状：`settings-panels.tsx:598` 的开关只写进 `personalization`，`src/` 里没有任何执行代码读它
+（`grep subAgents` 除设置面板与 `personalization.ts` 外为空）。开关是悬空的，文案却在承诺
+「允许智能体把独立的研究、评审与核验工作交给子智能体」。
+
+裁决：该开关语义收窄为**「允许主智能体自行委派（不询问用户）」**，默认 off；开启后单 agent 路径可自动建子任务。
+Swarm 模式**不受它约束**——用户已经显式打开 Swarm 并批准了数量，再让另一个开关挡一道是重复授权。
+
+### R3 排名不许裸叫 Elo 【我方裁决】
+
+上游自己就降级了："Elo scores reflect the lead agent's judgments of arguments; these hypotheses have not been
+experimentally validated."（P）我方沿用同一个词，但必须满足三条才允许出现在 UI：① 有 `comparisons` 计数；
+② 每次比较存 rationale；③ 结论区固定带 `not_experimentally_validated` 标记。
+没有比较记录就只有 `score`，不许显示 Elo。
+
+---
+
+## 二、规模口径：抄语义，不抄营销数字 【我方裁决】
+
+| 项 | 上游 | 我方目标 | 理由 |
+|---|---|---|---|
+| 每任务 agent 上限 | 1000（beta） | schema 上限 `MAX_AGENTS_PER_SWARM=1000`；**部署上限** `BIOMNI_SWARM_MAX_AGENTS`，默认 **60** | 1000 是产品承诺，不是我方当前机器的能力。上限做成配置，数值由部署决定，代码里不写死 |
+| 同时运行 | 10 | `BIOMNI_SWARM_CONCURRENCY`，默认 **10** | 这条可以直接对齐：10 个并发 LLM 调用是可行的 |
+| 轮数 | 5（案例 B）、2 轮修订（案例 C） | `maxRounds` 默认 5，上限 10 | 轮数是计划属性，由 lead 声明、用户批准 |
+| 层级 | 3 层（系统→疾病→方面） | **不限层**，因为层级是计划属性 | 见 §三 的架构判断 |
+
+**架构判断（这是整份合同里最重要的一句）**：上游的层级是 `under` 树，**执行栈始终是平的**——
+成员不派生子成员，由调度器按计划派活。所以我方现有的 `SUBAGENT_DEPTH=1` 限制**不需要动**：
+它约束的是「子任务能不能再委派」，而 swarm 的树长在 `swarm_plan` 里，不长在调用栈上。
+把这两件事分开，8 个子任务、1 层深度的旧闸门可以原样保留。
+
+---
+
+## 三、数据模型（字段名与上游同义）
+
+```prisma
+model SwarmRun {
+  id             String  @id @default(cuid())
+  userId         String
+  projectId      String
+  conversationId String?
+  /// 主任务；成员不挂在这里，成员挂 SwarmRun。
+  parentRunId    String
+  /// planning | awaiting_approval | running | paused | synthesizing | done | error | cancelled
+  status         String  @default("planning")
+  goal           String
+  /// 范围问答的结构化结果（器官系统数、样本数、评估指标…）。
+  scopeJson      String  @default("{}")
+  /// 与上游同构的 swarm_plan（JSON 字符串）。见 src/lib/agent/swarm/plan.ts
+  planJson       String  @default("{}")
+  planRevision   Int     @default(1)
+  approvedAt     DateTime?
+  /// 用户批准时承诺的 agent 数 / 并发 / 轮数——成本闸，不是建议值。
+  maxAgents      Int     @default(0)
+  concurrency    Int     @default(10)
+  maxRounds      Int     @default(5)
+  round          Int     @default(0)
+  repeatIf       String  @default("")
+  budgetJson     String  @default("{}")
+  consumedJson   String  @default("{}")
+  /// Results：一份汇总报告的文件 id。
+  summaryFileId  String?
+  errorCode      String  @default("")
+  createdAt      DateTime @default(now())
+  startedAt      DateTime?
+  endedAt        DateTime?
+  members        SwarmMember[]
+  rounds         SwarmRound[]
+  notes          SwarmNote[]
+  steers         SwarmSteer[]
+  @@index([userId, status])
+}
+
+model SwarmMember {
+  id          String  @id @default(cuid())
+  swarmRunId  String
+  userId      String
+  /// 计划节点名（= swarm_plan.tasks[].name），扇出的第 ordinal 个实例。
+  nodeName    String
+  ordinal     Int     @default(0)
+  /// 扇出区分后缀（sample_a / COL1A1 / disease name），供跨支配对与展示。
+  suffix      String  @default("")
+  /// researcher | reviewer | planner | proposer | critic | judge | synthesizer
+  role        String  @default("researcher")
+  round       Int     @default(1)
+  /// queued | running | done | error | skipped
+  status      String  @default("queued")
+  /// 派发上下文：builds_on 的结果摘要 + 命中的黑板条目。
+  inputJson   String  @default("{}")
+  resultText  String  @default("")
+  traceJson   String  @default("[]")
+  errorCode   String  @default("")
+  budgetFen   Int     @default(0)
+  consumedFen Int     @default(0)
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  @@unique([swarmRunId, nodeName, ordinal, round])
+  @@index([swarmRunId, status])
+}
+
+model SwarmRound {
+  id           String  @id @default(cuid())
+  swarmRunId   String
+  index        Int
+  /// open | closed | failed
+  status       String  @default("open")
+  /// 选择函数的结果（metric 名、best member、数值）。
+  metricJson   String  @default("{}")
+  bestMemberId String?
+  /// lead 对本轮的决策摘要（为什么进下一轮 / 为什么停）。
+  note         String  @default("")
+  startedAt    DateTime @default(now())
+  endedAt      DateTime?
+  @@unique([swarmRunId, index])
+}
+
+model SwarmNote {          // 共享黑板
+  id         String @id @default(cuid())
+  swarmRunId String
+  round      Int
+  memberId   String?
+  /// finding | entity | claim | caveat
+  kind       String
+  /// 具名实体：基因符号 / 化合物 / 队列 / 试验号。跨支连接全靠它。
+  key        String @default("")
+  text       String
+  createdAt  DateTime @default(now())
+  @@index([swarmRunId, key])
+  @@index([swarmRunId, round])
+}
+
+model SwarmSteer {
+  id         String @id @default(cuid())
+  swarmRunId String
+  userId     String
+  text       String
+  /// 生效轮次：steering 不打断当前轮，下一轮开工时读取。
+  appliedRound Int
+  createdAt  DateTime @default(now())
+}
+```
+
+锦标赛（案例 C）另加两张，S5 才建：
+
+```prisma
+model SwarmIdea {          // 假设 / 方案 / 候选
+  id, swarmRunId, round, proposerMemberId, parentIdeaId?, revision Int, text, status
+}
+model SwarmComparison {    // 两两比较的账本，没有它不许叫 Elo
+  id, swarmRunId, aId, bId, winner("a"|"b"|"tie"), rationale, judgeMemberId, createdAt
+}
+```
+
+**与既有表的关系**：成员**不复用** `SubagentTask`。理由：`MAX_SUBAGENTS_PER_RUN=8` 是对话面的成本闸
+（`subagent.ts:24`），而 swarm 的成本闸是批准时承诺的 `maxAgents`；把两者塞进一张表会让 8 变成隐性上限。
+复用只发生在**执行接口**：`SubagentRunner`（一次模型调用 + 计费）与 `appendSubagentTrace`（轨迹写）。
+调度、状态机、预算由 `SwarmRun` 自己拥有。
+
+## 四、编排状态机
+
+```
+planning ──(lead 出计划)──► awaiting_approval ──(用户批准)──► running
+                                   │                            │
+                                   └──(取消)──► cancelled        ├─逐轮: dispatch → pump → close round
+                                                                 ├─(预算耗尽/轮数到/无 eligible)─► synthesizing ─► done
+                                                                 └─(pause)─► paused ─(resume)─► running
+```
+
+一轮（round）的三段：
+
+| 段 | 做什么 | 硬约束 |
+|---|---|---|
+| `dispatch` | 按计划挑 eligible 节点（`under` 全 done、`builds_on` 全 done），按 `count` 实例化成员入队 | 有效成员总数 ≤ `maxAgents`；超了就按 `count` 等比例裁（记 `clampedFrom`，不许静默） |
+| `pump` | CAS 领 `queued` 成员，最多 `concurrency` 个同时 running；跑 runner，写 result + notes | 两个 worker 不能跑同一成员；单成员失败不终止本轮 |
+| `close` | 无 queued/running 时收轮：算 metric → 定 best → 判是否进下一轮 | 进下一轮的唯一依据：`repeat_if` 求值为真 **或** lead 明确给理由 + 指标有改进 |
+
+**失败语义 【我方裁决】**：成员 `error` 记为完成（不重试，不阻塞），但同一节点**失败率 > 50%** 时该节点判 `error`；
+`synthesizing` 必须在报告里列出失败成员数与原因，不许把 500 个 agent 当 500 个成功来写。
+
+**预算语义**：`consumed >= budget` 时立刻停 dispatch，直接进 `synthesizing`；报告标注「预算耗尽，覆盖 N/M」。
+
+**steering 语义 【我方裁决】**：消息写入 `SwarmSteer.appliedRound = round + 1`，下一轮 dispatch 时拼进
+lead 的轮次上下文。**不改当前轮**——中途改写正在跑的 10 个成员只会让结果不可归因。
+
+**判定层已落地**：上面这张图里"下一步做什么"的部分是纯函数
+`src/lib/agent/swarm/schedule.ts::nextSchedulingStep({run, plan, members, totalMembers})`，
+返回 `dispatch | run | close_round | synthesize | wait | halt` 六种之一，零 I/O、零数据库。
+S1/S2 要做的只是把它的返回值翻译成「建行 / 认领 / 收轮 / 汇总」，判定本身已被 11 条断言锁住
+（未批准不派发、批准数是全run上限、父节点未完成子节点等着、`builds_on` 未完成阻塞、在飞优先、
+失败率过半才判节点失败、预算/轮数/取消三种收尾）。
+
+## 五、接口契约
+
+| 方法 | 路径 | 作用 | 关键错误 |
+|---|---|---|---|
+| POST | `/api/agent-runs/[id]/swarm/plan` | 建 `SwarmRun`，跑 lead 分解，落 `planJson`，状态 `awaiting_approval` | 409 `run_not_terminal`、402 `budget`、503 `runner_unavailable` |
+| POST | `/api/agent-runs/[id]/swarm/[swarmId]/approve` | `{planRevision, maxAgents, maxRounds}` → `running` | 409 `plan_revision_stale`、409 `agents_over_cap`、400 `invalid_scope` |
+| GET | `/api/agent-runs/[id]/swarm/[swarmId]` | 状态 + plan + 成员摘要 + 轮次（等价上游 `child-tree`） | 404 归属不符 |
+| POST | `/api/agent-runs/[id]/swarm/[swarmId]/steer` | `{text}` → 写 steer | 409 `swarm_not_running` |
+| POST | `/api/agent-runs/[id]/swarm/[swarmId]/pause` · `/resume` · `/cancel` | 生命周期 | 409 `invalid_state` |
+| GET | `/api/agent-runs/[id]/subagents` | **保留不动**：对话面子任务 | — |
+
+鉴权沿用 `requireLinkedUser` + 归属过滤 + `assertSameOrigin`（与现有子任务路由同一套，
+见 `src/app/api/agent-runs/[id]/subagents/route.ts:66`）。上游是纯 cookie 鉴权，我方多一层同源，保留。
+
+## 六、提示词（五套，全部要求结构化输出）
+
+| # | 角色 | 输入 | 输出 | 硬约束 |
+|---|---|---|---|---|
+| 1 | `lead.decompose` | goal + scope + `maxAgents` + `maxRounds` | `swarm_plan` JSON | 只输出 JSON；`kind` 用法正确；每个 `count` 必须与 `note` 里的理由一致；有效 agent ≤ `maxAgents`；`repeat_if` 要么给条件要么 null |
+| 2 | `member.execute` | 节点 + role + `builds_on` 摘要 + 命中的黑板条目 | `{finding[], entities[{key,type,claim}], text}` | 没找到就写"未找到"；不许把上游结论当自己的结果；`entities.key` 用规范符号（基因用 HGNC symbol） |
+| 3 | `critic.review` | 提案全文 + 其他提案标题 + 评审维度 | `{issues[{claim,severity,evidence}], verdict}` | 只批评，不复述；每条 issue 必须指向提案里的具体句子 |
+| 4 | `lead.rank` | 两条提案 + 维度 | `{winner, rationale}` | 必须二者择一或 tie；rationale 不得引入提案里没有的证据 |
+| 5 | `lead.synthesize` | 全部轮次 + 指标 + 黑板 + 失败清单 | 报告 + 缺口清单 + `not_experimentally_validated` 标记 | 数字必须能在成员结果里找到出处；失败成员必须列出 |
+
+`member.execute` 的输出格式是**黑板能用的前提**：`entities` 让跨支连接成为可能（案例 A 的 11 个跨器官系统基因），
+纯文本摘要做不到这件事。
+
+## 七、UI 面与 i18n
+
+| 面 | 位置 | 上游同名 | 必须有的行为 |
+|---|---|---|---|
+| Run options 的 Swarm 开关 | 任务启动菜单 | `Swarm` | 关闭时整条链路不可达（不是隐藏按钮，是接口拒绝） |
+| 计划批准卡 | 消息流内 | 批准计划含 agent 数 | 展示：范围摘要、计划树（用 §三 的图）、agent 数、轮数、预算上界；一个「开始」 |
+| Agents 面板 | 任务侧栏 | `Agents` | 按 plan 树分组、按轮次过滤、成员状态、失败标记、steer 输入框 |
+| 消息内联 `swarm` 围栏 | markdown 渲染 | `Swarm structure` 卡片 | 解析失败**退回代码块**（上游这条路径的容错就是退回原文） |
+| Results | 结果区 | 一份报告 | 汇总 + 每个成员步骤可展开（复用 `trace-timeline.tsx:233` 的卡片） |
+
+i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.title` / `swarm.plan.title` /
+`swarm.plan.agents` / `swarm.plan.rounds` / `swarm.plan.budget` / `swarm.plan.approve` / `swarm.agents.title` /
+`swarm.agents.steer` / `swarm.agents.empty` / `swarm.round.label` / `swarm.results.summary` /
+`swarm.results.failed` / `swarm.rank.notValidated`。
+`data-testid` 沿用上游：`swarm-plan-graph`、`swarm-plan-graph-expand`、`swarm-flow`、`swarm-flow-details`，
+本批新增 `swarm-plan-approve`、`swarm-agents-panel`、`swarm-steer-input`。
+
+## 八、批次与验收
+
+| 批次 | 内容 | 验收判据 | 状态 |
+|---|---|---|---|
+| **S0** | 计划语言（schema / 四规则 / 计数 / 写侧严格校验 / 容量与波次）+ 调度判定纯函数（`nextSchedulingStep`） | `tests/swarm-plan.test.ts` **16/16**、`tests/swarm-schedule.test.ts` **11/11**；两文件合跑 **27/27**；全项目 `tsc --noEmit` 零错；已登记 `.github/workflows/agent-guards.yml`（nightly）+ `scripts/check-reviewed-ci-coverage.mjs`（`packages: S0-swarm`） | **已落地** |
+| S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | 待做 |
+| S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | 待做 |
+| S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 通过 `builds_on` 传进下一轮；预算耗尽立即转 synthesizing 且报告标「覆盖 N/M」 | 待做 |
+| S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | 待做 |
+| S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | 待做 |
+| S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | 待做 |
+
+依赖：S1 → S2 → S3；S4 依赖 S2；S5 依赖 S3+S4；S6 可在 S1 之后并行做静态面，但验收要等 S3。
+
+## 九、明确不做
+
+- **不做「1000 agent」的容量承诺**。默认 60，配置可调；对外只说配置值，不说上限值。
+- **不做计划中途改写**。steering 只影响下一轮（§四）。上游有没有这个能力我不知道，不假装有。
+- **不复刻 Elo 算法**。不宣称与上游数字可比；只承诺「有账本、有声明」。
+- **成员不调工具**（S2 的成员是纯文本单轮，复用现有 runner）。要能跑训练/产图，成员得是完整 A1 run，
+  那是独立一批（对应深挖 §六 G7），不要混进这条链里发布，否则「已对齐」是假的。
+- **账本保持 owner-only**：成员成本仍记主任务名下，不给成员单独计费路径。
+- **不做「自动选 Swarm」**：必须用户显式开。上游也是显式（Run options）。
+- **不放开 `chat-access`、不做跨 run 全局调度**。
+
+## 十、复算方式
+
+```bash
+# 仓库根目录（任一份 checkout 均可）
+
+# S0：计划语言 + 调度判定，合跑 27/27
+npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/swarm-plan.test.ts tests/swarm-schedule.test.ts
+
+# 与 CI 同口径的全项目类型检查（先 npx prisma generate，否则 prisma client 陈旧会误报）
+npx prisma generate && npx tsc --noEmit                                       # 0 error
+
+# 两条门禁
+node scripts/check-public-brand.mjs                                           # ok
+node scripts/check-reviewed-ci-coverage.mjs --strict                          # 37 covered; pending=0
+
+# 现状三条硬限制（swarm 不动它们，理由见 §二）
+grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts
+grep -c "subagent" src/lib/agent/engine.ts                                   # 0
+
+# 生产执行器已开（深挖 §五）
+ssh -i ~/.ssh/biogenius-tencent.pem ubuntu@1.117.65.211 \
+  "sudo grep SUBAGENT /opt/biomni/biomni.env"                                # BIOMNI_SUBAGENT_RUNNER=default
+```
