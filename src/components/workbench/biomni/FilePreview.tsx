@@ -9,6 +9,7 @@ import {
   SvgFigureEditor,
   type SvgFigureEditorHandle,
 } from "@/components/workbench/biomni/SvgFigureEditor";
+import { StructureTable } from "@/components/workbench/biomni/StructureTable";
 import {
   exportFileName,
   isSvgFileName,
@@ -343,32 +344,7 @@ export function FilePreview({
             failed ? (
               <p className="mt-16 text-sm text-muted-foreground">{t("panel.previewFailed")}</p>
             ) : isTabular && table.length > 0 ? (
-              <div className="w-full overflow-auto rounded-md border border-border bg-background">
-                <table className="w-max min-w-full border-collapse text-left text-xs">
-                  <thead className="sticky top-0 bg-muted/80">
-                    {headerRow ? (
-                      <tr>
-                        {table[0].map((cell, index) => (
-                          <th key={"h" + index} className="whitespace-nowrap border-b border-border px-2 py-1.5 font-medium">
-                            {cell || "\u00a0"}
-                          </th>
-                        ))}
-                      </tr>
-                    ) : null}
-                  </thead>
-                  <tbody>
-                    {(headerRow ? table.slice(1) : table).map((row, rowIndex) => (
-                      <tr key={"r" + rowIndex} className="odd:bg-muted/20">
-                        {row.map((cell, cellIndex) => (
-                          <td key={"c" + cellIndex} className="whitespace-nowrap border-b border-border/50 px-2 py-1">
-                            {cell || "\u00a0"}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <StructureTable table={table} headerRow={headerRow} />
             ) : (
               <pre className="w-full whitespace-pre-wrap break-words rounded-md border border-border bg-background p-3 text-xs leading-relaxed text-foreground">
                 {text ?? "…"}
