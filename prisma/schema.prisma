@@ -588,6 +588,8 @@ model UploadSession {
 }
 
 model Conversation {
+  /// NULL keeps new and legacy tasks private. A grant applies only to this exact project.
+  sharedWithProjectId String?
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id])

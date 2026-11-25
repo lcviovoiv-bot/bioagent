@@ -20,7 +20,7 @@ on:
         required: true
         default: "true"
       bridge:
-        description: mirror BIOGENIUS_* env keys to BIOMNI_* in the rpc-a1 env file, then start and probe
+        description: start the configured data-plane unit and probe it
         required: true
         default: "false"
       plane:
@@ -92,10 +92,10 @@ jobs:
           fi
 
           echo "===== deployed worker tree"
-          ls -la /opt/biogenius/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
+          ls -la /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
           ls -la /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null || true
           echo "  env keys the deployed rpc server reads:"
-          grep -oE 'os\.environ\.get\("[A-Z0-9_]+"' /opt/biogenius/app/services/biomni-worker/rpc_server.py 2>/dev/null | sort -u || true
+          grep -oE 'os\.environ\.get\("[A-Z0-9_]+"' /opt/biomni/app/services/biomni-worker/rpc_server.py 2>/dev/null | sort -u || true
           # `verify_source_lock` compares the vendored upstream against the
           # checked-in SOURCE.lock.json, resolved as BIOMNI_SOURCE_ROOT or
           # "upstream/biomni" relative to the unit's working directory. Both the
@@ -106,7 +106,7 @@ jobs:
           # EnvironmentFile is applied after Environment=, so the file — not the
           # unit or any drop-in — is what the process actually receives.
           echo "  BIOMNI_SOURCE_ROOT (env file): $(sudo sed -n 's/^BIOMNI_SOURCE_ROOT=//p' /etc/biomni-worker/rpc-a1.env 2>/dev/null | tail -1 || echo '(unset)')"
-          for d in /opt/biomni/app/upstream/biomni /opt/biomni/app/services/biomni-worker/upstream/biomni /opt/biogenius/app/upstream/biomni; do
+          for d in /opt/biomni/app/upstream/biomni /opt/biomni/app/services/biomni-worker/upstream/biomni; do
             if [ -d "$d" ]; then
               echo "  upstream $d files=$(find "$d" -type f ! -name '*.pyc' | wc -l) lock=$(ls -la "$d/../SOURCE.lock.json" 2>/dev/null | wc -l)"
             else
@@ -180,7 +180,7 @@ jobs:
           # died, collect the three things that can make it die silently: a
           # stale code copy under the unit's own app dir, an environment file
           # that no longer matches the code's variable names, and memory.
-          PROTO=/opt/biogenius/a1-kernel-prototype/app
+          PROTO=/opt/biomni/a1-kernel-prototype/app
           echo "===== prototype app dir"
           sudo ls -la "$PROTO" 2>/dev/null | head -30 || echo "  (missing)"
           echo "===== prototype vs app-tree copies (md5)"
@@ -199,7 +199,6 @@ jobs:
                 v=substr($0, index($0, "=") + 1);
                 printf "    %-42s len=%d\n", k, length(v)
               }' "$ENVF" || true
-            echo "  -- legacy spellings still present: $(sudo grep -c '^[ \t]*BIOGENIUS_' "$ENVF" 2>/dev/null || echo 0)"
           else
             echo "  ($ENVF missing)"
           fi
@@ -215,11 +214,11 @@ jobs:
         run: |
           set -uo pipefail
           # The running kernel server is a hand-copied snapshot under
-          # /opt/biogenius/a1-kernel-prototype/app, so editing the app tree tells
+          # /opt/biomni/a1-kernel-prototype/app, so editing the app tree tells
           # us nothing about it. This step instead runs one upstream turn with
           # the prototype's own modules and the unit's own environment, with the
           # child's catch-all removed — the traceback the service never prints.
-          PROTO=/opt/biogenius/a1-kernel-prototype
+          PROTO=/opt/biomni/a1-kernel-prototype
           cat > /tmp/kprobe.py <<'PY'
           import json, os, sys, traceback
           app, proto = sys.argv[1], sys.argv[2]
@@ -230,9 +229,9 @@ jobs:
           import a1_kernel_adapter as kernel
           print("server_file", server.__file__)
           print("provider_helpers", [n for n in dir(server) if "provider" in n][:8])
-          print("executor_env", repr(os.environ.get("BIOGENIUS_A1_KERNEL_EXECUTOR")), repr(os.environ.get("BIOMNI_A1_KERNEL_EXECUTOR")))
-          print("http_url_env", repr(os.environ.get("BIOGENIUS_A1_KERNEL_HTTP_URL")), repr(os.environ.get("BIOMNI_A1_KERNEL_HTTP_URL")))
-          upstream = os.environ.get("BIOGENIUS_A1_KERNEL_UPSTREAM_ROOT") or os.environ.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT")
+          print("executor_env", repr(os.environ.get("BIOMNI_A1_KERNEL_EXECUTOR")))
+          print("http_url_configured", bool(os.environ.get("BIOMNI_A1_KERNEL_HTTP_URL")))
+          upstream = os.environ.get("BIOMNI_A1_KERNEL_UPSTREAM_ROOT")
           print("upstream_root", upstream, "exists", os.path.isdir(upstream or ""))
           try:
               defaults = kernel.UpstreamConfigDefaults.load(upstream)
@@ -326,10 +325,9 @@ jobs:
                   bad.append(rel)
           print('hash_mismatches', len(bad), bad[:6])
           PY
-          for root in /opt/biomni/app/upstream/biomni /opt/biogenius/app/upstream/biomni; do
-            echo "== $root"
-            python3 /tmp/lockprobe.py "$root" 2>&1 | tail -10 || true
-          done
+          root=/opt/biomni/app/upstream/biomni
+          echo "== $root"
+          python3 /tmp/lockprobe.py "$root" 2>&1 | tail -10 || true
 
       - name: system snapshot
         run: |
@@ -372,7 +370,6 @@ jobs:
             echo ""
             echo "# Data-plane selection set by the a1-inspect workflow."
             echo "BIOMNI_A1_AUTHORIZED_DATA_PLANE=${value}"
-            echo "BIOGENIUS_A1_AUTHORIZED_DATA_PLANE=${value}"
           } | sudo tee -a "$ENVF" >/dev/null
           sudo systemctl restart biomni-rpc-a1 || true
           sleep 4
@@ -383,7 +380,7 @@ jobs:
           echo "== listening sockets (8760-8780)"
           sudo ss -lntp 2>/dev/null | grep -E ':(87[0-9]{2})\b' || echo "  (none)"
 
-      - name: bridge legacy env keys and start the data-plane unit
+      - name: start and verify the configured data-plane unit
         if: github.event.inputs.bridge == 'true'
         run: |
           set -uo pipefail
@@ -392,41 +389,6 @@ jobs:
             echo "::error::$ENVF is missing"
             exit 1
           fi
-          # The unit's environment predates the BIOGENIUS_* -> BIOMNI_* rename.
-          # Modern rpc_server.py reads BIOMNI_TOOL_SANDBOX_ENABLED and friends,
-          # so a unit that only carries the legacy spelling starts, fails its own
-          # preflight, and restart-loops — which is exactly what a `systemctl
-          # restart` of a stale-but-running process now produces. Mirror every
-          # legacy key the file still holds, keeping values opaque, and only when
-          # the new spelling is absent so a deliberate override always wins.
-          base=$(mktemp); want=$(mktemp); add=$(mktemp)
-          sudo cat "$ENVF" > "$base"
-          awk '/^[ \t]*BIOGENIUS_[A-Z0-9_]+=/ {
-                 line=$0
-                 sub(/^[ \t]*/, "", line)
-                 split(line, kv, "=")
-                 key=kv[1]; sub(/^BIOGENIUS_/, "", key)
-                 print "BIOMNI_" key "=" substr(line, index(line, "=") + 1)
-               }' "$base" > "$want" || true
-          while IFS= read -r line; do
-            [ -n "$line" ] || continue
-            key=${line%%=*}
-            grep -qE "^[ \t]*${key}=" "$base" || printf '%s\n' "$line" >> "$add"
-          done < "$want"
-          if [ -s "$add" ]; then
-            echo "== mirroring $(wc -l < "$add") legacy key(s) (names only):"
-            sed -n 's/^\([A-Za-z0-9_]*\)=.*/    \1/p' "$add"
-            {
-              echo ""
-              echo "# Mirrored from the legacy BIOGENIUS_* spelling so this file keeps"
-              echo "# working after the rename. Added by the a1-inspect workflow."
-              cat "$add"
-            } | sudo tee -a "$ENVF" >/dev/null
-          else
-            echo "== no legacy keys to mirror"
-          fi
-          rm -f "$base" "$want" "$add"
-
           sudo systemctl start biomni-rpc-a1 || true
           sleep 4
           echo "== state after start"

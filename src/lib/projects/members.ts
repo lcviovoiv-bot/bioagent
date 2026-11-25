@@ -15,10 +15,11 @@
  *  - 归属人不能把自己加成成员，`Project.userId` 是唯一 owner 事实。
  */
 import { prisma } from "@/lib/db";
-import { sharingCapability, sharesActiveOrganization } from "@/lib/organizations/sharing";
-import { resolveProjectAccess, type ProjectAccess } from "@/lib/projects/access";
+import type { Prisma } from "@prisma/client";
+import { sharingCapability } from "@/lib/organizations/sharing";
+import { canManageProject, resolveProjectAccess, type ProjectAccess } from "@/lib/projects/access";
 
-export const PROJECT_MEMBER_ROLES = ["viewer", "editor"] as const;
+export const PROJECT_MEMBER_ROLES = ["viewer", "editor", "admin"] as const;
 export const WORKSPACE_ACCESS_ROLES = ["", "viewer", "editor"] as const;
 
 export class ProjectMemberError extends Error {
@@ -31,15 +32,15 @@ export class ProjectMemberError extends Error {
   }
 }
 
-async function requireProject(actorId: string, projectId: string, needWrite: boolean): Promise<ProjectAccess> {
-  const access = await resolveProjectAccess(actorId, projectId);
+async function requireProject(actorId: string, projectId: string, needWrite: boolean, db: Prisma.TransactionClient): Promise<ProjectAccess> {
+  const access = await resolveProjectAccess(actorId, projectId, db);
   if (!access || access.role === "none") throw new ProjectMemberError("project_not_found", 404);
-  if (needWrite && access.role !== "owner") throw new ProjectMemberError("project_owner_required", 403);
+  if (needWrite && !canManageProject(access.role)) throw new ProjectMemberError("project_owner_required", 403);
   return access;
 }
 
-async function requireSharing(actorId: string) {
-  const capability = await sharingCapability(actorId);
+async function requireSharing(ownerId: string, db: Prisma.TransactionClient) {
+  const capability = await sharingCapability(ownerId, db);
   if (!capability.enabled) throw new ProjectMemberError("sharing_disabled_for_workspace", 403);
   return capability;
 }
@@ -50,24 +51,35 @@ async function requireSharing(actorId: string) {
  * 上游的成员选择器只列工作区成员，这里同一口径；只在归属人读取时算，
  * 普通成员看不到「还能邀请谁」这种管理面信息。
  */
-export async function inviteCandidates(ownerUserId: string, taken: Set<string>) {
-  const memberships = await prisma.organizationMember.findMany({
+async function invitationWorkspaces(ownerUserId: string, actorId: string, db: Prisma.TransactionClient) {
+  const memberships = await db.organizationMember.findMany({
     where: { userId: ownerUserId, status: "active" },
     select: { organizationId: true },
   });
   if (!memberships.length) return [];
-  const activeOrgs = await prisma.organization.findMany({
+  const activeOrgs = await db.organization.findMany({
     where: { id: { in: memberships.map((row) => row.organizationId) }, status: "active" },
     select: { id: true },
   });
-  if (!activeOrgs.length) return [];
-  const peers = await prisma.organizationMember.findMany({
-    where: { organizationId: { in: activeOrgs.map((row) => row.id) }, status: "active" },
+  const ownerOrgs = activeOrgs.map(row => row.id);
+  if (actorId === ownerUserId || !ownerOrgs.length) return ownerOrgs;
+  const common = await db.organizationMember.findMany({
+    where: { userId: actorId, status: "active", organizationId: { in: ownerOrgs } },
+    select: { organizationId: true },
+  });
+  return common.map(row => row.organizationId);
+}
+
+export async function inviteCandidates(ownerUserId: string, taken: Set<string>, db: Prisma.TransactionClient = prisma, actorId = ownerUserId) {
+  const workspaces = await invitationWorkspaces(ownerUserId, actorId, db);
+  if (!workspaces.length) return [];
+  const peers = await db.organizationMember.findMany({
+    where: { organizationId: { in: workspaces }, status: "active" },
     select: { userId: true },
   });
   const ids = [...new Set(peers.map((row) => row.userId))].filter((id) => !taken.has(id));
   if (!ids.length) return [];
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where: { id: { in: ids } },
     select: { id: true, nickname: true },
     orderBy: { nickname: "asc" },
@@ -76,89 +88,108 @@ export async function inviteCandidates(ownerUserId: string, taken: Set<string>) 
 }
 
 export async function listProjectMembers(actorId: string, projectId: string) {
-  const access = await requireProject(actorId, projectId, false);
-  const rows = await prisma.projectMember.findMany({
-    where: { projectId },
-    orderBy: { createdAt: "asc" },
-    select: { userId: true, role: true, createdAt: true },
+  return prisma.$transaction(async db => {
+    const access = await requireProject(actorId, projectId, false, db);
+    const ownerId = access.project.userId;
+    const rows = await db.projectMember.findMany({
+      where: { projectId, userId: { not: ownerId } }, orderBy: { createdAt: "asc" },
+      select: { userId: true, role: true, createdAt: true },
+    });
+    const users = await db.user.findMany({
+      where: { id: { in: [ownerId, ...rows.map(row => row.userId)] } },
+      select: { id: true, nickname: true },
+    });
+    const names = new Map(users.map(user => [user.id, user.nickname]));
+    const members = rows.map(row => ({
+      userId: row.userId, role: row.role, name: names.get(row.userId) ?? "", addedAt: row.createdAt.toISOString(),
+    }));
+    const isOwner = access.role === "owner";
+    const canManageMembers = canManageProject(access.role);
+    const candidates = canManageMembers ? await inviteCandidates(ownerId, new Set(names.keys()), db, actorId) : [];
+    return { members, candidates, owner: { userId: ownerId, name: names.get(ownerId) ?? "" },
+      isOwner, canManageMembers, canManageAdmins: isOwner };
   });
-  const users = rows.length
-    ? await prisma.user.findMany({
-        where: { id: { in: rows.map((row) => row.userId) } },
-        select: { id: true, nickname: true },
-      })
-    : [];
-  const nameById = new Map(users.map((user) => [user.id, user.nickname]));
-  const members = rows.map((row) => ({
-    userId: row.userId,
-    role: row.role,
-    name: nameById.get(row.userId) ?? "",
-    addedAt: row.createdAt.toISOString(),
-  }));
-  const isOwner = access.role === "owner";
-  const candidates = isOwner
-    ? await inviteCandidates(access.project.userId, new Set([access.project.userId, ...members.map((m) => m.userId)]))
-    : [];
-  return { members, candidates, isOwner };
+}
+
+function guardMemberRoleChange(access: ProjectAccess, targetUserId: string, previousRole?: string, nextRole?: string) {
+  if (targetUserId === access.project.userId) throw new ProjectMemberError("owner_is_not_a_member", 400);
+  if (access.role !== "owner" && (previousRole === "admin" || nextRole === "admin")) {
+    throw new ProjectMemberError("only_owner_can_manage_admins", 403);
+  }
 }
 
 export async function upsertProjectMember(actorId: string, projectId: string, input: { userId: unknown; role: unknown }) {
-  const access = await requireProject(actorId, projectId, true);
-  await requireSharing(actorId);
-  const targetUserId = typeof input.userId === "string" ? input.userId.trim() : "";
-  const role = typeof input.role === "string" ? input.role : "";
-  if (!targetUserId) throw new ProjectMemberError("user_required", 400);
-  if (!(PROJECT_MEMBER_ROLES as readonly string[]).includes(role)) throw new ProjectMemberError("invalid_member_role", 400);
-  if (targetUserId === access.project.userId) throw new ProjectMemberError("owner_is_not_a_member", 400);
+  return prisma.$transaction(async db => {
+    const access = await requireProject(actorId, projectId, true, db);
+    await requireSharing(access.project.userId, db);
+    const targetUserId = typeof input.userId === "string" ? input.userId.trim() : "";
+    const role = typeof input.role === "string" ? input.role : "";
+    if (!targetUserId) throw new ProjectMemberError("user_required", 400);
+    if (!(PROJECT_MEMBER_ROLES as readonly string[]).includes(role)) throw new ProjectMemberError("invalid_member_role", 400);
+    const where = { projectId_userId: { projectId, userId: targetUserId } };
+    const previous = await db.projectMember.findUnique({ where, select: { role: true } });
+    guardMemberRoleChange(access, targetUserId, previous?.role, role);
 
-  const target = await prisma.user.findUnique({ where: { id: targetUserId }, select: { id: true } });
-  if (!target) throw new ProjectMemberError("user_not_found", 404);
-  // 上游的成员选择器只列组织成员；这里同一口径，避免把任意 userId 塞进项目。
-  if (!(await sharesActiveOrganization(access.project.userId, targetUserId))) {
-    throw new ProjectMemberError("user_not_in_workspace", 403);
-  }
-
-  const row = await prisma.projectMember.upsert({
-    where: { projectId_userId: { projectId, userId: targetUserId } },
-    create: { projectId, userId: targetUserId, role },
-    update: { role },
+    const target = await db.user.findUnique({ where: { id: targetUserId }, select: { id: true } });
+    if (!target) throw new ProjectMemberError("user_not_found", 404);
+    const workspaces = await invitationWorkspaces(access.project.userId, actorId, db);
+    const eligible = await db.organizationMember.findFirst({
+      where: { userId: targetUserId, status: "active", organizationId: { in: workspaces } }, select: { id: true },
+    });
+    if (!eligible) {
+      throw new ProjectMemberError("user_not_in_workspace", 403);
+    }
+    const row = await db.projectMember.upsert({ where, create: { projectId, userId: targetUserId, role }, update: { role } });
+    return { userId: row.userId, role: row.role, addedAt: row.createdAt.toISOString() };
   });
-  return { userId: row.userId, role: row.role, addedAt: row.createdAt.toISOString() };
 }
 
 export async function removeProjectMember(actorId: string, projectId: string, targetUserId: string) {
-  await requireProject(actorId, projectId, true);
-  await requireSharing(actorId);
-  const existing = await prisma.projectMember.findUnique({
-    where: { projectId_userId: { projectId, userId: targetUserId } },
-    select: { id: true },
+  return prisma.$transaction(async db => {
+    const access = await requireProject(actorId, projectId, true, db);
+    await requireSharing(access.project.userId, db);
+    const where = { projectId_userId: { projectId, userId: targetUserId } };
+    const existing = await db.projectMember.findUnique({ where, select: { role: true } });
+    guardMemberRoleChange(access, targetUserId, existing?.role);
+    if (!existing) throw new ProjectMemberError("member_not_found", 404);
+    await db.projectMember.delete({ where });
+    return { ok: true, userId: targetUserId };
   });
-  if (!existing) throw new ProjectMemberError("member_not_found", 404);
-  await prisma.projectMember.delete({ where: { id: existing.id } });
-  return { ok: true, userId: targetUserId };
+}
+
+// Workspace-wide sharing follows the owning workspace's organization settings.
+// A project Admin is not automatically an administrator of that organization.
+async function workspacePolicy(actorId: string, ownerId: string, db: Prisma.TransactionClient) {
+  const capability = await requireSharing(ownerId, db);
+  let canShareWithWorkspace = capability.canShareWithWorkspace;
+  if (actorId !== ownerId) {
+    const membership = await db.organizationMember.findFirst({
+      where: { organizationId: capability.organizationId!, userId: actorId, status: "active" },
+      select: { role: true },
+    });
+    canShareWithWorkspace = Boolean(membership && (!capability.onlyAdminsCanShareProjectsWithWorkspace
+      || membership.role === "owner" || membership.role === "admin"));
+  }
+  return { canShareWithWorkspace, onlyAdminsCanShareProjectsWithWorkspace: capability.onlyAdminsCanShareProjectsWithWorkspace };
 }
 
 export async function readWorkspaceAccess(actorId: string, projectId: string) {
-  const access = await requireProject(actorId, projectId, false);
-  await requireSharing(actorId);
-  const capability = await sharingCapability(actorId);
-  return {
-    role: access.project.workspaceAccess,
-    canShareWithWorkspace: capability.canShareWithWorkspace,
-    onlyAdminsCanShareProjectsWithWorkspace: capability.onlyAdminsCanShareProjectsWithWorkspace,
-    isOwner: access.role === "owner",
-  };
+  return prisma.$transaction(async db => {
+    const access = await requireProject(actorId, projectId, false, db);
+    const policy = await workspacePolicy(actorId, access.project.userId, db);
+    return { role: access.project.workspaceAccess, ...policy,
+      isOwner: access.role === "owner", canManageAccess: canManageProject(access.role) };
+  });
 }
 
 export async function setWorkspaceAccess(actorId: string, projectId: string, rawRole: unknown) {
-  await requireProject(actorId, projectId, true);
-  const capability = await requireSharing(actorId);
-  const role = typeof rawRole === "string" ? rawRole : "";
-  if (!(WORKSPACE_ACCESS_ROLES as readonly string[]).includes(role)) throw new ProjectMemberError("invalid_workspace_access", 400);
-  // 组织开关只管「分享给整个工作区」这一档；清空（Only people invited）不受限。
-  if (role && !capability.canShareWithWorkspace) {
-    throw new ProjectMemberError("workspace_sharing_restricted_to_admins", 403);
-  }
-  const updated = await prisma.project.update({ where: { id: projectId }, data: { workspaceAccess: role }, select: { workspaceAccess: true } });
-  return { role: updated.workspaceAccess, canShareWithWorkspace: capability.canShareWithWorkspace };
+  return prisma.$transaction(async db => {
+    const access = await requireProject(actorId, projectId, true, db);
+    const policy = await workspacePolicy(actorId, access.project.userId, db);
+    const role = typeof rawRole === "string" ? rawRole : "";
+    if (!(WORKSPACE_ACCESS_ROLES as readonly string[]).includes(role)) throw new ProjectMemberError("invalid_workspace_access", 400);
+    if (role && !policy.canShareWithWorkspace) throw new ProjectMemberError("workspace_sharing_restricted_to_admins", 403);
+    const updated = await db.project.update({ where: { id: projectId }, data: { workspaceAccess: role }, select: { workspaceAccess: true } });
+    return { role: updated.workspaceAccess, canShareWithWorkspace: policy.canShareWithWorkspace };
+  });
 }

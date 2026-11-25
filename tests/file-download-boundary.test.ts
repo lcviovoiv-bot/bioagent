@@ -437,6 +437,23 @@ describe("shared project downloads", () => {
     assert.equal(asMate.status, 200);
     assert.equal(Buffer.from(await asMate.arrayBuffer()).toString(), bytes.toString());
 
+    const task = await prisma.conversation.create({ data: { userId: host.id, projectId: host.projectId } });
+    const taskParts = [host.id, host.projectId, "out", task.id, "private.txt"];
+    const taskFile = join(temp, "blobs", ...taskParts);
+    await mkdir(dirname(taskFile), { recursive: true });
+    await writeFile(taskFile, bytes);
+    await register(host.projectId, taskParts, bytes);
+    const { buildFilesArchive } = await import("../src/lib/files/archive");
+    const archive = () => buildFilesArchive(mate.id, [taskParts.join("/")]);
+    assert.equal((await download(taskParts, mate.token)).status, 403);
+    await assert.rejects(archive);
+    await prisma.conversation.update({ where: { id: task.id }, data: { sharedWithProjectId: host.projectId } });
+    assert.equal((await download(taskParts, mate.token)).status, 200);
+    assert.ok(await archive());
+    await prisma.conversation.update({ where: { id: task.id }, data: { sharedWithProjectId: null } });
+    assert.equal((await download(taskParts, mate.token)).status, 403);
+    await assert.rejects(archive);
+
     // 工作区可见是显式开关：没开之前同组织也读不到。
     assert.equal((await download(parts, colleague.token)).status, 403);
     await prisma.project.update({ where: { id: host.projectId }, data: { workspaceAccess: "viewer" } });

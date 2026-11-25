@@ -97,8 +97,8 @@ before(async () => {
 
   await prisma.conversation.createMany({
     data: [
-      { id: C_INVITED, userId: OWNER, projectId: P_INVITED, title: "共享的差异表达" },
-      { id: C_WORKSPACE, userId: OWNER, projectId: P_WORKSPACE, title: "工作区可见的通路分析" },
+      { id: C_INVITED, userId: OWNER, projectId: P_INVITED, sharedWithProjectId: P_INVITED, title: "共享的差异表达" },
+      { id: C_WORKSPACE, userId: OWNER, projectId: P_WORKSPACE, sharedWithProjectId: P_WORKSPACE, title: "工作区可见的通路分析" },
       { id: C_PRIVATE, userId: OWNER, projectId: P_PRIVATE, title: "私有分析" },
     ],
   });
@@ -146,6 +146,50 @@ async function requestFor(userId: string, path: string, init?: RequestInit): Pro
 }
 
 describe("member task visibility", () => {
+  it("requires a creator grant for an invited project task and forgets it on move", async () => {
+    const sharing = await import("../src/app/api/conversations/[id]/project-sharing/route");
+    const detail = await import("../src/app/api/conversations/[id]/route");
+    const id = "private-first-" + suffix;
+    await prisma.conversation.create({ data: { id, userId: OWNER, projectId: P_INVITED, title: "Private in team" } });
+    const ctx = { params: Promise.resolve({ id }) };
+    const path = "/api/conversations/" + id;
+    const see = async (viewer: string) => {
+      const list = await tasks.listWorkbenchTasksForViewer(viewer);
+      const opened = await detail.GET(await requestFor(viewer, path), ctx);
+      return [list.some(task => task.conversationId === id), opened.status];
+    };
+    const patch = async (viewer: string, shared: boolean, projectId: string, origin = "http://isolated.test") =>
+      sharing.PATCH(await requestFor(viewer, path + "/project-sharing", {
+        method: "PATCH", headers: { "content-type": "application/json", origin },
+        body: JSON.stringify({ shared, projectId }),
+      }), ctx);
+    const state = async (viewer: string) => sharing.GET(await requestFor(viewer, path + "/project-sharing"), ctx);
+    assert.deepEqual(await (await state(OWNER)).json(), { projectId: P_INVITED, shared: false });
+    assert.deepEqual(await see(OWNER), [true, 200]);
+    assert.deepEqual(await see(EDITOR), [false, 404]);
+    assert.equal((await state(EDITOR)).status, 404);
+    assert.equal((await patch(EDITOR, true, P_INVITED)).status, 404);
+    assert.equal((await patch(OWNER, true, P_INVITED, "https://other.test")).status, 403);
+    assert.deepEqual(await (await patch(OWNER, true, P_INVITED)).json(), { shared: true });
+    assert.deepEqual(await see(EDITOR), [true, 200]);
+    assert.deepEqual(await see(OUTSIDER), [false, 404]);
+    assert.deepEqual(await (await patch(OWNER, false, P_INVITED)).json(), { shared: false });
+    assert.deepEqual(await see(EDITOR), [false, 404]);
+    await patch(OWNER, true, P_INVITED);
+    const move = async (projectId: string) => detail.PATCH(await requestFor(OWNER, path, {
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId }),
+    }), ctx);
+    assert.equal((await move(P_WORKSPACE)).status, 200);
+    assert.equal((await patch(OWNER, true, P_INVITED)).status, 409);
+    assert.deepEqual(await (await state(OWNER)).json(), { projectId: P_WORKSPACE, shared: false });
+    assert.deepEqual(await see(VIEWER), [false, 404]);
+    assert.equal((await move(P_INVITED)).status, 200);
+    assert.deepEqual(await see(EDITOR), [false, 404]);
+    // A stale grant for another project cannot disclose a task.
+    await prisma.conversation.update({ where: { id }, data: { sharedWithProjectId: P_WORKSPACE } });
+    assert.deepEqual(await see(EDITOR), [false, 404]);
+  });
+
   it("owner still sees own tasks with run detail and role=owner", async () => {
     const rows = await tasks.listWorkbenchTasksForViewer(OWNER);
     const row = rows.find((item) => item.conversationId === C_INVITED);

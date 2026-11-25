@@ -67,10 +67,15 @@ export async function POST(req: Request) {
     const files = includeFiles ? await sessionOutputFiles(task) : [];
     const fileIds = files.map(file => file.id);
     const previewFileIds = selectedIds(body.previewFileIds, new Set(fileIds), "invalid_preview_file");
+    const primary = body.activeFileId;
+    if (primary != null && (typeof primary !== "string" || !previewFileIds.includes(primary))) {
+      throw new SettingsHttpError(400, "invalid_active_file");
+    }
+    const activeFileId = previewFileIds.length === 1 ? previewFileIds[0] : primary ?? null;
     const invitedUserIds = await recipients(task, access, body.invitedUserIds);
     const link = await prisma.shareLink.create({ data: {
       token: randomBytes(24).toString("base64url"), userId, conversationId: task.id, access, includeFiles,
-      replayOptionsJson: JSON.stringify({ fileIds, previewFileIds, invitedUserIds }),
+      replayOptionsJson: JSON.stringify({ fileIds, previewFileIds, activeFileId, invitedUserIds }),
     } });
     return settingsJson({ link: ownerLink(link, publicOrigin(req)) });
   } catch (error) { return settingsError(error); }

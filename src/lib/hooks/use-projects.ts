@@ -20,16 +20,18 @@ export function notifyProjectsChanged(): void {
  */
 export function useProjects() {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [defaultProjectId, setDefaultProjectId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const alive = useRef(true);
+  const version = useRef(0);
 
-  const reload = useCallback(async () => {
-    try {
-      const response = await fetch("/api/projects", { headers: authHeaders(), cache: "no-store" });
+  const reload = useCallback(() => {
+    const current = ++version.current;
+    return fetch("/api/projects?scope=picker", { headers: authHeaders(), cache: "no-store" }).then(async response => {
       if (!response.ok) throw new Error(String(response.status));
-      const body = (await response.json()) as { projects?: unknown };
-      if (!alive.current) return;
+      const body = (await response.json()) as { projects?: unknown; defaultProjectId?: string };
+      if (!alive.current || version.current !== current) return;
       const rows = Array.isArray(body.projects)
         ? body.projects.filter(
             (row): row is ProjectSummary =>
@@ -37,12 +39,15 @@ export function useProjects() {
           )
         : [];
       setProjects(rows);
+      setDefaultProjectId(body.defaultProjectId ?? "");
       setError("");
-    } catch (cause) {
-      if (alive.current) setError(cause instanceof Error ? cause.message : "load failed");
-    } finally {
-      if (alive.current) setLoading(false);
-    }
+    }).catch((cause: unknown) => {
+      if (!alive.current || version.current !== current) return;
+      setProjects([]);
+      setError(cause instanceof Error ? cause.message : "load failed");
+    }).finally(() => {
+      if (alive.current && version.current === current) setLoading(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -50,11 +55,13 @@ export function useProjects() {
     void reload();
     const onChanged = () => void reload();
     window.addEventListener(PROJECTS_CHANGED_EVENT, onChanged);
+    window.addEventListener("focus", onChanged);
     return () => {
       alive.current = false;
       window.removeEventListener(PROJECTS_CHANGED_EVENT, onChanged);
+      window.removeEventListener("focus", onChanged);
     };
   }, [reload]);
 
-  return { projects, loading, error, reload };
+  return { projects, defaultProjectId, loading, error, reload };
 }

@@ -3,7 +3,7 @@ import { lstat, realpath, readFile } from "node:fs/promises";
 import { isAbsolute, relative, sep } from "node:path";
 import { prisma } from "@/lib/db";
 import { blobPath, blobRoot } from "@/lib/files";
-import { resolveProjectAccess } from "@/lib/projects/access";
+import { resolveProjectFileAccess } from "@/lib/files/project-file-access";
 
 export const ARCHIVE_MAX_FILES = 200;
 export const ARCHIVE_MAX_BYTES = 256 * 1024 * 1024;
@@ -112,7 +112,7 @@ async function resolveArchiveTarget(userId: string, raw: string) {
   const normalized = String(raw || "").replace(/\\/g, "/").replace(/^\/+/, "");
   const shapes = (path: string) => [...new Set([path, path.replace(/\//g, "\\")])];
   const findRow = (path: string) =>
-    prisma.projectFile.findFirst({ where: { relPath: { in: shapes(path) } }, select: { projectId: true } });
+    prisma.projectFile.findFirst({ where: { relPath: { in: shapes(path) } }, select: { projectId: true, relPath: true, sourceRef: true } });
   // 调用方可能给「相对自己根」的路径（`out/x.csv`）也可能给整条 relPath。
   // 先按原样找；找不到再补上调用方自己的前缀 —— 旧行为就是后者。
   let path = normalized;
@@ -122,8 +122,8 @@ async function resolveArchiveTarget(userId: string, raw: string) {
     row = await findRow(path);
   }
   if (!row) throw new FilesArchiveError("not_found");
-  const access = await resolveProjectAccess(userId, row.projectId);
-  if (!access || access.role === "none") throw new FilesArchiveError("not_found");
+  const access = await resolveProjectFileAccess(userId, row);
+  if (!access) throw new FilesArchiveError("not_found");
   const ownerId = access.project.userId;
   const segments = path.split("/");
   if (segments[0] !== ownerId) throw new FilesArchiveError("not_found");
