@@ -10,6 +10,8 @@ import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
+import { ProjectScopeError } from "@/lib/projects/access";
+import { readRequestProjectId } from "@/lib/projects/request-scope";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -56,6 +58,9 @@ export async function POST(req: Request) {
     modelTier?: unknown;
     /** Q1: project-file IDs of the uploads attached to this message. */
     attachmentIds?: unknown;
+    /** 新会话的显式项目；已有会话仍以自身 projectId 为准。 */
+    projectId?: unknown;
+    project_id?: unknown;
   };
   // Malformed JSON is a client error, not a server crash: answer with the same
   // envelope the SSE route uses instead of letting SyntaxError become a 500.
@@ -98,6 +103,11 @@ export async function POST(req: Request) {
   const attachmentIds = parseAttachmentIds(body.attachmentIds);
   if (attachmentIds === null) {
     return NextResponse.json({ error: "invalid attachmentIds" }, { status: 400 });
+  }
+  // Explicit project for a NEW thread; an existing thread keeps its own project.
+  const projectId = readRequestProjectId(body.projectId, body.project_id);
+  if (projectId === "invalid") {
+    return NextResponse.json({ error: "invalid projectId" }, { status: 400 });
   }
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
@@ -180,17 +190,27 @@ export async function POST(req: Request) {
     }
   }
 
-  const result = await runZhisheng({
-    query: queryText,
-    userId,
-    conversationId: body.conversationId,
-    mode,
-    runId: body.runId,
-    skills,
-    attachmentIds,
-    billingRequest: req,
-    modelTier: modelTier.tier,
-    signal: req.signal,
-  });
+  let result;
+  try {
+    result = await runZhisheng({
+      query: queryText,
+      userId,
+      conversationId: body.conversationId,
+      projectId: projectId ?? undefined,
+      mode,
+      runId: body.runId,
+      skills,
+      attachmentIds,
+      billingRequest: req,
+      modelTier: modelTier.tier,
+      signal: req.signal,
+    });
+  } catch (e) {
+    // 显式项目不可写：404/403，如实回给调用方，不静默改投默认项目。
+    if (e instanceof ProjectScopeError) {
+      return NextResponse.json({ code: e.code, error: e.message }, { status: e.status });
+    }
+    throw e;
+  }
   return NextResponse.json(result);
 }

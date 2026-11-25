@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { acquireUploadBody, readBoundedRequest } from "@/lib/uploads/bounded-request";
 import { saveDirectUpload, uploadMaxBytes, UploadError } from "@/lib/uploads/session";
+import { ProjectScopeError } from "@/lib/projects/access";
+import { readRequestProjectId } from "@/lib/projects/request-scope";
+
+const UPLOAD_FIELDS = new Set(["file", "preserveBytes", "projectId", "project_id"]);
 
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -23,12 +27,14 @@ export async function POST(req: Request) {
     }
     const fields = new Set<string>();
     for (const [key] of form.entries()) {
-      if ((key !== "file" && key !== "preserveBytes") || fields.has(key)) {
+      if (!UPLOAD_FIELDS.has(key) || fields.has(key)) {
         throw new UploadError("上传表单字段无效或重复", 400);
       }
       fields.add(key);
     }
     if (!fields.has("file")) throw new UploadError("上传表单缺少文件", 400);
+    const projectId = readRequestProjectId(form.get("projectId"), form.get("project_id"));
+    if (projectId === "invalid") return NextResponse.json({ error: "invalid_project_id" }, { status: 400 });
     const preserveBytesValues = form.getAll("preserveBytes");
     if (preserveBytesValues.length > 1) {
       return NextResponse.json({ error: "invalid_preserve_bytes" }, { status: 400 });
@@ -41,11 +47,14 @@ export async function POST(req: Request) {
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "请选择文件" }, { status: 400 });
     }
-    const saved = await saveDirectUpload({ userId, file, preserveBytes: preserveBytesValue === "1" });
+    const saved = await saveDirectUpload({ userId, file, preserveBytes: preserveBytesValue === "1", projectId });
     return NextResponse.json(saved);
   } catch (e) {
     if (e instanceof UploadError) {
       return NextResponse.json({ error: e.message }, { status: e.status });
+    }
+    if (e instanceof ProjectScopeError) {
+      return NextResponse.json({ code: e.code, error: e.message }, { status: e.status });
     }
     throw e;
   } finally {

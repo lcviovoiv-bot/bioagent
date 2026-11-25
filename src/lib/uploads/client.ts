@@ -64,9 +64,10 @@ type DirectUploadResponse = {
   duplicate?: boolean;
 };
 
-async function uploadDirectFile(file: File): Promise<UploadedFile> {
+async function uploadDirectFile(file: File, projectId?: string): Promise<UploadedFile> {
   const fd = new FormData();
   fd.append("file", file);
+  if (projectId) fd.append("projectId", projectId);
   const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
   const data = (await res.json().catch(() => ({}))) as DirectUploadResponse & { error?: string };
   if (!res.ok) throw new Error(data.error || "直传失败");
@@ -85,11 +86,12 @@ async function uploadMultipartFile(
   file: File,
   method: UploadMethod,
   onPart: UploadProgress,
+  projectId?: string,
 ): Promise<UploadedFile> {
   const initRes = await fetch("/api/uploads/init", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ name: file.name, sizeBytes: file.size, mime: file.type }),
+    body: JSON.stringify({ name: file.name, sizeBytes: file.size, mime: file.type, ...(projectId ? { projectId } : {}) }),
   });
   const init = (await initRes.json().catch(() => ({}))) as {
     uploadId?: string;
@@ -212,6 +214,11 @@ export type UploadFilesOptions = {
   onFile?: (file: File, method: UploadMethod) => void;
   /** 当前文件的分片进度。 */
   onProgress?: UploadProgress;
+  /**
+   * 显式写入目标（用户选中的项目）。缺省时服务端沿用旧行为（最早创建的项目），
+   * 这正是「在项目 B 里上传却落进 A」的根因，所以知道项目上下文的界面必须传。
+   */
+  projectId?: string;
 };
 
 /**
@@ -235,7 +242,7 @@ export async function uploadFiles(
         // ramp so Notes/Uploading UI is not a 0→100 jump on small PNG/JPEG.
         opts.onProgress?.(0, 1);
         emitUploadProgress({ name: file.name, phase: "progress", percent: 12 });
-        const uploaded = await uploadDirectFile(file);
+        const uploaded = await uploadDirectFile(file, opts.projectId);
         emitUploadProgress({ name: file.name, phase: "progress", percent: 90 });
         opts.onProgress?.(1, 1);
         result.uploaded.push(uploaded);
@@ -244,7 +251,7 @@ export async function uploadFiles(
           opts.onProgress?.(done, total);
           emitUploadProgress({ name: file.name, phase: "progress", percent: total > 0 ? (done / total) * 100 : 0 });
         };
-        result.uploaded.push(await uploadMultipartFile(file, strategy.method, progress));
+        result.uploaded.push(await uploadMultipartFile(file, strategy.method, progress, opts.projectId));
       }
       emitUploadProgress({ name: file.name, phase: "done", percent: 100 });
     } catch (e) {

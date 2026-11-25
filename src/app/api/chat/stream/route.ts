@@ -15,6 +15,8 @@ import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
+import { ensureProject, ProjectScopeError } from "@/lib/hpc/jobs";
+import { readRequestProjectId } from "@/lib/projects/request-scope";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -59,6 +61,9 @@ export async function POST(req: Request) {
     modelTier?: unknown;
     /** Q1: project-file IDs of the uploads attached to this message. */
     attachmentIds?: unknown;
+    /** 新会话的显式项目；已有会话仍以自身 projectId 为准。 */
+    projectId?: unknown;
+    project_id?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -98,6 +103,10 @@ export async function POST(req: Request) {
   const attachmentIds = parseAttachmentIds(body.attachmentIds);
   if (attachmentIds === null) {
     return jsonError("invalid attachmentIds", 400);
+  }
+  const projectId = readRequestProjectId(body.projectId, body.project_id);
+  if (projectId === "invalid") {
+    return jsonError("invalid projectId", 400);
   }
 
   const skills = Array.isArray(body.skills)
@@ -181,6 +190,16 @@ export async function POST(req: Request) {
   }
 
   const conversationId = body.conversationId;
+  // A new thread's explicit project is validated before the stream opens: the
+  // caller gets a real 404/403 instead of a 200 with a redacted error frame.
+  if (!conversationId && projectId) {
+    try {
+      await ensureProject(userId, { projectId });
+    } catch (e) {
+      if (e instanceof ProjectScopeError) return jsonError(e.code, e.status);
+      throw e;
+    }
+  }
   const query =
     (body.query ?? "").trim() ||
     (attachmentIds.length ? await attachmentOnlyQuery(userId, attachmentIds) : "");
@@ -220,6 +239,7 @@ export async function POST(req: Request) {
             query,
             userId,
             conversationId,
+            projectId: projectId ?? undefined,
             mode,
             runId: body.runId,
             skills,
