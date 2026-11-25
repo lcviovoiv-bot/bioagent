@@ -1,0 +1,108 @@
+
+            
+Biomni Swarm: a team of agents for your most ambitious research questions | Phylo Blog
+  
+Use Cases
+Enterprise
+Research
+Blog
+Company
+About
+Careers
+Pricing
+Biomni Lab
+Biomni Lab
+Biomni Lab
+Use Cases
+Enterprise
+Research
+Blog
+Company
+About
+Careers
+Pricing
+Biomni Lab
+Biomni Lab
+Biomni Lab
+Biomni Swarm: a team of agents for your most ambitious research questions
+Nov 24, 2026 · 5 min read
+Share
+On this page
+Overview
+Improve a predictive model through rounds of parallel experiments
+Build a knowledge graph for each of 100 rare diseases
+Explore and evaluate hypotheses for any open research question
+When to use Biomni Swarm
+In beta now
+A single Biomni agent can search the literature, analyze a dataset, or generate a figure. But the most ambitious research is usually out of reach for one agent: training a model through dozens of experiments, curating knowledge across a hundred diseases, or testing every plausible explanation for a puzzling observation.
+Today we're introducing 
+Biomni Swarm
+, now in beta. You work with a single lead agent that divides the work among a team of thousands of agents. They pursue different routes in parallel, share what they find, and check each other's work, while you steer everything from one conversation.
+We designed Swarm for your most ambitious research questions, even the ones you don't yet know how to approach. Here are three projects from our own team.
+Improve a predictive model through rounds of parallel experiments
+We asked Biomni Swarm to build a better model for CYP inhibition on OpenADMET’s CYP challenge data, a public benchmark: how strongly a compound blocks each of four drug-metabolizing enzymes, CYP1A2, 2C9, 2D6 and 3A4. It started from a standard baseline, LightGBM on RDKit descriptors, at a macro-RMSE of 0.784 across 981 validation compounds, and worked in five rounds. In each round, agents read the literature for approaches, and then ten agents each tried a different idea on the best model so far, such as a new architecture or a new way of combining the models that already worked.
+Error fell in every round. After fifty experiments, prediction error was down 10.2%, from a macro-RMSE of 0.784 to 0.704. The final model blends six of the fifty attempts, led by KPGT, a pretrained graph transformer that was also the best single model at 0.730. Every gain after the first round came from blending different kinds of models rather than from one better model. ChemBERTa scored only 0.852 on its own and still improved the blend. Public data mixing, pseudo-labeling and most of the large pretrained chemistry models all lost to simpler approaches. Which ideas would work here was not obvious in advance, and Swarm settled it by running fifty of them.
+The same loop works for any model with a dataset and a metric. Swarm reads the literature, tries many ideas in parallel, and builds on whichever works best, round after round.
+Figure 1. Validation macro-RMSE fell from 0.784 to 0.7037 across five rounds of ten experiments. Selection used one frozen validation split; the official test set was not evaluated.
+Source run
+Build a knowledge graph for each of 100 rare diseases
+We also asked Biomni Swarm to build an atlas of 100 rare diseases, ten in each of ten organ systems, every one listed in Orphanet with a prevalence under 1 in 2,000. Swarm worked on three levels: agents for the organ systems, agents for the diseases within each system, and agents for nine aspects of each disease, from genetics and diagnosis to approved therapies and open trials. In all, 500 agents took part.
+Swarm returned an article on every disease, a chapter for each organ system with a comparison table, and an explorable knowledge graph for each disease, 4,539 triples in all. Because the agents shared findings as they worked, the graphs connect to each other. Eleven genes link diseases across organ systems. COL1A1, for example, connects osteogenesis imperfecta in the skeletal chapter to vascular Ehlers-Danlos syndrome in the cardiovascular one.
+The atlas also shows where to look next. The agents counted 1,794 open trials across the 100 diseases, but half of those diseases have no approved disease-specific therapy and 14 have no open trial at all. Each of those gaps is a place to send agents for a deeper search.
+The same structure works beyond rare diseases. Any body of knowledge too large for one agent, such as a disease area or a gene family, can be divided this way, with Swarm keeping the pieces consistent as they come together.
+Figure 2. Coverage schematic of the 100-disease atlas, with ten diseases per organ system. Counts are reported in the run’s final summary. This depicts coverage, rather than the execution tree.
+Source run
+Explore and evaluate hypotheses for any open research question
+Why do some metastases grow while others shrink in the same patient on checkpoint therapy? We gave this question to Biomni Swarm as a hypothesis tournament. Five agents proposed explanations, one each for organ environment, tumor genetics, immune genetics, treatment history and measurement; four reviewers critiqued them; and a lead agent coordinated.
+In about 75 minutes, the swarm produced 25 hypotheses, added eight more over two rounds of refinement, and ranked all 33 through 180 head-to-head comparisons. Its 102-page report cites 336 references. The top-ranked hypothesis proposes that a lesion with subclonal loss of antigen presentation escapes only under systemic T-cell pressure, which would explain why the same genetic change turns up in patients who respond and patients who don't.
+The same process works for the question you most want answered. Wherever several explanations compete, a swarm can propose hypotheses, rank them against each other, and then dig into the ones you choose.
+Figure 3. The top six hypotheses after 180 comparisons. Elo scores reflect the lead agent’s judgments of arguments; these hypotheses have not been experimentally validated.
+Source run
+When to use Biomni Swarm
+Biomni Swarm is for your most complex work, the kind the three projects above represent: jobs that run in rounds where each builds on the last, jobs that cover many items in parallel, and open-ended questions with many parts that bear on each other. For day-to-day tasks and regular analysis, a single agent is faster and all you need.
+How a run works:
+Open 
+Run options
+ and turn on 
+Swarm
+ when you start a task.
+Answer a few questions about scope, then approve the plan Biomni proposes, including how many agents to run.
+Watch the agents work in the 
+Agents
+ panel, and message the swarm at any point to steer it.
+Get one report back in 
+Results
+, with every agent's steps open to check.
+Figure 4. Enable Swarm in the Run options menu when starting a task.
+A prompt to start with:
+Build an evidence map for immune checkpoint inhibitor response in acral melanoma. Cover clinical trials, retrospective cohorts, case reports, and conference abstracts. Merge everything into one cohort registry with site, regimen, response rate, and sample size, and remove overlapping patients. For the ten largest cohorts, extract the genomic and biomarker findings (TMB, UV signature, PD-L1). Finish with an HTML report that compares the cohorts and lists the evidence gaps.
+In beta now
+Biomni Swarm is in beta for Pro and Team users. Biomni sizes each swarm to the task, up to 1000 agents, with 10 running at a time.
+Open 
+Biomni Lab
+, turn on Swarm, and give it your most ambitious research question.
+← Previous post
+Decoding Neural Crest Grammar with AI Agents
+Collaborative agents designed for biologists to make more discoveries, faster.
+© 2026 Phylo, Inc. All rights reserved.
+About
+Use Cases
+Enterprise
+Research
+Blog
+Team
+Careers
+FAQ
+Legal
+Terms of Service
+Privacy Policy
+Acceptable Use Policy
+Trust Center
+Cookie Settings
+Connect
+X
+LinkedIn
+Email
+Slack
+© 2026 Phylo, Inc. All rights reserved.
+               

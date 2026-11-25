@@ -1,0 +1,185 @@
+{
+  "schema": "biomni.deep-dive/chemistry-swarm/v1",
+  "capturedAt": "2026-11-25T12:40+08:00",
+  "question": "Chemistry Capabilities 增量是否已抓取",
+  "verdict": {
+    "wasCrawled": false,
+    "why": "前两轮只抓 biomni.phylo.bio(app)+api.phylo.bio；marketing 站 phylo.bio 与 /blog 从未进入抓取面",
+    "isTodaysDelta": false,
+    "publishedAt": "2026-11-15T22:17:02Z",
+    "updatedAt": "2026-11-16T05:31:07Z",
+    "appCodeDeltaToday": "0（74 懒加载 chunk 中 70 逐字节一致，4 仅差 Sentry UUID/变量名）"
+  },
+  "source": {
+    "blogUrl": "https://phylo.bio/blog/biomni-for-chemistry",
+    "title": "Unlocking small molecule discovery with chemistry capabilities",
+    "author": "Matteo Aldeghi",
+    "readingTime": "6 min read",
+    "sanity": {
+      "project": "68oocy6x",
+      "dataset": "production",
+      "type": "post",
+      "slug": "biomni-for-chemistry",
+      "createdAt": "2026-11-15T22:17:02Z",
+      "updatedAt": "2026-11-16T05:31:07Z",
+      "queryApi": "https://68oocy6x.api.sanity.io/v2021-10-21/data/query/production (公开可读，无 token)"
+    },
+    "screenshots": [
+      {
+        "file": "01-library.png",
+        "alt": "A compound library in Biomni, with every structure rendered inline beside its name and ID.",
+        "cdn": "https://cdn.sanity.io/images/68oocy6x/production/b1beb0134fd89249aefe7f9de8ec93b20c48a923-1653x742.png"
+      },
+      {
+        "file": "02-rgroup-run.png",
+        "alt": "Biomni running the R-group decomposition skill on a 130-compound EGFR series, with the resolved scaffold and an SAR explorer across R1 and R2.",
+        "cdn": "https://cdn.sanity.io/images/68oocy6x/production/72d4a586f292df5fbed565028433f78cb588272f-2131x1242.png",
+        "observedUi": {
+          "skillChip": "r-group-decomposition",
+          "tabs": ["rgroup_report.html", "rgroup.egfr/group_report.html"],
+          "sections": ["Show traces", "Scaffold", "SAR explorer", "R labels"],
+          "scaffoldPanel": "Scaffold 1 / Query core 1 / Molecules 128 / SMILES + 4 个 R 基团图",
+          "rLabels": "R1 79 distinct / R2 22 / R3 2 / R4 2 (=128)",
+          "sarExplorer": "Label pair R1 x R2，mean pIC50 色阶 5-8.7",
+          "footerAction": "Ask a second AI to verify the agent's work"
+        }
+      },
+      {
+        "file": "03-rgroup-table.png",
+        "alt": "The decomposition it returned, with every structure, scaffold and R-group drawn inline beside the measured activity.",
+        "cdn": "https://cdn.sanity.io/images/68oocy6x/production/743b5c556d975d9e0c331a4c6a1fa26f67f514c0-1841x892.png",
+        "observedColumns": ["id", "smiles", "activity_raw", "activity", "activity_relation", "activity_censor", "query_core", "scaffold_id", "scaffold", "R1", "R2", "R3", "R4"],
+        "note": "smiles/scaffold/R1-R4 每格为结构图，非文本"
+      },
+      {
+        "file": "04-markush.png",
+        "alt": "Markush core and 50-molecule catalogue for the S02 series, from the hit-to-lead run on public COVID Moonshot data.",
+        "cdn": "https://cdn.sanity.io/images/68oocy6x/production/aef15370eb61001aaa2923ffdf66bc2e11ba9027-3840x2160.png"
+      }
+    ]
+  },
+  "appEvidence": {
+    "corpus": "E:/work/ref-deep-20261125 (19 routes / 95 first-load / 74 lazy)",
+    "chunks": [
+      {
+        "file": "chunks_lazy/static_chunks_c3eda008.fe5bd21a33ce82d9.js",
+        "bytes": 385566,
+        "sha256_16": "096c7d36f0827fbe",
+        "finding": "Ketcher 编辑器包（3.18.0）：Ketcher-polymer-editor-root / ketcher-standalone / indigo-ketcher / ketcher-macromolecules-mode / ketcher-canvas"
+      },
+      {
+        "file": "chunks_lazy/static_chunks_1801.11586be49676bcdd.js",
+        "bytes": 2131560,
+        "sha256_16": "2cf1e675c10c22d4",
+        "finding": "Indigo/结构渲染大包；含 Structures 与 rxnfile"
+      },
+      {
+        "file": "chunks_lazy/static_chunks_0354d8bd.f5f63bf96de85af2.js",
+        "bytes": 1520413,
+        "sha256_16": "2f02416b22e0d0ba",
+        "finding": "Indigo Toolkit；含 retrosynth/admet 词表"
+      },
+      {
+        "file": "chunks/__next_static_chunks_9114-d877eff80a05f4d1.js",
+        "bytes": 178605,
+        "sha256_16": "c09ddf50b3524877",
+        "finding": "分子感知表格：2D table / 2D grid / 3D structure、Structures 列控、Edit molecule 对话框、Indigo wasm 调用与 LRU 渲染缓存、SDF 解析"
+      },
+      {
+        "file": "chunks_lazy/static_chunks_15f97868.9dbe83565ea41701.js",
+        "bytes": 124167,
+        "finding": "KET JSON schema：type 常量 'rgroup' + rlogic.number 必填（Markush/R-group 结构可存）"
+      },
+      {
+        "file": "chunks/__next_static_chunks_2132-9647815625fc3ec2.js",
+        "bytes": 52393,
+        "finding": "工具目录：66 个 hpcToolId；category Chemistry 7 个 python 库；Drug Discovery 11 条"
+      }
+    ],
+    "code": {
+      "viewModes": "ec=[{view:\"table\",label:\"2D table\"},{view:\"grid\",label:\"2D grid\"}]; ed=[...ec,{view:\"3d\",label:\"3D structure\"}]",
+      "structureColumnControl": "label 'Structures' + aria-label 'Structure columns'(多选, h-7 w-40) + 'Structure column'(单选)",
+      "indigoRender": "get_mol(smiles) -> is_valid() / get_num_atoms() / set_new_coords() / get_smiles() / get_molblock() / get_svg_with_highlights({width,height})",
+      "renderCacheKey": "\"${w}x${h}:${smiles}\"",
+      "editDialog": {
+        "title": "Edit molecule {row+1} in '{column}'",
+        "description": "Change the structure, then save it in place or add it as a new molecule",
+        "actions": ["Add as new molecule", "Save changes"],
+        "sidePanel": "Keep values — Unticked values are left out of the saved molecule, because they may not describe the new structure.",
+        "initialMolfile": "s.molblock"
+      },
+      "sdf": "Name + props -> columns（上限 100，omittedColumnCount）；行截断提示 'Showing first N rows. Download file to see all data.'"
+    },
+    "hpcToolIds": {
+      "total": 66,
+      "chemistryAndDrugDiscovery": ["openfold3", "opendde", "openfe-plan", "openfe-run", "gromacs-gpu", "gromacs-cpu", "openmm-gpu", "openmm-cpu", "reinvent4", "chemprop", "retrochimera", "psi4"],
+      "adjacent": ["boltz-2", "boltzgen", "chai-1", "alphafold-v2", "rfd4-proteina", "freebindcraft", "proteinmpnn", "thermompnn", "foldseek", "esmc", "esmcfold2"],
+      "chemistryPythonLibs": ["rdkit", "pyscreener", "DeepPurpose", "descriptastorus", "pubchempy"]
+    }
+  },
+  "blogClaims": {
+    "rgGroupCase": "130 化合物 EGFR 系列；core=4-苯胺基喹唑啉+乙酰胺弹头；R1=O-烷基侧链(79 取代基)、R2=苯胺/6-苯胺(22)、R3/R4=酰胺 N-/β- 取代基",
+    "hitToLead": "803 个公开 COVID Moonshot 化合物 → 3 个候选系列（效价/合成可及性/口服风险）→ 18 个可溯源比较的初步 SAR → 选定系列的 Markush core + 50 分子目录",
+    "leadOptimization": "matched-pair + activity cliff + 物化性质与生物利用度相关 + REINVENT 按约束生成 + 结构警报过滤 + 选择性模型 held-out 验证",
+    "roadmapQuoted": "表格/网格/编辑器将更互动：可从表格直接提问，agent 可在编辑器内操作"
+  },
+  "ourSide": {
+    "head": "f1a8f3a1",
+    "chemistrySkills": {
+      "total": 101,
+      "chemRelated": 22,
+      "withCapturedContent": 22,
+      "examples": ["r-group-decomposition", "matched-molecular-pairs", "chembl-hit-series-sar-docking", "generative-molecule-design", "molecular-property-admet", "scaffold-and-ring-systems-analysis", "small-molecule-featurization", "library-design-enumeration"]
+    },
+    "moleculeUi": {
+      "file": "src/lib/runtime/molecule-input.ts",
+      "lines": 37,
+      "capability": "仅 SMILES 字符集校验 + 提示块，无渲染/无编辑器/无 3D"
+    },
+    "toolMatrix": {
+      "file": "data/biomni-tools/tool-matrix.json",
+      "tools": 228,
+      "routed": 208,
+      "native": 20,
+      "hasOpenfold3": false,
+      "hasChemprop": false,
+      "hasReinvent4": false,
+      "hasOpenfe": false,
+      "hasRdkit": false,
+      "hpcToolIdConcept": "仓库内 0 处"
+    },
+    "contractConflict": "src/lib/agent/biomni/a1-capabilities.ts 注释：「明确不复刻」GPU / data-lake / external lists"
+  },
+  "gaps": [
+    {"id": "CH-1", "layer": "ui", "item": "表格/网格内分子结构渲染 + Structures 列控", "state": "missing", "cost": "frontend-only"},
+    {"id": "CH-2", "layer": "ui", "item": "单元格内分子编辑（Ketcher + Keep values 语义）", "state": "missing", "cost": "frontend-only，懒加载约 4.0MB"},
+    {"id": "CH-3", "layer": "ui", "item": "3D structure 视图", "state": "missing", "cost": "frontend-only, 需 3D 渲染库"},
+    {"id": "CH-4", "layer": "tool", "item": "化学 HPC 工具（openfold3/openfe/reinvent4/chemprop 等 12 个）", "state": "blocked-by-contract", "cost": "契约 + GPU 账单"},
+    {"id": "CH-5", "layer": "tool", "item": "rdkit 进入 A1 沙箱", "state": "missing", "cost": "低（pip wheel，无 GPU）"},
+    {"id": "CH-6", "layer": "skill", "item": "22 条化学技能的执行载体", "state": "text-only", "cost": "依赖 CH-5"}
+  ],
+  "otherIncrement": {
+    "slug": "biomni-agent-swarm",
+    "title": "Biomni Swarm: a team of agents for your most ambitious research questions",
+    "createdAt": "2026-11-24T04:43:13Z",
+    "updatedAt": "2026-11-24T04:49:49Z",
+    "status": "beta（Pro / Team）",
+    "shape": "lead agent 拆活，最多 1000 agents，10 并发；Run options 打开 Swarm；先答范围问题并批准 plan（含 agent 数）；Agents 面板观察 + 随时插话；Results 收报告",
+    "codeEvidence": {
+      "sessionParam": "create_session({..., agentSwarm=false}) — agentSwarm 为布尔入参",
+      "graphView": "data-testid=\"swarm-flow\"，PNG 导出 2400x1600，失败文案 taskGraphExportFailed",
+      "routes": ["app/(app)/new/page", "app/(app)/projects/[projectId]/page", "app/(app)/projects/[projectId]/tasks/[taskId]/page", "app/replay/[shareToken]/page"]
+    },
+    "ourSide": "src/ 内 swarm 仅 4 个无关命中，零实现",
+    "implication": "上游对 Swarm 有 plan 批准（范围+agent 数），单 agent 仍是直接执行；我方 2026-11-22「不再中途确认」的裁决需按「单 agent / swarm 两态」重述"
+  },
+  "blogInventory": {
+    "posts": 28,
+    "latest4": [
+      {"slug": "biomni-agent-swarm", "createdAt": "2026-11-24"},
+      {"slug": "decoding-neural-crest-grammar", "createdAt": "2026-11-19"},
+      {"slug": "biomni-for-chemistry", "createdAt": "2026-11-15"},
+      {"slug": "biomni-lab-api", "createdAt": "2026-11-05"}
+    ]
+  }
+}

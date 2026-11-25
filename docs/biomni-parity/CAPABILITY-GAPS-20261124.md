@@ -57,3 +57,21 @@
 仍未做：双账号端到端邀请实测（缺第二账号凭据）；`chat-access` 任务交接（未验，不落代码）；
 **成员侧共享项目发现与任务浏览**（需要放开 Conversation/Message/AgentRun 的读面，属语义裁决，
 见 `ALIGN-CONFIG-20261124.md §五`；在此之前不给半截入口）。
+
+## 新增缺口（2026-11-25，化学能力 / Swarm 轮）
+
+完整取证见 `DEEP-DIVE-20261125-chemistry.md` 与 `evidence-20261125/chemistry-swarm.json`。
+
+| 编号 | 层 | 缺口 | 现状 | 成本 |
+|---|---|---|---|---|
+| CH-1 | UI | 表格/网格内分子结构渲染 + `Structures` 列控 | 无此概念（`molecule-input.ts` 只校验 SMILES 文本） | 纯前端 |
+| CH-2 | UI | 单元格内分子编辑（Ketcher 3.18 + `Keep values` 语义） | 无 | 纯前端，懒加载约 4.0 MB |
+| CH-3 | UI | `3D structure` 视图 | 无 | 纯前端 |
+| CH-4 | 工具 | 12 个化学 HPC 工具（openfold3/openfe/reinvent4/chemprop…） | 无，且与 `a1-capabilities.ts`「不复刻 GPU」冲突 | 需先改契约 |
+| CH-5 | 工具 | `rdkit` 进 A1 沙箱 | 无 | 低（pip wheel，无 GPU） |
+| CH-6 | 技能 | 22 条化学技能的执行载体 | 正文齐全、无载体（text-only） | 依赖 CH-5 |
+| SW-1 | 编排 | Biomni Swarm（`agentSwarm`、Agents 面板、最多 1000 agents） | 零实现 | 大；且需重述「无计划层」裁决为「单 agent / swarm 两态」 |
+
+**抓取面缺口**：营销站 `phylo.bio` 与 `/blog` 从未进入抓取面（前两轮只有 `biomni.phylo.bio` + `api.phylo.bio`）。
+Sanity 数据集 `68oocy6x/production` 公开可读，28 篇博文可整份枚举（`evidence-20261125/blog-inventory.json`）；
+后续「今天有增量吗」应把该清单的 `_updatedAt` 与本地快照对比，而不是只看 app chunk 哈希。
