@@ -182,6 +182,12 @@ model SwarmComparison {    // 两两比较的账本，没有它不许叫 Elo
 复用只发生在**执行接口**：`SubagentRunner`（一次模型调用 + 计费）与 `appendSubagentTrace`（轨迹写）。
 调度、状态机、预算由 `SwarmRun` 自己拥有。
 
+**落地分批**：`prisma/sql/20261125_swarm_runtime_create.sql` 只建 S1 要用的三张
+（`SwarmRun` / `SwarmMember` / `SwarmRound`）。`SwarmNote` / `SwarmSteer` 随 S4 建，
+`SwarmIdea` / `SwarmComparison` 随 S5 建——它们此刻没有任何代码写，建了只是多一次
+手工生产迁移（`BIOMNI_SKIP_DB_PUSH=1`，迁移不可回滚）。列与 `prisma schema` 的逐字段对齐
+由 `tests/swarm-schema.test.ts` 守着，并已实测重建三表后 `prisma db push` 报 `already in sync`。
+
 ## 四、编排状态机
 
 ```
@@ -264,7 +270,7 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 | 批次 | 内容 | 验收判据 | 状态 |
 |---|---|---|---|
 | **S0** | 计划语言（schema / 四规则 / 计数 / 写侧严格校验 / 容量与波次）+ 调度判定纯函数（`nextSchedulingStep`） | `tests/swarm-plan.test.ts` **16/16**、`tests/swarm-schedule.test.ts` **11/11**；两文件合跑 **27/27**；全项目 `tsc --noEmit` 零错；已登记 `.github/workflows/agent-guards.yml`（nightly）+ `scripts/check-reviewed-ci-coverage.mjs`（`packages: S0-swarm`） | **已落地** |
-| S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | 待做 |
+| S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | **表与迁移已落地**（`prisma/sql/20261125_swarm_runtime_create.sql` + `tests/swarm-schema.test.ts` **4/4**，`db push` 已实测 no-op）；批准闸接口待做 |
 | S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | 待做 |
 | S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 通过 `builds_on` 传进下一轮；预算耗尽立即转 synthesizing 且报告标「覆盖 N/M」 | 待做 |
 | S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | 待做 |
@@ -293,12 +299,22 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts
 
+# S1：三张表与建表 SQL 逐列对齐（S0+S1 合跑 31/31）
+npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts
+
+# 建表 SQL 与 db push 是否等价（换掉三表再 push，必须报 already in sync）
+cp dev.db /tmp/parity.db && sqlite3 /tmp/parity.db \
+  'DROP TABLE "SwarmMember"; DROP TABLE "SwarmRound"; DROP TABLE "SwarmRun";'
+sqlite3 /tmp/parity.db < prisma/sql/20261125_swarm_runtime_create.sql
+DATABASE_URL='file:/tmp/parity.db' npx prisma db push --skip-generate   # already in sync
+
 # 与 CI 同口径的全项目类型检查（先 npx prisma generate，否则 prisma client 陈旧会误报）
 npx prisma generate && npx tsc --noEmit                                       # 0 error
 
 # 两条门禁
 node scripts/check-public-brand.mjs                                           # ok
-node scripts/check-reviewed-ci-coverage.mjs --strict                          # 37 covered; pending=0
+node scripts/check-reviewed-ci-coverage.mjs --strict                          # 38 covered; pending=0
 
 # 现状三条硬限制（swarm 不动它们，理由见 §二）
 grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts

@@ -59,6 +59,7 @@ export const REVIEWED_TESTS = [
   { file: "tests/go-authoritative-caller-matrix.test.ts", packages: ["WB3B"], status: "pending" },
   { file: "tests/swarm-plan.test.ts", packages: ["S0-swarm"], status: "merged" },
   { file: "tests/swarm-schedule.test.ts", packages: ["S0-swarm"], status: "merged" },
+  { file: "tests/swarm-schema.test.ts", packages: ["S1-swarm"], status: "merged" },
 ];
 
 function isDisabled(condition) {
