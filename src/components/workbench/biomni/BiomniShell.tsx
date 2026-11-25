@@ -24,6 +24,7 @@ import {
   HResizer,
   IconButton,
   Rail,
+  ProjectNameContext,
   SectionBar,
   type RailKey,
   useDragSplitPercent,
@@ -130,6 +131,7 @@ export function BioAgentShell({
   initialSidebarWidth = BIOMNI_LAYOUT.sidebarWidthPx,
   capturedFlatTasks = false,
   selectedProjectId,
+  activeOwnedTask,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -149,6 +151,7 @@ export function BioAgentShell({
   initialSidebarWidth?: number;
   capturedFlatTasks?: boolean;
   selectedProjectId?: string;
+  activeOwnedTask?: { id: string; title: string };
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -297,7 +300,10 @@ export function BioAgentShell({
 
   const canManageProject = project?.role === "owner" || project?.role === "admin" || project?.id === "captured";
   const canUsePersonalActions = project?.role === "owner" || (!selectedProjectId && !project?.role);
-  const shareTask = activeConversationId && tasks.find(task => !task.shared && task.conversationId === activeConversationId && task.projectId === project?.id);
+  const currentOwnRow = tasks.find(task => !task.shared && task.conversationId === activeConversationId && task.projectId === project?.id);
+  const shareTask = currentOwnRow
+    ? { id: currentOwnRow.conversationId, title: currentOwnRow.title }
+    : project?.id === selectedProjectId && activeOwnedTask?.id === activeConversationId ? activeOwnedTask : undefined;
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const projectLabel =
@@ -636,7 +642,7 @@ export function BioAgentShell({
           </button>
           <div className="flex items-center gap-1">
             {variant === "project" && project && project.id !== "captured" &&
-              <ProjectSharePopover key={project.id} projectId={project.id} task={shareTask ? { id: shareTask.conversationId, title: shareTask.title } : undefined} />}
+              <ProjectSharePopover key={project.id} projectId={project.id} task={shareTask} />}
             {(canUsePersonalActions || canManageProject) && (
             <IconButton
               title={t("sidebar.projectSettings")}
@@ -933,7 +939,9 @@ export function BioAgentShell({
       </div>
 
       <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>
-        {children}
+        <ProjectNameContext.Provider value={project?.role && project.id !== "captured" ? projectLabel : undefined}>
+          {children}
+        </ProjectNameContext.Provider>
       </div>
 
       <UploadProgressPanel />

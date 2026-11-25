@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   ArrowUpDown,
@@ -594,6 +594,8 @@ export function DriveFileRow({
 /** 旧调用点兼容用；界面文案请走 t("topbar.forkBlocked") */
 export const TRANSFER_DISABLED_HINT = "只有共享项目中的会话可以移交。";
 
+export const ProjectNameContext = createContext<string | undefined>(undefined);
+
 export function ChatTopbar({
   projectName,
   taskTitle,
@@ -618,6 +620,7 @@ export function ChatTopbar({
   transferDisabled?: boolean;
 }) {
   const { t } = useI18n();
+  const activeProjectName = useContext(ProjectNameContext);
   return (
     <div className="flex h-14 flex-shrink-0 items-center border-b border-border bg-background px-4">
       <div className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
@@ -625,7 +628,7 @@ export function ChatTopbar({
           type="button"
           className="font-medium hover:text-foreground text-muted-foreground transition-colors truncate min-w-0 max-w-[clamp(5rem,28vw,24rem)] shrink"
         >
-          {projectName}
+          {activeProjectName ?? projectName}
         </button>
         <span className="flex-shrink-0 text-muted-foreground">/</span>
         <span className="min-w-0 max-w-[clamp(8rem,40vw,36rem)] shrink truncate font-medium">
