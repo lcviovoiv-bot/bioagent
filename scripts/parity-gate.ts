@@ -70,6 +70,8 @@ const GROUPS: { name: string; files: string[] }[] = [
     files: [
       "tests/files-cross-project-move.test.ts",
       "tests/files-directory.test.ts",
+      // W11：文件搜索端点（口径与会话搜索一致、权限逐条判定）。
+      "tests/files-search.test.ts",
       "tests/artifact-share.test.ts",
       "tests/project-access.test.ts",
       "tests/member-task-visibility.test.ts",

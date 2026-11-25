@@ -51,6 +51,8 @@ export function FilesView() {
   const searchParams = useSearchParams();
   const publishedView = searchParams.get("view") === "published";
   const requestedPreview = searchParams.get("previewFile");
+  /** 跨项目搜索的命中带 `projectId` 跳进来：云盘切到该项目而不是默认项目。 */
+  const driveProjectId = searchParams.get("projectId") ?? "";
   const [files, setFiles] = useState<DriveFile[]>([]);
   const [userId, setUserId] = useState("");
   const [query, setQuery] = useState("");
@@ -134,9 +136,12 @@ export function FilesView() {
 
   const load = useCallback(async () => {
     try {
+      const projectsHref = driveProjectId
+        ? `/api/projects?projectId=${encodeURIComponent(driveProjectId)}`
+        : "/api/projects";
       const [meRes, projRes] = await Promise.all([
         fetch("/api/auth/me", { headers: authHeaders() }),
-        fetch("/api/projects", { headers: authHeaders() }),
+        fetch(projectsHref, { headers: authHeaders() }),
       ]);
       if (meRes.status === 401) {
         router.replace("/login");
@@ -155,7 +160,7 @@ export function FilesView() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [driveProjectId, router]);
 
   useEffect(() => {
     void load();

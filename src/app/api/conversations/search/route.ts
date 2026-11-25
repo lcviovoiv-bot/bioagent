@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
+import { excerpt, flattenSnippet } from "@/lib/search/excerpt";
 
 export const dynamic = "force-dynamic";
 
@@ -19,26 +20,8 @@ const MAX_RESULTS = 20;
 /** 标题候选是轻量行；正文候选取最近的若干条消息，够覆盖活跃会话即可。 */
 const MAX_TITLE_CANDIDATES = 100;
 const MAX_MESSAGE_CANDIDATES = 200;
-const SNIPPET_RADIUS = 40;
 
 type SearchResult = { id: string; title: string; snippet: string; createdAt: string };
-
-function flatten(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
-}
-
-/** 命中点前后各取一段，两端超界时补省略号。 */
-function excerpt(text: string, needle: string): string {
-  const flat = flatten(text);
-  const at = flat.toLowerCase().indexOf(needle);
-  if (at < 0) {
-    const head = flat.slice(0, SNIPPET_RADIUS * 2);
-    return flat.length > head.length ? `${head}…` : head;
-  }
-  const start = Math.max(0, at - SNIPPET_RADIUS);
-  const end = Math.min(flat.length, at + needle.length + SNIPPET_RADIUS);
-  return `${start > 0 ? "…" : ""}${flat.slice(start, end)}${end < flat.length ? "…" : ""}`;
-}
 
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -81,7 +64,7 @@ export async function GET(req: Request) {
   for (const hit of messageHits) {
     const conversation = conversationById.get(hit.conversationId);
     if (!conversation || results.has(conversation.id)) continue;
-    if (!flatten(hit.content).toLowerCase().includes(needle)) continue;
+    if (!flattenSnippet(hit.content).toLowerCase().includes(needle)) continue;
     results.set(conversation.id, {
       id: conversation.id,
       title: conversation.title ?? "",
