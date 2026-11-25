@@ -51,7 +51,7 @@
 | 项目级邀请 | 代码不存在 | **已补**：`ProjectMember` + members/workspace-access 六端点，个人工作区 403 同码（`tests/project-access.test.ts`）；分享面 UI 在 `/projects/[id]/settings`，侧栏项目菜单「分享项目」直达（`tests/project-sharing-ui.test.ts`） |
 | 跨项目移动（文件） | 只支持同项目换目录 | **已补**：`destProjectId` + 字节搬迁（`tests/files-cross-project-move.test.ts`）；文件夹仍拒（上游是 SSE 进度流） |
 | 跨项目移动（任务） | 已存在 | **已补闸门**：活跃 run / 非终态作业 → 409 `cannot_move_sandbox_active`（`tests/conversation-move-guard.test.ts`） |
-| 执行笔记本导出 | 零实现 | **不补**：上游本身也没有导出入口（运行态文件 + 前端过滤）。只照抄过滤规则 |
+| 执行笔记本导出 | 零实现 | **过滤已补、下载待补**：`execution_trace*.ipynb` 已按上游规则不进列表（`files/hidden-artifacts.ts`）；但 2026-11-25 第四轮实证推翻「上游无导出」——结果区有 `Execution Trace` 下载，走 `GET /v2/files/sessions/{id}/trace/download`。我方缺这一半（产线 `ProjectFile` 里 `.ipynb` 行数 0，不能查库拼），列 B4b |
 | 从文件定位步骤 | `sourceRef` 有写无读 | **已补**：按上游 `message_id` 口径反查产出消息 + tool 级步骤（`tests/files-provenance.test.ts`） |
 
 仍未做：双账号端到端邀请实测（缺第二账号凭据）；`chat-access` 任务交接（未验，不落代码）；

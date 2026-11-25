@@ -72,12 +72,23 @@ ArtifactShareFile { shareId, index(Int), fileId }
 
 ### 3.4 笔记本
 
-> 修正（第三轮实证 `b157c4ad`）：上游**没有导出入口**。`/workspace/execution.ipynb` 是
-> 沙箱内运行态文件：会出现在 results 数组里，但前端 `endsWith(".ipynb") && startsWith("execution_trace")`
-> 主动过滤，不进任何文件列表。所以本批**不造导出按钮**，只做同一套过滤。
+> **第四轮实证（2026-11-25，推翻 `b157c4ad` 的「无导出入口」）**：上游结果区有下载下拉
+> `All as ZIP` + `Execution Trace`（结果面板模块 chunk 7106）。端点
+> `GET /v2/files/sessions/{session_id}/trace/download` 直接返回 `.ipynb`（多机时 `.zip`），
+> 文件名取 `Content-Disposition`，兜底 `execution_trace_{sid}.ipynb`；404 时 toast
+> 「Trace not available yet / 首次代码执行完成后可用」。所以它是**会话级 trace 下载**，
+> 不是 result 级导出，也不是「零实现」。`b157c4ad` 那轮漏抓了结果面板模块（当日全包
+> `View source in trace` = 0，而截图里确有该 tooltip）。
 
-列表接口按上游同一条件过滤（`src/lib/files/hidden-artifacts.ts`），字节仍可下载、删除/搬移不受影响。
-「笔记本可视化」作为产品能力在上游不存在，不虚构。
+列表过滤这一半仍然成立、已落地：结果数组里会出现 `execution_trace*.ipynb`，但前端按
+`endsWith(".ipynb") && startsWith("execution_trace")` 把它排除在任何文件列表之外
+（我方 `src/lib/files/hidden-artifacts.ts` 同条件）。
+
+**没做的一半**：会话级 trace 下载。障碍不在 UI —— 产线 `ProjectFile` 里 `.ipynb` 行数为 **0**，
+说明我方根本没有把执行笔记本落成产物，不能靠查库拼下载。要做必须走 A1 内核按
+conversation 直取（`downloadKernelFile` / workdir 列表都在，缺的是「哪条路径算笔记本」的
+约定与 A1 侧确认），而且上游 404 的语义是「首次代码执行完成后才有」。
+列为 B4b，未开工前不造按钮。
 
 ### 3.5 文件→步骤
 
@@ -100,6 +111,7 @@ ArtifactShareFile { shareId, index(Int), fileId }
 | B3c | 分享面 UI：`/projects/[id]/settings` + 侧栏「分享项目」 | 三档可见性与上游同值同名、403 整块不渲染、非 owner 只读 | **已落地**（`tests/project-sharing-ui.test.ts` 6/6） |
 | B3b | 任务移动 `has_active_work` 拦截 | 活跃 run / 非终态作业 → 409 `cannot_move_sandbox_active` | **已落地**（`tests/conversation-move-guard.test.ts` 5/5） |
 | B4 | notebook 过滤（上游无导出） | `execution_trace*.ipynb` 不进列表、字节仍可下载 | **已落地**（`tests/files-provenance.test.ts` 覆盖过滤判定） |
+| B4b | 会话级 trace 下载（`GET /api/files/sessions/[id]/trace/download`） | 有笔记本 → `.ipynb`（多机 `.zip`）+ `Content-Disposition`；无 → 404 `trace_not_available`；产线 `.ipynb` 行数为 0 时先解决 A1 侧路径约定 | **待开工** |
 | B5 | `message_id` 级溯源 | 结果行能给产出消息 + tool 级步骤，无产出轮不编造 | **已落地**（`tests/files-provenance.test.ts` 4/4） |
 
 批次之间互不阻塞，但 B3 必须在 B2 之后：分享的 `audience:"workspace"` 依赖 workspace access 才能算对人。
