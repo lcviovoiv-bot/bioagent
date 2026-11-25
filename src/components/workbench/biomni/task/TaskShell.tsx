@@ -12,6 +12,7 @@ import { normalizeA1Events } from "@/lib/agent/biomni/a1-event-groups";
 import type { SessionDetailSource } from "@/lib/agent/biomni/trace-source";
 import type { ClarificationState, ClarificationSubmission } from "@/lib/agent/clarification-contract";
 import { ChatTopbar, type AnchorBox } from "@/components/workbench/biomni/shell";
+import { useSessionShareStatus } from "@/components/workbench/biomni/SessionShareDialog";
 import { relativeTime } from "@/components/workbench/biomni/BiomniShell";
 import { BIOMNI_LAYOUT } from "@/components/workbench/biomni/layout-spec";
 import {
@@ -178,6 +179,7 @@ function ChatSession({
   const streamRef = useRef<{ abort: () => void } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
+  const { isShared, onSharedChange } = useSessionShareStatus(isDraft ? null : conversationId);
   const [tipIndex, setTipIndex] = useState(0);
   const [fetchedTitle, setFetchedTitle] = useState("");
   const title = taskTitle || fetchedTitle;
@@ -794,6 +796,7 @@ function ChatSession({
         skill={displaySkill}
         runtimeLabel={displayRuntime}
         onShare={() => setShareOpen(true)}
+        isShared={isShared}
         onLayout={setLayoutAnchor}
       />
 
@@ -987,7 +990,7 @@ function ChatSession({
         )}
       </div>
 
-      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} onSharedChange={onSharedChange} />
 
       {layoutAnchor && (
         <LayoutMenu

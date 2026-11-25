@@ -50,7 +50,7 @@ async function requireSharing(actorId: string) {
  * 上游的成员选择器只列工作区成员，这里同一口径；只在归属人读取时算，
  * 普通成员看不到「还能邀请谁」这种管理面信息。
  */
-async function inviteCandidates(ownerUserId: string, taken: Set<string>) {
+export async function inviteCandidates(ownerUserId: string, taken: Set<string>) {
   const memberships = await prisma.organizationMember.findMany({
     where: { userId: ownerUserId, status: "active" },
     select: { organizationId: true },
