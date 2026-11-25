@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { apiFilesHref, archivePathOf } from "@/lib/workbench/run-results";
+import { apiFilesHref, archivePathOf, sharedFolderArchiveTarget, singleProjectIdOf } from "@/lib/workbench/run-results";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import {
@@ -853,11 +853,89 @@ function FileAction({
   );
 }
 
-/**
- * 分栏视图：左列文件夹、右列该文件夹内的文件。
- * 点文件夹 → 顶部出现 🏠 › 文件夹名 面包屑，右列换成该目录内容；
- * 点面包屑的房子回到根目录。对应平台结果区"打开文件夹"后的页面。
- */
+/** 触发一次浏览器下载；结果区「全部打包」与目录下载共用。 */
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.rel = "noopener";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Pick the download name out of `Content-Disposition`, RFC 5987 first. */
+function filenameFromDisposition(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const starred = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  if (starred) {
+    try {
+      return decodeURIComponent(starred[1]);
+    } catch {
+      /* fall through to the ASCII form */
+    }
+  }
+  const plain = /filename="([^"]+)"/i.exec(disposition);
+  return plain ? plain[1] : null;
+}
+
+/** 目录节点上的「下载此目录」：命中 GET /api/projects/<id>/files/archive。 */
+function FolderZipAction({
+  target,
+  onError,
+  alwaysVisible = false,
+}: {
+  target: { projectId: string; path: string };
+  onError: (message: string) => void;
+  /** 面包屑上的根目录入口没有 hover 容器，保持常显。 */
+  alwaysVisible?: boolean;
+}) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+
+  async function download() {
+    if (busy) return;
+    setBusy(true);
+    onError("");
+    try {
+      const query = target.path ? `?path=${encodeURIComponent(target.path)}` : "";
+      const response = await fetch(
+        `/api/projects/${encodeURIComponent(target.projectId)}/files/archive${query}`,
+        { headers: authHeaders() },
+      );
+      if (response.status === 404) {
+        onError(t("panel.folderZipEmpty"));
+        return;
+      }
+      if (!response.ok) throw new Error(`archive_${response.status}`);
+      const name = filenameFromDisposition(response.headers.get("content-disposition"));
+      saveBlob(await response.blob(), name || "folder.zip");
+    } catch {
+      onError(t("panel.zipFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void download()}
+      title={t("panel.downloadFolder")}
+      aria-label={t("panel.downloadFolder")}
+      className={cn(
+        "inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:opacity-100 disabled:opacity-60",
+        alwaysVisible ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+      )}
+    >
+      {busy ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+    </button>
+  );
+}
+
 /**
  * 结果区「下载全部」菜单：打包 ZIP + 复制文件清单 + 会话级执行轨迹。
  * 逐个文件下载在文件多时会被浏览器拦截，这里改为服务端打包。
@@ -928,18 +1006,6 @@ function DownloadAllMenu({ files, conversationId }: { files: ResultFile[]; conve
     } catch {
       setError(t("panel.zipFailed"));
     }
-  }
-
-  function saveBlob(blob: Blob, filename: string) {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.rel = "noopener";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   /**
@@ -1027,21 +1093,8 @@ function DownloadAllMenu({ files, conversationId }: { files: ResultFile[]; conve
   );
 }
 
-/** Pick the download name out of `Content-Disposition`, RFC 5987 first. */
 function traceFilename(disposition: string | null, conversationId: string): string {
-  if (disposition) {
-    const starred = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
-    if (starred) {
-      try {
-        return decodeURIComponent(starred[1]);
-      } catch {
-        /* fall through to the ASCII form */
-      }
-    }
-    const plain = /filename="([^"]+)"/i.exec(disposition);
-    if (plain) return plain[1];
-  }
-  return `execution_trace_${conversationId}.ipynb`;
+  return filenameFromDisposition(disposition) ?? `execution_trace_${conversationId}.ipynb`;
 }
 
 function ResultsGrid({
@@ -1094,6 +1147,11 @@ function ResultsGrid({
   );
 }
 
+/**
+ * 分栏视图：左列文件夹、右列该文件夹内的文件。
+ * 点文件夹 → 顶部出现 🏠 › 文件夹名 面包屑，右列换成该目录内容；
+ * 点面包屑的房子回到根目录。对应平台结果区"打开文件夹"后的页面。
+ */
 function ResultsColumns({
   files,
   userId,
@@ -1106,12 +1164,15 @@ function ResultsColumns({
   onPreview: (f: ResultFile) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [folderError, setFolderError] = useState("");
   const { t } = useI18n();
   // 文件夹列宽度：平台实测 min-w-[100px] max-w-[180px]，中间可拖
   const col = useDragWidth(140, 100, 180);
   const { root, folders } = useMemo(() => splitFolders(files), [files]);
   const active = open && folders.some((f) => f.name === open) ? open : null;
   const rightFiles = active ? (folders.find((f) => f.name === active)?.files ?? []) : root;
+  // 项目根下载：只有整块结果同属一个项目时才有明确目标。
+  const projectId = useMemo(() => singleProjectIdOf(files), [files]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -1132,6 +1193,16 @@ function ResultsColumns({
             <span className="min-w-0 truncate text-foreground">{active}</span>
           </>
         )}
+        <div className="ml-auto flex min-w-0 items-center gap-1">
+          {folderError && (
+            <span role="alert" className="min-w-0 truncate text-[11px] text-destructive">
+              {folderError}
+            </span>
+          )}
+          {projectId && (
+            <FolderZipAction target={{ projectId, path: "" }} onError={setFolderError} alwaysVisible />
+          )}
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
@@ -1145,29 +1216,35 @@ function ResultsColumns({
           ) : (
             folders.map((d) => {
               const on = d.name === active;
+              const target = sharedFolderArchiveTarget(d.files);
               return (
-                <button
+                <div
                   key={d.name}
-                  type="button"
-                  onClick={() => setOpen(on ? null : d.name)}
-                  aria-pressed={on}
                   className={cn(
-                    "flex w-full min-w-0 items-center gap-1.5 px-2 py-1 text-left text-xs transition-colors",
-                    on ? "bg-accent text-foreground" : "text-foreground hover:bg-muted/50",
+                    "group flex min-w-0 items-center gap-1 pr-1 transition-colors",
+                    on ? "bg-accent" : "hover:bg-muted/50",
                   )}
                 >
-                  <Folder className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
-                  <span className="flex-shrink-0 text-[11px] text-muted-foreground">
-                    {d.files.length}
-                  </span>
-                  <ChevronRight
-                    className={cn(
-                      "h-3 w-3 flex-shrink-0 text-muted-foreground transition-transform",
-                      on && "rotate-90",
-                    )}
-                  />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(on ? null : d.name)}
+                    aria-pressed={on}
+                    className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pl-2 text-left text-xs text-foreground transition-colors"
+                  >
+                    <Folder className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
+                    <span className="flex-shrink-0 text-[11px] text-muted-foreground">
+                      {d.files.length}
+                    </span>
+                    <ChevronRight
+                      className={cn(
+                        "h-3 w-3 flex-shrink-0 text-muted-foreground transition-transform",
+                        on && "rotate-90",
+                      )}
+                    />
+                  </button>
+                  {target && <FolderZipAction target={target} onError={setFolderError} />}
+                </div>
               );
             })
           )}
