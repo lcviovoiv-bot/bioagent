@@ -65,18 +65,9 @@ jobs:
               echo "upstream_files=$(find /opt/biomni/app/upstream/biomni -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | wc -l)"
             fi
             printf '%s\n' "$(git -C "$WORK" rev-parse HEAD)" | sudo tee /opt/biomni/app/VERSION >/dev/null || true
-            # The kernel unit does not run this tree. /opt/biogenius/a1-kernel-prototype/app
-            # keeps its own copy of five modules, so a deploy can "succeed" while
-            # the process keeps executing a snapshot from weeks earlier — and
-            # that snapshot predates the BIOGENIUS_* -> BIOMNI_* rename, which
-            # means its environment file and the synced code disagree about the
-            # name of every option. Refresh the copy from the tree just written,
-            # and mirror the legacy spellings into the unit's environment first,
-            # so the restart below lands on one consistent pair of code + config.
-            KPROTO=/opt/biogenius/a1-kernel-prototype
-            KENVF=/etc/biomni-worker/a1-kernel-proto.env
+            # The kernel service loads its own copy of the modules below.
+            KPROTO=/opt/biomni/a1-kernel-prototype
             if sudo test -d "$KPROTO/app"; then
-              sudo cp -a "$KPROTO/app" "$KPROTO/app.bak-$(date -u +%Y%m%d%H%M%S)" || true
               for f in a1_kernel_server.py a1_kernel_adapter.py a1_kernel_contract.py kernel_extensions.py mcp_config.py; do
                 src=/opt/biomni/app/services/biomni-worker/$f
                 if [ -f "$src" ]; then
@@ -85,47 +76,7 @@ jobs:
                 fi
               done
             fi
-            if sudo test -f "$KENVF"; then
-              kbase=$(mktemp); kwant=$(mktemp); kadd=$(mktemp)
-              sudo cat "$KENVF" > "$kbase"
-              awk '/^[ \t]*BIOGENIUS_[A-Z0-9_]+=/ {
-                     line=$0; sub(/^[ \t]*/, "", line);
-                     split(line, kv, "="); key=kv[1]; sub(/^BIOGENIUS_/, "", key);
-                     print "BIOMNI_" key "=" substr(line, index(line, "=") + 1)
-                   }' "$kbase" > "$kwant" || true
-              while IFS= read -r line; do
-                [ -n "$line" ] || continue
-                key=${line%%=*}
-                grep -qE "^[ \t]*${key}=" "$kbase" || printf '%s\n' "$line" >> "$kadd"
-              done < "$kwant"
-              if [ -s "$kadd" ]; then
-                echo "kernel_env_mirrored=$(wc -l < "$kadd") (names only)"
-                sed -n 's/^\([A-Za-z0-9_]*\)=.*/  \1/p' "$kadd"
-                {
-                  echo ""
-                  echo "# Mirrored from the legacy BIOGENIUS_* spelling by deploy-gcp-app,"
-                  echo "# so the synced kernel code reads the same settings the unit was"
-                  echo "# built with. Values are copied verbatim and never printed."
-                  cat "$kadd"
-                } | sudo tee -a "$KENVF" >/dev/null
-              else
-                echo "kernel_env_mirrored=0"
-              fi
-              rm -f "$kbase" "$kwant" "$kadd"
-            fi
-            # GCP 只承载 A1 内核与 CI runner：对外 Web 层（biomni.service + nginx:80）
-            # 已于 2026-11-20 下线，它不再是第二生产。这里刻意不重启 biomni /
-            # biogenius-gateway —— 否则一次 workflow_dispatch 就会把停掉的对外 Web
-            # 重新拉起，而本 workflow 只同步 src/、不重建 .next，源码与产物会不一致。
-            # `services/` is not only worker helper code: biomni-rpc-a1.service
-            # serves the A1 data plane straight out of this tree. Skipping its
-            # restart leaves the running rpc server on the previous protocol
-            # even though the files on disk are current — that is exactly how a
-            # header rename inside the app tree (X-Biogenius-Input-Metadata ->
-            # X-Biomni-Input-Metadata) turned every sealed-input upload into
-            # `400 scientific_input_metadata_invalid` while `services/` was
-            # already synced. Restart it with the other A1 units; the guard
-            # below keeps hosts that do not run it unaffected.
+            # The GCP Web gateway stays independent of the A1 services.
             failed=0
             # `verify_source_lock` reads BIOMNI_SOURCE_ROOT, else "upstream/biomni"
             # relative to the unit's working directory — which is
@@ -226,10 +177,7 @@ jobs:
                 ;;
             esac
             if [ "$failed" != "0" ]; then
-              # A unit that comes back dead because its hand-built environment
-              # still carries the pre-rename keys is repaired by running the
-              # `a1-inspect` workflow with bridge=true: it mirrors BIOGENIUS_*
-              # onto BIOMNI_* in /etc/biomni-worker/*.env and starts the unit.
+              # Inspect the unit with a1-inspect if a start or health check fails.
               exit 1
             fi
           else
