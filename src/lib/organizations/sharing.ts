@@ -15,6 +15,7 @@
  * 这是**判定**模块，不做路由形状；路由只负责把 `deniedReason` 翻成 403。
  */
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { featureFlags } from "@/lib/flags";
 
 export const WORKSPACE_TYPES = ["personal", "team", "enterprise"] as const;
@@ -49,15 +50,15 @@ function parseSettings(raw: string): Record<string, unknown> {
  * 我方 session cookie 里也有，但分享判定不该依赖某个页面的 cookie 状态 ——
  * 换设备就该得到同一个答案。
  */
-export async function sharingCapability(userId: string): Promise<SharingCapability> {
-  const memberships = await prisma.organizationMember.findMany({
+export async function sharingCapability(userId: string, db: Prisma.TransactionClient = prisma): Promise<SharingCapability> {
+  const memberships = await db.organizationMember.findMany({
     where: { userId, status: "active" },
     orderBy: { createdAt: "asc" },
     select: { organizationId: true, role: true },
   });
   const orgIds = memberships.map((row) => row.organizationId);
   const organizations = orgIds.length
-    ? await prisma.organization.findMany({
+    ? await db.organization.findMany({
         where: { id: { in: orgIds }, status: "active" },
         select: { id: true, name: true, type: true, settingsJson: true },
       })
@@ -101,9 +102,9 @@ export async function sharingCapability(userId: string): Promise<SharingCapabili
 }
 
 /** 两个用户是否共享任一 active 组织 —— `audience:"workspace"` 与项目可见性的共同判据。 */
-export async function sharesActiveOrganization(a: string, b: string): Promise<boolean> {
+export async function sharesActiveOrganization(a: string, b: string, db: Prisma.TransactionClient = prisma): Promise<boolean> {
   if (a === b) return true;
-  const rows = await prisma.organizationMember.findMany({
+  const rows = await db.organizationMember.findMany({
     where: { userId: { in: [a, b] }, status: "active" },
     select: { organizationId: true, userId: true },
   });
@@ -111,7 +112,7 @@ export async function sharesActiveOrganization(a: string, b: string): Promise<bo
   if (!mine.size) return false;
   const theirs = rows.filter((row) => row.userId === b).map((row) => row.organizationId);
   if (!theirs.length) return false;
-  const active = await prisma.organization.count({
+  const active = await db.organization.count({
     where: { id: { in: theirs.filter((id) => mine.has(id)) }, status: "active" },
   });
   return active > 0;

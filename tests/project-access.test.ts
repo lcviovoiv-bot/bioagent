@@ -150,4 +150,56 @@ describe("project access", () => {
     );
     assert.equal((await access.resolveProjectAccess(SOLO, SOLO_PROJECT))?.role, "owner");
   });
+
+  it("requires an explicit owner grant for Admin and enforces revocation on project writes", async () => {
+    const target = await prisma.project.create({ data: { name: "Admin QA", userId: OWNER } });
+    const routes = await import("../src/app/api/projects/[id]/route");
+    const { createUserSession } = await import("../src/lib/auth");
+    const token = await createUserSession(MATE);
+    const request = (method: string, body?: object) => new Request("http://localhost/api/projects/" + target.id, {
+      method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    const params = { params: Promise.resolve({ id: target.id }) };
+    const grant = (userId: string, role: string) => members.upsertProjectMember(OWNER, target.id, { userId, role });
+    const asAdmin = (userId: string, role: string) => members.upsertProjectMember(MATE, target.id, { userId, role });
+    await prisma.organizationMember.create({ data: { organizationId: ORG, userId: OUTSIDER, role: "member" } });
+    const otherOrg = await prisma.organization.create({ data: { name: "Other workspace", slug: "other-" + suffix, ownerUserId: OWNER } });
+    await prisma.organizationMember.createMany({ data: [OWNER, SOLO].map(userId => ({ userId, organizationId: otherOrg.id })) });
+    await grant(MATE, "editor");
+    assert.equal((await routes.DELETE(request("DELETE"), params)).status, 404);
+    await assert.rejects(() => asAdmin(MATE, "admin"), members.ProjectMemberError);
+    await grant(MATE, "admin");
+    const listing = await members.listProjectMembers(MATE, target.id);
+    assert.equal(listing.isOwner, false);
+    assert.equal(listing.canManageMembers, true);
+    assert.equal(listing.canManageAdmins, false);
+    assert.deepEqual(listing.owner, { userId: OWNER, name: OWNER });
+    assert.ok(listing.candidates.some(row => row.userId === OUTSIDER));
+    assert.ok(!listing.candidates.some(row => row.userId === SOLO));
+    await assert.rejects(() => asAdmin(SOLO, "viewer"), members.ProjectMemberError);
+    await assert.rejects(() => asAdmin(OWNER, "viewer"), members.ProjectMemberError);
+    await assert.rejects(() => asAdmin(OUTSIDER, "admin"), members.ProjectMemberError);
+    await asAdmin(OUTSIDER, "viewer");
+    await grant(OUTSIDER, "admin");
+    await assert.rejects(() => asAdmin(OUTSIDER, "editor"), members.ProjectMemberError);
+    await assert.rejects(() => members.removeProjectMember(MATE, target.id, OUTSIDER), members.ProjectMemberError);
+    await grant(OUTSIDER, "editor");
+    await members.removeProjectMember(MATE, target.id, OUTSIDER);
+    assert.equal((await routes.PATCH(request("PATCH", { name: "New title" }), params)).status, 200);
+    assert.equal((await members.setWorkspaceAccess(MATE, target.id, "viewer")).role, "viewer");
+    await prisma.organization.update({ where: { id: ORG }, data: { settingsJson: '{"only_admins_can_share_projects_with_workspace":true}' } });
+    await assert.rejects(() => members.setWorkspaceAccess(MATE, target.id, "editor"), members.ProjectMemberError);
+    await members.setWorkspaceAccess(MATE, target.id, "");
+    await prisma.organizationMember.updateMany({ where: { userId: MATE, organizationId: ORG }, data: { status: "removed" } });
+    assert.equal((await routes.DELETE(request("DELETE"), params)).status, 404);
+    await prisma.organizationMember.updateMany({ where: { userId: MATE, organizationId: ORG }, data: { status: "active" } });
+    await members.removeProjectMember(OWNER, target.id, MATE);
+    assert.equal((await routes.PATCH(request("PATCH", { name: "Revoked" }), params)).status, 404);
+    assert.equal((await routes.DELETE(request("DELETE"), params)).status, 404);
+    await grant(MATE, "admin");
+    assert.equal((await routes.DELETE(request("DELETE"), params)).status, 200);
+    assert.equal(await prisma.project.count({ where: { id: target.id } }), 0);
+    assert.equal(await prisma.project.count({ where: { id: PROJECT, userId: OWNER } }), 1);
+  });
 });
