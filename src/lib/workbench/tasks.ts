@@ -64,6 +64,10 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
   const conversations = await prisma.conversation.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
+    // Only the scalars the sidebar renders. Conversation also carries the
+    // task's Markdown note (up to 100k chars); a full-row read would drag every
+    // note body through the sidebar query for nothing.
+    select: { id: true, title: true, projectId: true, createdAt: true },
     take,
   });
   const convIds = conversations.map((c) => c.id);
