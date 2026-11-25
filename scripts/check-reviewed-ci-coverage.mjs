@@ -57,6 +57,8 @@ export const REVIEWED_TESTS = [
   { file: "tests/heroui-removal.test.ts", packages: ["WB2B"], status: "pending" },
   { file: "tests/agent-runtime-reference-mounts.test.ts", packages: ["WB5B"], status: "pending" },
   { file: "tests/go-authoritative-caller-matrix.test.ts", packages: ["WB3B"], status: "pending" },
+  { file: "tests/swarm-plan.test.ts", packages: ["S0-swarm"], status: "merged" },
+  { file: "tests/swarm-schedule.test.ts", packages: ["S0-swarm"], status: "merged" },
 ];
 
 function isDisabled(condition) {
