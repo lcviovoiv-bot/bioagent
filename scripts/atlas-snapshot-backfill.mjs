@@ -2,7 +2,8 @@
 /**
  * 图谱详情快照补录管线（待命版）—— 上游数据到手后一键落盘。
  *
- * 输入：JSONL，每行 `{ gene, sql?, profile }`。
+ * 输入：ASK.md 回传的 JSONL，每行 `{app, kind, param, value}`（value 为查询结果文本）。
+ * 混合交付文件分别用 --app atlas 和 --app mjff 处理。也支持旧格式 `{gene, sql?, profile}`。
  *   - `profile` 可以是落盘信封 `{columns,rows,row_count,truncated}`，也可以是已解析的载荷对象。
  *   - `sql` 可省略：本脚本会用仓库里已录制的同模板快照复原精确 SQL（并与缺口清单的
  *     len/hash 对照），所以 2408 条查询键都已可校验，不会把 A 基因的载荷配给 B 基因。
@@ -20,8 +21,8 @@
  * 宁可 0 份，也不要一份"看起来正常但静默缺证据"的假快照。
  */
 
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { createReadStream, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -125,17 +126,9 @@ export function sqlFor(app, kind, param) {
   return sql.replaceAll(quoted(literal), quoted(param));
 }
 
-// 缺口清单（可选）：用来二次核对复原出的 len/hash 是否与真实缺口一致。
-let manifestIndex = null;
-try {
-  if (existsSync(MANIFEST)) {
-    manifestIndex = new Map();
-    for (const row of JSON.parse(readFileSync(MANIFEST, "utf8"))) {
-      manifestIndex.set(`${row.app}:${row.kind}:${String(row.param).toLowerCase()}`, row);
-    }
-  }
-} catch {
-  manifestIndex = null;
+const manifestIndex = new Map();
+for (const row of JSON.parse(readFileSync(MANIFEST, "utf8"))) {
+  manifestIndex.set(`${row.app}:${row.kind}:${row.param.toLowerCase()}`, row);
 }
 
 /* ------------------------------------------------------------------ *
@@ -176,15 +169,27 @@ export function detectKind(app, payload) {
 /** 返回 {ok:true, kind, payload} 或 {ok:false, reason}。 */
 export function validateRow(app, raw) {
   if (!isPlainObject(raw)) return { ok: false, reason: "not-object" };
-  const gene = typeof raw.gene === "string" ? raw.gene.trim() : "";
+  const delivery = "value" in raw || "param" in raw;
+  const param = delivery ? raw.param : raw.gene;
+  const gene = typeof param === "string" ? param.trim() : "";
   if (!gene) return { ok: false, reason: "missing-gene" };
+  if (delivery && raw.app !== app) return { ok: false, reason: "app-mismatch" };
 
   // 1) 信封（若给了信封就必须完全合格；给了裸载荷则跳过这一步）
-  const looksEnvelope = isPlainObject(raw.profile) && ("rows" in raw.profile || "columns" in raw.profile);
   let payload = raw.profile;
-  if (looksEnvelope) {
+  let value;
+  if (delivery) {
+    if (typeof raw.value !== "string") return { ok: false, reason: "missing-result-text" };
+    try {
+      value = raw.value;
+      payload = JSON.parse(value);
+    } catch {
+      return { ok: false, reason: "bad-result-json" };
+    }
+  } else if (isPlainObject(payload) && ("columns" in payload || "row_count" in payload)) {
     payload = unpackEnvelope(raw.profile);
     if (!payload) return { ok: false, reason: "bad-envelope" };
+    value = raw.profile.rows[0][raw.profile.columns[0]];
   }
   if (!isPlainObject(payload)) return { ok: false, reason: "not-object-payload" };
 
@@ -198,6 +203,7 @@ export function validateRow(app, raw) {
   }
 
   const kind = detectKind(app, payload);
+  if (delivery && raw.kind !== kind) failures.push("kind-mismatch");
 
   // 3) 顶层分区必须**恰好**是契约集合（多一个少一个都不收）
   const required = app === "mjff" ? MJFF_PROFILE_KEYS : kind === "dashboard" ? ATLAS_DASHBOARD_KEYS : ATLAS_PROFILE_KEYS;
@@ -209,6 +215,9 @@ export function validateRow(app, raw) {
 
   // 4) target 字段深度（dashboard 载荷没有顶层 target，改查 rows 非空）
   if (kind === "dashboard") {
+    const disease = payload.disease;
+    const slug = disease?.dashboard_profile_parameter ?? disease?.profile_parameter ?? disease?.code;
+    if (typeof slug !== "string" || slug.toLowerCase() !== gene.toLowerCase()) failures.push("disease-mismatch");
     if (!Array.isArray(payload.rows) || payload.rows.length === 0) failures.push("empty-dashboard-rows");
     if (!Array.isArray(payload.metrics) || payload.metrics.length === 0) failures.push("empty-metrics");
     if (!Array.isArray(payload.diseases) || payload.diseases.length === 0) failures.push("empty-diseases");
@@ -218,13 +227,12 @@ export function validateRow(app, raw) {
     } else {
       const targetFields = Object.keys(payload.target).length;
       if (targetFields < 50) failures.push(`target-fields:${targetFields}<50`);
-      if (app === "atlas") {
-        if (!Array.isArray(payload.profiles) || payload.profiles.length === 0) failures.push("empty-profiles");
-        // 靶点必须对得上：防错配
-        const sym = payload.target.gene_symbol;
-        if (typeof sym === "string" && sym.toUpperCase() !== gene.toUpperCase()) {
-          failures.push(`gene-mismatch:${sym}!=${gene}`);
-        }
+      if (app === "atlas" && (!Array.isArray(payload.profiles) || payload.profiles.length === 0)) failures.push("empty-profiles");
+      const symbol = payload.target.gene_symbol;
+      if (typeof symbol !== "string" || symbol.toUpperCase() !== gene.toUpperCase()) failures.push("gene-mismatch");
+      if (app === "mjff") {
+        const uri = payload.target.profile_source_uri;
+        if (typeof uri !== "string" || uri.split("/").pop().replace(/\.html$/, "") !== gene) failures.push("profile-source-mismatch");
       }
     }
   }
@@ -235,41 +243,39 @@ export function validateRow(app, raw) {
     failures.push("sql-mismatch");
   }
 
-  // 6) 与缺口清单核对（存在清单时）：复原出的查询键必须真是缺口，且不是已录
-  if (manifestIndex) {
-    const norm = normalizeAppSql(canonical);
-    const hit = manifestIndex.get(`${app}:${kind}:${gene.toLowerCase()}`);
-    if (!hit) failures.push("not-in-manifest");
-    else if (hit.len !== norm.length || hit.hash !== fnv1a32(norm)) {
-      failures.push(`manifest-key-mismatch:${norm.length}/${fnv1a32(norm)}`);
-    }
+  // 6) 参数和查询指纹必须同时命中缺口清单。
+  const norm = normalizeAppSql(canonical);
+  const hit = manifestIndex.get(`${app}:${kind}:${gene.toLowerCase()}`);
+  if (!hit || hit.param !== gene) failures.push("not-in-manifest");
+  else if (hit.len !== norm.length || hit.hash !== fnv1a32(norm)) {
+    failures.push(`manifest-key-mismatch:${norm.length}/${fnv1a32(norm)}`);
   }
 
   if (failures.length) return { ok: false, reason: failures.join(" + ") };
-  return { ok: true, kind, payload, sql: canonical, gene };
+  return { ok: true, kind, value: value ?? JSON.stringify(payload), sql: canonical, gene };
 }
 
 /* ------------------------------------------------------------------ *
  * 写入
  * ------------------------------------------------------------------ */
 
-function atlasAlreadyPresent(root, sql) {
+function atlasAlreadyPresent(root, sql, kind) {
   const indexPath = join(root, "app-query-index.json");
   if (!existsSync(indexPath)) throw new Error(`缺索引，拒绝写入: ${indexPath}`);
-  const hash = fnv1a32(normalizeAppSql(sql));
+  const normalized = normalizeAppSql(sql);
+  const hash = fnv1a32(normalized);
   const index = JSON.parse(readFileSync(indexPath, "utf8"));
-  const entry = index.files.find((f) => f.hash === hash && f.kind === "target");
+  const entry = index.files.find((f) => f.hash === hash && f.len === normalized.length && f.kind === kind);
   return entry ? { status: "already-present", path: entry.path } : null;
 }
 
 /** MJFF 单文件追加：按归一化 SQL 去重，原子写。 */
-function appendArchived(root, sql, payload) {
+function appendArchived(root, sql, value) {
   const file = join(root, "app-query-data.json");
   const list = JSON.parse(readFileSync(file, "utf8"));
   const want = normalizeAppSql(sql);
   const existing = list.find((e) => normalizeAppSql(e.sql || "") === want);
   if (existing) return { status: "already-present", path: "app-query-data.json" };
-  const value = JSON.stringify(payload);
   list.push({
     sql,
     data: { columns: ["coalesce"], rows: [{ coalesce: value }], row_count: 1, truncated: false },
@@ -286,13 +292,22 @@ function appendArchived(root, sql, payload) {
  * 主流程
  * ------------------------------------------------------------------ */
 
-const lines = readFileSync(INPUT, "utf8").split(/\r?\n/);
-const stats = { accepted: 0, rejected: 0, skipped: 0, written: 0 };
+const lines = createInterface({ input: createReadStream(INPUT, { encoding: "utf8" }), crlfDelay: Infinity });
+const stats = { accepted: 0, rejected: 0, otherApp: 0, skipped: 0, written: 0 };
 const rejectReasons = new Map();
-const accepted = [];
 let lineNo = 0;
 
-for (const line of lines) {
+const root = ROOT || join(REPO, "public/bioagent-apps", APP);
+if (!existsSync(root)) throw new Error(`根目录不存在: ${root}`);
+const writer = APPLY
+  ? await import(pathToFileURL(join(REPO, "scripts/atlas-add-target.ts")).href)
+  : null;
+const archivedKeys = !APPLY && APP === "mjff"
+  ? new Set(JSON.parse(readFileSync(join(root, "app-query-data.json"), "utf8")).map((e) => normalizeAppSql(e.sql)))
+  : null;
+const seen = new Set();
+
+for await (const line of lines) {
   lineNo += 1;
   const text = line.trim();
   if (!text) continue;
@@ -304,54 +319,41 @@ for (const line of lines) {
     rejectReasons.set("bad-json", (rejectReasons.get("bad-json") || 0) + 1);
     continue;
   }
+  if (raw?.app === "target-atlas") raw.app = "atlas";
+  if (["atlas", "mjff"].includes(raw?.app) && raw.app !== APP) {
+    stats.otherApp += 1;
+    continue;
+  }
   const verdict = validateRow(APP, raw);
   if (!verdict.ok) {
     stats.rejected += 1;
     rejectReasons.set(verdict.reason, (rejectReasons.get(verdict.reason) || 0) + 1);
-    if (hasFlag("verbose")) console.error(`[reject] line ${lineNo} ${raw?.gene ?? "?"}: ${verdict.reason}`);
+    if (hasFlag("verbose")) console.error(`[reject] line ${lineNo} ${raw?.param ?? raw?.gene ?? "?"}: ${verdict.reason}`);
     continue;
   }
   stats.accepted += 1;
-  accepted.push({ ...verdict, lineNo });
-}
-
-const root = ROOT || (APP === "atlas"
-  ? join(REPO, "public/bioagent-apps/atlas")
-  : join(REPO, "public/bioagent-apps/mjff"));
-
-if (!APPLY) {
-  // dry-run 也要能说清"真跑会写几份、几份已存在"，但一个字节都不落盘。
-  for (const row of accepted) {
-    if (APP === "atlas") {
-      if (existsSync(join(root, "app-query-index.json")) && atlasAlreadyPresent(root, row.sql)) stats.skipped += 1;
-    } else {
-      const list = JSON.parse(readFileSync(join(root, "app-query-data.json"), "utf8"));
-      const want = normalizeAppSql(row.sql);
-      if (list.some((e) => normalizeAppSql(e.sql || "") === want)) stats.skipped += 1;
-    }
+  const { kind, gene, sql, value } = verdict;
+  const key = `${kind}:${gene}`;
+  if (seen.has(key)) {
+    stats.skipped += 1;
+    continue;
   }
-} else {
-  if (!existsSync(root)) throw new Error(`写入根目录不存在: ${root}`);
-  const addTargetMod = APP === "atlas"
-    ? await import(pathToFileURL(join(REPO, "scripts/atlas-add-target.ts")).href)
-    : null;
-  for (const row of accepted) {
-    if (APP === "atlas") {
-      const envelope = {
-        columns: ["coalesce"],
-        rows: [{ coalesce: JSON.stringify(row.payload) }],
-        row_count: 1,
-        truncated: false,
-      };
-      const result = addTargetMod.addTarget({ root, sql: row.sql, profile: envelope });
-      if (result.status === "added") stats.written += 1;
-      else stats.skipped += 1;
-    } else {
-      const result = appendArchived(root, row.sql, row.payload);
-      if (result.status === "added") stats.written += 1;
-      else stats.skipped += 1;
-    }
+  seen.add(key);
+  if (!APPLY) {
+    const present = APP === "atlas" ? atlasAlreadyPresent(root, sql, kind) : archivedKeys.has(normalizeAppSql(sql));
+    if (present) stats.skipped += 1;
+    continue;
   }
+  let result;
+  if (APP === "atlas") {
+    const column = kind === "dashboard" ? "json_build_object" : "coalesce";
+    const profile = { columns: [column], rows: [{ [column]: value }], row_count: 1, truncated: false };
+    result = writer.addTarget({ root, sql, profile, kind });
+  } else {
+    result = writer.withSnapshotWriteLock(root, () => appendArchived(root, sql, value));
+  }
+  if (result.status === "added") stats.written += 1;
+  else stats.skipped += 1;
 }
 
 const report = {
@@ -363,3 +365,4 @@ const report = {
   rejectReasons: Object.fromEntries([...rejectReasons].sort((a, b) => b[1] - a[1])),
 };
 console.log(JSON.stringify(report, null, 2));
+if (stats.rejected) process.exitCode = 1;

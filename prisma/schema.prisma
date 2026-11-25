@@ -1488,7 +1488,7 @@ model JobPriority {
 // docs/biomni-rebuild/biomni-full-audit-20261107/openapi.json
 // (Project, Task, Message, File, ResultFile). These rows sit beside Project /
 // Conversation / Message and do not reference User, wallet, or AnalysisPlan.
-// Apply with prisma/sql/20261110_biomni_entities.sql. Do not DROP legacy tables.
+// Apply with prisma/sql/20261110_biomni_entities_create.sql. Do not DROP legacy tables.
 // The reference data lake stays on the filesystem; it has no table here.
 // ---------------------------------------------------------------------------
 
