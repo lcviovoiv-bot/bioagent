@@ -460,7 +460,10 @@ function splitFolders(files: ResultFile[]) {
   return { root, folders };
 }
 
-/** 笔记按会话隔离存在浏览器里；键必须可预测，测试也用它。 */
+/**
+ * 笔记按会话隔离；localStorage 只做本地镜像（旧版笔记的一次性上移 + 保存成功
+ * 后的缓存），事实来源是 `Conversation.notes`。键必须可预测，测试也用它。
+ */
 export function notesStorageKey(conversationId: string): string {
   return `bioagent.notes.${encodeURIComponent(conversationId)}`;
 }
@@ -500,12 +503,26 @@ export function NotesMarkdown({ text }: { text: string }) {
 }
 
 /**
- * 笔记分区：本地持久化（不经过后端），但同样按 capture 的
- * loading / empty / error + retry 呈现。保存失败时保留文本并提供重试。
+ * 笔记自动保存的合并窗口：连续输入只发一次 PUT（上游面板是随打随存，我方合并
+ * 请求，避免每敲一个字打一次接口）。这个值是契约，测试锁住它。
+ */
+export const NOTES_SAVE_DEBOUNCE_MS = 800;
+
+/**
+ * 笔记分区：服务端持久化（`GET|PUT /api/conversations/[id]/notes`，对齐上游
+ * `GET|PUT /v2/sessions/{id}/notes`），同样按 capture 的 loading / empty /
+ * error + retry 呈现。
+ *
+ * 上游把内容落在 workdir 的 `execution_trace/NOTES.md`；我方存在
+ * `Conversation.notes`。偏差与原因见
+ * `prisma/sql/20261125_conversation_notes_additive.md` 与
+ * `docs/biomni-parity/W4-REPORT-20261125.md`。localStorage 只做两件事：
+ * 老版本只存本机的笔记一次性上移（仅当服务端为空），以及保存成功后的镜像。
  */
 function NotesPanelBody({ conversationId }: { conversationId: string }) {
   const { t } = useI18n();
   const key = notesStorageKey(conversationId);
+  const notesHref = `/api/conversations/${encodeURIComponent(conversationId)}/notes`;
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -522,27 +539,52 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const lastSaved = useRef("");
   const alive = useRef(true);
+  /** 最新输入值，用来判断慢响应回来时是否已经有更新的内容在等保存。 */
+  const latestText = useRef(text);
+  useEffect(() => {
+    latestText.current = text;
+  }, [text]);
 
   useEffect(() => {
     alive.current = true;
-    // 读取本身是同步的，但放到宏任务里既避免在 effect 体内同步 setState，
-    // 又让首帧稳定显示 loading（capture 的载入态）。
-    const timer = window.setTimeout(() => {
+    const controller = new AbortController();
+    void (async () => {
       try {
-        const raw = readStoredNote(window.localStorage, key);
-        lastSaved.current = raw;
-        setText(raw);
-        setMode(initialNotesMode(raw));
+        const response = await fetch(notesHref, {
+          headers: authHeaders(),
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`notes_load_${response.status}`);
+        const body = (await response.json()) as { notes?: unknown };
+        const stored = typeof body.notes === "string" ? body.notes : "";
+        if (!alive.current) return;
+        // 升级路径：这个浏览器里还留着旧版只存本机的笔记，而服务端是空的 ——
+        // 把它带上，交给下面的保存 effect 推上去。只在服务端明确为空时做，
+        // 绝不拿本地旧值覆盖服务端已有内容。
+        let initial = stored;
+        if (stored === "") {
+          try {
+            const local = readStoredNote(window.localStorage, key);
+            if (local.trim()) initial = local;
+          } catch {
+            /* localStorage 不可用时按服务端结果走 */
+          }
+        }
+        lastSaved.current = stored;
+        setText(initial);
+        setMode(initialNotesMode(initial));
         setState("ready");
       } catch {
+        if (!alive.current || controller.signal.aborted) return;
         setState("error");
       }
-    }, 0);
+    })();
     return () => {
       alive.current = false;
-      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, [key, loadToken]);
+  }, [key, notesHref, loadToken]);
 
   useEffect(() => {
     if (state !== "ready") return;
@@ -550,21 +592,40 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
     setSaving(true);
     setSaved(false);
     setSaveError(false);
+    const payload = text;
     const timer = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(key, text);
-        lastSaved.current = text;
-        if (!alive.current) return;
-        setSaving(false);
-        setSaved(true);
-      } catch {
-        if (!alive.current) return;
-        setSaving(false);
-        setSaveError(true);
-      }
-    }, 350);
+      void (async () => {
+        try {
+          const response = await fetch(notesHref, {
+            method: "PUT",
+            headers: { ...authHeaders(), "content-type": "application/json" },
+            body: JSON.stringify({ notes: payload }),
+          });
+          if (!response.ok) throw new Error(`notes_save_${response.status}`);
+          const body = (await response.json()) as { notes?: unknown };
+          const stored = typeof body.notes === "string" ? body.notes : payload;
+          lastSaved.current = stored;
+          if (!alive.current) return;
+          try {
+            window.localStorage.setItem(key, stored);
+          } catch {
+            /* 镜像写失败不影响服务端已经保存的内容 */
+          }
+          // 响应回来时如果用户又敲了新字，别把状态闪成「已保存」：新内容还在
+          // 等下一个 debounce 窗口。
+          if (payload === latestText.current) {
+            setSaving(false);
+            setSaved(true);
+          }
+        } catch {
+          if (!alive.current) return;
+          setSaving(false);
+          setSaveError(true);
+        }
+      })();
+    }, NOTES_SAVE_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [text, state, key, saveToken]);
+  }, [text, state, key, notesHref, saveToken]);
 
   if (state === "loading") {
     return <PanelStateView state="loading" title={t("panel.loading")} hint={t("panel.loadingHint")} />;
@@ -630,6 +691,7 @@ function NotesPanelBody({ conversationId }: { conversationId: string }) {
               <img src="/wet_lab.png" alt="No notes" className="mx-auto mb-3 h-24 w-24 object-contain opacity-50" />
               <p className="text-sm text-foreground">{t("panel.emptyNotes")}</p>
               <p className="mt-0.5 text-xs text-muted-foreground/70">{t("panel.emptyNotesHint")}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground/60">{t("panel.notesSyncHint")}</p>
             </div>
           )}
           <label className="sr-only" htmlFor={`notes-${conversationId}`}>

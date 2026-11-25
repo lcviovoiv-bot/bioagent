@@ -603,6 +603,16 @@ model Conversation {
   /// neither the `?skill=` query nor the in-memory draft state survives.
   /// Added additively via prisma/sql/20261124_conversation_skill_additive.sql.
   skill     String?
+  /// Free-form Markdown notes for this task, written by the user in the dock
+  /// 「笔记」panel. Mirrors upstream `GET|PUT /v2/sessions/{id}/notes`. Upstream
+  /// keeps them in the sandbox at `execution_trace/NOTES.md`; we keep them in
+  /// the row because the A1 workdir lifetime / artifact reclamation is not
+  /// settled yet. Empty string = never wrote a note (or cleared it).
+  /// Added additively via prisma/sql/20261125_conversation_notes_additive.sql.
+  notes          String    @default("")
+  /// Last successful write of `notes`. NULL for rows that predate the column and
+  /// for notes that were never written.
+  notesUpdatedAt DateTime?
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
