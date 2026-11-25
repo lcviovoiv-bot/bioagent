@@ -14,6 +14,7 @@ import { listWorkbenchTasksForViewer } from "@/lib/workbench/tasks";
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
-  const tasks = await listWorkbenchTasksForViewer(userId);
-  return NextResponse.json({ tasks });
+  const projectId = new URL(req.url).searchParams.get("projectId") || undefined;
+  const tasks = await listWorkbenchTasksForViewer(userId, 50, projectId);
+  return NextResponse.json({ tasks }, { headers: { "Cache-Control": "private, no-store" } });
 }

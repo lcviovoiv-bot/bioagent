@@ -49,9 +49,15 @@ test("session replay scopes file bytes, preview choices and invitees across acce
     const listing = await (await links.GET(req("GET", mine, undefined, "?conversationId=" + task.id))).json();
     assert.deepEqual(listing.eligibleFiles.map((f: { id: string }) => f.id).sort(), [csv.id, notebook.id].sort());
     assert.equal((await links.POST(req("POST", mine, { ...base, previewFileIds: [foreign.id] }))).status, 400);
-    const created = await links.POST(req("POST", mine, { ...base, previewFileIds: [csv.id] }));
+    for (const activeFileId of [notebook.id, foreign.id, 12]) {
+      const invalid = await links.POST(req("POST", mine, { ...base, previewFileIds: [csv.id], activeFileId }));
+      assert.equal(invalid.status, 400);
+      assert.equal((await invalid.json()).error, "invalid_active_file");
+    }
+    const created = await links.POST(req("POST", mine, { ...base, previewFileIds: [csv.id, notebook.id], activeFileId: notebook.id }));
     assert.equal(created.status, 200);
     const { link } = await created.json();
+    assert.equal(link.activeFileId, notebook.id);
     assert.deepEqual(await badge(), { isShared: true });
     const metadata = (token: string, session = "") => replay.GET(req("GET", session), { params: Promise.resolve({ token }) });
     const bytes = (token: string, fileId: string, session = "") => download.GET(req("GET", session), { params: Promise.resolve({ token, fileId }) });
@@ -59,12 +65,20 @@ test("session replay scopes file bytes, preview choices and invitees across acce
       links.PATCH(req("PATCH", session, { token: link.token, access, invitedUserIds }));
     const later = await file("later.csv");
     const publicView = await (await metadata(link.token)).json();
-    assert.deepEqual(publicView.previewFileIds, [csv.id]);
+    assert.deepEqual(publicView.previewFileIds, [csv.id, notebook.id]);
+    assert.equal(publicView.activeFileId, notebook.id);
     assert.deepEqual(publicView.files.map((f: { id: string }) => f.id).sort(), [csv.id, notebook.id].sort());
     assert.equal(await (await bytes(link.token, csv.id)).text(), "n\n3\n");
     for (const f of [foreign, later, upload]) assert.equal((await bytes(link.token, f.id)).status, 404);
     const legacy = await prisma.shareLink.create({ data: { token: "legacy", userId: owner, ...base } });
     assert.deepEqual((await (await metadata(legacy.token)).json()).files, []);
+    const oldPreview = await prisma.shareLink.create({ data: {
+      token: "legacy-preview", userId: owner, ...base,
+      replayOptionsJson: JSON.stringify({ fileIds: [csv.id, notebook.id], previewFileIds: [csv.id, notebook.id] }),
+    } });
+    const oldView = await (await metadata(oldPreview.token)).json();
+    assert.deepEqual(oldView.previewFileIds, [csv.id, notebook.id]);
+    assert.equal(oldView.activeFileId, null);
     assert.equal((await bytes(legacy.token, csv.id)).status, 404);
     const excluded = await (await links.POST(req("POST", mine, { ...base, includeFiles: false }))).json();
     assert.equal((await bytes(excluded.link.token, csv.id)).status, 404);
@@ -75,14 +89,20 @@ test("session replay scopes file bytes, preview choices and invitees across acce
       assert.equal((await metadata(link.token, s)).status, 403);
       assert.equal((await bytes(link.token, csv.id, s)).status, 403);
     }
-    assert.equal((await metadata(link.token, mine)).status, 200);
+    const restricted = await metadata(link.token, mine);
+    assert.equal(restricted.status, 200);
+    assert.equal((await restricted.json()).activeFileId, notebook.id);
+    await prisma.projectFile.delete({ where: { id: notebook.id } });
+    const afterRemoval = await (await metadata(link.token, peer)).json();
+    assert.deepEqual(afterRemoval.previewFileIds, [csv.id]);
+    assert.equal(afterRemoval.activeFileId, null);
     assert.equal((await bytes(link.token, csv.id, peer)).status, 200);
     await prisma.organizationMember.deleteMany({ where: { userId: "peer" } });
     assert.equal((await bytes(link.token, csv.id, peer)).status, 403);
     assert.equal((await links.DELETE(req("DELETE", mine, undefined, "?token=" + link.token))).status, 200);
     assert.equal((await metadata(link.token, mine)).status, 404);
     assert.equal((await bytes(link.token, csv.id, mine)).status, 404);
-    for (const otherLink of [excluded.link, legacy]) {
+    for (const otherLink of [excluded.link, legacy, oldPreview]) {
       assert.equal((await links.DELETE(req("DELETE", mine, undefined, "?token=" + otherLink.token))).status, 200);
     }
     assert.deepEqual(await badge(), { isShared: false });

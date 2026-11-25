@@ -27,9 +27,9 @@ function Preview({ file }: { file: ReplayFile }) {
   return <pre className="mt-2 max-h-72 overflow-auto rounded border bg-muted/30 p-3 text-xs">{canPreview ? content : "此文件可下载后查看。"}</pre>;
 }
 
-export function ReplayFiles({ files, previewFileIds }: { files: ReplayFile[]; previewFileIds: string[] }) {
+export function ReplayFiles({ files, previewFileIds, activeFileId }: { files: ReplayFile[]; previewFileIds: string[]; activeFileId?: string | null }) {
   const [open, setOpen] = useState(previewFileIds);
-  const [active, setActive] = useState(previewFileIds[0]);
+  const [active, setActive] = useState(activeFileId ?? previewFileIds[0]);
   const [error, setError] = useState("");
   const selected = files.find(file => file.id === active);
   if (!files.length) return null;

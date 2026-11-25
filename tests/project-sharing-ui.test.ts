@@ -25,7 +25,9 @@ describe("项目分享面", () => {
     assert.equal(existsSync(PAGE), true);
     const page = read(PAGE);
     assert.doesNotMatch(page, /"use client"/, "页面是服务端组件，交互放到 View 里");
-    assert.match(page, /BioAgentShell activeRail="projects"/);
+    const shell = page.match(/<BioAgentShell\b[^>]*>/)?.[0] ?? "";
+    assert.match(shell, /activeRail="projects"/);
+    assert.match(shell, /selectedProjectId=\{id\}/);
     assert.match(page, /ProjectSharingView projectId=\{id\}/);
     assert.match(page, /params: Promise<\{ id: string \}>/);
     assert.match(page, /robots: \{ index: false, follow: false \}/);
@@ -66,10 +68,12 @@ describe("项目分享面", () => {
     assert.match(view, /method: "DELETE"/);
   });
 
-  it("只有归属人能改名单与可见性：非 owner 只读", () => {
+  it("归属人可任免管理员，项目管理员可管理普通成员，其他成员只读", () => {
     const view = read(VIEW);
-    assert.match(view, /role === "owner" \? \(/);
-    assert.match(view, /disabled=\{!workspace\?\.isOwner \|\| restricted/);
+    assert.match(view, /canManageMembers = role === "owner" \|\| role === "admin";/);
+    assert.match(view, /canManageMembers && \(role === "owner" \|\| member\.role !== "admin"\)/);
+    assert.match(view, /role === "owner" && <option value="admin">/);
+    assert.match(view, /disabled=\{!workspace\?\.canManageAccess \|\| restricted/);
     assert.match(view, /onlyAdminsCanShareProjectsWithWorkspace/);
   });
 

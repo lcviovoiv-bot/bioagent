@@ -116,10 +116,14 @@ describe("file provenance", () => {
   });
 
   it("lets a project editor look up provenance and refuses outsiders", async () => {
+    assert.equal(await provenance.resolveFileProvenance(MATE, FILE), null);
+    await prisma.conversation.update({ where: { id: CONVERSATION }, data: { sharedWithProjectId: PROJECT } });
     const mate = await provenance.resolveFileProvenance(MATE, FILE);
     assert.ok(mate);
     assert.equal(mate.messageId, `m-prov-${suffix}`);
     assert.equal(await provenance.resolveFileProvenance(OUTSIDER, FILE), null);
+    await prisma.conversation.update({ where: { id: CONVERSATION }, data: { sharedWithProjectId: null } });
+    assert.equal(await provenance.resolveFileProvenance(MATE, FILE), null);
   });
 
   it("does not invent steps when no producing message exists", async () => {

@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/projects/[id]/members          { members, candidates, isOwner }
- *     `candidates` = 还能邀请的工作区成员，只对归属人非空（上游选择器同口径）。
- * PUT /api/projects/[id]/members         { userId|user_id, role: "viewer"|"editor" }
+ *     `candidates` 仅对有成员管理权的调用者返回，范围限于共同工作区。
+ * PUT /api/projects/[id]/members         { userId|user_id, role: "viewer"|"editor"|"admin" }
  *
- * 改成员只有归属人能做；个人工作区下与上游同码 403 `sharing_disabled_for_workspace`。
+ * 只有归属人能授予或撤换 admin；个人工作区返回 403 `sharing_disabled_for_workspace`。
  */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireLinkedUser(req);

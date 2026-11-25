@@ -190,7 +190,15 @@ function ChatSession({
   const streamRef = useRef<{ abort: () => void } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
-  const { isShared, onSharedChange } = useSessionShareStatus(isDraft ? null : conversationId);
+  const { isShared, onSharedChange } = useSessionShareStatus(isDraft || readOnly ? null : conversationId);
+  useEffect(() => {
+    function fromProjectPopover(event: Event) {
+      const change = (event as CustomEvent<{ conversationId?: string; shared?: boolean }>).detail;
+      if (change?.conversationId === conversationId && typeof change.shared === "boolean") onSharedChange(change.shared);
+    }
+    window.addEventListener("bioagent:session-share-change", fromProjectPopover);
+    return () => window.removeEventListener("bioagent:session-share-change", fromProjectPopover);
+  }, [conversationId, onSharedChange]);
   const [tipIndex, setTipIndex] = useState(0);
   const [fetchedTitle, setFetchedTitle] = useState("");
   const title = taskTitle || fetchedTitle;
@@ -806,7 +814,7 @@ function ChatSession({
         taskTitle={title || t("chat.task")}
         skill={displaySkill}
         runtimeLabel={displayRuntime}
-        onShare={() => setShareOpen(true)}
+        onShare={readOnly ? undefined : () => setShareOpen(true)}
         isShared={isShared}
         onLayout={setLayoutAnchor}
       />
@@ -1010,7 +1018,7 @@ function ChatSession({
         )}
       </div>
 
-      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} onSharedChange={onSharedChange} />
+      <ShareDialog open={shareOpen && !readOnly} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} onSharedChange={onSharedChange} />
 
       {layoutAnchor && (
         <LayoutMenu

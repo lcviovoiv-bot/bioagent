@@ -3,18 +3,38 @@ import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { ensureProject } from "@/lib/hpc/jobs";
 import { createProject } from "@/lib/projects/create";
+import { listAccessibleProjects, resolveProjectAccess } from "@/lib/projects/access";
 import { serializeFile } from "@/lib/uploads/session";
 import { isHiddenRunArtifact } from "@/lib/files/hidden-artifacts";
 
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
-  const project = await ensureProject(userId);
-  const projects = await prisma.project.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    select: { id: true, name: true },
-  });
+  const search = new URL(req.url).searchParams;
+  const privateHeaders = { headers: { "Cache-Control": "private, no-store" } };
+  // Moving a task is still owner-only. Discovery alone never grants a write target.
+  if (search.get("scope") === "owned") {
+    const projects = await prisma.project.findMany({
+      where: { userId }, orderBy: { createdAt: "desc" }, select: { id: true, name: true },
+    });
+    return NextResponse.json({ projects }, privateHeaders);
+  }
+  const defaultProject = await ensureProject(userId);
+  const projects = await listAccessibleProjects(userId);
+  if (search.get("scope") === "picker") {
+    return NextResponse.json({ projects, defaultProjectId: defaultProject.id }, privateHeaders);
+  }
+  const selectedId = search.get("projectId");
+  const selected = selectedId ? await resolveProjectAccess(userId, selectedId) : null;
+  if (selectedId && (!selected || selected.role === "none")) {
+    return NextResponse.json({ error: "not found" }, { ...privateHeaders, status: 404 });
+  }
+  const project = selected?.project ?? defaultProject;
+  const role = selected?.role ?? "owner";
+  if (role !== "owner") {
+    // The project grant exposes its name. Personal drive uploads and datasets retain their own boundaries.
+    return NextResponse.json({ project: { id: project.id, name: project.name }, projects, role, files: [], datasets: [] }, privateHeaders);
+  }
   // A task's results dock must not show every file the project ever collected.
   // Kernel results are stored under `out/<conversationId>/`, so a conversation
   // filter is a path prefix, not a new column.
@@ -35,6 +55,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     project,
     projects,
+    role,
     files: files.filter((file) => !isHiddenRunArtifact(file.name || file.relPath)).map(serializeFile),
     datasets: datasets.map((d) => ({
       ...d,
@@ -45,7 +66,7 @@ export async function GET(req: Request) {
       fallback: "When platform ingest is required: CLI sync to object storage",
       webLimit: "Web auto-routes by size: <=50MB direct, 50MB-5GB chunked, >5GB multipart object storage",
     },
-  });
+  }, privateHeaders);
 }
 
 /**

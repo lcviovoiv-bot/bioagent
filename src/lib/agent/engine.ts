@@ -296,7 +296,7 @@ export async function runZhisheng(input: {
   // Bind historical projectless threads once; never borrow a different
   // project's uploads for a thread that already owns its project context.
   if (!conv.projectId) {
-    await prisma.conversation.updateMany({ where: { id: conv.id, userId: input.userId, projectId: null }, data: { projectId: project.id } });
+    await prisma.conversation.updateMany({ where: { id: conv.id, userId: input.userId, projectId: null }, data: { projectId: project.id, sharedWithProjectId: null } });
     conv = await prisma.conversation.findFirstOrThrow({ where: { id: conv.id, userId: input.userId, projectId: project.id } });
   }
 
