@@ -67,13 +67,94 @@ initialMolfile: s.molblock        // 交给 Ketcher
 
 截图 `evidence-20261125/03-rgroup-table.png` 是这条链路的成品：列头 `id | smiles | activity_raw | activity | activity_relation | activity_censor | query_core | scaffold_id | scaffold | R1 | R2 | R3 | R4`，smiles / scaffold / R1–R4 每格都是结构图。
 
-### 2.2 工具层：66 个 HPC 工具，化学 12 个
+#### 2.1.1 v2 补充：降级规则与分页的精确口径
 
-工具目录 chunk `2132` 里 `hpcToolId` 共 66 个，`toolType:"hpc"`、部分带 `availability:"dev_and_prod"`。化学/药物发现相关：
+四条**必须照抄**的实现细节，v1 都没写：
 
-`openfold3`（蛋白-DNA-RNA-配体共折叠）、`opendde`（全原子）、`openfe-plan` / `openfe-run`（相对结合自由能网络 + GPU 腿）、`gromacs-gpu` / `gromacs-cpu`、`openmm-gpu` / `openmm-cpu`、`reinvent4`（de novo / scaffold decoration / linker / Mol2Mol）、`chemprop`（MPNN 性质预测，含不确定性）、`retrochimera`（Syntheseus + Retro* 路线搜索）、`psi4`（量子化学）。
+**① 含 `*` 的结构不渲染。** 单元格是否出图由这个判据决定：
 
-另有 `category:"Chemistry"` 的 7 个 python 库（`rdkit`、`pyscreener`、`DeepPurpose`、`descriptastorus`、`pubchempy` …）。
+```js
+function canRender(value, template) {          // 原文 J(e,t)
+  return value !== null && value !== "" && (template === null || !value.includes("*"));
+}
+```
+
+`*` 是 SMILES 的通配原子（Markush / R-group 连接点）。含义：**带连接点的结构不做图，直接给文本** ——
+因为画出来是一个悬空键，会误导。这是我方最容易漏的一条降级规则。
+
+**② 表格视图截断、grid 视图分页，两者不同：**
+
+| 视图 | 行处理 | 文案 |
+|---|---|---|
+| `2D table` | 截断 | `Showing first N rows. Download file to see all data.` / `${n} molecules` |
+| `2D grid` | **每页 100，可翻页** | `Molecules 1–100 of 12,345 · Page 1 of 124` + First/Prev/Next/Last |
+
+**③ 被省略的列单独提示**（与行截断是两条独立文案）：
+
+```text
+{omittedColumnCount} more data fields not shown. Download the file to see them.
+```
+
+**④ 3D 视图不是常驻选项。** `ec`（table/grid）恒在，`ed`（+3d）只在有 3D 数据时传入；
+无数据时该按钮靠 `unavailable3dReason` 做 tooltip 并禁用。→ 我方不要先摆一个禁用按钮，按有无数据决定是否挂载。
+
+**⑤ SDF 解析器（可直接复刻的算法）：**
+
+```js
+recordSep = "$$$$";  molEnd = "M END";
+parseFieldName(line) = /^>.*<(.+)>/ → 捕获组；否则 null
+parseRecord(lines) = {
+  name: lines[0].trim(),
+  structure: lines.slice(0, idx("M END") + 1).join("\n"),   // 含 "M END" 行
+  props: Map<字段名, 后续到空行/下一个字段名之前的行合并>
+}
+parseSdf(text) = 按 "$$$$" 切记录 → 每条 parseRecord →
+  { columns: ["Name", ...props(上限 100)], structureColumns: [], tileColumn: null,
+    hasHeader: true, rows: [{structure, cells:[name, ...props]}],
+    truncated: false, omittedColumnCount: props.length - 100 }
+```
+
+注意 `structureColumns: []` 与 `hasHeader: true` 是**解析器的固定初值** ——
+SDF 载入时并不猜哪列是结构（结构在第一遍就单独存在 `row.structure` 里），
+「哪一列当结构列」是表格层的配置/探测，两者是分开的两件事。这一点决定了 S1 的实现切分。
+
+### 2.2 工具层：66 个 HPC 工具，Drug Discovery 分类 10 个
+
+工具目录 chunk `2132` 里 `hpcToolId` 共 **67 条目 / 66 个唯一 id**，`toolType:"hpc"`、部分带 `availability:"dev_and_prod"`。
+全表见 `evidence-20261125/hpc-tool-catalog.json`。按 `category` 分布：
+
+| category | 数量 |
+|---|---|
+| Structure Prediction | 18 |
+| Assembly | 11 |
+| Drug Discovery | **10** |
+| Variant Calling | 7 |
+| Annotation | 5 |
+| Alignment | 4 |
+| Transcriptomics | 3 |
+| Single Cell | 3 |
+| Image Analysis | 2 |
+| Search | 2 |
+| Other | 1 |
+
+`category:"Drug Discovery"` 逐条（10 个，含各自 description 的真实口径）：
+
+| id | 名称 | 干什么 |
+|---|---|---|
+| `reinvent4` | REINVENT4 | 生成式小分子设计：de novo 采样、scaffold decoration、linker、Mol2Mol |
+| `chemprop` | Chemprop | 训练 MPNN 做分子性质预测 |
+| `openfe-plan` | OpenFE Plan | 从已对接配体规划相对结合自由能网络，收集中间结果 |
+| `openfe-run` | OpenFE Run | 在 GPU 上跑相对结合自由能变换腿（OpenMM） |
+| `gromacs-gpu` / `gromacs-cpu` | GROMACS | 蛋白/蛋白-配体 MD；CPU 版含体系搭建、能量最小化、配体参数（OpenFF） |
+| `openmm-gpu` / `openmm-cpu` | OpenMM | GPU 上跑 MD（Amber + OpenFF 力场）；CPU 版含参数化与平衡 |
+| `retrochimera` | Syntheseus + RetroChimera | 小分子前体提议 + 有界多步 Retro* 路线搜索 |
+| `psi4` | Psi4 | 量子化学：能量、几何优化、频率、非共价相互作用 |
+
+> 口径更正：v1 写的「化学 12 个」是把 Structure Prediction 里的 `openfold3` / `opendde` 一并计入。
+> 严格按分类是 **10 个 Drug Discovery**；跨分类把化学相关（共折叠、全原子结构）算进来才是 12。两个数都对，但必须标口径。
+
+另有 `category:"Chemistry"` 的 7 个 python 库（`rdkit`、`pyscreener`、`DeepPurpose`、`descriptastorus`、`pubchempy` …）——
+**这类是库不是 HPC 作业**，走沙箱内 import，与上面的 GPU 作业是两条路径。
 博文只说四个（OpenFold3 / OpenFreeEnergy / REINVENT4 / Chemprop），代码里这一层比文案宽。
 
 ### 2.3 技能层：博文点名的两个闭环

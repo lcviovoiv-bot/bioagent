@@ -1,0 +1,18 @@
+{
+  "popoverOpen": true,
+  "popText": "自动 | 自动回答澄清问题并批准计划审核。 | 集群 | 测试版 | 可并行运行数百个智能体，应对复杂任务。会消耗更多积分。 | 解锁",
+  "items": [
+    {
+      "testid": "run-options-swarm",
+      "text": "集群 测试版 可并行运行数百个智能体，应对复杂任务。会消耗更多积分。 解锁"
+    },
+    {
+      "testid": "swarm-mode-beta",
+      "text": "测试版"
+    },
+    {
+      "testid": "swarm-mode-lock",
+      "text": ""
+    }
+  ]
+}
