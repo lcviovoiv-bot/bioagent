@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { listAccessibleProjects } from "@/lib/projects/access";
+import { sharedConversationRole } from "@/lib/workbench/conversation-access";
 import { getPipeline } from "@/lib/pipelines/catalog";
 
 /**
@@ -173,72 +175,21 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
 }
 
 /**
- * 项目里 `workspaceAccess != ""` 且归属人与当前用户共享 active 组织的项目。
- *
- * 判据与 `resolveProjectAccess` 的 workspace 分支逐条一致（同组织 + 项目级
- * 可见性），只是这里一次性算出一批项目，避免每条会话一次 `sharesActiveOrganization`。
- */
-async function workspaceSharedProjects(userId: string): Promise<Map<string, "editor" | "viewer">> {
-  const out = new Map<string, "editor" | "viewer">();
-  const memberships = await prisma.organizationMember.findMany({
-    where: { userId, status: "active" },
-    select: { organizationId: true },
-  });
-  if (!memberships.length) return out;
-  const organizations = await prisma.organization.findMany({
-    where: { id: { in: memberships.map((row) => row.organizationId) }, status: "active" },
-    select: { id: true },
-  });
-  if (!organizations.length) return out;
-  const peers = await prisma.organizationMember.findMany({
-    where: {
-      organizationId: { in: organizations.map((org) => org.id) },
-      status: "active",
-      userId: { not: userId },
-    },
-    select: { userId: true },
-  });
-  const peerIds = [...new Set(peers.map((row) => row.userId))];
-  if (!peerIds.length) return out;
-  const projects = await prisma.project.findMany({
-    where: { userId: { in: peerIds }, workspaceAccess: { in: ["editor", "viewer"] } },
-    select: { id: true, workspaceAccess: true },
-  });
-  for (const project of projects) {
-    if (project.workspaceAccess === "editor" || project.workspaceAccess === "viewer") {
-      out.set(project.id, project.workspaceAccess);
-    }
-  }
-  return out;
-}
-
-/**
  * 成员可见的任务列表：自己的会话 + 受邀项目里的会话 + 工作区可见项目里的会话。
  *
  * 只读语义：非 owner 的行**不带 run / pipeline / 计费明细**，并统一标成
  * `done: true`（共享来的是归属人的历史，不是「等待你输入」的待办）。
  */
-export async function listWorkbenchTasksForViewer(userId: string, take = 50): Promise<ViewerWorkbenchTask[]> {
-  const memberships = await prisma.projectMember.findMany({
-    where: { userId },
-    select: { projectId: true, role: true },
-  });
-  const memberRoleByProject = new Map<string, "editor" | "viewer">();
-  for (const row of memberships) {
-    if (row.role === "editor" || row.role === "viewer") memberRoleByProject.set(row.projectId, row.role);
+export async function listWorkbenchTasksForViewer(userId: string, take = 50, projectId?: string): Promise<ViewerWorkbenchTask[]> {
+  const projectRoles = new Map<string, "editor" | "viewer">();
+  for (const project of await listAccessibleProjects(userId)) {
+    const role = sharedConversationRole(project.role);
+    if (role) projectRoles.set(project.id, role);
   }
-  const workspaceRoleByProject = await workspaceSharedProjects(userId);
-
-  const or: {
-    userId?: string;
-    projectId?: { in: string[] };
-  }[] = [{ userId }];
-  if (memberRoleByProject.size) or.push({ projectId: { in: [...memberRoleByProject.keys()] } });
-  if (workspaceRoleByProject.size) or.push({ projectId: { in: [...workspaceRoleByProject.keys()] } });
 
   // 共享会放大候选集：窗口留 4 倍再按「最后活动」精确排序取前 take 条。
   const conversations = await prisma.conversation.findMany({
-    where: { OR: or },
+    where: { projectId, OR: [{ userId }, { projectId: { in: [...projectRoles.keys()] } }] },
     orderBy: { createdAt: "desc" },
     take: Math.max(take * 4, take),
     select: { id: true, userId: true, title: true, projectId: true, createdAt: true },
@@ -251,13 +202,8 @@ export async function listWorkbenchTasksForViewer(userId: string, take = 50): Pr
       continue;
     }
     if (!conversation.projectId) continue;
-    const memberRole = memberRoleByProject.get(conversation.projectId);
-    if (memberRole) {
-      visible.push({ conversation, role: memberRole });
-      continue;
-    }
-    const workspaceRole = workspaceRoleByProject.get(conversation.projectId);
-    if (workspaceRole) visible.push({ conversation, role: workspaceRole });
+    const role = projectRoles.get(conversation.projectId);
+    if (role) visible.push({ conversation, role });
   }
 
   const activity = await loadActivity(visible.map((row) => row.conversation.id));

@@ -80,12 +80,14 @@ export default async function TaskPage({
   // 捕获夹具与草稿路由（`/workbench/t/new`）没有库里那一行，跳过判定。
   let role: "owner" | "editor" | "viewer" = "owner";
   let ownerUserId = userId;
+  let selectedProjectId: string | undefined;
   let exists = Boolean(capturedSession) || conversationId === "new";
   if (!exists && userId) {
     const resolved = await resolveConversationAccess(userId, conversationId);
     if (resolved.kind === "ok") {
       role = resolved.access.role;
       ownerUserId = resolved.access.conversation.userId;
+      selectedProjectId = resolved.access.conversation.projectId ?? undefined;
       exists = true;
     }
   }
@@ -97,6 +99,7 @@ export default async function TaskPage({
     <BioAgentShell
       activeRail="projects"
       compactSidebarOnMobile
+      selectedProjectId={selectedProjectId}
       capturedProjectName={capturedSidebar?.projectName}
       capturedTasks={capturedSidebar?.tasks}
       capturedFiles={capturedSidebar?.files}

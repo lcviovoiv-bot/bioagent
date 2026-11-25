@@ -40,7 +40,8 @@ export type ConversationAccessResult =
  * 归属人之外的读权限只来自项目：会话的 `projectId` → 项目角色。
  * 没有项目的会话（历史遗留）只有归属人能读。
  */
-function sharedRole(role: ProjectRole): ConversationRole | null {
+export function sharedConversationRole(role: ProjectRole | "admin"): "editor" | "viewer" | null {
+  if (role === "admin") return "viewer";
   return role === "editor" || role === "viewer" ? role : null;
 }
 
@@ -57,7 +58,7 @@ export async function resolveConversationAccess(
   if (!conversation.projectId) return { kind: "forbidden" };
 
   const projectAccess = await resolveProjectAccess(userId, conversation.projectId);
-  const role = projectAccess ? sharedRole(projectAccess.role) : null;
+  const role = projectAccess ? sharedConversationRole(projectAccess.role) : null;
   if (!role) return { kind: "forbidden" };
   return { kind: "ok", access: { role, conversation } };
 }

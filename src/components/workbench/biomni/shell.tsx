@@ -642,6 +642,7 @@ export function ChatTopbar({
           <button
             type="button"
             aria-label={t(isShared ? "topbar.shared" : "topbar.share")}
+            disabled={!onShare}
             onClick={onShare}
             className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
           >

@@ -330,11 +330,12 @@ export function ProjectPicker({
 }) {
   const router = useRouter();
   const { locale } = useI18n();
-  const { projects } = useProjects();
+  const { projects, defaultProjectId } = useProjects();
   const english = locale === "en";
   // 侧栏「查看全部 / 所有最近任务」都指向项目任务表；没有项目上下文时退回项目页。
   const tasksHref = currentProjectId ? `/projects/${currentProjectId}/tasks` : "/workbench/projects";
-  const others = projects.filter((project) => project.id !== currentProjectId);
+  const others = projects.filter((project) => project.id !== defaultProjectId);
+  const defaultName = projects.find((project) => project.id === defaultProjectId)?.name;
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -345,37 +346,39 @@ export function ProjectPicker({
         style={{ top: anchor.top + anchor.height + 4, left: anchor.left, width: 280 }}
       >
         <div className="flex h-full w-full flex-col overflow-hidden rounded-none bg-popover text-popover-foreground">
-          <div role="listbox" className="max-h-80 overflow-y-auto overflow-x-hidden pt-1">
-            <div
+          <div id="project-switcher-options" role="listbox" className="max-h-80 overflow-y-auto overflow-x-hidden pt-1">
+            <button type="button"
               role="option"
+              aria-selected={currentProjectId === defaultProjectId}
               onClick={() => {
                 onClose();
                 router.push("/new");
               }}
-              className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
+              className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
             >
               <span className="block max-w-[240px] truncate">
-                {current}
+                {defaultName === "默认项目" ? (english ? "Quick Tasks" : "快速任务") : defaultName || current}
                 <span className="ml-1 text-muted-foreground"><T>{"(默认)"}</T></span>
               </span>
-            </div>
+            </button>
             {others.length ? (
               <div className="mt-1 px-2 py-1 text-[11px] font-medium text-muted-foreground">
                 {english ? "Projects" : "项目"}
               </div>
             ) : null}
             {others.map((project) => (
-              <div
+              <button type="button"
                 key={project.id}
                 role="option"
+                aria-selected={currentProjectId === project.id}
                 onClick={() => {
                   onClose();
-                  router.push(`/projects/${project.id}`);
+                  router.push(`/projects/${encodeURIComponent(project.id)}/tasks`);
                 }}
-                className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent"
+                className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
               >
                 <span className="block max-w-[240px] truncate">{project.name}</span>
-              </div>
+              </button>
             ))}
           </div>
           <div className="sticky bottom-0 mt-1 border-t border-border bg-popover p-1">
@@ -439,7 +442,7 @@ export function TaskMenu({
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await fetch("/api/projects", { headers: authHeaders(), cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/projects?scope=owned", { headers: authHeaders(), cache: "no-store", signal: controller.signal });
         if (!response.ok) return;
         const body = (await response.json()) as { projects?: unknown };
         if (!Array.isArray(body.projects)) return;

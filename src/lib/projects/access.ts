@@ -38,6 +38,29 @@ export function canWriteProject(role: ProjectRole): boolean {
   return EDITOR_ROLES.has(role);
 }
 
+/** Picker metadata only. Use one statement so grants, membership and workspace visibility
+ * are evaluated at the same instant. Match resolveProjectAccess's explicit-role precedence. */
+export function listAccessibleProjects(userId: string) {
+  return prisma.$queryRaw<Array<{ id: string; name: string; role: Exclude<ProjectRole, "none"> }>>`
+    WITH active_peers AS (
+      SELECT peer.userId FROM OrganizationMember mine
+      JOIN Organization org ON org.id = mine.organizationId AND org.status = 'active'
+      JOIN OrganizationMember peer ON peer.organizationId = org.id AND peer.status = 'active'
+      WHERE mine.userId = ${userId} AND mine.status = 'active'
+    )
+    SELECT p.id, p.name,
+      CASE WHEN p.userId = ${userId} THEN 'owner'
+           WHEN m.role IS NOT NULL THEN m.role ELSE p.workspaceAccess END AS role
+    FROM Project p
+    LEFT JOIN ProjectMember m ON m.projectId = p.id AND m.userId = ${userId}
+      AND (m.role IN ('viewer', 'editor') OR (m.role = 'admin' AND p.userId IN (SELECT userId FROM active_peers)))
+    WHERE p.userId = ${userId} OR m.role IS NOT NULL OR (
+      p.workspaceAccess IN ('viewer', 'editor') AND p.userId IN (SELECT userId FROM active_peers)
+    )
+    ORDER BY p.createdAt DESC, p.id ASC
+  `;
+}
+
 export async function resolveProjectAccess(userId: string, projectId: string, db: Prisma.TransactionClient = prisma): Promise<ProjectAccess | null> {
   const project = await db.project.findUnique({
     where: { id: projectId },

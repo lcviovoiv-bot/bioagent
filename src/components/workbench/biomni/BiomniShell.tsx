@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
@@ -45,6 +45,7 @@ import {
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
 import { cleanDisplayName } from "@/lib/display-name";
+import { ProjectSharePopover } from "./ProjectSharePopover";
 
 /* ---------------------------------------------------------------- *
  * 侧栏数据（任务 / 云盘）—— 所有页面共用，放这里只拉一次
@@ -128,6 +129,7 @@ export function BioAgentShell({
   capturedDoneCollapsed,
   initialSidebarWidth = BIOMNI_LAYOUT.sidebarWidthPx,
   capturedFlatTasks = false,
+  selectedProjectId,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -146,6 +148,7 @@ export function BioAgentShell({
   capturedDoneCollapsed?: boolean;
   initialSidebarWidth?: number;
   capturedFlatTasks?: boolean;
+  selectedProjectId?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -165,7 +168,7 @@ export function BioAgentShell({
     name: "",
     email: "",
   });
-  const [project, setProject] = useState<{ id: string; name: string } | null>(
+  const [project, setProject] = useState<{ id: string; name: string; role?: string } | null>(
     capturedProjectName ? { id: "captured", name: capturedProjectName } : null,
   );
   const [tasksCollapsed, setTasksCollapsed] = useState(false);
@@ -188,6 +191,7 @@ export function BioAgentShell({
   const [accountAnchor, setAccountAnchor] = useState<AnchorRect | null>(null);
   const [projectDialog, setProjectDialog] = useState<"rename" | "delete" | null>(null);
   const [projectDraft, setProjectDraft] = useState("");
+  const [projectError, setProjectError] = useState("");
   const [menu, setMenu] = useState<{ task: SidebarTask; anchor: AnchorRect } | null>(null);
   const [renaming, setRenaming] = useState<SidebarTask | null>(null);
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
@@ -214,7 +218,10 @@ export function BioAgentShell({
     });
   }, []);
 
+  const activeConversationId = /^\/workbench\/t\/([^/?#]+)/.exec(pathname || "")?.[1] ?? "";
+  const latestLoad = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latestLoad.current;
     if (capturedTasks || capturedFiles || capturedProjectName) {
       if (capturedTasks) setTasks(capturedTasks);
       if (capturedFiles) setFiles(capturedFiles);
@@ -223,11 +230,11 @@ export function BioAgentShell({
       return;
     }
     try {
-      const [meRes, projectsRes, tasksRes] = await Promise.all([
+      const [meRes, tasksRes] = await Promise.all([
         fetch("/api/auth/me", { headers: authHeaders() }),
-        fetch("/api/projects", { headers: authHeaders() }),
-        fetch("/api/conversations", { headers: authHeaders() }),
+        fetch("/api/conversations" + (selectedProjectId ? "?projectId=" + encodeURIComponent(selectedProjectId) : ""), { headers: authHeaders(), cache: "no-store" }),
       ]);
+      if (request !== latestLoad.current) return;
       if (meRes.status === 401) {
         router.replace("/login");
         return;
@@ -239,8 +246,15 @@ export function BioAgentShell({
         setProfile({ name: cleanDisplayName(nick) || mail.split("@")[0] || "CL", email: mail });
         setInitials(cleanDisplayName(nick).slice(0, 2).toUpperCase() || "CL");
       }
+      const taskRows: SidebarTask[] = tasksRes.ok ? (await tasksRes.json()).tasks ?? [] : [];
+      const taskProjectId = activeConversationId && taskRows.find(row => row.conversationId === activeConversationId)?.projectId;
+      const projectId = selectedProjectId || taskProjectId;
+      const projectsRes = await fetch("/api/projects" + (projectId ? "?projectId=" + encodeURIComponent(projectId) : ""),
+        { headers: authHeaders(), cache: "no-store" });
+      if (request !== latestLoad.current) return;
       if (projectsRes.ok) {
         const data = await projectsRes.json();
+        if (request !== latestLoad.current) return;
         // 云盘列表去重：同一份内容被重复上传/登记时只保留最新一条。
         const seen = new Set<string>();
         const unique = (Array.isArray(data.files) ? (data.files as ListedFile[]) : []).filter((file) => {
@@ -251,39 +265,39 @@ export function BioAgentShell({
         });
         setFiles(unique);
         if (data?.project?.id) {
-          setProject({ id: data.project.id, name: data.project.name });
+          setProject({ id: data.project.id, name: data.project.name, role: data.role ?? "owner" });
         }
-      }
-      if (tasksRes.ok) {
-        const data = await tasksRes.json();
-        setTasks(data.tasks || []);
+        setTasks(projectId ? taskRows.filter(row => row.projectId === projectId) : taskRows);
+      } else if (projectId) {
+        setProject(null);
+        setFiles([]);
+        setTasks([]);
       }
     } catch {
       /* 侧栏数据缺失不影响主内容 */
     } finally {
       setSidebarReady(true);
     }
-  }, [capturedFiles, capturedProjectName, capturedTasks, router]);
+  }, [activeConversationId, capturedFiles, capturedProjectName, capturedTasks, router, selectedProjectId]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    const refresh = () => void load();
-    window.addEventListener("bioagent:files-changed", refresh);
-    return () => window.removeEventListener("bioagent:files-changed", refresh);
-  }, [load]);
-
-  // 换页后侧栏数据可能变了（新任务/新文件），轻量刷新一次
   useEffect(() => {
     void load();
   }, [pathname, load]);
 
-  const activeConversationId = useMemo(() => {
-    const m = /^\/workbench\/t\/([^/?#]+)/.exec(pathname || "");
-    return m ? decodeURIComponent(m[1]) : "";
-  }, [pathname]);
+  useEffect(() => {
+    const refresh = () => void load();
+    window.addEventListener("bioagent:files-changed", refresh);
+    if (selectedProjectId) window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("bioagent:files-changed", refresh);
+      window.removeEventListener("focus", refresh);
+      latestLoad.current++;
+    };
+  }, [load, selectedProjectId]);
+
+  const canManageProject = project?.role === "owner" || project?.role === "admin" || project?.id === "captured";
+  const canUsePersonalActions = project?.role === "owner" || (!selectedProjectId && !project?.role);
+  const shareTask = activeConversationId && tasks.find(task => !task.shared && task.conversationId === activeConversationId && task.projectId === project?.id);
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
   const projectLabel =
@@ -440,27 +454,37 @@ export function BioAgentShell({
   const renameProject = useCallback(
     async (name: string) => {
       if (!project?.id || !name.trim()) return;
-      await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
+      const response = await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ name: name.trim() }),
       });
+      if (!response.ok) {
+        setProjectError(locale === "en" ? "Project name could not be saved." : "项目名称未保存。");
+        return;
+      }
       setProjectDialog(null);
       await load();
     },
-    [project?.id, load],
+    [project?.id, load, locale],
   );
 
   const deleteProject = useCallback(async () => {
     if (!project?.id) return;
-    await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
+    const response = await fetch(`/api/projects/${encodeURIComponent(project.id)}`, {
       method: "DELETE",
       headers: authHeaders(),
     });
+    if (!response.ok) {
+      setProjectError(response.status === 409
+        ? (locale === "en" ? "The project has unfinished work." : "项目中仍有未完成的任务。")
+        : (locale === "en" ? "Project could not be deleted." : "项目未删除。"));
+      return;
+    }
     setProjectDialog(null);
     router.push("/new");
     await load();
-  }, [project?.id, load, router]);
+  }, [project?.id, load, router, locale]);
 
   const signOut = useCallback(async () => {
     try {
@@ -611,6 +635,9 @@ export function BioAgentShell({
             <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
           </button>
           <div className="flex items-center gap-1">
+            {variant === "project" && project && project.id !== "captured" &&
+              <ProjectSharePopover key={project.id} projectId={project.id} task={shareTask ? { id: shareTask.conversationId, title: shareTask.title } : undefined} />}
+            {(canUsePersonalActions || canManageProject) && (
             <IconButton
               title={t("sidebar.projectSettings")}
               ariaHasPopup="menu"
@@ -618,7 +645,7 @@ export function BioAgentShell({
               className="h-8 w-8 flex-shrink-0"
             >
               <Settings className="h-4 w-4" />
-            </IconButton>
+            </IconButton>)}
             <IconButton
               title={t("sidebar.collapsePanel")}
               ariaExpanded={!sidebarCollapsed}
@@ -670,7 +697,7 @@ export function BioAgentShell({
             topBorder
             right={
               <>
-                {variant === "project" && (
+                {variant === "project" && canUsePersonalActions && (
                   <button
                     type="button"
                     title={t("sidebar.newTask")}
@@ -784,7 +811,7 @@ export function BioAgentShell({
                     <Search className="h-3.5 w-3.5" />
                   </IconButton>
                 ) : null}
-                {variant === "project" && driveTab === "uploads" && (
+                {variant === "project" && canUsePersonalActions && driveTab === "uploads" && (
                   <button
                     type="button"
                     title={t("common.upload")}
@@ -934,6 +961,7 @@ export function BioAgentShell({
           onClose={() => setProjectAnchor(null)}
           onRename={() => {
             setProjectDraft(project?.name ?? "");
+            setProjectError("");
             setProjectDialog("rename");
             setProjectAnchor(null);
           }}
@@ -944,6 +972,7 @@ export function BioAgentShell({
               }
             : undefined}
           onDelete={() => {
+            setProjectError("");
             setProjectDialog("delete");
             setProjectAnchor(null);
           }}
@@ -990,6 +1019,7 @@ export function BioAgentShell({
                 ? t("sidebar.renameProjectTitle")
                 : t("sidebar.deleteProjectTitle")}
             </h2>
+            {projectError && <p role="alert" className="mt-2 text-sm text-destructive">{projectError}</p>}
             {projectDialog === "rename" ? (
               <>
                 <label className="mt-3 block text-xs text-muted-foreground" htmlFor="project-name">
