@@ -26,7 +26,7 @@
 
 | covered | partial | absent | internal | 合计 |
 |---:|---:|---:|---:|---:|
-| 35 | 40 | 16 | 37 | 128 |
+| 36 | 40 | 15 | 37 | 128 |
 
 > 2026-11-25 合并后复核：本波四路代码（trace 下载 / 成员只读 / 会话笔记 / flags·queue·搜索）
 > 落地后改判 5 条，计数由 `27/45/18/38` 变为 `31/44/16/37`（合计仍 128）。
@@ -46,6 +46,10 @@
 > `tests/session-replay-access.test.ts` 有「切换到 invited + 受邀 peer → 200」的断言）。
 > 这条是**证据过期**导致的误判，不是新实现。
 > 同一波还修掉 `/v2/projects/` 条 `note` 里记的 P0 错配：写入面已贯通显式项目作用域。
+>
+> 第四波（文件搜索）再改判 1 条，计数 `35/40/16/37` → `36/40/15/37`：
+> `/v2/agent/files/uploads/search` absent→covered（`GET /api/files/search`，
+> 口径与会话搜索一致：本人可读范围、大小写不敏感子串、空 q 回空数组、`limit<=50`）。
 
 按域分布：
 
@@ -55,7 +59,7 @@
 | 组织与邀请 | 5 | 3 | 2 | 0 | 0 |
 | 项目 | 2 | 1 | 1 | 0 | 0 |
 | 会话与运行 | 11 | 7 | 4 | 0 | 0 |
-| 文件与存储 | 31 | 6 | 17 | 8 | 0 |
+| 文件与存储 | 31 | 7 | 17 | 7 | 0 |
 | 分享与公开回放 | 3 | 3 | 0 | 0 | 0 |
 | 技能与能力 | 6 | 2 | 2 | 2 | 0 |
 | 集成与连接器 | 5 | 1 | 3 | 1 | 0 |
@@ -142,7 +146,7 @@
 | `/v2/files/folders` | 2 | partial | `src/app/api/files/folder/route.ts POST` | 仅建目录；无目录重命名/下载/移动/列举（列举靠扁平 files 前端过滤） |
 | `/v2/files/results/bulk-download` | 2 | partial | `src/app/api/files/archive/route.ts POST` | 同步 ZIP 打包在；无 prepare/stream 两段式与大集合流式 |
 | `/v2/agent/files/recent` | 1 | partial | `src/app/api/projects/route.ts GET` | 无 recent 专用端点；/api/projects 的 files 按 createdAt desc 全量返回，前端截取 |
-| `/v2/agent/files/uploads/search` | 1 | absent | — | 无文件搜索端点/UI；只能按项目列表浏览 |
+| `/v2/agent/files/uploads/search` | 1 | covered | `src/app/api/files/search/route.ts GET` | 按文件名与相对路径大小写不敏感子串匹配，范围限定自己可读（逐条 `resolveProjectFileAccess`，含 ProjectMember / workspaceAccess 共享），过滤 `execution_trace*.ipynb`；空 q 回空数组，`limit<=50`，扫描上限 5000 行并回 `truncated`；不做内容级检索 |
 | `/v2/files/all` | 1 | partial | `src/app/api/projects/route.ts GET` | 只返回 ensureProject 默认项目的文件，不是全部项目的聚合 |
 | `/v2/files/bulk-download/stream` | 1 | partial | `src/app/api/files/archive/route.ts POST` | 只有一次性 ZIP 响应，无 SSE/分块进度流 |
 | `/v2/files/folder-contents` | 1 | covered | `src/app/api/projects/[id]/files/tree/route.ts GET` | 以 `tree?path=<dir>` 等价列目录（同一聚合逻辑，避免两套实现漂移）；`../` 与绝对路径 400 |
@@ -254,10 +258,10 @@
 ```text
 evidence endpoints : 128
 coverage entries   : 128
-covered=35 partial=40 absent=16 internal=37 (sum=128)
+covered=36 partial=40 absent=15 internal=37 (sum=128)
 invariant violations: 0 duplicate paths: 0
 partial with empty ours: 2 (/v2/apps/available, /v2/pipelines/catalog)
-ours entries verified: 126 problems: none
+ours entries verified: 127 problems: none
 ① entries == 128 + path match      : PASS
 ② no covered with ours:[]          : PASS
 ③ no absent with ours non-empty    : PASS
@@ -270,7 +274,7 @@ ours entries verified: 126 problems: none
 |---:|---|---|---|---|
 | 1 | ~~`/v2/sessions/{sid}/notes`（GET/PUT）~~ | **已补**（2026-11-25）：`Conversation.notes` + `/api/conversations/[id]/notes` + 任务页笔记面板 | — | 剩余：镜像到 `execution_trace/NOTES.md`，依赖 A1 workdir 生命周期 |
 | 2 | `/v2/projects/{pid}/sessions` 及项目内结果/文件命名空间 | **写入侧已补**（2026-11-25，W6）：上传/新会话/数据集/作业都接受显式 `projectId`，未给才落最早项目，不可写一律 404/403 而不静默改投；项目内文件树已补。仍缺「项目内会话列表」与「项目内结果集」两个读端点 | 后端：会话按 projectId 过滤的等价端点 | 无（写侧错配已消除，剩下的是命名空间形状） |
-| 3 | ~~`/v2/agent/sessions/search`~~、`/v2/agent/files/uploads/search` | **会话检索已补**（2026-11-25，本人范围）；上传件检索在建（W11 波次：`/api/files/search`，口径与会话搜索一致） | 后端：文件检索；前端：搜索入口复用会话搜索组件 | 权限逐条走 `resolveProjectFileAccess`，不跨私有项目 |
+| 3 | ~~`/v2/agent/sessions/search`~~、~~`/v2/agent/files/uploads/search`~~ | **两条都已补**（2026-11-25）：会话检索（本人范围）+ 文件检索（`GET /api/files/search`，按名字/路径、逐条过 `resolveProjectFileAccess`） | — | 剩余：内容级/向量检索（当前明确不做） |
 | 4 | `/v2/files/tree`、`/v2/files/folder-contents`、`folders/rename`、`folders/download`、`folders/move/stream`、`bulk-delete` | 文件页用扁平列表 + 前端过滤；目录不能改名/递归下载/移动，删除只能逐个 | 后端：目录列举/改名/批量删除/递归 ZIP；前端：树组件 | 依赖项目作用域（第 2 条） |
 | 5 | `/v2/cloud-storage/*`（import、import-by-link、list-s3-bucket、imports/active） | 只有三个云盘连接器的展示开关，无 OAuth/凭证/拉取/导入任务 | 后端：连接实体 + 导入任务表 + 轮询端点；集成：OAuth/STS | 外部云厂商凭证与网络出口；合规评审 |
 | 6 | ~~`/v2/agent/sessions/{sid}/share` 的 invited 模式~~ | **已具备**（合入 #708 后）：创建/改档都收 `invitedUserIds`，`authorizeReplay` 校验受邀人且要求同 active 组织；本条原为证据过期误判 | — | 剩余：邀请名单的邮箱维度（当前只能从同组织成员里选） |

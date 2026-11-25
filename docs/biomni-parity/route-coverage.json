@@ -597,9 +597,11 @@
   {
     "path": "/v2/agent/files/uploads/search",
     "count": 1,
-    "status": "absent",
-    "ours": [],
-    "note": "无文件搜索端点/UI；只能按项目列表浏览"
+    "status": "covered",
+    "ours": [
+      "src/app/api/files/search/route.ts GET"
+    ],
+    "note": "按文件名与相对路径大小写不敏感子串匹配，范围限定自己可读（逐条 resolveProjectFileAccess，含 ProjectMember / workspaceAccess 共享），过滤 execution_trace*.ipynb；空 q 回空数组，take<=50，扫描上限 5000 行并回 truncated"
   },
   {
     "path": "/v2/agent/sessions/",
