@@ -1,0 +1,205 @@
+{
+  "query": "*[_type==\"post\"]{title,\"slug\":slug.current,_createdAt,_updatedAt,\"hasBody\":defined(body)} | order(_createdAt desc)",
+  "result": [
+    {
+      "_createdAt": "2026-11-24T04:43:13Z",
+      "_updatedAt": "2026-11-24T04:49:49Z",
+      "hasBody": false,
+      "slug": "biomni-agent-swarm",
+      "title": "Biomni Swarm: a team of agents for your most ambitious research questions"
+    },
+    {
+      "_createdAt": "2026-11-19T00:53:25Z",
+      "_updatedAt": "2026-11-19T03:50:33Z",
+      "hasBody": false,
+      "slug": "decoding-neural-crest-grammar",
+      "title": "Decoding Neural Crest Grammar with AI Agents"
+    },
+    {
+      "_createdAt": "2026-11-15T22:17:02Z",
+      "_updatedAt": "2026-11-16T05:31:07Z",
+      "hasBody": false,
+      "slug": "biomni-for-chemistry",
+      "title": "Unlocking small molecule discovery with chemistry capabilities"
+    },
+    {
+      "_createdAt": "2026-11-05T00:44:30Z",
+      "_updatedAt": "2026-11-10T23:12:23Z",
+      "hasBody": false,
+      "slug": "biomni-lab-api",
+      "title": "Introducing Biomni Lab API: Programmatic access to agentic science"
+    },
+    {
+      "_createdAt": "2026-10-22T15:19:09Z",
+      "_updatedAt": "2026-10-22T16:05:59Z",
+      "hasBody": false,
+      "slug": "bayer-partnership",
+      "title": "Phylo’s Biomni Lab to expand the use of AI agents in scientific research at Bayer"
+    },
+    {
+      "_createdAt": "2026-10-19T02:31:26Z",
+      "_updatedAt": "2026-11-12T18:40:37Z",
+      "hasBody": false,
+      "slug": "pipelines",
+      "title": "Introducing Pipelines in Biomni Lab"
+    },
+    {
+      "_createdAt": "2026-09-29T17:06:16Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "target-atlas-mjff",
+      "title": "Target Atlas: One Evidence Layer Across Diseases"
+    },
+    {
+      "_createdAt": "2026-08-04T01:47:38Z",
+      "_updatedAt": "2026-11-11T21:03:10Z",
+      "hasBody": false,
+      "slug": "chugai-partnership",
+      "title": "Phylo and Chugai partner to advance AI agents in drug discovery"
+    },
+    {
+      "_createdAt": "2026-07-30T04:44:08Z",
+      "_updatedAt": "2026-11-12T18:40:37Z",
+      "hasBody": false,
+      "slug": "biomni-tuso",
+      "title": "Building state-of-the-art biology AI models autonomously"
+    },
+    {
+      "_createdAt": "2026-07-28T03:12:06Z",
+      "_updatedAt": "2026-11-11T21:03:10Z",
+      "hasBody": false,
+      "slug": "ono-partnership",
+      "title": "Ono Pharmaceutical partners with Phylo to embed agentic AI with every discovery scientist"
+    },
+    {
+      "_createdAt": "2026-06-30T04:04:03Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "drugdiscoverybench",
+      "title": "Phylo x Scale Labs: DrugDiscoveryBench proves LLMs are not all you need for drug discovery"
+    },
+    {
+      "_createdAt": "2026-06-25T04:30:57Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "biomni-everywhere",
+      "title": "Announcing Biomni Everywhere"
+    },
+    {
+      "_createdAt": "2026-06-23T05:03:33Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "bionemo",
+      "title": "Phylo Brings the NVIDIA BioNeMo Ecosystem into Biomni Lab"
+    },
+    {
+      "_createdAt": "2026-06-16T01:08:49Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "boltz-partnership",
+      "title": "Phylo × Boltz: design and screen with Boltz, end-to-end from a prompt"
+    },
+    {
+      "_createdAt": "2026-05-27T03:07:37Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "biohub-partnership",
+      "title": "Phylo x Biohub: ESMC-6B and ESMFold2 are integrated in Biomni Lab!"
+    },
+    {
+      "_createdAt": "2026-05-12T03:00:42Z",
+      "_updatedAt": "2026-11-12T18:45:45Z",
+      "hasBody": false,
+      "slug": "zs-partnership",
+      "title": "Phylo x ZS: Scaling agentic AI across enterprise R&D"
+    },
+    {
+      "_createdAt": "2026-05-06T03:52:25Z",
+      "_updatedAt": "2026-11-12T18:44:47Z",
+      "hasBody": false,
+      "slug": "turning-uk-biobank-500000-person-cohort-into-therapeutic-hypotheses-with-an-ai-agent",
+      "title": "Turning UK Biobank’s 500,000-Person Cohort Into Therapeutic Hypotheses with an AI Agent"
+    },
+    {
+      "_createdAt": "2026-04-30T01:00:08Z",
+      "_updatedAt": "2026-11-12T18:40:37Z",
+      "hasBody": false,
+      "slug": "agent-managed-sandboxes-for-scientific-workloads",
+      "title": "Agent-managed sandboxes for scientific workloads"
+    },
+    {
+      "_createdAt": "2026-04-21T03:10:53Z",
+      "_updatedAt": "2026-05-11T23:33:15Z",
+      "hasBody": false,
+      "slug": "biomni-lab-x-genecards-grounded-biomedical-agentic-queries-powered-by-comprehensive-integrated-biomedical-knowledge-base",
+      "title": "Biomni Lab x GeneCards: Grounded biomedical agentic queries powered by comprehensive integrated biomedical knowledge base"
+    },
+    {
+      "_createdAt": "2026-04-16T03:26:17Z",
+      "_updatedAt": "2026-04-16T04:13:31Z",
+      "hasBody": false,
+      "slug": "ai-agents-build-ai-biology-models",
+      "title": "AI agents build AI biology models"
+    },
+    {
+      "_createdAt": "2026-04-10T06:03:25Z",
+      "_updatedAt": "2026-04-10T06:03:25Z",
+      "hasBody": false,
+      "slug": "company-fundraising-announcement",
+      "title": "Announcing Phylo & Biomni Lab"
+    },
+    {
+      "_createdAt": "2026-04-10T05:14:05Z",
+      "_updatedAt": "2026-04-10T05:38:26Z",
+      "hasBody": false,
+      "slug": "academic-lab-program",
+      "title": "Introducing the Phylo Academic Lab Program"
+    },
+    {
+      "_createdAt": "2026-04-10T05:13:24Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "cross-species-validation",
+      "title": "Cross-Species Validation of Mouse Model Findings Using Human Single-Cell Data"
+    },
+    {
+      "_createdAt": "2026-04-02T01:51:35Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "the-integrated-biology-environment-a-new-way-biologists-work",
+      "title": "The Integrated Biology Environment: A New Way Biologists Work"
+    },
+    {
+      "_createdAt": "2026-03-22T08:13:04Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "scaling-agentic-clinical",
+      "title": "Scaling Agentic Clinical Trial Emulation Using Real-World EHR Data at Mount Sinai"
+    },
+    {
+      "_createdAt": "2026-03-22T08:09:52Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "evaluating-ai-agents-in-biology",
+      "title": "Evaluating AI Agents in Biology"
+    },
+    {
+      "_createdAt": "2026-03-18T06:36:56Z",
+      "_updatedAt": "2026-11-12T18:44:47Z",
+      "hasBody": false,
+      "slug": "how-the-biomni-agent-uses-high-performance-computing-for-biology",
+      "title": "How the Biomni agent uses high-performance computing for biology"
+    },
+    {
+      "_createdAt": "2026-03-18T06:36:24Z",
+      "_updatedAt": "2026-11-12T18:55:38Z",
+      "hasBody": false,
+      "slug": "ginkgo-biomni-lab-biomni-democratizes-rapid-interpretation-of-complex-transcriptomic-and-cell-painting-data",
+      "title": "Ginkgo × Biomni Lab: Biomni Democratizes Rapid Interpretation of Complex Transcriptomic and Cell Painting Data"
+    }
+  ],
+  "syncTags": [
+    "s1:GA6i3Q"
+  ],
+  "ms": 6
+}

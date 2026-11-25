@@ -57,3 +57,44 @@
 仍未做：双账号端到端邀请实测（缺第二账号凭据）；`chat-access` 任务交接（未验，不落代码）；
 **成员侧共享项目发现与任务浏览**（需要放开 Conversation/Message/AgentRun 的读面，属语义裁决，
 见 `ALIGN-CONFIG-20261124.md §五`；在此之前不给半截入口）。
+
+## 新增缺口（2026-11-25，化学能力 / Swarm 轮）
+
+完整取证见 `DEEP-DIVE-20261125-chemistry.md` 与 `evidence-20261125/chemistry-swarm.json`。
+
+| 编号 | 层 | 缺口 | 现状 | 成本 |
+|---|---|---|---|---|
+| CH-1 | UI | 表格/网格内分子结构渲染 + `Structures` 列控 | 无此概念（`molecule-input.ts` 只校验 SMILES 文本） | 纯前端 |
+| CH-2 | UI | 单元格内分子编辑（Ketcher 3.18 + `Keep values` 语义） | 无 | 纯前端，懒加载约 4.0 MB |
+| CH-3 | UI | `3D structure` 视图 | 无 | 纯前端 |
+| CH-4 | 工具 | 12 个化学 HPC 工具（openfold3/openfe/reinvent4/chemprop…） | 无，且与 `a1-capabilities.ts`「不复刻 GPU」冲突 | 需先改契约 |
+| CH-5 | 工具 | `rdkit` 进 A1 沙箱 | 无 | 低（pip wheel，无 GPU） |
+| CH-6 | 技能 | 22 条化学技能的执行载体 | 正文齐全、无载体（text-only） | 依赖 CH-5 |
+| SW-1 | 编排 | Biomni Swarm（`agentSwarm`、Agents 面板、最多 1000 agents） | 零实现 | 大；且需重述「无计划层」裁决为「单 agent / swarm 两态」 |
+
+**抓取面缺口**：营销站 `phylo.bio` 与 `/blog` 从未进入抓取面（前两轮只有 `biomni.phylo.bio` + `api.phylo.bio`）。
+Sanity 数据集 `68oocy6x/production` 公开可读，28 篇博文可整份枚举（`evidence-20261125/blog-inventory.json`）；
+后续「今天有增量吗」应把该清单的 `_updatedAt` 与本地快照对比，而不是只看 app chunk 哈希。
+
+## 状态更新（2026-11-25，并行五路合并后）
+
+五个独立 worktree 同时推进，合并结果（`main` 依次为 `5b764d9c` → `63772878`）：
+
+| 能力 | 上一轮判定 | 现在的状态 |
+|---|---|---|
+| 会话级 trace 下载（B4b） | 待开工，缺 A1 路径约定 | **已补**：`GET /api/files/sessions/[id]/trace/download`；单件 `.ipynb` / 多件 `.zip` / 无则 404 `trace_not_available`；定位顺序 = `ProjectFile` 行 → A1 workdir 列举（内核不可达视为「没有」，不报 500）。`tests/trace-download.test.ts` 5/5 |
+| 成员侧共享项目发现与任务浏览 | 语义未裁决，不给半截入口 | **已补（只读）**：`conversation-access.ts` 单一判定 + `listWorkbenchTasksForViewer`；成员能读对话，**不能写、不能看账本**；`POST /api/chat` 对非 owner 403 `shared_task_read_only`。`tests/member-task-visibility.test.ts` 7/7 |
+| 会话笔记 | 零实现 | **已补**：`Conversation.notes` + `notesUpdatedAt`、`GET/PUT /api/conversations/[id]/notes`、任务页笔记面板。偏差：存 DB，未镜像 `execution_trace/NOTES.md`。`tests/conversation-notes.test.ts` 8/8 |
+| `flags` / `queue status` / 会话搜索 | 零实现 | **已补**：`/api/flags`（含 `enable_team_sharing` 取值）、`/api/queue/status`（`position` 恒 null，不编造）、`/api/conversations/search`（本人范围）。`tests/read-surface-endpoints.test.ts` 11/11 |
+| 端点面覆盖盘点 | 无对照表 | **已补**：`ROUTE-COVERAGE-20261125.md` + `route-coverage.json`（128 条，covered 31 / partial 44 / absent 16 / internal 37，合计 128，不报单一百分比） |
+
+仍未做（按优先级）：
+
+1. **项目作用域错配（P0，写入路径）**：`ensureProject(userId)` 固定取 `createdAt` 最早的项目——
+   用户新建 B 并邀请成员后，网页上传/新会话仍落 A，成员在 A 看到本以为是 B 的内容。
+   修法要改调用方传显式 `projectId`，属写入面，需单独一批带回归。
+2. 文件夹 / 结果集 SSE 搬移（仍显式拒绝 `folder_move_requires_stream`）。
+3. `editor` 的写入（需先把引擎、作业、结算的归属人语义一次性改完）。
+4. 会话分享的 `invited` 模式（公开链接可用；`access=invited` 仅落库，无受邀人校验）。
+5. 双账号真实邀请 E2E（仍缺第二账号凭据）、`chat-access` 任务交接（未验）。
+6. 化学 CH-1..CH-6、Swarm SW-1（见上一节；CH-2 需引入 Ketcher/Indigo 约 4 MB 依赖，属供应链决策）。

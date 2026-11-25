@@ -69,11 +69,14 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/files-cross-project-move.test.ts",
       "tests/artifact-share.test.ts",
       "tests/project-access.test.ts",
+      "tests/member-task-visibility.test.ts",
       "tests/conversation-move-guard.test.ts",
       "tests/files-provenance.test.ts",
       "tests/workspace-config-migration.test.ts",
+      "tests/conversation-notes.test.ts",
       "tests/file-download-boundary.test.ts",
       "tests/project-sharing-ui.test.ts",
+      "tests/trace-download.test.ts",
     ],
   },
   {
@@ -94,6 +97,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/error-registry.test.ts",
       "tests/public-api-limits.test.ts",
       "tests/agent-data-tools.test.ts",
+      // W4 只读可见性面：flags 回显 / queue status / 自己的会话搜索（对齐上游 /v2 只读端点）。
+      "tests/read-surface-endpoints.test.ts",
     ],
   },
 ];

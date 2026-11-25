@@ -3,12 +3,13 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
 import { findReplayableTurn } from "@/lib/agent/chat-turn-replay";
 import type { ClarificationError } from "@/lib/agent/clarification-contract";
-import { loadConversationView } from "@/lib/agent/chat-message-view";
+import { loadConversationView, loadSharedConversationView } from "@/lib/agent/chat-message-view";
 import { parseWorkbenchMode } from "@/lib/workbench/mode";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
+import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -26,7 +27,12 @@ export async function GET(req: Request) {
   // (continue-this-analysis) legitimately has zero turns, and the client must
   // be able to tell that apart from "thread deleted / not yours". The shared
   // read model is also used by GET /api/conversations/[id], so both views agree.
-  const view = await loadConversationView({ conversationId, userId });
+  // 共享任务：成员能读，读模型按归属人的行取数（角色不在这里返回，写判定在 POST）。
+  const resolved = await resolveConversationAccess(userId, conversationId);
+  if (resolved.kind !== "ok") return NextResponse.json({ conversationExists: false, messages: [] });
+  const view = resolved.access.role === "owner"
+    ? await loadConversationView({ conversationId, userId })
+    : await loadSharedConversationView({ conversationId, ownerUserId: resolved.access.conversation.userId });
   if (!view) return NextResponse.json({ conversationExists: false, messages: [] });
   // `conversation` is the same read model GET /api/conversations/[id] returns
   // (title/projectId/createdAt/skill), so the task page can restore its topbar
@@ -97,6 +103,23 @@ export async function POST(req: Request) {
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
     : undefined;
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
+
+  // 写入面：共享任务只读（语义：成员能读对话，不能写，不能看账本）。
+  // 判定必须在服务端 —— 引擎按 `Conversation.userId` 过滤，若放行 editor/viewer
+  // 过去，要么另起一个幽灵会话，要么把消息写进别人的线程。
+  if (body.conversationId) {
+    const resolved = await resolveConversationAccess(userId, body.conversationId);
+    if (resolved.kind === "forbidden") {
+      return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
+    }
+    if (resolved.kind === "ok" && !canWriteConversation(resolved.access.role)) {
+      return NextResponse.json(
+        { code: "shared_task_read_only", error: "共享任务只读，不能发消息" },
+        { status: 403 },
+      );
+    }
+    // missing: 保持旧行为（引擎会为这一轮新建会话）。
+  }
 
   // Clarification submissions are their own path: they never classify the
   // displayed query as a new intent and never reach the lock-plan route.

@@ -1,5 +1,6 @@
 import { extname } from "node:path";
 
+import { isHiddenRunArtifact } from "@/lib/files/hidden-artifacts";
 import { publishedRelPath, registerPublishedFile } from "@/lib/files-publish";
 import { kernelA1Config } from "./a1-kernel-transport";
 
@@ -210,6 +211,34 @@ async function registerArtifact(input: {
     size: published.size,
     kind: published.kind,
   };
+}
+
+/**
+ * B4b: notebooks that live only in the kernel work dir.
+ *
+ * `.ipynb` is intentionally absent from `ARTIFACT_EXTENSIONS` (the results dock
+ * filters `execution_trace*.ipynb` anyway), so a turn's notebook is never
+ * registered as a `ProjectFile`. The trace download route falls back to the
+ * work-dir inventory and pulls the bytes through the same authenticated kernel
+ * file route. Not configured / unreachable / nothing matching all return [] —
+ * the caller answers 404, never 500.
+ */
+export async function collectKernelTraceNotebooks(
+  conversationId: string,
+): Promise<Array<{ name: string; bytes: Buffer }>> {
+  if (!conversationId || !kernelArtifactsEnabled()) return [];
+  const snapshot = await snapshotKernelWorkdir(conversationId);
+  if (!snapshot) return [];
+  const notebooks: Array<{ name: string; bytes: Buffer }> = [];
+  for (const [path, meta] of snapshot) {
+    const base = path.split("/").filter(Boolean).pop() || "";
+    if (!isHiddenRunArtifact(base)) continue;
+    if (meta.size <= 0 || meta.size > MAX_ARTIFACT_BYTES) continue;
+    const bytes = await downloadKernelFile(path, conversationId);
+    if (!bytes) continue;
+    notebooks.push({ name: artifactName(base), bytes });
+  }
+  return notebooks;
 }
 
 /**

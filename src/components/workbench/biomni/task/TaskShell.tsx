@@ -81,6 +81,7 @@ export function ChatView({
   sessionDetailSource = "trace",
   drawMolecule = false,
   showSubagentTrace = false,
+  readOnly = false,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -97,6 +98,12 @@ export function ChatView({
   drawMolecule?: boolean;
   /** WP7-d/B6-1: expand subagent rows into their own nested trace. */
   showSubagentTrace?: boolean;
+  /**
+   * 服务端判定「这个会话对我只读」（项目成员 / 工作区可见）。这里只负责把入口
+   * 收起来：隐藏 composer，卡片不再可提交，并显示一条只读横幅。真正的拒绝
+   * 在 `/api/chat`、`/api/conversations/[id]` 的服务端 403 —— 前端隐藏不算权限。
+   */
+  readOnly?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -110,6 +117,7 @@ export function ChatView({
         biomniGate={biomniGate}
         sessionDetailSource={sessionDetailSource}
         drawMolecule={drawMolecule}
+        readOnly={readOnly}
       />
     </TraceDisplayProvider>
   );
@@ -123,6 +131,7 @@ function ChatSession({
   biomniGate = false,
   sessionDetailSource = "trace",
   drawMolecule = false,
+  readOnly = false,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -132,6 +141,8 @@ function ChatSession({
   sessionDetailSource?: SessionDetailSource;
   /** WP7-g: molecular drawing entry (from runtime capabilities). */
   drawMolecule?: boolean;
+  /** 共享只读：不渲染 composer，卡片按只读历史展示。 */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -838,21 +849,21 @@ function ChatSession({
                     message={m}
                     clarificationSubmitting={clarificationSubmitting}
                     clarificationError={clarificationError}
-                    clarificationReadOnly={false}
+                    clarificationReadOnly={readOnly}
                     onClarificationSubmit={(submission) => void submitClarification(submission)}
                     executorOpen={executorTurnId === m.id}
                     sessionDetailSource={sessionDetailSource}
                     onToggleExecutor={toggleExecutor}
-                    onFork={forkFrom}
+                    onFork={readOnly ? undefined : forkFrom}
                     forkingMessageId={forkingMessageId}
                     onReview={setReviewMessageId}
                     onRetry={
-                      m.role === "user" && m.id === lastUserMessageId && !sending
+                      !readOnly && m.role === "user" && m.id === lastUserMessageId && !sending
                         ? retryLastUser
                         : undefined
                     }
                     isLastAssistant={m.id === lastAssistantMessageId}
-                    onFollowUp={(question) => setInput(question)}
+                    onFollowUp={readOnly ? undefined : (question) => setInput(question)}
                     onPreviewAttachment={previewAttachment}
                   />
                 ))
@@ -890,32 +901,41 @@ function ChatSession({
                 style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
               />
             </div>
-            {!capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
-            <div className="pb-0.5">
-            <TaskComposer
-              value={input}
-              onChange={setInput}
-              onSend={send}
-              onStop={() => streamRef.current?.abort()}
-              sending={sending}
-              disabled={!sending && !input.trim() && pendingAttachments.length === 0}
-              modelTier={modelTier}
-              onModelChange={setModelAnchor}
-              tipIndex={tipIndex}
-              tipOverride={captured ? WHAT_CAN_CAPTURED_COMPOSER_TIP : undefined}
-              onFilesChanged={notifyFilesChanged}
-              onFilesUploaded={handleFilesUploaded}
-              uploading={uploadBusy}
-              onUploadingChange={(pending) => setUploadPending("composer", pending)}
-              onNavigate={(href) => router.push(href)}
-              onAttachSkill={setSelectedSkill}
-              attachments={pendingAttachments}
-              onRemoveAttachment={(index) => setPendingAttachments((files) => files.filter((_, i) => i !== index))}
-              selectedSkill={selectedSkill}
-              onRemoveSkill={() => setSelectedSkill(null)}
-              drawMolecule={drawMolecule}
-            />
-            </div>
+            {!readOnly && !capturedSession && !sending && lastAssistantMessageId ? <NpsSurvey conversationId={conversationId} /> : null}
+            {readOnly ? (
+              <div
+                data-testid="shared-task-readonly"
+                className="mx-8 mb-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+              >
+                {t("chat.sharedReadOnly")}
+              </div>
+            ) : (
+              <div className="pb-0.5">
+                <TaskComposer
+                  value={input}
+                  onChange={setInput}
+                  onSend={send}
+                  onStop={() => streamRef.current?.abort()}
+                  sending={sending}
+                  disabled={!sending && !input.trim() && pendingAttachments.length === 0}
+                  modelTier={modelTier}
+                  onModelChange={setModelAnchor}
+                  tipIndex={tipIndex}
+                  tipOverride={captured ? WHAT_CAN_CAPTURED_COMPOSER_TIP : undefined}
+                  onFilesChanged={notifyFilesChanged}
+                  onFilesUploaded={handleFilesUploaded}
+                  uploading={uploadBusy}
+                  onUploadingChange={(pending) => setUploadPending("composer", pending)}
+                  onNavigate={(href) => router.push(href)}
+                  onAttachSkill={setSelectedSkill}
+                  attachments={pendingAttachments}
+                  onRemoveAttachment={(index) => setPendingAttachments((files) => files.filter((_, i) => i !== index))}
+                  selectedSkill={selectedSkill}
+                  onRemoveSkill={() => setSelectedSkill(null)}
+                  drawMolecule={drawMolecule}
+                />
+              </div>
+            )}
             </div>
 
             {/* BioAgent 执行器：只在用户点开某轮计划/轨迹卡时出现。桌面等宽并排，

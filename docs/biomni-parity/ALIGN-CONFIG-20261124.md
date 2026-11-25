@@ -111,8 +111,11 @@ conversation 直取（`downloadKernelFile` / workdir 列表都在，缺的是「
 | B3c | 分享面 UI：`/projects/[id]/settings` + 侧栏「分享项目」 | 三档可见性与上游同值同名、403 整块不渲染、非 owner 只读 | **已落地**（`tests/project-sharing-ui.test.ts` 6/6） |
 | B3b | 任务移动 `has_active_work` 拦截 | 活跃 run / 非终态作业 → 409 `cannot_move_sandbox_active` | **已落地**（`tests/conversation-move-guard.test.ts` 5/5） |
 | B4 | notebook 过滤（上游无导出） | `execution_trace*.ipynb` 不进列表、字节仍可下载 | **已落地**（`tests/files-provenance.test.ts` 覆盖过滤判定） |
-| B4b | 会话级 trace 下载（`GET /api/files/sessions/[id]/trace/download`） | 有笔记本 → `.ipynb`（多机 `.zip`）+ `Content-Disposition`；无 → 404 `trace_not_available`；产线 `.ipynb` 行数为 0 时先解决 A1 侧路径约定 | **待开工** |
+| B4b | 会话级 trace 下载（`GET /api/files/sessions/[id]/trace/download`） | 有笔记本 → `.ipynb`（多机 `.zip`）+ `Content-Disposition`；无 → 404 `trace_not_available` | **已落地**（`tests/trace-download.test.ts` 5/5） |
 | B5 | `message_id` 级溯源 | 结果行能给产出消息 + tool 级步骤，无产出轮不编造 | **已落地**（`tests/files-provenance.test.ts` 4/4） |
+| B6 | 成员侧共享项目发现 + 任务只读浏览 | owner/editor/viewer 三态可读；非 owner 写入 403 `shared_task_read_only`；账本不外露 | **已落地（只读）**（`tests/member-task-visibility.test.ts` 7/7） |
+| B7 | 会话笔记（上游 `GET/PUT /v2/sessions/{id}/notes`） | GET/PUT 往返；他人 404；超限 413；迁移幂等 | **已落地**（`tests/conversation-notes.test.ts` 8/8）；偏差：存 DB，未镜像 `NOTES.md` |
+| B8 | `flags` / `queue status` / 会话搜索 | 三端点只读、按用户隔离、不编造排队位次 | **已落地**（`tests/read-surface-endpoints.test.ts` 11/11） |
 
 批次之间互不阻塞，但 B3 必须在 B2 之后：分享的 `audience:"workspace"` 依赖 workspace access 才能算对人。
 
@@ -126,11 +129,10 @@ conversation 直取（`downloadKernelFile` / workdir 列表都在，缺的是「
 - 文件夹与结果集的 SSE 搬移进度：我方没有进度面，先拒绝，不做事后半截。
 - `jobs` / 计费路径的成员可见性：账本必须保持 owner-only，成员只影响读面。
 - 上游 `chat-access` 任务交接：需要第二账号实测，未验，不落代码。
-- **成员侧「共享项目」的发现与任务浏览**：上游的成员是在工作区云盘里看到共享项目、
-  再打开归属人的任务。我方要等价，得放开 `Conversation` / `Message` / `AgentRun` 的读面
-  （`listWorkbenchTasks(userId)` 现在按 userId 过滤，`/workbench/t/[id]` 也只认归属人）。
-  这不是 UI 缺口，是「成员能不能读归属人的对话内容」的语义裁决，单独开一批做；
-  在此之前只给分享面（归属人侧），不给半截的成员入口 —— 点进去空列表比没有更糟。
+- **成员侧「共享项目」的发现与任务浏览**：~~单独开一批做~~ → **已按 B6 落地（只读）**。
+  口径：成员能读对话内容，不能写，不能看账本；`editor` 本轮也只读，因为引擎/作业/结算
+  整条写链仍按 `Conversation.userId` 归属，半截放开会把消息写进别人的线程、把账单挂到读的人头上。
+  写面留给「写路径整体改归属」那一批。
 
 ## 六、复算方式
 

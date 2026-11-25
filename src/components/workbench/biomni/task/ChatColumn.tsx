@@ -1368,15 +1368,21 @@ export function MessageRow({
                 <SourceBadge count={sourceCount} label={sourcesCard?.label} />
               </div>
             ) : null}
-            <button
-              type="button"
-              onClick={() => onReview?.(message.id)}
-              className="flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <Microscope className="h-3.5 w-3.5" />
-              {t("message.review")}
-            </button>
-            <div className="mx-1.5 h-4 w-px bg-border/50" />
+            {/* 共享只读任务不传 onReview：评审是写入（会落评审记录），
+                服务端按归属人 404，这里干脆不渲染这个半截入口。 */}
+            {onReview ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onReview(message.id)}
+                  className="flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <Microscope className="h-3.5 w-3.5" />
+                  {t("message.review")}
+                </button>
+                <div className="mx-1.5 h-4 w-px bg-border/50" />
+              </>
+            ) : null}
             <div className="flex items-center gap-1">
               <button
                 type="button"
