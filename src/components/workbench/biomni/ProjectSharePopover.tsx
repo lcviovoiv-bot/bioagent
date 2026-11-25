@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ProjectSharingView } from "./ProjectSharingView";
 import { SessionShareContent } from "./SessionShareDialog";
+import { TaskProjectSharing } from "./TaskProjectSharing";
 
 export function ProjectSharePopover({ projectId, task }: {
   projectId: string;
@@ -51,6 +52,8 @@ export function ProjectSharePopover({ projectId, task }: {
               </TabsContent>
               {task && <TabsContent value="task" className="mt-3 space-y-3">
                 <p className="truncate text-sm font-medium" title={task.title}>{task.title}</p>
+                <TaskProjectSharing key={"project-access-" + task.id} conversationId={task.id} projectId={projectId} />
+                <h3 className="text-sm font-medium">{en ? "Replay link" : "会话回放链接"}</h3>
                 <SessionShareContent key={task.id} conversationId={task.id} title={task.title} onSharedChange={onSharedChange} />
               </TabsContent>}
             </Tabs>
