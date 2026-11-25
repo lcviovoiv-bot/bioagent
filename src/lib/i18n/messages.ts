@@ -367,6 +367,11 @@ const zh = {
   "team.createFailed": "团队创建失败，请重试。",
   "team.loginRequired": "请先登录再创建团队。",
   "team.notCharged": "Pro 尚未开放：创建免费，页面价格为展示价。",
+  "legal.tosTitle": "同意记录",
+  "legal.tosAccept": "我已阅读并同意服务条款",
+  "legal.tosAccepting": "提交中…",
+  "legal.tosAccepted": "已于 {date} 同意 v{version}",
+  "legal.tosAcceptFailed": "提交失败，请重试。",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -686,7 +691,13 @@ const en: Record<MessageKey, string> = {
   "team.nameInvalid": "Team names must be 2–80 characters.",
   "team.createFailed": "Could not create the team. Try again.",
   "team.loginRequired": "Sign in before creating a team.",
-  "team.notCharged": "Pro is not open yet: creation is free and plan prices are display only.",};
+  "team.notCharged": "Pro is not open yet: creation is free and plan prices are display only.",
+  "legal.tosTitle": "Acceptance record",
+  "legal.tosAccept": "I have read and agree to the Terms of Service",
+  "legal.tosAccepting": "Saving…",
+  "legal.tosAccepted": "Accepted v{version} on {date}",
+  "legal.tosAcceptFailed": "Could not record your acceptance. Try again.",
+};
 
 export const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
   zh: zh as unknown as Record<MessageKey, string>,
