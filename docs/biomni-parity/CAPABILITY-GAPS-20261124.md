@@ -70,7 +70,7 @@
 | CH-4 | 工具 | 12 个化学 HPC 工具（openfold3/openfe/reinvent4/chemprop…） | 无，且与 `a1-capabilities.ts`「不复刻 GPU」冲突 | 需先改契约 |
 | CH-5 | 工具 | `rdkit` 进 A1 沙箱 | 无 | 低（pip wheel，无 GPU） |
 | CH-6 | 技能 | 22 条化学技能的执行载体 | 正文齐全、无载体（text-only） | 依赖 CH-5 |
-| SW-1 | 编排 | Biomni Swarm（`agentSwarm`、Agents 面板、最多 1000 agents） | 零实现 | 大；且需重述「无计划层」裁决为「单 agent / swarm 两态」 |
+| SW-1 | 编排 | Biomni Swarm（`agent_swarm`、父子 session 树、```swarm plan 块、child-tree/task-channel/workspace） | 零实现 | 大；且需把「无计划层」裁决改述为「单 agent / swarm 两态」——上游的计划是 `EnterPlanMode` 工具驱动的**会话级模式**，不是我们删掉的那张 `AnalysisPlan` 表，两者形态不同，不能据此推断「上游没有计划」 |
 
 **抓取面缺口**：营销站 `phylo.bio` 与 `/blog` 从未进入抓取面（前两轮只有 `biomni.phylo.bio` + `api.phylo.bio`）。
 Sanity 数据集 `68oocy6x/production` 公开可读，28 篇博文可整份枚举（`evidence-20261125/blog-inventory.json`）；
