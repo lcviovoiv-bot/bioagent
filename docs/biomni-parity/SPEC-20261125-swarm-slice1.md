@@ -182,3 +182,42 @@ child-tree 形状/状态映射/未登录 401/只读、engine 只在 true 时写�
 - 三层 gate（flag / preference / pricing tier）一个都没接。
 - 共享会话（editor/viewer）读 child-tree 的权限语义按 `resolveConversationAccess`
   推断，未有共享任务样本验证。
+
+---
+
+## 七、缺口账本对账（合并用，勿在本文件外改账本）
+
+`docs/biomni-parity/CAPABILITY-GAPS-20261124.md` 是四个分支共用的账本，本分支
+**不直接修改**。下表交 team-lead 合并时并入（口径：原判定 §61「新增缺口
+（2026-11-25，化学能力 / Swarm 轮）」第 SW-1 行）。
+
+| 缺口 ID | 原判定 | 新判定 | 依据 |
+| --- | --- | --- | --- |
+| SW-1 | 零实现 | **契约面已落地，执行面仍零**：会话四字段 + additive 迁移 + `agent_swarm` 入参（仅 true 落库）+ 只读 `child-tree`；plan 面、执行器、审批流、预算、`task-channel`、`swarm-workspace`、回放路径、三层 gate 仍未做 | 本文件 §2–§4；提交 `258f2098`；`tests/conversation-swarm.test.ts` 7/7；提取点证据 `E:/work/ref-swarm-20261125/out/FENCE-EXTRACTION-EVIDENCE.md` |
+
+备注（供并账时写进 SW-1 后续行）：SW-1 的「大」没有变。本轮只把「零实现」拆成
+「契约已定、执行未做」，**不能**据此把 SW-1 标成已完成或标成中/小；真正的工作量
+（并发调度、共享状态、预算）一项未动。
+
+## 八、对 v2（`DEEP-DIVE-20261125-swarm.md`）的更正
+
+该文件是上一轮的定稿证据，本分支**不修改它**；以下三处以本轮语料复核为准：
+
+1. **§2.5 的代码引用不精确**。原文写作
+   `p({source}) { const plan = parsePlan(source); return plan ? <PlanGraph/> : null }`，
+   并称"从消息 source 解析出 plan"。实际调用点在 markdown 渲染器的 `code` 覆盖里
+   （`chunks/3191` 模块 `30139` @15382）：先 `l === f.Iu`（`f.Iu === "swarm"`）判语言，
+   再 `parsePlan`，命中才懒加载 `chunks_lazy/8395`（模块 `12592`）。`p({source})` 里
+   的 `source` 是**围栏内容**，不是整条消息 source。
+2. **"失败整块不渲染"不准确**。围栏语言是 `swarm` 但 `parsePlan` 失败时，会回落到
+   普通 Prism 代码块（原始 JSON 对用户可见）；只有外层 `<pre>` 包装被抑制
+   （`chunks/3191` @16765：`className==="language-swarm" && parsePlan(child)!==null`）。
+3. **`isSwarm` 少了 `child_count` 回退**。全量：`agent_swarm===true ||
+   parent_session_id || (descendant_count ?? child_count ?? 0) > 0`
+   （`chunks/7008` 模块 `84755` @61792）；同模块还导出 swarm 根会话推导
+   `root_session_id ? {root_session_id, root_session_name} : descendant_count>0 ? 自身 : null`。
+
+另补充一条 v2 没记的事实：plan 有**两个来源**——消息里的 ```swarm 围栏（前端
+`parsePlan`），以及 child-tree 节点上的 `swarm_plan` 字段（服务端已解析，
+`chunks/3852` 的 `(0,nX.Fs)(u.swarm_plan)`）。做执行器时后者才是任务树的主路径。
+
