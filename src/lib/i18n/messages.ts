@@ -87,6 +87,9 @@ const zh = {
   "sidebar.noTasks": "还没有任务，开始一次分析就会出现在这里。",
   "sidebar.drive": "云盘",
   "sidebar.searchFiles": "搜索文件",
+  /** 文件搜索（Ctrl+K 的文件页与后续入口共用） */
+  "files.searchEmpty": "没有匹配的文件",
+  "files.searchCount": "{count} 个文件命中",
   "sidebar.uploads": "User uploads",
   "sidebar.publishedResults": "Published results",
   "sidebar.noFiles": "暂无文件，上传数据集后会出现在这里。",
@@ -422,6 +425,8 @@ const en: Record<MessageKey, string> = {
   "sidebar.noTasks": "No tasks yet. Start an analysis and it will show up here.",
   "sidebar.drive": "Drive",
   "sidebar.searchFiles": "Search files",
+  "files.searchEmpty": "No matching files",
+  "files.searchCount": "{count} file hits",
   "sidebar.uploads": "User uploads",
   "sidebar.publishedResults": "Published results",
   "sidebar.noFiles": "No files yet. Upload a dataset and it will show up here.",

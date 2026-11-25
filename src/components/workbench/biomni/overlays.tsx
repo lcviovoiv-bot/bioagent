@@ -65,6 +65,29 @@ export function fileHitHref(file: { name: string; relPath?: string }): string {
   return `/files?${params.toString()}`;
 }
 
+/** `GET /api/files/search` 的条目（字段见该路由的响应契约）。 */
+type ServerFileHit = {
+  fileId: string;
+  name: string;
+  path: string;
+  projectId: string;
+  projectName: string;
+  updatedAt: string;
+};
+
+/**
+ * 跨项目文件命中直达：带 `projectId` 让 FilesView 切到该项目的云盘，
+ * 再按 `path` 定位预览（FilesView 用 relPath 后缀匹配，项目相对路径同样成立）。
+ */
+export function serverFileHref(hit: { name: string; path: string; projectId: string }): string {
+  const params = new URLSearchParams();
+  params.set("drive", "project-drive");
+  params.set("projectId", hit.projectId);
+  params.set("previewFile", hit.name);
+  params.set("relPath", hit.path);
+  return `/files?${params.toString()}`;
+}
+
 /**
  * 命令面板的命中列表。纯函数，便于直接验证「仅此项目」是否真的过滤、
  * 文件命中是否带预览深链。
@@ -136,11 +159,13 @@ export function CommandPalette({
   currentProjectId?: string;
 }) {
   const router = useRouter();
-  const { tx } = useI18n();
+  const { tx, t } = useI18n();
   const [kind, setKind] = useState<SearchKind>("all");
   const [onlyProject, setOnlyProject] = useState(false);
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(0);
+  /** 跨项目文件搜索（`GET /api/files/search`）的命中；本地侧栏只覆盖当前项目。 */
+  const [serverFiles, setServerFiles] = useState<SearchHit[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -152,7 +177,47 @@ export function CommandPalette({
     }
   }, [open]);
 
-  const hits = useMemo<SearchHit[]>(
+  /**
+   * 侧栏的 files 只有当前项目的云盘条目；输入关键词时再向服务端要一份
+   * 「自己可读的全部项目」里的文件命中，两条来源合并展示。空查询不请求，
+   * 缓 220ms 防抖，避免每敲一个字母打一次库。
+   */
+  useEffect(() => {
+    const term = q.trim();
+    if (!open || !term || (kind !== "all" && kind !== "files")) {
+      setServerFiles([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({ q: term, limit: "10" });
+      if (onlyProject && currentProjectId) params.set("projectId", currentProjectId);
+      fetch(`/api/files/search?${params.toString()}`, {
+        headers: authHeaders(),
+        signal: controller.signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body: { results?: ServerFileHit[] } | null) => {
+          if (!body?.results) return;
+          setServerFiles(
+            body.results.map((item) => ({
+              id: `f-${item.fileId}`,
+              title: item.name,
+              sub: `${tx("文件")} · ${item.projectName}`,
+              time: rel(item.updatedAt),
+              href: serverFileHref(item),
+            })),
+          );
+        })
+        .catch(() => undefined);
+    }, 220);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [currentProjectId, kind, onlyProject, open, q, tx]);
+
+  const localHits = useMemo<SearchHit[]>(
     () =>
       buildSearchHits({
         kind,
@@ -165,6 +230,13 @@ export function CommandPalette({
       }),
     [currentProjectId, files, kind, onlyProject, q, tasks, tx],
   );
+
+  const hits = useMemo<SearchHit[]>(() => {
+    if (!serverFiles.length) return localHits;
+    // 同一文件可能既在本地侧栏、又在服务端结果里：按 fileId 去重，服务端优先。
+    const served = new Set(serverFiles.map((hit) => hit.id));
+    return [...serverFiles, ...localHits.filter((hit) => !served.has(hit.id))];
+  }, [localHits, serverFiles]);
 
   useEffect(() => {
     setCursor((c) => Math.min(c, Math.max(hits.length - 1, 0)));
@@ -268,7 +340,9 @@ export function CommandPalette({
               <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground"><T>{"最近"}</T></div>
               <div role="group">
                 {hits.length === 0 && (
-                  <p className="px-2 py-6 text-center text-sm text-muted-foreground"><T>{"没有匹配结果"}</T></p>
+                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+                    {kind === "files" && q.trim() ? t("files.searchEmpty") : tx("没有匹配结果")}
+                  </p>
                 )}
                 {hits.map((h, i) => (
                   <div
@@ -303,7 +377,11 @@ export function CommandPalette({
                 <Kbd>↵</Kbd> <T>{"打开"}</T></span>
               <span className="ml-auto flex items-center gap-1">
                 <Kbd>Ctrl+K</Kbd> <T>{"打开/关闭"}</T></span>
-              <span>{hits.length} <T>{"个结果"}</T></span>
+              <span>
+                {kind === "files" && q.trim()
+                  ? t("files.searchCount", { count: hits.length })
+                  : <>{hits.length} <T>{"个结果"}</T></>}
+              </span>
             </div>
           </div>
         </div>
