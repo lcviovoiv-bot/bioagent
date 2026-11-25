@@ -61,6 +61,43 @@ export function listAccessibleProjects(userId: string) {
   `;
 }
 
+/**
+ * 写入目标的显式拒绝。调用方拿到一个可以映射成 HTTP 的错误，而不是把
+ * 「项目不是你的」悄悄换成默认项目 —— 后者会让用户的文件落进别的项目，
+ * 且从响应上看不出发生过替换。
+ *
+ * 口径（写死在 `requireWritableProject`，各写入面只做映射）：
+ *   - 项目不存在，或存在但与自己无关 → `project_not_found`（404，不泄露存在性）
+ *   - 与自己有关但只有读权限（viewer）→ `project_read_only`（403）
+ */
+export class ProjectScopeError extends Error {
+  constructor(
+    public readonly code: "project_not_found" | "project_read_only",
+    message: string,
+    public readonly status: 403 | 404,
+  ) {
+    super(message);
+    this.name = "ProjectScopeError";
+  }
+}
+
+/**
+ * 写入面唯一的项目判定：显式 projectId 必须存在且自己可写。
+ *
+ * 返回完整 Project 行（调用方继续用 `id` / `userId` / `name` 之外的列）。
+ * 绝不回落到默认项目：写错项目比报错更难发现。
+ */
+export async function requireWritableProject(userId: string, projectId: string, db: Prisma.TransactionClient = prisma) {
+  const access = await resolveProjectAccess(userId, projectId, db);
+  if (!access || access.role === "none") {
+    throw new ProjectScopeError("project_not_found", "项目不存在", 404);
+  }
+  if (!canWriteProject(access.role)) {
+    throw new ProjectScopeError("project_read_only", "该项目为只读，不能作为写入目标", 403);
+  }
+  return db.project.findUniqueOrThrow({ where: { id: projectId } });
+}
+
 export async function resolveProjectAccess(userId: string, projectId: string, db: Prisma.TransactionClient = prisma): Promise<ProjectAccess | null> {
   const project = await db.project.findUnique({
     where: { id: projectId },

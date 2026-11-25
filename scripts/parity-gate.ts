@@ -76,6 +76,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/conversation-notes.test.ts",
       "tests/file-download-boundary.test.ts",
       "tests/project-sharing-ui.test.ts",
+      // W6：写入路径必须尊重显式项目作用域（上传/会话/数据集），未指定才落默认项目。
+      "tests/project-scope-write.test.ts",
       "tests/trace-download.test.ts",
     ],
   },

@@ -147,6 +147,8 @@ export async function initUploadSession(input: {
   name: string;
   sizeBytes: number;
   mime?: string;
+  /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
+  projectId?: string | null;
 }) {
   const sizeBytes = input.sizeBytes;
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
@@ -161,7 +163,7 @@ export async function initUploadSession(input: {
   }
 
   const strategy = chooseUploadStrategy(sizeBytes);
-  const project = await ensureProject(input.userId);
+  const project = await ensureProject(input.userId, { projectId: input.projectId });
   const id = newId("upl");
   const stagingRel = `${input.userId}/${project.id}/staging/${id}`;
 
@@ -437,6 +439,8 @@ export async function saveDirectUpload(input: {
   userId: string;
   file: File;
   preserveBytes?: boolean;
+  /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
+  projectId?: string | null;
 }): Promise<DirectUploadResult> {
   const size = input.file.size;
   if (!Number.isSafeInteger(size) || size <= 0) throw new UploadError("请提供有效的文件大小", 400);
@@ -448,7 +452,7 @@ export async function saveDirectUpload(input: {
   if (!extAllowed(input.file.name)) {
     throw new UploadError("首期扩展名受限");
   }
-  const project = await ensureProject(input.userId);
+  const project = await ensureProject(input.userId, { projectId: input.projectId });
   // P0-1: the bytes on disk are the bytes the user sent. Profiling is derived
   // data (cached in `profileJson`); it must never replace the original file —
   // that is what turned commas into tabs and `id` into `sample` on download.

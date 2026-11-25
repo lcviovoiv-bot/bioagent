@@ -5,6 +5,7 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
 import { ensureProject, resolvePlanSpec } from "@/lib/hpc/jobs";
+import { resolveProjectAccess } from "@/lib/projects/access";
 import { inferSampleCountFromFastq } from "@/lib/data/fastq";
 import { getPipeline } from "@/lib/pipelines/catalog";
 import { readReviewedSequence } from "@/lib/agent/runtime/reviewed-input";
@@ -33,6 +34,26 @@ export function readAcknowledgedWarnings(value: unknown): string[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) return undefined;
   return value.filter((entry): entry is string => typeof entry === "string");
+}
+
+/**
+ * The project a run belongs to: the thread's own project, never the oldest one.
+ *
+ * Dispatch and billing stay owner-only (this used to be enforced implicitly by
+ * requiring the thread to sit in the owner's default project). A thread in a
+ * shared project therefore still answers 404 instead of quietly billing the
+ * owner of a project the caller only edits.
+ */
+async function conversationRunProject(userId: string, conversationId: string) {
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: conversationId, userId },
+    select: { projectId: true },
+  });
+  const access = conversation?.projectId ? await resolveProjectAccess(userId, conversation.projectId) : null;
+  if (!conversation?.projectId || access?.role !== "owner") {
+    return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
+  }
+  return prisma.project.findUniqueOrThrow({ where: { id: conversation.projectId } });
 }
 
 /**
@@ -108,11 +129,10 @@ export async function submitRunRequest(req: Request): Promise<NextResponse> {
     ? body.idempotencyKey
     : `runs:${randomUUID()}`;
 
-  const project = await ensureProject(userId);
-  if (typeof body.conversationId === "string") {
-    const conversation = await prisma.conversation.findFirst({ where: { id: body.conversationId, userId, projectId: project.id }, select: { id: true } });
-    if (!conversation) return NextResponse.json({ error: "conversation_not_found" }, { status: 404 });
-  }
+  const project = typeof body.conversationId === "string"
+    ? await conversationRunProject(userId, body.conversationId)
+    : await ensureProject(userId);
+  if (project instanceof NextResponse) return project;
 
   // The specId is derived inside `submitRunSpec` from the same idempotency key,
   // so the replay check below only needs the key itself.

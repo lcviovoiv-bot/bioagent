@@ -8,12 +8,28 @@ import { summarizeDataReport } from "@/lib/data/summarize";
 import { pairFastqFiles, fastqPairSummary } from "@/lib/data/fastq";
 import { isFastqFilename } from "@/lib/files";
 import { listInspectionFiles } from "@/lib/uploads/project-files";
+import { ProjectScopeError } from "@/lib/projects/access";
+import { readRequestProjectId } from "@/lib/projects/request-scope";
 
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
-  const project = await ensureProject(userId);
-  const body = (await req.json().catch(() => ({}))) as { llm?: boolean };
+  const body = (await req.json().catch(() => ({}))) as {
+    llm?: boolean;
+    projectId?: string;
+    project_id?: string;
+  };
+  const projectId = readRequestProjectId(body.projectId, body.project_id);
+  if (projectId === "invalid") return NextResponse.json({ error: "invalid_project_id" }, { status: 400 });
+  let project;
+  try {
+    project = await ensureProject(userId, { projectId });
+  } catch (e) {
+    if (e instanceof ProjectScopeError) {
+      return NextResponse.json({ code: e.code, error: e.message }, { status: e.status });
+    }
+    throw e;
+  }
   const files = await listInspectionFiles(project.id);
 
   const profiles = [];

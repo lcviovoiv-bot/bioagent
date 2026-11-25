@@ -24,8 +24,8 @@ export function normalizeExternalPath(path: string) {
   return `hpc://${p}`;
 }
 
-export async function listDatasets(userId: string) {
-  const project = await ensureProject(userId);
+export async function listDatasets(userId: string, projectId?: string | null) {
+  const project = await ensureProject(userId, { projectId });
   return prisma.dataset.findMany({
     where: { userId, projectId: project.id },
     include: { objects: { orderBy: { createdAt: "asc" } } },
@@ -39,8 +39,10 @@ export async function createDataset(input: {
   name: string;
   source: DatasetSource;
   note?: string;
+  /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
+  projectId?: string | null;
 }) {
-  const project = await ensureProject(input.userId);
+  const project = await ensureProject(input.userId, { projectId: input.projectId });
   return prisma.dataset.create({
     data: {
       userId: input.userId,
@@ -62,18 +64,24 @@ export async function registerExternalPath(input: {
   datasetName?: string;
   sizeBytes?: number | string;
   sha256?: string;
+  /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
+  projectId?: string | null;
 }) {
   const uri = normalizeExternalPath(input.path);
   const filename = input.name || uri.split("/").pop() || "object";
-  const project = await ensureProject(input.userId);
-  const dataset = input.datasetId
+  // An existing dataset already owns its project; a new one follows the explicit
+  // target. Otherwise the project column and the dataset would disagree.
+  const owned = input.datasetId
     ? await prisma.dataset.findFirst({ where: { id: input.datasetId, userId: input.userId } })
-    : await createDataset({
-        userId: input.userId,
-        name: input.datasetName || `HPC · ${filename}`,
-        source: "external_path",
-        note: "就近计算：仅登记路径，不上传字节",
-      });
+    : null;
+  const project = await ensureProject(input.userId, { projectId: input.projectId ?? owned?.projectId });
+  const dataset = owned ?? await createDataset({
+    userId: input.userId,
+    name: input.datasetName || `HPC · ${filename}`,
+    source: "external_path",
+    note: "就近计算：仅登记路径，不上传字节",
+    projectId: project.id,
+  });
   if (!dataset) throw new Error("数据集不存在");
   const obj = await prisma.datasetObject.create({
     data: {
@@ -106,17 +114,22 @@ export async function prepareObjectUpload(input: {
   filename: string;
   sizeBytes: number;
   sha256?: string;
+  /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
+  projectId?: string | null;
 }) {
-  const project = await ensureProject(input.userId);
   let dataset = input.datasetId
     ? await prisma.dataset.findFirst({ where: { id: input.datasetId, userId: input.userId } })
     : null;
+  // The dataset's own project wins: the presigned key must match the row the
+  // object will hang off, even when the caller names a different project.
+  const project = await ensureProject(input.userId, { projectId: input.projectId ?? dataset?.projectId });
   if (!dataset) {
     dataset = await createDataset({
       userId: input.userId,
       name: input.datasetName || `对象存储 · ${input.filename}`,
       source: "object",
       note: "CLI 直传对象存储（分片/可续传）",
+      projectId: project.id,
     });
   }
   const presign = await createPresignedUpload({

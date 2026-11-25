@@ -216,6 +216,12 @@ export async function runZhisheng(input: {
   userId: string;
   conversationId?: string;
   /**
+   * 新会话的显式写入目标（用户在项目选择器里选的项目）。只在创建新会话时生效：
+   * 已有会话的归属以 `Conversation.projectId` 为准，绝不改写。缺省沿用旧行为
+   * （最早创建的项目）。不可写的项目抛 `ProjectScopeError`，不回落默认项目。
+   */
+  projectId?: string;
+  /**
    * Q1: project-file IDs of the uploads the user attached to THIS message.
    * The kernel stages exactly these files instead of guessing from the query.
    */
@@ -285,9 +291,12 @@ export async function runZhisheng(input: {
   let conv = input.conversationId
     ? await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId } })
     : null;
+  // An existing thread keeps its project; only a thread we are about to create
+  // may follow the caller's explicit selection. A legacy thread with no project
+  // is still bound to the default project, as before.
   const project = conv?.projectId
     ? await prisma.project.findFirstOrThrow({ where: { id: conv.projectId, userId: input.userId } })
-    : await ensureProject(input.userId);
+    : await ensureProject(input.userId, conv ? undefined : { projectId: input.projectId });
   if (!conv)
     conv = await prisma.conversation.create({
       data: { userId: input.userId, projectId: project.id, title: taskTitleFromQuery(input.query) },
