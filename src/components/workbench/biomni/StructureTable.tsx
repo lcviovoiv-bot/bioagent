@@ -1,0 +1,261 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { detectStructureColumns } from "@/lib/chem/structure-columns";
+import { resolveStructureCell } from "@/lib/chem/render";
+
+/**
+ * CSV/TSV 预览的表格与网格视图（对齐上游 `2D table` / `2D grid`）。
+ *
+ * 只做两态：上游的 `3D structure` 依赖坐标数据与 3D 渲染库，本轮不暴露该
+ * 选项（缺数据时上游也只会给 `unavailable3dReason`）。
+ *
+ * 结构渲染走 `resolveStructureCell`：有渲染器出图；没有或画不出来时退化为
+ * 原文文本 + 一行原因，不允许出现空白单元格。
+ */
+
+export type TabularView = "table" | "grid";
+
+const CELL_WIDTH = 160;
+const CELL_HEIGHT = 120;
+const GRID_CELL_WIDTH = 240;
+const GRID_CELL_HEIGHT = 180;
+
+function StructureCell({
+  value,
+  width,
+  height,
+}: {
+  value: string | number | null | undefined;
+  width: number;
+  height: number;
+}) {
+  const { t } = useI18n();
+  const view = resolveStructureCell(value, { width, height });
+
+  if (view.kind === "svg") {
+    const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(view.svg)}`;
+    return (
+      <img
+        data-testid="cell-structure"
+        src={src}
+        width={width}
+        height={height}
+        alt={String(value ?? "")}
+        className="block max-w-full object-contain"
+      />
+    );
+  }
+
+  if (view.reason === "empty") return <>{"\u00a0"}</>;
+
+  const reason = view.reason === "no_renderer" ? t("panel.structureNoRenderer") : t("panel.structureInvalid");
+  return (
+    <span
+      data-testid="cell-structure"
+      title={reason}
+      aria-label={reason}
+      className="inline-flex flex-col gap-0.5 align-top"
+    >
+      <span className="break-all font-mono text-xs">{view.text}</span>
+      <span className="text-[10px] leading-tight text-muted-foreground">{reason}</span>
+    </span>
+  );
+}
+
+export function StructureTable({ table, headerRow }: { table: string[][]; headerRow: boolean }) {
+  const { t } = useI18n();
+
+  const width = useMemo(() => table.reduce((max, row) => Math.max(max, row.length), 0), [table]);
+
+  const columns = useMemo(() => {
+    if (width === 0) return [];
+    const header = headerRow ? table[0] ?? [] : [];
+    return Array.from({ length: width }, (_, index) => {
+      const name = (header[index] ?? "").trim();
+      return name || `Column ${index + 1}`;
+    });
+  }, [headerRow, table, width]);
+
+  const rows = useMemo(() => (headerRow ? table.slice(1) : table), [headerRow, table]);
+
+  const detection = useMemo(() => detectStructureColumns(columns, rows), [columns, rows]);
+
+  const [view, setView] = useState<TabularView>("table");
+  // 首屏就用嗅探结果初始化，避免第一帧控件缺席、单元格先按文本渲染再闪成图。
+  const [structureField, setStructureField] = useState<string | null>(() => detection.primary);
+  const [structureExtras, setStructureExtras] = useState<string[]>(() => detection.extras);
+
+  useEffect(() => {
+    setStructureField(detection.primary);
+    setStructureExtras(detection.extras);
+  }, [detection]);
+
+  const detectedColumns = useMemo(
+    () => [detection.primary, ...detection.extras].filter((column): column is string => Boolean(column)),
+    [detection],
+  );
+
+  const activeColumns = useMemo(() => {
+    if (!structureField) return new Set<string>();
+    return new Set([structureField, ...structureExtras]);
+  }, [structureField, structureExtras]);
+
+  const extraChoices = detectedColumns.filter((column) => column !== structureField);
+
+  function choosePrimary(column: string) {
+    setStructureField(column);
+    setStructureExtras((current) => current.filter((name) => name !== column));
+  }
+
+  function toggleExtra(column: string) {
+    setStructureExtras((current) =>
+      current.includes(column) ? current.filter((name) => name !== column) : [...current, column],
+    );
+  }
+
+  const controlBtn =
+    "inline-flex h-6 items-center rounded-md px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+  const controlActive = "bg-primary/10 text-primary";
+
+  return (
+    <div className="flex min-h-0 w-full flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex items-center gap-0.5 rounded-md border border-border p-0.5">
+          <button
+            type="button"
+            aria-pressed={view === "table"}
+            onClick={() => setView("table")}
+            className={cn(controlBtn, view === "table" && controlActive)}
+          >
+            {t("panel.view2dTable")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "grid"}
+            onClick={() => setView("grid")}
+            className={cn(controlBtn, view === "grid" && controlActive)}
+          >
+            {t("panel.view2dGrid")}
+          </button>
+        </div>
+
+        {structureField ? (
+          <div
+            data-testid="structure-columns"
+            className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground"
+          >
+            <label className="inline-flex items-center gap-1">
+              <span>{t("panel.structurePrimary")}</span>
+              <select
+                value={structureField}
+                onChange={(event) => choosePrimary(event.target.value)}
+                className="h-6 rounded-md border border-border bg-background px-1 text-[11px] text-foreground"
+              >
+                {detectedColumns.map((column) => (
+                  <option key={column} value={column}>
+                    {column}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {extraChoices.length > 0 ? (
+              <fieldset className="inline-flex flex-wrap items-center gap-2 border-0 p-0">
+                <legend className="sr-only">{t("panel.structureExtras")}</legend>
+                <span>{t("panel.structureExtras")}</span>
+                {extraChoices.map((column) => (
+                  <label key={column} className="inline-flex items-center gap-1 text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={structureExtras.includes(column)}
+                      onChange={() => toggleExtra(column)}
+                      className="h-3 w-3"
+                    />
+                    {column}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {view === "table" ? (
+        <div className="w-full overflow-auto rounded-md border border-border bg-background">
+          <table className="w-max min-w-full border-collapse text-left text-xs">
+            <thead className="sticky top-0 bg-muted/80">
+              {headerRow ? (
+                <tr>
+                  {columns.map((column, columnIndex) => (
+                    <th
+                      key={"h" + columnIndex}
+                      className="whitespace-nowrap border-b border-border px-2 py-1.5 font-medium"
+                    >
+                      {column || "\u00a0"}
+                    </th>
+                  ))}
+                </tr>
+              ) : null}
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={"r" + rowIndex} className="odd:bg-muted/20">
+                  {columns.map((column, cellIndex) => (
+                    <td
+                      key={"c" + cellIndex}
+                      className="whitespace-nowrap border-b border-border/50 px-2 py-1 align-top"
+                    >
+                      {activeColumns.has(column) ? (
+                        <StructureCell value={row[cellIndex]} width={CELL_WIDTH} height={CELL_HEIGHT} />
+                      ) : (
+                        row[cellIndex] || "\u00a0"
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div
+          data-testid="structure-grid"
+          className="grid w-full gap-3 overflow-auto rounded-md border border-border bg-muted/20 p-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          {rows.map((row, rowIndex) => (
+            <article key={"g" + rowIndex} className="rounded-md border border-border bg-background p-2">
+              <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+                {t("panel.structureRow", { n: rowIndex + 1 })}
+              </div>
+              <dl className="grid grid-cols-1 gap-1">
+                {columns.map((column, cellIndex) => {
+                  const cell = row[cellIndex];
+                  if (cell == null || cell === "") return null;
+                  return (
+                    <div key={column} className="flex flex-col">
+                      <dt className="text-[10px] text-muted-foreground">{column}</dt>
+                      <dd className="break-words text-xs">
+                        {activeColumns.has(column) ? (
+                          <StructureCell
+                            value={cell}
+                            width={GRID_CELL_WIDTH}
+                            height={GRID_CELL_HEIGHT}
+                          />
+                        ) : (
+                          cell
+                        )}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

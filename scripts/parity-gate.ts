@@ -38,6 +38,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/files-archive-path.test.ts",
       "tests/stage-tabular.test.ts",
       "tests/table-decode.test.ts",
+      // CH-1：结构列嗅探 + 单元格渲染契约（无渲染器时退化为文本）。
+      "tests/chem-structure-columns.test.ts",
       "tests/upload-preserve-bytes.test.ts",
       "tests/uploads.test.ts",
     ],
