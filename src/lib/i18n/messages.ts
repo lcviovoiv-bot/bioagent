@@ -107,6 +107,7 @@ const zh = {
 
   /* ---------------- 顶栏 / 布局 ---------------- */
   "topbar.share": "分享",
+  "topbar.shared": "已分享",
   "topbar.fork": "Transfer",
   "topbar.layout": "布局",
   "topbar.forkBlocked": "只有共享项目里的会话才能移交。",
@@ -432,6 +433,7 @@ const en: Record<MessageKey, string> = {
   "sidebar.renameProjectTitle": "Rename project",
   "sidebar.projectName": "Project name",
   "topbar.share": "Share",
+  "topbar.shared": "Shared",
   "topbar.fork": "Transfer",
   "topbar.layout": "Layout",
   "topbar.forkBlocked": "Only sessions in shared projects can be forked.",

@@ -1310,6 +1310,7 @@ model ShareLink {
   userId         String
   access         String    @default("anyone")
   includeFiles   Boolean   @default(false)
+  replayOptionsJson String @default("{}")
   revokedAt      DateTime?
   createdAt      DateTime  @default(now())
 
