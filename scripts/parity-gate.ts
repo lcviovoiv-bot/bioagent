@@ -74,6 +74,7 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/workspace-config-migration.test.ts",
       "tests/file-download-boundary.test.ts",
       "tests/project-sharing-ui.test.ts",
+      "tests/trace-download.test.ts",
     ],
   },
   {
