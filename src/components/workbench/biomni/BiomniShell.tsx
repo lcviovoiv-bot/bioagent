@@ -66,6 +66,10 @@ export type SidebarTask = {
    * the zh chrome surface. When set, prefer this over live formatRelative.
    */
   ageLabel?: string;
+  /** 共享任务的角色（`/api/conversations` 给出）；非 owner 的行在侧栏不能再改名/删除。 */
+  role?: "owner" | "editor" | "viewer";
+  /** 来自项目共享（成员或工作区可见）。 */
+  shared?: boolean;
 };
 
 export type ListedFile = {
@@ -347,6 +351,8 @@ export function BioAgentShell({
           }}
           className="rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
           aria-label={t("sidebar.taskMenu")}
+          // 共享任务只读：菜单里的改名 / 删除在服务端会 403，干脆不给半截入口。
+          hidden={task.shared === true}
         >
           <Ellipsis className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
@@ -376,6 +382,8 @@ export function BioAgentShell({
 
   const renameTask = useCallback(
     async (task: SidebarTask, title: string) => {
+      // 共享任务只读（服务端 403）；前端不发这次请求。
+      if (task.shared) return;
       await fetch(`/api/conversations/${encodeURIComponent(task.conversationId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...authHeaders() },
@@ -389,6 +397,8 @@ export function BioAgentShell({
   const deleteTask = useCallback(
     async (task: SidebarTask) => {
       setMenu(null);
+      // 共享任务只读（服务端 403）；前端不发这次请求。
+      if (task.shared) return;
       const taskId = task.conversationId || task.id;
       const failure = locale === "en" ? "Could not delete the task. Please try again." : "删除任务失败，请重试。";
       try {
