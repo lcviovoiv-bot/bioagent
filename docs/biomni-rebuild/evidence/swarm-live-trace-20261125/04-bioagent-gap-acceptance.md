@@ -1,0 +1,66 @@
+# 交付物 4 · BioAgent 差距与验收清单
+
+对照基准：本次三份回放实测 + 官方规格 + 当前构建前端。BioAgent 侧以现有 `src/lib/agent/swarm/{plan,schedule}.ts` 为锚点（`plan.ts` 376 行 / `schedule.ts` 225 行，2026-11-25 读取）。
+
+## 4.0 现状对齐速览
+
+| 能力 | Biomni 实测行为 | BioAgent 现状 | 判定 |
+|---|---|---|---|
+| 计划 schema（`kind/under/count/builds_on/next`） | `swarm_plan` 对象，`count` 1..1000 | `plan.ts` 有 `PlanTask`/`SwarmPlanSchema`/`buildSwarmEdges`/`effectiveCounts` | ✅ 已对齐 |
+| `step`/`decision` 不落成员 | r2 12 step、r3 5 step+1 decision **零 session** | `roundInstances` 明确 `if (task.kind !== "task") continue` | ✅ 已对齐（**这一条抄对了**） |
+| 并发上限 10 | 官方 "10 running at a time"；r2 每轮恰好 10 | `MAX_CONCURRENT_AGENTS = 10`，`dispatch` 带 `clampedFrom` | ✅ 已对齐 |
+| 规模上限 1000 | 官方 "up to 1000 agents" | `MAX_AGENTS_PER_SWARM = 1000`、`MAX_NODE_COUNT = 1000` | ⚠️ 只对了一半，见 G1 |
+| **树级 500 子任务硬上限** | r1 撞上并被迫重规划（~1010 → 410） | **无此约束** | ❌ G1 |
+| 成员命名约定 | `<plan name>: <suffix>`（`R1 Idea: 01-chemprop-multitask`） | `suffix = String(ordinal)`（纯序号） | ❌ G2 |
+| 计划版本化（批准后再改） | r1 两版计划 + 批准后二次澄清 + 改 `CONVENTIONS.md` | 未见（`validatePlanForWrite` 只做写入校验） | ❌ G3 |
+| 批准语义 | `plan_approval` 是**独立消息**，`plan_review.status` 仍 `pending` | 需核对；历史上有 `plans/[revision]/approve` 路由 | ❌ G4 |
+| 用户放手（delegated） | `{blocking:false, status:"delegated", instruction:"…choose…"}` | 未见 | ❌ G5 |
+| 成员通信 | **只有父子**，`peer=0/2550` | 未见频道模型 | ❌ G6 |
+| 产物归属 | `results[*].session_id=""`（上游自己也不记） | — | ➖ 上游也没有；BioAgent 若记反而是增强 |
+| 成员轨迹可见性 | `features.showSubagentTrace` 开关；公开回放看不到 | 待核 | ⚠️ G7 |
+
+## 4.1 验收清单（可直接写成测试）
+
+| # | Biomni 可观察行为 | 证据 | BioAgent 对应模块 | 验收动作 | 预期结果 |
+|---|---|---|---|---|---|
+| **G1** | 一棵任务树最多 500 个子任务，且**计入所有曾创建的任务**（不是存活数）。撞限后：先重试一次，仍失败则该分支由父任务自己完成（in-task fallback） | r1 idx44「a task tree can hold at most 500 child tasks」；idx97「the 500-task cap counts all tasks ever created, not live ones」；idx77 授权 in-task fallback | `swarm/plan.ts`（`MAX_NODE_COUNT`）+ `swarm/schedule.ts`（`dispatch`/`clampedFrom`） | 构造 plan：10 系统 × 10 病 × 9 方面 = 910 个 `count:1` 成员，`maxAgents=1000`；跑调度器 | ① 在 **500** 处拒绝/收敛，而不是放到 910；② 拒绝时必须产出结构化错误（含 `cap:500`、`requested:910`、`remaining`），不能静默截断；③ 被截断的节点状态为 `skipped` 且带 `absorbedBy=<父节点>`，不能是 `done` |
+| **G2** | 成员名 = `<计划任务名>: <后缀>`，后缀来自实际派发（`R1 Idea: 01-chemprop-multitask`），下游按**后缀配对**连线 | r2 50 节点命名；11-03 的 `suffix match` + 轮转兜底 | `schedule.ts` `roundInstances`（现为 `suffix: String(ordinal)`）+ 图的配对逻辑 | 给定 plan `R1 Idea count:10`，派发 10 个成员并记录 `task_name` | ① 成员 `task_name` 形如 `R1 Idea: 01-xxx`（有序号前缀或 slug）；② 相邻两节点按后缀一一配对，**不是 6×6 全连**；③ 后缀配不上时有轮转兜底，不产生孤立簇 |
+| **G3** | 计划可多版本；批准后仍可因平台约束重规划，重规划要重写计划文件并留痕 | r1 idx13/21 两版（24,725 → 24,896 字符）、idx60「plan re-recorded with 110 nodes」 | 需新建：plan revision（历史上曾有 `plans/[revision]`） | 批准 → 触发上限 → 重规划 | ① 产生 revision 2 并保留 revision 1；② 当前生效版本可查；③ 图上"计划 vs 实际"能显示差异（哪些节点被吸收） |
+| **G4** | 批准是**一条用户消息**（`message_kind=plan_approval`），不是 `plan_review.status` 的翻转；UI 另有 `{pending, approved, request_changes, rejected}` 四态 + `Auto-approved` | r1/r2/r3 `plan_review.status` 全为 `pending`，但都有 `plan_approval` 消息；`9033` 四态映射 | 聊天消息模型 + 审批路由 | 发一次批准，检查两处 | ① 落一条 `plan_approval` 消息；② 若同时改 review 状态，需与上游一致**或**明确标注为增强；③ "Auto-approved" 仅在 `is_auto_resolved` 时出现 |
+| **G5** | 用户可放弃选择权：`{blocking:false, status:"delegated"}` → 系统自选并**记录假设**继续 | r1 idx47/49/50 | 澄清/审批流 | 用户点"你决定" | ① 不阻塞等待；② 记录 `assumptions[]`；③ 决策写回计划或 `CONVENTIONS` 类文档 |
+| **G6** | 成员只与父通信，**零点对点**；`kind ∈ {started, finished, note, result, question}` | 2550 条频道消息 `peer=0`；r1 note 801 条（510 条含文件路径） | 需新建：swarm channel | 跑一个 3 层 plan | ① 所有消息的 `from/to` 必须构成父子边（断言无 peer 边）；② `note` 能携带文件路径；③ 频道可分页（`?before=`）且 `has_older` 正确 |
+| **G7** | 成员级轨迹受开关控制（`features.showSubagentTrace`），关时前端不渲染 | `page-*`：`if (!getConfig().features.showSubagentTrace) return eM` | 前端配置 + 会话消息过滤 | 关/开开关各看一次 | ① 关闭时成员消息不进主列表；② 开启时不重复渲染（去重）；③ 权限上不能越界暴露他人 run |
+| **G8** | 产物可从结论回溯到文件，但**不能**回溯到生成者（上游缺 `session_id`） | `results[*].session_id=""`（104/104）；`message_id` 指向根会话 | 产物账本（`result_files`/结果面板） | 写一份报告引用中间产物 | ① 报告里能点到产物；② 刷新后引用仍可打开；③ **若 BioAgent 记录 `producerSessionId`，需在字段名上与上游区分**（上游没有这个字段，别宣称"对齐"） |
+| **G9** | "completed" ≠ 产物齐备：父任务会发 `question` 追讨缺失文件 | r2 3 条：「Your task shows completed but round2/01-…/result.json is missing. Resume…」 | `schedule.ts` `nodeDone()` + 收尾校验 | 让一个成员写空目录但报 done | ① `nodeDone` 需校验**声明的产物存在**，不能只看状态；② 缺失时产出 `question` 类事件；③ 重试一次后仍缺则降级并记录 |
+| **G10** | 父任务可能在子任务结束前就报 `completed` | r1 Huntington 18:04:55 报完成，但 4 个子任务 18:05:03–18:05:28 才结束 | `nodeDone` / `hasActiveChildren`（11-03 的"降级回 running"） | 构造慢子任务 | ① 有存活子任务时父不得置 `done`（或置 `done` 但 UI 显示 `running` 徽标，与 11-03 的 `hasActiveChildren` 一致）；② 断言父子状态不矛盾 |
+
+## 4.2 六个"必须照抄"的细节
+
+1. **`count` 是派发倍数，不是数量上限。** `R1 Idea count:10` → 10 个成员；嵌套时相乘（`effectiveCounts`），已对齐。
+2. **计划要落成文件**（`execution_trace/SWARM.json` = `{tasks:[…]}`），不要只存库。理由：可随任务打包、可被用户看到、升级不用迁移。
+3. **`step`/`decision` 只存在于计划，不生成成员。** 三份回放零例外。
+4. **"谁汇总"永远是父会话用脚本做**，不要引入"汇总成员"角色。
+5. **频道 `note` 是交接的主要载体**（r1 801 条，510 条带文件路径）。交接必须能携带路径，不能只有自然语言。
+6. **上限被撞时的三段式**：重试一次 → in-task fallback → 记录假设。不要直接失败，也不要静默跳过。
+
+## 4.3 三个"别照抄"
+
+1. **别把 `truncated=true` 的节点数当成员数展示。** 回放页写"500 个智能体"、树恰好在 500 截断，官方博客也说 500——三者数值重合，无法区分"恰好 500"与"≥500"。若 BioAgent 直接显示 `nodes.length`，会把下界当精确值。
+2. **别用频道事件算并发。** r1 由 `started/finished` 推出的峰值是 366，官方口径是 10。事件是任务生命周期，不是算力占用。并发只能看运行时真实状态。
+3. **别把"成员消息"当"成员步骤"。** 公开回放的消息流是**父子通信**，不是工具轨迹。UI 上把两者混在一个面板会误导用户对"可核查性"的判断。
+
+## 4.4 真实小任务验证协议（本次未做，需自己的账号）
+
+目的不是压测上限，而是补三个公开回放给不出的答案。数据准备：4 行 CSV（`group,sample,passed`：A 组 2/3，B 组 1/1；合并 3/4=75%，等权平均 5/6≈83.33%）。
+
+| 时点 | 动作 | 要记录的事实 | 对应未验证项 |
+|---|---|---|---|
+| 开 Swarm 前后 | 同一新任务，关/开各截一次 Run options | 开关位置、可见选项变化、是否显示套餐条件 | 套餐门槛 |
+| 收到计划未批准 | 展开计划 | 角色/人数/依赖/费用；团队大小由谁定 | 是否显示"多少钱" |
+| 批准后 | 打开 Agents，给每个成员起别名 M1..Mn | 首个成员何时出现、有无等待态、计划节点何时获得轨迹 | 成员数 vs 批准数 |
+| 第一份中间产物出现后 | 发送："最终摘要以两组等权平均为主，保留合并样本作比较" | 谁确认、哪些未完成成员能看到、报告是否 83.33% 为主、75% 为对照 | **中途干预的可见范围** |
+| 汇总阶段 | 打开负责人轨迹 | 是否明确读取 M1 的具体文件（文件名 + 读取步骤） | **交接的消费层** |
+| 完成后 | 刷新页面、从项目列表重进 | 计划/成员/轨迹/中间文件/报告分别能否恢复 | **刷新恢复** |
+| 全程 | Chrome DevTools → Network，勾 Preserve log，每个动作只做一次 | 请求方法+脱敏路径、状态、关键字段、时间 | 在线侧接口与公开侧差异 |
+
+**判定口径**：只有看到"负责人读取了 M1 的具体文件"才算产物交接；只看到"答案对"不算。若报告把 83.33% 放主结论、75% 放对照，才能证明中途指令生效。
