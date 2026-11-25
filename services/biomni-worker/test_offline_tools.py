@@ -85,9 +85,9 @@ def frozen_clock():
 
 
 class RegistryTests(unittest.TestCase):
-    def test_surface_lists_fifty_two_upstream_functions(self):
+    def test_surface_lists_fifty_three_upstream_functions(self):
         names = {entry["name"] for entry in offline.OFFLINE_TOOLS}
-        self.assertEqual(len(names), 52)
+        self.assertEqual(len(names), 53)
         for name in {
             "annotate_open_reading_frames",
             "align_sequences",
@@ -125,6 +125,7 @@ class RegistryTests(unittest.TestCase):
             "run_python_repl",
             "list_local_protocols",
             "read_local_protocol",
+            "calculate_physicochemical_properties",
         }:
             self.assertIn(name, names)
         self.assertIn("analyze_accelerated_stability_of_pharmaceutical_formulations", names)
@@ -219,12 +220,11 @@ class RegistryTests(unittest.TestCase):
             "get_protocol_details",
         }
         function_import = {
-            # pharmacology: rdkit / DeepPurpose
-            "calculate_physicochemical_properties",
+            # pharmacology: DeepPurpose only; rdkit moved to a real mirror
             "predict_admet_properties",
             "predict_binding_affinity_protein_1d_sequence",
         }
-        self.assertEqual(len(names), 123)
+        self.assertEqual(len(names), 122)
         self.assertTrue(core <= names)
         self.assertTrue(module_import <= names)
         self.assertTrue(function_import <= names)
@@ -963,7 +963,6 @@ class Batch6FailClosedModuleTests(unittest.TestCase):
 
     def test_pharmacology_dependencies_fail_at_the_function_import(self):
         cases = [
-            ("calculate_physicochemical_properties", ("CCO",), "rdkit"),
             ("predict_admet_properties", (["CCO"],), "DeepPurpose"),
             (
                 "predict_binding_affinity_protein_1d_sequence",
@@ -976,6 +975,29 @@ class Batch6FailClosedModuleTests(unittest.TestCase):
                 with self.assertRaises(ModuleNotFoundError) as ctx:
                     getattr(offline, name)(*args)
                 self.assertEqual(str(ctx.exception), f"No module named '{missing}'")
+
+    def test_rdkit_tool_is_real_when_rdkit_is_present(self):
+        """Fail-closed only where rdkit is genuinely absent.
+
+        The deployed A1 runtime is built from fixed_env.yml, which pins
+        rdkit==2025.3.5; installing it is what makes this tool real there. The
+        mirror therefore must behave like upstream in both environments:
+        ModuleNotFoundError without rdkit, a computed log with it.
+        """
+        if importlib.util.find_spec("rdkit") is None:
+            with self.assertRaises(ModuleNotFoundError) as ctx:
+                offline.calculate_physicochemical_properties("CCO")
+            self.assertEqual(str(ctx.exception), "No module named 'rdkit'")
+            return
+        with tempfile.TemporaryDirectory() as temp_dir:
+            old = os.getcwd()
+            os.chdir(temp_dir)
+            try:
+                log = offline.calculate_physicochemical_properties("CCO")
+            finally:
+                os.chdir(old)
+        self.assertIn("Molecular Weight: 46.07 g/mol", log)
+        self.assertIn("Complete results saved to:", log)
 
     def test_protocols_io_never_calls_the_network(self):
         saved = offline._PROTOCOLS_IO_ACCESS_TOKEN
@@ -1024,8 +1046,14 @@ class SandboxMountTests(unittest.TestCase):
         """
         tree = ast.parse((HERE / "offline_tools.py").read_text(encoding="utf-8"))
         stdlib = set(sys.stdlib_module_names) | {"__future__"}
+        # rdkit is the single allowed function-level third-party import: upstream
+        # imports it inside calculate_physicochemical_properties, and the A1
+        # runtime ships it (fixed_env.yml L608). It must never leak to module
+        # scope, otherwise importing offline_tools would need rdkit.
+        allowed_function_level = {"rdkit"}
         imported = set()
         top_level = set()
+        function_level = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 imported.update(alias.name.split(".")[0] for alias in node.names)
@@ -1039,7 +1067,22 @@ class SandboxMountTests(unittest.TestCase):
                 top_level.update(alias.name.split(".")[0] for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 top_level.add(node.module.split(".")[0])
-        self.assertEqual(imported - stdlib, set(), "offline_tools imported a non-stdlib module")
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for child in ast.walk(node):
+                    if isinstance(child, ast.Import):
+                        function_level.update(alias.name.split(".")[0] for alias in child.names)
+                    elif isinstance(child, ast.ImportFrom) and child.module:
+                        function_level.add(child.module.split(".")[0])
+        self.assertEqual(
+            imported - stdlib - allowed_function_level,
+            set(),
+            "offline_tools imported a non-stdlib module",
+        )
+        self.assertEqual(
+            allowed_function_level - function_level,
+            set(),
+            "rdkit must be imported inside the function that uses it, never at module scope",
+        )
         self.assertEqual(top_level, {"__future__", "typing"})
 
     def test_isolated_import_matches_sandbox_layout(self):
@@ -1057,7 +1100,7 @@ class SandboxMountTests(unittest.TestCase):
                 timeout=60,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "52")
+        self.assertEqual(result.stdout.strip(), "53")
 
 
 class GlycoengineeringResourceTests(unittest.TestCase):
@@ -1357,7 +1400,9 @@ class Batch7FailClosedTests(unittest.TestCase):
 
     def test_registry_names_every_batch7_entry(self):
         names = {entry["name"] for entry in offline.FAIL_CLOSED_TOOLS}
-        self.assertEqual(len(names), 123)
+        # 123 until 2026-11-25; calculate_physicochemical_properties became a
+        # real rdkit mirror when the chem layer landed.
+        self.assertEqual(len(names), 122)
         for name in self.MODULE_ERRORS:
             self.assertIn(name, names)
         for name in self.NETWORK_NAMES | self.DATA_LAKE_NAMES:

@@ -1,11 +1,16 @@
 """B2-5: A-batch tools whose only possible execution is a dependency-missing fail-closed path.
 
-For these 13 mirrored A-batch tools both the upstream function and the
+For these 12 mirrored A-batch tools both the upstream function and the
 `offline_tools.py` entry raise the *same* ModuleNotFoundError because the
 A1 runtime image deliberately does not ship cv2 / skimage / matplotlib /
-nibabel / rdkit. The oracle asserts the exception type and message are
+nibabel. The oracle asserts the exception type and message are
 identical (fail-closed parity), so they count as **runnable but not validated**
 (see `record_oracle_receipts.py` `executed` field).
+
+rdkit is no longer in this list: the deployed A1 runtime is the conda env built
+from `fixed_env.yml` (which pins rdkit==2025.3.5 at L608), so the A1 side really
+executes. That path is covered by `test_chem_rdkit_oracle.py`, which runs in the
+`STACK=chem` image.
 
 Run inside the pinned worker image:
 
@@ -22,15 +27,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oracle_support as oracle  # noqa: E402
 
 CASES = [
-    {
-        "id": "dependency-pharmacology-physicochemical-rdkit",
-        "module": "pharmacology",
-        "function": "calculate_physicochemical_properties",
-        "kwargs": {"smiles_string": "CCO"},
-        "parity": "raises",
-        "expected_exception_type": "ModuleNotFoundError",
-        "note": "rdkit absent: both paths raise No module named 'rdkit'",
-    },
     {
         "id": "dependency-microbiology-colonies-cv2",
         "module": "microbiology",

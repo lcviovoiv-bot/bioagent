@@ -15,7 +15,9 @@ The comparison is exact for shapes/text after two documented normalisations:
 * ``root_aliases`` rewrites absolute path prefixes that legitimately differ
   between the two call paths (upstream reads ``/opt/biomni/...`` in the worker
   image, the mirror reads ``<repo>/upstream/biomni/...``). The *relative* part
-  of every path must still match.
+  of every path must still match. Each side also runs in its own
+  ``b2-oracle-<random>`` temp directory, so that directory name is collapsed to
+  ``b2-oracle-<case>`` before comparison; nothing else about the path is hidden.
 
 Floats are compared with relative error ``1e-9`` (B2 plan); ``nan``/``inf`` are
 compared exactly.
@@ -375,6 +377,9 @@ def _default_root_aliases() -> list[tuple[str, str]]:
 
 def _rewrite_roots(value, aliases: list[tuple[str, str]]):
     if isinstance(value, str):
+        # Each side runs in its own ``b2-oracle-<random>`` temp dir, so tools that
+        # echo ``os.path.abspath(...)`` would differ by directory name alone.
+        value = _TEMP_CASE_DIR_RE.sub("b2-oracle-<case>", value)
         for root, marker in aliases:
             value = value.replace(root, marker)
         return value
@@ -386,6 +391,8 @@ def _rewrite_roots(value, aliases: list[tuple[str, str]]):
 
 
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
+#: `in_temp_cwd` directory names; rewritten to one marker before comparison.
+_TEMP_CASE_DIR_RE = re.compile(r"b2-oracle-[A-Za-z0-9_]+")
 
 
 def mask_numbers(value):
