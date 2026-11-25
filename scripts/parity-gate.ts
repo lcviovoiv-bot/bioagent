@@ -70,6 +70,8 @@ const GROUPS: { name: string; files: string[] }[] = [
     files: [
       "tests/files-cross-project-move.test.ts",
       "tests/files-directory.test.ts",
+      // W9：目录级打包下载（权限逐条判定、超限拒绝而非截断）。
+      "tests/folder-archive.test.ts",
       "tests/artifact-share.test.ts",
       "tests/project-access.test.ts",
       "tests/member-task-visibility.test.ts",

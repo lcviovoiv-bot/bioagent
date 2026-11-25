@@ -139,8 +139,65 @@ async function resolveArchiveTarget(userId: string, raw: string) {
  */
 const ARCHIVE_ENTRY_DATE = new Date(Date.UTC(1980, 0, 2, 0, 0, 0));
 
+const UNSAFE_FILENAME = /["\\/:*?<>|\u0000-\u001f\u007f]/g;
+
+function tidyDownloadName(raw: string): string {
+  const clean = raw.replace(UNSAFE_FILENAME, "_").replace(/\s+/g, " ").trim();
+  if (!clean || clean === "." || clean === "..") return "";
+  return Array.from(clean).slice(0, 80).join("");
+}
+
+/**
+ * 目录下载的落盘文件名：`<目录名>-<YYYY-MM-DD>.zip`，根目录用项目名。
+ * 同时给出 ASCII 回落名与 UTF-8 原名 —— 中文目录名只能放进 `filename*`，
+ * `filename=` 必须是纯 ASCII，否则响应头会被浏览器或代理截断。
+ */
+export function folderArchiveNames(dirName: string, projectName: string, now = new Date()) {
+  const stamp = now.toISOString().slice(0, 10);
+  const display = tidyDownloadName(dirName) || tidyDownloadName(projectName) || "files";
+  const ascii = display
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "")
+    .slice(0, 80);
+  return {
+    ascii: `${ascii || (dirName ? "folder" : "project")}-${stamp}.zip`,
+    utf8: `${display}-${stamp}.zip`,
+  };
+}
+
+export function folderContentDisposition(dirName: string, projectName: string, now = new Date()): string {
+  const names = folderArchiveNames(dirName, projectName, now);
+  const encoded = encodeURIComponent(names.utf8).replace(/['()*]/g, (ch) =>
+    `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${names.ascii}"; filename*=UTF-8''${encoded}`;
+}
+
+/**
+ * 目录下载要的是「相对项目根」的条目路径（`out/<cid>/a.png`），而不是默认的
+ * `<projectId>/<subpath>`。用回调改写而不是复制一份 zip 逻辑：权限、体积上限、
+ * 固定时间戳、目录条目去重都只有一处。
+ *
+ * 返回值必须是安全的相对路径；空串、绝对路径、`..`、反斜杠或控制字符一律拒绝，
+ * 避免调用方把压缩包写成路径穿越的载体。
+ */
+export type FilesArchiveOptions = {
+  entryPathOf?: (entryPath: string, ownerId: string) => string;
+};
+
+function assertSafeEntryPath(entryPath: string) {
+  if (!entryPath || entryPath.length > 1024) throw new FilesArchiveError("bad_request");
+  if (entryPath.startsWith("/") || entryPath.includes("\\")) throw new FilesArchiveError("bad_request");
+  const segments = entryPath.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === ".." || UNSAFE_SEGMENT.test(segment))) {
+    throw new FilesArchiveError("bad_request");
+  }
+}
+
 /** Build a ZIP of project files the caller may read. Never reads outside the owner's blob root. */
-export async function buildFilesArchive(userId: string, relPaths: string[]) {
+export async function buildFilesArchive(userId: string, relPaths: string[], options: FilesArchiveOptions = {}) {
   const root = await realpath(blobRoot());
   const zip = new JSZip();
   const seen = new Set<string>();
@@ -169,7 +226,10 @@ export async function buildFilesArchive(userId: string, relPaths: string[]) {
       }
       throw error;
     }
-    const relPath = target.entryPath;
+    const relPath = options.entryPathOf
+      ? options.entryPathOf(target.entryPath, target.ownerId)
+      : target.entryPath;
+    if (options.entryPathOf) assertSafeEntryPath(relPath);
     // Both shapes of the same file must not become two entries.
     if (!relPath || seen.has(relPath)) continue;
     seen.add(relPath);
