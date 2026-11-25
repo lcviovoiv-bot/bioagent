@@ -110,6 +110,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/read-surface-endpoints.test.ts",
       // W10 用户级记忆：GET/PUT /api/users/me/memory + 真注入系统提示（可关闭）。
       "tests/user-memory.test.ts",
+      // W13 服务条款接受记录：GET/POST /api/users/me/tos（版本化、幂等、按用户隔离）。
+      "tests/user-tos.test.ts",
     ],
   },
 ];

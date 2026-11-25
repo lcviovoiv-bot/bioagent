@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TosAcceptance } from "@/components/legal/tos-acceptance";
 import { PublicSite } from "@/components/layout/public-site";
 import { COMPANY_NAME, publicPageMetadata } from "@/lib/geo/facts";
 import { T } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n/server";
+import { CURRENT_TERMS_VERSION, TERMS_HISTORY } from "@/lib/legal/terms";
 
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await readLocale()) === "en";
@@ -16,7 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-const updated = "2026 年 10 月 30 日";
+// 生效日期与版本号同源：`src/lib/legal/terms.ts`。改正文时一起改那里。
+const currentEntry = TERMS_HISTORY.find((entry) => entry.version === CURRENT_TERMS_VERSION);
+const [year, month, day] = (currentEntry?.effectiveDate ?? CURRENT_TERMS_VERSION).split("-");
+const updated = `${year} 年 ${Number(month)} 月 ${Number(day)} 日`;
 
 export default function TermsPage() {
   return (
@@ -112,6 +117,8 @@ export default function TermsPage() {
             。
           </p>
         </footer>
+
+        <TosAcceptance />
       </article>
     </PublicSite>
   );
