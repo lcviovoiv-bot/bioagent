@@ -198,6 +198,10 @@ describe("project access", () => {
     assert.equal((await routes.PATCH(request("PATCH", { name: "Revoked" }), params)).status, 404);
     assert.equal((await routes.DELETE(request("DELETE"), params)).status, 404);
     await grant(MATE, "admin");
+    const privateTask = await prisma.conversation.create({ data: { userId: OWNER, projectId: target.id, title: "Private owner work" } });
+    assert.equal((await routes.DELETE(request("DELETE"), params)).status, 409);
+    assert.ok(await prisma.conversation.findUnique({ where: { id: privateTask.id } }));
+    await prisma.conversation.delete({ where: { id: privateTask.id } });
     assert.equal((await routes.DELETE(request("DELETE"), params)).status, 200);
     assert.equal(await prisma.project.count({ where: { id: target.id } }), 0);
     assert.equal(await prisma.project.count({ where: { id: PROJECT, userId: OWNER } }), 1);

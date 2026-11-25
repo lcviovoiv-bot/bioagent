@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
+import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
 import { canManageProject, resolveProjectAccess } from "@/lib/projects/access";
 import { assertSameOrigin, settingsError } from "@/lib/settings/http";
 
@@ -91,6 +92,21 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   return prisma.$transaction(async db => {
     const current = await resolveProjectAccess(userId, id, db);
     if (!current || !canManageProject(current.role)) return NextResponse.json({ error: "not found" }, { status: 404 });
+    const otherTask = await db.conversation.findFirst({ where: { projectId: id, userId: { not: userId } }, select: { id: true } });
+    const otherUpload = await db.uploadSession.findFirst({ where: { projectId: id, userId: { not: userId } }, select: { id: true } });
+    // Legacy files are owned by the project's storage owner. Upload sessions preserve individual attribution.
+    const ownerFiles = current.role === "admin" && await db.projectFile.findFirst({ where: { projectId: id }, select: { id: true } });
+    if (otherTask || otherUpload || ownerFiles) {
+      return NextResponse.json({ error: "project_has_other_members_content" }, { status: 409 });
+    }
+    const busyRun = await db.agentRun.findFirst({
+      where: { projectId: id, OR: [
+        { status: { notIn: [...RUN_TERMINAL] } }, { endedAt: null },
+        { workerLeaseToken: { not: null }, workerLeaseUntil: { gt: new Date() } },
+        { billingJobId: { not: null }, billingSettledAt: null },
+      ] }, select: { id: true },
+    });
+    if (busyRun) return NextResponse.json({ error: "project_has_active_run" }, { status: 409 });
     const blocking = await db.job.findFirst({
       where: { projectId: id, OR: [{ status: { in: ACTIVE_JOB_STATUSES } }, { bill: { status: "running" } }] },
       select: { id: true, status: true },

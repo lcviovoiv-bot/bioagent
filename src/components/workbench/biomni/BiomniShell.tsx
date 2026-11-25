@@ -482,7 +482,10 @@ export function BioAgentShell({
       headers: authHeaders(),
     });
     if (!response.ok) {
-      setProjectError(response.status === 409
+      const detail = await response.json().catch(() => ({}));
+      setProjectError(detail.error === "project_has_other_members_content"
+        ? (locale === "en" ? "Another member still owns tasks or files in this project." : "项目中还有其他成员的任务或文件，暂时无法删除。")
+        : response.status === 409
         ? (locale === "en" ? "The project has unfinished work." : "项目中仍有未完成的任务。")
         : (locale === "en" ? "Project could not be deleted." : "项目未删除。"));
       return;

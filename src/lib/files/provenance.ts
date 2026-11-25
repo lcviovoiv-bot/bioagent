@@ -15,7 +15,8 @@
  */
 import { prisma } from "@/lib/db";
 import { traceEventsFromPayload } from "@/lib/agent/chat-trace";
-import { resolveProjectAccess } from "@/lib/projects/access";
+import { resolveProjectFileAccess } from "@/lib/files/project-file-access";
+import { resolveConversationAccess } from "@/lib/workbench/conversation-access";
 
 export type ProvenanceStep = {
   round: number;
@@ -75,11 +76,10 @@ function payloadArtifactFileIds(payload: string): string[] {
 export async function resolveFileProvenance(userId: string, fileId: string): Promise<FileProvenance | null> {
   const file = await prisma.projectFile.findUnique({
     where: { id: fileId },
-    select: { id: true, projectId: true, sourceRef: true },
+    select: { id: true, projectId: true, relPath: true, sourceRef: true },
   });
   if (!file) return null;
-  const access = await resolveProjectAccess(userId, file.projectId);
-  if (!access || access.role === "none") return null;
+  if (!await resolveProjectFileAccess(userId, file)) return null;
 
   // 只在该文件所属项目的会话里找：payload 里带这个 fileId 的助手消息就是产出轮。
   const messages = await prisma.message.findMany({
@@ -92,10 +92,9 @@ export async function resolveFileProvenance(userId: string, fileId: string): Pro
 
   if (!hit) return { fileId: file.id, projectId: file.projectId, conversationId: null, messageId: null, taskName: null, sourceRef: file.sourceRef, steps: [] };
 
-  const conversation = await prisma.conversation.findUnique({
-    where: { id: hit.conversationId },
-    select: { id: true, title: true },
-  });
+  const task = await resolveConversationAccess(userId, hit.conversationId);
+  if (task.kind !== "ok") return null;
+  const conversation = task.access.conversation;
   return {
     fileId: file.id,
     projectId: file.projectId,

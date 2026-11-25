@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { contentDisposition, figureMediaType, readOwnedBlob } from "@/lib/file-download";
 import { prisma } from "@/lib/db";
-import { resolveProjectAccess } from "@/lib/projects/access";
+import { resolveProjectFileAccess } from "@/lib/files/project-file-access";
 import { browserSvg } from "@/lib/plot/browser-svg";
 
 export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
@@ -34,14 +34,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     const candidates = [...new Set(shapes.flatMap((shape) => [shape.join("/"), shape.join("\\")]))];
     const registered = await prisma.projectFile.findFirst({
       where: { relPath: { in: candidates } },
-      select: { id: true, name: true, mime: true, project: { select: { id: true } } },
+      select: { name: true, mime: true, projectId: true, relPath: true, sourceRef: true },
     });
     if (!registered) return deny();
 
     // 单点判定：归属人 → owner；成员 → viewer/editor；工作区可见 → 同组织成员。
     // 非 owner 的路径前缀是归属人的 id，所以字节边界必须用归属人的根目录。
-    const access = await resolveProjectAccess(userId, registered.project.id);
-    if (!access || access.role === "none") return deny();
+    const access = await resolveProjectFileAccess(userId, registered);
+    if (!access) return deny();
     const ownerUserId = access.project.userId;
     const path = shapes.find((shape) => shape[0] === ownerUserId);
     if (!path) return deny();
