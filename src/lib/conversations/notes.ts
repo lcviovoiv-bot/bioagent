@@ -26,6 +26,13 @@ export type NotesStore = {
 
 export type NotesBody = {
   notes?: string;
+  /**
+   * Upstream names the field `content` in both the request and the response
+   * (`{"content":"...","session_id":"sess_..."}`, live probe in
+   * `auth-evidence.json` / w5's route audit). We return it alongside `notes`
+   * so a client written against the upstream contract reads what it expects.
+   */
+  content?: string;
   updatedAt?: string | null;
   error?: string;
 };
@@ -83,7 +90,8 @@ export async function readConversationNotes(
 ): Promise<NotesResponse> {
   const row = await store.loadOwned(id, userId);
   if (!row) return { status: 404, body: { error: "conversation_not_found" } };
-  return { status: 200, body: { notes: row.notes ?? "", updatedAt: toIso(row.notesUpdatedAt) } };
+  const notes = row.notes ?? "";
+  return { status: 200, body: { notes, content: notes, updatedAt: toIso(row.notesUpdatedAt) } };
 }
 
 export async function writeConversationNotes(
@@ -103,5 +111,8 @@ export async function writeConversationNotes(
 
   const at = new Date();
   await store.save(id, parsed.notes, at);
-  return { status: 200, body: { notes: parsed.notes, updatedAt: at.toISOString() } };
+  return {
+    status: 200,
+    body: { notes: parsed.notes, content: parsed.notes, updatedAt: at.toISOString() },
+  };
 }

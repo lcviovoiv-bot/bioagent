@@ -142,12 +142,14 @@ test("notes: GET starts empty, PUT then GET returns exactly what was written", a
 
   const initial = await readConversationNotes(store, "c1", "u1");
   assert.equal(initial.status, 200);
-  assert.deepEqual(initial.body, { notes: "", updatedAt: null });
+  assert.deepEqual(initial.body, { notes: "", content: "", updatedAt: null });
 
   const written = "## 差异基因\n\n- FDR < 0.05\n- 共 312 个\n";
   const put = await writeConversationNotes(store, "c1", "u1", { notes: written });
   assert.equal(put.status, 200);
   assert.equal(put.body.notes, written);
+  // 上游报文字段名是 `content`：同一份内容两个名字都回，移植过来的客户端能直读。
+  assert.equal(put.body.content, written);
   assert.match(String(put.body.updatedAt), /^\d{4}-\d{2}-\d{2}T/);
 
   const after = await readConversationNotes(store, "c1", "u1");
