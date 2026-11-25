@@ -1,0 +1,267 @@
+# 上游端点面覆盖对照（2026-11-25）
+
+- 基线：`a3fdecee`（`align/w5-route-coverage` worktree，只读盘点，未改 `src/`）
+- 上游输入：`docs/biomni-parity/evidence-20261124/auth-evidence.json` 的 `endpoints`（`captured_at` 2026-11-24T12:55:15Z，`api_base=https://api.phylo.bio`）
+- 我方输入：`find src/app/api -name route.ts`（181 个 route 文件）+ 每个文件的 `export async function GET|POST|PUT|PATCH|DELETE`
+- 机器可读版本：`docs/biomni-parity/route-coverage.json`（逐条 128 条，字段 `path/count/status/ours/note`）
+
+> 全篇不报单一百分比总分，只报四类计数。上游 128 条是**前缀聚合**（例如 `/v2/agent/` 的 111 次包含 `/v2/agent/{sid}/…` 的详情、消息流、改名、分享），不是 128 个精确端点；对照时按「该前缀代表的端点族」判断。
+
+## 一、分类口径
+
+| 状态 | 定义 | `ours` 约束 |
+|---|---|---|
+| `covered` | 我方有等价语义端点 | 必须非空 |
+| `partial` | 只覆盖一部分：缺方法、缺粒度（如只有整会话分享、没有逐文件）或能力以非端点形态存在 | 可为空，空时在 `note` 写明能力落在哪 |
+| `absent` | 无对应实现且用户可见 | 必须为空 |
+| `internal` | 上游自己的运维/商业面，我方不该实现：`license/*`、`kyc/*`、`product-analytics/*`、`analytics/*`、`admin/*`、`auth/workos/*`、`dictation/*`、`surveys/*`、`redoc`、`queue/*`（内部队列探针）、`public-platform-notice`、`changelog-imports/*` | 必须为空 |
+
+补充约定：
+
+1. `ours` 只列 `/api` 路由文件与方法；服务端组件、lib 内编译期目录、环境变量开关不算端点，写进 `note`（本表因此有 3 条 `partial` + `ours: []`：`/v2/pipelines/catalog`、`/v2/flags`、`/v2/apps/available`）。
+2. `internal` 不因为「我方也做后台」而改判：`/api/ops/*` 是我方自建运营台，与上游 128 条前缀无对应关系，不回填到本表。
+3. `covered` 允许路径不同（`/v2/artifact-shares` ↔ `/api/artifact-shares`），不允许语义不同。
+
+## 二、四类计数
+
+| covered | partial | absent | internal | 合计 |
+|---:|---:|---:|---:|---:|
+| 28 | 44 | 18 | 38 | 128 |
+
+按域分布：
+
+| 域 | 条数 | covered | partial | absent | internal |
+|---|---:|---:|---:|---:|---:|
+| 认证与账户 | 22 | 9 | 7 | 2 | 4 |
+| 组织与邀请 | 5 | 3 | 2 | 0 | 0 |
+| 项目 | 2 | 1 | 1 | 0 | 0 |
+| 会话与运行 | 11 | 5 | 4 | 2 | 0 |
+| 文件与存储 | 31 | 2 | 21 | 8 | 0 |
+| 分享与公开回放 | 3 | 3 | 0 | 0 | 0 |
+| 技能与能力 | 6 | 2 | 2 | 2 | 0 |
+| 集成与连接器 | 5 | 1 | 3 | 1 | 0 |
+| 反馈与通知 | 5 | 2 | 3 | 0 | 0 |
+| 管理与运营 | 38 | 0 | 1 | 3 | 34 |
+| 计费 | 0 | 0 | 0 | 0 | 0 |
+
+## 三、逐域对照
+
+### 认证与账户（22 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/users/` | 15 | partial | `src/app/api/settings/profile/route.ts GET,PUT` | 只有本人资料；无 /users/{id} 他人资料读取（成员信息走 organizations/[id]/members） |
+| `/v2/auth/workos/invitations/` | 6 | internal | — | WorkOS 邀请对象，上游身份供应商内部面 |
+| `/v2/users/me/preferences` | 5 | partial | `src/app/api/settings/personalization/route.ts GET,PUT`<br>`src/app/api/settings/profile/route.ts GET,PUT` | 个性化七项与资料已落库；上游 preferences 还含 notifications_enabled/auto_review/swarm_mode_tried 等，未逐项落库（default_org 由 organizations/active 承载） |
+| `/v2/users/me` | 4 | covered | `src/app/api/settings/profile/route.ts GET,PUT`<br>`src/app/api/auth/me/route.ts GET` | 本人资料读写（姓名/组织/职位/邮箱/学术主页/ORCID/研究方向） |
+| `/v2/users/me/memory` | 4 | absent | — | 无用户级记忆存储与端点；对话上下文在 Conversation.context，不跨会话可读 |
+| `/v2/auth/logout` | 3 | covered | `src/app/api/auth/logout/route.ts POST` | 清 cookie 会话 |
+| `/v2/auth/me` | 3 | covered | `src/app/api/auth/me/route.ts GET` | 当前账号 + 组织 + 偏好快照；上游同名字段（workos/cognito 标识除外） |
+| `/v2/auth/session` | 3 | covered | `src/app/api/auth/me/route.ts GET` | 无独立 session 刷新端点；cookie 会话态由 /auth/me 呈现 |
+| `/v2/auth/workos/authorize` | 3 | internal | — | 上游 WorkOS 托管登录编排，属于上游身份供应商面；我方用手机号/邮箱 + Google OAuth |
+| `/v2/auth/workos/invitations` | 3 | internal | — | WorkOS 邀请列表，上游身份供应商内部面 |
+| `/v2/users/me/avatar` | 3 | partial | `src/app/api/settings/profile/route.ts GET` | settings/profile 只读返回 User.avatar；无上传/裁剪端点，设置页不能换头像 |
+| `/v2/users/me/external-api-keys` | 3 | covered | `src/app/api/settings/api-keys/route.ts GET,POST` | 外部 API key 列表与创建（含 scope、上限、前缀展示） |
+| `/v2/api-keys` | 2 | covered | `src/app/api/settings/api-keys/route.ts GET,POST` | 上游旧路径的 API key 集合；我方同名资源在 /api/settings/api-keys |
+| `/v2/api-keys/` | 1 | covered | `src/app/api/settings/api-keys/[id]/route.ts DELETE` | 按 id 吊销，与 external-api-keys 同一实现 |
+| `/v2/auth/workos/invite` | 1 | internal | — | WorkOS 发邀请，上游身份供应商内部面 |
+| `/v2/users/me/email/change-confirm` | 1 | partial | `src/app/api/settings/profile/route.ts PUT` | 无确认阶段（也就没有 token 校验与旧邮箱通知） |
+| `/v2/users/me/email/change-request` | 1 | partial | `src/app/api/settings/profile/route.ts PUT` | 改邮箱是即时写入，无验证码/双确认请求阶段 |
+| `/v2/users/me/email/eligibility` | 1 | partial | `src/app/api/settings/profile/route.ts PUT` | 邮箱可直接在资料里改，无需预检；无 eligibility/占用检查端点 |
+| `/v2/users/me/external-api-keys/` | 1 | covered | `src/app/api/settings/api-keys/[id]/route.ts DELETE` | 按 id 吊销 |
+| `/v2/users/me/onboarding-info` | 1 | partial | `src/app/api/settings/profile/route.ts GET,PUT` | 只有组织/职位/研究方向；无 onboarding 完成态、use_case、data_types 字段 |
+| `/v2/users/me/personalization` | 1 | covered | `src/app/api/settings/personalization/route.ts GET,PUT` | 代码语言/图片格式/主题/附加要求/复用/自动评审/子任务整对象读写 |
+| `/v2/users/me/tos` | 1 | absent | — | 无服务条款接受记录端点；/terms 只是静态页 |
+
+### 组织与邀请（5 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/organizations/` | 12 | partial | `src/app/api/organizations/[organizationId]/members/route.ts GET,PATCH`<br>`src/app/api/organizations/[organizationId]/invitations/route.ts GET,POST`<br>`src/app/api/organizations/[organizationId]/invitations/[invitationId]/route.ts DELETE`<br>`src/app/api/organizations/[organizationId]/summary/route.ts GET`<br>`src/app/api/organizations/active/usage/route.ts GET` | 成员/邀请/摘要/用量在；缺组织设置（改名、type/开关、删除）端点 |
+| `/v2/organizations` | 3 | covered | `src/app/api/organizations/route.ts GET,POST` | 我所属组织列表 + 建团队（创建者成为 owner） |
+| `/v2/users/me/default-org` | 3 | covered | `src/app/api/organizations/active/route.ts GET,POST` | 默认/活动组织选择，cookie 重校验成员资格 |
+| `/v2/users/organizations/` | 3 | covered | `src/app/api/organizations/route.ts GET`<br>`src/app/api/organizations/active/route.ts GET`<br>`src/app/api/organizations/[organizationId]/members/route.ts GET` | 只能读本人所属组织成员关系；无按任意 user_id 查询 |
+| `/v2/users/invitations` | 1 | partial | `src/app/api/organizations/invitations/lookup/route.ts POST`<br>`src/app/api/organizations/invitations/accept/route.ts POST` | 可凭 token 预览/接受邀请；不能列出「我的全部待接受邀请」 |
+
+### 项目（2 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/projects/` | 97 | partial | `src/app/api/projects/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/projects/[id]/members/route.ts GET,PUT`<br>`src/app/api/projects/[id]/members/[userId]/route.ts DELETE`<br>`src/app/api/projects/[id]/workspace-access/route.ts GET,PUT,DELETE`<br>`src/app/api/agent-runs/route.ts GET` | 详情/改名删/成员/工作区可见性齐；缺项目内会话、结果、文件、数据集的命名空间端点。上游 97 次多数是 /projects/{pid}/… |
+| `/v2/projects` | 15 | covered | `src/app/api/projects/route.ts GET,POST` | 项目列表（同时带默认项目的 files/datasets 供文件页使用）与创建 |
+
+### 会话与运行（11 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/agent/` | 111 | partial | `src/app/api/chat/route.ts GET,POST`<br>`src/app/api/chat/stream/route.ts POST`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/conversations/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/agent-runs/route.ts GET,POST`<br>`src/app/api/agent-runs/[id]/route.ts GET` | 上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口 |
+| `/v2/agent/sessions/create` | 10 | partial | `src/app/api/chat/route.ts POST`<br>`src/app/api/conversations/route.ts GET` | 无独立建会话端点：首条 chat 隐式建线程；不能单独指定名称/项目，标题由首轮生成 |
+| `/v2/agent/projects/` | 5 | partial | `src/app/api/agent-runs/route.ts GET`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/projects/[id]/route.ts GET` | 无「按项目的会话列表」端点：agent-runs 支持 projectId 过滤，conversations 不支持，侧栏在客户端按项目过滤 |
+| `/v2/agent/user/sessions/recent` | 5 | covered | `src/app/api/conversations/route.ts GET` | 侧栏任务流即最近会话（含产出的 plan）；与上游 recent 同语义 |
+| `/v2/cron-jobs/` | 4 | covered | `src/app/api/scheduled-tasks/route.ts GET,POST`<br>`src/app/api/scheduled-tasks/[id]/route.ts PATCH,DELETE` | 定时任务定义/暂停/删除；执行由 scheduler 负责，与上游 cron-jobs 同语义 |
+| `/v2/agent/model-profiles` | 2 | covered | `src/app/api/settings/model-profiles/route.ts GET,POST`<br>`src/app/api/settings/model-profiles/[id]/route.ts PATCH,DELETE` | 模型档案（自定义 baseUrl/model/默认项）的增删改查 |
+| `/v2/sessions/` | 2 | absent | — | 会话笔记（GET/PUT /v2/sessions/{sid}/notes，body {content}，空串清空）无对应；基线 a3fdecee 无 Conversation.notes 与 notes 路由。本波 w3-notes 正在实现 |
+| `/v2/agent/sessions/` | 1 | covered | `src/app/api/chat/route.ts GET`<br>`src/app/api/conversations/[id]/route.ts GET` | 会话详情 = 消息列表 + 线程元数据（title/project/createdAt/skill） |
+| `/v2/agent/sessions/search` | 1 | absent | — | 无会话检索端点，也没有搜索 UI；侧栏只按时间倒序列出任务 |
+| `/v2/agent/user/sessions/status` | 1 | partial | `src/app/api/agent-runs/[id]/route.ts GET`<br>`src/app/api/jobs/[id]/route.ts GET` | 无「我的会话运行状态」聚合端点；运行态按 run/job 单查，前端自行拼装 |
+| `/v2/cron-jobs` | 1 | covered | `src/app/api/scheduled-tasks/route.ts GET,POST` | 定时任务集合的列表与创建 |
+
+### 文件与存储（31 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/cloud-storage/` | 12 | partial | `src/app/api/settings/connectors/route.ts GET,POST` | 只有 Google Drive/Dropbox/Box 目录项与 connected 布尔；无云存储实体、OAuth、浏览/拉取（上传走独立 /api/uploads） |
+| `/v2/cloud-storage/imports/active` | 12 | absent | — | 无导入任务/活跃导入轮询实体 |
+| `/v2/files/results/` | 9 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/[...path]/route.ts GET`<br>`src/app/api/files/[id]/route.ts DELETE`<br>`src/app/api/files/archive/route.ts POST`<br>`src/app/api/files/[id]/provenance/route.ts GET` | 结果按 ProjectFile 列表 + 下载/删除/ZIP；无 result 实体与 limit/skip 分页，也没有上游的 message_id 级来源锚点 |
+| `/v2/files/` | 8 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/route.ts POST`<br>`src/app/api/files/[...path]/route.ts GET`<br>`src/app/api/files/[id]/route.ts DELETE`<br>`src/app/api/files/[id]/move/route.ts POST`<br>`src/app/api/files/archive/route.ts POST`<br>`src/app/api/files/folder/route.ts POST` | 列表/上传/下载/删/移/打包/建目录有；缺 tree/all/folder-contents/project-uploads，以及重命名、文件夹级下载与移动流 |
+| `/v2/cloud-storage/connections` | 3 | partial | `src/app/api/settings/connectors/route.ts GET,POST`<br>`src/app/api/settings/connectors/[key]/route.ts PATCH,DELETE` | 连接器只有展示/开关状态，无凭证校验与连接测试；上游是云存储连接实体 |
+| `/v2/cloud-storage/import` | 3 | absent | — | 无云存储文件导入；数据入口是网页直传/分片 + dataset register-path |
+| `/v2/cloud-storage/import-by-link` | 3 | absent | — | 无链接导入（S3/URL 拉取）端点 |
+| `/v2/cloud-storage/list-s3-bucket` | 3 | absent | — | 无 S3 bucket 列举；无 AWS 凭证模型 |
+| `/v2/files/sessions/` | 3 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/[...path]/route.ts GET` | 会话结果靠 out/{conversationId}/ 路径前缀过滤；无独立会话文件命名空间，不能列会话输入件 |
+| `/v2/files/apps/` | 2 | absent | — | 无 app 专属文件命名空间 |
+| `/v2/files/folders` | 2 | partial | `src/app/api/files/folder/route.ts POST` | 仅建目录；无目录重命名/下载/移动/列举（列举靠扁平 files 前端过滤） |
+| `/v2/files/results/bulk-download` | 2 | partial | `src/app/api/files/archive/route.ts POST` | 同步 ZIP 打包在；无 prepare/stream 两段式与大集合流式 |
+| `/v2/agent/files/recent` | 1 | partial | `src/app/api/projects/route.ts GET` | 无 recent 专用端点；/api/projects 的 files 按 createdAt desc 全量返回，前端截取 |
+| `/v2/agent/files/uploads/search` | 1 | absent | — | 无文件搜索端点/UI；只能按项目列表浏览 |
+| `/v2/files/all` | 1 | partial | `src/app/api/projects/route.ts GET` | 只返回 ensureProject 默认项目的文件，不是全部项目的聚合 |
+| `/v2/files/bulk-download/stream` | 1 | partial | `src/app/api/files/archive/route.ts POST` | 只有一次性 ZIP 响应，无 SSE/分块进度流 |
+| `/v2/files/folder-contents` | 1 | partial | `src/app/api/projects/route.ts GET` | 无按目录列举端点；前端按 relPath 前缀过滤 |
+| `/v2/files/folders/download` | 1 | partial | `src/app/api/files/archive/route.ts POST` | ZIP 仅按文件路径收集；无目录递归下载端点 |
+| `/v2/files/folders/move/stream` | 1 | partial | `src/app/api/files/[id]/move/route.ts POST` | 单文件可跨项目移动；文件夹移动与进度流未实现 |
+| `/v2/files/folders/rename` | 1 | absent | — | 无目录重命名（文件也没有 rename 端点） |
+| `/v2/files/move-to-path` | 1 | covered | `src/app/api/files/[id]/move/route.ts POST` | 按 file id + dest_project_id/folderId 移动（上游按路径）；跨项目时可回退复制+删源 |
+| `/v2/files/multipart/abort` | 1 | partial | `src/app/api/uploads/[id]/route.ts GET` | 上传会话只能查状态；无 abort/取消端点（只能等过期） |
+| `/v2/files/multipart/part-urls` | 1 | partial | `src/app/api/uploads/init/route.ts POST`<br>`src/app/api/uploads/[id]/parts/[n]/route.ts PUT` | init 给 uploadId/partSize/partCount，分片直接 PUT；无预签名 part URL |
+| `/v2/files/project-uploads` | 1 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/datasets/route.ts GET` | 上传件在 files、外部数据在 datasets，无统一 project-uploads 列表 |
+| `/v2/files/results` | 1 | partial | `src/app/api/projects/route.ts GET` | 结果列表并入 /api/projects 的 files 数组；无独立结果集合端点 |
+| `/v2/files/results/bulk-delete` | 1 | partial | `src/app/api/files/[id]/route.ts DELETE` | 只能逐文件删除，无批量删除 |
+| `/v2/files/results/bulk-download/prepare` | 1 | partial | `src/app/api/files/archive/route.ts POST` | 无 prepare 阶段（直接同步打包） |
+| `/v2/files/results/copy-to-uploads/stream` | 1 | absent | — | 无「结果复制到 uploads」概念与端点 |
+| `/v2/files/tree` | 1 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/folder/route.ts POST` | 无 tree 端点；前端用扁平 files + relPath 自建层级 |
+| `/v2/files/upload/batch` | 1 | partial | `src/app/api/files/route.ts POST`<br>`src/app/api/uploads/init/route.ts POST` | 单文件直传 + 分片会话；无 batch 预登记/idempotency_key 多文件信封 |
+| `/v2/files/upload/complete` | 1 | covered | `src/app/api/uploads/[id]/complete/route.ts POST` | 分片汇总完成，缺片返回已收清单 |
+
+### 分享与公开回放（3 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/public/replays/` | 8 | covered | `src/app/api/share/[token]/route.ts GET` | 公开回放页（会话消息只读，页面 src/app/share/[token]/page.tsx）；invited 模式仅落库 access=invited，匿名读一律 403，未做受邀人校验 |
+| `/v2/shared/artifacts/` | 4 | covered | `src/app/api/shared/artifacts/[shareId]/route.ts GET`<br>`src/app/api/shared/artifacts/[shareId]/files/[index]/route.ts GET` | 逐文件分享的匿名读（状态化可见性，不泄露文件名）+ 单文件内容 |
+| `/v2/artifact-shares` | 2 | covered | `src/app/api/artifact-shares/route.ts GET,POST`<br>`src/app/api/artifact-shares/[shareId]/route.ts GET,DELETE` | 独立分享实体：发起、按 kind/artifactId 列出、撤销；个人工作区 POST 403 |
+
+### 技能与能力（6 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/know-how/skills/` | 25 | covered | `src/app/api/skills/route.ts GET,POST`<br>`src/app/api/skills/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/skills/[id]/duplicate/route.ts POST` | 技能 CRUD + 复制；列表支持 scope/category/q |
+| `/v2/capabilities` | 3 | partial | `src/app/api/health/route.ts GET`<br>`src/app/api/skills/route.ts GET`<br>`src/app/api/bioskills/route.ts GET` | 无同名 capability 实体；能力散在运行时开关（/health）、技能目录（/skills）、SOP 索引（/bioskills）三处 |
+| `/v2/pipelines/catalog` | 3 | partial | — | 无 /api 端点；目录编译在 src/lib/pipelines/catalog.ts，由 /pipelines 页服务端渲染，外部 API 客户端读不到 |
+| `/v2/know-how/all-skills` | 1 | covered | `src/app/api/skills/route.ts GET` | 官方 101 条 + 自建/团队/社区的全量技能目录 |
+| `/v2/know-how/imports/folder` | 1 | absent | — | 无目录导入技能；只能手工创建或复制 |
+| `/v2/know-how/imports/result-folder` | 1 | absent | — | 无从结果目录导入技能 |
+
+### 集成与连接器（5 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/apps/available` | 3 | partial | — | 无列表端点；两款应用目录静态写在 workbench/apps 页面与 lib/atlas/catalog.ts |
+| `/v2/apps/` | 2 | partial | `src/app/api/atlas/[appId]/route.ts GET` | 只有 Atlas 两款（target-atlas/mjff）的只读 config/demo 数据；无 app 实体 CRUD |
+| `/v2/integrations/buckets` | 1 | absent | — | integrations 只有第三方 API key（Adaptyv/Boltz/NVIDIA 等），无 bucket 绑定 |
+| `/v2/mcp/connections/preflight` | 1 | partial | `src/app/api/settings/connectors/route.ts POST` | 创建自定义 connector 时做 URL 安全校验；无连通性预检端点 |
+| `/v2/mcp/servers` | 1 | covered | `src/app/api/settings/connectors/route.ts GET,POST`<br>`src/app/api/settings/connectors/[key]/route.ts PATCH,DELETE` | 2 个内置 MCP（github/linear）+ 自定义 connector；只有启用/连接状态布尔，无 OAuth 握手 |
+
+### 反馈与通知（5 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/feedback/` | 3 | partial | `src/app/api/feedback/route.ts GET,POST` | 本人反馈列表（take/skip）与提交；无 /feedback/{id} 单条详情/更新端点，详情只能从列表条目取 |
+| `/v2/feedback` | 1 | covered | `src/app/api/feedback/route.ts GET,POST` | 反馈提交（bug/suggestion/other，标题/正文/联系方式） |
+| `/v2/feedback/experience` | 1 | partial | `src/app/api/feedback/route.ts POST` | 单一反馈入口；无 experience 专用类型/评分字段 |
+| `/v2/feedback/session/` | 1 | partial | `src/app/api/feedback/route.ts POST` | Feedback 模型无 conversationId/session 快照，反馈无法自动带会话上下文 |
+| `/v2/notifications` | 1 | covered | `src/app/api/notifications/route.ts GET`<br>`src/app/api/notifications/[id]/route.ts PATCH` | 站内通知列表 + 单条已读；仅站内记录，不做邮件/短信投递 |
+
+### 管理与运营（38 条）
+
+| 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
+|---|---:|---|---|---|
+| `/v2/product-analytics/delivery-failures` | 9 | internal | — | 上游产品分析投递失败，属商业面 |
+| `/v2/product-analytics/events` | 9 | internal | — | 上游产品分析埋点，属商业面 |
+| `/v2/admin/apps/config` | 6 | internal | — | 上游管理后台：app 配置 |
+| `/v2/admin/auto-onboarding/config` | 6 | internal | — | 上游管理后台：自动引导 |
+| `/v2/admin/capabilities/` | 6 | internal | — | 上游管理后台：能力目录维护 |
+| `/v2/admin/gpu-machine-limits/config` | 6 | internal | — | 上游管理后台：GPU 机器限额 |
+| `/v2/admin/iteration-limits/config` | 6 | internal | — | 上游管理后台：迭代限额 |
+| `/v2/admin/model-overrides/config` | 6 | internal | — | 上游管理后台：模型覆盖 |
+| `/v2/admin/team-profiles/config` | 6 | internal | — | 上游管理后台：团队档案 |
+| `/v2/admin/capabilities` | 3 | internal | — | 上游管理后台：能力目录集合 |
+| `/v2/admin/capabilities/import-defaults` | 3 | internal | — | 上游管理后台：默认能力导入 |
+| `/v2/admin/changelogs/` | 3 | internal | — | 上游管理后台：单条更新日志 |
+| `/v2/admin/model-routing/override-models` | 3 | internal | — | 上游管理后台：模型路由覆盖 |
+| `/v2/admin/changelogs` | 2 | internal | — | 上游管理后台：更新日志集合 |
+| `/v2/admin/notifications` | 2 | internal | — | 上游管理后台：通知配置 |
+| `/v2/admin/notifications/` | 2 | internal | — | 上游管理后台：通知投递 |
+| `/v2/dictation/languages` | 2 | internal | — | 上游语音听写语言目录，非我方产品面 |
+| `/v2/admin/changelog-assets/upload-url` | 1 | internal | — | 上游管理后台：日志素材上传签名 |
+| `/v2/admin/changelog-imports` | 1 | internal | — | 上游管理后台：日志导入 |
+| `/v2/admin/changelog-imports/` | 1 | internal | — | 上游管理后台：日志导入详情 |
+| `/v2/agent/tinker-checkpoints/validate` | 1 | internal | — | 上游开发期检查点校验工具，非用户面，我方不该实现 |
+| `/v2/analytics/enterprise-signal` | 1 | internal | — | 上游企业信号分析，属商业面 |
+| `/v2/analytics/single-tenant-docdb-signal` | 1 | internal | — | 上游单租户 DocDB 信号，属运维面 |
+| `/v2/changelogs` | 1 | absent | — | 用户可见的产品更新日志无实现（无路由、无页面）；上方 admin/changelogs 才是内部维护面 |
+| `/v2/changelogs/` | 1 | absent | — | 无单条更新日志详情端点/页面 |
+| `/v2/changelogs/latest` | 1 | absent | — | 无最新更新日志端点/未读标记 |
+| `/v2/dictation/sessions` | 1 | internal | — | 上游语音听写会话，非我方产品面 |
+| `/v2/flags` | 1 | partial | — | 无 flags HTTP 端点；src/lib/flags.ts 从 BIOMNI_FEATURE_FLAGS 读部署级开关，客户端拿不到 |
+| `/v2/kyc/inquiries` | 1 | internal | — | 上游 KYC 问询，属商业面 |
+| `/v2/kyc/status` | 1 | internal | — | 上游 KYC 状态，属商业面 |
+| `/v2/license/lease` | 1 | internal | — | 上游许可证租约，属商业/合规面 |
+| `/v2/license/refresh` | 1 | internal | — | 上游许可证刷新，属商业/合规面 |
+| `/v2/license/status` | 1 | internal | — | 上游许可证状态，属商业/合规面 |
+| `/v2/public-platform-notice` | 1 | internal | — | 上游平台公告（运维广播），我方不该按 API 实现 |
+| `/v2/queue/` | 1 | internal | — | 上游内部队列操作 |
+| `/v2/queue/status` | 1 | internal | — | 上游内部队列探针 |
+| `/v2/redoc` | 1 | internal | — | 上游 API 文档页（Redoc），非产品端点 |
+| `/v2/surveys/product-nps` | 1 | internal | — | 上游 NPS 问卷，属商业面 |
+
+### 计费（0 条）
+
+上游 128 条前缀中没有计费面。我方计费是自建面（`/api/wallet`、`/api/payments`、`/api/invoices`、`/api/pro/subscription`），不属于「上游端点 → 我方对应」，不计入覆盖分类。
+
+## 四、自检
+
+脚本 `E:/tmp/w5-check.mjs`（不提交），断言：① JSON 条目数 == evidence 条数 == 128；② 不存在 `covered` 且 `ours:[]`；③ 不存在 `absent` 且 `ours` 非空。输出：
+
+```text
+evidence endpoints : 128
+coverage entries   : 128
+covered=28 partial=44 absent=18 internal=38 (sum=128)
+partial with empty ours: 3 (capacity exists off-endpoint; see note)
+ours route files verified: 59
+① entries == 128 + path/count match : PASS
+② no covered with ours:[]          : PASS
+③ no absent with ours non-empty    : PASS
+extra internal/ours + file/method  : PASS
+
+ALL CHECKS PASSED
+```
+
+## 五、下一波建议（按用户可见性排序，最多 8 条）
+
+| # | 上游端点 | 我方缺口 | 预估改动面 | 依赖 |
+|---:|---|---|---|---|
+| 1 | `/v2/sessions/{sid}/notes`（GET/PUT） | 会话笔记整个缺失：无 notes 列、无路由、无 UI | schema（`Conversation.notes` 加列迁移）+ 后端 1 路由 + 前端任务页笔记面板 | 无（纯增量）；本波 w3-notes 已并行开工 |
+| 2 | `/v2/projects/{pid}/sessions` 及项目内结果/文件命名空间 | 有项目实体与成员，但会话只按 run 的 projectId 过滤，文件/数据集仍绑 `ensureProject` 默认项目 | 后端：会话列表 projectId 过滤、ProjectFile/Dataset 的 project 作用域；前端：项目切换器 | 先定「默认项目」兼容策略，避免历史文件失联 |
+| 3 | `/v2/agent/sessions/search`、`/v2/agent/files/uploads/search` | 无任何检索端点与搜索框；侧栏只按时间倒序 | 后端：按 title/content 的查询（Prisma 索引）+ 前端搜索入口 | 需先定索引与权限边界（跨项目/跨组织） |
+| 4 | `/v2/files/tree`、`/v2/files/folder-contents`、`folders/rename`、`folders/download`、`folders/move/stream`、`bulk-delete` | 文件页用扁平列表 + 前端过滤；目录不能改名/递归下载/移动，删除只能逐个 | 后端：目录列举/改名/批量删除/递归 ZIP；前端：树组件 | 依赖项目作用域（第 2 条） |
+| 5 | `/v2/cloud-storage/*`（import、import-by-link、list-s3-bucket、imports/active） | 只有三个云盘连接器的展示开关，无 OAuth/凭证/拉取/导入任务 | 后端：连接实体 + 导入任务表 + 轮询端点；集成：OAuth/STS | 外部云厂商凭证与网络出口；合规评审 |
+| 6 | `/v2/agent/sessions/{sid}/share` 的 invited 模式 | 公开链接可用；`access=invited` 仅落库，匿名读一律 403，没有受邀人校验 | 后端：分享令牌 + 受邀邮箱/成员匹配；前端：邀请名单编辑 | 依赖组织成员与邮箱验证 |
+| 7 | `/v2/changelogs`、`/v2/changelogs/latest`、`/v2/changelogs/` | 用户可见更新日志完全缺失（只有上游 admin 后台的日志维护面） | 后端：只读 changelog 表 + 3 路由；前端：What's new 抽屉 | 内容运营流程（谁写、何时发） |
+| 8 | `/v2/users/me/email/*`、`/v2/users/me/tos`、`/v2/users/me/onboarding-info` | 邮箱是即时改写，无验证；ToS 无接受记录；onboarding 无完成态 | 后端：验证码/双确认、ToS 版本表、onboarding 字段；前端：引导页 | 邮件服务（当前无）与法务文案 |
+
+## 六、附注
+
+- 本轮是只读盘点：除新增本文件与 `route-coverage.json` 外，未改 `src/`、`prisma/`、`tests/`。
+- `/v2/sessions/`（会话笔记）在基线 `a3fdecee` 上确认为 `absent`；同波 `w3-notes` 正在另一 worktree 实现，落地后该条应改判 `covered` 并同步 JSON。
+- `/v2/agent/` 的 111 次与 `/v2/projects/` 的 97 次合计占 128 条观测的绝大部分计数，但它们是前缀聚合；判断覆盖时看的是端点族，不是次数。
+- `ours` 中的方法来自静态 `grep export async function`，未运行构建或测试（本批禁止）。
