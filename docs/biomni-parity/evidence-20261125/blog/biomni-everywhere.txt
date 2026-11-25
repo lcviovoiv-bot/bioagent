@@ -1,0 +1,23 @@
+Announcing Biomni Everywhere
+2026-06-25T04:30:56.695Z · 1 min read
+
+Biology doesn’t happen in one place.
+Announcing Biomni Everywhere, a suite of new capabilities that brings Biomni Lab to your desktop, your phone, and your agent of choice, with Slack and Microsoft Teams coming next.
+[image: Biomni Lab on desktop and mobile]
+
+## Biomni MCP
+Available now. The Biomni MCP enables access to the Integrated Biology Environment from agents you already use, like Claude and Codex, or ones you've built yourself.
+Add the MCP server: https://mcp.phylo.bio/mcp
+  [link] https://mcp.phylo.bio/mcp
+
+## Biomni Desktop
+Coming soon on macOS. Biomni Desktop connects to your local environment, bringing your files into Biomni and writing results back to your machine.
+Sign up for the closed beta.
+  [link] https://forms.gle/JbB4vV4GdaZcaLU19
+
+## Biomni Mobile
+Coming soon on iOS. Biomni Mobile puts the power of the Biomni cloud in your pocket, so you can launch and steer research tasks from anywhere.
+Sign up for the closed beta.
+  [link] https://forms.gle/JbB4vV4GdaZcaLU19
+
+## No matter when, where, or how you work, Biomni Everywhere has you covered.
