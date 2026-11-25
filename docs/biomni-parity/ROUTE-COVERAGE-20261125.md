@@ -87,7 +87,7 @@
 
 | 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
 |---|---:|---|---|---|
-| `/v2/projects/` | 97 | partial | `src/app/api/projects/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/projects/[id]/members/route.ts GET,PUT`<br>`src/app/api/projects/[id]/members/[userId]/route.ts DELETE`<br>`src/app/api/projects/[id]/workspace-access/route.ts GET,PUT,DELETE`<br>`src/app/api/agent-runs/route.ts GET` | 详情/改名删/成员/工作区可见性齐；缺项目内会话、结果、文件、数据集的命名空间端点。上游 97 次多数是 /projects/{pid}/… |
+| `/v2/projects/` | 97 | partial | `src/app/api/projects/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/projects/[id]/members/route.ts GET,PUT`<br>`src/app/api/projects/[id]/members/[userId]/route.ts DELETE`<br>`src/app/api/projects/[id]/workspace-access/route.ts GET,PUT,DELETE`<br>`src/app/api/agent-runs/route.ts GET` | 详情/改名删/成员/工作区可见性齐；缺项目内会话、结果、文件、数据集的命名空间端点。上游 97 次多数是 /projects/{pid}/…；且 ensureProject 固定取最早项目，新建项目 B 后上传/新会话仍落 A，按项目邀请会持续错配（协作面，不只文件面） |
 | `/v2/projects` | 15 | covered | `src/app/api/projects/route.ts GET,POST` | 项目列表（同时带默认项目的 files/datasets 供文件页使用）与创建 |
 
 ### 会话与运行（11 条）
