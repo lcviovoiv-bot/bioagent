@@ -189,7 +189,13 @@ export async function listWorkbenchTasksForViewer(userId: string, take = 50, pro
 
   // 共享会放大候选集：窗口留 4 倍再按「最后活动」精确排序取前 take 条。
   const conversations = await prisma.conversation.findMany({
-    where: { projectId, OR: [{ userId }, { projectId: { in: [...projectRoles.keys()] } }] },
+    where: {
+      projectId,
+      OR: [{ userId }, {
+        projectId: { in: [...projectRoles.keys()] },
+        sharedWithProjectId: { equals: prisma.conversation.fields.projectId },
+      }],
+    },
     orderBy: { createdAt: "desc" },
     take: Math.max(take * 4, take),
     select: { id: true, userId: true, title: true, projectId: true, createdAt: true },

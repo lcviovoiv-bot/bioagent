@@ -50,7 +50,7 @@ export async function checkConversationMove(input: {
 
   await prisma.conversation.update({
     where: { id: input.conversationId },
-    data: { projectId: input.destProjectId },
+    data: { projectId: input.destProjectId, sharedWithProjectId: null },
   });
   return { movable: true, projectId: input.destProjectId, changed: true };
 }

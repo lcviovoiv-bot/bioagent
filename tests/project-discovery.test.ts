@@ -59,7 +59,7 @@ test("project discovery follows explicit and workspace access without exposing p
     const { listWorkbenchTasksForViewer } = await import("../src/lib/workbench/tasks");
     const { resolveConversationAccess, canWriteConversation } = await import("../src/lib/workbench/conversation-access");
     await prisma.project.update({ where: { id: "shared" }, data: { workspaceAccess: "" } });
-    await prisma.conversation.create({ data: { id: "shared-task", userId: owner, projectId: "shared", title: "Shared task" } });
+    await prisma.conversation.create({ data: { id: "shared-task", userId: owner, projectId: "shared", sharedWithProjectId: "shared", title: "Shared task" } });
     await prisma.conversation.create({ data: { id: "personal-task", userId: guest, projectId: "personal", title: "Personal task" } });
     const admin = await prisma.projectMember.create({ data: { userId: guest, projectId: "shared", role: "admin" } });
     assert.equal(await visible(), "admin");
