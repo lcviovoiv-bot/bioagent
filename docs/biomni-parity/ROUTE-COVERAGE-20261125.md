@@ -18,7 +18,7 @@
 
 补充约定：
 
-1. `ours` 只列 `/api` 路由文件与方法；服务端组件、lib 内编译期目录、环境变量开关不算端点，写进 `note`（本表因此有 3 条 `partial` + `ours: []`：`/v2/pipelines/catalog`、`/v2/flags`、`/v2/apps/available`）。
+1. `ours` 只列 `/api` 路由文件与方法；服务端组件、lib 内编译期目录、环境变量开关不算端点，写进 `note`（本表因此有 2 条 `partial` + `ours: []`：`/v2/pipelines/catalog`、`/v2/apps/available`）。
 2. `internal` 不因为「我方也做后台」而改判：`/api/ops/*` 是我方自建运营台，与上游 128 条前缀无对应关系，不回填到本表。
 3. `covered` 允许路径不同（`/v2/artifact-shares` ↔ `/api/artifact-shares`），不允许语义不同。
 
@@ -26,22 +26,28 @@
 
 | covered | partial | absent | internal | 合计 |
 |---:|---:|---:|---:|---:|
-| 27 | 45 | 18 | 38 | 128 |
+| 31 | 44 | 16 | 37 | 128 |
+
+> 2026-11-25 合并后复核：本波四路代码（trace 下载 / 成员只读 / 会话笔记 / flags·queue·搜索）
+> 落地后改判 5 条，计数由 `27/45/18/38` 变为 `31/44/16/37`（合计仍 128）。
+> 改判明细：`/v2/sessions/` absent→covered、`/v2/agent/sessions/search` absent→covered、
+> `/v2/files/sessions/` partial→covered、`/v2/flags` partial→covered、
+> `/v2/queue/status` internal→partial（端点已回计数，无准入队列，`position` 恒 null）。
 
 按域分布：
 
 | 域 | 条数 | covered | partial | absent | internal |
 |---|---:|---:|---:|---:|---:|
-| 认证与账户 | 22 | 9 | 7 | 2 | 4 |
+| 认证与账户 | 22 | 10 | 6 | 2 | 4 |
 | 组织与邀请 | 5 | 3 | 2 | 0 | 0 |
 | 项目 | 2 | 1 | 1 | 0 | 0 |
-| 会话与运行 | 11 | 5 | 4 | 2 | 0 |
-| 文件与存储 | 31 | 2 | 21 | 8 | 0 |
+| 会话与运行 | 11 | 7 | 4 | 0 | 0 |
+| 文件与存储 | 31 | 3 | 20 | 8 | 0 |
 | 分享与公开回放 | 3 | 2 | 1 | 0 | 0 |
 | 技能与能力 | 6 | 2 | 2 | 2 | 0 |
 | 集成与连接器 | 5 | 1 | 3 | 1 | 0 |
 | 反馈与通知 | 5 | 2 | 3 | 0 | 0 |
-| 管理与运营 | 38 | 0 | 1 | 3 | 34 |
+| 管理与运营 | 38 | 0 | 2 | 3 | 33 |
 | 计费 | 0 | 0 | 0 | 0 | 0 |
 
 ## 三、逐域对照
@@ -100,9 +106,9 @@
 | `/v2/agent/user/sessions/recent` | 5 | covered | `src/app/api/conversations/route.ts GET` | 侧栏任务流即最近会话（含产出的 plan）；与上游 recent 同语义 |
 | `/v2/cron-jobs/` | 4 | covered | `src/app/api/scheduled-tasks/route.ts GET,POST`<br>`src/app/api/scheduled-tasks/[id]/route.ts PATCH,DELETE` | 定时任务定义/暂停/删除；执行由 scheduler 负责，与上游 cron-jobs 同语义 |
 | `/v2/agent/model-profiles` | 2 | covered | `src/app/api/settings/model-profiles/route.ts GET,POST`<br>`src/app/api/settings/model-profiles/[id]/route.ts PATCH,DELETE` | 模型档案（自定义 baseUrl/model/默认项）的增删改查 |
-| `/v2/sessions/` | 2 | absent | — | 会话笔记（GET/PUT /v2/sessions/{sid}/notes，body {content}，空串清空）无对应；基线 a3fdecee 无 Conversation.notes 与 notes 路由。本波 w3-notes 正在实现 |
+| `/v2/sessions/` | 2 | covered | `src/app/api/conversations/[id]/notes/route.ts GET,PUT` | 会话笔记 GET/PUT（`Conversation.notes` + `notesUpdatedAt`），body 兼容 `{content}` 与 `{notes}`，空串清空、上限 100k 字符 413。偏差：存 DB，尚未镜像到 `execution_trace/NOTES.md` |
 | `/v2/agent/sessions/` | 1 | covered | `src/app/api/chat/route.ts GET`<br>`src/app/api/conversations/[id]/route.ts GET` | 会话详情 = 消息列表 + 线程元数据（title/project/createdAt/skill） |
-| `/v2/agent/sessions/search` | 1 | absent | — | 无会话检索端点，也没有搜索 UI；侧栏只按时间倒序列出任务 |
+| `/v2/agent/sessions/search` | 1 | covered | `src/app/api/conversations/search/route.ts GET` | 按 title/content 子串匹配**本人**会话，`take<=20`；跨项目/跨组织的共享检索未开（成员共享面另批） |
 | `/v2/agent/user/sessions/status` | 1 | partial | `src/app/api/agent-runs/[id]/route.ts GET`<br>`src/app/api/jobs/[id]/route.ts GET` | 无「我的会话运行状态」聚合端点；运行态按 run/job 单查，前端自行拼装 |
 | `/v2/cron-jobs` | 1 | covered | `src/app/api/scheduled-tasks/route.ts GET,POST` | 定时任务集合的列表与创建 |
 
@@ -118,7 +124,7 @@
 | `/v2/cloud-storage/import` | 3 | absent | — | 无云存储文件导入；数据入口是网页直传/分片 + dataset register-path |
 | `/v2/cloud-storage/import-by-link` | 3 | absent | — | 无链接导入（S3/URL 拉取）端点 |
 | `/v2/cloud-storage/list-s3-bucket` | 3 | absent | — | 无 S3 bucket 列举；无 AWS 凭证模型 |
-| `/v2/files/sessions/` | 3 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/[...path]/route.ts GET` | 会话结果靠 out/{conversationId}/ 路径前缀过滤；无独立会话文件命名空间，不能列会话输入件 |
+| `/v2/files/sessions/` | 3 | covered | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/[...path]/route.ts GET`<br>`src/app/api/files/sessions/[id]/trace/download/route.ts GET` | 会话结果按 `out/{conversationId}/` 前缀过滤；`trace/download` 已按上游语义（单件 `.ipynb` / 多件 `.zip` / 无则 404 `trace_not_available`），文件名取 `Content-Disposition` 兜底 `execution_trace_{sid}.ipynb` |
 | `/v2/files/apps/` | 2 | absent | — | 无 app 专属文件命名空间 |
 | `/v2/files/folders` | 2 | partial | `src/app/api/files/folder/route.ts POST` | 仅建目录；无目录重命名/下载/移动/列举（列举靠扁平 files 前端过滤） |
 | `/v2/files/results/bulk-download` | 2 | partial | `src/app/api/files/archive/route.ts POST` | 同步 ZIP 打包在；无 prepare/stream 两段式与大集合流式 |
@@ -212,7 +218,7 @@
 | `/v2/changelogs/` | 1 | absent | — | 无单条更新日志详情端点/页面 |
 | `/v2/changelogs/latest` | 1 | absent | — | 无最新更新日志端点/未读标记 |
 | `/v2/dictation/sessions` | 1 | internal | — | 上游语音听写会话，非我方产品面 |
-| `/v2/flags` | 1 | partial | — | 无 flags HTTP 端点；src/lib/flags.ts 从 BIOMNI_FEATURE_FLAGS 读部署级开关，客户端拿不到 |
+| `/v2/flags` | 1 | covered | `src/app/api/flags/route.ts GET` | 回显 `BIOMNI_FEATURE_FLAGS` 的实际取值与判定谓词；`enable_team_sharing` 不是第二权限源，真正挡分享的是 `org.type === "personal"` |
 | `/v2/kyc/inquiries` | 1 | internal | — | 上游 KYC 问询，属商业面 |
 | `/v2/kyc/status` | 1 | internal | — | 上游 KYC 状态，属商业面 |
 | `/v2/license/lease` | 1 | internal | — | 上游许可证租约，属商业/合规面 |
@@ -220,7 +226,7 @@
 | `/v2/license/status` | 1 | internal | — | 上游许可证状态，属商业/合规面 |
 | `/v2/public-platform-notice` | 1 | internal | — | 上游平台公告（运维广播），我方不该按 API 实现 |
 | `/v2/queue/` | 1 | internal | — | 上游内部队列操作 |
-| `/v2/queue/status` | 1 | internal | — | 上游内部队列探针 |
+| `/v2/queue/status` | 1 | partial | `src/app/api/queue/status/route.ts GET` | 端点已回本人 `running`/`queued` 计数；我方没有准入队列，`position` 恒 `null`，不编造排队位次 |
 | `/v2/redoc` | 1 | internal | — | 上游 API 文档页（Redoc），非产品端点 |
 | `/v2/surveys/product-nps` | 1 | internal | — | 上游 NPS 问卷，属商业面 |
 
@@ -235,7 +241,8 @@
 ```text
 evidence endpoints : 128
 coverage entries   : 128
-covered=27 partial=45 absent=18 internal=38 (sum=128)
+covered=31 partial=44 absent=16 internal=37 (sum=128)
+invariant violations: 0 duplicate paths: 0
 partial with empty ours: 3 (capacity exists off-endpoint; see note)
 ours route files verified: 59
 ① entries == 128 + path/count match : PASS
@@ -250,9 +257,9 @@ ALL CHECKS PASSED
 
 | # | 上游端点 | 我方缺口 | 预估改动面 | 依赖 |
 |---:|---|---|---|---|
-| 1 | `/v2/sessions/{sid}/notes`（GET/PUT） | 会话笔记整个缺失：无 notes 列、无路由、无 UI | schema（`Conversation.notes` 加列迁移）+ 后端 1 路由 + 前端任务页笔记面板 | 无（纯增量）；本波 w3-notes 已并行开工 |
+| 1 | ~~`/v2/sessions/{sid}/notes`（GET/PUT）~~ | **已补**（2026-11-25）：`Conversation.notes` + `/api/conversations/[id]/notes` + 任务页笔记面板 | — | 剩余：镜像到 `execution_trace/NOTES.md`，依赖 A1 workdir 生命周期 |
 | 2 | `/v2/projects/{pid}/sessions` 及项目内结果/文件命名空间 | 有项目实体与成员，但会话只按 run 的 projectId 过滤，文件/数据集仍绑 `ensureProject` 默认项目 | 后端：会话列表 projectId 过滤、ProjectFile/Dataset 的 project 作用域；前端：项目切换器 | 先定「默认项目」兼容策略，避免历史文件失联 |
-| 3 | `/v2/agent/sessions/search`、`/v2/agent/files/uploads/search` | 无任何检索端点与搜索框；侧栏只按时间倒序 | 后端：按 title/content 的查询（Prisma 索引）+ 前端搜索入口 | 需先定索引与权限边界（跨项目/跨组织） |
+| 3 | ~~`/v2/agent/sessions/search`~~、`/v2/agent/files/uploads/search` | **会话检索已补**（2026-11-25，本人范围）；上传件检索仍无 | 后端：文件检索；前端：搜索框（会话 + 文件统一入口） | 需先定索引与权限边界（跨项目/跨组织） |
 | 4 | `/v2/files/tree`、`/v2/files/folder-contents`、`folders/rename`、`folders/download`、`folders/move/stream`、`bulk-delete` | 文件页用扁平列表 + 前端过滤；目录不能改名/递归下载/移动，删除只能逐个 | 后端：目录列举/改名/批量删除/递归 ZIP；前端：树组件 | 依赖项目作用域（第 2 条） |
 | 5 | `/v2/cloud-storage/*`（import、import-by-link、list-s3-bucket、imports/active） | 只有三个云盘连接器的展示开关，无 OAuth/凭证/拉取/导入任务 | 后端：连接实体 + 导入任务表 + 轮询端点；集成：OAuth/STS | 外部云厂商凭证与网络出口；合规评审 |
 | 6 | `/v2/agent/sessions/{sid}/share` 的 invited 模式 | 公开链接可用；`access=invited` 仅落库，匿名读一律 403，没有受邀人校验 | 后端：分享令牌 + 受邀邮箱/成员匹配；前端：邀请名单编辑 | 依赖组织成员与邮箱验证 |
@@ -262,6 +269,6 @@ ALL CHECKS PASSED
 ## 六、附注
 
 - 本轮是只读盘点：除新增本文件与 `route-coverage.json` 外，未改 `src/`、`prisma/`、`tests/`。
-- `/v2/sessions/`（会话笔记）在基线 `a3fdecee` 上确认为 `absent`；同波 `w3-notes` 正在另一 worktree 实现，落地后该条应改判 `covered` 并同步 JSON。
+- `/v2/sessions/`（会话笔记）在基线 `a3fdecee` 上为 `absent`；2026-11-25 合并后已改判 `covered`，JSON 与逐域表同步。
 - `/v2/agent/` 的 111 次与 `/v2/projects/` 的 97 次合计占 128 条观测的绝大部分计数，但它们是前缀聚合；判断覆盖时看的是端点族，不是次数。
 - `ours` 中的方法来自静态 `grep export async function`，未运行构建或测试（本批禁止）。

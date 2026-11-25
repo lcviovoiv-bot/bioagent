@@ -398,12 +398,13 @@
   {
     "path": "/v2/files/sessions/",
     "count": 3,
-    "status": "partial",
+    "status": "covered",
     "ours": [
       "src/app/api/projects/route.ts GET",
-      "src/app/api/files/[...path]/route.ts GET"
+      "src/app/api/files/[...path]/route.ts GET",
+      "src/app/api/files/sessions/[id]/trace/download/route.ts GET"
     ],
-    "note": "会话结果靠 out/{conversationId}/ 路径前缀过滤；无独立会话文件命名空间，不能列会话输入件"
+    "note": "会话结果按 out/{conversationId}/ 前缀过滤；trace/download 已按上游语义（单件 .ipynb / 多件 .zip / 无则 404 trace_not_available）"
   },
   {
     "path": "/v2/organizations",
@@ -553,9 +554,11 @@
   {
     "path": "/v2/sessions/",
     "count": 2,
-    "status": "absent",
-    "ours": [],
-    "note": "会话笔记（GET/PUT /v2/sessions/{sid}/notes，body {content}，空串清空）无对应；基线 a3fdecee 无 Conversation.notes 与 notes 路由。本波 w3-notes 正在实现"
+    "status": "covered",
+    "ours": [
+      "src/app/api/conversations/[id]/notes/route.ts GET,PUT"
+    ],
+    "note": "会话笔记 GET/PUT 已实现（w3）：Conversation.notes + notesUpdatedAt；body 兼容上游 {content} 与 {notes}。偏差：存 DB，不落 execution_trace/NOTES.md"
   },
   {
     "path": "/v2/admin/changelog-assets/upload-url",
@@ -607,9 +610,11 @@
   {
     "path": "/v2/agent/sessions/search",
     "count": 1,
-    "status": "absent",
-    "ours": [],
-    "note": "无会话检索端点，也没有搜索 UI；侧栏只按时间倒序列出任务"
+    "status": "covered",
+    "ours": [
+      "src/app/api/conversations/search/route.ts GET"
+    ],
+    "note": "按 title/content 子串匹配本人会话，take<=20；跨项目/跨组织检索未开（成员侧共享搜索另批）"
   },
   {
     "path": "/v2/agent/tinker-checkpoints/validate",
@@ -878,9 +883,11 @@
   {
     "path": "/v2/flags",
     "count": 1,
-    "status": "partial",
-    "ours": [],
-    "note": "无 flags HTTP 端点；src/lib/flags.ts 从 BIOMNI_FEATURE_FLAGS 读部署级开关，客户端拿不到"
+    "status": "covered",
+    "ours": [
+      "src/app/api/flags/route.ts GET"
+    ],
+    "note": "回显 BIOMNI_FEATURE_FLAGS 的取值与判定谓词；enable_team_sharing 不是第二权限源，挡分享的是 org.type"
   },
   {
     "path": "/v2/integrations/buckets",
@@ -993,9 +1000,11 @@
   {
     "path": "/v2/queue/status",
     "count": 1,
-    "status": "internal",
-    "ours": [],
-    "note": "上游内部队列探针"
+    "status": "partial",
+    "ours": [
+      "src/app/api/queue/status/route.ts GET"
+    ],
+    "note": "端点已回本人 running/queued 计数；我方没有准入队列，position 恒 null，不编造排队位次"
   },
   {
     "path": "/v2/redoc",
