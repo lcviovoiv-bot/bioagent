@@ -89,6 +89,12 @@ export function FilesView() {
   const [folderOpen, setFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState("");
+  /** 目录重命名（对齐上游 folders/rename）：复用新建目录的对话框样式。 */
+  const [renameTarget, setRenameTarget] = useState<DriveFile | null>(null);
+  const [renameName, setRenameName] = useState("");
+  const [renameError, setRenameError] = useState("");
+  /** 当前云盘实际对应的项目 id（来自 /api/projects 的 project 字段）；目录重命名要发相对项目根的路径。 */
+  const [resolvedProjectId, setResolvedProjectId] = useState("");
   const [currentFolder, setCurrentFolder] = useState<DriveFile | null>(null);
   const [previewMiss, setPreviewMiss] = useState("");
   /** 预览面板里 CSV/TSV 的“首行作表头”开关，与 Biomni 预览一致，默认开启 */
@@ -154,6 +160,7 @@ export function FilesView() {
       if (projRes.ok) {
         const data = await projRes.json();
         setFiles(data.files || []);
+        setResolvedProjectId(data?.project?.id ?? "");
       }
     } catch {
       /* 保持空列表 */
@@ -620,6 +627,21 @@ export function FilesView() {
                                     {locale === "en" ? "View source in trace" : "在轨迹中查看来源"}
                                   </button>
                                 ) : null}
+                                {f.kind === "folder" ? (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setMenuFile(null);
+                                      setRenameTarget(f);
+                                      setRenameName(f.name);
+                                      setRenameError("");
+                                    }}
+                                    className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                                  >
+                                    {locale === "en" ? "Rename" : "重命名"}
+                                  </button>
+                                ) : null}
                                 <a role="menuitem" href={apiFilesHref(userId, f.relPath || f.name)} download={f.name} className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">{locale === "en" ? "Download" : "下载"}</a>
                                 {f.kind !== "folder" && sharingEnabled ? (
                                   <button
@@ -777,6 +799,51 @@ export function FilesView() {
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setFolderOpen(false)} className="h-9 rounded-md border border-border px-3 text-sm">{locale === "en" ? "Cancel" : "取消"}</button>
               <button type="submit" disabled={!folderName.trim()} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">{locale === "en" ? "Create" : "创建"}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
+      {renameTarget ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4" onClick={() => setRenameTarget(null)}>
+          <form
+            className="w-full max-w-sm rounded-xl border border-border bg-background p-5 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const nextName = renameName.trim();
+              if (!nextName) return;
+              const relPath = (renameTarget.relPath || "").replace(/\\/g, "/");
+              const projectPrefix = userId && resolvedProjectId ? `${userId}/${resolvedProjectId}/` : "";
+              // 目录行 relPath = <owner>/<project>/folders/<id>；接口要项目根相对路径。
+              const path = projectPrefix && relPath.startsWith(projectPrefix) ? relPath.slice(projectPrefix.length) : relPath;
+              if (!path) {
+                setRenameError("missing_folder_path");
+                return;
+              }
+              const response = await fetch("/api/files/folder", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json", ...authHeaders() },
+                body: JSON.stringify({ path, name: nextName, projectId: resolvedProjectId }),
+              });
+              if (!response.ok) {
+                const data = (await response.json().catch(() => ({}))) as { error?: string };
+                setRenameError(data.error || "Unable to rename folder");
+                return;
+              }
+              setRenameTarget(null);
+              setRenameName("");
+              setRenameError("");
+              await load();
+            }}
+          >
+            <h2 className="text-lg font-semibold">{locale === "en" ? "Rename folder" : "重命名文件夹"}</h2>
+            <label htmlFor="rename-folder-name" className="mt-4 block text-sm font-medium">{locale === "en" ? "Folder name" : "文件夹名称"}</label>
+            <input id="rename-folder-name" autoFocus value={renameName} onChange={(event) => setRenameName(event.target.value)} className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            {renameError ? <p className="mt-2 text-sm text-destructive">{renameError}</p> : null}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setRenameTarget(null)} className="h-9 rounded-md border border-border px-3 text-sm">{locale === "en" ? "Cancel" : "取消"}</button>
+              <button type="submit" disabled={!renameName.trim() || renameName.trim() === renameTarget.name} className="h-9 rounded-md bg-[#C7D7FF] px-3 text-sm font-medium text-[#2F4C8F] disabled:opacity-50">{locale === "en" ? "Save" : "保存"}</button>
             </div>
           </form>
         </div>

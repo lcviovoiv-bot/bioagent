@@ -72,6 +72,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/files-directory.test.ts",
       // W9：目录级打包下载（权限逐条判定、超限拒绝而非截断）。
       "tests/folder-archive.test.ts",
+      // W12：目录重命名（有界同步；超过 500 行显式拒绝，不做半棵子树）。
+      "tests/folder-rename.test.ts",
       // W11：文件搜索端点（口径与会话搜索一致、权限逐条判定）。
       "tests/files-search.test.ts",
       "tests/artifact-share.test.ts",

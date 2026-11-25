@@ -20,6 +20,12 @@ export const MAX_TREE_ENTRIES = 500;
 export const MAX_TREE_ROWS = 2000;
 /** 批量删除一次最多接受的 id 数。 */
 export const MAX_BULK_DELETE = 100;
+/**
+ * 一次目录重命名最多影响的行数（文件 + 目录行）。上游走 SSE 进度流，
+ * 我方没有流式面：超过这个数就显式拒绝（`folder_rename_requires_stream`），
+ * 绝不改一半 —— 半棵子树换了名字比直接拒绝更难收拾。
+ */
+export const MAX_FOLDER_RENAME_ROWS = 500;
 /** 单段文件名长度上限（对齐主流文件系统 255 字节/字符的口径）。 */
 export const MAX_FILE_NAME = 255;
 
@@ -59,6 +65,19 @@ export function parseFileName(raw: unknown): FileNameCheck {
   // 运行态笔记本对用户不可见，不能靠重命名把隐藏产物变出来。
   if (isHiddenRunArtifact(name)) return { ok: false, error: "reserved_file_name" };
   return { ok: true, name };
+}
+
+/** 目录重命名目标：与文件名同一套规则，错误码换成目录口径。 */
+export type FolderNameCheck =
+  | { ok: true; name: string }
+  | { ok: false; error: "invalid_folder_name" | "folder_name_too_long" | "reserved_folder_name" };
+
+export function parseFolderName(raw: unknown): FolderNameCheck {
+  const parsed = parseFileName(raw);
+  if (parsed.ok) return parsed;
+  if (parsed.error === "file_name_too_long") return { ok: false, error: "folder_name_too_long" };
+  if (parsed.error === "reserved_file_name") return { ok: false, error: "reserved_folder_name" };
+  return { ok: false, error: "invalid_folder_name" };
 }
 
 /**
