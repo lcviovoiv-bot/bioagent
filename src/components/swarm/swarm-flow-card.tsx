@@ -120,7 +120,7 @@ export function SwarmFlowCard({ api, className }: { api: SwarmFlowApi; className
         </p>
       ) : null}
 
-      {api.gate.ok && !api.blockedKey && api.phase !== "approved" && !plan ? (
+      {api.gate.ok && !api.blockedKey && (api.phase === "idle" || api.phase === "decomposing") && !plan ? (
         <div className="mt-2">
           <label className="mb-1 block text-[11px] font-medium text-muted-foreground" htmlFor={`swarm-goal-${api.runId ?? "none"}`}>
             {t("swarm.flow.goal")}
