@@ -252,20 +252,37 @@ export function useSwarmFlow(input: {
   }, []);
 
   /* ---------------- 执行：pump + 轮询 ---------------- */
+  // 当前状态放 ref：轮询 effect 不能依赖 `swarm`，否则每次 setSwarm 都会重建 interval
+  // 并立刻 tick 一次，变成紧循环。状态只在每个 tick 内读取。
+  const statusRef = useRef<string | null>(null);
+  const reportLoadedRef = useRef(false);
+  useEffect(() => {
+    statusRef.current = swarm?.status ?? null;
+  }, [swarm?.status]);
+
   useEffect(() => {
     if (action !== "approved") return;
     const id = runIdRef.current;
     const swarmId = swarmIdRef.current;
     if (!id || !swarmId) return;
-    if (swarm && !swarmIsLive(swarm.status)) {
-      if (swarm.status === "done") void loadReport(id, swarmId);
-      return;
-    }
     let cancelled = false;
+    let timer = 0;
+    const finish = async () => {
+      window.clearInterval(timer);
+      if (!reportLoadedRef.current) {
+        reportLoadedRef.current = true;
+        await loadReport(id, swarmId);
+      }
+    };
     const tick = async () => {
       if (cancelled) return;
+      const status = statusRef.current;
+      if (status && !swarmIsLive(status)) {
+        await finish();
+        return;
+      }
       // 只有 running 才推进；paused / awaiting_approval 推进没有意义（pump 会 409）。
-      if (swarm?.status === "running") {
+      if (status === "running") {
         try {
           const res = await fetch(
             `/api/agent-runs/${encodeURIComponent(id)}/swarm/${encodeURIComponent(swarmId)}/pump`,
@@ -289,15 +306,15 @@ export function useSwarmFlow(input: {
         }
       }
       const next = await loadView(id, swarmId);
-      if (!cancelled && next && next.status === "done") await loadReport(id, swarmId);
+      if (!cancelled && next && !swarmIsLive(next.status)) await finish();
     };
-    const timer = window.setInterval(() => void tick(), POLL_MS);
+    timer = window.setInterval(() => void tick(), POLL_MS);
     void tick();
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [action, loadReport, loadView, swarm]);
+  }, [action, loadReport, loadView]);
 
   /* ---------------- 动作 ---------------- */
   const decompose = useCallback(async () => {
@@ -380,25 +397,12 @@ export function useSwarmFlow(input: {
         return;
       }
       swarmIdRef.current = result.swarmId;
+      reportLoadedRef.current = false;
       setAction("approved");
-      const view = await loadView(id, result.swarmId);
-      if (!view && alive.current) {
-        setSwarm({
-          id: result.swarmId,
-          status: "running",
-          round: 1,
-          plan: currentPlan,
-          planRevision: result.planRevision,
-          maxAgents: commit.maxAgents,
-          maxRounds: commit.maxRounds,
-          repeatIf: planMeta?.repeatIf ?? "",
-          errorCode: "",
-          members: [],
-          rounds: [],
-        });
-      }
+      // 视图交给轮询里的首次 GET：本地不根据 approve 响应拼一份「成员为空」的假快照。
+      await loadView(id, result.swarmId);
     },
-    [action, goal, loadView, plan, planMeta?.repeatIf],
+    [action, goal, loadView, plan],
   );
 
   const refresh = useCallback(async () => {
