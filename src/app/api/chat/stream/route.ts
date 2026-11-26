@@ -52,7 +52,6 @@ export async function POST(req: Request) {
   if (userId instanceof NextResponse) return userId;
 
   let body: {
-    projectId?: string;
     query?: string;
     conversationId?: string;
     mode?: string;
@@ -253,7 +252,6 @@ export async function POST(req: Request) {
             onTrace: (event) => send("trace", event),
           })
         : await runZhisheng({
-            projectId: body.projectId,
             query,
             userId,
             conversationId,

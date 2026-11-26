@@ -50,7 +50,6 @@ export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   let body: {
-    projectId?: string;
     query?: string;
     conversationId?: string;
     mode?: string;
