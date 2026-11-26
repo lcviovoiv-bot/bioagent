@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { ClarificationHttpError, runClarificationTurn, runZhisheng } from "@/lib/agent/engine";
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   let body: {
+    projectId?: string;
     query?: string;
     conversationId?: string;
     mode?: string;
@@ -81,6 +83,13 @@ export async function POST(req: Request) {
   }
   // Validate before touching string methods / Prisma: wrong types are 400s,
   // never TypeError or Prisma validation 500s.
+  if (body.projectId !== undefined) {
+    if (typeof body.projectId !== "string" || !body.projectId || body.conversationId) {
+      return NextResponse.json({ error: "invalid projectId" }, { status: 400 });
+    }
+    const owned = await prisma.project.findFirst({ where: { id: body.projectId, userId }, select: { id: true } });
+    if (!owned) return NextResponse.json({ error: "project_not_found" }, { status: 404 });
+  }
   if (body.query !== undefined && typeof body.query !== "string") {
     return NextResponse.json({ error: "query required" }, { status: 400 });
   }

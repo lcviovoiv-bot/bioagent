@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+import { useWorkbenchProjectId } from "./project-context";
 import { createPortal } from "react-dom";
 import {
   Atom,
@@ -37,6 +39,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { categoryZh, skillDescZh, skillDisplayName } from "@/lib/biomni/skills-i18n";
+
+const MoleculeDialog = dynamic(() => import("./MoleculeDialog"), { ssr: false });
 
 type Props = {
   onAttachFiles?: (names: string[]) => void;
@@ -81,6 +85,8 @@ export function ComposerAddMenu({
   onComposerTrigger,
 }: Props) {
   const { locale } = useI18n();
+  const projectId = useWorkbenchProjectId();
+  const [drawing, setDrawing] = useState(false);
   const english = locale === "en";
   const [open, setOpen] = useState(false);
   /** Connectors / Alerts open submenus, mirroring the captured Biomni "+" menu. */
@@ -111,7 +117,7 @@ export function ComposerAddMenu({
     setFilesError(false);
     setFiles([]);
     try {
-      const res = await fetch("/api/projects", { headers: authHeaders(), cache: "no-store" });
+      const res = await fetch("/api/projects" + (projectId ? "?projectId=" + encodeURIComponent(projectId) : ""), { headers: authHeaders(), cache: "no-store" });
       if (!res.ok) throw new Error("file_list_failed");
       const data = (await res.json()) as { files?: ListedFile[] };
       setFiles((data.files || []).filter((f) => f.kind !== "output" && f.kind !== "plot"));
@@ -120,7 +126,7 @@ export function ComposerAddMenu({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [projectId]);
 
   useEffect(() => {
     folderInputRef.current?.setAttribute("webkitdirectory", "");
@@ -243,13 +249,13 @@ export function ComposerAddMenu({
   const upload = useCallback(
     async (list: FileList | File[]) => {
       const candidates = Array.from(list).filter((f) => f.size > 0 && !f.name.startsWith("."));
-      if (disabled || uploadInFlight.current || !candidates.length) return;
+      if (disabled || uploadInFlight.current || !candidates.length) return false;
       uploadInFlight.current = true;
       setUploading(true);
       onUploadingChange?.(true);
       const toastId = toast.loading(english ? `Uploading ${candidates.length} file(s)…` : `正在上传 ${candidates.length} 个文件…`);
       try {
-        const result = await uploadFiles(candidates);
+        const result = await uploadFiles(candidates, { projectId });
         if (result.uploaded.length) {
           attachFiles(result.uploaded);
           toast.success(english ? `Uploaded ${result.uploaded.length} file(s)` : `已上传 ${result.uploaded.length} 个文件`, { id: toastId });
@@ -267,6 +273,7 @@ export function ComposerAddMenu({
           toast.error(result.failed.slice(0, 3).map((f) => f.error).join(english ? "; " : "；"), { id: toastId });
         }
         if (!result.uploaded.length && !result.failed.length) toast.dismiss(toastId);
+        return result.uploaded.length === candidates.length;
       } catch (e) {
         toast.error(e instanceof Error ? e.message : english ? "Upload failed" : "上传失败", { id: toastId });
       } finally {
@@ -277,7 +284,7 @@ export function ComposerAddMenu({
         if (folderInputRef.current) folderInputRef.current.value = "";
       }
     },
-    [attachFiles, disabled, english, onFilesChanged, onUploadingChange],
+    [projectId, attachFiles, disabled, english, onFilesChanged, onUploadingChange],
   );
 
   const go = useCallback(
@@ -372,7 +379,7 @@ export function ComposerAddMenu({
               setConnectorsOpen(false);
               setAlertsOpen(false);
               if (onDrawMolecule) onDrawMolecule();
-              else toast.message(english ? "Molecule drawing is not available here." : "此处暂不支持绘制分子");
+              else setDrawing(true);
             }}
             className={itemClass}
           >
@@ -561,6 +568,7 @@ export function ComposerAddMenu({
           if (e.target.files?.length) void upload(e.target.files);
         }}
       />
+      {drawing && <MoleculeDialog english={english} onCancel={() => setDrawing(false)} onAdd={async file => Boolean(await upload([file]))} />}
       <input
         ref={folderInputRef}
         type="file"
