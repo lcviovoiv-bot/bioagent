@@ -319,6 +319,32 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 `data-testid` 沿用上游：`swarm-plan-graph`、`swarm-plan-graph-expand`、`swarm-flow`、`swarm-flow-details`，
 本批新增 `swarm-plan-approve`、`swarm-agents-panel`、`swarm-steer-input`。
 
+### 挂载（2026-11-26 落地，S6 的后半截）
+
+上表这些面在 S6 那批里只有组件、没有接线：`POST /swarm/plan` 没有客户端，批准卡/Agents/Results
+不可达。本轮把它接起来，形状如下。
+
+| 环节 | 挂在哪 | 数据源 |
+|---|---|---|
+| 计划 → 开跑 | 消息里的 `swarm` 围栏卡底部一个「按此计划开跑」 | 围栏正文 + 任务标题（`planFenceOf`） |
+| 建计划 / 批准 / Agents / Results | 右侧独立列 `SwarmDock`（不是第五个 dock 分区） | `GET /api/conversations/[id]/swarm` |
+| 成员会话 | 点成员行直接开会话（S2.1：成员就是会话） | `members[].conversationId` |
+
+**为什么是独立列而不是第五个 dock 分区**：dock 四分区是「这个线程产出了什么」、默认全开；swarm 是
+开跑后才存在的支线。塞进 dock 会改 `LayoutPanelKey` / 布局偏好 / 面板空态的默认值，让所有老任务与
+回放布局多出一栏。独立列只在「有活的 swarm」或用户点了开跑时才出现，像素零变化。
+
+**新增读端点** `GET /api/conversations/[id]/swarm`：按会话列（最多 8 条，创建倒序），回
+`{ enabled, caps, latestRun, swarms[] }`。按会话而不是按 run，是因为 UI 侧只有 `conversationId`
+（`TaskShell` 从不持有 run id）；`latestRun` 顺手带回「该线程最近一次已结束的 run」，客户端建计划
+时直接用它。`caps` 由服务端给：批准卡不能自己编一个部署上限。开关关闭时**不返回 `planning` /
+`awaiting_approval`**，与 `GET [swarmId]` 的读口径一致。
+
+**诚实边界（必须写下来）**：仓库里没有后台 worker —— pump 只有路由、没有调用方。为了让
+「批准 → 真跑 → 出结果」在浏览器里走通，`SwarmDock` 在批准后与轮询（3 s）时各踢一次 pump。
+代价是**关掉页面就不再推进**；真正的解耦要等产线加一个 worker 或 cron，届时把这两行删掉即可，
+判定函数（`shouldPollSwarm`）不用改。
+
 ## 八、批次与验收
 
 | 批次 | 内容 | 验收判据 | 状态 |

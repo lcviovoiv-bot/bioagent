@@ -47,6 +47,8 @@ import {
 import { apiFilesHref } from "@/lib/workbench/run-results";
 import { isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { BiomniExecutorPanel, normalizeTraceMessage } from "./TaskTrace";
+import { SwarmDock } from "@/components/swarm/swarm-dock";
+import { planFenceOf, readSwarmList, shouldPollSwarm, pickSwarm } from "@/lib/agent/swarm/client";
 import {
   DockPanel,
   PANEL_EMPTY,
@@ -267,6 +269,54 @@ function ChatSession({
    * 才会为那一轮打开右栏；再点一次或点关闭按钮回到单列。
    */
   const [executorTurnId, setExecutorTurnId] = useState<string | null>(null);
+  /**
+   * Swarm 侧栏。默认收起：它是「开跑之后才存在」的支线，不该像 dock 四分区那样常驻。
+   * 打开有两条路 —— 点消息里计划卡的「按此计划开跑」，或这个线程已经有活的 swarm
+   * （刷新页面后回到跑到一半的运行，否则那份结果在界面上就消失了）。
+   */
+  const [swarmOpen, setSwarmOpen] = useState(false);
+
+  /** 消息里最后一条 ```swarm 计划（助手消息）：侧栏「开跑」按钮的数据源。 */
+  const swarmPlanSource = useMemo(() => planFenceOf(messages), [messages]);
+  /**
+   * 建计划的目标：优先任务标题，其次最后一条用户消息。计划本身没有 goal 字段，
+   * 服务端也不从计划里猜，所以必须由这里给一个真实目标。
+   */
+  const swarmGoal = useMemo(() => {
+    const fromTitle = (title ?? "").trim();
+    if (fromTitle) return fromTitle;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const message = messages[i];
+      if (message?.role === "user" && message.content.trim()) return message.content.trim().slice(0, 4000);
+    }
+    return "";
+  }, [title, messages]);
+
+  /**
+   * 线程里已经有活的 swarm 就自动展开侧栏：用户刷新后回不到跑到一半的运行，
+   * 等于那份已付费的结果在界面上消失。只读（分享/回放）不自动开，避免改变既有布局。
+   */
+  useEffect(() => {
+    if (captured || readOnly || isDraft || !conversationId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/swarm`, {
+          headers: authHeaders(),
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const body = readSwarmList(await response.json().catch(() => null));
+        if (cancelled || !body) return;
+        if (shouldPollSwarm(pickSwarm(body.swarms))) setSwarmOpen(true);
+      } catch {
+        // 读不到就不展开：侧栏不是主路径，不因为一次探测失败打扰用户。
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [captured, readOnly, isDraft, conversationId]);
   const executorMessage = useMemo(
     () => (executorTurnId ? messages.find((m) => m.id === executorTurnId) ?? null : null),
     [messages, executorTurnId],
@@ -884,6 +934,13 @@ function ChatSession({
                     isLastAssistant={m.id === lastAssistantMessageId}
                     onFollowUp={readOnly ? undefined : (question) => setInput(question)}
                     onPreviewAttachment={previewAttachment}
+                    onStartSwarm={
+                      captured || readOnly
+                        ? undefined
+                        : () => {
+                            setSwarmOpen(true);
+                          }
+                    }
                   />
                 ))
               )}
@@ -1029,6 +1086,20 @@ function ChatSession({
             ))}
           </div>
         )}
+
+        {/* Swarm 侧栏：独立于 dock 四分区（那四个是「这个线程产出了什么」，默认全开；
+            swarm 是开跑后才存在的支线，默认收起）。宽度与 dock 一致，窄屏不显示。 */}
+        {swarmOpen ? (
+          <SwarmDock
+            conversationId={conversationId}
+            planSource={swarmPlanSource}
+            goal={swarmGoal}
+            readOnly={readOnly || Boolean(captured)}
+            onClose={() => setSwarmOpen(false)}
+            className="hidden shrink-0 lg:flex"
+            style={{ width: BIOMNI_LAYOUT.taskDockWidth, minWidth: BIOMNI_LAYOUT.taskDockMinPx }}
+          />
+        ) : null}
       </div>
 
       <ShareDialog open={shareOpen && !readOnly} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} onSharedChange={onSharedChange} />

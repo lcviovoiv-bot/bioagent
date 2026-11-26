@@ -1133,6 +1133,7 @@ export function MessageRow({
   isLastAssistant = false,
   onFollowUp,
   onPreviewAttachment,
+  onStartSwarm,
   sessionDetailSource = "trace",
 }: {
   message: ChatMessage;
@@ -1154,6 +1155,11 @@ export function MessageRow({
   onFollowUp?: (question: string) => void;
   /** Biomni: open a pasted/attached image in the middle-column FilePreview. */
   onPreviewAttachment?: (attachment: CapturedSessionAttachment) => void;
+  /**
+   * Swarm：点消息里的计划卡「按此计划开跑」时把围栏正文交给上层（由它打开侧栏并建计划）。
+   * 不传就只读 —— 回放/分享与没有 swarm 的会话都走这条默认。
+   */
+  onStartSwarm?: (source: string) => void;
   sessionDetailSource?: SessionDetailSource;
 }) {
   const { t } = useI18n();
@@ -1179,8 +1185,8 @@ export function MessageRow({
   const fileLinks = useMemo(() => buildFileLinkMap(message.artifacts ?? []), [message.artifacts]);
   const markdownComponents = useMemo(
     // ```swarm 围栏换成计划卡；解析失败时 withSwarmFence 会退回原始代码块。
-    () => withSwarmFence(createMdComponents(fileLinks)),
-    [fileLinks],
+    () => withSwarmFence(createMdComponents(fileLinks), { onStart: onStartSwarm }),
+    [fileLinks, onStartSwarm],
   );
   const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);

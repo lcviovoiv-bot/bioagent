@@ -34,6 +34,7 @@ let createSession: typeof import("../src/lib/auth").createUserSession;
 let postPlan: typeof import("../src/app/api/agent-runs/[id]/swarm/plan/route").POST;
 let getSwarm: typeof import("../src/app/api/agent-runs/[id]/swarm/[swarmId]/route").GET;
 let approve: typeof import("../src/app/api/agent-runs/[id]/swarm/[swarmId]/approve/route").POST;
+let listSwarms: typeof import("../src/app/api/conversations/[id]/swarm/route").GET;
 
 before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
@@ -47,6 +48,7 @@ before(async () => {
   ({ POST: postPlan } = await import("../src/app/api/agent-runs/[id]/swarm/plan/route"));
   ({ GET: getSwarm } = await import("../src/app/api/agent-runs/[id]/swarm/[swarmId]/route"));
   ({ POST: approve } = await import("../src/app/api/agent-runs/[id]/swarm/[swarmId]/approve/route"));
+  ({ GET: listSwarms } = await import("../src/app/api/conversations/[id]/swarm/route"));
 });
 
 after(async () => {
@@ -64,21 +66,26 @@ const fanoutPlan = {
 
 const plainPlan = { tasks: [{ name: "Summarise the target", kind: "task" }] };
 
-async function owner(options: { status?: string } = {}) {
+async function owner(options: { status?: string; withConversation?: boolean } = {}) {
   const id = randomUUID();
   await prisma.user.create({ data: { id, phone: id, nickname: "synthetic", orgName: "test" } });
   const project = await prisma.project.create({ data: { userId: id, name: "synthetic" } });
+  // 会话只是在测「按会话列 swarm」时才有意义；不带时会话为 null，与老用例保持一致。
+  const conversation = options.withConversation
+    ? await prisma.conversation.create({ data: { userId: id, projectId: project.id, title: "synthetic" } })
+    : null;
   const run = await prisma.agentRun.create({
     data: {
       userId: id,
       projectId: project.id,
+      conversationId: conversation?.id ?? null,
       status: options.status ?? "completed",
       engineVersion: "synthetic-test",
       idempotencyKey: randomUUID(),
       inputHash: "0".repeat(64),
     },
   });
-  return { userId: id, projectId: project.id, run, token: await createSession(id) };
+  return { userId: id, projectId: project.id, run, conversationId: conversation?.id ?? null, token: await createSession(id) };
 }
 
 function json(path: string, token: string, body: unknown): Request {
@@ -244,4 +251,91 @@ test("a swarm cannot be read through someone else's run id", async () => {
     nested(other.run.id, created.swarm.id),
   );
   assert.equal(res.status, 404, "the parent run id must match the swarm's parent, not just the owner");
+});
+
+/* ---------------------------------------------------------------- *
+ * 按会话列 swarm：侧栏的数据源（S6 挂载）
+ * ---------------------------------------------------------------- */
+
+test("a swarm is listed under its session, with the deployment caps", async () => {
+  const f = await owner({ withConversation: true });
+  const created = await postPlan(
+    json(`/api/agent-runs/${f.run.id}/swarm/plan`, f.token, { goal: "Rank the targets", plan: plainPlan }),
+    params(f.run.id),
+  );
+  assert.equal(created.status, 201, await created.clone().text());
+  const swarmId = (await created.json()).swarm.id as string;
+
+  const res = await listSwarms(
+    new Request(`http://localhost/api/conversations/${f.conversationId}/swarm`, {
+      headers: { authorization: `Bearer ${f.token}` },
+    }),
+    params(f.conversationId as string),
+  );
+  assert.equal(res.status, 200, await res.clone().text());
+  const body = await res.json();
+  assert.equal(body.swarms.length, 1);
+  assert.equal(body.swarms[0].id, swarmId);
+  assert.equal(body.swarms[0].status, "awaiting_approval");
+  assert.equal(body.swarms[0].members.length, 0, "nothing is dispatched before approval");
+  // Caps come from the server: the approval card must not invent a ceiling.
+  assert.equal(typeof body.caps.maxAgents, "number");
+  assert.equal(typeof body.caps.maxRounds, "number");
+  // The session's last finished run is what a client needs to create a plan.
+  assert.equal(body.latestRun?.id, f.run.id);
+  assert.equal(body.enabled, true, "no cookie + test mode reads as enabled");
+});
+
+test("another user's session has no swarms (404, not an empty list)", async () => {
+  const mine = await owner({ withConversation: true });
+  const other = await owner({ withConversation: true });
+  await postPlan(
+    json(`/api/agent-runs/${mine.run.id}/swarm/plan`, mine.token, { goal: "Rank", plan: plainPlan }),
+    params(mine.run.id),
+  );
+
+  const res = await listSwarms(
+    new Request(`http://localhost/api/conversations/${mine.conversationId}/swarm`, {
+      headers: { authorization: `Bearer ${other.token}` },
+    }),
+    params(mine.conversationId as string),
+  );
+  assert.equal(res.status, 404, "forbidden and missing answer the same way");
+  assert.equal((await res.json()).error, "conversation_not_found");
+});
+
+test("without a session there is nothing to list", async () => {
+  const res = await listSwarms(
+    new Request("http://localhost/api/conversations/whatever/swarm"),
+    params("whatever"),
+  );
+  assert.equal(res.status, 401);
+});
+
+test("with the switch off the pending plan stays hidden, a finished run does not", async () => {
+  const f = await owner({ withConversation: true });
+  const created = await postPlan(
+    json(`/api/agent-runs/${f.run.id}/swarm/plan`, f.token, { goal: "Rank", plan: plainPlan }),
+    params(f.run.id),
+  );
+  const swarmId = (await created.json()).swarm.id as string;
+
+  const off = { authorization: `Bearer ${f.token}`, cookie: "bioagent.agent_swarm=0" };
+  const hidden = await listSwarms(
+    new Request(`http://localhost/api/conversations/${f.conversationId}/swarm`, { headers: off }),
+    params(f.conversationId as string),
+  );
+  const hiddenBody = await hidden.json();
+  assert.equal(hiddenBody.enabled, false);
+  assert.equal(hiddenBody.swarms.length, 0, "an unapproved plan is the approval entry point — keep it dark");
+
+  // Once it has run, the paid-for result stays readable even with the switch off.
+  await prisma.swarmRun.update({ where: { id: swarmId }, data: { status: "done" } });
+  const shown = await listSwarms(
+    new Request(`http://localhost/api/conversations/${f.conversationId}/swarm`, { headers: off }),
+    params(f.conversationId as string),
+  );
+  const shownBody = await shown.json();
+  assert.equal(shownBody.swarms.length, 1);
+  assert.equal(shownBody.swarms[0].status, "done");
 });

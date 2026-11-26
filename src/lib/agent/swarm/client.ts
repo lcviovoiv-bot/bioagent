@@ -1,0 +1,177 @@
+/**
+ * Swarm 的客户端取数与判定。
+ *
+ * 这一层只做两件事：把「一次 HTTP 响应」翻译成 UI 能判断的状态，以及把「消息里的
+ * ```swarm 围栏」翻译成建计划请求。所有判定都是纯函数，理由很实际 —— 项目没有 DOM
+ * 测试基建，能钉住的只有纯函数；把「该显示哪张卡」写进组件里就等于不可测。
+ *
+ * 不 import 任何服务端模块：`next/server` 进客户端包会直接炸，`run.ts` 虽然纯但也
+ * 带着 plan 的整棵 zod 依赖，这里用结构类型把它挡在外面。
+ */
+
+/** 一条 swarm 的只读视图（`swarmView` 的子集，按 UI 实际用到的字段）。 */
+export interface SwarmMemberViewLike {
+  id: string;
+  conversationId: string;
+  nodeName: string;
+  ordinal: number;
+  suffix: string;
+  role: string;
+  round: number;
+  status: string;
+  resultText: string;
+  errorCode: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface SwarmRoundViewLike {
+  index: number;
+  status: string;
+  note: string;
+  bestMemberId: string | null;
+}
+
+export interface SwarmViewLike {
+  id: string;
+  parentRunId: string;
+  status: string;
+  goal: string;
+  scope: Record<string, unknown>;
+  planRevision: number;
+  approvedAt: string | null;
+  maxAgents: number;
+  concurrency: number;
+  maxRounds: number;
+  round: number;
+  repeatIf: string;
+  errorCode: string;
+  createdAt: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  plan: unknown;
+  rounds: SwarmRoundViewLike[];
+  members: SwarmMemberViewLike[];
+}
+
+export interface SwarmListResponse {
+  enabled: boolean;
+  caps: { maxAgents: number; maxRounds: number };
+  latestRun: { id: string; status: string } | null;
+  swarms: SwarmViewLike[];
+}
+
+/**
+ * 终态：这些状态下这个 swarm 不会再动，可以当「结果」看。
+ * 与 `run.ts` 的 `OPEN_SWARM_STATUSES` 取反同义，但这份是给读侧用的：不认识的状态
+ * 一律当「还在跑」（宁可多轮询一次，也不要提前宣布结束）。
+ */
+const TERMINAL = new Set(["done", "error", "cancelled"]);
+
+export function isSwarmTerminal(status: string): boolean {
+  return TERMINAL.has(status);
+}
+
+/**
+ * 这一列该显示哪一个 swarm。
+ *
+ * 先看还有没有活的（待批准 / 在跑）：用户刚点了批准就该看见成员，而不是上一次跑完的
+ * 结果。同状态下取最新 —— 列表本来就是创建倒序，这里再排一次是为了不依赖调用方顺序。
+ */
+export function pickSwarm(swarms: readonly SwarmViewLike[]): SwarmViewLike | null {
+  if (swarms.length === 0) return null;
+  const live = swarms.filter((swarm) => !isSwarmTerminal(swarm.status));
+  const pool = live.length > 0 ? live : swarms;
+  return pool.reduce((newest, swarm) => (swarm.createdAt > newest.createdAt ? swarm : newest));
+}
+
+export type SwarmDockMode = "empty" | "approve" | "agents" | "results";
+
+/**
+ * 卡片模式：
+ * - `approve`：还没批准 —— 只画计划与成本，不画成员（成员在批准后 dispatch 才存在）；
+ * - `agents`：批准后到收轮前 —— 画成员树与 steering；
+ * - `results`：终态 —— 画汇总与每个成员的答案。
+ */
+export function swarmDockMode(swarm: SwarmViewLike | null): SwarmDockMode {
+  if (!swarm) return "empty";
+  if (swarm.status === "awaiting_approval" || swarm.status === "planning") return "approve";
+  if (isSwarmTerminal(swarm.status)) return "results";
+  return "agents";
+}
+
+/** 运行中要不要继续轮询：待批准不用（它只会被用户推进），终态更不用。 */
+export function shouldPollSwarm(swarm: SwarmViewLike | null): boolean {
+  if (!swarm) return false;
+  return swarm.status === "running" || swarm.status === "paused" || swarm.status === "synthesizing";
+}
+
+/**
+ * 从消息里取最后一条 ```swarm 围栏正文。
+ *
+ * 只认助手消息：用户自己贴一段计划不该触发「按此计划开跑」。取最后一条而不是第一条，
+ * 是因为多轮对话里计划会被重写，用户按的是眼前这一个。
+ */
+export function planFenceOf(messages: readonly { role: string; content: string }[]): string | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const message = messages[i];
+    if (!message || message.role !== "assistant" || typeof message.content !== "string") continue;
+    const fence = lastSwarmFence(message.content);
+    if (fence !== null) return fence;
+  }
+  return null;
+}
+
+/** 一个字符串里最后一个 ```swarm 围栏的正文（不含围栏行本身）。 */
+export function lastSwarmFence(text: string): string | null {
+  const open = /^[ \t]*```swarm[ \t]*$/gm;
+  let start = -1;
+  for (let match = open.exec(text); match !== null; match = open.exec(text)) start = match.index + match[0].length;
+  if (start < 0) return null;
+  const rest = text.slice(start);
+  const close = /^[ \t]*```[ \t]*$/m.exec(rest);
+  if (!close) return null;
+  // 两侧各去掉一个换行：它属于围栏定界符，不属于正文（否则 JSON 文本尾部多一个 \n，
+  // 与原样比对时永远差一个字符）。
+  return rest
+    .slice(0, close.index)
+    .replace(/^\r?\n/, "")
+    .replace(/\r?\n$/, "");
+}
+
+/**
+ * 建计划请求体。
+ *
+ * `goal` 必须是这次任务的目标：计划本身没有目标字段，服务端也不从计划里猜。
+ * 正文直接交给服务端解析（`readCreatePlan` 接受对象或 JSON 文本），这里不重复实现
+ * 一遍 zod —— 两份校验器必然漂移，而服务端那份才是写入口径。
+ */
+export function planBodyFromFence(input: { goal: string; fence: string }): {
+  ok: boolean;
+  body?: { goal: string; plan: string };
+  code?: string;
+} {
+  const goal = input.goal.trim();
+  if (!goal) return { ok: false, code: "goal_missing" };
+  const plan = input.fence.trim();
+  if (!plan) return { ok: false, code: "plan_missing" };
+  return { ok: true, body: { goal, plan } };
+}
+
+/** 列表响应的最小校验：形状不对就当「没有 swarm」，不让半份数据进渲染。 */
+export function readSwarmList(body: unknown): SwarmListResponse | null {
+  if (!body || typeof body !== "object") return null;
+  const record = body as Partial<SwarmListResponse>;
+  if (!Array.isArray(record.swarms)) return null;
+  const caps = record.caps;
+  if (!caps || typeof caps.maxAgents !== "number" || typeof caps.maxRounds !== "number") return null;
+  return {
+    enabled: record.enabled === true,
+    caps: { maxAgents: caps.maxAgents, maxRounds: caps.maxRounds },
+    latestRun:
+      record.latestRun && typeof record.latestRun.id === "string"
+        ? { id: record.latestRun.id, status: String(record.latestRun.status ?? "") }
+        : null,
+    swarms: record.swarms as SwarmViewLike[],
+  };
+}
