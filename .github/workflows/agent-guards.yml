@@ -168,6 +168,8 @@ jobs:
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-select.test.ts
     - name: Swarm tournament and comparison ledger (S5)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-tournament.test.ts
+    - name: Swarm blackboard and report (S4)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-report.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
     - name: Plan V2 build frozen scope
