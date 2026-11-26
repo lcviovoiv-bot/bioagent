@@ -63,7 +63,8 @@ CASES = [
             "sample_names": ["s1", "s2", "s3", "s4", "s5", "ctl", "s7"],
             "control_index": 5,
         },
-        "note": "crystal-violet OD classification against the control well",
+        "freeze_datetime": "2026-11-09 12:00:00",
+        "note": "crystal-violet OD classification against the control well; the log's Date line needs a frozen clock",
     },
     {
         "id": "microbiology-glv-dynamics",

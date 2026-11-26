@@ -41,6 +41,7 @@ mirror (``offline_tools.py`` has the same-named function) per
 
 from __future__ import annotations
 
+import ast
 import contextlib
 import hashlib
 import importlib.util
@@ -639,6 +640,28 @@ def _case_test(case: dict):
     return test
 
 
+def mirror_functions_reading_clock() -> set[str]:
+    """Mirror functions whose body reads ``datetime.now()``/``today()``.
+
+    Parsed from source rather than imported so the check works in interpreters
+    where the mirror's third-party imports (scipy, rdkit, ...) are absent.
+    """
+    tree = ast.parse(Path(OFFLINE_TOOLS_PATH).read_text(encoding="utf-8"))
+    reading: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for inner in ast.walk(node):
+            if (
+                isinstance(inner, ast.Call)
+                and isinstance(inner.func, ast.Attribute)
+                and inner.func.attr in {"now", "today", "utcnow"}
+            ):
+                reading.add(node.name)
+                break
+    return reading
+
+
 class OracleBatchIntegrityMixin:
     """Checks that keep the case list honest (A-batch + mirrored + offline)."""
 
@@ -660,6 +683,25 @@ class OracleBatchIntegrityMixin:
     def test_no_case_needs_network(self):
         for case in type(self).CASES:
             self.assertFalse(case.get("network"), f"{case['id']} declares network access")
+
+    def test_timestamped_cases_pin_the_clock(self):
+        """A case whose mirror echoes the wall clock must declare ``freeze_datetime``.
+
+        ``frozen_datetime`` covers both spellings the tool bodies use, but nothing
+        forced a case author to declare it: ``microbiology-biofilm-biomass`` echoed
+        ``datetime.now()`` in its log's ``Date:`` line without freezing, so the two
+        calls raced across a second boundary and produced text of identical length
+        differing from character 88 onwards -- a parse-time race that reads exactly
+        like a parity regression.
+        """
+        clock_readers = mirror_functions_reading_clock()
+        for case in type(self).CASES:
+            with self.subTest(case=case["id"]):
+                if case["function"] in clock_readers:
+                    self.assertTrue(
+                        case.get("freeze_datetime"),
+                        f"{case['id']} echoes datetime.now() without freeze_datetime",
+                    )
 
 
 def make_oracle_tests(cases: list[dict], class_name: str = "OracleParityTests") -> type:
