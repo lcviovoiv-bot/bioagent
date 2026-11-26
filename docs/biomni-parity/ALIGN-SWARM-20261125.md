@@ -217,9 +217,14 @@ lead 的轮次上下文。**不改当前轮**——中途改写正在跑的 10 �
 **判定层已落地**：上面这张图里"下一步做什么"的部分是纯函数
 `src/lib/agent/swarm/schedule.ts::nextSchedulingStep({run, plan, members, totalMembers})`，
 返回 `dispatch | run | close_round | synthesize | wait | halt` 六种之一，零 I/O、零数据库。
-S1/S2 要做的只是把它的返回值翻译成「建行 / 认领 / 收轮 / 汇总」，判定本身已被 11 条断言锁住
-（未批准不派发、批准数是全run上限、父节点未完成子节点等着、`builds_on` 未完成阻塞、在飞优先、
-失败率过半才判节点失败、预算/轮数/取消三种收尾）。
+S1/S2 要做的只是把它的返回值翻译成「建行 / 认领 / 收轮 / 汇总」，判定本身已被 13 条断言锁住
+（未批准不派发、批准数是全 run 上限、父节点未完成子节点等着、`builds_on` 未完成阻塞、在飞优先、
+失败率过半才判节点失败、预算/轮数/取消三种收尾；另加 S2 暴露并修掉的两条：**到批准上限即视已有
+实例为该节点的全部扇出**，否则被裁剪的节点永远等不齐；**按缺失 `ordinal` 补齐**，否则插入中途
+崩溃的节点永远凑不齐）。
+
+**收轮之后**：S2 把轮次标 `closed` / `failed` 并把 run 推进 `synthesizing`，然后就停；
+选优（`metricJson`/`bestMemberId`）、`repeat_if`、开第二轮属于 S3，报告属于 S4。
 
 ## 五、接口契约
 
@@ -317,6 +322,11 @@ npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts tests/swarm-run.test.ts
 
+# S2：扇出 + 认领 + 收轮（S0–S2 合跑 51/51；pump 跑真实 SQLite，并发认领与上限是真的在争）
+npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts \
+  tests/swarm-run.test.ts tests/swarm-pump.test.ts
+
 # 建表 SQL 与 db push 是否等价（换掉三表再 push，必须报 already in sync）
 cp dev.db /tmp/parity.db && sqlite3 /tmp/parity.db \
   'DROP TABLE "SwarmMember"; DROP TABLE "SwarmRound"; DROP TABLE "SwarmRun";'
@@ -328,7 +338,7 @@ npx prisma generate && npx tsc --noEmit                                       # 
 
 # 两条门禁
 node scripts/check-public-brand.mjs                                           # ok
-node scripts/check-reviewed-ci-coverage.mjs --strict                          # 39 covered; pending=0
+node scripts/check-reviewed-ci-coverage.mjs --strict                          # 40 covered; pending=0
 
 # 现状三条硬限制（swarm 不动它们，理由见 §二）
 grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts

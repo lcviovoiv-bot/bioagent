@@ -85,6 +85,39 @@ test("the approved agent count is a ceiling on the whole run, and truncation is 
   assert.deepEqual(exhausted, { kind: "synthesize", reason: "budget" });
 });
 
+test("a node clipped by the approved ceiling closes instead of waiting for instances it will never get", () => {
+  // Five wanted, three approved: once the three exist and are terminal the round is
+  // over. Waiting for the other two would hang the run with all its work finished.
+  const plan = planOf([{ name: "a", count: 5 }]);
+  const step = nextSchedulingStep({
+    run: run({ maxAgents: 3 }),
+    plan,
+    members: [
+      member("m1", "a", "done"),
+      member("m2", "a", "done", { ordinal: 1 }),
+      member("m3", "a", "done", { ordinal: 2 }),
+    ],
+    totalMembers: 3,
+  });
+  assert.deepEqual(step, { kind: "close_round", index: 1, failedNodes: [] });
+
+  // Below the ceiling the same three instances are an unfinished round, and the
+  // missing ordinals are exactly what gets dispatched (recovery from a partial insert).
+  const stillShort = nextSchedulingStep({
+    run: run({ maxAgents: 5 }),
+    plan,
+    members: [
+      member("m1", "a", "done"),
+      member("m2", "a", "done", { ordinal: 1 }),
+      member("m3", "a", "done", { ordinal: 2 }),
+    ],
+    totalMembers: 3,
+  });
+  assert.equal(stillShort.kind, "dispatch");
+  if (stillShort.kind !== "dispatch") return;
+  assert.deepEqual(stillShort.members.map((m) => m.ordinal), [3, 4]);
+});
+
 test("a child node waits for its parent's instances to finish", () => {
   const plan = planOf([{ name: "parent" }, { name: "child", count: 2, under: "parent" }]);
   const first = nextSchedulingStep({ run: run(), plan, members: [], totalMembers: 0 });

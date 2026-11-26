@@ -123,10 +123,25 @@ function instancesByNode(members: SwarmMemberView[], round: number): Map<string,
   return map;
 }
 
-function nodeDone(byNode: Map<string, SwarmMemberView[]>, name: string, expected: number): boolean {
+/**
+ * A node is done when every instance it was *supposed* to get is terminal.
+ *
+ * Exception, and the reason this takes a flag: when the approved ceiling truncated
+ * the plan, the missing instances will never be created. Waiting for them makes the
+ * run hang in `wait` forever with all its work finished — a 4-instance node approved
+ * for 3 agents would never close. Once the ceiling is reached, the instances that
+ * exist are the node's whole fan-out.
+ */
+function nodeDone(
+  byNode: Map<string, SwarmMemberView[]>,
+  name: string,
+  expected: number,
+  ceilingReached: boolean,
+): boolean {
   const list = byNode.get(name) ?? [];
-  if (list.length < expected) return false;
-  return list.every((m) => TERMINAL.has(m.status));
+  if (list.length === 0) return false;
+  if (!list.every((m) => TERMINAL.has(m.status))) return false;
+  return ceilingReached || list.length >= expected;
 }
 
 function nodeFailed(byNode: Map<string, SwarmMemberView[]>, name: string): boolean {
@@ -156,6 +171,8 @@ export function nextSchedulingStep(input: NextStepInput): SwarmStep {
   const round = run.round;
   const byNode = instancesByNode(members, round);
   const tasks = plan.tasks.filter((t) => t.kind === "task");
+  /** At the approved ceiling nothing new can be instantiated, so absent instances are not pending. */
+  const ceilingReached = run.maxAgents > 0 && totalMembers >= run.maxAgents;
 
   const inFlight = members.filter((m) => m.round === round && RUNNING.has(m.status));
   if (inFlight.length > 0) {
@@ -166,22 +183,36 @@ export function nextSchedulingStep(input: NextStepInput): SwarmStep {
   // Everything of this round that exists is terminal: is the round complete?
   const allTerminal =
     members.filter((m) => m.round === round).length > 0 &&
-    tasks.every((t) => nodeDone(byNode, t.name, t.count));
+    tasks.every((t) => nodeDone(byNode, t.name, t.count, ceilingReached));
   if (allTerminal) {
     const failedNodes = tasks.filter((t) => nodeFailed(byNode, t.name)).map((t) => t.name);
     return { kind: "close_round", index: round, failedNodes };
   }
 
-  // Dispatch what the plan allows: parent chain done, dependencies done.
-  const eligible = tasks.filter((task) => {
+  // Dispatch what the plan allows: parent chain done, dependencies done. A node is
+  // asked for the ordinals it does not have yet, not for "all of them or nothing" —
+  // an interrupted dispatch (crash between two inserts) must be completed by the
+  // next pass instead of leaving a half-populated node that can never finish.
+  const eligible: { task: (typeof tasks)[number]; missing: number[] }[] = [];
+  for (const task of tasks) {
     const parent = task.under ? tasks.find((t) => t.name === task.under) : undefined;
-    if (parent && !nodeDone(byNode, parent.name, parent.count)) return false;
+    if (parent && !nodeDone(byNode, parent.name, parent.count, ceilingReached)) continue;
+    let blocked = false;
     for (const dep of task.builds_on) {
       const depTask = tasks.find((t) => t.name === dep.name);
-      if (depTask && !nodeDone(byNode, dep.name, depTask.count)) return false;
+      if (depTask && !nodeDone(byNode, dep.name, depTask.count, ceilingReached)) {
+        blocked = true;
+        break;
+      }
     }
-    return (byNode.get(task.name) ?? []).length === 0;
-  });
+    if (blocked) continue;
+    const have = new Set((byNode.get(task.name) ?? []).map((m) => m.ordinal));
+    const missing: number[] = [];
+    for (let ordinal = 0; ordinal < task.count; ordinal++) {
+      if (!have.has(ordinal)) missing.push(ordinal);
+    }
+    if (missing.length > 0) eligible.push({ task, missing });
+  }
 
   if (eligible.length === 0) {
     // Not all terminal and nothing eligible: a dependency can never be satisfied.
@@ -191,8 +222,8 @@ export function nextSchedulingStep(input: NextStepInput): SwarmStep {
   }
 
   const wanted: MemberSpec[] = [];
-  for (const task of eligible) {
-    for (let ordinal = 0; ordinal < task.count; ordinal++) {
+  for (const { task, missing } of eligible) {
+    for (const ordinal of missing) {
       wanted.push({
         nodeName: task.name,
         ordinal,
