@@ -35,6 +35,7 @@ import { effectiveCounts, parseSwarmPlan, type SwarmPlan, type SwarmPlanTask } f
 import { coverageNote, nextSchedulingStep, type MemberSpec, type MemberStatus, type SwarmRunView } from "./schedule";
 import { decideRepeat, describeSelection, selectRoundBest, type RepeatReason, type RoundSelection } from "./select";
 import { swarmMemberBudgetFen, type SwarmCaps } from "./config";
+import { SwarmRootSessionMissing } from "./member-session";
 import { buildMemberPrompt, parseMemberOutput, type UpstreamResult } from "./prompt";
 import { digestForPrompt, linkEntities, notesFromMember, type BlackboardEntry, type NoteDraft } from "./blackboard";
 import { buildSwarmReport, coverageSummary, type ReportMember, type ReportRound } from "./report";
@@ -73,6 +74,12 @@ export interface SwarmPumpRun {
 
 export interface SwarmMemberRecord {
   id: string;
+  /**
+   * The child session this member *is* (upstream: a sub-task is an ordinary
+   * session). Empty only for synthetic members — tournament critics and judges are
+   * model calls with no plan node behind them, so they own no session.
+   */
+  conversationId: string;
   nodeName: string;
   ordinal: number;
   suffix: string;
@@ -161,7 +168,17 @@ export interface SwarmStore {
    * `(swarmRunId, nodeName, ordinal, round)`: a second dispatcher inserts nothing.
    * Returns how many rows this call actually created.
    */
-  insertMembers(input: { swarmId: string; userId: string; round: number; specs: DispatchSpec[] }): Promise<number>;
+  insertMembers(input: {
+    swarmId: string;
+    userId: string;
+    round: number;
+    /**
+     * The root session every member hangs under. Dispatched without one, the
+     * members would exist only in the ledger — no tree read could ever show them.
+     */
+    conversationId: string;
+    specs: DispatchSpec[];
+  }): Promise<number>;
   /** Re-queue members whose claim lease expired (process died mid-call). */
   requeueExpired(swarmId: string, now: Date): Promise<number>;
   /** Atomic compare-and-set that also enforces the concurrency ceiling. */
@@ -513,13 +530,30 @@ export async function pumpSwarm(
         stopped = "halt";
         break;
       }
+      // A member is a session under the run's root session. Without the root there
+      // is nowhere to hang the tree, and dispatching anyway would create members
+      // that no tree read can ever show — refuse before spending.
+      if (!run.conversationId) {
+        return { ok: false, status: 409, code: "conversation_missing" };
+      }
       const prior = run.round > 1 ? await deps.store.loadRoundBest(run.id, run.round - 1) : null;
-      const created = await deps.store.insertMembers({
-        swarmId: run.id,
-        userId: run.userId,
-        round: run.round,
-        specs: dispatchSpecs(plan, step.members, run.goal, prior),
-      });
+      let created = 0;
+      try {
+        created = await deps.store.insertMembers({
+          swarmId: run.id,
+          userId: run.userId,
+          round: run.round,
+          conversationId: run.conversationId,
+          specs: dispatchSpecs(plan, step.members, run.goal, prior),
+        });
+      } catch (error) {
+        // The root session was deleted between approval and dispatch. Same answer as
+        // a missing `conversationId`: nothing was created, nobody was charged.
+        if (error instanceof SwarmRootSessionMissing) {
+          return { ok: false, status: 409, code: "conversation_missing" };
+        }
+        throw error;
+      }
       steps.push({ kind: "dispatch", created, wanted: step.clampedFrom });
       if (created === 0) {
         // Another worker inserted the same instances between our read and our write.

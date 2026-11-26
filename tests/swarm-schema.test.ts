@@ -119,14 +119,15 @@ test("schema declares the three swarm tables with the approval-gate columns", ()
   assert.match(member, /onDelete:\s*Cascade/, "deleting a swarm takes its members with it");
   assert.match(member, /\bleaseToken\s+String\?/, "the pump needs a lease to reclaim members after a crash");
   // 对齐上游（成员 = 普通 session）：成员行指向一个真实子会话，且一个子会话只能一行。
-  // 当前可空 —— S2 执行器只写账本、还没建子会话；S2.1 接上后改必填（见 W15 报告 §五）。
-  assert.match(member, /\bconversationId\s+String\?\s+@unique/, "a member row is pinned to at most one child session");
+  // 必填是 S2.1 的结论：派发时同事务建子会话，没有会话就没有成员。
+  assert.match(member, /\bconversationId\s+String\s+@unique/, "a member row is pinned to exactly one child session");
   const memberColumns = scalarFields(member).map((field) => field.name);
   assert.equal(
-    memberColumns.includes("resultText") && memberColumns.includes("traceJson"),
-    true,
-    "S2 执行器目前只能把产出写在这两列；S2.1 改写成子会话后再删",
+    memberColumns.includes("resultText") || memberColumns.includes("traceJson"),
+    false,
+    "成员产出在子会话的助手消息里；账本里再留一份就是第二个事实源（S2.1 已删列）",
   );
+  assert.equal(memberColumns.includes("errorCode"), true, "失败原因仍要能直接从账本查，不必读消息");
   assert.match(run, /\bconversationId\s+String\?\s+@unique/, "a swarm run is pinned to one root session");
 
   const round = modelBlock(schema, "SwarmRound");

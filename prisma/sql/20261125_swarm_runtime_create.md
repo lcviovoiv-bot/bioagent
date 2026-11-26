@@ -14,9 +14,9 @@ SwarmRun(id, userId, projectId, conversationId?, parentRunId, status, goal,
   UNIQUE(conversationId)
   INDEX(userId, status)、INDEX(parentRunId)
 
-SwarmMember(id, swarmRunId, conversationId?, userId, nodeName, ordinal, suffix,
-            role, round, status, inputJson, resultText, traceJson, errorCode,
-            budgetFen, consumedFen, leaseToken?, leaseUntil?, startedAt?, finishedAt?)
+SwarmMember(id, swarmRunId, conversationId, userId, nodeName, ordinal, suffix,
+            role, round, status, inputJson, errorCode, budgetFen, consumedFen,
+            leaseToken?, leaseUntil?, startedAt?, finishedAt?)
   UNIQUE(conversationId)
   UNIQUE(swarmRunId, nodeName, ordinal, round)
   INDEX(swarmRunId, status)
@@ -38,10 +38,12 @@ SwarmRound(id, swarmRunId, index, status, metricJson, bestMemberId?, note,
 所以这三张表**只做调度账本，不做身份**：
 
 - `SwarmRun.conversationId` 指向根会话、`SwarmMember.conversationId` 指向子会话，两者唯一。
-  成员列**当前可空**：S2 执行器（`prisma-store.ts`）只写账本、还没建子会话，所以 `child-tree`
-  此刻恒为空树。S2.1 接上「派发时建子会话」后改必填——目标形态是「不存在会话之外的成员」。
-- `resultText` / `traceJson` 是**调度缓存**，不是事实源：S2 现在没有会话可写，只能落这两列；
-  S2.1 改为写子会话的助手消息与产物文件后删列。读结果优先读子会话。
+  成员列**必填**（S2.1）：派发时在同一事务里建子会话，不存在「没有会话的成员」，
+  所以 `child-tree` 走的是真实的 `parent_session_id` 链，不再是空树。
+- 成员的产出**不在本表**：它是子会话的一条助手消息（`role = "assistant"`，
+  `payload.source = "swarm_member"`，`payload.trace` 载着成员自报的 `score`）。S2 曾把产出写在
+  `resultText` / `traceJson` 两列，那只是因为当时还没有会话可写；S2.1 迁走后两列已删。
+  账本只留 `errorCode`：失败原因需要能单独查询，答案不需要第二份。
 - `SwarmRound` 记的是 S3 选优的账（指标、胜者、决策理由），**不表达树形**；轮次的拓扑来自
   `builds_on` 边，不是 `round` 列。
 

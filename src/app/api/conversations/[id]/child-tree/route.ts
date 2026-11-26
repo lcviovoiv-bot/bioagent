@@ -13,11 +13,10 @@ import { childTreeBody, toChildTreeNode } from "@/lib/conversations/swarm";
  *      swarm_plan }] }`
  *
  * 与 upstream 的差异（本轮有意为之，见 docs/biomni-parity/SPEC-20261125-swarm-slice1.md）：
- *  - 没有 swarm 执行器，所以没有写入 `parent_session_id` / `descendant_count` 的
- *    路径；子任务树在真实数据上恒为空。接口仍按真契约查询这两列，等执行器接入
- *    后不需要改形状。
- *  - `swarm_plan` 恒为 null：没有 plan 生成器。前端 `parsePlan(null)` 返回 null，
- *    图卡不渲染，不会报错。
+ *  - `swarm_plan` 恒为 null：计划存在 `SwarmRun.planJson`，不挂在每个节点上。前端
+ *    `parsePlan(null)` 返回 null，图卡不渲染，不会报错。
+ *  - 节点由 swarm 执行器写入（S2.1：派发时建子会话），所以树只在 swarm 真的跑过之后
+ *    才有内容；普通会话的子会话仍然按 `parent_session_id` 出现。
  *
  * 鉴权口径与会话读模型一致：归属人 + 共享项目成员可读（`resolveConversationAccess`
  * 覆盖 editor/viewer），与「成员能读对话内容」的既有语义相同；未登录一律 401。
@@ -62,17 +61,28 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // 不用 N+1：子会话最多 MAX_CHILDREN 个，而 run 行数受会话数限制。
   const childIds = children.map((child) => child.id);
   const latestRunStatus = new Map<string, string>();
+  const taskNameBySession = new Map<string, string>();
   if (childIds.length > 0) {
-    const runs = await prisma.agentRun.findMany({
-      where: { conversationId: { in: childIds }, userId: ownerUserId },
-      orderBy: { createdAt: "asc" },
-      select: { conversationId: true, status: true },
-    });
+    const [runs, members] = await Promise.all([
+      prisma.agentRun.findMany({
+        where: { conversationId: { in: childIds }, userId: ownerUserId },
+        orderBy: { createdAt: "asc" },
+        select: { conversationId: true, status: true },
+      }),
+      // swarm 成员把计划节点名放在自己的行上；普通子会话没有这一行，`task_name` 回退标题。
+      prisma.swarmMember.findMany({
+        where: { conversationId: { in: childIds }, userId: ownerUserId },
+        select: { conversationId: true, nodeName: true },
+      }),
+    ]);
     for (const run of runs) {
       if (run.conversationId) latestRunStatus.set(run.conversationId, run.status);
     }
+    for (const member of members) taskNameBySession.set(member.conversationId, member.nodeName);
   }
 
-  const nodes = children.map((child) => toChildTreeNode(child, latestRunStatus.get(child.id)));
+  const nodes = children.map((child) =>
+    toChildTreeNode(child, latestRunStatus.get(child.id), taskNameBySession.get(child.id)),
+  );
   return NextResponse.json(childTreeBody(rootRun?.status, nodes), { headers });
 }
