@@ -468,6 +468,36 @@ test("路由在没有执行器时 503 fail-closed，且不写入任何提案", a
   assert.equal(await prisma.swarmIdea.count({ where: { swarmRunId: swarmId } }), 0);
 });
 
+/**
+ * 开关关闭时锦标赛 POST 必须 403，且**先于**执行器检查。
+ *
+ * 这道闸是补的：S6 落地时只看到 plan/approve/pump/steer 四条路由，锦标赛路由是
+ * S5 在另一个工作树里同批新建的，S6 看不到它。它调模型花钱，属于写路径。
+ *
+ * 顺带锁住顺序：关闭时拿到的必须是 403 `swarm_disabled`，而不是 503
+ * `runner_unavailable`——否则用户会去查执行器配置，而真正的原因是他自己关了开关。
+ * 显式带上 `bioagent.agent_swarm=0` 是因为测试模式（`BIOMNI_TEST_MODE=1`）下
+ * 没有偏好 cookie 的请求被视为开启。
+ */
+test("开关关闭时锦标赛 POST 403，且不写入提案、不报执行器缺失", async () => {
+  const { run, token, swarmId } = await swarmFixture();
+  const res = await routePOST(
+    new Request(`http://localhost/api/agent-runs/${run.id}/swarm/${swarmId}/tournament`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        cookie: "a=1; bioagent.agent_swarm=0",
+      },
+      body: JSON.stringify({ proposals: ["关闭时不该落库的提案"] }),
+    }),
+    { params: Promise.resolve({ id: run.id, swarmId }) },
+  );
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error, "swarm_disabled");
+  assert.equal(await prisma.swarmIdea.count({ where: { swarmRunId: swarmId } }), 0);
+});
+
 test("归属不符的 swarm 在 GET 与 POST 上都是 404", async () => {
   const mine = await swarmFixture();
   const other = await owner();

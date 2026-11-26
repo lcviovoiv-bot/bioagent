@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/settings/http";
+import { swarmDisabledResponse, swarmGateAllows } from "@/lib/agent/swarm/gate";
 import { eloAvailable, ledgerSummary, tally } from "@/lib/agent/swarm/tournament";
 import { runTournamentPass } from "@/lib/agent/swarm/tournament-run";
 import { createPrismaTournamentStore } from "@/lib/agent/swarm/tournament-store";
@@ -60,6 +61,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; swa
  *
  * 执行器未配置时 503 fail-closed —— 批评和裁决都是真实花费，没有执行器就一个
  * 字也不写。归属不符 404，不泄漏 id 空间。
+ *
+ * **开关闸在 503 之前**：这一步会调模型花钱，所以它和 pump 一样属于写路径；
+ * 关闭时必须先说 403，而不是先告诉调用方「执行器没配」。这道闸是 S6 之后补的——
+ * S6 落地时只看到 plan/approve/pump/steer 四条路由，本路由是同批的 S5 在
+ * 另一个工作树里新建的。GET 仍然放行：它只是把账本读出来，不产生新花费。
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string; swarmId: string }> }) {
   const { id, swarmId } = await ctx.params;
@@ -72,6 +78,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; sw
 
   try {
     assertSameOrigin(req);
+    if (!swarmGateAllows(req)) return swarmDisabledResponse();
     const swarm = await prisma.swarmRun.findFirst({ where: { id: swarmId, parentRunId: id, userId }, select: { id: true } });
     if (!swarm) return fail({ error: "not_found" }, 404);
 
