@@ -225,6 +225,11 @@ function ChatSession({
   }, [detectedApp]);
   /** 右侧「结果」区的文件列表 —— 与侧栏云盘同源（/api/projects）；捕获会话用 fixture。 */
   const [projectFiles, setProjectFiles] = useState<ResultFile[]>(() => capturedFiles);
+  /**
+   * 会话是否已有可下载的执行轨迹。轨迹笔记本被 hidden-artifacts 从 files 里滤掉，
+   * 所以由 /api/projects 在过滤前算好带下来（对应上游的 serverTree 判据）。
+   */
+  const [traceAvailable, setTraceAvailable] = useState(false);
   /** 下载链接按 relPath 直接拼（relPath 首段就是 userId，不能再加一次） */
   const [userId, setUserId] = useState("");
   /** 右栏四区的载入状态：数据未回来前显示 capture 的 loading 态。 */
@@ -426,6 +431,7 @@ function ChatSession({
       .then((data) => {
         if (seq !== filesSeq.current) return;
         if (data?.project?.userId) setUserId(String(data.project.userId));
+        setTraceAvailable(data?.traceAvailable === true);
         const projectUserId = String(data?.project?.userId || "");
         setProjectFiles(
           (data.files || []).map(
@@ -1005,6 +1011,8 @@ function ChatSession({
                 resultsState={filesLoad}
                 computeState={computeLoad}
                 jobs={computeJobs}
+                traceAvailable={traceAvailable}
+                readOnly={readOnly}
                 onRetryTodo={() => void loadMessages(conversationId)}
                 onRetryResults={() => void loadFiles()}
                 onRetryCompute={() => void loadCompute()}
