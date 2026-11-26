@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { swarmView } from "@/lib/agent/swarm/run";
+import { swarmDisabledResponse, swarmEnabledForRequest, swarmGateVerdict } from "@/lib/agent/swarm/gate";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -27,6 +28,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; swa
 
   const swarm = await prisma.swarmRun.findFirst({ where: { id: swarmId, parentRunId: id, userId } });
   if (!swarm) return NextResponse.json({ error: "not_found" }, { status: 404, headers });
+
+  // 读路径的例外（gate.ts 顶注释有完整理由）：开关关闭时，**已批准**的 swarm 仍可读，
+  // 否则用户花过钱的 run 会连结果与失败原因一起消失。未批准（还在等批准卡）的仍拒绝，
+  // 避免关闭后从暗处打开批准入口。归属检查先行，因此这里不会泄露别人的 swarm 是否存在。
+  const gate = swarmGateVerdict({ enabled: swarmEnabledForRequest(req) });
+  if (!("ok" in gate) && swarm.approvedAt === null) return swarmDisabledResponse();
 
   const [members, rounds] = await Promise.all([
     prisma.swarmMember.findMany({
