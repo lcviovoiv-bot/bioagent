@@ -292,7 +292,6 @@ function appendArchived(root, sql, value) {
  * 主流程
  * ------------------------------------------------------------------ */
 
-const lines = createInterface({ input: createReadStream(INPUT, { encoding: "utf8" }), crlfDelay: Infinity });
 const stats = { accepted: 0, rejected: 0, otherApp: 0, skipped: 0, written: 0 };
 const rejectReasons = new Map();
 let lineNo = 0;
@@ -306,6 +305,11 @@ const archivedKeys = !APPLY && APP === "mjff"
   ? new Set(JSON.parse(readFileSync(join(root, "app-query-data.json"), "utf8")).map((e) => normalizeAppSql(e.sql)))
   : null;
 const seen = new Set();
+
+// readline 必须在所有 await（writer 的动态 import 约 1s、mjff 归档读取）之后才建立：
+// createInterface 一旦建立就开始消费输入流，早于消费者到达的整行会被直接丢弃——
+// --apply 时表现为「静默少行、exit 0」，文件被读空则退化成 unsettled top-level await（exit 13）。
+const lines = createInterface({ input: createReadStream(INPUT, { encoding: "utf8" }), crlfDelay: Infinity });
 
 for await (const line of lines) {
   lineNo += 1;
