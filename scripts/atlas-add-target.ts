@@ -23,7 +23,7 @@
  * 未经许可的数据不要走到这一步。
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -57,13 +57,23 @@ export type AddTargetResult = {
   hash: string;
 };
 
+export class SnapshotIndexMissingError extends Error {
+  readonly code = "snapshot_index_missing";
+  readonly path: string;
+  constructor(indexPath: string) {
+    super(
+      `没有找到 ${indexPath}。先跑 scripts/atlas-split-snapshots.mjs 生成索引，再补录 target——` +
+        "自己造一个索引会让列表把不存在的快照当成可读数据。",
+    );
+    this.name = "SnapshotIndexMissingError";
+    this.path = indexPath;
+  }
+}
+
 function readIndex(root: string): AppQueryIndex {
   const file = join(root, "app-query-index.json");
   if (!existsSync(file)) {
-    throw new Error(
-      `没有找到 ${file}。先跑 scripts/atlas-split-snapshots.mjs 生成索引，再补录 target——` +
-        "自己造一个索引会让列表把不存在的快照当成可读数据。",
-    );
+    throw new SnapshotIndexMissingError(file);
   }
   const parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
   const files = (parsed as { files?: unknown })?.files;
@@ -89,13 +99,127 @@ export function addTarget(input: AddTargetInput): AddTargetResult {
 }
 
 // Both the Atlas index and MJFF archive are read-modify-write files.
+//
+// The lock is a directory because mkdir is the only atomic "create if absent"
+// primitive every filesystem we run on has. A bare mkdir leaves no evidence of
+// who held it, so a killed process used to wedge every later --apply with an
+// uncaught EEXIST. The directory now carries owner.json (pid + start time) and
+// a stale holder (dead pid, or older than STALE_LOCK_MS) is reclaimed with one
+// explanatory line instead of a crash.
+
+export const SNAPSHOT_LOCK_DIR = ".snapshot-write.lock";
+export const SNAPSHOT_LOCK_FILE = "owner.json";
+export const STALE_LOCK_MS = 30 * 60 * 1000;
+
+type LockOwner = { pid: number; startedAt: string };
+
+export class SnapshotWriteLockedError extends Error {
+  readonly code = "snapshot_write_locked";
+  readonly path: string;
+  constructor(lockPath: string, owner: Partial<LockOwner> | null) {
+    const held =
+      owner && typeof owner.pid === "number"
+        ? `（持有者 pid=${owner.pid}${owner.startedAt ? `，开始于 ${owner.startedAt}` : ""}）`
+        : "（锁目录内没有 owner.json，无法确定持有者）";
+    super(`快照写入锁被占用：${lockPath}${held}`);
+    this.name = "SnapshotWriteLockedError";
+    this.path = lockPath;
+  }
+}
+
+function readLockOwner(lock: string): Partial<LockOwner> | null {
+  try {
+    const parsed = JSON.parse(readFileSync(join(lock, SNAPSHOT_LOCK_FILE), "utf8")) as Partial<LockOwner>;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function pidAlive(pid: unknown): boolean {
+  if (typeof pid !== "number" || !Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM means the pid exists but belongs to another user — still alive.
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+function lockAgeMs(lock: string): number {
+  try {
+    return Date.now() - statSync(lock).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
+/** A lock is stale only when its owner is provably gone or it is far too old. */
+function lockIsStale(lock: string, owner: Partial<LockOwner> | null): boolean {
+  if (owner && typeof owner.pid === "number") {
+    // A recycled pid can point at an unrelated live process, so age is a second
+    // opinion: these writes take milliseconds, never half an hour.
+    return !pidAlive(owner.pid) || lockAgeMs(lock) > STALE_LOCK_MS;
+  }
+  return lockAgeMs(lock) > STALE_LOCK_MS;
+}
+
+function acquireLock(lock: string): boolean {
+  try {
+    mkdirSync(lock);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
+  writeFileSync(join(lock, SNAPSHOT_LOCK_FILE), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), "utf8");
+  return true;
+}
+
+function releaseLock(lock: string): void {
+  try {
+    rmSync(join(lock, SNAPSHOT_LOCK_FILE), { force: true });
+  } catch {
+    /* the directory removal below still fails closed if the file cannot go */
+  }
+  rmdirSync(lock);
+}
+
+/**
+ * Reclaim a stale lock by renaming it first: rename is atomic, so exactly one
+ * of two concurrent reclaimers wins and the loser never deletes the winner's
+ * freshly created lock.
+ */
+function reclaimStaleLock(lock: string, observed: Partial<LockOwner> | null): boolean {
+  const again = readLockOwner(lock);
+  const sameHolder = (again?.pid ?? null) === (observed?.pid ?? null) && (again?.startedAt ?? null) === (observed?.startedAt ?? null);
+  if (!sameHolder || !lockIsStale(lock, again)) return false;
+  const claimed = `${lock}.stale-${process.pid}-${Date.now()}`;
+  try {
+    renameSync(lock, claimed);
+  } catch {
+    return false;
+  }
+  rmSync(claimed, { recursive: true, force: true });
+  console.error(
+    `[atlas-add-target] 回收陈旧锁 ${lock}（pid=${again?.pid ?? "未知"}` +
+      `${again?.startedAt ? `，开始于 ${again.startedAt}` : `，mtime 已超过 ${Math.round(STALE_LOCK_MS / 60000)} 分钟`}）`,
+  );
+  return true;
+}
+
 export function withSnapshotWriteLock<T>(root: string, write: () => T): T {
-  const lock = join(root, ".snapshot-write.lock");
-  mkdirSync(lock);
+  const lock = join(root, SNAPSHOT_LOCK_DIR);
+  if (!acquireLock(lock)) {
+    const observed = readLockOwner(lock);
+    if (!lockIsStale(lock, observed) || !reclaimStaleLock(lock, observed) || !acquireLock(lock)) {
+      throw new SnapshotWriteLockedError(lock, observed);
+    }
+  }
   try {
     return write();
   } finally {
-    rmdirSync(lock);
+    releaseLock(lock);
   }
 }
 

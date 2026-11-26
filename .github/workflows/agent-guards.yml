@@ -74,6 +74,8 @@ jobs:
       run: node node_modules/tsx/dist/cli.mjs --test tests/ncbi-contact.test.ts
     - name: Atlas frame localization and brand mailbox regressions
       run: node node_modules/tsx/dist/cli.mjs --test tests/atlas-frame-localize.test.ts
+    - name: Atlas snapshot backfill importer (dry-run, apply, stale lock, already-recorded)
+      run: npx tsx --test tests/atlas-snapshot-backfill.test.ts
     - run: npx tsc --noEmit
     - name: Dynamic clarification wire contract
       run: node node_modules/tsx/dist/cli.mjs --test tests/clarification-contract.test.ts

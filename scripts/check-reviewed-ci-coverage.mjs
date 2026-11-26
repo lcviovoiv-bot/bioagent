@@ -67,6 +67,7 @@ export const REVIEWED_TESTS = [
   { file: "tests/swarm-report.test.ts", packages: ["S4-swarm"], status: "merged" },
   { file: "tests/swarm-ui-contract.test.ts", packages: ["S6-swarm"], status: "merged" },
   { file: "tests/chem-sdf.test.ts", packages: ["chem"], status: "pending" },
+  { file: "tests/atlas-snapshot-backfill.test.ts", packages: ["atlas-backfill"], status: "merged" },
 ];
 
 function isDisabled(condition) {
