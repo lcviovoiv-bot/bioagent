@@ -124,7 +124,7 @@ export function ProjectTasksView({ projectId }: { projectId: string }) {
                 <Share2 className="h-4 w-4" /> {locale === "en" ? "Share" : "分享"}
               </Link>
             ) : null}
-            {project?.role === "owner" && <Link href="/new" className={cn("inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]", (!projectId || projectId === "captured") && "ml-auto")}>
+            {project?.role === "owner" && <Link href={"/projects/" + encodeURIComponent(projectId)} className={cn("inline-flex h-10 items-center gap-2 rounded-md bg-[#C7D7FF] px-5 text-sm font-medium text-[#2F4C8F] hover:bg-[#B5C7FE]", (!projectId || projectId === "captured") && "ml-auto")}>
               <Plus className="h-4 w-4" /> {locale === "en" ? "Task" : "任务"}
             </Link>}
           </div>

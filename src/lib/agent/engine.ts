@@ -212,6 +212,8 @@ export type ClarificationTurn = {
  */
 export const clarificationFinalizeFaults = new Set<"plan-bind" | "card-cleanup">();
 
+class MissingTurnInputsError extends Error {}
+
 export async function runZhisheng(input: {
   query: string;
   userId: string;
@@ -713,13 +715,16 @@ export async function runZhisheng(input: {
             console.error("a1_kernel_staging_failed", {
               code: error instanceof Error ? error.name + ":" + error.message.slice(0, 120) : typeof error,
             });
-            return { staged: [], skipped: [], maxBytes: kernelInputMaxBytes() };
+            return { staged: [], sources: [], skipped: [], maxBytes: kernelInputMaxBytes() };
           });
+          if (input.attachmentIds?.length && staging.staged.length !== new Set(input.attachmentIds).size) {
+            throw new MissingTurnInputsError(formatSkippedKernelInputNotice(staging.skipped, staging.maxBytes));
+          }
           stagedInputs = staging.staged;
           skippedInputs = staging.skipped;
           kernelInputLimit = staging.maxBytes;
           const facts = [
-            await describeKernelInputs(project.id, stagedInputs).catch(() => ""),
+            await describeKernelInputs(project.id, stagedInputs, staging.sources).catch(() => ""),
             // Q1: an over-limit attached input is a reported fact, never a silent skip.
             describeSkippedKernelInputs(skippedInputs, kernelInputLimit),
           ]
@@ -862,7 +867,7 @@ export async function runZhisheng(input: {
       const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
       const balanceFailure = error instanceof KernelA1Error && error.code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE;
       const nativeToolCall = error instanceof A1NativeToolCallError;
-      const traceCode = nativeToolCall ? A1_NATIVE_TOOL_CALL_CODE
+      const traceCode = error instanceof MissingTurnInputsError ? "turn_inputs_unavailable" : nativeToolCall ? A1_NATIVE_TOOL_CALL_CODE
         : configurationMessage ? "a1_configuration_unavailable" : "scientific_model_unavailable";
       const diagnosticCode = balanceFailure ? A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE
         : error instanceof AgentModelHttpError ? error.code : traceCode;
@@ -876,7 +881,9 @@ export async function runZhisheng(input: {
       });
       // A configured-provider failure must not become a fixed workflow answer
       // or silently trigger a second model/provider or an invented draft.
-      reply = nativeToolCall
+      reply = error instanceof MissingTurnInputsError
+        ? [(decision.language === "zh" ? "本轮附件未全部载入，分析已停止。请重新附加文件后重试。" : "Analysis stopped because some attachments could not be loaded. Attach the files again and retry."), error.message].filter(Boolean).join("\n")
+        : nativeToolCall
         ? A1_NATIVE_TOOL_CALL_MESSAGE[decision.language === "zh" ? "zh" : "en"]
         : configurationMessage ?? (decision.language === "zh"
           ? "科研模型暂时不可用。请检查模型配置或稍后重试；已提交的信息会保留。"

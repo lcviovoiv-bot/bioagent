@@ -21,11 +21,12 @@ export const metadata: Metadata = {
  *
  * `new` 是静态段，优先于同级的 `[id]`，不会被当成会话 id 解析。
  */
-export default async function TaskDraftPage() {
+export default async function TaskDraftPage({ searchParams }: { searchParams: Promise<{ projectId?: string }> }) {
+  const { projectId } = await searchParams;
   const locale = await readLocale();
   const capabilities = readCapabilities();
   return (
-    <BioAgentShell activeRail="projects" compactSidebarOnMobile>
+    <BioAgentShell activeRail="projects" selectedProjectId={projectId} compactSidebarOnMobile>
       <ChatView
         conversationId={DRAFT_CONVERSATION_ID}
         taskTitle={locale === "en" ? "New task" : "新建任务"}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { copyFile, mkdir, rm, stat } from "fs/promises";
 import { dirname } from "path";
+import { ownedUploadProject, UploadError } from "@/lib/uploads/session";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { blobPath } from "@/lib/files";
@@ -35,16 +36,27 @@ export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
   try {
-    const body = (await req.json().catch(() => null)) as { name?: unknown; parent?: unknown } | null;
+    assertSameOrigin(req);
+    const body = (await req.json().catch(() => null)) as { name?: unknown; projectId?: string; parent?: unknown } | null;
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     if (!name || name.length > 80 || /[\/\x00-\x1f]/.test(name)) {
       return NextResponse.json({ error: "invalid_folder_name" }, { status: 400 });
     }
-    const project = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" }, select: { id: true } });
-    if (!project) return NextResponse.json({ error: "project_not_found" }, { status: 404 });
-    const parent = typeof body?.parent === "string" && body.parent.startsWith(userId + "/") ? body.parent : userId + "/" + project.id + "/folders";
-    const existing = await prisma.projectFile.findFirst({ where: { projectId: project.id, kind: "folder", name, relPath: { startsWith: parent } }, select: { id: true } });
-    if (existing) return NextResponse.json({ error: "folder_exists" }, { status: 409 });
+    const project = await ownedUploadProject(userId, body?.projectId);
+    const root = userId + "/" + project.id + "/folders";
+    let parent = root;
+    if (body?.parent !== undefined) {
+      if (typeof body.parent !== "string") return NextResponse.json({ error: "invalid_parent" }, { status: 400 });
+      const row = await prisma.projectFile.findFirst({
+        where: { projectId: project.id, kind: "folder", relPath: body.parent }, select: { relPath: true },
+      });
+      if (!row) return NextResponse.json({ error: "folder_not_found" }, { status: 404 });
+      parent = row.relPath;
+    }
+    const siblings = await prisma.projectFile.findMany({ where: { projectId: project.id, kind: "folder", name, relPath: { startsWith: parent + "/" } }, select: { relPath: true } });
+    if (siblings.some(row => !row.relPath.slice(parent.length + 1).includes("/"))) {
+      return NextResponse.json({ error: "folder_exists" }, { status: 409 });
+    }
     const folder = await prisma.projectFile.create({
       data: {
         projectId: project.id,
@@ -59,7 +71,8 @@ export async function POST(req: Request) {
       select: { id: true, name: true, kind: true, relPath: true, createdAt: true },
     });
     return NextResponse.json({ file: folder }, { status: 201 });
-  } catch {
+  } catch (error) {
+    if (error instanceof UploadError) return NextResponse.json({ error: error.message }, { status: error.status });
     return NextResponse.json({ error: "folder_create_failed" }, { status: 500 });
   }
 }
