@@ -100,6 +100,8 @@ export interface SwarmStore {
   finish(input: {
     swarmId: string;
     memberId: string;
+    /** The lease this worker claimed with. A worker that lost its lease may not write. */
+    leaseToken: string;
     status: "done" | "error" | "skipped";
     resultText: string;
     errorCode: string;
@@ -387,6 +389,7 @@ export async function pumpSwarm(
         await deps.store.finish({
           swarmId: run.id,
           memberId: member.id,
+          leaseToken,
           status: "done",
           resultText: parsed.text.slice(0, 8000),
           errorCode: "",
@@ -398,6 +401,7 @@ export async function pumpSwarm(
         await deps.store.finish({
           swarmId: run.id,
           memberId: member.id,
+          leaseToken,
           status: "error",
           resultText: "",
           errorCode: errorCode || "runner_error",

@@ -150,10 +150,13 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
       return row && row.status === "queued" ? "cap" : "taken";
     },
 
-    async finish({ swarmId, memberId, status, resultText, errorCode, traceJson, consumedFen, now }): Promise<void> {
+    async finish({ swarmId, memberId, leaseToken, status, resultText, errorCode, traceJson, consumedFen, now }): Promise<void> {
       const prisma = await db();
+      // The lease token is part of the match: a worker whose lease expired and whose
+      // member was re-queued and claimed again must not overwrite the new owner's
+      // result. Losing that race silently drops the late write, which is the point.
       await prisma.swarmMember.updateMany({
-        where: { id: memberId, swarmRunId: swarmId, status: "running" },
+        where: { id: memberId, swarmRunId: swarmId, status: "running", leaseToken },
         data: {
           status,
           resultText,

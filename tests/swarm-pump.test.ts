@@ -318,6 +318,55 @@ test("an expired lease is re-queued instead of stalling the run forever", async 
   assert.equal((await prisma.swarmMember.findFirstOrThrow({ where: { id: member.id } })).status, "done");
 });
 
+test("a worker that lost its lease cannot overwrite the new owner's result", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "a", kind: "task", count: 1 }] },
+    maxAgents: 1,
+    concurrency: 1,
+  });
+  await pumpSwarm({ store: store(), runner: runnerOf(() => ({ ok: true, text: "unused" })), caps: swarmCaps() }, { swarmId, userId, maxSteps: 1 });
+  const [member] = await prisma.swarmMember.findMany({ where: { swarmRunId: swarmId } });
+
+  // The stale worker claims, then hangs past its lease.
+  assert.equal(
+    await store().claim({
+      swarmId,
+      memberId: member.id,
+      leaseToken: "stale-worker",
+      now: new Date(Date.now() - 120_000),
+      leaseUntil: new Date(Date.now() - 60_000),
+      concurrency: 1,
+    }),
+    "claimed",
+  );
+
+  const outcome = await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: true, text: structured("new owner") })), caps: swarmCaps() },
+    { swarmId, userId, maxSteps: 10 },
+  );
+  assert.equal(outcome.ok, true);
+  const done = await prisma.swarmMember.findFirstOrThrow({ where: { id: member.id } });
+  assert.equal(done.status, "done");
+
+  // The stale worker finishes late. Its lease no longer matches, so the write is a
+  // no-op: the recovered result stands.
+  await store().finish({
+    swarmId,
+    memberId: member.id,
+    leaseToken: "stale-worker",
+    status: "error",
+    resultText: "",
+    errorCode: "stale_result",
+    traceJson: "[]",
+    consumedFen: 0,
+    now: new Date(),
+  });
+  const after = await prisma.swarmMember.findFirstOrThrow({ where: { id: member.id } });
+  assert.equal(after.status, "done");
+  assert.equal(after.errorCode, "");
+  assert.equal(after.resultText, "new owner");
+});
+
 test("without a configured runner the pump refuses before claiming anything", async () => {
   const { run, token, swarmId } = await approved({ plan: { tasks: [{ name: "a", kind: "task", count: 2 }] }, maxAgents: 2 });
   const res = await pumpRoute(
