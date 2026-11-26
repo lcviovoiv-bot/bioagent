@@ -115,6 +115,12 @@ export function childTreeBody(rootStatus: string | null | undefined, nodes: Chil
 /**
  * 我把"从会话行构造节点"放在这里，路由只负责取数。`runStatus` 是该子会话
  * 最近一次 AgentRun 的状态；没有 run 就是 pending。
+ *
+ * `taskName` 是计划节点名（`SwarmMember.nodeName`），与 `session_name` 分开：
+ * 上游这两个字段也不同义 —— `session_name` 是会话自己的名字（可带扇出后缀与
+ * 轮次），`task_name` 是它在 `swarm_plan` 里的节点名。S2.1 起成员是真实会话，
+ * 树因此第一次有节点可读；此时把 `task_name` 冒充成标题会让「同名节点有几个
+ * 实例」无法回答。没有成员行时（非 swarm 的普通子会话）才回退到标题。
  */
 export function toChildTreeNode(
   row: {
@@ -125,11 +131,12 @@ export function toChildTreeNode(
     descendantCount: number;
   },
   runStatus: string | null | undefined,
+  taskName?: string | null,
 ): ChildTreeNode {
   return {
     session_id: row.id,
     session_name: row.title,
-    task_name: row.title,
+    task_name: taskName || row.title,
     session_status: sessionStatusOf(runStatus),
     parent_session_id: row.parentSessionId,
     root_session_id: row.rootSessionId,

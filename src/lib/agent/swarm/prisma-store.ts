@@ -14,9 +14,22 @@
  * 2. **Insert is idempotent, not "clear and rewrite".** The unique index on
  *    `(swarmRunId, nodeName, ordinal, round)` is the real dispatcher lock; a losing
  *    dispatcher catches the constraint violation and reports zero created rows.
+ * 3. **A member is a session, and the session is created with the row.** Insert
+ *    creates the child `Conversation` and the `SwarmMember` in one transaction;
+ *    finish writes the answer as that session's assistant message in the same
+ *    transaction as the lease CAS. Two separate writes would leave either a
+ *    member with no session (invisible in `child-tree`) or an answer nobody owns.
  */
 import type { PrismaClient } from "@prisma/client";
 import type { SwarmMemberRecord, SwarmPumpRun, SwarmStore, ClaimOutcome, DispatchSpec } from "./pump";
+import {
+  MEMBER_MESSAGE_ROLE,
+  SwarmRootSessionMissing,
+  loadMemberSessionResults,
+  memberMessagePayload,
+  memberSessionTitle,
+  resultFor,
+} from "./member-session";
 
 /** Prisma's unique-constraint error code. */
 const UNIQUE_VIOLATION = "P2002";
@@ -85,20 +98,26 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
         where: { swarmRunId: swarmId, round },
         select: {
           id: true,
+          conversationId: true,
           nodeName: true,
           ordinal: true,
           suffix: true,
           role: true,
           round: true,
           status: true,
-          resultText: true,
           errorCode: true,
           consumedFen: true,
-          traceJson: true,
         },
         orderBy: [{ nodeName: "asc" }, { ordinal: "asc" }],
       });
-      return rows;
+      // The answer lives in the child session, not in this table: one query for the
+      // whole round, then the message is the fact and the row is the schedule.
+      const results = await loadMemberSessionResults(prisma, rows.map((row) => row.conversationId));
+      return rows.map((row) => ({
+        ...row,
+        resultText: resultFor(results, row.conversationId).resultText,
+        traceJson: resultFor(results, row.conversationId).traceJson,
+      }));
     },
 
     async countMembers(swarmId): Promise<number> {
@@ -106,28 +125,60 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
       return prisma.swarmMember.count({ where: { swarmRunId: swarmId } });
     },
 
-    async insertMembers({ swarmId, userId, round, specs }: { swarmId: string; userId: string; round: number; specs: DispatchSpec[] }): Promise<number> {
+    async insertMembers({ swarmId, userId, round, specs, conversationId }): Promise<number> {
       const prisma = await db();
       let created = 0;
       for (const item of specs) {
         try {
-          await prisma.swarmMember.create({
-            data: {
-              swarmRunId: swarmId,
-              userId,
-              nodeName: item.spec.nodeName,
-              ordinal: item.spec.ordinal,
-              suffix: item.spec.suffix,
-              role: item.spec.role,
-              round,
-              status: "queued",
-              inputJson: item.inputJson,
-              budgetFen: item.spec.budgetFen,
-            },
+          await prisma.$transaction(async (tx) => {
+            // Read inside the transaction: `jobId` is what the subagent runner bills
+            // against, and a child that misses it fails every member with
+            // `billing_unavailable` only after the claim was made.
+            const parent = await tx.conversation.findFirst({
+              where: { id: conversationId, userId },
+              select: { id: true, projectId: true, jobId: true, rootSessionId: true },
+            });
+            if (!parent) throw new SwarmRootSessionMissing(conversationId);
+            const rootId = parent.rootSessionId || parent.id;
+            const child = await tx.conversation.create({
+              data: {
+                userId,
+                projectId: parent.projectId,
+                // Not cosmetic: `defaultResolveBillingTarget` walks conversation.jobId
+                // to the running TaskBill. A child without it cannot spend.
+                jobId: parent.jobId,
+                title: memberSessionTitle(item.spec),
+                parentSessionId: parent.id,
+                rootSessionId: rootId,
+                // A child is not a swarm root: `agent_swarm` marks where the run
+                // started. It still reads as `isSwarm` through `parent_session_id`.
+                agentSwarm: false,
+              },
+              select: { id: true },
+            });
+            await tx.swarmMember.create({
+              data: {
+                swarmRunId: swarmId,
+                userId,
+                conversationId: child.id,
+                nodeName: item.spec.nodeName,
+                ordinal: item.spec.ordinal,
+                suffix: item.spec.suffix,
+                role: item.spec.role,
+                round,
+                status: "queued",
+                inputJson: item.inputJson,
+                budgetFen: item.spec.budgetFen,
+              },
+            });
+            // The root's badge counts descendants; the tree is flat (every member is
+            // a direct child of the root), so this is exactly `children.length`.
+            await tx.conversation.update({ where: { id: rootId }, data: { descendantCount: { increment: 1 } } });
           });
           created += 1;
         } catch (error) {
-          // Already dispatched by a concurrent pass: that is the lock working.
+          // Already dispatched by a concurrent pass: the member row collided and the
+          // child session created in the same transaction was rolled back with it.
           if (!isUniqueViolation(error)) throw error;
         }
       }
@@ -167,20 +218,47 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
 
     async finish({ swarmId, memberId, leaseToken, status, resultText, errorCode, traceJson, consumedFen, now }): Promise<void> {
       const prisma = await db();
-      // The lease token is part of the match: a worker whose lease expired and whose
-      // member was re-queued and claimed again must not overwrite the new owner's
-      // result. Losing that race silently drops the late write, which is the point.
-      await prisma.swarmMember.updateMany({
-        where: { id: memberId, swarmRunId: swarmId, status: "running", leaseToken },
-        data: {
-          status,
-          resultText,
-          errorCode,
-          traceJson,
-          consumedFen,
-          finishedAt: now,
-          leaseUntil: null,
-        },
+      // One transaction, two effects: the lease CAS and the child session's answer.
+      // Written separately, a crash in between leaves a member that says "done" in
+      // the tree with no message to open. The CAS is *inside* the transaction, so a
+      // worker that lost its lease writes no message at all.
+      await prisma.$transaction(async (tx) => {
+        const updated = await tx.swarmMember.updateMany({
+          where: { id: memberId, swarmRunId: swarmId, status: "running", leaseToken },
+          data: {
+            status,
+            errorCode,
+            consumedFen,
+            finishedAt: now,
+            leaseUntil: null,
+          },
+        });
+        if (updated.count !== 1) return;
+        const row = await tx.swarmMember.findFirst({
+          where: { id: memberId, swarmRunId: swarmId },
+          select: { conversationId: true, nodeName: true, ordinal: true, round: true },
+        });
+        if (!row?.conversationId) return;
+        await tx.message.create({
+          data: {
+            conversationId: row.conversationId,
+            role: MEMBER_MESSAGE_ROLE,
+            // Empty for a failed member: it produced no answer, and inventing a
+            // sentence here would put words in the model's mouth in the transcript.
+            // The trace (with the error entry) still travels in the payload.
+            content: resultText,
+            payload: memberMessagePayload({
+              memberId,
+              swarmRunId: swarmId,
+              nodeName: row.nodeName,
+              ordinal: row.ordinal,
+              round: row.round,
+              status,
+              errorCode,
+              traceJson,
+            }),
+          },
+        });
       });
     },
 
@@ -252,16 +330,19 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
       if (!ledger?.bestMemberId) return null;
       const member = await prisma.swarmMember.findFirst({
         where: { id: ledger.bestMemberId, swarmRunId: swarmId },
-        select: { id: true, nodeName: true, ordinal: true, round: true, resultText: true, status: true },
+        select: { id: true, conversationId: true, nodeName: true, ordinal: true, round: true, status: true },
       });
       if (!member || member.status !== "done") return null;
+      // The next round is seeded from the winner's child session, not from a copy of
+      // its text: this is the same message a human sees when opening that node.
+      const results = await loadMemberSessionResults(prisma, [member.conversationId]);
       const metric = readMetric(ledger.metricJson);
       return {
         memberId: member.id,
         nodeName: member.nodeName,
         ordinal: member.ordinal,
         round: member.round,
-        resultText: member.resultText,
+        resultText: resultFor(results, member.conversationId).resultText,
         metricName: metric.name,
         value: metric.value,
       };

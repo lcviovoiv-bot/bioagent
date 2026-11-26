@@ -24,6 +24,12 @@
  * rather than hidden: a model call slower than the lease can be executed twice,
  * which is why the lease is minutes, not seconds.
  *
+ * **A member is a session** (S2.1). Dispatch creates the child `Conversation`
+ * together with the ledger row, and finishing writes the answer as that session's
+ * assistant message. The ledger therefore carries *scheduling* only; `resultText`
+ * and `traceJson` on the record are read back from the session. This is why
+ * `child-tree` stops being an empty tree: the nodes it walks are the members.
+ *
  * Rounds: when a round closes, the pump records who won it (`select.ts`), then
  * either opens the next round or parks the run in `synthesizing`. A member of
  * round *r* > 1 is handed the round *r-1* winner as its baseline — that is the
@@ -36,6 +42,7 @@ import { coverageNote, nextSchedulingStep, type MemberSpec, type MemberStatus, t
 import { decideRepeat, describeSelection, selectRoundBest, type RepeatReason, type RoundSelection } from "./select";
 import { swarmMemberBudgetFen, type SwarmCaps } from "./config";
 import { buildMemberPrompt, parseMemberOutput, type UpstreamResult } from "./prompt";
+import { SwarmRootSessionMissing } from "./member-session";
 
 /** How many decisions one request may make. Each `run` step is one model call. */
 export const DEFAULT_PUMP_STEPS = 3;
@@ -66,12 +73,15 @@ export interface SwarmPumpRun {
 
 export interface SwarmMemberRecord {
   id: string;
+  /** The child session this member *is*. Its assistant message holds the answer. */
+  conversationId: string;
   nodeName: string;
   ordinal: number;
   suffix: string;
   role: string;
   round: number;
   status: string;
+  /** Read from the child session's assistant message, not from the ledger row. */
   resultText: string;
   errorCode: string;
   consumedFen: number;
@@ -99,11 +109,22 @@ export interface SwarmStore {
   /** Members across every round — the approved count is a whole-run ceiling. */
   countMembers(swarmId: string): Promise<number>;
   /**
-   * Insert the instances of one dispatch. Idempotent on
-   * `(swarmRunId, nodeName, ordinal, round)`: a second dispatcher inserts nothing.
+   * Insert the instances of one dispatch, each with its own child session.
+   * Idempotent on `(swarmRunId, nodeName, ordinal, round)`: a second dispatcher
+   * inserts nothing (and rolls back the session it had started to create).
    * Returns how many rows this call actually created.
+   *
+   * `conversationId` is the root session — the parent of every member session.
+   * A run without one cannot dispatch: a member with no session is invisible to
+   * `child-tree`, which is the whole point of S2.1.
    */
-  insertMembers(input: { swarmId: string; userId: string; round: number; specs: DispatchSpec[] }): Promise<number>;
+  insertMembers(input: {
+    swarmId: string;
+    userId: string;
+    round: number;
+    conversationId: string;
+    specs: DispatchSpec[];
+  }): Promise<number>;
   /** Re-queue members whose claim lease expired (process died mid-call). */
   requeueExpired(swarmId: string, now: Date): Promise<number>;
   /** Atomic compare-and-set that also enforces the concurrency ceiling. */
@@ -115,6 +136,10 @@ export interface SwarmStore {
     leaseUntil: Date;
     concurrency: number;
   }): Promise<ClaimOutcome>;
+  /**
+   * Finish a claim. `resultText` / `traceJson` become the child session's assistant
+   * message (the `finish` implementation writes both atomically with the CAS).
+   */
   finish(input: {
     swarmId: string;
     memberId: string;
@@ -343,13 +368,30 @@ export async function pumpSwarm(
         stopped = "halt";
         break;
       }
+      // A member is a session under the run's root session. Without the root there
+      // is nowhere to hang the tree, and dispatching anyway would create members
+      // that no tree read can ever show — refuse before spending.
+      if (!run.conversationId) {
+        return { ok: false, status: 409, code: "conversation_missing" };
+      }
       const prior = run.round > 1 ? await deps.store.loadRoundBest(run.id, run.round - 1) : null;
-      const created = await deps.store.insertMembers({
-        swarmId: run.id,
-        userId: run.userId,
-        round: run.round,
-        specs: dispatchSpecs(plan, step.members, run.goal, prior),
-      });
+      let created = 0;
+      try {
+        created = await deps.store.insertMembers({
+          swarmId: run.id,
+          userId: run.userId,
+          round: run.round,
+          conversationId: run.conversationId,
+          specs: dispatchSpecs(plan, step.members, run.goal, prior),
+        });
+      } catch (error) {
+        // The root session was deleted between approval and dispatch. Same answer as
+        // a missing `conversationId`: nothing was created, nobody was charged.
+        if (error instanceof SwarmRootSessionMissing) {
+          return { ok: false, status: 409, code: "conversation_missing" };
+        }
+        throw error;
+      }
       steps.push({ kind: "dispatch", created, wanted: step.clampedFrom });
       if (created === 0) {
         // Another worker inserted the same instances between our read and our write.

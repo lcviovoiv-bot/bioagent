@@ -158,7 +158,10 @@ function toWorkbenchTask(
 
 export async function listWorkbenchTasks(userId: string, take = 50): Promise<WorkbenchTask[]> {
   const conversations = await prisma.conversation.findMany({
-    where: { userId },
+    // `parentSessionId: null` — a swarm member is a real session (S2.1), and a
+    // 60-member run must not push 60 rows into the sidebar. Children are reachable
+    // through their root's tree; the rail lists threads.
+    where: { userId, parentSessionId: null },
     orderBy: { createdAt: "desc" },
     // Only the scalars the sidebar renders. Conversation also carries the
     // task's Markdown note (up to 100k chars); a full-row read would drag every
@@ -191,6 +194,8 @@ export async function listWorkbenchTasksForViewer(userId: string, take = 50, pro
   const conversations = await prisma.conversation.findMany({
     where: {
       projectId,
+      // Same reason as the owner list: members are sessions, the rail is threads.
+      parentSessionId: null,
       OR: [{ userId }, {
         projectId: { in: [...projectRoles.keys()] },
         sharedWithProjectId: { equals: prisma.conversation.fields.projectId },

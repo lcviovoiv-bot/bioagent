@@ -133,6 +133,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/swarm-select.test.ts",
       // 批准闸与运行入口。
       "tests/swarm-run.test.ts",
+      // S5 锦标赛：批评回流与比较账本（Idea/Comparison 两表随代码上产线）。
+      "tests/swarm-tournament.test.ts",
     ],
   },
 ];

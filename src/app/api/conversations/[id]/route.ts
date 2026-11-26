@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
 import { loadConversationView, loadSharedConversationView } from "@/lib/agent/chat-message-view";
 import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
+import { deleteMemberSessions } from "@/lib/agent/swarm/member-session";
 import { canWriteProject, resolveProjectAccess } from "@/lib/projects/access";
 import { checkConversationMove } from "@/lib/projects/task-move";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
@@ -41,6 +42,12 @@ const ACTIVE_JOB_STATUSES = [
 ];
 
 const TITLE_MAX = 60;
+
+/**
+ * Swarm statuses that still own live member sessions. Everything else
+ * (`done` / `error` / `cancelled`) is a finished record: its children are inert.
+ */
+const SWARM_TERMINAL = ["done", "error", "cancelled"];
 
 /**
  * Full persisted transcript for one task thread.
@@ -104,6 +111,14 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
       select: { id: true, projectId: true },
     });
     if (!conversation) return { kind: "missing" } as const;
+
+    // A live swarm owns child sessions this delete is about to remove. Refusing is
+    // cheaper than the alternative: an in-flight member would try to write its
+    // answer into a session that no longer exists and fail its own transaction.
+    const liveSwarm = await tx.swarmRun.count({
+      where: { conversationId: id, userId, status: { notIn: SWARM_TERMINAL } },
+    });
+    if (liveSwarm > 0) throw new TaskDeletionConflict("Swarm 仍在执行，请先取消再删除");
 
     // A task is a thread: its runs are the work, and each funded job hangs off
     // one of them by `billingJobId`. Nothing here goes through a plan row.
@@ -185,6 +200,11 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
     // to point at, go with the thread.
     const legacyJobIds = jobs.filter((job) => !runJobIds.has(job.id)).map((job) => job.id);
     if (legacyJobIds.length) await tx.job.deleteMany({ where: { id: { in: legacyJobIds }, userId } });
+
+    // Swarm members are sessions hanging off this thread by `parentSessionId`
+    // (there is no FK on that self-relation), so they have to go explicitly; the
+    // helper also takes the ledger that points at them.
+    await deleteMemberSessions(tx, id, userId);
 
     const deleted = await tx.conversation.deleteMany({ where: { id, userId } });
     if (deleted.count !== 1) throw new TaskDeletionConflict("会话已变化，请刷新后再试");

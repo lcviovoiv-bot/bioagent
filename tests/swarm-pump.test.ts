@@ -41,6 +41,7 @@ let pumpSwarm: typeof import("../src/lib/agent/swarm/pump").pumpSwarm;
 let createPrismaSwarmStore: typeof import("../src/lib/agent/swarm/prisma-store").createPrismaSwarmStore;
 let swarmCaps: typeof import("../src/lib/agent/swarm/config").swarmCaps;
 let swarmRunnerFromEnv: typeof import("../src/lib/agent/swarm/runner").swarmRunnerFromEnv;
+let deleteMemberSessions: typeof import("../src/lib/agent/swarm/member-session").deleteMemberSessions;
 let pumpRoute: typeof import("../src/app/api/agent-runs/[id]/swarm/[swarmId]/pump/route").POST;
 
 before(async () => {
@@ -55,6 +56,7 @@ before(async () => {
   ({ createPrismaSwarmStore } = await import("../src/lib/agent/swarm/prisma-store"));
   ({ swarmCaps } = await import("../src/lib/agent/swarm/config"));
   ({ swarmRunnerFromEnv } = await import("../src/lib/agent/swarm/runner"));
+  ({ deleteMemberSessions } = await import("../src/lib/agent/swarm/member-session"));
   ({ POST: pumpRoute } = await import("../src/app/api/agent-runs/[id]/swarm/[swarmId]/pump/route"));
 });
 
@@ -94,10 +96,22 @@ async function approved(input: {
   budgetFen?: number;
 }) {
   const f = await owner();
+  // Members are sessions under this one (S2.1). `jobId` is what the subagent
+  // runner bills through, so a child that misses it cannot spend — asserted below.
+  const conversation = await prisma.conversation.create({
+    data: {
+      userId: f.userId,
+      projectId: f.projectId,
+      jobId: `job-${f.run.id}`,
+      title: "Rank the candidate targets",
+      agentSwarm: true,
+    },
+  });
   const swarm = await prisma.swarmRun.create({
     data: {
       userId: f.userId,
       projectId: f.projectId,
+      conversationId: conversation.id,
       parentRunId: f.run.id,
       status: "running",
       goal: "Rank the candidate targets",
@@ -113,7 +127,19 @@ async function approved(input: {
     },
   });
   await prisma.swarmRound.create({ data: { swarmRunId: swarm.id, index: 1, status: "open" } });
-  return { ...f, swarmId: swarm.id };
+  // The lead run belongs to that session — `child-tree` reads the root's status from it.
+  await prisma.agentRun.update({ where: { id: f.run.id }, data: { conversationId: conversation.id } });
+  return { ...f, swarmId: swarm.id, conversationId: conversation.id };
+}
+
+/** The member's answer as a human would read it: the child session's message. */
+async function memberAnswer(memberId: string) {
+  const member = await prisma.swarmMember.findFirstOrThrow({ where: { id: memberId } });
+  const messages = await prisma.message.findMany({
+    where: { conversationId: member.conversationId, role: "assistant" },
+    orderBy: { createdAt: "asc" },
+  });
+  return { member, messages };
 }
 
 type Behaviour = (member: { nodeName: string; ordinal: number }) =>
@@ -167,6 +193,167 @@ test("dispatch creates one row per instance and stops at the approved ceiling", 
   assert.equal(await prisma.swarmMember.count({ where: { swarmRunId: swarmId } }), 3);
   assert.equal(outcome.status, "running");
   assert.equal(outcome.coverage, "覆盖 3/3");
+});
+
+test("dispatch creates one child session per member under the run's session", async () => {
+  const { swarmId, userId, conversationId, run } = await approved({
+    plan: { tasks: [{ name: "screen", kind: "task", count: 3 }] },
+    maxAgents: 3,
+    concurrency: 3,
+  });
+  const outcome = await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: true, text: structured("unused") })), caps: swarmCaps() },
+    { swarmId, userId, maxSteps: 1 },
+  );
+  assert.equal(outcome.ok, true);
+
+  const members = await prisma.swarmMember.findMany({ where: { swarmRunId: swarmId }, orderBy: { ordinal: "asc" } });
+  assert.equal(members.length, 3);
+  assert.ok(members.every((m) => m.conversationId), "every member row is pinned to a session");
+
+  const children = await prisma.conversation.findMany({ where: { parentSessionId: conversationId } });
+  assert.equal(children.length, 3, "one session per member instance, not one per node");
+  for (const child of children) {
+    assert.equal(child.userId, userId);
+    // The subagent runner resolves its billing target through this column; a child
+    // without it fails every member with `billing_unavailable` after claiming.
+    assert.equal(child.jobId, `job-${run.id}`, "the child inherits the parent's job, or it cannot spend");
+  }
+  const root = await prisma.conversation.findFirstOrThrow({ where: { id: conversationId } });
+  assert.equal(root.descendantCount, 3, "the root counts its descendants");
+  assert.deepEqual(
+    children.map((child) => child.rootSessionId),
+    [conversationId, conversationId, conversationId],
+    "every member knows the tree root",
+  );
+  assert.equal(
+    children.filter((child) => child.agentSwarm).length,
+    0,
+    "a member is not a swarm root — `isSwarm` holds through parentSessionId",
+  );
+  assert.ok(
+    children.every((child) => (child.title ?? "").includes("screen")),
+    "the tree shows the plan node name",
+  );
+});
+
+test("a run without a root session is refused before dispatch", async () => {
+  const f = await owner();
+  const swarm = await prisma.swarmRun.create({
+    data: {
+      userId: f.userId,
+      projectId: f.projectId,
+      parentRunId: f.run.id,
+      status: "running",
+      goal: "no session",
+      planJson: JSON.stringify({ tasks: [{ name: "a", kind: "task", count: 1 }] }),
+      maxAgents: 2,
+      concurrency: 1,
+      maxRounds: 1,
+      round: 1,
+      approvedAt: new Date(),
+      startedAt: new Date(),
+    },
+  });
+  const outcome = await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: true, text: "unused" })), caps: swarmCaps() },
+    { swarmId: swarm.id, userId: f.userId, maxSteps: 1 },
+  );
+  assert.equal(outcome.ok, false);
+  if (outcome.ok) return;
+  assert.equal(outcome.status, 409);
+  assert.equal(outcome.code, "conversation_missing");
+  assert.equal(await prisma.swarmMember.count({ where: { swarmRunId: swarm.id } }), 0, "nothing spent, nothing created");
+});
+
+test("child-tree shows the members the pump created", async () => {
+  const { swarmId, userId, conversationId, token } = await approved({
+    plan: { tasks: [{ name: "review", kind: "task", count: 2 }] },
+    maxAgents: 2,
+    concurrency: 2,
+  });
+  await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: true, text: structured("reviewed") })), caps: swarmCaps() },
+    { swarmId, userId, maxSteps: 10 },
+  );
+
+  const { GET } = await import("../src/app/api/conversations/[id]/child-tree/route");
+  const res = await GET(
+    new Request(`http://localhost/api/conversations/${conversationId}/child-tree`, {
+      headers: { authorization: `Bearer ${token}` },
+    }),
+    { params: Promise.resolve({ id: conversationId }) },
+  );
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as {
+    session_status: string;
+    nodes: { session_id: string; task_name: string; parent_session_id: string; root_session_id: string }[];
+  };
+  assert.equal(body.session_status, "completed", "the root run is terminal, so the tree stops polling");
+  assert.equal(body.nodes.length, 2, "S2.1 is what makes this a real tree instead of an empty one");
+  for (const node of body.nodes) {
+    assert.equal(node.parent_session_id, conversationId);
+    assert.equal(node.root_session_id, conversationId);
+    // `task_name` is the plan node, `session_name` is the instance's own name.
+    assert.equal(node.task_name, "review");
+  }
+});
+
+test("deleting the thread takes its member sessions and the ledger with it", async () => {
+  const { swarmId, userId, conversationId } = await approved({
+    plan: { tasks: [{ name: "screen", kind: "task", count: 2 }] },
+    maxAgents: 2,
+    concurrency: 2,
+  });
+  await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: true, text: structured("hit") })), caps: swarmCaps() },
+    { swarmId, userId, maxSteps: 10 },
+  );
+  const children = await prisma.conversation.findMany({
+    where: { parentSessionId: conversationId },
+    select: { id: true },
+  });
+  assert.equal(children.length, 2, "precondition: the members exist as sessions");
+  assert.ok(
+    (await prisma.message.count({ where: { conversationId: { in: children.map((c) => c.id) } } })) > 0,
+    "precondition: their answers are messages in those sessions",
+  );
+
+  const removed = await prisma.$transaction((tx) => deleteMemberSessions(tx, conversationId, userId));
+  assert.equal(removed, 2);
+
+  // Nothing may be left holding a pointer into a session that is gone: both the
+  // sidebar and search require `parentSessionId: null`, so an orphaned member is
+  // not merely untidy — nothing could ever list it again.
+  assert.equal(await prisma.conversation.count({ where: { parentSessionId: conversationId } }), 0);
+  assert.equal(
+    await prisma.message.count({ where: { conversationId: { in: children.map((c) => c.id) } } }),
+    0,
+    "the answers go with the sessions that held them",
+  );
+  assert.equal(await prisma.swarmMember.count({ where: { swarmRunId: swarmId } }), 0, "members cascade from the run");
+  assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: swarmId } }), 0);
+  assert.equal(await prisma.swarmRun.count({ where: { id: swarmId } }), 0);
+  assert.equal(await prisma.conversation.count({ where: { id: conversationId } }), 1, "the root itself is the caller's job");
+});
+
+test("a failed member keeps its trace but writes no prose answer", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "a", kind: "task", count: 1 }] },
+    maxAgents: 1,
+    concurrency: 1,
+  });
+  await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: false, errorCode: "provider_error", error: "synthetic failure" })), caps: swarmCaps() },
+    { swarmId, userId, maxSteps: 10 },
+  );
+  const member = await prisma.swarmMember.findFirstOrThrow({ where: { swarmRunId: swarmId } });
+  assert.equal(member.status, "error");
+  const { messages } = await memberAnswer(member.id);
+  assert.equal(messages.length, 1, "the failure is still recorded in the child session");
+  assert.equal(messages[0].content, "", "no invented sentence from a member that failed");
+  assert.match(messages[0].payload, /"status":"error"/);
+  assert.match(messages[0].payload, /"kind":"error"/);
 });
 
 test("two workers claiming the same member: exactly one wins", async () => {
@@ -299,11 +486,13 @@ test("structured output is stored, and its entities survive for later linking", 
 
   const member = await prisma.swarmMember.findFirstOrThrow({ where: { swarmRunId: swarmId } });
   assert.equal(member.status, "done");
-  assert.equal(member.resultText, "COL1A1 在骨组织中表达。");
   assert.equal(member.errorCode, "");
-  const trace = member.traceJson;
-  assert.match(trace, /"parse","text":"structured"/);
-  assert.match(trace, /COL1A1/);
+  const { messages } = await memberAnswer(member.id);
+  assert.equal(messages.length, 1, "the answer is one assistant message in the child session");
+  assert.equal(messages[0].content, "COL1A1 在骨组织中表达。");
+  assert.match(messages[0].payload, /"source":"swarm_member"/);
+  assert.match(messages[0].payload, /"kind":"parse","text":"structured"/);
+  assert.match(messages[0].payload, /COL1A1/);
 });
 
 test("an expired lease is re-queued instead of stalling the run forever", async () => {
@@ -379,7 +568,9 @@ test("a worker that lost its lease cannot overwrite the new owner's result", asy
   const after = await prisma.swarmMember.findFirstOrThrow({ where: { id: member.id } });
   assert.equal(after.status, "done");
   assert.equal(after.errorCode, "");
-  assert.equal(after.resultText, "new owner");
+  const { messages } = await memberAnswer(member.id);
+  assert.equal(messages.length, 1, "the late worker wrote no second answer");
+  assert.equal(messages[0].content, "new owner");
 });
 
 test("without a configured runner the pump refuses before claiming anything", async () => {
