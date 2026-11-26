@@ -1776,6 +1776,10 @@ model SwarmRun {
   endedAt        DateTime?
   members        SwarmMember[]
   rounds         SwarmRound[]
+  notes          SwarmNote[]
+  steers         SwarmSteer[]
+  ideas          SwarmIdea[]
+  comparisons    SwarmComparison[]
 
   @@index([userId, status])
   @@index([parentRunId])
@@ -1833,4 +1837,76 @@ model SwarmRound {
   endedAt      DateTime?
 
   @@unique([swarmRunId, index])
+}
+
+/// 共享黑板：成员把可复用的判断与**具名实体**写进来，跨支连接全靠 `key`
+/// （基因用 HGNC symbol、化合物用 ChEMBL id 或 InChIKey、疾病用 MONDO/OMIM 名）。
+/// 写入时机是成员落 `done` 之后：pump 从结构化输出的 `entities` 落行，不从散文里抽。
+model SwarmNote {
+  id         String   @id @default(cuid())
+  swarmRunId String
+  swarmRun   SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  round      Int
+  memberId   String?
+  /// finding | entity | claim | caveat
+  kind       String
+  /// 具名实体键；非实体条目留空。
+  key        String   @default("")
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@index([swarmRunId, key])
+  @@index([swarmRunId, round])
+}
+
+/// steering：改方向的消息，**不打断当前轮**，下一轮开工时读取（合同 §四）。
+model SwarmSteer {
+  id           String   @id @default(cuid())
+  swarmRunId   String
+  swarmRun     SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  userId       String
+  text         String
+  /// 生效轮次：写入时锁定「下一轮」的号，回放按它取用。
+  appliedRound Int
+  createdAt    DateTime @default(now())
+
+  @@index([swarmRunId, appliedRound])
+}
+
+/// 锦标赛的假设/方案。一次修订 = 新行 + `revision` 递增 + `parentIdeaId` 指向上一条：
+/// 不原地改文本，「第 3 版赢的」必须能追到前两版长什么样。
+model SwarmIdea {
+  id               String   @id @default(cuid())
+  swarmRunId       String
+  swarmRun         SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  round            Int
+  proposerMemberId String?
+  parentIdeaId     String?
+  revision         Int      @default(1)
+  text             String
+  /// open | critiqued | revised | ranked | dropped
+  status           String   @default("open")
+  createdAt        DateTime @default(now())
+
+  @@index([swarmRunId, round])
+  @@index([swarmRunId, status])
+}
+
+/// 两两比较的账本。**没有它不许在 UI 上叫 Elo**（合同 R3）：
+/// 每条比较都要有 rationale，结论区固定带 `not_experimentally_validated`。
+model SwarmComparison {
+  id            String   @id @default(cuid())
+  swarmRunId    String
+  swarmRun      SwarmRun @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  aId           String
+  bId           String
+  /// a | b | tie
+  winner        String
+  rationale     String
+  judgeMemberId String?
+  createdAt     DateTime @default(now())
+
+  @@index([swarmRunId])
+  @@index([swarmRunId, aId])
+  @@index([swarmRunId, bId])
 }

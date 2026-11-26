@@ -221,3 +221,126 @@ test("the create file lands the tables twice, keeps defaults, unique keys and th
     db.close();
   }
 });
+
+/**
+ * S4/S5 的四张表（黑板、steering、假设、比较账本）。
+ *
+ * 为什么继续用同一个文件：判据是一样的——schema 与建表 SQL 必须逐列等价，
+ * 否则「本地 db push 全绿、产机手工建表 die」这类事故会再发生一次。
+ * 分组是因为它们各自随不同批次上产机，一份文件一组。
+ */
+const NEXT_GROUPS = [
+  { file: "prisma/sql/20261126_swarm_blackboard_create.sql", models: ["SwarmNote", "SwarmSteer"] },
+  { file: "prisma/sql/20261126_swarm_tournament_create.sql", models: ["SwarmIdea", "SwarmComparison"] },
+];
+
+test("the blackboard and tournament tables match their models column by column", () => {
+  const schema = readFileSync(SCHEMA, "utf8");
+  for (const group of NEXT_GROUPS) {
+    const sql = readFileSync(group.file, "utf8");
+    const statements = ddlStatements(sql);
+    for (const statement of statements) {
+      assert.match(statement, /^CREATE (TABLE|UNIQUE INDEX|INDEX) IF NOT EXISTS /);
+      assert.doesNotMatch(statement, /\b(DROP|ALTER|REPLACE)\b/i);
+    }
+    const tables = statements.filter((s) => s.startsWith("CREATE TABLE")).map((s) => /"(\w+)"/.exec(s)![1]);
+    assert.deepEqual(tables, group.models, `${group.file} must create exactly ${group.models.join(", ")}`);
+
+    for (const model of group.models) {
+      const expected = scalarFields(modelBlock(schema, model));
+      const actual = ddlColumns(createTable(sql, model));
+      assert.deepEqual(
+        actual.map((c) => `${c.name}:${c.type}:${c.notNull ? "required" : "optional"}`),
+        expected.map((f) => `${f.name}:${SQL_TYPE[f.type]}:${f.optional ? "optional" : "required"}`),
+        `${model}: the create SQL and schema.prisma drifted`,
+      );
+    }
+  }
+
+  // 索引名照 Prisma 的生成物写死，否则 db push 会补建一份同名不同名的索引。
+  const indexed = readFileSync(NEXT_GROUPS[0].file, "utf8") + readFileSync(NEXT_GROUPS[1].file, "utf8");
+  for (const index of [
+    "SwarmNote_swarmRunId_key_idx",
+    "SwarmNote_swarmRunId_round_idx",
+    "SwarmSteer_swarmRunId_appliedRound_idx",
+    "SwarmIdea_swarmRunId_round_idx",
+    "SwarmIdea_swarmRunId_status_idx",
+    "SwarmComparison_swarmRunId_idx",
+    "SwarmComparison_swarmRunId_aId_idx",
+    "SwarmComparison_swarmRunId_bId_idx",
+  ]) {
+    assert.match(indexed, new RegExp(`CREATE (UNIQUE )?INDEX IF NOT EXISTS "${index}" `), `missing index ${index}`);
+  }
+});
+
+test("every new swarm table lands twice, keeps its defaults and cascades with the run", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys = ON");
+    const files = [CREATE, ...NEXT_GROUPS.map((g) => g.file)];
+    for (let run = 0; run < 2; run += 1) {
+      for (const file of files) {
+        for (const statement of ddlStatements(readFileSync(file, "utf8"))) db.exec(statement);
+      }
+    }
+
+    db.prepare('INSERT INTO "SwarmRun" ("id", "userId", "projectId", "parentRunId", "goal") VALUES (?, ?, ?, ?, ?)').run(
+      "sw9",
+      "u1",
+      "p1",
+      "run1",
+      "候选假设锦标赛",
+    );
+    db.prepare('INSERT INTO "SwarmNote" ("id", "swarmRunId", "round", "kind", "text") VALUES (?, ?, ?, ?, ?)').run(
+      "n1",
+      "sw9",
+      1,
+      "entity",
+      "COL1A1 与成骨不全相关",
+    );
+    db.prepare('INSERT INTO "SwarmSteer" ("id", "swarmRunId", "userId", "text", "appliedRound") VALUES (?, ?, ?, ?, ?)').run(
+      "s1",
+      "sw9",
+      "u1",
+      "下一轮只看东亚队列",
+      2,
+    );
+    db.prepare('INSERT INTO "SwarmIdea" ("id", "swarmRunId", "round", "text") VALUES (?, ?, ?, ?)').run(
+      "i1",
+      "sw9",
+      1,
+      "假设：剂量与严重度呈单调关系",
+    );
+    db.prepare(
+      'INSERT INTO "SwarmComparison" ("id", "swarmRunId", "aId", "bId", "winner", "rationale") VALUES (?, ?, ?, ?, ?, ?)',
+    ).run("c1", "sw9", "i1", "i1", "tie", "两条提案都不含实验验证");
+
+    // 默认值：新假设是第 1 版、状态 open；黑板条目没有实体键时是空串而不是 NULL。
+    const idea = db.prepare('SELECT "revision", "status" FROM "SwarmIdea" WHERE "id" = ?').get("i1") as {
+      revision: number;
+      status: string;
+    };
+    assert.deepEqual({ ...idea }, { revision: 1, status: "open" });
+    const note = db.prepare('SELECT "key" FROM "SwarmNote" WHERE "id" = ?').get("n1") as { key: string };
+    assert.equal(note.key, "", "a non-entity note carries an empty key, never NULL");
+
+    // 账本行没有 rationale 就不是账本：这一列必须拦住。
+    assert.throws(
+      () =>
+        db
+          .prepare('INSERT INTO "SwarmComparison" ("id", "swarmRunId", "aId", "bId", "winner") VALUES (?, ?, ?, ?, ?)')
+          .run("c2", "sw9", "i1", "i1", "a"),
+      /NOT NULL/,
+      "a comparison without rationale must be refused by the database",
+    );
+
+    // 级联：删 swarm 带走全部四类行，不留孤儿喂给统计。
+    db.prepare('DELETE FROM "SwarmRun" WHERE "id" = ?').run("sw9");
+    for (const table of ["SwarmNote", "SwarmSteer", "SwarmIdea", "SwarmComparison"]) {
+      const n = (db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get() as { n: number }).n;
+      assert.equal(n, 0, `${table} rows must cascade with the swarm`);
+    }
+  } finally {
+    db.close();
+  }
+});
