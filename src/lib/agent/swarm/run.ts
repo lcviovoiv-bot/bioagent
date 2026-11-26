@@ -214,6 +214,8 @@ export interface SwarmRunRow {
   concurrency: number;
   maxRounds: number;
   round: number;
+  /** Approved `repeat_if`; empty means the run is single-round by construction. */
+  repeatIf: string;
   approvedAt: Date | null;
   errorCode: string;
   createdAt: Date;
@@ -248,6 +250,7 @@ export function swarmView(run: SwarmRunRow, members: SwarmMemberRow[], rounds: S
     concurrency: run.concurrency,
     maxRounds: run.maxRounds,
     round: run.round,
+    repeatIf: run.repeatIf,
     errorCode: run.errorCode,
     createdAt: run.createdAt.toISOString(),
     startedAt: run.startedAt ? run.startedAt.toISOString() : null,
