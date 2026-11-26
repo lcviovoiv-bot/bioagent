@@ -1,51 +1,64 @@
 /**
  * 结构列渲染器的接线层（CH-1 后半截）。
  *
- * 历史命名把它叫 "Indigo"：上游 Biomni 用 Ketcher/Indigo 做**编辑器**，但表格
- * 里的结构图实际走的是 RDKit 的调用链（见
+ * 引擎：RDKit（`@rdkit/rdkit`），不是 Indigo。上游 Biomni 用 Ketcher/Indigo 做
+ * **结构编辑器**，但表格里的结构图走 RDKit 的调用链（见
  * `docs/biomni-parity/DEEP-DIVE-20261125-chemistry.md` 第 2.1 节与
  * `SPEC-20261125-chemistry-ui.md` 的「调用链」）：
  *
  *   get_mol(smiles) → is_valid() / get_num_atoms()
  *   → set_new_coords() → get_svg_with_highlights({width,height})
  *
- * ketcher-standalone 暴露的 Indigo StructService 全是异步接口，而
- * `render.ts` 的 `StructureRenderer` 是同步签名（「不要把 Promise 泄进表格
- * 渲染路径」）；同步的 `@rdkit/rdkit` 才是与契约一致、且 #727 已加入的依赖。
+ * 不用 Indigo 的原因：ketcher-standalone 暴露的 StructService 全是 Promise，
+ * 而 `render.ts` 的 `StructureRenderer` 是同步签名（「不要把 Promise 泄进表格
+ * 渲染路径」）。`@rdkit/rdkit` 的方法在 WASM 初始化后就是同步的，与契约一致，
+ * 且 #727 已把它加入直接依赖。
  *
  * 本模块只做四件事：
  *   1. 懒加载：第一次 `ensureStructureRenderer()` 才 `import()` WASM，首屏不背 7 MB；
  *   2. 幂等 + 串行：模块级 promise 链保证并发调用只初始化一次，单例不被重复创建；
- *   3. 失败降级：`*`（Markush 连接点）直接短路；解析失败、抛错、单次超 3 s
+ *   3. 失败降级：`*`（Markush 连接点）直接短路；解析失败、非法、空 SVG、抛错
  *      一律返回 null，让单元格退回原文 + 原因；
- *   4. 诊断计数：`getStructureRendererStats()` 暴露失败/超时次数。
+ *   4. 诊断：`getStructureRendererStats()` 暴露失败计数与**实测渲染耗时**
+ *      （last / max / slow）。同步 WASM 调用无法被抢占，所以这里**不假装**
+ *      有超时中断；慢渲染只计数，是否切换「后台预热 + 只读缓存」由实测 p95
+ *      决定。
+ *
+ * 实测（160x120、20 个分子、每个 3 次取中位，Node 22 / Windows）：
+ * min 0.001 / median 1.062 / p95 2.499 / max 10.12 ms；最大的 paclitaxel
+ * 也只有 10.12 ms，远低于 50 ms 判据，所以保留同步直渲，不做后台预热。
  *
  * 这里**不改变** `render.ts` 的对外契约（函数名、缓存 key、cap 500）；
  * 也不改变渲染器缺失时的退化行为。
  *
  * CSP：本仓库没有全局 Content-Security-Policy（只有 artifact / share 预览的
  * 单路由 CSP），WASM 从同源 `/_next/static` 拉取，因此本次**不需要**放宽任何
- * 策略。若将来加全局 CSP，需要 `script-src 'wasm-unsafe-eval'`（WebAssembly
- * 编译）与 `connect-src 'self'`（wasm 走同源 fetch）；RDKit 的 Embit glue 还会
- * 使用 `new Function`（见 `RDKit_minimal.js`），届时需单独评估 `'unsafe-eval'`，
- * 不能默认全开。
+ * 策略。若将来加全局 CSP，最小放行是 `script-src 'wasm-unsafe-eval'`
+ * （WebAssembly 编译）与 `connect-src 'self'`（wasm 走同源 fetch），不要上升到
+ * `'unsafe-eval'` 全开。注意 RDKit 的 Embit glue 内部有 `new Function`
+ * （见 `RDKit_minimal.js`），真要加 CSP 时必须单独验证，不能默认全开。
  */
 
 import { setStructureRenderer, type StructureRenderer } from "./render";
 
-/** 单次渲染的时间上限。 */
-export const STRUCTURE_RENDER_TIMEOUT_MS = 3000;
+/** 慢渲染诊断阈值；与 PR 里 p95 < 50 ms 的判据一致。 */
+export const STRUCTURE_RENDER_SLOW_MS = 50;
 
-/** 大于这个年龄的渲染结果视为超时（同步 WASM 调用无法抢占，只能事后丢弃）。 */
+/** 渲染器诊断快照。 */
 export type StructureRendererStats = {
   ready: boolean;
   initAttempts: number;
   initFailures: number;
   renders: number;
   failures: number;
-  timeouts: number;
   starSkips: number;
   invalid: number;
+  /** 最近一次成功渲染的同步耗时（ms）。 */
+  lastRenderMs: number;
+  /** 历史最大同步耗时（ms）。 */
+  maxRenderMs: number;
+  /** 超过 `STRUCTURE_RENDER_SLOW_MS` 的渲染次数。 */
+  slowRenders: number;
   lastError: string | null;
 };
 
@@ -73,9 +86,11 @@ function createStats(): MutableStats {
     initFailures: 0,
     renders: 0,
     failures: 0,
-    timeouts: 0,
     starSkips: 0,
     invalid: 0,
+    lastRenderMs: 0,
+    maxRenderMs: 0,
+    slowRenders: 0,
     lastError: null,
   };
 }
@@ -88,18 +103,19 @@ function describeError(error: unknown): string {
 /**
  * 用给定引擎构造同步渲染函数。
  *
- * 渲染路径全部是同步调用，JS 单线程天然串行；`timeoutMs` 只能事后检查
- * （WASM 一旦开始执行无法被抢占），超时就丢弃结果走降级路径。
+ * 渲染路径全部是同步调用，JS 单线程天然串行；同步 WASM 调用一旦开始就
+ * 无法抢占，所以这里**不做假超时**：慢渲染照常返回结果，只记录耗时供诊断。
+ * 若实测 p95 超过 `STRUCTURE_RENDER_SLOW_MS`，再切「后台预热 + 只读缓存」。
  */
 export function createStructureRenderer(
   engine: StructureRenderEngine,
   options: {
-    timeoutMs?: number;
+    slowMs?: number;
     now?: () => number;
     stats?: StructureRendererStats;
   } = {},
 ): StructureRenderer {
-  const timeoutMs = options.timeoutMs ?? STRUCTURE_RENDER_TIMEOUT_MS;
+  const slowMs = options.slowMs ?? STRUCTURE_RENDER_SLOW_MS;
   const now = options.now ?? (() => Date.now());
   const stats = options.stats ?? createStats();
 
@@ -128,15 +144,15 @@ export function createStructureRenderer(
       if (!mol.has2dCoords()) mol.ensure2dCoords();
 
       const svg = mol.toSvg(width, height);
-      if (now() - started > timeoutMs) {
-        stats.timeouts += 1;
-        return null;
-      }
+      const elapsed = now() - started;
       if (typeof svg !== "string" || svg.trim().length === 0) {
         stats.invalid += 1;
         return null;
       }
       stats.renders += 1;
+      stats.lastRenderMs = elapsed;
+      if (elapsed > stats.maxRenderMs) stats.maxRenderMs = elapsed;
+      if (elapsed > slowMs) stats.slowRenders += 1;
       return svg;
     } catch (error) {
       stats.failures += 1;

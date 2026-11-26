@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { detectStructureColumns } from "@/lib/chem/structure-columns";
-import { hasStructureRenderer, resolveStructureCell } from "@/lib/chem/render";
-import { ensureStructureRenderer } from "@/lib/chem/indigo-renderer";
+import {
+  getStructureRendererServerSnapshot,
+  getStructureRendererSnapshot,
+  resolveStructureCell,
+  subscribeStructureRenderer,
+} from "@/lib/chem/render";
+import { ensureStructureRenderer } from "@/lib/chem/rdkit-renderer";
 
 /**
  * CSV/TSV 预览的表格与网格视图（对齐上游 `2D table` / `2D grid`）。
@@ -85,19 +90,17 @@ export function StructureTable({ table, headerRow }: { table: string[][]; header
   const detection = useMemo(() => detectStructureColumns(columns, rows), [columns, rows]);
 
   // 只有真的检测到结构列时才懒加载渲染器：普通 CSV 不背 RDKit WASM。
-  // `ensureStructureRenderer` 是模块级幂等的，多个表格实例共用一次初始化；
-  // 注入完成后用它提升一次本地状态，让已挂载的单元格从文本切成图。
-  const [rendererReady, setRendererReady] = useState<boolean>(() => hasStructureRenderer());
+  // 初始化是异步的；`useSyncExternalStore` 订阅注入信号，渲染器就绪后
+  // 自动重渲一次，用户不必刷新页面才能从原文切成结构图。
+  const rendererReady = useSyncExternalStore(
+    subscribeStructureRenderer,
+    getStructureRendererSnapshot,
+    getStructureRendererServerSnapshot,
+  );
 
   useEffect(() => {
     if (rendererReady || !detection.primary) return;
-    let cancelled = false;
-    ensureStructureRenderer().then((ok) => {
-      if (!cancelled && ok) setRendererReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
+    void ensureStructureRenderer();
   }, [detection.primary, rendererReady]);
 
   const [view, setView] = useState<TabularView>("table");

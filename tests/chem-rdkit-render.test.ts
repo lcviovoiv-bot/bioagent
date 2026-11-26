@@ -1,18 +1,20 @@
 /**
  * 结构列渲染器（RDKit 同步引擎）的单元测试。
  *
- * 本文件分两层：
- *   1. 注入假引擎，锁住 `*` 短路、非法输入、抛错、超时、坐标补齐、资源释放、
- *      以及 `ensureStructureRenderer` 的并发去重；
- *   2. 真跑一次 RDKit WASM（Node 下可加载就断言 `<svg`，加载不了就 skip 并
+ * 本文件分三层：
+ *   1. 注入假引擎，锁住 `*` 短路、非法输入、抛错、慢渲染诊断、坐标补齐、
+ *      资源释放，以及 `ensureStructureRenderer` 的并发去重；
+ *   2. 就绪通知：注入前表格出原文，注入后同一份数据出 SVG；订阅者收到信号；
+ *   3. 真跑一次 RDKit WASM（Node 下可加载就断言 `<svg`，加载不了就 skip 并
  *      打印原因，绝不假绿）。
  *
  * 现有 `tests/chem-structure-columns.test.ts` 是契约测试，本文件不改它的断言。
  */
 import { beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
-  STRUCTURE_RENDER_TIMEOUT_MS,
   createStructureRenderer,
   ensureStructureRenderer,
   getStructureRendererStats,
@@ -20,11 +22,15 @@ import {
   type StructureMoleculeHandle,
   type StructureRenderEngine,
   type StructureRendererStats,
-} from "../src/lib/chem/indigo-renderer";
+} from "../src/lib/chem/rdkit-renderer";
 import {
+  getStructureRendererSnapshot,
   hasStructureRenderer,
   resolveStructureCell,
+  setStructureRenderer,
+  subscribeStructureRenderer,
 } from "../src/lib/chem/render";
+import { StructureTable } from "../src/components/workbench/biomni/StructureTable";
 
 const SIZE = { width: 160, height: 120 };
 
@@ -35,9 +41,11 @@ function emptyStats(): StructureRendererStats {
     initFailures: 0,
     renders: 0,
     failures: 0,
-    timeouts: 0,
     starSkips: 0,
     invalid: 0,
+    lastRenderMs: 0,
+    maxRenderMs: 0,
+    slowRenders: 0,
     lastError: null,
   };
 }
@@ -85,8 +93,8 @@ beforeEach(() => {
 
 describe("createStructureRenderer", () => {
   it("renders an svg and disposes the molecule", () => {
-    const { h, state } = handle("<svg data-test='x'></svg>");
-    const { engine } = engineOf(() => h);
+    const { h: mol, state } = handle("<svg data-test='x'></svg>");
+    const { engine } = engineOf(() => mol);
     const render = createStructureRenderer(engine);
 
     assert.equal(render("CCO", SIZE), "<svg data-test='x'></svg>");
@@ -151,28 +159,31 @@ describe("createStructureRenderer", () => {
     assert.match(String(stats.lastError), /wasm exploded/);
   });
 
-  it("discards results that take longer than the timeout", () => {
+  it("records slow renders without discarding the result", () => {
     let clock = 0;
     const stats = emptyStats();
     const render = createStructureRenderer(engineOf(() => handle("<svg/>").h).engine, {
       stats,
-      timeoutMs: STRUCTURE_RENDER_TIMEOUT_MS,
-      // 第一次读开始时间，第二次读结束时间：模拟 3s+ 的同步调用。
+      slowMs: 50,
+      // 第一次读开始时间，第二次读结束时间：模拟 120ms 的同步调用。
       now: () => {
         const value = clock;
-        clock += STRUCTURE_RENDER_TIMEOUT_MS + 1;
+        clock += 120;
         return value;
       },
     });
 
-    assert.equal(render("CCO", SIZE), null);
-    assert.equal(stats.timeouts, 1);
-    assert.equal(stats.renders, 0);
+    // 同步 WASM 无法抢占，所以结果照常返回，只把耗时记进诊断。
+    assert.equal(render("CCO", SIZE), "<svg/>");
+    assert.equal(stats.renders, 1);
+    assert.equal(stats.lastRenderMs, 120);
+    assert.equal(stats.maxRenderMs, 120);
+    assert.equal(stats.slowRenders, 1);
   });
 
   it("builds 2D coordinates when the molecule has none", () => {
-    const { h, state } = handle("<svg/>", { has2dCoords: () => false });
-    const render = createStructureRenderer(engineOf(() => h).engine);
+    const { h: mol, state } = handle("<svg/>", { has2dCoords: () => false });
+    const render = createStructureRenderer(engineOf(() => mol).engine);
 
     assert.equal(render("CCO", SIZE), "<svg/>");
     assert.equal(state.coords, 1);
@@ -180,13 +191,13 @@ describe("createStructureRenderer", () => {
 
   it("passes the requested cell size to the engine", () => {
     let seen: { width: number; height: number } | null = null;
-    const { h } = handle("<svg/>", {
+    const { h: mol } = handle("<svg/>", {
       toSvg: (width, height) => {
         seen = { width, height };
         return "<svg/>";
       },
     });
-    createStructureRenderer(engineOf(() => h).engine)("CCO", { width: 240, height: 180 });
+    createStructureRenderer(engineOf(() => mol).engine)("CCO", { width: 240, height: 180 });
     assert.deepEqual(seen, { width: 240, height: 180 });
   });
 });
@@ -286,8 +297,49 @@ describe("ensureStructureRenderer", () => {
   });
 });
 
+describe("renderer readiness signal", () => {
+  it("notifies subscribers on injection and clears", () => {
+    let notifications = 0;
+    const unsubscribe = subscribeStructureRenderer(() => {
+      notifications += 1;
+    });
+
+    assert.equal(getStructureRendererSnapshot(), false);
+    setStructureRenderer(() => "<svg/>");
+    assert.equal(getStructureRendererSnapshot(), true);
+    assert.equal(notifications, 1);
+
+    setStructureRenderer(null);
+    assert.equal(getStructureRendererSnapshot(), false);
+    assert.equal(notifications, 2);
+
+    unsubscribe();
+    setStructureRenderer(() => "<svg/>");
+    assert.equal(notifications, 2, "unsubscribed listener must not fire");
+  });
+
+  it("shows raw text before injection and svg after injection for the same table", () => {
+    const table = [
+      ["name", "smiles"],
+      ["benzene", "c1ccccc1"],
+    ];
+
+    const before = renderToStaticMarkup(h(StructureTable, { table, headerRow: true }));
+    assert.equal(hasStructureRenderer(), false);
+    assert.ok(before.includes("c1ccccc1"), "raw SMILES stays visible before injection");
+    assert.ok(before.includes("未接入结构渲染器"));
+
+    setStructureRenderer(
+      () => '<svg xmlns="http://www.w3.org/2000/svg" data-fake="1"></svg>',
+    );
+    const after = renderToStaticMarkup(h(StructureTable, { table, headerRow: true }));
+    assert.match(after, /src="data:image\/svg\+xml;charset=utf-8,%3Csvg/);
+    assert.ok(!after.includes("未接入结构渲染器"), "fallback must disappear after injection");
+  });
+});
+
 describe("real RDKit WASM", () => {
-  it("renders real SMILES to svg, and degrades '*', in Node", async (t) => {
+  it("renders real SMILES to svg, records timing, and degrades '*'", async (t) => {
     resetStructureRenderer();
 
     let factory: (() => Promise<unknown>) | null = null;
@@ -319,7 +371,7 @@ describe("real RDKit WASM", () => {
     if (aspirin.kind !== "svg") assert.fail("aspirin must render to svg");
     assert.match(aspirin.svg, /<svg/);
 
-    console.log(`[chem-indigo-render] caffeine=${caffeine.svg.length}B aspirin=${aspirin.svg.length}B`);
+    console.log(`[chem-rdkit-render] caffeine=${caffeine.svg.length}B aspirin=${aspirin.svg.length}B`);
 
     assert.deepEqual(resolveStructureCell("C*", SIZE), {
       kind: "text",
@@ -330,5 +382,7 @@ describe("real RDKit WASM", () => {
     const stats = getStructureRendererStats();
     assert.equal(stats.ready, true);
     assert.equal(stats.starSkips, 1);
+    assert.ok(stats.renders >= 2);
+    assert.ok(stats.maxRenderMs > 0, "real render must record its wall time");
   });
 });
