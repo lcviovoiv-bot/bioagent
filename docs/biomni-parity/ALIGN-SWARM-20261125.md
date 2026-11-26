@@ -229,8 +229,13 @@ S1/S2 要做的只是把它的返回值翻译成「建行 / 认领 / 收轮 / �
 **收轮之后（S3 已落地）**：收轮做四件事，顺序固定——
 ①从本轮 `done` 成员的 `traceJson` 里读 `score` 条目，按**同一个指标名**选 best（指标名有分歧且票数相同 → 不选；优劣方向互相矛盾 → 不选）；
 ②写 `SwarmRound.metricJson`（含 `selection` 与 `repeat` 两段）与 `bestMemberId`，`note` 里写清谁赢、为什么进/不进下一轮；
-③过闸：预算 → 轮数上限 → 本轮是否有节点失败率过半 → 有没有胜者 → `repeat_if`；
-④repeat 时 CAS 推进 `round` 并开下一轮的行（两个 worker 只有一个能推进），否则转 `synthesizing`。
+③过闸：预算 → 轮数上限 → 本轮是否有节点失败率过半 → 有没有胜者 → `repeat_if` → **下一轮还养不养得起**；
+   最后这道名额闸（`totalMembers >= maxAgents` → `agents_exhausted`，run 的 `errorCode = agent_ceiling`）是
+   「条件已成立、但派不出人」的补充理由，不是独立的终止理由——单轮计划把名额用完了是**跑完了**，不能报成被裁；
+④repeat 且名额够时 CAS 推进 `round` 并开下一轮的行（两个 worker 只有一个能推进），否则先落账再转 `synthesizing`。
+
+**先收轮再停**：预算耗尽与名额耗尽都必须在 `closeRound` 之后才转状态，否则这一轮付过钱的胜者会连同账本一起消失；
+反过来，名额不够就**不能**先 `advanceRound`——那会留下一条永远 `open`、无成员无 metric 的空轮行，并把「没人了」误报成「没钱了」。
 
 下一轮的成员由 `builds_on` 之外的**显式通道**拿到上一轮胜者：dispatch 时把 `prior_best` 写进 `inputJson`，
 run 时把胜者全文以 `上一轮最佳（<指标>=<值>）` 拼进 prompt 的「上游结果」。这是上游
@@ -308,7 +313,7 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 | **S0** | 计划语言（schema / 四规则 / 计数 / 写侧严格校验 / 容量与波次）+ 调度判定纯函数（`nextSchedulingStep`） | `tests/swarm-plan.test.ts` **16/16**、`tests/swarm-schedule.test.ts` **12/12**；两文件合跑 **28/28**；全项目 `tsc --noEmit` 零错；已登记 `.github/workflows/agent-guards.yml`（nightly）+ `scripts/check-reviewed-ci-coverage.mjs`（`packages: S0-swarm`） | **已落地** |
 | S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | **已落地**：表与迁移（`prisma/sql/20261125_swarm_runtime_create.sql`，`db push` 实测 no-op）+ 批准闸三接口（`swarm/plan`、`swarm/[swarmId]`、`.../approve`）+ `tests/swarm-schema.test.ts` **4/4**、`tests/swarm-run.test.ts` **10/10** |
 | S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | **已落地**：`pump.ts` + `prisma-store.ts` + `runner.ts`（claim 单语句带子查询计数、租约 `leaseUntil` + `leaseToken` 双匹配、`/pump` 路由 503 fail-closed）+ `tests/swarm-pump.test.ts` **11/11** |
-| S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 通过 `builds_on` 传进下一轮；预算耗尽立即转 synthesizing 且报告标「覆盖 N/M」 | **已落地**：`select.ts`（`readMemberScore` / `selectRoundBest` / `parseRepeatCondition` / `decideRepeat`）+ 成员输出契约加 `score` + 收轮四步（选优→记账→过闸→推进/收尾）+ 上一轮胜者经 `prior_best` 进下一轮；`tests/swarm-select.test.ts` **21/21**、pump 扩到 **16/16**（跨轮、预算、散文条件、无指标、CAS 推轮）。计划接口回 `repeatIfEvaluable`，批准前就能看出这份计划会不会真的跑多轮。**未做**：报告正文（S4） |
+| S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 经 `prior_best` 通道传进下一轮（**不走 `builds_on`**）；预算耗尽/agent 名额用尽都**先收轮记账再停**，`errorCode` 分别标 `budget_exhausted` / `agent_ceiling`，报告标「覆盖 N/M」 | **已落地**：`select.ts`（`readMemberScore` / `selectRoundBest` / `parseRepeatCondition` / `decideRepeat`，`score.value` 只认真实有限数、`higher_is_better` 按显式白名单判 false）+ 成员输出契约加 `score` + 收轮四步（选优→记账→过闸→推进/收尾）+ 上一轮胜者经 `prior_best` 进下一轮；`tests/swarm-select.test.ts` **27/27**、pump 扩到 **18/18**（跨轮、预算、agent 名额、散文条件、无指标、`value:null` 不造 0、CAS 推轮）。计划接口回 `repeatIfEvaluable`，批准前就能看出这份计划会不会真的跑多轮。**未做**：报告正文（S4） |
 | S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | 待做 |
 | S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | 待做 |
 | S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | 待做 |

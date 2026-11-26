@@ -29,6 +29,9 @@
  * round *r* > 1 is handed the round *r-1* winner as its baseline — that is the
  * mechanical meaning of upstream's "ten agents each try a different idea on the
  * best model so far", and the reason a round can only advance with a winner.
+ * The next round is opened only when it can be staffed: the approved agent count
+ * is a whole-run ceiling, so "condition holds but no agents left" parks the run
+ * here with `agent_ceiling`, instead of opening a round nobody will ever run.
  * Writing the report is S4; this batch does not synthesise.
  */
 import { effectiveCounts, parseSwarmPlan, type SwarmPlan, type SwarmPlanTask } from "./plan";
@@ -186,7 +189,7 @@ export type PumpStepRecord =
   | { kind: "advance_round"; from: number; to: number; bestMemberId: string | null }
   | { kind: "synthesize"; reason: string };
 
-export type PumpStop = "wait" | "halt" | "synthesize" | "round_closed" | "max_steps";
+export type PumpStop = "wait" | "halt" | "synthesize" | "round_closed" | "agent_ceiling" | "max_steps";
 
 export type PumpResult =
   | {
@@ -507,6 +510,11 @@ export async function pumpSwarm(
         budgetFen: run.budgetFen,
         consumedFen: run.consumedFen,
         failedNodes: step.failedNodes,
+        // The approved agent count is a whole-run ceiling: a round that cannot be
+        // staffed must not be opened. Deciding that here, before `advanceRound`,
+        // is what keeps an empty `open` ledger row from being created.
+        maxAgents: run.maxAgents,
+        totalMembers,
       });
 
       const errors = round.filter((m) => m.status === "error").length;
@@ -552,14 +560,19 @@ export async function pumpSwarm(
 
       if (!repeat.repeat) {
         // The ledger holds the winner and the reason it stopped; the report is S4.
+        // "No money" and "no agents" are different stops and stay distinguishable:
+        // the agent ceiling never advanced the round, so there is no empty row and
+        // nothing was saved — calling it `budget_exhausted` would misreport the run.
+        const exhausted = repeat.reason === "agents_exhausted";
         await deps.store.setStatus({
           swarmId: run.id,
           from: ["running"],
           to: "synthesizing",
-          errorCode: repeat.reason === "budget_exhausted" ? "budget_exhausted" : "",
+          errorCode: exhausted ? "agent_ceiling" : repeat.reason === "budget_exhausted" ? "budget_exhausted" : "",
           now: clock(),
         });
-        stopped = "round_closed";
+        if (exhausted) steps.push({ kind: "synthesize", reason: "agent_ceiling" });
+        stopped = exhausted ? "agent_ceiling" : "round_closed";
         break;
       }
 

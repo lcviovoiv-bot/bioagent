@@ -309,3 +309,156 @@ test("the selection line always says who won or why nobody did", () => {
   assert.match(describeSelection(selection({ reason: "ambiguous_metric", metricName: null })), /指标名不一致/);
   assert.match(describeSelection(selection({ reason: "ambiguous_metric", metricName: "score" })), /方向不一致/);
 });
+
+/** A trace carrying whatever raw `value` / `higher_is_better` a model actually wrote. */
+function rawScore(name: string, value: unknown, direction?: unknown): string {
+  const payload = direction === undefined ? { name, value } : { name, value, higher_is_better: direction };
+  return JSON.stringify([{ kind: "score", text: JSON.stringify(payload) }]);
+}
+
+function rawMember(id: string, ordinal: number, traceJson: string, node = "fit"): ScorableMember {
+  return { id, nodeName: node, ordinal, status: "done", traceJson };
+}
+
+test("a value that is not a real number is no score at all, never a zero", () => {
+  // `Number()` turns every one of these into 0, and 0 passes `Number.isFinite` —
+  // on a lower-is-better metric that is the best possible result.
+  for (const value of [null, "", "  ", false, true, [], {}]) {
+    assert.equal(
+      readMemberScore(rawScore("macro_rmse", value, false)),
+      null,
+      `${JSON.stringify(value)} must not be read as a number`,
+    );
+  }
+  // A number that is not a number is still no score.
+  assert.equal(readMemberScore(rawScore("macro_rmse", "0.72±0.03", false)), null);
+  assert.equal(readMemberScore(rawScore("macro_rmse", Number.NaN, false)), null);
+
+  // The original poisoning: a null score would be 0, the minimum, and would win the
+  // round — then seed round 2 and satisfy `repeat_if`.
+  const result = selectRoundBest([
+    rawMember("liar", 0, rawScore("macro_rmse", null, false)),
+    rawMember("honest", 1, rawScore("macro_rmse", 0.9, false)),
+  ]);
+  assert.equal(result.reason, "ok");
+  assert.equal(result.bestMemberId, "honest", "a member that measured nothing cannot win");
+  assert.equal(result.value, 0.9);
+  assert.equal(result.candidates, 1);
+  assert.equal(result.unscored, 1);
+});
+
+test("a real zero is a real number: it is kept, and it wins a minimisation", () => {
+  assert.deepEqual(readMemberScore(rawScore("macro_rmse", 0, false)), {
+    name: "macro_rmse",
+    value: 0,
+    higherIsBetter: false,
+  });
+  assert.equal(readMemberScore(rawScore("macro_rmse", "0", false))?.value, 0, "a numeric string is a number");
+
+  // Rejecting the coercions above must not reject the number 0 itself.
+  const result = selectRoundBest([
+    rawMember("a", 0, rawScore("macro_rmse", 0.4, false)),
+    rawMember("b", 1, rawScore("macro_rmse", 0, false)),
+  ]);
+  assert.equal(result.reason, "ok");
+  assert.equal(result.bestMemberId, "b");
+  assert.equal(result.value, 0);
+  assert.equal(result.candidates, 2);
+});
+
+test('a quoted "false" flips the direction, so the minimum wins', () => {
+  assert.deepEqual(
+    readMemberScore(rawScore("macro_rmse", 0.8, "false")),
+    readMemberScore(rawScore("macro_rmse", 0.8, false)),
+    "the string and the boolean must read the same",
+  );
+  for (const direction of [false, "false", " FALSE ", 0, "0", "no"]) {
+    assert.equal(
+      readMemberScore(rawScore("macro_rmse", 0.8, direction))?.higherIsBetter,
+      false,
+      `${JSON.stringify(direction)} means lower is better`,
+    );
+  }
+  // Everything else keeps the documented default of "higher is better".
+  for (const direction of [true, "true", 1, "yes", undefined, null]) {
+    assert.equal(
+      readMemberScore(rawScore("macro_rmse", 0.8, direction))?.higherIsBetter,
+      true,
+      `${JSON.stringify(direction)} keeps the default direction`,
+    );
+  }
+
+  const result = selectRoundBest([
+    rawMember("worst", 0, rawScore("macro_rmse", 0.9, "false")),
+    rawMember("best", 1, rawScore("macro_rmse", 0.2, "false")),
+  ]);
+  assert.equal(result.bestMemberId, "best", "a quoted false must not turn minimisation into maximisation");
+  assert.equal(result.higherIsBetter, false);
+  assert.equal(result.value, 0.2);
+});
+
+test("a vote tie between opposite directions has no winner, even when a null score would break it", () => {
+  const result = selectRoundBest([
+    rawMember("auc-1", 0, rawScore("auc", 0.9, true)),
+    rawMember("rmse-1", 1, rawScore("macro_rmse", 0.2, false)),
+    // Read as 0 this would win "auc" the vote 2:1 and name a winner on a metric that
+    // had tied — the two directions are not comparable, so the tie must stand.
+    rawMember("auc-2", 2, rawScore("auc", null, true)),
+  ]);
+  assert.equal(result.reason, "ambiguous_metric");
+  assert.equal(result.metricName, null);
+  assert.equal(result.bestMemberId, null);
+  assert.equal(result.value, null);
+  assert.equal(result.candidates, 2);
+  assert.equal(result.unscored, 1);
+});
+
+test("equal values break to the earlier ordinal, not to the smaller id", () => {
+  // id order and ordinal order disagree on purpose: "a" < "z", but "z" is slot 0.
+  const result = selectRoundBest([
+    rawMember("z", 0, rawScore("macro_rmse", 0.5, false)),
+    rawMember("a", 1, rawScore("macro_rmse", 0.5, false)),
+  ]);
+  assert.equal(result.reason, "ok");
+  assert.equal(result.bestMemberId, "z", "the earlier fan-out slot wins; the id is only the last resort");
+  assert.equal(result.bestOrdinal, 0);
+});
+
+test("a spent agent ceiling stops the run, and money still outranks it", () => {
+  const full = {
+    repeatIf: "macro_rmse > 0.75",
+    selection: selection({ value: 0.78 }),
+    round: 1,
+    maxRounds: 5,
+    budgetFen: 100,
+    consumedFen: 10,
+    maxAgents: 4,
+    totalMembers: 4,
+  };
+  const agents = decideRepeat(full);
+  assert.equal(agents.repeat, false);
+  assert.equal(agents.reason, "agents_exhausted");
+  assert.match(agents.detail, /4\/4/);
+  assert.match(agents.detail, /预算未必花完/, "the detail must not blame the budget");
+
+  // One slot left is still a round; a condition that holds repeats as before.
+  assert.equal(decideRepeat({ ...full, totalMembers: 3 }).repeat, true);
+
+  // Money is the harder ceiling: out of both reports the budget, not the agents.
+  assert.equal(decideRepeat({ ...full, consumedFen: 100 }).reason, "budget_exhausted");
+  // And the approved round count still outranks the agent count.
+  assert.equal(decideRepeat({ ...full, round: 5 }).reason, "rounds_exhausted");
+
+  // Callers that do not pass the counts keep the old behaviour.
+  assert.equal(
+    decideRepeat({
+      repeatIf: "macro_rmse > 0.75",
+      selection: selection({ value: 0.78 }),
+      round: 1,
+      maxRounds: 5,
+      budgetFen: 100,
+      consumedFen: 10,
+    }).repeat,
+    true,
+  );
+});

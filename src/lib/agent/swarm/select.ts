@@ -62,6 +62,43 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 /**
+ * A member's reported number, or null when it did not report one.
+ *
+ * `Number()` is a conversion, not a validation: `Number(null)`, `Number("")`,
+ * `Number(false)` and `Number([])` are all `0`, and `0` passes `Number.isFinite`.
+ * A member that wrote `"value": null` would therefore be read as a perfect score
+ * on a lower-is-better metric, win the round, be written to the ledger as `0`, and
+ * seed the next round with a number nobody measured. Only a real finite number, or
+ * a non-empty string that parses as one, counts; `"0.72±0.03"` does not.
+ */
+export function readScoreValue(raw: unknown): number | null {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  if (typeof raw !== "string") return null;
+  const text = raw.trim();
+  if (!text) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** The explicit spellings that mean "smaller is better"; everything else keeps the default. */
+const LOWER_IS_BETTER_WORDS: ReadonlySet<string> = new Set(["false", "0", "no"]);
+
+/**
+ * `higher_is_better`, read as a whitelist of false.
+ *
+ * `!== false` only catches the boolean: a model writing `"false"` (a string) or `0`
+ * was read as "higher is better", which reverses a minimisation metric — the winner
+ * becomes the worst member, and `repeat_if` then spends another round on it. Only
+ * the explicit false spellings flip the direction; a missing field keeps the
+ * documented default of "higher is better".
+ */
+export function readHigherIsBetter(raw: unknown): boolean {
+  if (raw === false || raw === 0) return false;
+  if (typeof raw === "string") return !LOWER_IS_BETTER_WORDS.has(raw.trim().toLowerCase());
+  return true;
+}
+
+/**
  * Read the last `score` entry of a member trace.
  *
  * Last, not first: a retried member appends, and the newest answer is the one
@@ -89,9 +126,9 @@ export function readMemberScore(traceJson: string): MemberScore | null {
     const record = asRecord(payload);
     if (!record) return null;
     const name = typeof record.name === "string" ? record.name.trim() : "";
-    const value = Number(record.value);
-    if (!name || !Number.isFinite(value)) return null;
-    return { name, value, higherIsBetter: record.higher_is_better !== false };
+    const value = readScoreValue(record.value);
+    if (!name || value === null) return null;
+    return { name, value, higherIsBetter: readHigherIsBetter(record.higher_is_better) };
   }
   return null;
 }
@@ -263,6 +300,7 @@ export type RepeatReason =
   | "repeat"
   | "budget_exhausted"
   | "rounds_exhausted"
+  | "agents_exhausted"
   | "round_failed"
   | "no_selection"
   | "repeat_if_missing"
@@ -288,6 +326,14 @@ export interface RepeatInput {
   budgetFen: number;
   consumedFen: number;
   failedNodes?: string[];
+  /**
+   * Approved agent count for the whole run. Optional so callers that only ask
+   * "does the condition hold" need not know about the ledger; when both counts are
+   * given, a spent agent ceiling is a stop reason of its own.
+   */
+  maxAgents?: number;
+  /** Members already instantiated across every round (the ceiling is whole-run). */
+  totalMembers?: number;
 }
 
 /**
@@ -297,7 +343,15 @@ export interface RepeatInput {
  *  2. rounds — the approved round count is a ceiling, not a target;
  *  3. a failed round — repeating it buys the same failure;
  *  4. selection — no comparable winner means nothing to build on;
- *  5. the condition itself.
+ *  5. the condition itself;
+ *  6. staffing — a round that would repeat but cannot be staffed is not opened.
+ *
+ * Staffing is last on purpose. It is a cap on a repeat that the plan already asked
+ * for, not a reason on its own: a one-round plan that used its whole agent count
+ * has completed, and reporting it as `agents_exhausted` would say it was cut short
+ * when it was not. Because this gate never advances the round, the pump cannot
+ * open an `open` ledger row that no member will ever fill — which is the failure
+ * this ordering exists to prevent.
  */
 export function decideRepeat(input: RepeatInput): RepeatDecision {
   const { repeatIf, selection, round, maxRounds, budgetFen, consumedFen } = input;
@@ -358,6 +412,19 @@ export function decideRepeat(input: RepeatInput): RepeatDecision {
       condition,
     );
   }
+
+  // The plan asked for another round and the condition holds: only now does the
+  // agent ceiling mean anything. This is `remaining < 1` spelled with the two
+  // numbers the report will quote, so the reader can check it against the ledger.
+  const { maxAgents, totalMembers } = input;
+  if (maxAgents !== undefined && maxAgents > 0 && totalMembers !== undefined && totalMembers >= maxAgents) {
+    return stop(
+      "agents_exhausted",
+      `repeat_if「${raw}」成立，但 agent 名额已用尽（${totalMembers}/${maxAgents}），第 ${round + 1} 轮无人可派，不再开新轮（预算未必花完）`,
+      condition,
+    );
+  }
+
   return {
     repeat: true,
     reason: "repeat",

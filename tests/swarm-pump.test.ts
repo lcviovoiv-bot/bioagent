@@ -637,3 +637,93 @@ test("two workers cannot advance the same round twice", async () => {
   assert.equal((await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } })).round, 2);
   assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: swarmId, index: 2 } }), 1);
 });
+
+test("a spent agent ceiling stops the run without opening a round nobody can staff", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 2 }] },
+    maxAgents: 2,
+    concurrency: 2,
+    maxRounds: 3,
+    repeatIf: "macro_rmse > 0.70",
+    // Money left over on purpose: the blocker is the agent count, not the budget.
+    budgetFen: 200,
+  });
+
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      runner: runnerOf(() => ({ ok: true, text: scored("macro_rmse", 0.78, "another round would help") })),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.stopped, "agent_ceiling");
+  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false, "no agents, no round 2");
+
+  const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
+  assert.equal(run.round, 1);
+  assert.equal(run.errorCode, "agent_ceiling");
+
+  // Exactly the rounds that were run: no `open` row that stays open forever.
+  assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: swarmId } }), 1);
+  const round = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
+  assert.equal(round.status, "closed");
+  assert.ok(round.bestMemberId, "the round that was paid for still records its winner");
+  assert.ok(round.endedAt);
+  assert.match(round.metricJson, /agents_exhausted/);
+  assert.doesNotMatch(round.metricJson, /budget_exhausted/);
+  assert.match(round.note, /agent 名额已用尽/);
+  assert.equal(await prisma.swarmMember.count({ where: { swarmRunId: swarmId } }), 2);
+});
+
+test("a member that reports value:null has no score, so it cannot buy the next round", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 1 }] },
+    maxAgents: 4,
+    concurrency: 1,
+    maxRounds: 3,
+    // A null coerced to 0 satisfies this perfectly — that is the expensive bug.
+    repeatIf: "macro_rmse < 0.5",
+  });
+
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      runner: runnerOf(() => ({
+        ok: true,
+        text: JSON.stringify({
+          finding: [],
+          entities: [],
+          text: "没有量出可比较的数值",
+          score: { name: "macro_rmse", value: null, higher_is_better: false },
+        }),
+      })),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false, "an invented 0 must not spend round 2");
+  assert.equal((await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } })).round, 1);
+
+  const round = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
+  assert.equal(round.bestMemberId, null);
+  const metric = JSON.parse(round.metricJson) as {
+    selection: { reason: string; value: number | null; unscored: number };
+    repeat: { reason: string };
+  };
+  assert.equal(metric.selection.reason, "no_candidates");
+  assert.equal(metric.selection.value, null);
+  assert.equal(metric.selection.unscored, 1);
+  assert.equal(metric.repeat.reason, "no_selection");
+
+  // Nothing was minted as a score entry on the way in, either.
+  const member = await prisma.swarmMember.findFirstOrThrow({ where: { swarmRunId: swarmId } });
+  assert.doesNotMatch(member.traceJson, /"kind":"score"/);
+});
