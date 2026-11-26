@@ -16,7 +16,7 @@
  *    dispatcher catches the constraint violation and reports zero created rows.
  */
 import type { PrismaClient } from "@prisma/client";
-import type { SwarmMemberRecord, SwarmPumpRun, SwarmStore, ClaimOutcome, DispatchSpec } from "./pump";
+import type { SwarmLedger, SwarmMemberRecord, SwarmPumpRun, SwarmStore, ClaimOutcome, DispatchSpec } from "./pump";
 
 /** Prisma's unique-constraint error code. */
 const UNIQUE_VIOLATION = "P2002";
@@ -273,6 +273,79 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
       if (errorCode !== undefined) data.errorCode = errorCode;
       if (to === "done" || to === "error" || to === "cancelled") data.endedAt = now;
       const updated = await prisma.swarmRun.updateMany({ where: { id: swarmId, status: { in: from } }, data });
+      return updated.count === 1;
+    },
+
+    async loadLedger(swarmId, userId): Promise<SwarmLedger | null> {
+      const prisma = await db();
+      const run = await prisma.swarmRun.findFirst({ where: { id: swarmId, userId } });
+      if (!run) return null;
+      const [rounds, members, instantiated] = await Promise.all([
+        prisma.swarmRound.findMany({
+          where: { swarmRunId: swarmId },
+          select: { index: true, status: true, metricJson: true, bestMemberId: true, note: true },
+          orderBy: { index: "asc" },
+        }),
+        prisma.swarmMember.findMany({
+          where: { swarmRunId: swarmId, userId },
+          select: {
+            id: true,
+            nodeName: true,
+            ordinal: true,
+            suffix: true,
+            role: true,
+            round: true,
+            status: true,
+            resultText: true,
+            errorCode: true,
+            consumedFen: true,
+            traceJson: true,
+          },
+          orderBy: [{ round: "asc" }, { nodeName: "asc" }, { ordinal: "asc" }],
+        }),
+        prisma.swarmMember.count({ where: { swarmRunId: swarmId } }),
+      ]);
+      return {
+        id: run.id,
+        userId: run.userId,
+        projectId: run.projectId,
+        parentRunId: run.parentRunId,
+        conversationId: run.conversationId,
+        status: run.status,
+        goal: run.goal,
+        round: run.round,
+        maxRounds: run.maxRounds,
+        maxAgents: run.maxAgents,
+        concurrency: run.concurrency,
+        planJson: run.planJson,
+        budgetFen: fenFrom(run.budgetJson, "maxCostFen"),
+        consumedFen: fenFrom(run.consumedJson, "actualFen"),
+        repeatIf: run.repeatIf,
+        errorCode: run.errorCode,
+        summaryFileId: run.summaryFileId,
+        rounds: rounds as SwarmLedger["rounds"],
+        members: members as SwarmMemberRecord[],
+        instantiated,
+      };
+    },
+
+    async finishSynthesis({ swarmId, from, summaryFileId, reportJson, now }): Promise<boolean> {
+      // A pointer to a report that is not valid JSON is a wiring bug; refusing the
+      // write keeps `summaryFileId` meaning "an artifact we can describe".
+      try {
+        JSON.parse(reportJson);
+      } catch {
+        return false;
+      }
+      const prisma = await db();
+      // One statement: the status check and the write are the same lock. A second
+      // worker that staged its own artifact loses here and leaves an orphan file,
+      // which content addressing makes harmless — but it can never overwrite the
+      // first writer's pointer.
+      const updated = await prisma.swarmRun.updateMany({
+        where: { id: swarmId, status: { in: from } },
+        data: { status: "done", summaryFileId, endedAt: now },
+      });
       return updated.count === 1;
     },
   };

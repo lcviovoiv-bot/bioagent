@@ -29,7 +29,8 @@
  * round *r* > 1 is handed the round *r-1* winner as its baseline — that is the
  * mechanical meaning of upstream's "ten agents each try a different idea on the
  * best model so far", and the reason a round can only advance with a winner.
- * Writing the report is S4; this batch does not synthesise.
+ * Writing the report is `synthesis.ts` (pure) + `synthesize.ts` (stage, ledger,
+ * CAS to `done`); the pump only parks the run in `synthesizing`.
  */
 import { effectiveCounts, parseSwarmPlan, type SwarmPlan, type SwarmPlanTask } from "./plan";
 import { coverageNote, nextSchedulingStep, type MemberSpec, type MemberStatus, type SwarmRunView } from "./schedule";
@@ -88,6 +89,45 @@ export interface PriorBest {
   resultText: string;
   metricName: string | null;
   value: number | null;
+}
+
+/** One round's ledger row, as the synthesis stage reads it. */
+export interface SwarmLedgerRound {
+  index: number;
+  status: string;
+  /** `metricJson`, verbatim: the report parses it with `synthesis.readRoundMetric`. */
+  metricJson: string;
+  bestMemberId: string | null;
+  note: string;
+}
+
+/**
+ * Everything the report needs, read once. `status` and `summaryFileId` are on it
+ * so the synthesis stage can be idempotent and refuse the wrong state without a
+ * second lookup.
+ */
+export interface SwarmLedger {
+  id: string;
+  userId: string;
+  projectId: string;
+  parentRunId: string;
+  conversationId: string | null;
+  status: string;
+  goal: string;
+  round: number;
+  maxRounds: number;
+  maxAgents: number;
+  concurrency: number;
+  planJson: string;
+  budgetFen: number;
+  consumedFen: number;
+  repeatIf: string;
+  errorCode: string;
+  summaryFileId: string | null;
+  rounds: SwarmLedgerRound[];
+  /** Members across every round, in ledger order. */
+  members: SwarmMemberRecord[];
+  instantiated: number;
 }
 
 export type ClaimOutcome = "claimed" | "taken" | "cap";
@@ -150,6 +190,27 @@ export interface SwarmStore {
   advanceRound(input: { swarmId: string; from: number; to: number; now: Date }): Promise<boolean>;
   /** Round `round`'s winner with its result text; null when nothing was selected. */
   loadRoundBest(swarmId: string, round: number): Promise<PriorBest | null>;
+  /**
+   * Run metadata + every round + every member, owner-filtered. One read, so the
+   * report and the CAS that marks it done are built from the same snapshot.
+   */
+  loadLedger(swarmId: string, userId: string): Promise<SwarmLedger | null>;
+  /**
+   * Compare-and-set the sweep from `from` to `done`, recording the report's
+   * artifact id. False when the row was not in one of `from` — the caller must
+   * report a conflict, never retry the write blindly.
+   *
+   * `reportJson` is the structured report already stored on the artifact's
+   * `metadataJson`; it is parsed here so a pointer can never be written for a
+   * report that is not valid JSON.
+   */
+  finishSynthesis(input: {
+    swarmId: string;
+    from: string[];
+    summaryFileId: string;
+    reportJson: string;
+    now: Date;
+  }): Promise<boolean>;
   setStatus(input: { swarmId: string; from: string[]; to: string; errorCode?: string; now: Date }): Promise<boolean>;
 }
 
@@ -184,7 +245,9 @@ export type PumpStepRecord =
       repeat: RepeatReason;
     }
   | { kind: "advance_round"; from: number; to: number; bestMemberId: string | null }
-  | { kind: "synthesize"; reason: string };
+  | { kind: "synthesize"; reason: string }
+  | { kind: "synthesized"; artifactId: string }
+  | { kind: "synthesize_failed"; code: string };
 
 export type PumpStop = "wait" | "halt" | "synthesize" | "round_closed" | "max_steps";
 
@@ -207,6 +270,21 @@ export interface PumpDeps {
   runner: SwarmMemberRunner | null;
   caps?: SwarmCaps;
   now?: () => Date;
+  /**
+   * Report writer, called once after the loop when the run ended in
+   * `synthesizing`. Optional because `pump` itself has no artifact storage and
+   * tests exercise scheduling without one; the production route always injects
+   * it. Omitting it parks the run in `synthesizing` for the standalone
+   * `/synthesize` route, which is the pre-S4 behaviour.
+   */
+  synthesis?: PumpSynthesis | null;
+}
+
+/** What the pump needs from the synthesis stage — deliberately result-shaped, not throw-shaped. */
+export interface PumpSynthesis {
+  run(input: { swarmId: string; userId: string }): Promise<
+    { ok: true; artifactId: string; reused: boolean } | { ok: false; code: string }
+  >;
 }
 
 function taskByName(plan: SwarmPlan, name: string): SwarmPlanTask | undefined {
@@ -551,7 +629,8 @@ export async function pumpSwarm(
       });
 
       if (!repeat.repeat) {
-        // The ledger holds the winner and the reason it stopped; the report is S4.
+        // The ledger holds the winner and the reason it stopped; `synthesize.ts`
+        // turns that ledger into the report and the `done` transition.
         await deps.store.setStatus({
           swarmId: run.id,
           from: ["running"],
@@ -595,8 +674,32 @@ export async function pumpSwarm(
     break;
   }
 
-  const finalRun = await deps.store.loadRun(input.swarmId, input.userId);
+  let finalRun = await deps.store.loadRun(input.swarmId, input.userId);
   if (!finalRun) return { ok: false, status: 404, code: "not_found" };
+
+  // Finish the chain here, not in the client: a run parked in `synthesizing` has no
+  // other driver, and "approved the goal, executed autonomously" without a report
+  // is a broken promise. Only attempted when a writer is injected (production
+  // always is; tests that exercise scheduling do not have artifact storage).
+  //
+  // A failure never turns the pump into an error: it is recorded as a step, the
+  // run stays `synthesizing`, and the next pump retries. Idempotency is the
+  // synthesis stage's `summaryFileId` short-circuit, not the pump's memory.
+  if (finalRun.status === "synthesizing" && deps.synthesis) {
+    try {
+      const outcome = await deps.synthesis.run({ swarmId: finalRun.id, userId: finalRun.userId });
+      if (outcome.ok) steps.push({ kind: "synthesized", artifactId: outcome.artifactId });
+      else steps.push({ kind: "synthesize_failed", code: outcome.code });
+    } catch (error) {
+      const code =
+        typeof (error as { code?: unknown })?.code === "string" ? String((error as { code: string }).code) : "synthesize_threw";
+      steps.push({ kind: "synthesize_failed", code });
+    }
+    // The CAS moved the row to `done` (or left it alone); report the state after
+    // the attempt, never the stale `synthesizing` this pass read.
+    finalRun = (await deps.store.loadRun(input.swarmId, input.userId)) ?? finalRun;
+  }
+
   const instantiated = await deps.store.countMembers(input.swarmId);
   return {
     ok: true,
