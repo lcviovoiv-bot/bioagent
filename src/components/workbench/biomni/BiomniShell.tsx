@@ -517,7 +517,11 @@ export function BioAgentShell({
       const uploadId = crypto.randomUUID();
       if (activeConversationId) setConversationUploadPending(activeConversationId, uploadId, true);
       try {
-        const result = await uploadFiles(candidates);
+        // Upload into the project this view is showing, not the oldest one. A
+        // shared read-only project refuses the write (403) instead of silently
+        // dropping the file into the owner's default project.
+        const targetProjectId = project?.id && project.id !== "captured" ? project.id : undefined;
+        const result = await uploadFiles(candidates, { projectId: targetProjectId });
         if (activeConversationId) attachUploadedFilesToConversation(activeConversationId, result.uploaded);
         if (result.uploaded.length) await load();
         // 内容去重命中时服务端不会新增条目，只会把原记录顶到最前：这里把话说清楚，
@@ -542,7 +546,7 @@ export function BioAgentShell({
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [load, activeConversationId],
+    [load, activeConversationId, project?.id],
   );
 
   // 提示和高亮都不该长期占位：看到就够了，随后自己让开。

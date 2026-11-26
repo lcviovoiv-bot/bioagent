@@ -96,6 +96,11 @@ export type ChatTurnBody = {
    * which the server treats as the unchanged default; an unknown value is a 400.
    */
   modelTier?: ModelTier;
+  /**
+   * 新会话的显式项目（用户选中的项目）。已有会话忽略该字段：线程归属只由
+   * `Conversation.projectId` 决定。缺省时服务端沿用旧行为（最早创建的项目）。
+   */
+  projectId?: string;
 };
 
 /** Retryability per contract: only `processing` and `failed` may be retried. */

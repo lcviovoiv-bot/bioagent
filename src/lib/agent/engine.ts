@@ -54,6 +54,7 @@ import { formatVisionSkipNotice, loadAttachmentImagesDetailed, resolveAttachment
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { prisma } from "@/lib/db";
+import { loadUserMemoryBlock } from "@/lib/users/memory";
 import { frozenRunFactsForJob } from "@/lib/agent/runtime/run-facts";
 import { addTokenFen } from "@/lib/billing/wallet";
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
@@ -216,6 +217,12 @@ export async function runZhisheng(input: {
   userId: string;
   conversationId?: string;
   /**
+   * 新会话的显式写入目标（用户在项目选择器里选的项目）。只在创建新会话时生效：
+   * 已有会话的归属以 `Conversation.projectId` 为准，绝不改写。缺省沿用旧行为
+   * （最早创建的项目）。不可写的项目抛 `ProjectScopeError`，不回落默认项目。
+   */
+  projectId?: string;
+  /**
    * Q1: project-file IDs of the uploads the user attached to THIS message.
    * The kernel stages exactly these files instead of guessing from the query.
    */
@@ -285,9 +292,12 @@ export async function runZhisheng(input: {
   let conv = input.conversationId
     ? await prisma.conversation.findFirst({ where: { id: input.conversationId, userId: input.userId } })
     : null;
+  // An existing thread keeps its project; only a thread we are about to create
+  // may follow the caller's explicit selection. A legacy thread with no project
+  // is still bound to the default project, as before.
   const project = conv?.projectId
     ? await prisma.project.findFirstOrThrow({ where: { id: conv.projectId, userId: input.userId } })
-    : await ensureProject(input.userId);
+    : await ensureProject(input.userId, conv ? undefined : { projectId: input.projectId });
   if (!conv)
     conv = await prisma.conversation.create({
       data: { userId: input.userId, projectId: project.id, title: taskTitleFromQuery(input.query) },
@@ -334,6 +344,10 @@ export async function runZhisheng(input: {
   // deterministic assistant.
   const llmDisabled = process.env.BIOMNI_CHAT_LLM === "0";
   const modelDriven = !llmDisabled;
+  // 用户级记忆：跨会话的稳定偏好，由用户本人维护。读失败或 BIOMNI_USER_MEMORY_INJECT=0
+  // 都是空串（不注入），绝不让一次记忆读取失败拖垮这一轮对话。
+  // 只在这一轮真的要调模型时读，规则回复（BIOMNI_CHAT_LLM=0）不查库。
+  const userMemoryBlock = modelDriven ? await loadUserMemoryBlock(input.userId) : "";
 
   // Real project state for the turn plan: never inferred from the transcript.
   const facts = await collectDialogueFacts(project.id, input.userId);
@@ -594,6 +608,7 @@ export async function runZhisheng(input: {
         return runScientificDialogue({
           query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
           skills: input.skills,
+          userMemoryBlock,
           ...(visionImages.length
             ? {
                 queryContentParts: (() => {
@@ -746,6 +761,7 @@ export async function runZhisheng(input: {
           worker,
           config: modelConfig,
           signal: input.signal,
+          userMemoryBlock,
           kernelInputFiles: stagedInputs,
           onEvent: (event) => {
             a1Events.push(event);

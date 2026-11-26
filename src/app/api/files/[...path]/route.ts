@@ -31,9 +31,18 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     // separator by job output indexing. Both candidates describe the complete
     // path, including the owner's user id; access is decided by project role
     // below, never by the fact that a path looks like it starts with an id.
-    const candidates = [...new Set(shapes.flatMap((shape) => [shape.join("/"), shape.join("\\")]))];
+    //
+    // Keep the shape each candidate came from: `relPath` is the authority, so the
+    // bytes must be read along the exact shape that matched it. Picking "any
+    // shape starting with the owner id" is wrong for legacy doubled-user URLs
+    // (`/<uid>/<uid>/<pid>/...`): both shapes start with that id, and the longer
+    // one resolves to a non-existent `<uid>/<uid>` root (404 on a cached link).
+    const candidates = shapes.flatMap((shape) => [
+      { shape, relPath: shape.join("/") },
+      { shape, relPath: shape.join("\\") },
+    ]);
     const registered = await prisma.projectFile.findFirst({
-      where: { relPath: { in: candidates } },
+      where: { relPath: { in: [...new Set(candidates.map((candidate) => candidate.relPath))] } },
       select: { name: true, mime: true, projectId: true, relPath: true, sourceRef: true },
     });
     if (!registered) return deny();
@@ -43,8 +52,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     const access = await resolveProjectFileAccess(userId, registered);
     if (!access) return deny();
     const ownerUserId = access.project.userId;
-    const path = shapes.find((shape) => shape[0] === ownerUserId);
-    if (!path) return deny();
+    const path = candidates.find((candidate) => candidate.relPath === registered.relPath)?.shape;
+    if (!path || path[0] !== ownerUserId) return deny();
 
     // Shared boundary (src/lib/file-download.ts): symlink/junction and
     // realpath containment checks plus an O_NOFOLLOW open.

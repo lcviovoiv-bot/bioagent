@@ -1,0 +1,46 @@
+{
+  "note": "redacted: identifiers removed, gate-relevant fields kept; me fields extracted by regex because capture was truncated at 1200 chars",
+  "pricing_tier": "free",
+  "enforced": true,
+  "exhausted": false,
+  "free_tier_enabled": true,
+  "pro_plan_enabled": true,
+  "pro_trial_eligible": false,
+  "daily_usage": {
+    "daily_credit_usage": 0,
+    "daily_limit": 40,
+    "remaining": 40,
+    "usage_percent": 0,
+    "timezone": "Asia/Shanghai",
+    "hard_block_limit": 40,
+    "hard_blocked": false,
+    "shared": null,
+    "limits": [
+      {
+        "period": "daily",
+        "credit_usage": 0,
+        "limit": 40,
+        "remaining": 40,
+        "usage_percent": 0,
+        "resets_at": "2026-11-25T16:00:00+00:00"
+      }
+    ]
+  },
+  "machine_limits": {
+    "max_machines": 2,
+    "max_cpu_cores_per_machine": 8,
+    "max_memory_gb_per_machine": 32
+  },
+  "preferences_gate_fields": {
+    "agent_swarm_enabled": false,
+    "general_subagents_enabled": false,
+    "swarm_mode_tried": false,
+    "auto_review_enabled": false
+  },
+  "feature_flag_fields": {
+    "enable_team_workspaces": true,
+    "enable_team_sharing": true
+  },
+  "system_role": "member",
+  "org_role": "admin"
+}

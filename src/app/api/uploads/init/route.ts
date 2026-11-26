@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireUserId, unauthorized } from "@/lib/auth";
 import { initUploadSession, UploadError } from "@/lib/uploads/session";
+import { ProjectScopeError } from "@/lib/projects/access";
+import { readRequestProjectId } from "@/lib/projects/request-scope";
 import { readBoundedRequest } from "@/lib/uploads/bounded-request";
 import { METHOD_LABEL } from "@/lib/uploads/strategy";
 import { capabilityAllowed, capabilityDeniedBody } from "@/lib/runtime/capability-gate";
@@ -16,7 +18,7 @@ export async function POST(req: Request) {
   }
   try {
     const bytes = await readBoundedRequest(req, 16 * 1024);
-    let body: { name?: string; sizeBytes?: number; mime?: string };
+    let body: { name?: string; sizeBytes?: number; mime?: string; projectId?: string; project_id?: string };
     try { body = JSON.parse(bytes.toString("utf8")); }
     catch { throw new UploadError("无效的上传请求", 400); }
     if (!body || typeof body !== "object" || Array.isArray(body) ||
@@ -24,11 +26,15 @@ export async function POST(req: Request) {
         (body.mime !== undefined && (typeof body.mime !== "string" || body.mime.length > 255))) {
       throw new UploadError("无效的上传请求", 400);
     }
+    // Both spellings are accepted: the browser uses projectId, CLI/tools use project_id.
+    const projectId = readRequestProjectId(body.projectId, body.project_id);
+    if (projectId === "invalid") throw new UploadError("invalid projectId", 400);
     const { session, strategy } = await initUploadSession({
       userId,
       name: body.name || "upload.bin",
       sizeBytes: Number(body.sizeBytes),
       mime: body.mime,
+      projectId,
     });
     return NextResponse.json({
       uploadId: session.id,
@@ -43,6 +49,10 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof UploadError) {
       return NextResponse.json({ error: e.message }, { status: e.status });
+    }
+    // 显式项目不可写：把判定结果如实回给调用方，绝不静默改投默认项目。
+    if (e instanceof ProjectScopeError) {
+      return NextResponse.json({ code: e.code, error: e.message }, { status: e.status });
     }
     throw e;
   }

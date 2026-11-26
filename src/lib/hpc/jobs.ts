@@ -37,6 +37,7 @@ import { advanceBiomniOrchestration } from "@/lib/hpc/orchestration";
 import { inferFailureStage, type FailureStage } from "@/lib/agent/error-registry";
 import { buildManifest, type ManifestArtifact, type RunManifestV1 } from "@/lib/runs/manifest";
 import { parseArtifactEnvelope } from "@/lib/hpc/agent-channel";
+import { requireWritableProject } from "@/lib/projects/access";
 
 type ChainStepRef = { sku?: string };
 
@@ -154,10 +155,29 @@ export function commandDigestPath(workDir: string) {
   return join(workDir, ".command-digest");
 }
 
-export async function ensureProject(userId: string, name = "默认项目") {
+export { ProjectScopeError } from "@/lib/projects/access";
+
+/**
+ * 「这次写到哪个项目」的唯一默认值来源。
+ *
+ * 两种调用形态：
+ *   ensureProject(userId)                        —— 旧行为：最早创建的项目，没有再建默认项目。
+ *   ensureProject(userId, { projectId })          —— 显式目标：必须是自己的可写项目，
+ *                                                   否则抛 `ProjectScopeError`（404/403），
+ *                                                   **绝不**回落到默认项目。
+ *
+ * 第二个位置参数仍接受旧的 `name` 字符串，避免已有调用点 / 外部脚本一起改。
+ * 显式 projectId 时 `name` 无意义（不会新建项目）。
+ */
+export async function ensureProject(
+  userId: string,
+  options?: string | { projectId?: string | null; name?: string },
+) {
+  const opts = typeof options === "string" ? { name: options } : (options ?? {});
+  if (opts.projectId) return requireWritableProject(userId, opts.projectId);
   const existing = await prisma.project.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
   if (existing) return existing;
-  return prisma.project.create({ data: { userId, name } });
+  return prisma.project.create({ data: { userId, name: opts.name ?? "默认项目" } });
 }
 
 /** Filesystem GPU/weight gate. Catalog's copy is client-safe and does not stat paths. */

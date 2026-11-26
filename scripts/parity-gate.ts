@@ -38,6 +38,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/files-archive-path.test.ts",
       "tests/stage-tabular.test.ts",
       "tests/table-decode.test.ts",
+      // CH-1：结构列嗅探 + 单元格渲染契约（无渲染器时退化为文本）。
+      "tests/chem-structure-columns.test.ts",
       "tests/upload-preserve-bytes.test.ts",
       "tests/uploads.test.ts",
     ],
@@ -67,6 +69,13 @@ const GROUPS: { name: string; files: string[] }[] = [
     name: "协作 / 分享 / 溯源（B1–B5）",
     files: [
       "tests/files-cross-project-move.test.ts",
+      "tests/files-directory.test.ts",
+      // W9：目录级打包下载（权限逐条判定、超限拒绝而非截断）。
+      "tests/folder-archive.test.ts",
+      // W12：目录重命名（有界同步；超过 500 行显式拒绝，不做半棵子树）。
+      "tests/folder-rename.test.ts",
+      // W11：文件搜索端点（口径与会话搜索一致、权限逐条判定）。
+      "tests/files-search.test.ts",
       "tests/artifact-share.test.ts",
       "tests/project-access.test.ts",
       "tests/member-task-visibility.test.ts",
@@ -76,6 +85,8 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/conversation-notes.test.ts",
       "tests/file-download-boundary.test.ts",
       "tests/project-sharing-ui.test.ts",
+      // W6：写入路径必须尊重显式项目作用域（上传/会话/数据集），未指定才落默认项目。
+      "tests/project-scope-write.test.ts",
       "tests/trace-download.test.ts",
     ],
   },
@@ -99,6 +110,10 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/agent-data-tools.test.ts",
       // W4 只读可见性面：flags 回显 / queue status / 自己的会话搜索（对齐上游 /v2 只读端点）。
       "tests/read-surface-endpoints.test.ts",
+      // W10 用户级记忆：GET/PUT /api/users/me/memory + 真注入系统提示（可关闭）。
+      "tests/user-memory.test.ts",
+      // W13 服务条款接受记录：GET/POST /api/users/me/tos（版本化、幂等、按用户隔离）。
+      "tests/user-tos.test.ts",
     ],
   },
 ];

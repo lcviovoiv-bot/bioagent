@@ -193,6 +193,8 @@ model User {
   proCheckouts     ProCheckout[]
   proSubscriptions ProSubscription[]
   subscriptionUsage SubscriptionUsage[]
+  memory           UserMemory?
+  tosAcceptances   UserTosAcceptance[]
 
   @@index([phone])
 }
@@ -1233,6 +1235,30 @@ model UserProfile {
   researchAreasJson String   @default("[]")
   updatedAt         DateTime @updatedAt
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// 上游 `GET/PUT /v2/users/me/memory`：跨会话的用户级记忆文本，由用户本人读写。
+// 一个用户一行；没有行 = 还没写过（GET 回 updatedAt: null），空串是合法的用户值。
+// 这不是会话上下文，也不做自动抽取 / 历史版本：只有这一条文本。
+model UserMemory {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  content   String   @default("")
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// 服务条款接受记录（对齐上游 `GET/POST /v2/users/me/tos`）。
+/// 一个用户对每个条款版本最多一行；重复接受是幂等的（不覆盖首次时间）。
+/// 只记「谁在何时同意了哪一版」，不记 IP / User-Agent。
+model UserTosAcceptance {
+  id         String   @id @default(cuid())
+  userId     String
+  version    String
+  acceptedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, version])
 }
 
 // Settings → Privacy. A missing row means the reference default (opt in).
