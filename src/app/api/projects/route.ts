@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   const role = selected?.role ?? "owner";
   if (role !== "owner") {
     // The project grant exposes its name. Personal drive uploads and datasets retain their own boundaries.
-    return NextResponse.json({ project: { id: project.id, name: project.name }, projects, role, files: [], datasets: [] }, privateHeaders);
+    return NextResponse.json({ project: { id: project.id, name: project.name }, projects, role, files: [], datasets: [], traceAvailable: false }, privateHeaders);
   }
   // A task's results dock must not show every file the project ever collected.
   // Kernel results are stored under `out/<conversationId>/`, so a conversation
@@ -52,11 +52,17 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
     take: 50,
   });
+  // `execution_trace*.ipynb` never enters the results list (hidden-artifacts),
+  // so the dock cannot gate its "Execution Trace" menu item from `files`.
+  // Upstream gates it on the server tree instead; expose that same fact here —
+  // computed on the unfiltered rows, scoped to the same conversation prefix.
+  const traceAvailable = files.some((file) => isHiddenRunArtifact(file.name || file.relPath));
   return NextResponse.json({
     project,
     projects,
     role,
     files: files.filter((file) => !isHiddenRunArtifact(file.name || file.relPath)).map(serializeFile),
+    traceAvailable,
     datasets: datasets.map((d) => ({
       ...d,
       objects: d.objects.map((o) => ({ ...o, sizeBytes: o.sizeBytes.toString() })),

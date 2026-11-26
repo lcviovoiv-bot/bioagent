@@ -85,6 +85,9 @@ apply_sql() {
           # Boolean columns (Prisma maps them to BOOLEAN/INTEGER affinity on SQLite).
           "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" BOOLEAN NOT NULL DEFAULT 0;") ;;
           "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" BOOLEAN NOT NULL DEFAULT 1;") ;;
+          # Integer counters (Biomni Swarm's Conversation.descendantCount).
+          # Only the constant default 0 is accepted: a counter starts empty.
+          "ALTER TABLE \"${pending_table}\" ADD COLUMN \"${pending_column}\" INTEGER NOT NULL DEFAULT 0;") ;;
           *) die "refusing non-additive SQL: ${line}" ;;
         esac
         table="${pending_table}"

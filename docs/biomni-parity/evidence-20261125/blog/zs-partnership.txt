@@ -1,0 +1,23 @@
+Phylo x ZS: Scaling agentic AI across enterprise R&D
+2026-05-11T16:00:00.000Z · 2 min read
+
+ZS and Phylo have partnered to help biomedical organizations accelerate discovery with agentic AI. Together, ZS’s discovery and data expertise and Phylo’s AI-powered biomedical research environment enable faster analysis, stronger scientific decision-making, and more connected research workflows.
+
+We’re excited to announce our partnership with ZS to bring agentic AI into the hands of the world’s leading drug discovery teams.
+Biomedical research organizations need to move faster, improve scientific productivity, and make better decisions across growing volumes of omics, multimodal, imaging, and experimental data. But many teams still work across siloed tools, fragmented knowledge, and specialized workflows that slow analysis, target evaluation, and research synthesis.
+
+## What ZS + Phylo enables
+Deploy Biomni Lab, an agentic AI scientist platform that spans the full research workflow — running bioinformatics pipelines, querying and reasoning over literature, designing molecules and protocols, generating hypotheses, and even fine-tuning bio foundation models.
+Organize agent-native teams around strategic initiatives like target prioritization, translational strategy, and indication expansion, using specialized agentic apps that turn scattered work into shared, evidence-linked workstreams.
+Establish an organizational system of record for R&D — every analysis, hypothesis, and decision trace captured and made discoverable through Phylo’s proprietary biomedical knowledge graph.
+Scale agentic AI across R&D by pairing Phylo’s biomedical AI platform with ZS’s expertise in research strategy, data integration, governance, workflow design, and enterprise adoption.
+Together, ZS and Phylo help R&D organizations move from disconnected tools and early AI experimentation to integrated, governed, agent-native science at enterprise scale.
+
+## About ZS
+ZS is a management consulting and technology firm that partners with companies to improve life and how we live it. We transform ideas into impact by bringing together data, science, technology, and human ingenuity to deliver better outcomes for all. Founded in 1983, ZS has more than 15,000 employees in 40-plus offices worldwide. Everything ZS does is designed to strengthen business strategy and product portfolios, turning insight into action and unlocking new opportunities for growth.
+
+## Meet us at Bio-IT World 2026
+We’ll be at Bio-IT World in Boston, May 19–21. Come see Biomni Lab live with the ZS and Phylo teams, and let’s talk about what agent-native discovery looks like inside your organization.
+Try Biomni Lab today at biomni.phylo.bio. To learn more about the partnership, reach out at contact@phylo.bio.
+  [link] https://biomni.phylo.bio
+  [link] mailto:contact@phylo.bio
