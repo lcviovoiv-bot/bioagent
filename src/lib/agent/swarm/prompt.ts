@@ -19,7 +19,7 @@
  * UI (unparseable plan → render the code block, do not render nothing).
  */
 import type { SwarmPlanTask } from "./plan";
-import type { MemberScore } from "./select";
+import { readHigherIsBetter, readScoreValue, type MemberScore } from "./select";
 
 /** One upstream result a member is allowed to build on. */
 export interface UpstreamResult {
@@ -182,12 +182,18 @@ export function parseMemberOutput(raw: string): ParsedMemberOutput {
   return { parsed: true, findings, entities, score, text: answer || fallback };
 }
 
-/** `{"name","value","higher_is_better"}` — anything else is no score at all. */
+/**
+ * `{"name","value","higher_is_better"}` — anything else is no score at all.
+ *
+ * The value and direction go through the same readers as round selection
+ * (`readScoreValue` / `readHigherIsBetter`): a member that answered `"value": null`
+ * must not enter the ledger as `0` here and then be re-read as a real number there.
+ */
 function readScore(input: unknown): MemberScore | null {
   const record = asRecord(input);
   if (!record) return null;
   const name = str(record.name);
-  const value = Number(record.value);
-  if (!name || !Number.isFinite(value)) return null;
-  return { name, value, higherIsBetter: record.higher_is_better !== false };
+  const value = readScoreValue(record.value);
+  if (!name || value === null) return null;
+  return { name, value, higherIsBetter: readHigherIsBetter(record.higher_is_better) };
 }
