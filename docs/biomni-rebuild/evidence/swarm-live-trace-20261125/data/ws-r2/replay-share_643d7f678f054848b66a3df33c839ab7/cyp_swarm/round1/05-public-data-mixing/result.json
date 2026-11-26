@@ -1,0 +1,107 @@
+{
+  "idea_name": "05-public-data-mixing",
+  "round": 1,
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.788764447317829,
+  "macro_mae": 0.5790001694880417,
+  "macro_r2": 0.2805895443383164,
+  "macro_spearman": 0.5269400731490574,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8670005216138594,
+      "mae": 0.6382120245452693,
+      "r2": 0.24528052458978378,
+      "spearman": 0.48430456163166985,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6353836972081452,
+      "mae": 0.47342198999012103,
+      "r2": 0.27811241227406613,
+      "spearman": 0.5563283935063931,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.906507698429573,
+      "mae": 0.6342170317762482,
+      "r2": 0.09456501634949988,
+      "spearman": 0.3651422869569679,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7461658720197387,
+      "mae": 0.5701496316405282,
+      "r2": 0.5044002241399158,
+      "spearman": 0.7019850505011991,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Data mixing: pulled public human CYP1A2/2C9/2D6/3A4 inhibition data from ChEMBL (REST API; verified targets CYP1A2=CHEMBL3356, CYP2C9=CHEMBL3397, CYP2D6=CHEMBL289, CYP3A4=CHEMBL340 - note the brief's CHEMBL3392/3363 are thermolysin/transglutaminase and were discarded). Kept IC50/Ki/EC50 records with non-null pchembl_value and relation '='; salts reduced to largest fragment; per-(canonical SMILES, enzyme) median pchembl used as pIC50; deduped against ALL challenge compounds (train+val) by canonical SMILES. Trained per-enzyme LightGBM (200 RDKit descriptors, 600 trees, lr=0.03, seed 42) on combined public+challenge-train rows with challenge rows upweighted 3.0x vs public 1.0x, public labels on raw ChEMBL pchembl scale. Ablations (same code): challenge-only, and public labels z-score aligned to challenge train distributions. Honest negative result: mixing did not beat challenge-only (see extra).",
+  "ablation_challenge_only_macro_rmse": 0.7831700940137838,
+  "ablation_challenge_only_per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8597177613460875,
+      "mae": 0.6396128198605715,
+      "r2": 0.2579064826139795,
+      "spearman": 0.49079672394525026,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6326509594924882,
+      "mae": 0.47466394253360494,
+      "r2": 0.28430862777433386,
+      "spearman": 0.5514355336007691,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.907447977118043,
+      "mae": 0.6540303590091295,
+      "r2": 0.09268571017418581,
+      "spearman": 0.3190086244355168,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7328636780985163,
+      "mae": 0.563796131258575,
+      "r2": 0.5219132207693427,
+      "spearman": 0.7093584842967621,
+      "n": 445
+    }
+  },
+  "ablation_aligned_mixing_macro_rmse": 0.79825604165423,
+  "n_public_pairs_used": 13039,
+  "public_pairs_per_enzyme": {
+    "CYP1A2": 1588,
+    "CYP2C9": 2924,
+    "CYP2D6": 2995,
+    "CYP3A4": 5532
+  },
+  "challenge_weight": 3.0,
+  "alignment_stats": {
+    "CYP1A2": {
+      "challenge_mean": 4.944329925229803,
+      "challenge_std": 1.038721379001017,
+      "public_mean_raw": 5.558000629722922,
+      "public_std_raw": 0.950556622989588
+    },
+    "CYP2C9": {
+      "challenge_mean": 4.578768741705765,
+      "challenge_std": 0.7915856936324884,
+      "public_mean_raw": 5.303472982216142,
+      "public_std_raw": 0.7336633244982709
+    },
+    "CYP2D6": {
+      "challenge_mean": 4.797910936172705,
+      "challenge_std": 0.9059136637598416,
+      "public_mean_raw": 5.400183639398998,
+      "public_std_raw": 0.8258193334354235
+    },
+    "CYP3A4": {
+      "challenge_mean": 4.076887498875661,
+      "challenge_std": 1.1000427190509847,
+      "public_mean_raw": 5.437423174258858,
+      "public_std_raw": 0.8505440039035145
+    }
+  }
+}

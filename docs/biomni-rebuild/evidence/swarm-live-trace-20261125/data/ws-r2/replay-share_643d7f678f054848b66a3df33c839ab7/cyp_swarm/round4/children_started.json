@@ -1,0 +1,52 @@
+{
+  "01-union-fusion-5member": {
+    "task_id": "sess_e10598e422d7",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_e10598e422d7",
+    "existing": false
+  },
+  "02-chemberta-seed-ensemble": {
+    "task_id": "sess_6da82fa99b51",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_6da82fa99b51",
+    "existing": false
+  },
+  "03-molformer-retry-meanpool": {
+    "task_id": "sess_ee5652bb51cc",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_ee5652bb51cc",
+    "existing": false
+  },
+  "04-kpgt-graph-pretrain": {
+    "task_id": "sess_85700416dd59",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_85700416dd59",
+    "existing": false
+  },
+  "05-per-enzyme-subset-fusion": {
+    "task_id": "sess_9dde3c5dd8ac",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_9dde3c5dd8ac",
+    "existing": false
+  },
+  "06-rank-average-fusion": {
+    "task_id": "sess_090b57ac8fa9",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_090b57ac8fa9",
+    "existing": false
+  },
+  "07-chemprop-arch-variants": {
+    "task_id": "sess_2d7b1e72d93b",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_2d7b1e72d93b",
+    "existing": false
+  },
+  "08-noise-pruned-retrain": {
+    "task_id": "sess_f7df6f767cfb",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_f7df6f767cfb",
+    "existing": false
+  },
+  "09-potent-weighted-fusion": {
+    "task_id": "sess_bf008c5bab83",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_bf008c5bab83",
+    "existing": false
+  },
+  "10-diversity-regularized-fusion": {
+    "task_id": "sess_400c1d663169",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_400c1d663169",
+    "existing": false
+  }
+}

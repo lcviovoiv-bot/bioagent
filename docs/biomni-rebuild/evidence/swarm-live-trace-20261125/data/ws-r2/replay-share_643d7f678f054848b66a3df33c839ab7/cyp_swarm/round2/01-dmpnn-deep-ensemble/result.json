@@ -1,0 +1,122 @@
+{
+  "idea_name": "01-dmpnn-deep-ensemble",
+  "round": "round2",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7425510936450102,
+  "macro_mae": 0.547018115946399,
+  "macro_r2": 0.36370899813990176,
+  "macro_spearman": 0.6090753312084783,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.836859507392733,
+      "mae": 0.6196161324463088,
+      "r2": 0.2968435767199519,
+      "spearman": 0.5489532028779183,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5890396847239213,
+      "mae": 0.4428199573763441,
+      "r2": 0.37957891380690145,
+      "spearman": 0.657589872802219,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8442653897750947,
+      "mae": 0.5964939423921569,
+      "r2": 0.21463372294427419,
+      "spearman": 0.4780751709024509,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7000397926882912,
+      "mae": 0.5291424315707864,
+      "r2": 0.5637797790884796,
+      "spearman": 0.7516830782513254,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Deep ensemble of 5 independent multitask Chemprop D-MPNN models (chemprop 2.2.4), seeds 42-46, identical recipe to the round-1 winner: 4 enzyme pIC50 regression outputs with NaN labels masked, default hyperparameters (hidden 300, depth 3, ffn 300x2, dropout 0.0, mean aggregation), 60 epochs, MSE loss, chemprop internal 80/10/10 split for model selection. Val prediction = unweighted mean of the 5 models. Trained on train split only (n=3924); CPU, no external features.",
+  "n_models": 5,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "epochs": 60,
+  "n_train": 3924,
+  "per_model": [
+    {
+      "seed": 42,
+      "macro_rmse": 0.74246450955379,
+      "per_enzyme_rmse": {
+        "CYP1A2": 0.8398889287138329,
+        "CYP2C9": 0.5859004526787132,
+        "CYP2D6": 0.8318965101699092,
+        "CYP3A4": 0.7121721466527043
+      }
+    },
+    {
+      "seed": 43,
+      "macro_rmse": 0.7532102859125003,
+      "per_enzyme_rmse": {
+        "CYP1A2": 0.842648267674844,
+        "CYP2C9": 0.6038615493463024,
+        "CYP2D6": 0.845765203397534,
+        "CYP3A4": 0.7205661232313206
+      }
+    },
+    {
+      "seed": 44,
+      "macro_rmse": 0.7465689339428876,
+      "per_enzyme_rmse": {
+        "CYP1A2": 0.8496255519030531,
+        "CYP2C9": 0.6001044911644825,
+        "CYP2D6": 0.8436888316229927,
+        "CYP3A4": 0.6928568610810224
+      }
+    },
+    {
+      "seed": 45,
+      "macro_rmse": 0.7652401840352008,
+      "per_enzyme_rmse": {
+        "CYP1A2": 0.8579439652464643,
+        "CYP2C9": 0.6016170089166101,
+        "CYP2D6": 0.8771391350844594,
+        "CYP3A4": 0.7242606268932694
+      }
+    },
+    {
+      "seed": 46,
+      "macro_rmse": 0.7560775095793602,
+      "per_enzyme_rmse": {
+        "CYP1A2": 0.8541659337198635,
+        "CYP2C9": 0.5989415642262216,
+        "CYP2D6": 0.8574175269645608,
+        "CYP3A4": 0.7137850134067949
+      }
+    }
+  ],
+  "ensemble_spread": {
+    "per_model_macro_rmse": {
+      "42": 0.74246450955379,
+      "43": 0.7532102859125003,
+      "44": 0.7465689339428876,
+      "45": 0.7652401840352008,
+      "46": 0.7560775095793602
+    },
+    "per_model_macro_rmse_std": 0.00789023015407579,
+    "per_model_macro_rmse_mean": 0.7527122846047478,
+    "ensemble_minus_mean_single": -0.010161190959737665
+  },
+  "model_artifacts": [
+    "model_s42/model_0/best.pt",
+    "model_s43/model_0/best.pt",
+    "model_s44/model_0/best.pt",
+    "model_s45/model_0/best.pt",
+    "model_s46/model_0/best.pt"
+  ]
+}

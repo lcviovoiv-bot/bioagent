@@ -1,0 +1,65 @@
+{
+  "idea_name": "04-ssl-graph-pretrain",
+  "round": 1,
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.9208903232415374,
+  "macro_mae": 0.7043235656718796,
+  "macro_r2": 0.038686530957283166,
+  "macro_spearman": 0.26506451513839185,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 1.0198782452499946,
+      "mae": 0.7773942873322147,
+      "r2": -0.044343806852081835,
+      "spearman": 0.030471263327989325,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6954611203865098,
+      "mae": 0.5410333627598567,
+      "r2": 0.1351452970144721,
+      "spearman": 0.4433815159853684,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.999493139609002,
+      "mae": 0.7037215802875817,
+      "r2": -0.10071253487996246,
+      "spearman": 0.09007756338782824,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.9687287877206435,
+      "mae": 0.7951450323078653,
+      "r2": 0.16465716854670487,
+      "spearman": 0.4963277178523815,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Self-supervised GNN pretraining + multi-task fine-tuning (idea 04-ssl-graph-pretrain). Encoder: 5-layer GINE-style GNN (edge-aware messages, degree-normalized aggregation, residual BatchNorm, hidden 128, mean+sum pooling). SSL corpus: 16,210 unique molecules = all challenge SMILES (train+val structures) + 11,358 single-concentration log2fc compounds. SSL objective (100 epochs, AdamW lr 1e-3, cosine, batch 256, grad-clip 5.0, seed 42): two stochastic views per graph with 25% node / 25% edge attribute masking to learned MASK tokens; loss = masked node-element classification + symmetric NT-Xent contrastive (temp 0.2). Fine-tuning: 4-task regression heads (2-layer MLP) on train split only, masked MSE on z-scored pIC50 (stats from the 85% train portion), AdamW lr 3e-4, cosine over 100 epochs, batch 128, early stopping on an internal 15% split of train (eval every 5 epochs, patience 10 evals); 3 seeds (42/43/44) ensemble-averaged after de-standardization. Key decisions/honest findings: (1) an initial NaN-poisoning bug was found and fixed: torch.where(masked-loss) backward leaks NaN from NaN labels (NaN*0=NaN); labels are now sanitized before the squared loss. (2) Internal-split ablation (RMSE in z-units, lower better): SSL pretrain->fine-tune 1.04-1.09, SSL as auxiliary loss 1.05, random-init supervised 0.97 - i.e., this SSL objective did NOT transfer positively on 3.9k labeled molecules; the primary model below is the SSL pipeline as specified, with its honest metrics. (3) All NaN failures traced to the torch.where backward leak; once labels were sanitized, BatchNorm training was stable and reproducible.",
+  "ssl_corpus_size": 16210,
+  "ssl_epochs": 100,
+  "ft_seeds": [
+    {
+      "seed": 42,
+      "best_internal_rmse_z": 1.085611343383789,
+      "best_epoch": 20
+    },
+    {
+      "seed": 43,
+      "best_internal_rmse_z": 1.2720495462417603,
+      "best_epoch": 20
+    },
+    {
+      "seed": 44,
+      "best_internal_rmse_z": 1.0383299589157104,
+      "best_epoch": 30
+    }
+  ],
+  "internal_ablation_rmse_z": {
+    "ssl_pretrain_ft_seed42": 1.0856,
+    "ssl_aux_loss": 1.049,
+    "random_init_supervised": 0.9686
+  }
+}

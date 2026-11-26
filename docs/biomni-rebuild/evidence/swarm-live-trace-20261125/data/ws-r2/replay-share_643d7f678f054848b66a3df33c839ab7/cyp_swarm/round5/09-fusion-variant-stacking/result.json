@@ -1,0 +1,124 @@
+{
+  "idea_name": "09-fusion-variant-stacking",
+  "round": "round5",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7052148007312744,
+  "macro_mae": 0.5207012997284435,
+  "macro_r2": 0.4214735696608153,
+  "macro_spearman": 0.639302776463388,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7703180635220628,
+      "mae": 0.567078705430972,
+      "r2": 0.4042185139054121,
+      "spearman": 0.6112311641929383,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5698117581695379,
+      "mae": 0.4292031490014555,
+      "r2": 0.4194224301959054,
+      "spearman": 0.6574975963929317,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.83261355276655,
+      "mae": 0.588201295940904,
+      "r2": 0.23616205528468825,
+      "spearman": 0.497208287918147,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.648115828466947,
+      "mae": 0.4983220485404421,
+      "r2": 0.6260912792572554,
+      "spearman": 0.7912740573495347,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Meta-fusion: stacked the 5 round-4 fusion variants (V_union 0.7195, V_molformer 0.7200, V_arch 0.7204, V_cbseed 0.7209, V_kpgt 0.7060 val macro_rmse) as base predictors. Each variant's meta-learner refit per outer fold of the shared seed-42 KFold(5) on member-OOF rows outside the fold -> nested variant OOF columns (no held-out label seen at either meta level). Final per-enzyme non-negative ridge over the 5 variant OOF columns (standardize with OOF mu/sd; alpha in {0.1,1,10,100,300} by 5-fold CV on OOF rows only), applied to the variants' val predictions. Ablations: direct 11-member union-pool stack 0.7052; simple mean of the 5 variants 0.7155. Primary submission = pool11_stack. All OOF/val member artifacts reused unchanged from rounds 1-4; no retraining; train split only.",
+  "primary": "pool11_stack",
+  "variant_val_macro_rmse": {
+    "V_union": 0.7195415057853898,
+    "V_molformer": 0.7200424043747522,
+    "V_arch": 0.7203703756171332,
+    "V_cbseed": 0.7208832311765754,
+    "V_kpgt": 0.705986121599048
+  },
+  "ablations": {
+    "variant_stack_macro_rmse": 0.7080603431427768,
+    "pool11_stack_macro_rmse": 0.7052148007312744,
+    "mean5_variants_macro_rmse": 0.7154566863876808
+  },
+  "stack_meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_rmse": 0.871217759915433,
+      "coefs_standardized": {
+        "chemprop": 0.0328,
+        "fpstack": 0.0,
+        "gbm3d": 0.2273,
+        "chemberta": 0.0,
+        "huber": 0.0422,
+        "molformer": 0.0,
+        "kpgt": 0.2403,
+        "chemberta_seedavg": 0.049,
+        "d2h150": 0.0,
+        "d5h600": 0.0487,
+        "v2feat": 0.0022
+      }
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.5708446580354833,
+      "coefs_standardized": {
+        "chemprop": 0.0569,
+        "fpstack": 0.0,
+        "gbm3d": 0.0946,
+        "chemberta": 0.032,
+        "huber": 0.0769,
+        "molformer": 0.0336,
+        "kpgt": 0.139,
+        "chemberta_seedavg": 0.0684,
+        "d2h150": 0.0035,
+        "d5h600": 0.0427,
+        "v2feat": 0.0541
+      }
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 300.0,
+      "cv_rmse": 0.8216665387059718,
+      "coefs_standardized": {
+        "chemprop": 0.0383,
+        "fpstack": 0.0196,
+        "gbm3d": 0.0453,
+        "chemberta": 0.0193,
+        "huber": 0.045,
+        "molformer": 0.0251,
+        "kpgt": 0.0909,
+        "chemberta_seedavg": 0.0508,
+        "d2h150": 0.0222,
+        "d5h600": 0.0561,
+        "v2feat": 0.0362
+      }
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.6453390045715184,
+      "coefs_standardized": {
+        "chemprop": 0.0501,
+        "fpstack": 0.0,
+        "gbm3d": 0.1361,
+        "chemberta": 0.0,
+        "huber": 0.072,
+        "molformer": 0.0356,
+        "kpgt": 0.3862,
+        "chemberta_seedavg": 0.179,
+        "d2h150": 0.0,
+        "d5h600": 0.0165,
+        "v2feat": 0.0638
+      }
+    }
+  }
+}

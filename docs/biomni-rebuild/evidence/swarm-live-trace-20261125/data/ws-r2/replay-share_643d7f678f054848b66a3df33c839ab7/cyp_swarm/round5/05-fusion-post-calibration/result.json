@@ -1,0 +1,164 @@
+{
+  "idea_name": "05-fusion-post-calibration",
+  "round": "round5",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7060507175117668,
+  "macro_mae": 0.5202428973643393,
+  "macro_r2": 0.4204397286823446,
+  "macro_spearman": 0.6405654466770236,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7728052334354754,
+      "mae": 0.5700360289426719,
+      "r2": 0.4003650355582241,
+      "spearman": 0.614140099112378,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5705119068748861,
+      "mae": 0.4275152488464698,
+      "r2": 0.4179947995335622,
+      "spearman": 0.6587054780139023,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8306540317651444,
+      "mae": 0.5852936543048235,
+      "r2": 0.23975314556329963,
+      "spearman": 0.5019873790280784,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6502316979715618,
+      "mae": 0.4981266573633917,
+      "r2": 0.6236459340742924,
+      "spearman": 0.787428830553736,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Post-hoc calibration of the round-4 winning 5-member fusion (chemprop D-MPNN, fingerprint stack, 2D/3D GBM, ChemBERTa-77M-MTR, fine-tuned KPGT; non-negative ridge meta-learner), whose val macro_rmse was 0.7060. No model retraining: the R4 member OOF files and val predictions were reused as-is. Because the R4 meta-learner was fit on all OOF rows, honest fusion OOF predictions were first reconstructed by nested CV: outer 5-fold (seed 42) over labeled OOF rows, with the full meta protocol (OOF mu/sd standardization, alpha in {0.1,1,10,100} by inner 5-fold CV, non-negative ridge) refit inside each outer-train fold. Nested fusion OOF macro_rmse = 0.7298 (per-enzyme CYP1A2=0.8732, CYP2C9=0.5725, CYP2D6=0.8248, CYP3A4=0.6486). Per enzyme, two calibrators were fit on (fusion OOF pred, y): (a) isotonic regression (sklearn IsotonicRegression, out_of_range='clip') and (b) affine a*x+b by least squares, then applied to the R4 fused val predictions. Guard: 5-fold cross-fitted calibration on OOF gives an honest estimate of each calibrator's gain (reported per enzyme in result.json). Val macro_rmse: uncalibrated 0.7060, isotonic 0.7153, affine 0.7061. Primary predictions_val.csv = affine variant.",
+  "uncalibrated_val_macro_rmse": 0.705986121599048,
+  "isotonic_val_macro_rmse": 0.7153405080163547,
+  "affine_val_macro_rmse": 0.7060507175117668,
+  "isotonic_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.7881439195686418,
+        "mae": 0.5769324343064476,
+        "r2": 0.376325628205493,
+        "spearman": 0.6057488738246591,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5798043973443184,
+        "mae": 0.4352778655054609,
+        "r2": 0.3988810082467741,
+        "spearman": 0.6574658018276328,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8378570281502673,
+        "mae": 0.5892004835292911,
+        "r2": 0.22651105469308086,
+        "spearman": 0.4940797480493705,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6555566870021913,
+        "mae": 0.5041368417570434,
+        "r2": 0.6174564869521666,
+        "spearman": 0.7839939260410961,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7153405080163547,
+    "macro_mae": 0.5263869062745608,
+    "macro_r2": 0.4047935445243786,
+    "macro_spearman": 0.6353220874356896
+  },
+  "affine_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.7728052334354754,
+        "mae": 0.5700360289426719,
+        "r2": 0.4003650355582241,
+        "spearman": 0.614140099112378,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5705119068748861,
+        "mae": 0.4275152488464698,
+        "r2": 0.4179947995335622,
+        "spearman": 0.6587054780139023,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8306540317651444,
+        "mae": 0.5852936543048235,
+        "r2": 0.23975314556329963,
+        "spearman": 0.5019873790280784,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6502316979715618,
+        "mae": 0.4981266573633917,
+        "r2": 0.6236459340742924,
+        "spearman": 0.787428830553736,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7060507175117668,
+    "macro_mae": 0.5202428973643393,
+    "macro_r2": 0.4204397286823446,
+    "macro_spearman": 0.6405654466770236
+  },
+  "nested_fusion_oof_macro_rmse": 0.7297687134444544,
+  "nested_fusion_oof_rmse_per_enzyme": {
+    "CYP1A2_pIC50_direct_inhibition": 0.8732137986535871,
+    "CYP2C9_pIC50_direct_inhibition": 0.5724534616162057,
+    "CYP2D6_pIC50_direct_inhibition": 0.8248300800214492,
+    "CYP3A4_pIC50_direct_inhibition": 0.6485775134865757
+  },
+  "calibration_info": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "n_oof": 1114,
+      "oof_rmse_raw": 0.8732137986535871,
+      "oof_rmse_crossfitted_iso": 0.879209208073397,
+      "oof_rmse_crossfitted_affine": 0.875250525169654,
+      "affine_a": 0.9951371890787984,
+      "affine_b": 0.024099104297364678,
+      "iso_n_points": null
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "n_oof": 1006,
+      "oof_rmse_raw": 0.5724534616162057,
+      "oof_rmse_crossfitted_iso": 0.5828572442044103,
+      "oof_rmse_crossfitted_affine": 0.5756030273242333,
+      "affine_a": 0.9980818296224259,
+      "affine_b": 0.009463854345121824,
+      "iso_n_points": null
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "n_oof": 1187,
+      "oof_rmse_raw": 0.8248300800214492,
+      "oof_rmse_crossfitted_iso": 0.8247062832052806,
+      "oof_rmse_crossfitted_affine": 0.826211656370399,
+      "affine_a": 0.9963659655977758,
+      "affine_b": 0.01721347707208302,
+      "iso_n_points": null
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "n_oof": 1890,
+      "oof_rmse_raw": 0.6485775134865757,
+      "oof_rmse_crossfitted_iso": 0.6517683572695224,
+      "oof_rmse_crossfitted_affine": 0.6489835515014784,
+      "affine_a": 0.9972670067720651,
+      "affine_b": 0.010955581183116554,
+      "iso_n_points": null
+    }
+  },
+  "primary_variant": "affine"
+}

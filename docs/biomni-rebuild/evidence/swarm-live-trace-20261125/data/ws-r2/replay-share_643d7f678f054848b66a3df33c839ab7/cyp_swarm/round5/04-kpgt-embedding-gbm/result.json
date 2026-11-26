@@ -1,0 +1,224 @@
+{
+  "idea_name": "04-kpgt-embedding-gbm",
+  "round": "round5",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.70480871384443,
+  "macro_mae": 0.5207101792078546,
+  "macro_r2": 0.42258865878696894,
+  "macro_spearman": 0.6427597939551132,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7709548299736577,
+      "mae": 0.5699304096705662,
+      "r2": 0.4032331275274005,
+      "spearman": 0.6148724342479814,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5709209381663708,
+      "mae": 0.4282376697196443,
+      "r2": 0.4171599574400989,
+      "spearman": 0.6611753914840477,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8269457651306923,
+      "mae": 0.5865072602953685,
+      "r2": 0.24652589354591548,
+      "spearman": 0.5076577071796307,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6504133221069992,
+      "mae": 0.4981653771458394,
+      "r2": 0.6234356566344608,
+      "spearman": 0.7873336429087928,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "KPGT embedding + GBM. (1) Embedding extraction: the round-4 fine-tuned KPGT checkpoint (LiGhT-base, 111.8M params) was reloaded and 2304-dim [fp-virtual-node, md-virtual-node, mean-pooled triplet] embeddings and 256-dim penultimate embeddings extracted for all 3924 train + 981 val compounds. The forward pass was validated by reproducing the round-4 val predictions (spearman 1.000, max abs diff 0.067, per-enzyme RMSE <=0.011; pure numeric drift). DGL was unavailable in this sandbox (wheel host blocked, repo moved to lihan97/KPGT), so LiGhT ran through the round-4 pure-torch shim plus a minimal pure-torch DGL graph-container stub (dgl.graph/batch/ndata/edata only; message-passing math stays in the validated shim). (2) Standalone GBM: per-enzyme LightGBM (lr 0.03, 31 leaves, min_data_in_leaf 30, feature_fraction 0.4, bagging 0.8, lambda_l2 1, max_bin 127, seed 42) on three feature sets (emb2304, emb256, emb2304+200 RDKit2DNormalized), selected per enzyme by 5-fold OOF RMSE; emb256 won for all four enzymes; final models refit on full enzyme data at the median best iteration. Standalone val macro_rmse=0.7288 (vs fine-tuned KPGT 0.7300, D-MPNN 0.7425, seed baseline 0.7838). LEAKAGE NOTE: the fine-tuned encoder saw all train labels, so train-side OOF from these embeddings is memorized (OOF rmse 0.10-0.12 vs label std ~0.7) and is NOT usable for fusion meta-learning; the val metric itself is honest (encoder never saw val). (3) Leakage-free fusion member: the official pretrained base.pth (ChEMBL29 pretraining only, zero CYP-label exposure; figshare share link bot-blocked, fetched from a public GitLab mirror of the authors' checkpoint and verified to differ from the fine-tuned weights) was embedded the same way; per-enzyme LightGBM on pretrained emb2304 gives honest 5-fold OOF (rmse 0.92/0.64/0.84/0.76) and standalone val macro_rmse=0.7709. (4) Fusion: kpgtgbm-pre added as a 6th member to the round-4 winning pool (chemprop D-MPNN, fingerprint stack, 2D/3D GBM, ChemBERTa-77M-MTR, fine-tuned KPGT); per-enzyme non-negative ridge meta-learner on the 6 OOF columns with the identical protocol (OOF mu/sd standardization, alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only, positive coefficients). 6-member fusion val macro_rmse=0.7048 vs round-4 5-member fusion 0.7060 (reproduced exactly in a sanity ablation). Ablations: kpgtgbm-pre replacing fine-tuned KPGT 0.7104; 6-member simple mean 0.7127. The embedding GBM earns small positive weight for 1A2/2C9/2D6 and zero for 3A4, where the fine-tuned KPGT member already dominates.",
+  "standalone_gbm_val_macro_rmse": 0.7287895284455224,
+  "standalone_gbm_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.7879337353137001,
+        "mae": 0.5969372371683728,
+        "r2": 0.3766582300327991,
+        "spearman": 0.578835650618551,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5927337745521056,
+        "mae": 0.4412710290670381,
+        "r2": 0.3717727236975603,
+        "spearman": 0.642474223386268,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8598774171842415,
+        "mae": 0.6167150615834172,
+        "r2": 0.18531942024601122,
+        "spearman": 0.46257317472832044,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.674613186732042,
+        "mae": 0.5247674206765144,
+        "r2": 0.5948927733381181,
+        "spearman": 0.7749219365987643,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7287895284455224,
+    "macro_mae": 0.5449226871238356,
+    "macro_r2": 0.3821607868286222,
+    "macro_spearman": 0.614701246332976
+  },
+  "pretrained_gbm_val_macro_rmse": 0.7709096679625256,
+  "pretrained_gbm_honest_oof_rmse": {
+    "CYP1A2_pIC50_direct_inhibition": 0.9189956991758002,
+    "CYP2C9_pIC50_direct_inhibition": 0.6449282461389274,
+    "CYP2D6_pIC50_direct_inhibition": 0.841242972183404,
+    "CYP3A4_pIC50_direct_inhibition": 0.7627189016978196
+  },
+  "gbm_feature_set_selection": {
+    "CYP1A2_pIC50_direct_inhibition": "emb256",
+    "CYP2C9_pIC50_direct_inhibition": "emb256",
+    "CYP2D6_pIC50_direct_inhibition": "emb256",
+    "CYP3A4_pIC50_direct_inhibition": "emb256"
+  },
+  "leaked_oof_note": "oof from fine-tuned-checkpoint embeddings is memorized (encoder fine-tuned on full train split); saved as oof_kpgtgbm_LEAKED_diag_only.csv, excluded from fusion",
+  "fusion_meta": {
+    "fusion6": {
+      "CYP1A2_pIC50_direct_inhibition": {
+        "alpha": 0.1,
+        "cv_rmse": 0.8708166134890648,
+        "coefs_standardized": {
+          "chemprop": 0.1224,
+          "fpstack": 0.0,
+          "gbm3d": 0.2317,
+          "chemberta": 0.0168,
+          "kpgt": 0.2472,
+          "kpgtgbm": 0.0197
+        },
+        "n_oof": 1114
+      },
+      "CYP2C9_pIC50_direct_inhibition": {
+        "alpha": 10.0,
+        "cv_rmse": 0.5721085247232068,
+        "coefs_standardized": {
+          "chemprop": 0.2146,
+          "fpstack": 0.0,
+          "gbm3d": 0.1117,
+          "chemberta": 0.0733,
+          "kpgt": 0.1822,
+          "kpgtgbm": 0.0244
+        },
+        "n_oof": 1006
+      },
+      "CYP2D6_pIC50_direct_inhibition": {
+        "alpha": 100.0,
+        "cv_rmse": 0.8224444664733823,
+        "coefs_standardized": {
+          "chemprop": 0.1564,
+          "fpstack": 0.0,
+          "gbm3d": 0.0498,
+          "chemberta": 0.0458,
+          "kpgt": 0.1054,
+          "kpgtgbm": 0.0852
+        },
+        "n_oof": 1187
+      },
+      "CYP3A4_pIC50_direct_inhibition": {
+        "alpha": 1.0,
+        "cv_rmse": 0.6484679374205775,
+        "coefs_standardized": {
+          "chemprop": 0.219,
+          "fpstack": 0.0,
+          "gbm3d": 0.1765,
+          "chemberta": 0.1086,
+          "kpgt": 0.4301,
+          "kpgtgbm": 0.0
+        },
+        "n_oof": 1890
+      }
+    },
+    "fusion5_replace": {
+      "CYP1A2_pIC50_direct_inhibition": {
+        "alpha": 100.0,
+        "cv_rmse": 0.8813883624984837,
+        "coefs_standardized": {
+          "chemprop": 0.1734,
+          "fpstack": 0.0316,
+          "gbm3d": 0.2067,
+          "chemberta": 0.1025,
+          "kpgtgbm": 0.0987
+        },
+        "n_oof": 1114
+      },
+      "CYP2C9_pIC50_direct_inhibition": {
+        "alpha": 1.0,
+        "cv_rmse": 0.5780343092627243,
+        "coefs_standardized": {
+          "chemprop": 0.2723,
+          "fpstack": 0.0,
+          "gbm3d": 0.1231,
+          "chemberta": 0.137,
+          "kpgtgbm": 0.0749
+        },
+        "n_oof": 1006
+      },
+      "CYP2D6_pIC50_direct_inhibition": {
+        "alpha": 100.0,
+        "cv_rmse": 0.8239493795963491,
+        "coefs_standardized": {
+          "chemprop": 0.1757,
+          "fpstack": 0.0216,
+          "gbm3d": 0.0506,
+          "chemberta": 0.0699,
+          "kpgtgbm": 0.1151
+        },
+        "n_oof": 1187
+      },
+      "CYP3A4_pIC50_direct_inhibition": {
+        "alpha": 1.0,
+        "cv_rmse": 0.6670987203546817,
+        "coefs_standardized": {
+          "chemprop": 0.3382,
+          "fpstack": 0.0,
+          "gbm3d": 0.2363,
+          "chemberta": 0.2556,
+          "kpgtgbm": 0.1017
+        },
+        "n_oof": 1890
+      }
+    },
+    "base_val_macro_rmse": {
+      "chemprop": 0.74246450955379,
+      "fpstack": 0.7594595253047532,
+      "gbm3d": 0.7635401837137459,
+      "chemberta": 0.8523846376093622,
+      "kpgt": 0.7300141274120487,
+      "kpgtgbm": 0.7287895284455224
+    },
+    "fusion6_macro_rmse": 0.70480871384443,
+    "fusion5_replace_macro_rmse": 0.7104041543457589,
+    "mean6_macro_rmse": 0.7127469719840109,
+    "r4_fusion_repro_macro_rmse": 0.705986121599048
+  },
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "chemberta": 0.8523846376093622,
+    "kpgt": 0.7300141274120487,
+    "kpgtgbm": 0.7287895284455224
+  },
+  "r4_fusion_repro_macro_rmse": 0.705986121599048,
+  "fusion5_replace_macro_rmse": 0.7104041543457589,
+  "mean6_macro_rmse": 0.7127469719840109,
+  "predictions_file": "predictions_val_fused6.csv",
+  "predictions_standalone_file": "predictions_val.csv"
+}
