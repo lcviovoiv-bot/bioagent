@@ -1,0 +1,3722 @@
+[
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/data/cyp-challenge-TRAIN_inhibition.csv",
+  "size": 653407,
+  "mtime": "2026-11-05T20:20:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/eval_harness.py",
+  "size": 3382,
+  "mtime": "2026-11-05T20:21:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/data/train_smiles.csv",
+  "size": 292605,
+  "mtime": "2026-11-05T20:21:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/data/val_smiles.csv",
+  "size": 73795,
+  "mtime": "2026-11-05T20:21:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/data/train_with_split.csv",
+  "size": 494754,
+  "mtime": "2026-11-05T20:21:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round0_baseline/predictions_val.csv",
+  "size": 83889,
+  "mtime": "2026-11-05T20:21:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round0_baseline/result.json",
+  "size": 1099,
+  "mtime": "2026-11-05T20:21:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/IDEAS.md",
+  "size": 4955,
+  "mtime": "2026-11-05T20:23:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/data/single_conc_log2fc.csv",
+  "size": 5046777,
+  "mtime": "2026-11-05T20:23:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/data/tdi_emax_train.csv",
+  "size": 1960305,
+  "mtime": "2026-11-05T20:23:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/children_started.json",
+  "size": 1828,
+  "mtime": "2026-11-05T20:23:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139492576684720",
+  "size": 6468,
+  "mtime": "2026-11-05T20:24:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/07-imputation-model/lgbm_imputation_models.pkl",
+  "size": 7780748,
+  "mtime": "2026-11-05T20:26:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/07-imputation-model/multitask_nn.pt",
+  "size": 3785125,
+  "mtime": "2026-11-05T20:26:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/07-imputation-model/predictions_val.csv",
+  "size": 50273,
+  "mtime": "2026-11-05T20:26:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/07-imputation-model/result.json",
+  "size": 3517,
+  "mtime": "2026-11-05T20:26:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139412752407152",
+  "size": 6468,
+  "mtime": "2026-11-05T20:26:37+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/07-imputation-model/methods.md",
+  "size": 4186,
+  "mtime": "2026-11-05T20:26:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/07-imputation-model/run_imputation.py",
+  "size": 11556,
+  "mtime": "2026-11-05T20:26:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/03-molformer-finetune/train_molformer.py",
+  "size": 7968,
+  "mtime": "2026-11-05T20:27:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/train_log.txt",
+  "size": 1418771,
+  "mtime": "2026-11-05T20:29:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/predict_log.txt",
+  "size": 3845,
+  "mtime": "2026-11-05T20:30:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/model/config.toml",
+  "size": 1324,
+  "mtime": "2026-11-05T20:30:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/model/splits.json",
+  "size": 22468,
+  "mtime": "2026-11-05T20:30:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/model/model_0/trainer_logs/version_0/events.out.tfevents.1793910586.sandbox-36f01759e21a.645.0",
+  "size": 4429,
+  "mtime": "2026-11-05T20:30:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/model/model_0/best.pt",
+  "size": 1550815,
+  "mtime": "2026-11-05T20:30:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/model/model_0/checkpoints/best-epoch=2-val_loss=0.71.ckpt",
+  "size": 4634460,
+  "mtime": "2026-11-05T20:30:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/model/model_0/checkpoints/last.ckpt",
+  "size": 4634460,
+  "mtime": "2026-11-05T20:30:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/model/model_0/trainer_logs/version_0/hparams.yaml",
+  "size": 82,
+  "mtime": "2026-11-05T20:30:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/01-chemprop-multitask/predictions_val.csv",
+  "size": 50287,
+  "mtime": "2026-11-05T20:30:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/01-chemprop-multitask/result.json",
+  "size": 1524,
+  "mtime": "2026-11-05T20:30:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/01-chemprop-multitask/predict_eval.py",
+  "size": 1888,
+  "mtime": "2026-11-05T20:30:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/01-chemprop-multitask/train_chemprop.py",
+  "size": 3013,
+  "mtime": "2026-11-05T20:30:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/01-chemprop-multitask/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-05T20:30:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/01-chemprop-multitask/methods.md",
+  "size": 2296,
+  "mtime": "2026-11-05T20:30:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/preds_raw.csv",
+  "size": 92888,
+  "mtime": "2026-11-05T20:33:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/predictions_val.csv",
+  "size": 50138,
+  "mtime": "2026-11-05T20:33:16+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/08-fingerprint-stack-ensemble/predictions_val.csv",
+  "size": 83834,
+  "mtime": "2026-11-05T20:33:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/08-fingerprint-stack-ensemble/result.json",
+  "size": 3739,
+  "mtime": "2026-11-05T20:33:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/08-fingerprint-stack-ensemble/stack_artifact.pkl",
+  "size": 1579,
+  "mtime": "2026-11-05T20:33:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/08-fingerprint-stack-ensemble/methods.md",
+  "size": 1648,
+  "mtime": "2026-11-05T20:33:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/methods.md",
+  "size": 1386,
+  "mtime": "2026-11-05T20:33:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/02-chemprop-desc-hybrid/result.json",
+  "size": 2100,
+  "mtime": "2026-11-05T20:33:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139349672567920",
+  "size": 6468,
+  "mtime": "2026-11-05T20:36:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139308970074768",
+  "size": 6468,
+  "mtime": "2026-11-05T20:39:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/03-molformer-finetune/model_best.pt",
+  "size": 180161380,
+  "mtime": "2026-11-05T20:43:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/03-molformer-finetune/predictions_val.csv",
+  "size": 50153,
+  "mtime": "2026-11-05T20:43:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/03-molformer-finetune/result.json",
+  "size": 1872,
+  "mtime": "2026-11-05T20:43:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/03-molformer-finetune/methods.md",
+  "size": 3313,
+  "mtime": "2026-11-05T20:45:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/chembl_public_curated.csv",
+  "size": 934716,
+  "mtime": "2026-11-05T20:52:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/lgbm_CYP1A2_mixed.txt",
+  "size": 3509951,
+  "mtime": "2026-11-05T20:52:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/lgbm_CYP2C9_mixed.txt",
+  "size": 3467107,
+  "mtime": "2026-11-05T20:52:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/lgbm_CYP2D6_mixed.txt",
+  "size": 3456106,
+  "mtime": "2026-11-05T20:52:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/lgbm_CYP3A4_mixed.txt",
+  "size": 3448474,
+  "mtime": "2026-11-05T20:52:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/predictions_val.csv",
+  "size": 83815,
+  "mtime": "2026-11-05T20:52:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/result.json",
+  "size": 3747,
+  "mtime": "2026-11-05T20:52:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/methods.md",
+  "size": 2646,
+  "mtime": "2026-11-05T20:52:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/fetch_chembl.py",
+  "size": 2505,
+  "mtime": "2026-11-05T20:53:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/05-public-data-mixing/train_mix.py",
+  "size": 13518,
+  "mtime": "2026-11-05T20:53:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139543527814320",
+  "size": 6468,
+  "mtime": "2026-11-05T21:03:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/metrics_3d_only.json",
+  "size": 1467,
+  "mtime": "2026-11-05T21:04:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/predictions_val_3d_only.csv",
+  "size": 83815,
+  "mtime": "2026-11-05T21:04:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139518451049584",
+  "size": 6468,
+  "mtime": "2026-11-05T21:05:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/metrics_2d_only.json",
+  "size": 1473,
+  "mtime": "2026-11-05T21:07:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/predictions_val_2d_only.csv",
+  "size": 83850,
+  "mtime": "2026-11-05T21:07:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/metrics_2d_3d.json",
+  "size": 1471,
+  "mtime": "2026-11-05T21:15:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/predictions_val_2d_3d.csv",
+  "size": 83887,
+  "mtime": "2026-11-05T21:15:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/result.json",
+  "size": 1752,
+  "mtime": "2026-11-05T21:15:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/run_3d_conformer.py",
+  "size": 10840,
+  "mtime": "2026-11-05T21:16:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/predictions_val.csv",
+  "size": 83887,
+  "mtime": "2026-11-05T21:16:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/10-3d-conformer-features/methods.md",
+  "size": 3224,
+  "mtime": "2026-11-05T21:16:51+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/ssl_cyp.py",
+  "size": 16439,
+  "mtime": "2026-11-05T21:18:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/final_run.py",
+  "size": 9243,
+  "mtime": "2026-11-05T21:44:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/finetuned_model_seed42.pt",
+  "size": 846885,
+  "mtime": "2026-11-05T21:49:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/finetuned_model_seed43.pt",
+  "size": 846885,
+  "mtime": "2026-11-05T21:50:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/finetuned_model_seed44.pt",
+  "size": 846885,
+  "mtime": "2026-11-05T21:51:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/predictions_val.csv",
+  "size": 50114,
+  "mtime": "2026-11-05T21:51:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/seed_info.json",
+  "size": 283,
+  "mtime": "2026-11-05T21:51:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/ssl_encoder.pt",
+  "size": 710573,
+  "mtime": "2026-11-05T21:54:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/methods.md",
+  "size": 3985,
+  "mtime": "2026-11-05T21:55:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/04-ssl-graph-pretrain/result.json",
+  "size": 3146,
+  "mtime": "2026-11-05T21:56:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139284688594032",
+  "size": 6468,
+  "mtime": "2026-11-05T22:36:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139398160164112",
+  "size": 6468,
+  "mtime": "2026-11-05T22:36:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/model_stage1_log2fc.pt",
+  "size": 7752460,
+  "mtime": "2026-11-05T22:36:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/model_stage2_joint.pt",
+  "size": 7756692,
+  "mtime": "2026-11-05T22:36:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/select_variant.py",
+  "size": 6229,
+  "mtime": "2026-11-05T22:36:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/train_multifidelity.py",
+  "size": 9161,
+  "mtime": "2026-11-05T22:36:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/methods.md",
+  "size": 2964,
+  "mtime": "2026-11-05T22:37:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/predictions_val.csv",
+  "size": 50505,
+  "mtime": "2026-11-05T22:37:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/result.json",
+  "size": 1852,
+  "mtime": "2026-11-05T22:37:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/06-multifidelity-singleconc/model_stage2_sequential_finetune.pt",
+  "size": 7752547,
+  "mtime": "2026-11-05T22:37:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139615559279728",
+  "size": 6468,
+  "mtime": "2026-11-05T22:42:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/IDEAS.md",
+  "size": 4668,
+  "mtime": "2026-11-05T22:43:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/children_started.json",
+  "size": 1803,
+  "mtime": "2026-11-05T22:44:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139231050385008",
+  "size": 6468,
+  "mtime": "2026-11-05T22:45:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139605969754736",
+  "size": 6468,
+  "mtime": "2026-11-05T22:45:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/stage1_log2fc_traincompounds.csv",
+  "size": 385712,
+  "mtime": "2026-11-05T22:46:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139337477200656",
+  "size": 6468,
+  "mtime": "2026-11-05T22:46:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/stage1/config.toml",
+  "size": 1135,
+  "mtime": "2026-11-05T22:46:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/stage1/splits.json",
+  "size": 19916,
+  "mtime": "2026-11-05T22:46:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/stage1/model_0/trainer_logs/version_0/events.out.tfevents.1793918802.sandbox-ebb637230fe3.333.0",
+  "size": 88,
+  "mtime": "2026-11-05T22:46:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/stage1/model_0/trainer_logs/version_0/hparams.yaml",
+  "size": 96,
+  "mtime": "2026-11-05T22:46:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139568336196816",
+  "size": 6468,
+  "mtime": "2026-11-05T22:46:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/scaffold_fold_assignment.csv",
+  "size": 195316,
+  "mtime": "2026-11-05T22:47:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139540324586704",
+  "size": 6468,
+  "mtime": "2026-11-05T22:49:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/logs/unimol_tools_2026-11-05-22-49-08.log",
+  "size": 1022,
+  "mtime": "2026-11-05T22:49:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139454261462640",
+  "size": 6468,
+  "mtime": "2026-11-05T22:49:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139357990639920",
+  "size": 6468,
+  "mtime": "2026-11-05T22:50:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/ckpt/tmp-checkpoint-56/config.json",
+  "size": 1329,
+  "mtime": "2026-11-05T22:54:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/ckpt/tmp-checkpoint-56/.tmprEwelZ",
+  "size": 0,
+  "mtime": "2026-11-05T22:54:59+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/train_unimol.py",
+  "size": 9473,
+  "mtime": "2026-11-05T22:59:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/result_run1.json",
+  "size": 1788,
+  "mtime": "2026-11-05T22:59:31+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/predictions_val_run1.csv",
+  "size": 83961,
+  "mtime": "2026-11-05T22:59:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/logs/unimol_tools_2026-11-05-22-59-41.log",
+  "size": 1022,
+  "mtime": "2026-11-05T22:59:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/09-dmpnn-aux-assay-tasks/predictions_val.csv",
+  "size": 50160,
+  "mtime": "2026-11-05T23:05:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/09-dmpnn-aux-assay-tasks/result.json",
+  "size": 1796,
+  "mtime": "2026-11-05T23:05:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/09-dmpnn-aux-assay-tasks/train12_model.py",
+  "size": 3653,
+  "mtime": "2026-11-05T23:06:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/09-dmpnn-aux-assay-tasks/model12/best.pt",
+  "size": 1297707,
+  "mtime": "2026-11-05T23:06:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/09-dmpnn-aux-assay-tasks/methods.md",
+  "size": 4108,
+  "mtime": "2026-11-05T23:06:31+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/predictions_val_run2.csv",
+  "size": 84028,
+  "mtime": "2026-11-05T23:07:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/result_run2.json",
+  "size": 1804,
+  "mtime": "2026-11-05T23:07:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/logs/unimol_tools_2026-11-05-23-07-38.log",
+  "size": 1022,
+  "mtime": "2026-11-05T23:07:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/target_scaling.json",
+  "size": 426,
+  "mtime": "2026-11-05T23:11:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/ckpt_joint/epoch=6-step=392.ckpt",
+  "size": 4961004,
+  "mtime": "2026-11-05T23:11:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/model_joint.pt",
+  "size": 1654477,
+  "mtime": "2026-11-05T23:14:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/val_preds_joint_pIC50.npy",
+  "size": 31520,
+  "mtime": "2026-11-05T23:14:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/val_preds_joint_raw.npy",
+  "size": 31520,
+  "mtime": "2026-11-05T23:14:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/train_graphormer.py",
+  "size": 9701,
+  "mtime": "2026-11-05T23:14:50+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/train_log.txt",
+  "size": 127547,
+  "mtime": "2026-11-05T23:14:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/ckpt_reg/epoch=15-step=896.ckpt",
+  "size": 4946668,
+  "mtime": "2026-11-05T23:15:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/predictions_val_run3.csv",
+  "size": 83801,
+  "mtime": "2026-11-05T23:16:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/result_run3.json",
+  "size": 1805,
+  "mtime": "2026-11-05T23:16:37+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/result.json",
+  "size": 1804,
+  "mtime": "2026-11-05T23:16:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/predictions_val.csv",
+  "size": 84028,
+  "mtime": "2026-11-05T23:16:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/unimol_cyp_best_run2.pt",
+  "size": 189394759,
+  "mtime": "2026-11-05T23:16:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/unimol_cyp_best_run2_meta.json",
+  "size": 65,
+  "mtime": "2026-11-05T23:16:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/05-unimol-finetune/methods.md",
+  "size": 3059,
+  "mtime": "2026-11-05T23:16:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/oof_predictions_train.csv",
+  "size": 200628,
+  "mtime": "2026-11-05T23:17:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/predictions_val.csv",
+  "size": 66111,
+  "mtime": "2026-11-05T23:17:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/result.json",
+  "size": 2403,
+  "mtime": "2026-11-05T23:17:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/fold_metrics.json",
+  "size": 1146,
+  "mtime": "2026-11-05T23:17:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/models/best_fold0.pt",
+  "size": 1287787,
+  "mtime": "2026-11-05T23:17:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/models/best_fold1.pt",
+  "size": 1287787,
+  "mtime": "2026-11-05T23:17:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/models/best_fold2.pt",
+  "size": 1287787,
+  "mtime": "2026-11-05T23:17:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/models/best_fold3.pt",
+  "size": 1287787,
+  "mtime": "2026-11-05T23:17:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/models/best_fold4.pt",
+  "size": 1287787,
+  "mtime": "2026-11-05T23:17:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/methods.md",
+  "size": 5225,
+  "mtime": "2026-11-05T23:17:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/code/scaffold_cv.py",
+  "size": 8527,
+  "mtime": "2026-11-05T23:17:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/code/train_one_fold.py",
+  "size": 2161,
+  "mtime": "2026-11-05T23:17:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/08-dmpnn-scaffold-cv/code/aggregate_cv.py",
+  "size": 4300,
+  "mtime": "2026-11-05T23:17:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/model_reg.pt",
+  "size": 1649629,
+  "mtime": "2026-11-05T23:17:51+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/val_preds_reg_pIC50.npy",
+  "size": 31520,
+  "mtime": "2026-11-05T23:17:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/val_cls_auroc.json",
+  "size": 129,
+  "mtime": "2026-11-05T23:17:53+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/predictions_val.csv",
+  "size": 83912,
+  "mtime": "2026-11-05T23:18:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/result.json",
+  "size": 2601,
+  "mtime": "2026-11-05T23:18:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/10-dmpnn-cls-reg/methods.md",
+  "size": 4398,
+  "mtime": "2026-11-05T23:18:31+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/predictions_val.csv",
+  "size": 83899,
+  "mtime": "2026-11-05T23:35:16+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/train_summary.json",
+  "size": 457,
+  "mtime": "2026-11-05T23:35:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/model/config.json",
+  "size": 1327,
+  "mtime": "2026-11-05T23:35:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/model/model.safetensors",
+  "size": 190744404,
+  "mtime": "2026-11-05T23:35:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/result.json",
+  "size": 1731,
+  "mtime": "2026-11-05T23:35:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/04-graphormer-finetune/methods.md",
+  "size": 3748,
+  "mtime": "2026-11-05T23:36:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/09-heteroscedastic-noise-aware/model_hetero.pt",
+  "size": 11144499,
+  "mtime": "2026-11-05T23:42:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139262993080176",
+  "size": 6468,
+  "mtime": "2026-11-05T23:44:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/09-heteroscedastic-noise-aware/model_mse.pt",
+  "size": 11144406,
+  "mtime": "2026-11-05T23:52:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/09-heteroscedastic-noise-aware/metrics_both.json",
+  "size": 1958,
+  "mtime": "2026-11-05T23:52:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/09-heteroscedastic-noise-aware/predictions_val.csv",
+  "size": 50124,
+  "mtime": "2026-11-05T23:52:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139341844931696",
+  "size": 6468,
+  "mtime": "2026-11-05T23:53:37+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/09-heteroscedastic-noise-aware/methods.md",
+  "size": 3146,
+  "mtime": "2026-11-05T23:53:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round1/09-heteroscedastic-noise-aware/result.json",
+  "size": 6257,
+  "mtime": "2026-11-05T23:53:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139531352726128",
+  "size": 6468,
+  "mtime": "2026-11-06T00:45:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/07-dmpnn-evidential/model_mse_control.pt",
+  "size": 1281049,
+  "mtime": "2026-11-06T01:04:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/07-dmpnn-evidential/predictions_val_mse_control.csv",
+  "size": 83986,
+  "mtime": "2026-11-06T01:04:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/07-dmpnn-evidential/predictions_val.csv",
+  "size": 83957,
+  "mtime": "2026-11-06T01:04:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/07-dmpnn-evidential/metrics_both.json",
+  "size": 1939,
+  "mtime": "2026-11-06T01:04:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/07-dmpnn-evidential/model_nig.pt",
+  "size": 1295593,
+  "mtime": "2026-11-06T01:04:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/07-dmpnn-evidential/result.json",
+  "size": 2871,
+  "mtime": "2026-11-06T01:04:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/07-dmpnn-evidential/methods.md",
+  "size": 5450,
+  "mtime": "2026-11-06T01:06:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/predictions_val.csv",
+  "size": 50314,
+  "mtime": "2026-11-06T01:12:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/result.json",
+  "size": 1733,
+  "mtime": "2026-11-06T01:12:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/model_finetune/splits.json",
+  "size": 22466,
+  "mtime": "2026-11-06T01:12:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/model_finetune/model_0/test_predictions.csv",
+  "size": 32122,
+  "mtime": "2026-11-06T01:12:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/model_finetune/model_0/trainer_logs/version_0/events.out.tfevents.1793926736.sandbox-7dcfdf53d3f6.1218.0",
+  "size": 20174,
+  "mtime": "2026-11-06T01:12:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/model_finetune/model_0/trainer_logs/version_0/hparams.yaml",
+  "size": 82,
+  "mtime": "2026-11-06T01:12:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/model_finetune/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-06T01:12:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/model_finetune/config.toml",
+  "size": 1355,
+  "mtime": "2026-11-06T01:12:27+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/02-dmpnn-chembl-pretrain/methods.md",
+  "size": 2954,
+  "mtime": "2026-11-06T01:12:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139418509190416",
+  "size": 6468,
+  "mtime": "2026-11-06T01:17:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/methods.md",
+  "size": 3828,
+  "mtime": "2026-11-06T01:40:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/per_model_predictions_val.csv",
+  "size": 251279,
+  "mtime": "2026-11-06T01:42:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/per_model_summary.json",
+  "size": 2652,
+  "mtime": "2026-11-06T01:42:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/predictions_val.csv",
+  "size": 66040,
+  "mtime": "2026-11-06T01:42:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/result.json",
+  "size": 3456,
+  "mtime": "2026-11-06T01:42:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/model_s42/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-06T01:42:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/model_s43/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-06T01:42:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/model_s44/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-06T01:42:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/model_s45/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-06T01:42:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/01-dmpnn-deep-ensemble/model_s46/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-06T01:42:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139245791880464",
+  "size": 6468,
+  "mtime": "2026-11-06T01:43:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139584752444688",
+  "size": 6468,
+  "mtime": "2026-11-06T01:53:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/predictions_val.csv",
+  "size": 93049,
+  "mtime": "2026-11-06T01:54:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/stage1_log2fc_pretrained.pt",
+  "size": 1284931,
+  "mtime": "2026-11-06T01:54:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/stage2_pic50_finetuned.pt",
+  "size": 1284995,
+  "mtime": "2026-11-06T01:54:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/metrics_ft_defaultlr.json",
+  "size": 891,
+  "mtime": "2026-11-06T01:54:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/metrics_ft_scaledlr.json",
+  "size": 891,
+  "mtime": "2026-11-06T01:54:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/metrics_scratch.json",
+  "size": 889,
+  "mtime": "2026-11-06T01:54:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/predict_eval.py",
+  "size": 1064,
+  "mtime": "2026-11-06T01:54:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/prep_stage1.py",
+  "size": 1892,
+  "mtime": "2026-11-06T01:54:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139544342226192",
+  "size": 6468,
+  "mtime": "2026-11-06T01:54:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139299600033040",
+  "size": 6468,
+  "mtime": "2026-11-06T02:04:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/metrics_ft_freeze.json",
+  "size": 890,
+  "mtime": "2026-11-06T02:04:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/preds_ft_freeze.csv",
+  "size": 93010,
+  "mtime": "2026-11-06T02:04:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/result.json",
+  "size": 1815,
+  "mtime": "2026-11-06T02:04:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/03-dmpnn-singleconc-pretrain/methods.md",
+  "size": 5332,
+  "mtime": "2026-11-06T02:04:31+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/oof/stack_inner_ridge_coefs.csv",
+  "size": 4198,
+  "mtime": "2026-11-06T02:17:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/oof/oof_gbm.csv",
+  "size": 155648,
+  "mtime": "2026-11-06T02:24:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/oof/oof_chemprop.csv",
+  "size": 200628,
+  "mtime": "2026-11-06T02:28:16+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/oof/oof_fpstack.csv",
+  "size": 155794,
+  "mtime": "2026-11-06T02:29:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139224769454416",
+  "size": 6468,
+  "mtime": "2026-11-06T02:29:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/meta_learner.json",
+  "size": 1715,
+  "mtime": "2026-11-06T02:29:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/predictions_val.csv",
+  "size": 83933,
+  "mtime": "2026-11-06T02:29:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/predictions_val_mean_ensemble.csv",
+  "size": 83834,
+  "mtime": "2026-11-06T02:29:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/result.json",
+  "size": 4550,
+  "mtime": "2026-11-06T02:29:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/methods.md",
+  "size": 4041,
+  "mtime": "2026-11-06T02:29:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/code/oof_chemprop.py",
+  "size": 2861,
+  "mtime": "2026-11-06T02:29:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/code/oof_stack.py",
+  "size": 6443,
+  "mtime": "2026-11-06T02:29:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/code/featurize_train.py",
+  "size": 4858,
+  "mtime": "2026-11-06T02:29:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/code/fuse.py",
+  "size": 5553,
+  "mtime": "2026-11-06T02:29:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round2/06-top3-oof-fusion/code/oof_gbm.py",
+  "size": 2657,
+  "mtime": "2026-11-06T02:29:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/IDEAS.md",
+  "size": 4989,
+  "mtime": "2026-11-06T22:59:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/children_started.json",
+  "size": 1834,
+  "mtime": "2026-11-06T22:59:50+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139608948986128",
+  "size": 6468,
+  "mtime": "2026-11-06T23:00:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/code/featurize.py",
+  "size": 2353,
+  "mtime": "2026-11-06T23:00:50+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139525903765136",
+  "size": 6468,
+  "mtime": "2026-11-06T23:00:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/code/make_extra_oof.py",
+  "size": 6972,
+  "mtime": "2026-11-06T23:01:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139410647380368",
+  "size": 6468,
+  "mtime": "2026-11-06T23:02:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139515323303696",
+  "size": 6468,
+  "mtime": "2026-11-06T23:02:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139451238715664",
+  "size": 6468,
+  "mtime": "2026-11-06T23:02:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139308770211472",
+  "size": 6468,
+  "mtime": "2026-11-06T23:02:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139489343861296",
+  "size": 6468,
+  "mtime": "2026-11-06T23:02:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/code/__pycache__/train_snapshot.cpython-311.pyc.139620129442480",
+  "size": 20703,
+  "mtime": "2026-11-06T23:03:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/code/finetune_chemberta.py",
+  "size": 6902,
+  "mtime": "2026-11-06T23:03:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/code/train_snapshot.py",
+  "size": 11154,
+  "mtime": "2026-11-06T23:03:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/predictions_val.csv",
+  "size": 84023,
+  "mtime": "2026-11-06T23:07:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/artifacts/chemberta_full.pt",
+  "size": 14331870,
+  "mtime": "2026-11-06T23:07:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/artifacts/label_stats.json",
+  "size": 172,
+  "mtime": "2026-11-06T23:07:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/oof_chemberta.csv",
+  "size": 335842,
+  "mtime": "2026-11-06T23:13:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/code/fuse4.py",
+  "size": 6090,
+  "mtime": "2026-11-06T23:14:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/predictions_val_fused4.csv",
+  "size": 83863,
+  "mtime": "2026-11-06T23:14:27+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/meta_learner_4member.json",
+  "size": 2037,
+  "mtime": "2026-11-06T23:14:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/result.json",
+  "size": 4216,
+  "mtime": "2026-11-06T23:14:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/04-chemberta-mtr-fusion-member/methods.md",
+  "size": 3693,
+  "mtime": "2026-11-06T23:14:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_gbm2d_fold0.csv",
+  "size": 67216,
+  "mtime": "2026-11-06T23:22:05+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139267161960848",
+  "size": 6468,
+  "mtime": "2026-11-06T23:30:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_gbm2d_fold1.csv",
+  "size": 67155,
+  "mtime": "2026-11-06T23:30:59+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/oof_huber.csv",
+  "size": 200431,
+  "mtime": "2026-11-06T23:36:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/predictions_val.csv",
+  "size": 50223,
+  "mtime": "2026-11-06T23:37:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/predictions_val_fusion4.csv",
+  "size": 83874,
+  "mtime": "2026-11-06T23:37:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/result.json",
+  "size": 5080,
+  "mtime": "2026-11-06T23:37:27+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_gbm2d_fold2.csv",
+  "size": 67212,
+  "mtime": "2026-11-06T23:37:31+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/code/huber_chemprop.py",
+  "size": 2019,
+  "mtime": "2026-11-06T23:37:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/code/fuse4.py",
+  "size": 6274,
+  "mtime": "2026-11-06T23:37:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/code/run_all.py",
+  "size": 3284,
+  "mtime": "2026-11-06T23:37:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/08-huber-dmpnn/methods.md",
+  "size": 3994,
+  "mtime": "2026-11-06T23:38:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/artifacts/snapshots_full.pt",
+  "size": 8212857,
+  "mtime": "2026-11-06T23:41:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139315461480784",
+  "size": 6468,
+  "mtime": "2026-11-06T23:41:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139479544848720",
+  "size": 6468,
+  "mtime": "2026-11-06T23:41:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139453074055504",
+  "size": 6468,
+  "mtime": "2026-11-06T23:42:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/meta_learner.json",
+  "size": 2010,
+  "mtime": "2026-11-06T23:42:05+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/predictions_val.csv",
+  "size": 83917,
+  "mtime": "2026-11-06T23:42:05+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/result.json",
+  "size": 7570,
+  "mtime": "2026-11-06T23:42:06+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/code/extract_embeddings.py",
+  "size": 2375,
+  "mtime": "2026-11-06T23:42:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/code/train_embgbm.py",
+  "size": 6054,
+  "mtime": "2026-11-06T23:42:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/embeddings_train.csv",
+  "size": 8292640,
+  "mtime": "2026-11-06T23:42:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/embeddings_val.csv",
+  "size": 2073871,
+  "mtime": "2026-11-06T23:42:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/embgbm_summary.json",
+  "size": 1469,
+  "mtime": "2026-11-06T23:42:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/oof_embgbm.csv",
+  "size": 155792,
+  "mtime": "2026-11-06T23:42:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/predictions_val_embgbm.csv",
+  "size": 83909,
+  "mtime": "2026-11-06T23:42:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/artifacts/code/fuse4.py",
+  "size": 6800,
+  "mtime": "2026-11-06T23:42:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/03-dmpnn-embedding-gbm/methods.md",
+  "size": 3766,
+  "mtime": "2026-11-06T23:42:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/code/gated_fusion.py",
+  "size": 16262,
+  "mtime": "2026-11-06T23:45:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139532076949200",
+  "size": 6468,
+  "mtime": "2026-11-06T23:45:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_gbm2d_fold3.csv",
+  "size": 67118,
+  "mtime": "2026-11-06T23:54:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/predictions_val_last.csv",
+  "size": 50297,
+  "mtime": "2026-11-06T23:55:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/predictions_val_snap_mean.csv",
+  "size": 50197,
+  "mtime": "2026-11-06T23:55:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/oof_last.csv",
+  "size": 335993,
+  "mtime": "2026-11-06T23:55:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/oof_snap_mean.csv",
+  "size": 335723,
+  "mtime": "2026-11-06T23:55:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/oof_swa.csv",
+  "size": 335639,
+  "mtime": "2026-11-06T23:55:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/predictions_val_swa.csv",
+  "size": 50335,
+  "mtime": "2026-11-06T23:55:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/variants_metrics.json",
+  "size": 3296,
+  "mtime": "2026-11-06T23:55:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/code/fuse4.py",
+  "size": 5969,
+  "mtime": "2026-11-06T23:55:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/meta_learner.json",
+  "size": 4851,
+  "mtime": "2026-11-06T23:56:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/predictions_val.csv",
+  "size": 83902,
+  "mtime": "2026-11-06T23:56:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/predictions_val_top3snap_fusion.csv",
+  "size": 83902,
+  "mtime": "2026-11-06T23:56:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/result.json",
+  "size": 2355,
+  "mtime": "2026-11-06T23:56:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/06-swa-snapshot-ensemble/methods.md",
+  "size": 4468,
+  "mtime": "2026-11-06T23:57:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/artifacts/oof_gbm2d.py",
+  "size": 4158,
+  "mtime": "2026-11-07T00:01:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/artifacts/train_nig_fold.py",
+  "size": 6154,
+  "mtime": "2026-11-07T00:01:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/artifacts/fuse.py",
+  "size": 7932,
+  "mtime": "2026-11-07T00:01:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/artifacts/oof_dmpnn_variants.py",
+  "size": 4659,
+  "mtime": "2026-11-07T00:01:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/artifacts/build_aux12.py",
+  "size": 978,
+  "mtime": "2026-11-07T00:01:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/code/meta_stack.py",
+  "size": 11867,
+  "mtime": "2026-11-07T00:04:37+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/code/run_log.txt",
+  "size": 6503,
+  "mtime": "2026-11-07T00:04:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_gbm2d_fold4.csv",
+  "size": 67018,
+  "mtime": "2026-11-07T00:07:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_gbm2d.csv",
+  "size": 334381,
+  "mtime": "2026-11-07T00:07:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_deepens_fold2.csv",
+  "size": 64025,
+  "mtime": "2026-11-07T00:13:31+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_deepens_fold0.csv",
+  "size": 64359,
+  "mtime": "2026-11-07T00:13:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_deepens_fold1.csv",
+  "size": 63891,
+  "mtime": "2026-11-07T00:13:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_aux12_fold0.csv",
+  "size": 128896,
+  "mtime": "2026-11-07T00:13:53+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_aux12_fold4.csv",
+  "size": 128191,
+  "mtime": "2026-11-07T00:13:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_aux12_fold3.csv",
+  "size": 128675,
+  "mtime": "2026-11-07T00:14:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139375106636048",
+  "size": 6468,
+  "mtime": "2026-11-07T00:14:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_aux12_fold2.csv",
+  "size": 128580,
+  "mtime": "2026-11-07T00:14:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_aux12_fold1.csv",
+  "size": 128501,
+  "mtime": "2026-11-07T00:14:56+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/meta_oof_CYP1A2.csv",
+  "size": 67810,
+  "mtime": "2026-11-07T00:15:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/meta_oof_CYP2C9.csv",
+  "size": 61352,
+  "mtime": "2026-11-07T00:24:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_deepens_fold3.csv",
+  "size": 64068,
+  "mtime": "2026-11-07T00:25:50+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_deepens_fold4.csv",
+  "size": 63731,
+  "mtime": "2026-11-07T00:26:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_nig_fold0.csv",
+  "size": 67210,
+  "mtime": "2026-11-07T00:27:53+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_nig_fold1.csv",
+  "size": 67152,
+  "mtime": "2026-11-07T00:27:59+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_nig_fold3.csv",
+  "size": 67092,
+  "mtime": "2026-11-07T00:28:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_nig_fold2.csv",
+  "size": 67091,
+  "mtime": "2026-11-07T00:28:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_nig_fold4.csv",
+  "size": 67145,
+  "mtime": "2026-11-07T00:28:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_aux12.csv",
+  "size": 200462,
+  "mtime": "2026-11-07T00:28:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_deepens.csv",
+  "size": 200529,
+  "mtime": "2026-11-07T00:28:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/oof/oof_nig.csv",
+  "size": 333922,
+  "mtime": "2026-11-07T00:28:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/meta_oof_CYP2D6.csv",
+  "size": 72137,
+  "mtime": "2026-11-07T00:31:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/predictions_val_top3only.csv",
+  "size": 83933,
+  "mtime": "2026-11-07T00:32:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/predictions_val.csv",
+  "size": 83905,
+  "mtime": "2026-11-07T00:32:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/predictions_val_mean8.csv",
+  "size": 83922,
+  "mtime": "2026-11-07T00:32:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/meta_learner.json",
+  "size": 1864,
+  "mtime": "2026-11-07T00:32:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/result.json",
+  "size": 5960,
+  "mtime": "2026-11-07T00:32:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/01-expanded-fusion-pool/methods.md",
+  "size": 5374,
+  "mtime": "2026-11-07T00:33:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/meta_oof_CYP3A4.csv",
+  "size": 115628,
+  "mtime": "2026-11-07T00:41:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/predictions_val.csv",
+  "size": 83933,
+  "mtime": "2026-11-07T00:41:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/meta_info.json",
+  "size": 798,
+  "mtime": "2026-11-07T00:41:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/meta_oof_predictions.csv",
+  "size": 353172,
+  "mtime": "2026-11-07T00:41:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/result.json",
+  "size": 2906,
+  "mtime": "2026-11-07T00:41:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/gating_details.json",
+  "size": 2296,
+  "mtime": "2026-11-07T00:44:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/predictions_val.csv",
+  "size": 75543,
+  "mtime": "2026-11-07T00:44:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/result.json",
+  "size": 4489,
+  "mtime": "2026-11-07T00:44:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/09-meta-feature-stacking/methods.md",
+  "size": 4081,
+  "mtime": "2026-11-07T00:46:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/methods.md",
+  "size": 3591,
+  "mtime": "2026-11-07T00:52:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/artifacts/fps_train.npz",
+  "size": 373482,
+  "mtime": "2026-11-07T00:52:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/07-similarity-gated-fusion/artifacts/fps_val.npz",
+  "size": 94774,
+  "mtime": "2026-11-07T00:52:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139584841310544",
+  "size": 6468,
+  "mtime": "2026-11-07T01:23:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val.csv",
+  "size": 83748,
+  "mtime": "2026-11-07T01:24:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_bag_plus_fullfit.csv",
+  "size": 83812,
+  "mtime": "2026-11-07T01:24:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_fixed_meta.csv",
+  "size": 83830,
+  "mtime": "2026-11-07T01:24:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/result.json",
+  "size": 4670,
+  "mtime": "2026-11-07T01:24:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139613205197360",
+  "size": 6468,
+  "mtime": "2026-11-07T01:24:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_bag_plus_baggedbase_fusion.csv",
+  "size": 83797,
+  "mtime": "2026-11-07T01:24:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_fusion_of_bagged_bases.csv",
+  "size": 83793,
+  "mtime": "2026-11-07T01:24:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139467269812784",
+  "size": 6468,
+  "mtime": "2026-11-07T01:25:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_fusion_of_9member_bagged_bases.csv",
+  "size": 83807,
+  "mtime": "2026-11-07T01:25:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139247157228080",
+  "size": 6468,
+  "mtime": "2026-11-07T01:25:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_hybrid.csv",
+  "size": 83878,
+  "mtime": "2026-11-07T01:25:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_hybrid9.csv",
+  "size": 83863,
+  "mtime": "2026-11-07T01:25:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/predictions_val_hybrid9_all.csv",
+  "size": 83807,
+  "mtime": "2026-11-07T01:26:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139606077141552",
+  "size": 6468,
+  "mtime": "2026-11-07T01:27:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139339658359344",
+  "size": 6468,
+  "mtime": "2026-11-07T01:28:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139332409602608",
+  "size": 6468,
+  "mtime": "2026-11-07T01:32:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139471435248176",
+  "size": 6468,
+  "mtime": "2026-11-07T01:33:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139283012956720",
+  "size": 6468,
+  "mtime": "2026-11-07T01:42:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139318585520688",
+  "size": 6468,
+  "mtime": "2026-11-07T01:42:56+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139567010198064",
+  "size": 6468,
+  "mtime": "2026-11-07T01:43:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139460782944816",
+  "size": 6468,
+  "mtime": "2026-11-07T01:44:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139486547833392",
+  "size": 6468,
+  "mtime": "2026-11-07T01:46:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139467194708528",
+  "size": 6468,
+  "mtime": "2026-11-07T01:47:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139286150640176",
+  "size": 6468,
+  "mtime": "2026-11-07T01:47:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139498229854768",
+  "size": 6468,
+  "mtime": "2026-11-07T01:50:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139564905148976",
+  "size": 6468,
+  "mtime": "2026-11-07T01:53:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139261533827632",
+  "size": 6468,
+  "mtime": "2026-11-07T01:55:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139440771183152",
+  "size": 6468,
+  "mtime": "2026-11-07T01:56:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139230257181232",
+  "size": 6468,
+  "mtime": "2026-11-07T01:56:51+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139603983282736",
+  "size": 6468,
+  "mtime": "2026-11-07T02:00:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139539334459952",
+  "size": 6468,
+  "mtime": "2026-11-07T02:01:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139483138683440",
+  "size": 6468,
+  "mtime": "2026-11-07T02:01:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139461891420720",
+  "size": 6468,
+  "mtime": "2026-11-07T02:03:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139311981343280",
+  "size": 6468,
+  "mtime": "2026-11-07T02:04:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139375877435952",
+  "size": 6468,
+  "mtime": "2026-11-07T02:05:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139408084480560",
+  "size": 6468,
+  "mtime": "2026-11-07T02:06:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139593023975984",
+  "size": 6468,
+  "mtime": "2026-11-07T02:06:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139338432442928",
+  "size": 6468,
+  "mtime": "2026-11-07T02:09:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139366448001584",
+  "size": 6468,
+  "mtime": "2026-11-07T02:09:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139447237014064",
+  "size": 6468,
+  "mtime": "2026-11-07T02:11:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139541984948784",
+  "size": 6468,
+  "mtime": "2026-11-07T02:14:56+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139420362715696",
+  "size": 6468,
+  "mtime": "2026-11-07T02:16:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139586477797936",
+  "size": 6468,
+  "mtime": "2026-11-07T02:18:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139602709590576",
+  "size": 6468,
+  "mtime": "2026-11-07T02:20:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139530892309040",
+  "size": 6468,
+  "mtime": "2026-11-07T02:26:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139433295393328",
+  "size": 6468,
+  "mtime": "2026-11-07T02:26:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139336219095600",
+  "size": 6468,
+  "mtime": "2026-11-07T02:29:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139428187058736",
+  "size": 6468,
+  "mtime": "2026-11-07T02:29:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139611039838768",
+  "size": 6468,
+  "mtime": "2026-11-07T02:31:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139617577644592",
+  "size": 6468,
+  "mtime": "2026-11-07T02:31:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139485028987440",
+  "size": 6468,
+  "mtime": "2026-11-07T02:32:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139549191664176",
+  "size": 6468,
+  "mtime": "2026-11-07T02:32:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139450552873520",
+  "size": 6468,
+  "mtime": "2026-11-07T02:33:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139264251982384",
+  "size": 6468,
+  "mtime": "2026-11-07T02:34:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139345212682800",
+  "size": 6468,
+  "mtime": "2026-11-07T02:39:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139301563904560",
+  "size": 6468,
+  "mtime": "2026-11-07T02:40:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139431302984240",
+  "size": 6468,
+  "mtime": "2026-11-07T02:41:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139311114203696",
+  "size": 6468,
+  "mtime": "2026-11-07T02:41:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139501228421680",
+  "size": 6468,
+  "mtime": "2026-11-07T02:41:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139370306384432",
+  "size": 6468,
+  "mtime": "2026-11-07T02:42:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139553444950576",
+  "size": 6468,
+  "mtime": "2026-11-07T02:44:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139315067777584",
+  "size": 6468,
+  "mtime": "2026-11-07T02:44:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139487927333424",
+  "size": 6468,
+  "mtime": "2026-11-07T02:44:59+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/code/bag_chemprop.py",
+  "size": 2854,
+  "mtime": "2026-11-07T02:45:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/code/bag_others.py",
+  "size": 7210,
+  "mtime": "2026-11-07T02:45:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/code/featurize_all.py",
+  "size": 6839,
+  "mtime": "2026-11-07T02:45:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/code/fuse_bag.py",
+  "size": 6746,
+  "mtime": "2026-11-07T02:45:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/bagged_chemprop.csv",
+  "size": 69372,
+  "mtime": "2026-11-07T02:45:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/bagged_fpstack.csv",
+  "size": 83634,
+  "mtime": "2026-11-07T02:45:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/bagged_gbm3d.csv",
+  "size": 83866,
+  "mtime": "2026-11-07T02:45:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b0.csv",
+  "size": 50289,
+  "mtime": "2026-11-07T02:45:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b1.csv",
+  "size": 50320,
+  "mtime": "2026-11-07T02:45:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b2.csv",
+  "size": 50319,
+  "mtime": "2026-11-07T02:45:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b3.csv",
+  "size": 50241,
+  "mtime": "2026-11-07T02:45:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b4.csv",
+  "size": 50276,
+  "mtime": "2026-11-07T02:45:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b5.csv",
+  "size": 50247,
+  "mtime": "2026-11-07T02:45:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b6.csv",
+  "size": 50295,
+  "mtime": "2026-11-07T02:45:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/chemprop_b7.csv",
+  "size": 50246,
+  "mtime": "2026-11-07T02:45:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b0.csv",
+  "size": 83636,
+  "mtime": "2026-11-07T02:45:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b1.csv",
+  "size": 83644,
+  "mtime": "2026-11-07T02:45:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b2.csv",
+  "size": 83599,
+  "mtime": "2026-11-07T02:45:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b3.csv",
+  "size": 83676,
+  "mtime": "2026-11-07T02:45:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b4.csv",
+  "size": 83586,
+  "mtime": "2026-11-07T02:45:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b5.csv",
+  "size": 83635,
+  "mtime": "2026-11-07T02:45:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b6.csv",
+  "size": 83653,
+  "mtime": "2026-11-07T02:45:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fpstack_b7.csv",
+  "size": 83633,
+  "mtime": "2026-11-07T02:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b0.csv",
+  "size": 83810,
+  "mtime": "2026-11-07T02:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b1.csv",
+  "size": 83856,
+  "mtime": "2026-11-07T02:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b2.csv",
+  "size": 83803,
+  "mtime": "2026-11-07T02:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b3.csv",
+  "size": 83884,
+  "mtime": "2026-11-07T02:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b4.csv",
+  "size": 83795,
+  "mtime": "2026-11-07T02:45:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b5.csv",
+  "size": 83824,
+  "mtime": "2026-11-07T02:45:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b6.csv",
+  "size": 83769,
+  "mtime": "2026-11-07T02:45:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/fused_b7.csv",
+  "size": 83753,
+  "mtime": "2026-11-07T02:45:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b0.csv",
+  "size": 83865,
+  "mtime": "2026-11-07T02:45:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b1.csv",
+  "size": 83880,
+  "mtime": "2026-11-07T02:45:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b2.csv",
+  "size": 83892,
+  "mtime": "2026-11-07T02:45:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b3.csv",
+  "size": 83896,
+  "mtime": "2026-11-07T02:45:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b4.csv",
+  "size": 83855,
+  "mtime": "2026-11-07T02:45:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b5.csv",
+  "size": 83857,
+  "mtime": "2026-11-07T02:45:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b6.csv",
+  "size": 83869,
+  "mtime": "2026-11-07T02:45:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/artifacts/boot_preds/gbm3d_b7.csv",
+  "size": 83847,
+  "mtime": "2026-11-07T02:45:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/10-bootstrap-bagged-fusion/methods.md",
+  "size": 5484,
+  "mtime": "2026-11-07T02:45:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/oof/oof_lgbm2d.csv",
+  "size": 155741,
+  "mtime": "2026-11-07T02:57:05+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/val_preds/val_lgbm2d.csv",
+  "size": 83941,
+  "mtime": "2026-11-07T03:14:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/oof/oof_svr_desc.csv",
+  "size": 155767,
+  "mtime": "2026-11-07T03:14:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/val_preds/val_svr_desc.csv",
+  "size": 83929,
+  "mtime": "2026-11-07T03:14:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/code/greedy_select.py",
+  "size": 9034,
+  "mtime": "2026-11-07T03:15:06+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139357969281904",
+  "size": 6468,
+  "mtime": "2026-11-07T03:15:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/predictions_val.csv",
+  "size": 83937,
+  "mtime": "2026-11-07T03:15:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/result.json",
+  "size": 6146,
+  "mtime": "2026-11-07T03:15:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/selection_trace.json",
+  "size": 3086,
+  "mtime": "2026-11-07T03:15:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/02-greedy-ensemble-selection/methods.md",
+  "size": 4532,
+  "mtime": "2026-11-07T03:15:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139555126686256",
+  "size": 6468,
+  "mtime": "2026-11-07T10:57:51+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139387726950960",
+  "size": 6468,
+  "mtime": "2026-11-07T11:12:08+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139341600372688",
+  "size": 6468,
+  "mtime": "2026-11-07T11:25:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139481133543984",
+  "size": 6468,
+  "mtime": "2026-11-07T11:57:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139321378869360",
+  "size": 6468,
+  "mtime": "2026-11-07T12:23:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/model_pseudo_dmpnn.pt",
+  "size": 1288565,
+  "mtime": "2026-11-07T12:44:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/predictions_val.csv",
+  "size": 50185,
+  "mtime": "2026-11-07T12:44:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/result.json",
+  "size": 2208,
+  "mtime": "2026-11-07T12:44:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/methods.md",
+  "size": 4475,
+  "mtime": "2026-11-07T12:45:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/artifacts/code/fidelity_check.py",
+  "size": 5665,
+  "mtime": "2026-11-07T12:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/artifacts/code/fpstack_refit.py",
+  "size": 6373,
+  "mtime": "2026-11-07T12:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/artifacts/code/predict_base_models.py",
+  "size": 7297,
+  "mtime": "2026-11-07T12:45:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/artifacts/code/featurize.py",
+  "size": 6942,
+  "mtime": "2026-11-07T12:45:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/artifacts/code/make_pseudo.py",
+  "size": 2805,
+  "mtime": "2026-11-07T12:45:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round3/05-pseudo-label-consensus/artifacts/code/train_pseudo_dmpnn.py",
+  "size": 6826,
+  "mtime": "2026-11-07T12:45:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/IDEAS.md",
+  "size": 5061,
+  "mtime": "2026-11-11T19:00:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/children_started.json",
+  "size": 1843,
+  "mtime": "2026-11-11T19:01:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/01-union-fusion-5member/artifacts/fuse5.py",
+  "size": 6935,
+  "mtime": "2026-11-11T19:01:51+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/01-union-fusion-5member/meta_learner_5member.json",
+  "size": 3980,
+  "mtime": "2026-11-11T19:02:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/01-union-fusion-5member/predictions_val.csv",
+  "size": 83845,
+  "mtime": "2026-11-11T19:02:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/01-union-fusion-5member/result.json",
+  "size": 3450,
+  "mtime": "2026-11-11T19:02:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/01-union-fusion-5member/methods.md",
+  "size": 3984,
+  "mtime": "2026-11-11T19:02:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139444587698320",
+  "size": 6468,
+  "mtime": "2026-11-11T19:02:16+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/code/fuse4_weighted_huber.py",
+  "size": 10149,
+  "mtime": "2026-11-11T19:02:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139293400969136",
+  "size": 6468,
+  "mtime": "2026-11-11T19:02:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/code/finetune_seeds.py",
+  "size": 6798,
+  "mtime": "2026-11-11T19:02:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_ridge_unweighted.csv",
+  "size": 83858,
+  "mtime": "2026-11-11T19:02:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_huber_unweighted.csv",
+  "size": 83786,
+  "mtime": "2026-11-11T19:02:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_ridge_weighted.csv",
+  "size": 83785,
+  "mtime": "2026-11-11T19:02:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139357254610864",
+  "size": 6468,
+  "mtime": "2026-11-11T19:02:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val.csv",
+  "size": 83779,
+  "mtime": "2026-11-11T19:02:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_huber_weighted.csv",
+  "size": 83779,
+  "mtime": "2026-11-11T19:02:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/variant_metrics.json",
+  "size": 5025,
+  "mtime": "2026-11-11T19:02:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/06-rank-average-fusion/meta_learner_rank.json",
+  "size": 2281,
+  "mtime": "2026-11-11T19:02:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/06-rank-average-fusion/predictions_val.csv",
+  "size": 83204,
+  "mtime": "2026-11-11T19:02:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/06-rank-average-fusion/result.json",
+  "size": 4460,
+  "mtime": "2026-11-11T19:02:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/meta_learner_weighted_huber.json",
+  "size": 3930,
+  "mtime": "2026-11-11T19:02:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139321946207728",
+  "size": 6468,
+  "mtime": "2026-11-11T19:03:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/06-rank-average-fusion/artifacts/code/rank_fusion.py",
+  "size": 10489,
+  "mtime": "2026-11-11T19:03:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/06-rank-average-fusion/artifacts/code/iso_calibrated_ridge.py",
+  "size": 3312,
+  "mtime": "2026-11-11T19:03:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/code/sensitivity_sweep.py",
+  "size": 6619,
+  "mtime": "2026-11-11T19:03:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_ridge_unw_aRMSE.csv",
+  "size": 83838,
+  "mtime": "2026-11-11T19:03:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s0.5_aRMSE.csv",
+  "size": 83791,
+  "mtime": "2026-11-11T19:03:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s1.0_aRMSE.csv",
+  "size": 83791,
+  "mtime": "2026-11-11T19:03:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s2.0_aRMSE.csv",
+  "size": 83779,
+  "mtime": "2026-11-11T19:03:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s0.5_aWH.csv",
+  "size": 83791,
+  "mtime": "2026-11-11T19:03:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s3.0_aRMSE.csv",
+  "size": 83739,
+  "mtime": "2026-11-11T19:03:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/06-rank-average-fusion/methods.md",
+  "size": 4336,
+  "mtime": "2026-11-11T19:03:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s1.0_aWH.csv",
+  "size": 83791,
+  "mtime": "2026-11-11T19:03:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s2.0_aWH.csv",
+  "size": 83779,
+  "mtime": "2026-11-11T19:03:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139353769008688",
+  "size": 6468,
+  "mtime": "2026-11-11T19:03:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_whuber_s3.0_aWH.csv",
+  "size": 83739,
+  "mtime": "2026-11-11T19:03:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/sensitivity_sweep.json",
+  "size": 11306,
+  "mtime": "2026-11-11T19:03:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_ridge_isotoniccal.csv",
+  "size": 82088,
+  "mtime": "2026-11-11T19:03:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139427241015088",
+  "size": 6468,
+  "mtime": "2026-11-11T19:03:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/predictions_val_ridge_linearcal.csv",
+  "size": 83925,
+  "mtime": "2026-11-11T19:03:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/10-diversity-regularized-fusion/artifacts/fuse_diversity.py",
+  "size": 10379,
+  "mtime": "2026-11-11T19:04:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/10-diversity-regularized-fusion/meta_learner.json",
+  "size": 11266,
+  "mtime": "2026-11-11T19:04:08+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/10-diversity-regularized-fusion/predictions_val.csv",
+  "size": 83908,
+  "mtime": "2026-11-11T19:04:08+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/10-diversity-regularized-fusion/predictions_val_forced_lambda.csv",
+  "size": 83889,
+  "mtime": "2026-11-11T19:04:08+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/10-diversity-regularized-fusion/predictions_val_plain_ridge.csv",
+  "size": 83845,
+  "mtime": "2026-11-11T19:04:08+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/10-diversity-regularized-fusion/result.json",
+  "size": 14221,
+  "mtime": "2026-11-11T19:04:08+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/05-per-enzyme-subset-fusion/artifacts/code/per_enzyme_subset_fusion.py",
+  "size": 12036,
+  "mtime": "2026-11-11T19:04:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139489535768048",
+  "size": 6468,
+  "mtime": "2026-11-11T19:04:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/code/finalize.py",
+  "size": 5994,
+  "mtime": "2026-11-11T19:04:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/result.json",
+  "size": 10584,
+  "mtime": "2026-11-11T19:04:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/10-diversity-regularized-fusion/methods.md",
+  "size": 5547,
+  "mtime": "2026-11-11T19:04:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/09-potent-weighted-fusion/methods.md",
+  "size": 4021,
+  "mtime": "2026-11-11T19:04:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/artifacts/label_stats.json",
+  "size": 406,
+  "mtime": "2026-11-11T19:04:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/05-per-enzyme-subset-fusion/predictions_val.csv",
+  "size": 83851,
+  "mtime": "2026-11-11T19:04:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/05-per-enzyme-subset-fusion/result.json",
+  "size": 6486,
+  "mtime": "2026-11-11T19:04:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/05-per-enzyme-subset-fusion/selection_details.json",
+  "size": 4940,
+  "mtime": "2026-11-11T19:04:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/code/train_variants.py",
+  "size": 4596,
+  "mtime": "2026-11-11T19:04:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/05-per-enzyme-subset-fusion/full_pool_val_metrics.json",
+  "size": 762,
+  "mtime": "2026-11-11T19:04:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/05-per-enzyme-subset-fusion/methods.md",
+  "size": 4685,
+  "mtime": "2026-11-11T19:05:06+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed42/val_pred.csv",
+  "size": 84027,
+  "mtime": "2026-11-11T19:05:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed42/chemberta_full.pt",
+  "size": 14332281,
+  "mtime": "2026-11-11T19:05:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed42/full_done.json",
+  "size": 28,
+  "mtime": "2026-11-11T19:05:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139589372392464",
+  "size": 6468,
+  "mtime": "2026-11-11T19:05:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/predictions_val.csv",
+  "size": 50339,
+  "mtime": "2026-11-11T19:06:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/artifacts/molformer_full.pt",
+  "size": 177679166,
+  "mtime": "2026-11-11T19:06:33+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/val_preds_d5h600.csv",
+  "size": 50207,
+  "mtime": "2026-11-11T19:06:49+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed42/oof.csv",
+  "size": 335802,
+  "mtime": "2026-11-11T19:11:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed42/oof_done.json",
+  "size": 27,
+  "mtime": "2026-11-11T19:11:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed43/val_pred.csv",
+  "size": 83991,
+  "mtime": "2026-11-11T19:12:53+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed43/chemberta_full.pt",
+  "size": 14332281,
+  "mtime": "2026-11-11T19:12:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed43/full_done.json",
+  "size": 28,
+  "mtime": "2026-11-11T19:12:56+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/oof_molformer.csv",
+  "size": 335371,
+  "mtime": "2026-11-11T19:14:06+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/oof_d5h600.csv",
+  "size": 200497,
+  "mtime": "2026-11-11T19:14:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/predictions_val_fused5.csv",
+  "size": 83854,
+  "mtime": "2026-11-11T19:14:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/meta_learner_5member.json",
+  "size": 2314,
+  "mtime": "2026-11-11T19:14:59+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/result.json",
+  "size": 4526,
+  "mtime": "2026-11-11T19:14:59+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/code/finetune_molformer.py",
+  "size": 9687,
+  "mtime": "2026-11-11T19:15:08+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/code/fuse5.py",
+  "size": 6781,
+  "mtime": "2026-11-11T19:15:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/03-molformer-retry-meanpool/methods.md",
+  "size": 4948,
+  "mtime": "2026-11-11T19:15:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/val_preds_v2feat.csv",
+  "size": 50233,
+  "mtime": "2026-11-11T19:15:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed43/oof.csv",
+  "size": 335839,
+  "mtime": "2026-11-11T19:18:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed43/oof_done.json",
+  "size": 27,
+  "mtime": "2026-11-11T19:18:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/oof_v2feat.csv",
+  "size": 200659,
+  "mtime": "2026-11-11T19:19:50+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed44/val_pred.csv",
+  "size": 84072,
+  "mtime": "2026-11-11T19:20:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed44/chemberta_full.pt",
+  "size": 14332281,
+  "mtime": "2026-11-11T19:20:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed44/full_done.json",
+  "size": 28,
+  "mtime": "2026-11-11T19:20:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/val_preds_d2h150.csv",
+  "size": 50182,
+  "mtime": "2026-11-11T19:20:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/oof_d2h150.csv",
+  "size": 200524,
+  "mtime": "2026-11-11T19:24:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139324809589296",
+  "size": 6468,
+  "mtime": "2026-11-11T19:24:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/code/sedxnpVsu",
+  "size": 11737,
+  "mtime": "2026-11-11T19:24:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/code/fuse5.py",
+  "size": 11737,
+  "mtime": "2026-11-11T19:24:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139540709093936",
+  "size": 6468,
+  "mtime": "2026-11-11T19:24:32+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/methods.md",
+  "size": 2479,
+  "mtime": "2026-11-11T19:24:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/predictions_val.csv",
+  "size": 83868,
+  "mtime": "2026-11-11T19:24:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/07-chemprop-arch-variants/result.json",
+  "size": 7752,
+  "mtime": "2026-11-11T19:24:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed44/oof.csv",
+  "size": 335877,
+  "mtime": "2026-11-11T19:27:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/artifacts/seed44/oof_done.json",
+  "size": 27,
+  "mtime": "2026-11-11T19:27:10+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139456904143664",
+  "size": 6468,
+  "mtime": "2026-11-11T19:46:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/predictions_val.csv",
+  "size": 83725,
+  "mtime": "2026-11-11T19:47:05+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/result.json",
+  "size": 9334,
+  "mtime": "2026-11-11T19:47:05+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/code/chemprop_driver.py",
+  "size": 3308,
+  "mtime": "2026-11-11T19:47:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/code/chemprop_run.py",
+  "size": 2001,
+  "mtime": "2026-11-11T19:47:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/code/make_pruned.py",
+  "size": 2061,
+  "mtime": "2026-11-11T19:47:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/prune_report.json",
+  "size": 904,
+  "mtime": "2026-11-11T19:47:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/code/featurize_par.py",
+  "size": 3068,
+  "mtime": "2026-11-11T19:47:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/code/fpstack_runs.py",
+  "size": 8276,
+  "mtime": "2026-11-11T19:47:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/code/fuse_pruned.py",
+  "size": 5976,
+  "mtime": "2026-11-11T19:47:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/artifacts/code/gbm3d_runs.py",
+  "size": 3222,
+  "mtime": "2026-11-11T19:47:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/08-noise-pruned-retrain/methods.md",
+  "size": 4191,
+  "mtime": "2026-11-11T19:47:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139601562374256",
+  "size": 6468,
+  "mtime": "2026-11-11T19:48:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/code/fuse4_seedavg.py",
+  "size": 9752,
+  "mtime": "2026-11-11T19:48:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/oof_chemberta_seedavg.csv",
+  "size": 335752,
+  "mtime": "2026-11-11T19:48:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/predictions_val_chemberta_seedavg.csv",
+  "size": 84003,
+  "mtime": "2026-11-11T19:48:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/meta_learner_4member.json",
+  "size": 2279,
+  "mtime": "2026-11-11T19:48:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/predictions_val.csv",
+  "size": 83806,
+  "mtime": "2026-11-11T19:48:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/result.json",
+  "size": 4496,
+  "mtime": "2026-11-11T19:48:23+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/02-chemberta-seed-ensemble/methods.md",
+  "size": 3910,
+  "mtime": "2026-11-11T19:48:36+00:00"
+ },
+ {
+  "path": "probe2.txt",
+  "size": 0,
+  "mtime": "2026-11-11T20:07:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/artifacts/kpgt_full.pt",
+  "size": 360922810,
+  "mtime": "2026-11-11T20:36:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/predictions_val.csv",
+  "size": 50225,
+  "mtime": "2026-11-11T20:36:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/artifacts/label_stats.json",
+  "size": 175,
+  "mtime": "2026-11-11T20:36:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/code/train_kpgt_cyp.py",
+  "size": 9543,
+  "mtime": "2026-11-11T20:37:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/code/featurize.py",
+  "size": 2561,
+  "mtime": "2026-11-11T20:37:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/code/shim_light.py",
+  "size": 5097,
+  "mtime": "2026-11-11T20:37:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/oof_kpgt.csv",
+  "size": 335792,
+  "mtime": "2026-11-11T21:35:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/predictions_val_fused5.csv",
+  "size": 83854,
+  "mtime": "2026-11-11T21:36:06+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/meta_learner_5member.json",
+  "size": 2332,
+  "mtime": "2026-11-11T21:36:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/result.json",
+  "size": 5021,
+  "mtime": "2026-11-11T21:36:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/methods.md",
+  "size": 5694,
+  "mtime": "2026-11-11T21:36:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round4/04-kpgt-graph-pretrain/code/fuse5.py",
+  "size": 8156,
+  "mtime": "2026-11-11T21:36:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/IDEAS.md",
+  "size": 4904,
+  "mtime": "2026-11-11T21:37:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/children_started.json",
+  "size": 1810,
+  "mtime": "2026-11-11T21:37:48+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/02-grand-union-7member/artifacts/code/fuse7.py",
+  "size": 8141,
+  "mtime": "2026-11-11T21:38:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/02-grand-union-7member/meta_learner_7member.json",
+  "size": 7840,
+  "mtime": "2026-11-11T21:38:27+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/02-grand-union-7member/predictions_val.csv",
+  "size": 83902,
+  "mtime": "2026-11-11T21:38:27+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/02-grand-union-7member/result.json",
+  "size": 4123,
+  "mtime": "2026-11-11T21:38:27+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/02-grand-union-7member/methods.md",
+  "size": 3658,
+  "mtime": "2026-11-11T21:38:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/05-fusion-post-calibration/code/calibrate_fusion.py",
+  "size": 12300,
+  "mtime": "2026-11-11T21:39:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/05-fusion-post-calibration/predictions_val.csv",
+  "size": 83881,
+  "mtime": "2026-11-11T21:39:06+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/05-fusion-post-calibration/methods.md",
+  "size": 1562,
+  "mtime": "2026-11-11T21:39:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/05-fusion-post-calibration/predictions_val_affine.csv",
+  "size": 83881,
+  "mtime": "2026-11-11T21:39:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/05-fusion-post-calibration/predictions_val_isotonic.csv",
+  "size": 83560,
+  "mtime": "2026-11-11T21:39:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/05-fusion-post-calibration/result.json",
+  "size": 5998,
+  "mtime": "2026-11-11T21:39:07+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/code/greedy_full_pool.py",
+  "size": 10031,
+  "mtime": "2026-11-11T21:39:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/predictions_val.csv",
+  "size": 83906,
+  "mtime": "2026-11-11T21:39:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/result.json",
+  "size": 8610,
+  "mtime": "2026-11-11T21:39:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/selection_trace.json",
+  "size": 5702,
+  "mtime": "2026-11-11T21:39:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/artifacts/greedy_full_pool.py",
+  "size": 10031,
+  "mtime": "2026-11-11T21:39:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139242473518256",
+  "size": 6468,
+  "mtime": "2026-11-11T21:39:28+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/code/stack_variants.py",
+  "size": 12598,
+  "mtime": "2026-11-11T21:39:34+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/oof_variant_columns.csv",
+  "size": 98962,
+  "mtime": "2026-11-11T21:39:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/oof_variants_kpgt_example.csv",
+  "size": 155844,
+  "mtime": "2026-11-11T21:39:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/predictions_val.csv",
+  "size": 83916,
+  "mtime": "2026-11-11T21:39:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/stack_details.json",
+  "size": 9879,
+  "mtime": "2026-11-11T21:39:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/result.json",
+  "size": 3971,
+  "mtime": "2026-11-11T21:39:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139524679053232",
+  "size": 6468,
+  "mtime": "2026-11-11T21:40:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/ridge9_ablation.json",
+  "size": 2395,
+  "mtime": "2026-11-11T21:40:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/methods.md",
+  "size": 5414,
+  "mtime": "2026-11-11T21:40:15+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/zgreedy_ablation.json",
+  "size": 1338,
+  "mtime": "2026-11-11T21:40:19+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/09-fusion-variant-stacking/artifacts/stack_variants.py",
+  "size": 12598,
+  "mtime": "2026-11-11T21:40:20+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/06-greedy-full-pool/methods.md",
+  "size": 3922,
+  "mtime": "2026-11-11T21:40:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/code/featurize.py",
+  "size": 2561,
+  "mtime": "2026-11-11T21:41:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/code/shim_light.py",
+  "size": 5097,
+  "mtime": "2026-11-11T21:41:22+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/artifacts/code/featurize.py",
+  "size": 2561,
+  "mtime": "2026-11-11T21:43:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/artifacts/code/shim_light.py",
+  "size": 5097,
+  "mtime": "2026-11-11T21:43:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/code/fuse5_seedens.py",
+  "size": 9574,
+  "mtime": "2026-11-11T21:43:37+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/code/train_kpgt_cyp.py",
+  "size": 10192,
+  "mtime": "2026-11-11T21:45:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/code/featurize.py",
+  "size": 2561,
+  "mtime": "2026-11-11T21:45:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/code/shim_light.py",
+  "size": 5097,
+  "mtime": "2026-11-11T21:45:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/code/train_kpgt_cyp_r5.py",
+  "size": 9820,
+  "mtime": "2026-11-11T21:58:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/artifacts/kpgt_huber_full.pt",
+  "size": 360924040,
+  "mtime": "2026-11-11T21:58:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/predictions_val.csv",
+  "size": 50256,
+  "mtime": "2026-11-11T21:58:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/artifacts/label_stats.json",
+  "size": 175,
+  "mtime": "2026-11-11T21:58:55+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/artifacts/kpgt_deephead_full.pt",
+  "size": 361713857,
+  "mtime": "2026-11-11T22:05:55+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/predictions_val.csv",
+  "size": 50290,
+  "mtime": "2026-11-11T22:06:05+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/artifacts/label_stats.json",
+  "size": 175,
+  "mtime": "2026-11-11T22:06:06+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/artifacts/code/fuse6.py",
+  "size": 5984,
+  "mtime": "2026-11-11T22:06:36+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/predictions_val_seed42.csv",
+  "size": 50211,
+  "mtime": "2026-11-11T22:12:57+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/artifacts/kpgt_full_seed42.pt",
+  "size": 360924245,
+  "mtime": "2026-11-11T22:12:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/predictions_val_seed43.csv",
+  "size": 50299,
+  "mtime": "2026-11-11T22:27:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/artifacts/kpgt_full_seed43.pt",
+  "size": 360924245,
+  "mtime": "2026-11-11T22:27:18+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/predictions_val_seed44.csv",
+  "size": 50219,
+  "mtime": "2026-11-11T22:41:38+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/artifacts/kpgt_full_seed44.pt",
+  "size": 360924245,
+  "mtime": "2026-11-11T22:41:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139307521951504",
+  "size": 6468,
+  "mtime": "2026-11-11T22:45:52+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/eval_summary.json",
+  "size": 14392,
+  "mtime": "2026-11-11T22:45:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/predictions_val.csv",
+  "size": 83873,
+  "mtime": "2026-11-11T22:45:54+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/code/eval_fuse.py",
+  "size": 6334,
+  "mtime": "2026-11-11T22:46:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/code/featurize.py",
+  "size": 2561,
+  "mtime": "2026-11-11T22:46:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/code/tta_infer.py",
+  "size": 8335,
+  "mtime": "2026-11-11T22:46:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/pred_atom_views.npy",
+  "size": 251264,
+  "mtime": "2026-11-11T22:46:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/pred_mcd_p0.05_views.npy",
+  "size": 251264,
+  "mtime": "2026-11-11T22:46:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/tta_diagnostics.json",
+  "size": 465,
+  "mtime": "2026-11-11T22:46:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/code/shim_light.py",
+  "size": 5097,
+  "mtime": "2026-11-11T22:46:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/code/train_kpgt_cyp.py",
+  "size": 9543,
+  "mtime": "2026-11-11T22:46:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/artifacts/pred_det.npy",
+  "size": 31520,
+  "mtime": "2026-11-11T22:46:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/result.json",
+  "size": 4525,
+  "mtime": "2026-11-11T22:46:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/08-kpgt-tta/methods.md",
+  "size": 3596,
+  "mtime": "2026-11-11T22:46:17+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/oof_kpgt_huber.csv",
+  "size": 335627,
+  "mtime": "2026-11-11T22:56:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/predictions_val_fused.csv",
+  "size": 83896,
+  "mtime": "2026-11-11T22:57:24+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/meta_learner_fusion.json",
+  "size": 4310,
+  "mtime": "2026-11-11T22:57:25+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/result.json",
+  "size": 3546,
+  "mtime": "2026-11-11T22:57:26+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/code/fuse5_huber.py",
+  "size": 8621,
+  "mtime": "2026-11-11T22:57:31+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/10-kpgt-huber-finetune/methods.md",
+  "size": 5270,
+  "mtime": "2026-11-11T22:57:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/oof_kpgt_deephead.csv",
+  "size": 335636,
+  "mtime": "2026-11-11T23:27:09+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/predictions_val_fused6.csv",
+  "size": 83924,
+  "mtime": "2026-11-11T23:27:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/meta_learner_6member.json",
+  "size": 2664,
+  "mtime": "2026-11-11T23:27:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/result.json",
+  "size": 5813,
+  "mtime": "2026-11-11T23:28:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/methods.md",
+  "size": 6465,
+  "mtime": "2026-11-11T23:28:14+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/03-kpgt-large-checkpoint/artifacts/code/train_kpgt_cyp_r5.py",
+  "size": 9743,
+  "mtime": "2026-11-11T23:28:21+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/oof_seed43.csv",
+  "size": 335725,
+  "mtime": "2026-11-11T23:39:02+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/oof_seed44.csv",
+  "size": 335445,
+  "mtime": "2026-11-12T00:36:30+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/predictions_val.csv",
+  "size": 76918,
+  "mtime": "2026-11-12T00:37:35+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/oof_kpgt_seedmean.csv",
+  "size": 335712,
+  "mtime": "2026-11-12T00:37:37+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/meta_learner_5member.json",
+  "size": 2521,
+  "mtime": "2026-11-12T00:37:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/predictions_val_fused5.csv",
+  "size": 83911,
+  "mtime": "2026-11-12T00:37:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/result.json",
+  "size": 4899,
+  "mtime": "2026-11-12T00:37:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/01-kpgt-seed-ensemble/methods.md",
+  "size": 6128,
+  "mtime": "2026-11-12T00:38:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139465522508176",
+  "size": 6468,
+  "mtime": "2026-11-12T02:40:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/fusion_meta_6member.json",
+  "size": 1614,
+  "mtime": "2026-11-12T02:40:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/predictions_val.csv",
+  "size": 50204,
+  "mtime": "2026-11-12T02:40:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/result.json",
+  "size": 4082,
+  "mtime": "2026-11-12T02:40:42+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/code/eval_student.py",
+  "size": 7638,
+  "mtime": "2026-11-12T02:40:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/code/make_targets.py",
+  "size": 5016,
+  "mtime": "2026-11-12T02:40:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/code/train_student.py",
+  "size": 3324,
+  "mtime": "2026-11-12T02:40:43+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/oof_student.csv",
+  "size": 200580,
+  "mtime": "2026-11-12T02:40:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/predictions_val.csv",
+  "size": 50204,
+  "mtime": "2026-11-12T02:40:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/config.toml",
+  "size": 1296,
+  "mtime": "2026-11-12T02:40:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/splits.json",
+  "size": 22466,
+  "mtime": "2026-11-12T02:40:44+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/model_0/test_predictions.csv",
+  "size": 32074,
+  "mtime": "2026-11-12T02:40:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/model_0/trainer_logs/version_0/events.out.tfevents.1794433203.sandbox-a7158d9880da.401.0",
+  "size": 20174,
+  "mtime": "2026-11-12T02:40:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/model_0/trainer_logs/version_0/hparams.yaml",
+  "size": 82,
+  "mtime": "2026-11-12T02:40:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/model_0/trainer_logs/version_1/events.out.tfevents.1794435770.sandbox-a7158d9880da.891.0",
+  "size": 20174,
+  "mtime": "2026-11-12T02:40:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/model_0/trainer_logs/version_1/hparams.yaml",
+  "size": 82,
+  "mtime": "2026-11-12T02:40:45+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/fusion_oof_train.csv",
+  "size": 335351,
+  "mtime": "2026-11-12T02:40:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/soft_targets.csv",
+  "size": 505501,
+  "mtime": "2026-11-12T02:40:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/teacher_meta.json",
+  "size": 1112,
+  "mtime": "2026-11-12T02:40:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/artifacts/student_model/model_full/model_0/best.pt",
+  "size": 1287787,
+  "mtime": "2026-11-12T02:40:46+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139309654647920",
+  "size": 6468,
+  "mtime": "2026-11-12T02:40:47+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/07-distill-fusion-to-dmpnn/methods.md",
+  "size": 4310,
+  "mtime": "2026-11-12T02:40:58+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/oof_kpgtgbm_LEAKED_diag_only.csv",
+  "size": 155867,
+  "mtime": "2026-11-12T03:03:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/predictions_val.csv",
+  "size": 83943,
+  "mtime": "2026-11-12T03:03:39+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/standalone_metrics.json",
+  "size": 883,
+  "mtime": "2026-11-12T03:03:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/harness/__pycache__/eval_harness.cpython-311.pyc.139619399775728",
+  "size": 6468,
+  "mtime": "2026-11-12T03:11:29+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/bootstrap_nodgl.py",
+  "size": 1428,
+  "mtime": "2026-11-12T03:11:59+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/extract_embeddings.py",
+  "size": 7382,
+  "mtime": "2026-11-12T03:12:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/extract_pretrained.py",
+  "size": 3542,
+  "mtime": "2026-11-12T03:12:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/featurize_nodgl.py",
+  "size": 2535,
+  "mtime": "2026-11-12T03:12:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/salvage_gbm.py",
+  "size": 2533,
+  "mtime": "2026-11-12T03:12:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/train_gbm.py",
+  "size": 5334,
+  "mtime": "2026-11-12T03:12:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/fuse6.py",
+  "size": 6059,
+  "mtime": "2026-11-12T03:12:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/train_gbm_pre.py",
+  "size": 2833,
+  "mtime": "2026-11-12T03:12:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/dgl_stub/dgl/nn/__init__.py",
+  "size": 25,
+  "mtime": "2026-11-12T03:12:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/dgl_stub/dgl/nn/functional.py",
+  "size": 120,
+  "mtime": "2026-11-12T03:12:03+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/artifacts/gbm_selection_ckpt.json",
+  "size": 1154,
+  "mtime": "2026-11-12T03:12:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/shim_light.py",
+  "size": 5097,
+  "mtime": "2026-11-12T03:12:04+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/dgl_stub/dgl/__init__.py",
+  "size": 265,
+  "mtime": "2026-11-12T03:12:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/dgl_stub/dgl/backend.py",
+  "size": 205,
+  "mtime": "2026-11-12T03:12:11+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/dgl_stub/dgl/function.py",
+  "size": 405,
+  "mtime": "2026-11-12T03:12:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/dgl_stub/dgl/graph_api.py",
+  "size": 2552,
+  "mtime": "2026-11-12T03:12:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/dgl_stub/dgl/random.py",
+  "size": 201,
+  "mtime": "2026-11-12T03:12:12+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/oof_kpgtgbm_pretrained.csv",
+  "size": 155641,
+  "mtime": "2026-11-12T03:16:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/predictions_val_pretrained_gbm.csv",
+  "size": 83812,
+  "mtime": "2026-11-12T03:16:00+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/pretrained_gbm_metrics.json",
+  "size": 1821,
+  "mtime": "2026-11-12T03:16:01+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/predictions_val_fused6.csv",
+  "size": 83856,
+  "mtime": "2026-11-12T03:16:40+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/fusion_meta.json",
+  "size": 2936,
+  "mtime": "2026-11-12T03:16:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/predictions_val_fused5replace.csv",
+  "size": 83921,
+  "mtime": "2026-11-12T03:16:41+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/methods.md",
+  "size": 4333,
+  "mtime": "2026-11-12T03:17:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/result.json",
+  "size": 9017,
+  "mtime": "2026-11-12T03:17:13+00:00"
+ },
+ {
+  "path": "replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/round5/04-kpgt-embedding-gbm/code/write_outputs.py",
+  "size": 9797,
+  "mtime": "2026-11-12T03:17:14+00:00"
+ }
+]

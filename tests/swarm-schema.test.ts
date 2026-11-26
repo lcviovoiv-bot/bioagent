@@ -118,6 +118,16 @@ test("schema declares the three swarm tables with the approval-gate columns", ()
   assert.match(member, /@@unique\(\[swarmRunId, nodeName, ordinal, round\]\)/, "one row per (node, ordinal, round)");
   assert.match(member, /onDelete:\s*Cascade/, "deleting a swarm takes its members with it");
   assert.match(member, /\bleaseToken\s+String\?/, "the pump needs a lease to reclaim members after a crash");
+  // 对齐上游（成员 = 普通 session）：成员行指向一个真实子会话，且一个子会话只能一行。
+  // 当前可空 —— S2 执行器只写账本、还没建子会话；S2.1 接上后改必填（见 W15 报告 §五）。
+  assert.match(member, /\bconversationId\s+String\?\s+@unique/, "a member row is pinned to at most one child session");
+  const memberColumns = scalarFields(member).map((field) => field.name);
+  assert.equal(
+    memberColumns.includes("resultText") && memberColumns.includes("traceJson"),
+    true,
+    "S2 执行器目前只能把产出写在这两列；S2.1 改写成子会话后再删",
+  );
+  assert.match(run, /\bconversationId\s+String\?\s+@unique/, "a swarm run is pinned to one root session");
 
   const round = modelBlock(schema, "SwarmRound");
   assert.match(round, /@@unique\(\[swarmRunId, index\]\)/, "one row per round index");
@@ -157,7 +167,9 @@ test("the DDL matches the Prisma models column by column, so db push stays a no-
   // 索引名也要照 Prisma 的生成物写死，否则 db push 会再建一份同名不同名的索引。
   for (const index of [
     "SwarmRun_userId_status_idx",
+    "SwarmRun_conversationId_key",
     "SwarmRun_parentRunId_idx",
+    "SwarmMember_conversationId_key",
     "SwarmMember_swarmRunId_nodeName_ordinal_round_key",
     "SwarmMember_swarmRunId_status_idx",
     "SwarmRound_swarmRunId_index_key",
@@ -199,12 +211,14 @@ test("the create file lands the tables twice, keeps defaults, unique keys and th
 
     // 成员：同一 (节点, 序号, 轮) 只能一行 —— 重放同一轮不能凭空多出成员。
     const insertMember = db.prepare(
-      'INSERT INTO "SwarmMember" ("id", "swarmRunId", "userId", "nodeName", "ordinal", "round") VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO "SwarmMember" ("id", "swarmRunId", "conversationId", "userId", "nodeName", "ordinal", "round") VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
-    insertMember.run("m1", "sw1", "u1", "system 0", 0, 1);
-    assert.throws(() => insertMember.run("m2", "sw1", "u1", "system 0", 0, 1), /UNIQUE/);
-    insertMember.run("m3", "sw1", "u1", "system 0", 1, 1);
-    insertMember.run("m4", "sw1", "u1", "system 0", 0, 2);
+    insertMember.run("m1", "sw1", "c1", "u1", "system 0", 0, 1);
+    assert.throws(() => insertMember.run("m2", "sw1", "c2", "u1", "system 0", 0, 1), /UNIQUE/);
+    // 一个子会话只能对应一行成员：会话是身份，账本不许把一个成员拆成两行。
+    assert.throws(() => insertMember.run("m5", "sw1", "c1", "u1", "system 0", 9, 9), /UNIQUE/);
+    insertMember.run("m3", "sw1", "c3", "u1", "system 0", 1, 1);
+    insertMember.run("m4", "sw1", "c4", "u1", "system 0", 0, 2);
 
     // 轮次：同一轮号只能一行。
     const insertRound = db.prepare('INSERT INTO "SwarmRound" ("id", "swarmRunId", "index") VALUES (?, ?, ?)');
@@ -340,6 +354,34 @@ test("every new swarm table lands twice, keeps its defaults and cascades with th
       const n = (db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get() as { n: number }).n;
       assert.equal(n, 0, `${table} rows must cascade with the swarm`);
     }
+  } finally {
+    db.close();
+  }
+});
+
+test("the conversation swarm indexes ship in create mode, so prod matches db push", () => {
+  // 四列是 additive（只允许 ALTER ADD COLUMN），索引只能走 create 模式；
+  // 生产库 BIOMNI_SKIP_DB_PUSH=1，缺了这个文件产机就永远没有这两条索引。
+  const file = "prisma/sql/20261126_conversation_swarm_indexes_create.sql";
+  assert.match(file, /_create\.sql$/);
+  const sql = readFileSync(file, "utf8");
+  const statements = ddlStatements(sql);
+  assert.equal(statements.length, 2, "only the two indexes belong here");
+  for (const statement of statements) {
+    assert.match(statement, /^CREATE (UNIQUE )?INDEX IF NOT EXISTS /);
+  }
+  // 索引名照 Prisma 的生成物写死：名字不同 db push 会再建一份重复索引。
+  assert.match(sql, /"Conversation_parentSessionId_idx" ON "Conversation"\("parentSessionId"\)/);
+  assert.match(sql, /"Conversation_rootSessionId_idx" ON "Conversation"\("rootSessionId"\)/);
+
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec('CREATE TABLE "Conversation" ("id" TEXT NOT NULL PRIMARY KEY, "parentSessionId" TEXT, "rootSessionId" TEXT)');
+    for (let run = 0; run < 2; run += 1) for (const statement of statements) db.exec(statement);
+    const names = (db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'Conversation_%_idx'").all() as { name: string }[])
+      .map((row) => row.name)
+      .sort();
+    assert.deepEqual(names, ["Conversation_parentSessionId_idx", "Conversation_rootSessionId_idx"]);
   } finally {
     db.close();
   }

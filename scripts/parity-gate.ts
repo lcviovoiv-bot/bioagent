@@ -116,6 +116,25 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/user-tos.test.ts",
     ],
   },
+  {
+    name: "Swarm 编排（S0–S3）",
+    files: [
+      // 计划语言：与上游 zod 契约逐字对齐（count/under/builds_on/next/repeat_if）。
+      "tests/swarm-plan.test.ts",
+      // 轮次判定：repeat_if 只做机械求值，散文不重复。
+      "tests/swarm-schedule.test.ts",
+      // S1a 三表：DDL 与 schema 逐列等价、唯一键真拦、级联删除。
+      "tests/swarm-schema.test.ts",
+      // S1 会话契约：四字段 + 只读 child-tree（成员即会话）。
+      "tests/conversation-swarm.test.ts",
+      // S2 执行器：扇出、CAS 认领、租约回收、收轮。
+      "tests/swarm-pump.test.ts",
+      // S3 收轮：选优、跨轮 prior_best、预算闸顺序。
+      "tests/swarm-select.test.ts",
+      // 批准闸与运行入口。
+      "tests/swarm-run.test.ts",
+    ],
+  },
 ];
 
 const args = process.argv.slice(2);

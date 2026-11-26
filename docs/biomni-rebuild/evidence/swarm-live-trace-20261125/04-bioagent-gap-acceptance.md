@@ -34,6 +34,11 @@
 | **G9** | "completed" ≠ 产物齐备：父任务会发 `question` 追讨缺失文件 | r2 3 条：「Your task shows completed but round2/01-…/result.json is missing. Resume…」 | `schedule.ts` `nodeDone()` + 收尾校验 | 让一个成员写空目录但报 done | ① `nodeDone` 需校验**声明的产物存在**，不能只看状态；② 缺失时产出 `question` 类事件；③ 重试一次后仍缺则降级并记录 |
 | **G10** | 父任务可能在子任务结束前就报 `completed` | r1 Huntington 18:04:55 报完成，但 4 个子任务 18:05:03–18:05:28 才结束 | `nodeDone` / `hasActiveChildren`（11-03 的"降级回 running"） | 构造慢子任务 | ① 有存活子任务时父不得置 `done`（或置 `done` 但 UI 显示 `running` 徽标，与 11-03 的 `hasActiveChildren` 一致）；② 断言父子状态不矛盾 |
 
+| **G11** | 成员交接走**按 swarm 隔离的共享工作区**，靠约定文件名对接：生成成员写 `/mnt/swarm-workspace/hypotheses/<axis>.json`，根合并成 `hypotheses_all_labeled.json`，评审再读同一路径 | `BRIEF_generation.md` 的 "Write ONE JSON file: `/mnt/swarm-workspace/hypotheses/<axis_slug>.json`"；`BRIEF_review.md` 的 "Read them from `/mnt/swarm-workspace/hypotheses_all_labeled.json`, keyed H01-H25"；`06 §4` | 需新建：swarm 工作区挂载 + 产物约定 | 跑一个 2 成员 plan，A 写 `out/a.json`，B 读它 | ① 两成员看到同一路径同一内容；② 路径按 `swarmId` 隔离，跨 swarm 不可见；③ 成员完成后产物出现在工作区清单且带 `size/last_modified`；④ 交接**不需要**成员消息总线 |
+| **G12** | 比较账本在内存里有 **13 个字段**（含 `elo_a_before/elo_b_before/elo_a_after/elo_b_after/created_at/mode/similarity`），但导出的 `tournament_matches.json` **只剩 4 个**（`a,b,winner,rationale`）→ 事后无法反推每场 K | notebook `cell 12` 输出 `dict_keys([...13...])` vs `tournament_matches.json` 的 4 键；`06 §6.1` | S5 锦标赛（`comparisons` 账本） | 跑 20 场比较后导出账本 | ① 每场存 `eloBefore/eloAfter`（双方）、`createdAt`、`mode`、`judgeId`；② 用账本 + 参数能复算出与展示表**完全一致**的 Elo；③ 有单测：给定账本与 K 规则，复算值误差 = 0 |
+| **G13** | 运行时容忍"未计划成员"并在图上标 `unplanned`，同时给出两条出路：按 `<plan name>: <item>` 命名，或调 `update_swarm_plan` 追加计划 | `children_review.json` 中 Reviewer C/D 的 note 原文（"matches no task of the swarm structure … shows this child as unplanned … repeated tasks as \"<name>: <item>\" … or call update_swarm_plan first"） | `SwarmMember` 模型 + 图组件 | 计划 2 个成员，实际派发 3 个 | ① 第 3 个落库 `planned=false` + `planTaskName=null`；② 图里单独着色并附 note 文案；③ `update_swarm_plan` 能把它转成 planned 并留 revision |
+| **G14** | 计划必须覆盖"进化后评审"，否则每轮进化都会长出未计划节点 | `r3-PLAN.md` 的 swarm 块只有 7 个成员任务（5 生成 + A/B），evolution 后直接 `More rounds? → Report`；E01–E08 生成于 17:14/17:18，C/D 评审写于 17:19/17:22 | `swarm/plan.ts`（需支持循环体） | 用 plan 表达"2 轮进化" | ① 计划里能写出 `Evolve → Review evolved → Tournament` 的循环；② 按 plan 跑完不产生任何 unplanned 成员；③ 单测断言 `unplannedCount === 0` |
+
 ## 4.2 六个"必须照抄"的细节
 
 1. **`count` 是派发倍数，不是数量上限。** `R1 Idea count:10` → 10 个成员；嵌套时相乘（`effectiveCounts`），已对齐。
@@ -43,11 +48,13 @@
 5. **频道 `note` 是交接的主要载体**（r1 801 条，510 条带文件路径）。交接必须能携带路径，不能只有自然语言。
 6. **上限被撞时的三段式**：重试一次 → in-task fallback → 记录假设。不要直接失败，也不要静默跳过。
 
-## 4.3 三个"别照抄"
+## 4.3 五个"别照抄"
 
 1. **别把 `truncated=true` 的节点数当成员数展示。** 回放页写"500 个智能体"、树恰好在 500 截断，官方博客也说 500——三者数值重合，无法区分"恰好 500"与"≥500"。若 BioAgent 直接显示 `nodes.length`，会把下界当精确值。
 2. **别用频道事件算并发。** r1 由 `started/finished` 推出的峰值是 366，官方口径是 10。事件是任务生命周期，不是算力占用。并发只能看运行时真实状态。
 3. **别把"成员消息"当"成员步骤"。** 公开回放的消息流是**父子通信**，不是工具轨迹。UI 上把两者混在一个面板会误导用户对"可核查性"的判断。
+4. **别照抄"只导出 4 个字段"的比较账本。** r3 的内存结构有 13 个字段，导出的 `tournament_matches.json` 只剩 `a/b/winner/rationale`，结果第二轮 60 场至今复算不出来（第一轮 120 场能复现到 0.5）。账本字段是复盘能力的边界。
+5. **别把"金标准"写成单一评审。** r3 的 33 条假设各被**一位**评审打分一次（A 12 / B 13 / C 4 / D 4），分数全部挤在 0.45–0.69，而均分与锦标赛结果 81% 同向——说明这两环高度冗余。要么双评审 + 分歧标记，要么承认其中一环只是装饰。
 
 ## 4.4 真实小任务验证协议（本次未做，需自己的账号）
 

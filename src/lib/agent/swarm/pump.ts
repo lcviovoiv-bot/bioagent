@@ -36,6 +36,8 @@ import { coverageNote, nextSchedulingStep, type MemberSpec, type MemberStatus, t
 import { decideRepeat, describeSelection, selectRoundBest, type RepeatReason, type RoundSelection } from "./select";
 import { swarmMemberBudgetFen, type SwarmCaps } from "./config";
 import { buildMemberPrompt, parseMemberOutput, type UpstreamResult } from "./prompt";
+import { digestForPrompt, linkEntities, notesFromMember, type BlackboardEntry, type NoteDraft } from "./blackboard";
+import { buildSwarmReport, coverageSummary, type ReportMember, type ReportRound } from "./report";
 
 /** How many decisions one request may make. Each `run` step is one model call. */
 export const DEFAULT_PUMP_STEPS = 3;
@@ -46,10 +48,13 @@ export const MEMBER_LEASE_MS = 4 * 60 * 1000;
 export interface SwarmPumpRun {
   id: string;
   userId: string;
+  projectId: string;
   parentRunId: string;
   conversationId: string | null;
   status: string;
   goal: string;
+  /** Structured scope answers; the report renders them, it does not interpret them. */
+  scopeJson: string;
   round: number;
   maxRounds: number;
   maxAgents: number;
@@ -62,6 +67,8 @@ export interface SwarmPumpRun {
   /** Approved `repeat_if`: the only thing that lets a second round happen. */
   repeatIf: string;
   errorCode: string;
+  /** Results: the published report's file id, null until synthesis has run. */
+  summaryFileId: string | null;
 }
 
 export interface SwarmMemberRecord {
@@ -92,12 +99,63 @@ export interface PriorBest {
 
 export type ClaimOutcome = "claimed" | "taken" | "cap";
 
+/** One blackboard row, as stored. */
+export interface SwarmNoteRecord {
+  id: string;
+  memberId: string | null;
+  round: number;
+  kind: string;
+  key: string;
+  text: string;
+}
+
+/** One round ledger row, as stored (`metricJson` still unparsed). */
+export interface SwarmRoundRecord {
+  index: number;
+  status: string;
+  metricJson: string;
+  bestMemberId: string | null;
+  note: string;
+}
+
+/**
+ * Publishes the finished report and returns the file id to remember. Injected so
+ * the pump does not grow its own storage layer: the production implementation
+ * reuses `registerPublishedFile` (see `report-save.ts`), tests pass a stub.
+ * Returning null/empty means "nothing was published" — the run then stays in
+ * `synthesizing` instead of claiming to be done without a report.
+ */
+export type SwarmReportSaver = (input: { run: SwarmPumpRun; text: string }) => Promise<string | null>;
+
 export interface SwarmStore {
   /** Owner-filtered: another user's swarm is indistinguishable from missing. */
   loadRun(swarmId: string, userId: string): Promise<SwarmPumpRun | null>;
   listMembers(swarmId: string, round: number): Promise<SwarmMemberRecord[]>;
+  /** Every member of every round: the report and the blackboard join across rounds. */
+  listAllMembers(swarmId: string): Promise<SwarmMemberRecord[]>;
   /** Members across every round — the approved count is a whole-run ceiling. */
   countMembers(swarmId: string): Promise<number>;
+  /**
+   * Append one member's notes. Idempotent on
+   * `(swarmRunId, memberId, kind, key, text)`: a re-run member whose answer is
+   * unchanged adds nothing. Returns how many rows this call created.
+   */
+  addNotes(input: { swarmId: string; round: number; memberId: string; notes: NoteDraft[] }): Promise<number>;
+  /** The run's whole blackboard, oldest first. */
+  listNotes(swarmId: string): Promise<SwarmNoteRecord[]>;
+  /** Every round ledger of the run, ordered by index. */
+  listRounds(swarmId: string): Promise<SwarmRoundRecord[]>;
+  /**
+   * Persist the synthesis result. `coverage` and `reportText` go into
+   * `consumedJson` because S4 may not add schema columns; the JSON is already the
+   * run's notes slot (`actualFen` lives there too, and is merged, not replaced).
+   */
+  setSummaryFile(input: {
+    swarmId: string;
+    summaryFileId: string | null;
+    coverage: string;
+    reportText: string;
+  }): Promise<void>;
   /**
    * Insert the instances of one dispatch. Idempotent on
    * `(swarmRunId, nodeName, ordinal, round)`: a second dispatcher inserts nothing.
@@ -184,7 +242,7 @@ export type PumpStepRecord =
       repeat: RepeatReason;
     }
   | { kind: "advance_round"; from: number; to: number; bestMemberId: string | null }
-  | { kind: "synthesize"; reason: string };
+  | { kind: "synthesize"; reason: string; summaryFileId?: string | null; error?: string };
 
 export type PumpStop = "wait" | "halt" | "synthesize" | "round_closed" | "max_steps";
 
@@ -207,6 +265,13 @@ export interface PumpDeps {
   runner: SwarmMemberRunner | null;
   caps?: SwarmCaps;
   now?: () => Date;
+  /**
+   * Publishes the report. Optional so S2/S3 tests (and any caller that has not
+   * wired storage yet) still run: without it the report text is written to the
+   * run's notes slot but the run stays `synthesizing`, because there is no file
+   * id to hand the results pane.
+   */
+  saveReport?: SwarmReportSaver;
 }
 
 function taskByName(plan: SwarmPlan, name: string): SwarmPlanTask | undefined {
@@ -272,6 +337,111 @@ function dispatchSpecs(plan: SwarmPlan, specs: MemberSpec[], goal: string, prior
     }
     return { spec, inputJson: JSON.stringify(context) };
   });
+}
+
+interface SynthesisOutcome {
+  summaryFileId: string | null;
+  coverage: string;
+  /** Set when building or publishing failed; the run then stays `synthesizing`. */
+  error?: string;
+}
+
+function parseScope(json: string): Record<string, unknown> | null {
+  try {
+    const value = JSON.parse(json || "{}") as unknown;
+    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Turn the finished run into one report.
+ *
+ * Everything is read back from rows, not carried in memory: a synthesis triggered
+ * after a crash (or from another worker) must produce the same document as one
+ * triggered in the same pass that closed the last round. The notes are joined to
+ * their members to recover node names, which is what makes "two branches" mean
+ * two plan nodes rather than two instances.
+ *
+ * A publish failure is reported, not thrown: the round ledger and the report text
+ * are already paid for, and losing them because the object store was down would
+ * be worse than finishing without a file id.
+ */
+async function synthesizeRun(
+  deps: PumpDeps,
+  run: SwarmPumpRun,
+  plan: SwarmPlan | null,
+  clock: () => Date,
+): Promise<SynthesisOutcome> {
+  const members = await deps.store.listAllMembers(run.id);
+  const rounds = await deps.store.listRounds(run.id);
+  const notes = await deps.store.listNotes(run.id);
+  const nodeOf = new Map(members.map((member) => [member.id, member.nodeName]));
+  const entries: BlackboardEntry[] = notes.map((note) => ({
+    memberId: note.memberId,
+    nodeName: note.memberId ? (nodeOf.get(note.memberId) ?? "") : "",
+    round: note.round,
+    kind: note.kind,
+    key: note.key,
+    text: note.text,
+  }));
+
+  const coverage = coverageSummary(run, members);
+  const reportText = buildSwarmReport({
+    run,
+    plan,
+    scope: parseScope(run.scopeJson),
+    rounds,
+    members,
+    links: linkEntities(entries),
+  });
+
+  let summaryFileId: string | null = null;
+  let error: string | undefined;
+  if (deps.saveReport) {
+    try {
+      summaryFileId = (await deps.saveReport({ run, text: reportText })) || null;
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message.slice(0, 200) : String(failure).slice(0, 200);
+    }
+  }
+
+  try {
+    await deps.store.setSummaryFile({ swarmId: run.id, summaryFileId, coverage, reportText });
+  } catch (failure) {
+    error = error ?? (failure instanceof Error ? failure.message.slice(0, 200) : String(failure).slice(0, 200));
+  }
+
+  // `done` is only claimed when the report is actually published; otherwise the
+  // run stays `synthesizing`, which is visible and recoverable, not a false finish.
+  if (summaryFileId) {
+    await deps.store.setStatus({ swarmId: run.id, from: ["synthesizing"], to: "done", now: clock() });
+  }
+  return { summaryFileId, coverage, ...(error ? { error } : {}) };
+}
+
+/**
+ * The digest a member gets before it runs.
+ *
+ * Read per call rather than cached per pump pass: notes are written as members
+ * finish, so a cached board would hand the second member of a pass a board that
+ * is already stale. Two queries per model call is cheap next to the call itself.
+ */
+async function blackboardDigest(deps: PumpDeps, swarmId: string, memberId: string): Promise<string> {
+  const notes = await deps.store.listNotes(swarmId);
+  if (notes.length === 0) return "";
+  const members = await deps.store.listAllMembers(swarmId);
+  const nodeOf = new Map(members.map((member) => [member.id, member.nodeName]));
+  const entries: BlackboardEntry[] = notes.map((note) => ({
+    memberId: note.memberId,
+    nodeName: note.memberId ? (nodeOf.get(note.memberId) ?? "") : "",
+    round: note.round,
+    kind: note.kind,
+    key: note.key,
+    text: note.text,
+  }));
+  return digestForPrompt(entries, memberId);
 }
 
 /**
@@ -383,6 +553,11 @@ export async function pumpSwarm(
       const task = plan ? taskByName(plan, member.nodeName) : undefined;
       const prior = run.round > 1 ? await deps.store.loadRoundBest(run.id, run.round - 1) : null;
       const upstream = task ? upstreamFor(task, members, member.id, prior) : [];
+      // The blackboard, not the transcript: only named entities from *other* members,
+      // ordered by how many branches mention them. This is how a round-2 agent learns
+      // that COL1A1 already showed up in two organ systems without reading 60 answers.
+      const digest = await blackboardDigest(deps, run.id, member.id);
+      if (digest) upstream.push({ node: "黑板", label: "跨支实体", text: digest });
       const prompt = buildMemberPrompt({
         goal: run.goal,
         round: member.round,
@@ -460,6 +635,15 @@ export async function pumpSwarm(
               higher_is_better: parsed.score.higherIsBetter,
             }),
           });
+        }
+        const drafts = notesFromMember({ id: member.id, round: member.round }, parsed);
+        if (drafts.length > 0) {
+          // The trace entry is written before `finish` so the member's own row explains
+          // where the blackboard rows came from. The rows themselves are written first
+          // too: a crash between the two re-runs the member, and `addNotes` is
+          // idempotent on the full tuple, so nothing is duplicated.
+          trace.push({ kind: "notes", text: JSON.stringify(drafts) });
+          await deps.store.addNotes({ swarmId: run.id, round: member.round, memberId: member.id, notes: drafts });
         }
         await deps.store.finish({
           swarmId: run.id,
@@ -551,13 +735,22 @@ export async function pumpSwarm(
       });
 
       if (!repeat.repeat) {
-        // The ledger holds the winner and the reason it stopped; the report is S4.
+        // The ledger holds the winner and the reason it stopped; the report is built
+        // from that ledger now, in the same pass, so a run never sits in
+        // `synthesizing` with its paid-for results unread.
         await deps.store.setStatus({
           swarmId: run.id,
           from: ["running"],
           to: "synthesizing",
           errorCode: repeat.reason === "budget_exhausted" ? "budget_exhausted" : "",
           now: clock(),
+        });
+        const synthesised = await synthesizeRun(deps, { ...run, status: "synthesizing" }, plan, clock);
+        steps.push({
+          kind: "synthesize",
+          reason: repeat.reason,
+          summaryFileId: synthesised.summaryFileId,
+          ...(synthesised.error ? { error: synthesised.error } : {}),
         });
         stopped = "round_closed";
         break;
@@ -590,7 +783,13 @@ export async function pumpSwarm(
       errorCode: step.reason === "budget" ? "budget_exhausted" : "",
       now: clock(),
     });
-    steps.push({ kind: "synthesize", reason: step.reason });
+    const synthesised = await synthesizeRun(deps, { ...run, status: "synthesizing" }, plan, clock);
+    steps.push({
+      kind: "synthesize",
+      reason: step.reason,
+      summaryFileId: synthesised.summaryFileId,
+      ...(synthesised.error ? { error: synthesised.error } : {}),
+    });
     stopped = "synthesize";
     break;
   }

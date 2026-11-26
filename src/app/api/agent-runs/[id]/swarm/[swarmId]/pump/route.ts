@@ -5,6 +5,7 @@ import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/setti
 import { swarmCaps } from "@/lib/agent/swarm/config";
 import { MAX_PUMP_STEPS, pumpSwarm } from "@/lib/agent/swarm/pump";
 import { createPrismaSwarmStore } from "@/lib/agent/swarm/prisma-store";
+import { publishSwarmReport } from "@/lib/agent/swarm/report-save";
 import { swarmRunnerFromEnv } from "@/lib/agent/swarm/runner";
 import { swarmDisabledResponse, swarmGateAllows } from "@/lib/agent/swarm/gate";
 
@@ -55,7 +56,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; sw
     const maxSteps = raw === undefined || !Number.isFinite(raw) ? undefined : Math.min(MAX_PUMP_STEPS, Math.max(1, Math.floor(raw)));
 
     const result = await pumpSwarm(
-      { store: createPrismaSwarmStore(), runner, caps: swarmCaps() },
+      { store: createPrismaSwarmStore(), runner, caps: swarmCaps(), saveReport: publishSwarmReport() },
       { swarmId, userId, maxSteps },
     );
     if (!result.ok) return fail(result.detail === undefined ? { error: result.code } : { error: result.code, detail: result.detail }, result.status);
