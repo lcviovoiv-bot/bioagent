@@ -52,6 +52,7 @@ import {
   type LayoutPanelKey,
 } from "@/components/workbench/biomni/overlays";
 import { useI18n, T } from "@/lib/i18n";
+import { withSwarmFence } from "@/components/swarm/swarm-fence";
 import { normalizeTraceMessage } from "./TaskTrace";
 
 /** 结果区里的一个文件（取自 /api/projects 的 files[]）。 */
@@ -1176,7 +1177,11 @@ export function MessageRow({
   const traceEvents = useMemo(() => normalizeTraceMessage(message, sessionDetailSource), [message, sessionDetailSource]);
   // W2: only names this turn actually produced become links (lookup, never guess).
   const fileLinks = useMemo(() => buildFileLinkMap(message.artifacts ?? []), [message.artifacts]);
-  const markdownComponents = useMemo(() => createMdComponents(fileLinks), [fileLinks]);
+  const markdownComponents = useMemo(
+    // ```swarm 围栏换成计划卡；解析失败时 withSwarmFence 会退回原始代码块。
+    () => withSwarmFence(createMdComponents(fileLinks)),
+    [fileLinks],
+  );
   const traceSeconds = tracesCard && typeof tracesCard.seconds === "number" ? tracesCard.seconds : undefined;
   const sourcesFromTrace = traceEvents.reduce((max, event) => (event.kind === "sources" ? Math.max(max, event.count) : max), 0);
   const sourceCount = sourcesCard?.count ?? sourcesFromTrace;

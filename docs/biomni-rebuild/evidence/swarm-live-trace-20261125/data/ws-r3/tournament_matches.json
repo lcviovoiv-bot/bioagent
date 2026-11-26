@@ -1,0 +1,1082 @@
+[
+ {
+  "a": "H09",
+  "b": "H22",
+  "winner": "H09",
+  "rationale": "Bone-first sink is a testable systemic hierarchy (denosumab add-on, bone-turnover strata) that explains why non-bone lesions diverge; H22 relocates an established IFN-memory mechanism (Qiu 2023) with modest novelty."
+ },
+ {
+  "a": "H07",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "H11 is broadly applicable, retrospectively testable in existing serial-CT cohorts and is a mandatory null competitor; H07 is brain-restricted and rests on ~5 imaged patients with the source model favoring intrinsic sensitivity."
+ },
+ {
+  "a": "H04",
+  "b": "H12",
+  "winner": "H12",
+  "rationale": "H12 converts the artifact explanation into an estimable quantity with a unique lesion-count scaling signature; H04 is testable only where nodal drainage is mappable and is weakened by distant-LN compensation data."
+ },
+ {
+  "a": "H15",
+  "b": "H25",
+  "winner": "H15",
+  "rationale": "H15 is a decisive cross-modal reclassification test in imaging-rich cohorts; H25 has no lesion-level ERV data and noisy TE quantification."
+ },
+ {
+  "a": "H02",
+  "b": "H16",
+  "winner": "H16",
+  "rationale": "H16 is more novel (MerTK efferocytic scar), explains inconsistent abscopal effects and is clinically actionable; H02 overstates the TOX lock (TOX loss kills rather than rescues) and is near the edge of feasibility."
+ },
+ {
+  "a": "H24",
+  "b": "H01",
+  "winner": "H24",
+  "rationale": "Both are lesion-level; H24 introduces a genuinely new kinetic mechanism (ecDNA random segregation) with a serial plasma readout, whereas H01 is partly pre-empted (blood-tumor overlap) and contradicted by resident-clone-driven regression."
+ },
+ {
+  "a": "H06",
+  "b": "H20",
+  "winner": "H20",
+  "rationale": "H20 directly predicts a within-patient hierarchy of lesion outcomes with an interventional debulking discriminator; H06 adds only clonotype selectivity to an established liver effect, with no direct evidence for selectivity."
+ },
+ {
+  "a": "H13",
+  "b": "H10",
+  "winner": "H13",
+  "rationale": "H13 is well grounded and its ctDNA lead-time claim is decisive and feasible; H10 rests on a single ovarian model and is confounded by ascites in dMMR cohorts."
+ },
+ {
+  "a": "H08",
+  "b": "H05",
+  "winner": "H05",
+  "rationale": "H05 offers a cheap, well-powered interaction test (germline HLA x lesion HLA-LOH) that converts description into a stratified rule; H08 is largely already explained by organ contexture and TLS literature."
+ },
+ {
+  "a": "H19",
+  "b": "H17",
+  "winner": "H17",
+  "rationale": "H17 has a concrete within-branch before/after exposure design; H19 is heavily confounded (antibiotics mark sicker patients) and has low testability at lesion level."
+ },
+ {
+  "a": "H03",
+  "b": "H14",
+  "winner": "H03",
+  "rationale": "H03 is an original, WES-invisible lesion-level determinant with a concrete sorted-myeloid readout; H14 discriminator cannot be executed in most cohorts."
+ },
+ {
+  "a": "H18",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "H21 reconciles conflicting AP-loss literature via conditional fitness under T-cell pressure with a decisive growth-rate x clonal-expansion discriminator; H18 causal leap to underdosing is unsupported and contradicted by isotype data."
+ },
+ {
+  "a": "H21",
+  "b": "H05",
+  "winner": "H21",
+  "rationale": "Overlapping AP-loss axis; H21 covers all AP-loss modes and resolves the clonal-vs-subclonal paradox, whereas H05 depends on a germline main effect that failed replication in NSCLC (Negrao 2019)."
+ },
+ {
+  "a": "H12",
+  "b": "H03",
+  "winner": "H12",
+  "rationale": "H12 is foundational: every biological hypothesis must exceed its estimated artifact fraction; H03 is more novel but its gene-direction premise is contradicted by concurrent TET2/DNMT3A cohorts."
+ },
+ {
+  "a": "H16",
+  "b": "H15",
+  "winner": "H16",
+  "rationale": "Both fill gaps; H16 proposes a new mechanism (efferocytic polarity of treated lesions) with a direct intervention (MerTK/PI3Kgamma), while H15 is a calibration layer that cannot by itself explain biological discordance."
+ },
+ {
+  "a": "H20",
+  "b": "H13",
+  "winner": "H13",
+  "rationale": "H13 is better supported (subclonal sensitivity) and its clone-resolved ctDNA lead-time test identifies the progressing lesion prospectively; H20 key burden-by-ICI interaction is not seen in meta-analysis."
+ },
+ {
+  "a": "H09",
+  "b": "H17",
+  "winner": "H09",
+  "rationale": "H09 offers a cross-cancer, intervention-testable systemic hierarchy; H17 population is shrinking and confounded by oncogene-intrinsic ICI resistance in EGFR NSCLC."
+ },
+ {
+  "a": "H11",
+  "b": "H24",
+  "winner": "H11",
+  "rationale": "H11 is a near-certain partial contributor testable at zero cost in existing cohorts; H24 is novel but its patient kinetics and cfDNA lesion attribution are unsolved."
+ },
+ {
+  "a": "H23",
+  "b": "H07",
+  "winner": "H23",
+  "rationale": "H23 inverts the causal reading of WNT-high lesions with an excellent phylogeny-vs-organ discriminator feasible in rapid-autopsy material; H07 has thin human evidence."
+ },
+ {
+  "a": "H02",
+  "b": "H19",
+  "winner": "H02",
+  "rationale": "H02 has a precise paired-lesion chromatin readout; H19 is confounded and weakly testable."
+ },
+ {
+  "a": "H06",
+  "b": "H10",
+  "winner": "H06",
+  "rationale": "H06 includes a sharp specificity control (bystander virus-specific clones) and applies to the common liver-metastasis setting; H10 depends on one ovarian-model study."
+ },
+ {
+  "a": "H14",
+  "b": "H08",
+  "winner": "H08",
+  "rationale": "H08 is testable as a nested organ+TLS model in existing cohorts; H14 discriminator (TCR sharing at first scan) is not executable in most cohorts."
+ },
+ {
+  "a": "H22",
+  "b": "H04",
+  "winner": "H04",
+  "rationale": "H04 yields a novel graph prediction (co-fluctuation of lesions sharing a nodal basin) testable at zero cost on serial CT; H22 is largely pre-empted by Qiu 2023."
+ },
+ {
+  "a": "H25",
+  "b": "H01",
+  "winner": "H01",
+  "rationale": "H01 has a crisp 2x2 multi-lesion TCR design; H25 lacks lesion-level ERV data and has poor quantification."
+ },
+ {
+  "a": "H16",
+  "b": "H09",
+  "winner": "H16",
+  "rationale": "H16 directly predicts which non-treated lesions diverge after focal therapy, via a measurable scar phenotype, and is more novel; H09 phenomenon (bone mets = worse ICI) is known and its denosumab premise has inconsistent clinical support."
+ },
+ {
+  "a": "H21",
+  "b": "H13",
+  "winner": "H21",
+  "rationale": "H21 adds a falsifiable conditional mechanism (AP-loss fitness only under T-cell pressure); H13 restates established subclonal-sensitivity logic, and Reuben 2017 shows immune infiltration rather than genomics tracks lesion response."
+ },
+ {
+  "a": "H12",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "Both are null-model competitors; H11 predicts which specific lesions grow (fastest pre-treatment kinetics) under fractional inhibition, whereas H12 estimates only the size of the artifact fraction, which DART mixed-response survival data already bound as minor."
+ },
+ {
+  "a": "H23",
+  "b": "H01",
+  "winner": "H23",
+  "rationale": "H23 discriminator (phylogeny vs organ for WNT-high lesions) is executable in existing autopsy cohorts; H01 strong form is contradicted by tissue-resident clone-driven regression."
+ },
+ {
+  "a": "H02",
+  "b": "H03",
+  "winner": "H03",
+  "rationale": "H03 is more novel (WES-invisible myeloid genotype) and more feasible (sorted-myeloid VAF); H02 requires paired multiome on scarce tumor-specific T cells."
+ },
+ {
+  "a": "H08",
+  "b": "H04",
+  "winner": "H04",
+  "rationale": "H04 makes a novel, zero-cost co-fluctuation prediction; H08 increment over established organ/TLS literature is small."
+ },
+ {
+  "a": "H05",
+  "b": "H24",
+  "winner": "H05",
+  "rationale": "H05 is cheaply testable in existing WES+HLA-typed ICI cohorts with a clean interaction prediction; H24 requires unsolved cfDNA lesion attribution."
+ },
+ {
+  "a": "H15",
+  "b": "H20",
+  "winner": "H15",
+  "rationale": "H15 directly quantifies how much of the replicated organ effect is modality artifact, a gap no study fills; H20 is an incremental extension of the 2017 invigoration-to-burden model."
+ },
+ {
+  "a": "H17",
+  "b": "H18",
+  "winner": "H17",
+  "rationale": "H17 has a concrete within-branch before/after exposure design and plausible cross-resistance biology; H18 underdosing claim is contradicted by isotype data (liver mets resist both Fc-active and Fc-silent antibodies)."
+ },
+ {
+  "a": "H07",
+  "b": "H25",
+  "winner": "H07",
+  "rationale": "H07 is mechanistically current (DKK1/BBB 2026) with a feasible DCE-MRI cohort; H25 decisive experiment is hard and quantification noisy."
+ },
+ {
+  "a": "H22",
+  "b": "H10",
+  "winner": "H22",
+  "rationale": "H22 rests on a validated mechanism (IFN epigenetic memory) and a feasible paired-lesion ATAC design; H10 generality is unproven."
+ },
+ {
+  "a": "H14",
+  "b": "H19",
+  "winner": "H14",
+  "rationale": "H14 can be redesigned around ctDNA triage, which is measurable in everyone; H19 remains confounded by illness severity."
+ },
+ {
+  "a": "H16",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "H21 applies to most ICI-treated patients and is testable in serial imaging + WES cohorts; H16 is restricted to patients with prior focal therapy and limited by rarity of abscopal events."
+ },
+ {
+  "a": "H11",
+  "b": "H23",
+  "winner": "H11",
+  "rationale": "H11 is a pan-cancer, zero-cost competitor that must be partialled out before WNT/niche effects can be claimed; H23 covers a subset of lesions."
+ },
+ {
+  "a": "H03",
+  "b": "H15",
+  "winner": "H15",
+  "rationale": "H15 is better supported (organ-dependent ctDNA shedding, bone flare, PET dissociation all documented) and its cross-modal test is decisive; H03 direction-of-effect premise is contradicted."
+ },
+ {
+  "a": "H13",
+  "b": "H09",
+  "winner": "H09",
+  "rationale": "H09 adds an interventional, organ-hierarchy prediction; H13 is largely pre-existing subclonal logic."
+ },
+ {
+  "a": "H05",
+  "b": "H04",
+  "winner": "H05",
+  "rationale": "H05 is executable now in WES+HLA-typed cohorts; H04 applies only where nodal drainage is mappable."
+ },
+ {
+  "a": "H17",
+  "b": "H06",
+  "winner": "H06",
+  "rationale": "H06 addresses the common liver-metastasis setting with a clean bystander-clonotype specificity control; H17 relevant population is shrinking with ICI-first sequencing."
+ },
+ {
+  "a": "H01",
+  "b": "H07",
+  "winner": "H01",
+  "rationale": "H01 has broad applicability and a highly testable multi-lesion TCR design; H07 is brain-only with thin human data."
+ },
+ {
+  "a": "H08",
+  "b": "H02",
+  "winner": "H02",
+  "rationale": "H02 lesion-level chromatin-fixity application is untested and conceptually sharp; H08 is mostly already explained."
+ },
+ {
+  "a": "H20",
+  "b": "H14",
+  "winner": "H20",
+  "rationale": "H20 has an interventional within-patient test (debulking, then measure conversion of stable lesions); H14 marker is impractical at decision point."
+ },
+ {
+  "a": "H24",
+  "b": "H22",
+  "winner": "H24",
+  "rationale": "H24 is a genuinely new determinant (ecDNA dosage churn); H22 relocates an established mechanism."
+ },
+ {
+  "a": "H18",
+  "b": "H25",
+  "winner": "H18",
+  "rationale": "H18 offers a sharp paired Fc-active/Fc-silent tracer discriminator; H25 decisive experiment is hard."
+ },
+ {
+  "a": "H19",
+  "b": "H10",
+  "winner": "H10",
+  "rationale": "H10 has a feasible three-compartment (ascites/omentum/non-peritoneal) design; H19 is confounded."
+ },
+ {
+  "a": "H21",
+  "b": "H11",
+  "winner": "H21",
+  "rationale": "H21 supplies a mechanism for which lesions escape and why only in responders, and its discriminator already incorporates lesion kinetics; H11 is an essential null but does not explain the biological cause of differential sensitivity."
+ },
+ {
+  "a": "H16",
+  "b": "H05",
+  "winner": "H16",
+  "rationale": "H16 is more novel and offers an actionable intervention (MerTK/PI3Kgamma blockade at the irradiated lesion); H05 germline premise is fragile."
+ },
+ {
+  "a": "H15",
+  "b": "H06",
+  "winner": "H15",
+  "rationale": "H15 has stronger evidence for each component and a decisive cross-modal test; H06 selectivity claim is unsupported."
+ },
+ {
+  "a": "H12",
+  "b": "H23",
+  "winner": "H12",
+  "rationale": "H12 lesion-count scaling test applies to every cohort and must precede biological attribution; H23 is restricted to WNT-high lesions."
+ },
+ {
+  "a": "H01",
+  "b": "H13",
+  "winner": "H01",
+  "rationale": "H01 reframes the lesion-level problem as a repertoire graph with a decisive 2x2 design; H13 is largely established."
+ },
+ {
+  "a": "H24",
+  "b": "H02",
+  "winner": "H24",
+  "rationale": "H24 introduces a new dynamic genetic mechanism with serial plasma readout; H02 needs scarce paired chromatin data and overstates the TOX lock."
+ },
+ {
+  "a": "H04",
+  "b": "H20",
+  "winner": "H04",
+  "rationale": "H04 makes a novel spatial-graph prediction testable on existing serial CT; H20 is an incremental extension of an existing ratio model."
+ },
+ {
+  "a": "H03",
+  "b": "H17",
+  "winner": "H03",
+  "rationale": "H03 is more novel and feasible via sorted-myeloid genotyping; H17 is confounded by intrinsic oncogene-driven resistance."
+ },
+ {
+  "a": "H18",
+  "b": "H07",
+  "winner": "H18",
+  "rationale": "H18 discriminator (paired Fc-active vs Fc-silent immunoPET) can use registered 89Zr-PD-1/PD-L1 imaging trials; H07 rests on 5 imaged patients."
+ },
+ {
+  "a": "H08",
+  "b": "H10",
+  "winner": "H08",
+  "rationale": "H08 has broader evidence for organ-dependent TLS biology; H10 depends on one model study."
+ },
+ {
+  "a": "H22",
+  "b": "H14",
+  "winner": "H22",
+  "rationale": "H22 has a validated mechanism and feasible paired-lesion design; H14 marker is impractical."
+ },
+ {
+  "a": "H25",
+  "b": "H19",
+  "winner": "H25",
+  "rationale": "H25 is mechanistically grounded (viral mimicry) with an immunopeptidomic route; H19 is confounded and weakly testable."
+ },
+ {
+  "a": "H21",
+  "b": "H15",
+  "winner": "H21",
+  "rationale": "H15 is a calibration layer; H21 explains true biological discordance with a mechanism, and tissue data show some discordance is real."
+ },
+ {
+  "a": "H16",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "H11 applies to every patient and is testable now at zero cost; H16 is limited to the prior-focal-therapy subset and power-constrained."
+ },
+ {
+  "a": "H09",
+  "b": "H12",
+  "winner": "H12",
+  "rationale": "H12 is more testable and broadly applicable; H09 bone-sink signal is confounded by stage and burden in existing cohorts."
+ },
+ {
+  "a": "H01",
+  "b": "H04",
+  "winner": "H01",
+  "rationale": "H01 is testable across anatomies; H04 requires mappable drainage, and distant-LN compensation weakens it."
+ },
+ {
+  "a": "H05",
+  "b": "H03",
+  "winner": "H05",
+  "rationale": "H05 is cheaper to test and has a clean interaction prediction; H03 direction of effect is unresolved."
+ },
+ {
+  "a": "H24",
+  "b": "H06",
+  "winner": "H24",
+  "rationale": "H24 is more novel and less pre-empted; H06 reduces to the known liver effect without selectivity evidence."
+ },
+ {
+  "a": "H23",
+  "b": "H18",
+  "winner": "H23",
+  "rationale": "H23 is a reviewer-endorsed missing piece with an excellent discriminator; H18 is judged other-more-likely."
+ },
+ {
+  "a": "H20",
+  "b": "H22",
+  "winner": "H20",
+  "rationale": "H20 has an interventional natural experiment (resection/ablation on continuous ICI); H22 is largely pre-empted."
+ },
+ {
+  "a": "H02",
+  "b": "H17",
+  "winner": "H02",
+  "rationale": "H02 is a more novel lesion-level mechanism with a direct readout; H17 is confounded by EGFR-intrinsic resistance."
+ },
+ {
+  "a": "H08",
+  "b": "H07",
+  "winner": "H07",
+  "rationale": "H07 is underexplored and mechanistically current, with a feasible DCE-MRI cohort; H08 is largely already explained."
+ },
+ {
+  "a": "H25",
+  "b": "H10",
+  "winner": "H10",
+  "rationale": "H10 has a feasible, discriminating three-compartment design; H25 relies on noisy multi-mapped TE quantification."
+ },
+ {
+  "a": "H14",
+  "b": "H19",
+  "winner": "H14",
+  "rationale": "Rematch (pool exhausted): H14 remains more testable after ctDNA redesign; H19 confounded."
+ },
+ {
+  "a": "H21",
+  "b": "H12",
+  "winner": "H21",
+  "rationale": "Mixed response predicts worse OS even within RECIST SD (DART S1609), implying real biology that H21 can explain; H12 bounds noise but does not identify cause."
+ },
+ {
+  "a": "H11",
+  "b": "H15",
+  "winner": "H11",
+  "rationale": "H11 predicts which lesions progress and is testable in any serial-CT cohort; H15 needs multi-modal imaging-rich cohorts."
+ },
+ {
+  "a": "H24",
+  "b": "H09",
+  "winner": "H09",
+  "rationale": "H09 rests on a replicated clinical association plus a defined OPN/osteoclast mechanism; H24 kinetic claim is untested in patients."
+ },
+ {
+  "a": "H01",
+  "b": "H05",
+  "winner": "H05",
+  "rationale": "H05 is a reviewer-endorsed missing piece testable in existing WES+HLA cohorts; H01 strong form contradicted by resident-clone data."
+ },
+ {
+  "a": "H23",
+  "b": "H04",
+  "winner": "H23",
+  "rationale": "H23 discriminator is feasible in existing autopsy cohorts; H04 is anatomically restricted."
+ },
+ {
+  "a": "H03",
+  "b": "H20",
+  "winner": "H03",
+  "rationale": "H03 is more underexplored (lesion-level CHIP myeloid infiltration) and directly testable; H20 is an incremental extension."
+ },
+ {
+  "a": "H02",
+  "b": "H06",
+  "winner": "H02",
+  "rationale": "H02 proposes a new lesion-level determinant; H06 restates the liver effect."
+ },
+ {
+  "a": "H13",
+  "b": "H18",
+  "winner": "H13",
+  "rationale": "H13 is better supported and its ctDNA lead-time test is feasible; H18 causal premise is weak."
+ },
+ {
+  "a": "H22",
+  "b": "H08",
+  "winner": "H22",
+  "rationale": "H22 offers an ex vivo perturbation discriminator (IFN withdrawal + JAK/TBK1 challenge); H08 adds little over organ label."
+ },
+ {
+  "a": "H17",
+  "b": "H07",
+  "winner": "H17",
+  "rationale": "H17 is more biologically supported and testable with archival pre-MAPKi biopsies; H07 human evidence is thin."
+ },
+ {
+  "a": "H10",
+  "b": "H14",
+  "winner": "H10",
+  "rationale": "H10 has a direct tissue readout; H14 is impractical."
+ },
+ {
+  "a": "H25",
+  "b": "H19",
+  "winner": "H25",
+  "rationale": "Rematch: H25 remains better grounded mechanistically."
+ },
+ {
+  "a": "H21",
+  "b": "H09",
+  "winner": "H21",
+  "rationale": "H21 has broader within-patient explanatory reach and a decisive discriminator; H09 bone signal is confounded by burden."
+ },
+ {
+  "a": "H11",
+  "b": "H05",
+  "winner": "H11",
+  "rationale": "H11 is a pan-cohort competitor every lesion-level claim must beat; H05 depends on a fragile germline premise."
+ },
+ {
+  "a": "H12",
+  "b": "H16",
+  "winner": "H16",
+  "rationale": "H16 is an underexplored mechanism with an intervention; H12 is a necessary but non-mechanistic correction."
+ },
+ {
+  "a": "H15",
+  "b": "H23",
+  "winner": "H15",
+  "rationale": "H15 components are each documented and its test is decisive; H23 overreaches across cancer types (tumor-intrinsic CTNNB1 exclusion in HCC/melanoma)."
+ },
+ {
+  "a": "H24",
+  "b": "H03",
+  "winner": "H03",
+  "rationale": "H03 has a concrete, feasible tissue readout (CHIP VAF in sorted lesion myeloid cells); H24 cfDNA lesion attribution is unsolved."
+ },
+ {
+  "a": "H01",
+  "b": "H02",
+  "winner": "H01",
+  "rationale": "H01 multi-lesion TCR design is more feasible than paired multiome on rare tumor-specific T cells."
+ },
+ {
+  "a": "H04",
+  "b": "H13",
+  "winner": "H13",
+  "rationale": "H13 is better supported and feasible; H04 is anatomy-limited."
+ },
+ {
+  "a": "H20",
+  "b": "H18",
+  "winner": "H20",
+  "rationale": "H20 has more supported biology (antigen trapping, invigoration-to-burden ratio)."
+ },
+ {
+  "a": "H22",
+  "b": "H06",
+  "winner": "H06",
+  "rationale": "H06 adds a clean specificity test of clonotype-selective hepatic deletion; H22 is pre-empted by Qiu 2023."
+ },
+ {
+  "a": "H10",
+  "b": "H07",
+  "winner": "H07",
+  "rationale": "H07 is more current and has an MRI-based within-patient control; H10 is confounded by ascites."
+ },
+ {
+  "a": "H08",
+  "b": "H25",
+  "winner": "H08",
+  "rationale": "H08 is better supported by existing TLS/organ data."
+ },
+ {
+  "a": "H14",
+  "b": "H19",
+  "winner": "H14",
+  "rationale": "Rematch: unchanged reasoning."
+ },
+ {
+  "a": "H21",
+  "b": "H01",
+  "winner": "H21",
+  "rationale": "H21 is reviewer-endorsed and reconciles conflicting data; H01 strong form contradicted."
+ },
+ {
+  "a": "H11",
+  "b": "H03",
+  "winner": "H11",
+  "rationale": "H11 is more testable and broadly applicable; H03 direction unresolved."
+ },
+ {
+  "a": "H16",
+  "b": "H23",
+  "winner": "H16",
+  "rationale": "H16 is more novel with an actionable intervention; H23 overreaches across cancer types."
+ },
+ {
+  "a": "H15",
+  "b": "H12",
+  "winner": "H12",
+  "rationale": "H12 is cheaper and applies to every cohort, with a signature no biological competitor can mimic."
+ },
+ {
+  "a": "H05",
+  "b": "H09",
+  "winner": "H05",
+  "rationale": "H05 interaction test is cheap and cleanly discriminating; H09 is confounded by stage and burden."
+ },
+ {
+  "a": "H24",
+  "b": "H13",
+  "winner": "H24",
+  "rationale": "H24 is a new mechanism; H13 is established subclonal logic."
+ },
+ {
+  "a": "H02",
+  "b": "H20",
+  "winner": "H02",
+  "rationale": "H02 is a more underexplored lesion-level mechanism; H20 is incremental."
+ },
+ {
+  "a": "H04",
+  "b": "H06",
+  "winner": "H04",
+  "rationale": "H04 makes a more novel graph prediction than the established liver effect in H06."
+ },
+ {
+  "a": "H17",
+  "b": "H22",
+  "winner": "H17",
+  "rationale": "H17 offers a within-branch exposure design; H22 is pre-empted."
+ },
+ {
+  "a": "H08",
+  "b": "H18",
+  "winner": "H18",
+  "rationale": "H18 is far more novel and has a sharp paired-tracer discriminator; H08 is mostly already explained."
+ },
+ {
+  "a": "H07",
+  "b": "H14",
+  "winner": "H07",
+  "rationale": "H07 has a feasible within-patient MRI design; H14 is impractical."
+ },
+ {
+  "a": "H10",
+  "b": "H25",
+  "winner": "H10",
+  "rationale": "H10 has a feasible discriminating design; H25 quantification problems persist."
+ },
+ {
+  "a": "H21",
+  "b": "H24",
+  "winner": "H21",
+  "rationale": "H21 has stronger support and a more feasible discriminator."
+ },
+ {
+  "a": "H16",
+  "b": "H01",
+  "winner": "H16",
+  "rationale": "H16 is reviewer-endorsed and more novel; H01 is partly pre-empted."
+ },
+ {
+  "a": "H12",
+  "b": "H05",
+  "winner": "H12",
+  "rationale": "H12 is more feasible and is a prerequisite calibration for H05 lesion-level calls."
+ },
+ {
+  "a": "H15",
+  "b": "H09",
+  "winner": "H15",
+  "rationale": "H15 predicts that part of the bone effect is a modality artifact (bone flare, sclerotic healing), which must be removed before H09 bone-sink claims."
+ },
+ {
+  "a": "H03",
+  "b": "H23",
+  "winner": "H23",
+  "rationale": "H23 has a cleaner phylogeny-vs-organ discriminator; H03 direction of effect is unresolved."
+ },
+ {
+  "a": "H02",
+  "b": "H04",
+  "winner": "H04",
+  "rationale": "H04 has a zero-cost first test on serial CT; H02 needs scarce paired multiome."
+ },
+ {
+  "a": "H13",
+  "b": "H17",
+  "winner": "H13",
+  "rationale": "H13 is better supported and more testable."
+ },
+ {
+  "a": "H20",
+  "b": "H07",
+  "winner": "H20",
+  "rationale": "H20 has broader applicability and an interventional test."
+ },
+ {
+  "a": "H06",
+  "b": "H18",
+  "winner": "H06",
+  "rationale": "Both posit hepatic sinks; T-cell siphoning (Yu 2021) is better evidenced than antibody underdosing."
+ },
+ {
+  "a": "H22",
+  "b": "H25",
+  "winner": "H22",
+  "rationale": "H22 rests on a validated mechanism with a feasible perturbation test."
+ },
+ {
+  "a": "H10",
+  "b": "H08",
+  "winner": "H08",
+  "rationale": "Rematch: H08 remains better supported."
+ },
+ {
+  "a": "H14",
+  "b": "H19",
+  "winner": "H14",
+  "rationale": "Rematch: unchanged."
+ },
+ {
+  "a": "E01",
+  "b": "H21",
+  "winner": "E01",
+  "rationale": "E01 keeps H21's AP-loss x systemic-expansion interaction but places it inside a variance decomposition that can also falsify it (AP loss explaining little variance); correctness 0.70 vs 0.65 and it answers the \"interacting causes\" requirement directly. Lower feasibility (no cohort has lesion RECIST + genotype + TCR) keeps the margin narrow."
+ },
+ {
+  "a": "E01",
+  "b": "H12",
+  "winner": "H12",
+  "rationale": "H12 is a near-free re-analysis (resegmentation/threshold simulation) with testability 0.85 and feasibility 0.80 that gates every other explanation; E01 contains the same test as its first layer but adds an expensive multi-omic assembly, so the stand-alone null model is the better bet."
+ },
+ {
+  "a": "E01",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "H11 delivers the kinetic-layer test from existing trial data at feasibility 0.80; E01's retrospective arm is likely underpowered and is largely a superset whose extra layers cannot be run until H11-type data exist."
+ },
+ {
+  "a": "E01",
+  "b": "H15",
+  "winner": "H15",
+  "rationale": "H15 (correctness 0.70, feasibility 0.60) is decided by re-measurement of organ-biased imaging/ctDNA shedding, which is cheaper and more decisive than E01's full decomposition; E01 inherits this term."
+ },
+ {
+  "a": "E01",
+  "b": "H16",
+  "winner": "E01",
+  "rationale": "H16 depends on selecting previously irradiated lesions with confounding by RT indication; E01 can be run retrospectively on lesion-level trial data (Dilley/Kerioui-type) and has higher correctness and testability despite lower feasibility."
+ },
+ {
+  "a": "E01",
+  "b": "H05",
+  "winner": "E01",
+  "rationale": "H05's germline-HLA buffering failed replication in the literature (Negrao 2019); E01's hierarchy addresses HLA/AP loss conditionally and has higher correctness (0.70 vs 0.55)."
+ },
+ {
+  "a": "E01",
+  "b": "H13",
+  "winner": "E01",
+  "rationale": "H13 was rated other_more_likely (clonal mosaic is only one layer); E01 includes clone-resolved information as one term while quantifying what remains for kinetics, measurement and organ."
+ },
+ {
+  "a": "E02",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "E02 is a simplification of H21 whose reframing (mixed response = working immunity) conflicts with the poor survival of mixed responders and whose between-patient design is confounded by organ and biopsy timing; H21's richer conditional model wins."
+ },
+ {
+  "a": "E02",
+  "b": "H05",
+  "winner": "H05",
+  "rationale": "Both have existing-cohort designs, but H05 is cheaper (germline typing from existing WES) and scores higher on testability/feasibility; E02's verdict other_more_likely and correctness 0.55 are not better than H05's."
+ },
+ {
+  "a": "E02",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "H11's kinetic discriminator is cheap and decisive (0.85/0.80); E02's predictions depend on rare genetic AP defects in resistance biopsies."
+ },
+ {
+  "a": "E02",
+  "b": "H16",
+  "winner": "H16",
+  "rationale": "H16 is more novel (0.70) and has a distinctive within-patient intervention contrast; E02 mostly restates H21 as a cohort-level association."
+ },
+ {
+  "a": "E02",
+  "b": "H24",
+  "winner": "E02",
+  "rationale": "H24 (ecDNA churn) has lower correctness (0.50) and needs serial ecDNA-resolved sampling; E02 can be tested in existing resistance-biopsy sets."
+ },
+ {
+  "a": "E02",
+  "b": "H23",
+  "winner": "H23",
+  "rationale": "H23 was rated missing_piece with a concrete organ-linked readout; E02 was rated other_more_likely because its central reframing is in tension with survival data."
+ },
+ {
+  "a": "E02",
+  "b": "H01",
+  "winner": "E02",
+  "rationale": "H01 needs multi-lesion TCR-seq with abundance-weighted overlap and was rated other_more_likely; E02 is cheaper and uses existing biopsy cohorts."
+ },
+ {
+  "a": "E03",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "E03 has correctness 0.45 and feasibility 0.35 (needs rapid autopsy of ICI mixed responders with archived baseline lesions); H21 has the same type of discriminator with much better feasibility."
+ },
+ {
+  "a": "E03",
+  "b": "H16",
+  "winner": "H16",
+  "rationale": "H16 is more feasible and better evidenced (0.65 vs 0.45 correctness); E03's timing arithmetic (reseeding over years vs pre-existing escape alterations) is unfavourable."
+ },
+ {
+  "a": "E03",
+  "b": "H01",
+  "winner": "H01",
+  "rationale": "Both other_more_likely, but H01 can be tested in biopsy cohorts (feasibility higher) while E03 requires autopsy-grade sampling."
+ },
+ {
+  "a": "E03",
+  "b": "H09",
+  "winner": "E03",
+  "rationale": "E03's shared-breakpoint discriminator is decisive in principle and targets the lesion-autonomy blind spot; H09 (bone sink, OPN osteoclasts) is mostly correlative and organ-restricted."
+ },
+ {
+  "a": "E03",
+  "b": "H13",
+  "winner": "H13",
+  "rationale": "H13 uses clone-resolved ctDNA with TRACERx-type data already available; E03 is a harder variant of the same phylogenetic logic with lower feasibility."
+ },
+ {
+  "a": "E03",
+  "b": "H24",
+  "winner": "H24",
+  "rationale": "H24 is more feasible (0.55 vs 0.35) and more correct (0.50 vs 0.45) at the same novelty."
+ },
+ {
+  "a": "E03",
+  "b": "H04",
+  "winner": "H04",
+  "rationale": "H04 (draining-LN supply) can be tested with LN imaging/biopsy in existing programs, whereas E03 needs autopsy and molecular-clock dating."
+ },
+ {
+  "a": "E04",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "E04 inherits H21's biology (novelty 0.45) and adds a clinical protocol; as a hypothesis H21 is stronger, but E04 is the best vehicle for testing it."
+ },
+ {
+  "a": "E04",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "H11's retrospective kinetic test needs no new biopsies (feasibility 0.80); E04 requires negotiated paired biopsies in trials that historically under-enrol."
+ },
+ {
+  "a": "E04",
+  "b": "H16",
+  "winner": "H16",
+  "rationale": "H16 is more novel and has a mechanism-specific contrast; E04's trial piggy-back lacks mandated biopsies (no correlative requirement in NCT04974671)."
+ },
+ {
+  "a": "E04",
+  "b": "H12",
+  "winner": "H12",
+  "rationale": "H12 is a cheap gating null model; E04 cannot resolve artifact explanations without H12-type measurement controls."
+ },
+ {
+  "a": "E04",
+  "b": "H15",
+  "winner": "H15",
+  "rationale": "H15 scores higher on correctness and testability (0.70/0.75) with a re-measurement design; E04's power depends on rare AP-discordant lesions."
+ },
+ {
+  "a": "E04",
+  "b": "H05",
+  "winner": "E04",
+  "rationale": "E04 uses within-patient paired lesions (removes patient-level HLA/germline confounding) and has higher correctness (0.60 vs 0.55); H05 failed replication."
+ },
+ {
+  "a": "E04",
+  "b": "H02",
+  "winner": "E04",
+  "rationale": "H02 (epigenetic scarred resident T cells) requires chromatin profiling of rare resident cells; E04 has named trials, a functional SBRT readout, and better feasibility."
+ },
+ {
+  "a": "E05",
+  "b": "H06",
+  "winner": "E05",
+  "rationale": "E05 turns H06's liver-sink association into a site-randomisable intervention with dose-response and a clonotype-specificity control - exactly what Reviewer A said was missing; stronger discriminator on the same biology."
+ },
+ {
+  "a": "E05",
+  "b": "H16",
+  "winner": "H16",
+  "rationale": "H16 is more novel and better evidenced (0.65 vs 0.50 correctness); E05's clonal-deletion premise is unevidenced and a prior retrospective was negative."
+ },
+ {
+  "a": "E05",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "H11 is nearly free and eliminates tumour-burden confounding that also threatens E05's volume-response slope."
+ },
+ {
+  "a": "E05",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "H21 has a more feasible, better-supported discriminator; E05 was rated other_more_likely (liver metastasis as burden marker)."
+ },
+ {
+  "a": "E05",
+  "b": "H09",
+  "winner": "E05",
+  "rationale": "E05 has an intervention and a quantitative dose-response; H09 (bone sink) is correlative and organ-specific."
+ },
+ {
+  "a": "E05",
+  "b": "H23",
+  "winner": "H23",
+  "rationale": "H23 was rated missing_piece and is more feasible; E05's verdict other_more_likely and correctness 0.50 make it a close but lower call."
+ },
+ {
+  "a": "E05",
+  "b": "H18",
+  "winner": "E05",
+  "rationale": "H18 (Fc-mediated organ sink) has correctness 0.45 and was rated other_more_likely; E05 gives a clearer intervention-based discrimination."
+ },
+ {
+  "a": "E06",
+  "b": "H18",
+  "winner": "E06",
+  "rationale": "E06 subsumes H18's drug-access test (89Zr-anti-PD-(L)1) and adds CD8 PET to separate access from exclusion from intrinsic escape; higher correctness (0.65 vs 0.45)."
+ },
+ {
+  "a": "E06",
+  "b": "H15",
+  "winner": "E06",
+  "rationale": "Both address measurement/access confounds, but E06 provides a three-way lesion classification with organ-specific class proportions and an HLA-defect readout, with higher testability (0.80) and novelty (0.65); existing immunoPET trials make it plausible."
+ },
+ {
+  "a": "E06",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "Scores tie (sum 2.6 each); E06 is the better discriminator across competitors but depends on interpreting antibody uptake (access vs perfusion vs target density) and on scarce tracer trials (feasibility 0.50), so H21's more robust record decides. The two are complementary: class 3 of E06 is H21's prediction."
+ },
+ {
+  "a": "E06",
+  "b": "H16",
+  "winner": "E06",
+  "rationale": "E06 separates more competing explanations with a cleaner decision rule; H16 depends on retrospective selection of irradiated lesions."
+ },
+ {
+  "a": "E06",
+  "b": "H12",
+  "winner": "H12",
+  "rationale": "H12 is a near-free gating null model (0.85/0.80); E06 requires dual-tracer PET in small single-centre trials."
+ },
+ {
+  "a": "E06",
+  "b": "H08",
+  "winner": "E06",
+  "rationale": "H08 was rated already_explained (TLS competence largely established); E06 is a new design."
+ },
+ {
+  "a": "E06",
+  "b": "H20",
+  "winner": "E06",
+  "rationale": "H20 (T-cell budget) is hard to measure at lesion level; E06 has a direct lesion-level readout with existing tracers."
+ },
+ {
+  "a": "E07",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "E07 splits H21 by organ but was rated other_more_likely (correctness 0.45): pervasive non-genetic HLA repression and selective use of evidence undermine the genetic-versus-non-genetic organ sorting."
+ },
+ {
+  "a": "E07",
+  "b": "H23",
+  "winner": "H23",
+  "rationale": "H23 has an organ-linked readout and higher correctness/feasibility (0.50/0.60 vs 0.45/0.45)."
+ },
+ {
+  "a": "E07",
+  "b": "H05",
+  "winner": "H05",
+  "rationale": "H05 is cheaper (feasibility 0.70 vs 0.45) with equal testability."
+ },
+ {
+  "a": "E07",
+  "b": "H16",
+  "winner": "H16",
+  "rationale": "H16 has higher novelty and correctness and a clearer intervention contrast."
+ },
+ {
+  "a": "E07",
+  "b": "H15",
+  "winner": "H15",
+  "rationale": "H15 has higher correctness (0.70 vs 0.45) and a cheaper design."
+ },
+ {
+  "a": "E07",
+  "b": "H24",
+  "winner": "H24",
+  "rationale": "Near tie (2.30 vs 2.25); H24 is more feasible and slightly more correct."
+ },
+ {
+  "a": "E07",
+  "b": "H07",
+  "winner": "E07",
+  "rationale": "E07's organ-sorted AP-loss design is more testable and correct (0.45 vs 0.40) than H07's BBB/DKK1 kinetic claim, and includes brain as one arm."
+ },
+ {
+  "a": "E08",
+  "b": "H16",
+  "winner": "E08",
+  "rationale": "E08 predicts a rank-ordered within-patient pattern (genealogy/clonotype distance) rather than a single mechanism; testability 0.75 vs 0.60 at equal novelty, and it tests H16's scar as one competing term."
+ },
+ {
+  "a": "E08",
+  "b": "H13",
+  "winner": "E08",
+  "rationale": "H13 was rated other_more_likely; E08 uses clone/clonotype distance with abscopal benefit, a specific alternative to anatomical proximity."
+ },
+ {
+  "a": "E08",
+  "b": "H01",
+  "winner": "E08",
+  "rationale": "H01 (TCR topology) was rated other_more_likely; E08 uses the same repertoire data plus phylogeny to make a rank-ordered prediction."
+ },
+ {
+  "a": "E08",
+  "b": "H21",
+  "winner": "H21",
+  "rationale": "H21's discriminator is more feasible and better supported; E08 lacks direct evidence that abscopal reach is antigen-restricted (Dovedi 2017 cannot address this)."
+ },
+ {
+  "a": "E08",
+  "b": "H11",
+  "winner": "H11",
+  "rationale": "H11 is near-free with testability 0.85; E08 needs RT cohorts with multi-lesion tissue and power is limited."
+ },
+ {
+  "a": "E08",
+  "b": "H05",
+  "winner": "E08",
+  "rationale": "H05 failed replication; E08 has higher novelty and correctness (0.70/0.60 vs 0.60/0.55)."
+ },
+ {
+  "a": "E08",
+  "b": "H20",
+  "winner": "E08",
+  "rationale": "H20 (T-cell budget) is hard to operationalise at lesion level; E08 has a concrete rank-ordered prediction."
+ },
+ {
+  "a": "E01",
+  "b": "E06",
+  "winner": "E06",
+  "rationale": "E06 has the more decisive, assay-ready discriminator (testability 0.80) and lower data-assembly burden than E01's four-layer decomposition."
+ },
+ {
+  "a": "E04",
+  "b": "E08",
+  "winner": "E08",
+  "rationale": "E08 is substantially more novel (0.70 vs 0.45) with comparable feasibility; E04 is a protocol for H21."
+ },
+ {
+  "a": "E06",
+  "b": "E08",
+  "winner": "E06",
+  "rationale": "Tie in total score; E06's three-way decision rule is directly operational with existing tracers, whereas E08 needs genealogy plus clonotype data in RT cohorts."
+ },
+ {
+  "a": "E01",
+  "b": "E04",
+  "winner": "E01",
+  "rationale": "E01 explicitly models interacting causes and has higher correctness (0.70 vs 0.60); E04 is the most actionable single-arm design but novelty is lower."
+ }
+]

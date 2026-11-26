@@ -42,6 +42,7 @@ import type { UploadedFile } from "@/lib/uploads/client";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { SwarmToggle } from "@/components/swarm/swarm-toggle";
 import {
   ComposerTypeahead,
   getComposerFieldCaret,
@@ -1033,6 +1034,7 @@ export function Composer({
                       }}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
+                    <SwarmToggle />
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
