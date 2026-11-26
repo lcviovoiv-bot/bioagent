@@ -1,0 +1,664 @@
+{
+  "tasks": [
+    {
+      "name": "Neurological system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Neuromuscular system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Metabolic system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Lysosomal system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Mitochondrial system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Haematological system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Immunological system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Skeletal system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Renal system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Cardiovascular system",
+      "role": "Verify 10 diseases, start disease tasks, write chapter",
+      "note": "Each disease task starts 3 parallel aspect agents (9 section files) due to the 500-task tree cap",
+      "stage": "Organ systems"
+    },
+    {
+      "name": "Huntington disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Amyotrophic lateral sclerosis",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Dravet syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Rett syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Neurofibromatosis type 1",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Tuberous sclerosis complex",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Sturge-Weber syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Alternating hemiplegia of childhood",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Friedreich ataxia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Narcolepsy type 1",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neurological",
+      "under": "Neurological system"
+    },
+    {
+      "name": "Duchenne muscular dystrophy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Spinal muscular atrophy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Charcot-Marie-Tooth disease type 1A",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Myotonic dystrophy type 1",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Facioscapulohumeral muscular dystrophy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Myasthenia gravis",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Nemaline myopathy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "McArdle disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Multifocal motor neuropathy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Inclusion body myositis",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Neuromuscular",
+      "under": "Neuromuscular system"
+    },
+    {
+      "name": "Phenylketonuria",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Wilson disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Tyrosinemia type 1",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Maple syrup urine disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Ornithine transcarbamylase deficiency",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Glycogen storage disease type Ia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Methylmalonic acidemia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Classical homocystinuria",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "X-linked adrenoleukodystrophy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Glutaric aciduria type 1",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Metabolic",
+      "under": "Metabolic system"
+    },
+    {
+      "name": "Gaucher disease type 1",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Fabry disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Pompe disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Mucopolysaccharidosis I",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Mucopolysaccharidosis II",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Sanfilippo syndrome type A",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Niemann-Pick disease type C",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "CLN2 disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Tay-Sachs disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "Nephropathic cystinosis",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Lysosomal",
+      "under": "Lysosomal system"
+    },
+    {
+      "name": "MELAS",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "MERRF",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "Leber hereditary optic neuropathy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "Leigh syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "Kearns-Sayre syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "NARP syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "MNGIE",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "Alpers-Huttenlocher syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "TK2 mitochondrial DNA depletion syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "Barth syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Mitochondrial",
+      "under": "Mitochondrial system"
+    },
+    {
+      "name": "Sickle cell disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Beta-thalassemia major",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Hemophilia A",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Hemophilia B",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Paroxysmal nocturnal hemoglobinuria",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Diamond-Blackfan anemia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Glanzmann thrombasthenia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Congenital thrombotic thrombocytopenic purpura",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Pyruvate kinase deficiency",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Congenital amegakaryocytic thrombocytopenia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Haematological",
+      "under": "Haematological system"
+    },
+    {
+      "name": "Common variable immunodeficiency",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "X-linked agammaglobulinemia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "Wiskott-Aldrich syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "X-linked severe combined immunodeficiency",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "22q11.2 deletion syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "Chronic granulomatous disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "CD40 ligand deficiency",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "IPEX syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "Autoimmune lymphoproliferative syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "APECED",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Immunological",
+      "under": "Immunological system"
+    },
+    {
+      "name": "Achondroplasia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Osteogenesis imperfecta",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Autosomal recessive osteopetrosis",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "McCune-Albright syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Cleidocranial dysplasia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Hypophosphatasia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Hereditary multiple osteochondromas",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Spondyloepiphyseal dysplasia congenita",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Diastrophic dysplasia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Marfan syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Skeletal",
+      "under": "Skeletal system"
+    },
+    {
+      "name": "Alport syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Nephronophthisis",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Dent disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Bartter syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Gitelman syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Atypical hemolytic uremic syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Congenital nephrotic syndrome Finnish type",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Primary hyperoxaluria type 1",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Cystinuria",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Autosomal recessive polycystic kidney disease",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Renal",
+      "under": "Renal system"
+    },
+    {
+      "name": "Pulmonary arterial hypertension",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Vascular Ehlers-Danlos syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Loeys-Dietz syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Brugada syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Catecholaminergic polymorphic ventricular tachycardia",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Romano-Ward syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Arrhythmogenic cardiomyopathy",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Williams-Beuren syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Hypoplastic left heart syndrome",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    },
+    {
+      "name": "Left ventricular noncompaction",
+      "role": "9 aspects, article, knowledge graph",
+      "stage": "Cardiovascular",
+      "under": "Cardiovascular system"
+    }
+  ]
+}

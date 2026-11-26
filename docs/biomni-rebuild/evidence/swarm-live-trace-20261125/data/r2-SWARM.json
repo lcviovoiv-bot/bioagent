@@ -1,0 +1,191 @@
+{
+  "tasks": [
+    {
+      "name": "Setup",
+      "kind": "step",
+      "note": "data copy, frozen scaffold split, eval harness, seed baseline",
+      "stage": "Setup"
+    },
+    {
+      "name": "Research R1",
+      "kind": "step",
+      "note": "lit research + 10 idea briefs",
+      "stage": "Round 1",
+      "builds_on": [
+        {
+          "name": "Setup"
+        }
+      ]
+    },
+    {
+      "name": "R1 Idea",
+      "role": "Implement and evaluate one model idea on the frozen validation split",
+      "stage": "Round 1",
+      "builds_on": [
+        {
+          "name": "Research R1",
+          "label": "idea brief + harness"
+        }
+      ],
+      "count": 10
+    },
+    {
+      "name": "Merge R1",
+      "kind": "step",
+      "note": "rank results, update leaderboard, pick best performer",
+      "stage": "Round 1",
+      "builds_on": [
+        {
+          "name": "R1 Idea"
+        }
+      ]
+    },
+    {
+      "name": "Research R2",
+      "kind": "step",
+      "note": "lit research + reflection on R1; 10 new ideas building on best model",
+      "stage": "Round 2",
+      "builds_on": [
+        {
+          "name": "Merge R1"
+        }
+      ]
+    },
+    {
+      "name": "R2 Idea",
+      "role": "Implement and evaluate one model idea on the frozen validation split",
+      "stage": "Round 2",
+      "builds_on": [
+        {
+          "name": "Research R2",
+          "label": "idea brief + harness"
+        }
+      ],
+      "count": 10
+    },
+    {
+      "name": "Merge R2",
+      "kind": "step",
+      "note": "rank results, update leaderboard",
+      "stage": "Round 2",
+      "builds_on": [
+        {
+          "name": "R2 Idea"
+        }
+      ]
+    },
+    {
+      "name": "Research R3",
+      "kind": "step",
+      "note": "lit research + reflection on R2; 10 new ideas",
+      "stage": "Round 3",
+      "builds_on": [
+        {
+          "name": "Merge R2"
+        }
+      ]
+    },
+    {
+      "name": "R3 Idea",
+      "role": "Implement and evaluate one model idea on the frozen validation split",
+      "stage": "Round 3",
+      "builds_on": [
+        {
+          "name": "Research R3",
+          "label": "idea brief + harness"
+        }
+      ],
+      "count": 10
+    },
+    {
+      "name": "Merge R3",
+      "kind": "step",
+      "note": "rank results, update leaderboard",
+      "stage": "Round 3",
+      "builds_on": [
+        {
+          "name": "R3 Idea"
+        }
+      ]
+    },
+    {
+      "name": "Research R4",
+      "kind": "step",
+      "note": "lit research + reflection on R3; 10 new ideas",
+      "stage": "Round 4",
+      "builds_on": [
+        {
+          "name": "Merge R3"
+        }
+      ]
+    },
+    {
+      "name": "R4 Idea",
+      "role": "Implement and evaluate one model idea on the frozen validation split",
+      "stage": "Round 4",
+      "builds_on": [
+        {
+          "name": "Research R4",
+          "label": "idea brief + harness"
+        }
+      ],
+      "count": 10
+    },
+    {
+      "name": "Merge R4",
+      "kind": "step",
+      "note": "rank results, update leaderboard",
+      "stage": "Round 4",
+      "builds_on": [
+        {
+          "name": "R4 Idea"
+        }
+      ]
+    },
+    {
+      "name": "Research R5",
+      "kind": "step",
+      "note": "lit research + reflection on R4; 10 new ideas",
+      "stage": "Round 5",
+      "builds_on": [
+        {
+          "name": "Merge R4"
+        }
+      ]
+    },
+    {
+      "name": "R5 Idea",
+      "role": "Implement and evaluate one model idea on the frozen validation split",
+      "stage": "Round 5",
+      "builds_on": [
+        {
+          "name": "Research R5",
+          "label": "idea brief + harness"
+        }
+      ],
+      "count": 10
+    },
+    {
+      "name": "Merge R5",
+      "kind": "step",
+      "note": "rank results, final leaderboard",
+      "stage": "Round 5",
+      "builds_on": [
+        {
+          "name": "R5 Idea"
+        }
+      ]
+    },
+    {
+      "name": "Report",
+      "kind": "step",
+      "note": "final HTML report: leaderboard, winning model, per-round gains",
+      "stage": "Report",
+      "builds_on": [
+        {
+          "name": "Merge R5"
+        }
+      ]
+    }
+  ]
+}
