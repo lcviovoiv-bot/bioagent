@@ -13,7 +13,7 @@ offline instead of gesturing at "some molecular biology tools".
 
 Parity scope (honest boundary)
 ------------------------------
-* 36 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
+* 37 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
   against the pinned upstream source upstream/biomni (runtime 0.0.8) and,
   where Biopython was available, against the upstream code path itself.
   Batch 3 adds seven stdlib-only tools (protocol/resource text, a CRISPR-Cas9
@@ -24,16 +24,23 @@ Parity scope (honest boundary)
   biofilm biomass, GC fatty-acid composition, arsenic speciation) and were
   checked against a live oracle run on the pinned conda runtime; batch 6 adds
   the persistent Python REPL and the two local protocol readers, which need
-  only os / io / sys.
-* Fifty-nine upstream functions are present only as exact fail-closed
+  only os / io / sys; batch 7 (`calculate_physicochemical_properties`) is a
+  verbatim copy of the upstream body and imports `rdkit` inside the function,
+  exactly as upstream does (see the import note below).
+* Fifty-eight upstream functions are present only as exact fail-closed
   entries (see FAIL_CLOSED_TOOLS): they raise or return precisely what the
   pinned upstream code produces when its dependency is absent (ViennaRNA, the
-  sgRNA data lake, the pLannotate binary, cv2, the Prokka binary, rdkit and
+  sgRNA data lake, the pLannotate binary, cv2, the Prokka binary and
   the protocols.io token) or when the whole module cannot be imported
   (bioimaging/nibabel, genetics/torch, genomics/esm, literature/PyPDF2).
   No entry returns a fabricated annotation, count, guide or network result.
-* The module imports only standard-library modules, and only inside function
-  bodies; nothing is imported at module scope except __future__ and typing.
+* Nothing is imported at module scope except __future__ and typing. Function
+  bodies use the standard library, plus one deliberate third-party import:
+  `rdkit` in `calculate_physicochemical_properties`. Upstream imports it inside
+  that same function, and the deployed A1 runtime is the conda env built from
+  `fixed_env.yml` L608 `rdkit==2025.3.5`, so both sides compute a real result
+  there and both raise the identical `ModuleNotFoundError` when it is absent.
+  Importing this module never requires rdkit.
 * Return shapes are mirrored. ORF records are plain dicts instead of the
   upstream namedtuple; that is the only intentional shape change.
 * Restriction enzymes are a curated subset of the Biopython 1.88 catalogue
@@ -44,7 +51,9 @@ Parity scope (honest boundary)
   match_start + fst5 + 1 (wrapped modulo the template length when
   circular). That off-by-one is upstream behaviour; digest fragments match the
   upstream tool because of it.
-* No GPU, data lake, network, external binary or third-party package is used.
+* No GPU, data lake, network or external binary is used. The only third-party
+  runtime package reachable from this module is rdkit, and only when the caller
+  asks for `calculate_physicochemical_properties` on a runtime that ships it.
 * This is a capability surface, not a parity claim: the module says nothing
   about tools that need heavy dependencies or remote data.
 """
@@ -346,6 +355,14 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "matrix_sku": "",
         "note": "Reads the same vendored protocol text; same root-resolution caveat and the upstream FileNotFoundError strings.",
     },
+    {
+        "name": "calculate_physicochemical_properties",
+        "upstream_module": "biomni.tool.pharmacology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Verbatim upstream body; imports rdkit at function scope like upstream. Real result when the runtime ships rdkit==2025.3.5, identical ModuleNotFoundError when it does not.",
+    },
 )
 
 #: Upstream functions whose dependency is absent from the offline runtime. They
@@ -552,13 +569,6 @@ _EXTRA_FAIL_CLOSED: tuple[dict[str, Any], ...] = (
         "upstream_module": "biomni.tool.protocols",
         "dependency": "protocols.io access token + network",
         "upstream_behaviour": "raises ValueError with the token-required message when no token is configured; the offline build refuses before any HTTP request",
-        "matrix_coverage": "fail-closed",
-    },
-    {
-        "name": "calculate_physicochemical_properties",
-        "upstream_module": "biomni.tool.pharmacology",
-        "dependency": "rdkit",
-        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'rdkit'",
         "matrix_coverage": "fail-closed",
     },
     {
@@ -914,9 +924,107 @@ def get_protocol_details(protocol_id: int, timeout: int = 30) -> dict[str, Any]:
     )
 
 
-def calculate_physicochemical_properties(smiles_string: str) -> str:
-    """Fail-closed: the pinned RDKit import is unavailable offline."""
-    raise ModuleNotFoundError("No module named 'rdkit'")
+def calculate_physicochemical_properties(smiles_string):
+    """Calculate key physicochemical properties of a drug candidate molecule.
+
+    Verbatim copy of the pinned upstream body
+    (`upstream/biomni/biomni/tool/pharmacology.py:1523-1613`), including the
+    function-scope rdkit imports. Behaviour therefore matches the runtime it
+    runs on: a real computation where rdkit==2025.3.5 is installed (the A1
+    conda env from fixed_env.yml L608, and the `STACK=chem` oracle image), and
+    the exact same `ModuleNotFoundError: No module named 'rdkit'` where it is
+    not. Do not replace this with a stdlib approximation: the returned values
+    are compared byte-for-byte against upstream by the oracle.
+
+    Parameters
+    ----------
+    smiles_string : str
+        The molecular structure in SMILES format
+
+    Returns
+    -------
+    str
+        A research log summarizing the calculated physicochemical properties and
+        indicating where the detailed results are saved
+
+    """
+    import csv
+    import os
+
+    from rdkit import Chem
+    from rdkit.Chem import Crippen, Descriptors, Lipinski
+    from rdkit.Chem.MolStandardize import rdMolStandardize
+
+    # Create RDKit molecule from SMILES
+    try:
+        mol = Chem.MolFromSmiles(smiles_string)
+        if mol is None:
+            return "ERROR: Invalid SMILES string provided."
+    except Exception as e:
+        return f"ERROR: Failed to process SMILES string: {str(e)}"
+
+    # Calculate basic properties
+    properties = {
+        "SMILES": smiles_string,
+        "Molecular Weight": round(Descriptors.MolWt(mol), 2),
+        "cLogP": round(Descriptors.MolLogP(mol), 2),
+        "TPSA": round(Descriptors.TPSA(mol), 2),
+        "H-Bond Donors": Lipinski.NumHDonors(mol),
+        "H-Bond Acceptors": Lipinski.NumHAcceptors(mol),
+        "Rotatable Bonds": Descriptors.NumRotatableBonds(mol),
+        "Heavy Atoms": mol.GetNumHeavyAtoms(),
+        "Ring Count": Descriptors.RingCount(mol),
+    }
+
+    # Estimate pKa (simplified approach - in practice would use specialized tools)
+    # This is a simplification as accurate pKa prediction requires specialized tools
+    uncharger = rdMolStandardize.Uncharger()
+    uncharger.uncharge(mol)
+
+    acidic_groups = sum(
+        1
+        for atom in mol.GetAtoms()
+        if atom.GetSymbol() == "O"
+        and any(neigh.GetSymbol() == "C" and neigh.GetDegree() == 3 for neigh in atom.GetNeighbors())
+    )
+    basic_groups = sum(1 for atom in mol.GetAtoms() if atom.GetSymbol() == "N" and atom.GetDegree() < 4)
+    properties["Estimated Acidic Groups"] = acidic_groups
+    properties["Estimated Basic Groups"] = basic_groups
+
+    # Calculate drug-likeness score (using Crippen approach)
+    properties["Drug-likeness Score"] = round(Crippen.MolMR(mol), 2)
+
+    # Calculate logD (simplified as logP - pKa adjustment would need specialized tools)
+    properties["Estimated logD7.4"] = properties["cLogP"]
+
+    # Save results to CSV
+    csv_filename = "physicochemical_properties.csv"
+    with open(csv_filename, "w", newline="") as csvfile:
+        writer = csv.writer(csvfile)
+        writer.writerow(["Property", "Value"])
+        for prop, value in properties.items():
+            writer.writerow([prop, value])
+
+    # Generate research log
+    log = f"""Physicochemical Property Calculation Research Log:
+
+Analyzed compound with SMILES: {smiles_string}
+
+Key properties:
+- Molecular Weight: {properties["Molecular Weight"]} g/mol
+- cLogP: {properties["cLogP"]}
+- Topological Polar Surface Area: {properties["TPSA"]} Å²
+- H-Bond Donors: {properties["H-Bond Donors"]}
+- H-Bond Acceptors: {properties["H-Bond Acceptors"]}
+- Rotatable Bonds: {properties["Rotatable Bonds"]}
+- Estimated logD (at pH 7.4): {properties["Estimated logD7.4"]}
+- Estimated Acidic Groups: {properties["Estimated Acidic Groups"]}
+- Estimated Basic Groups: {properties["Estimated Basic Groups"]}
+
+Complete results saved to: {os.path.abspath(csv_filename)}
+"""
+
+    return log
 
 
 def predict_admet_properties(smiles_list, ADMET_model_type="MPNN"):
