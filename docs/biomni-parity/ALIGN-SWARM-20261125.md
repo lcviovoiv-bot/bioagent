@@ -297,6 +297,20 @@ run 停在 `synthesizing`——宁可少一轮，也不假装选过优。
 `member.execute` 的输出格式是**黑板能用的前提**：`entities` 让跨支连接成为可能（案例 A 的 11 个跨器官系统基因），
 纯文本摘要做不到这件事。
 
+**`lead.decompose` 我方实现（S8）**：`src/lib/agent/swarm/decompose.ts` 只做三件事——组装提示词、调一次模型、
+严格解析。三条口径都是有意选的：
+
+- **严格到「一个字段错就整份失败」**：解析复用 `validatePlanForWrite`，错误码固定五个
+  （`not_json` / `schema_invalid` / `unknown_reference` / `agents_over_cap` / `rounds_out_of_range`）。
+  `unknown_reference` 与 `schema_invalid` 分开报，因为修法不同：前者是计划内部不自洽（模型把上一轮的名字记混），
+  后者是字段写错。不做补默认值、不做裁掉非法字段再放行——那会把一份错误计划伪装成合法的，代价在派发时才付。
+- **不重试**：解析失败就回 422，由调用方决定要不要再来一次。自动重试会把「这个模型写不出这份 JSON」
+  翻译成「多烧几次钱」，并让成功的那次掩盖失败原因。
+- **不写库**：只产出计划，落库仍走 `POST /swarm/plan`。重跑 decompose 不会留下孤儿 `SwarmRun`，
+  批准前反复调整计划只花模型调用的钱。路由 `POST .../swarm/decompose` 的检查顺序是
+  闸（403 `swarm_disabled`）→ 执行器（503 `runner_unavailable`）→ 上限（422，不花调用）——
+  反了会让用户因为「自己关了开关」收到「执行器没配」的误导。
+
 ## 七、UI 面与 i18n
 
 | 面 | 位置 | 上游同名 | 必须有的行为 |
