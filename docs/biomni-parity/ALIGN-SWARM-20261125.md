@@ -64,8 +64,9 @@ experimentally validated."（P）我方沿用同一个词，但必须满足三�
 > `{session_id, session_name, task_name, session_status, parent_session_id, root_session_id, descendant_count, swarm_plan}`，
 > 计划是文件 `execution_trace/SWARM.json`，轮次是同父兄弟批 + `builds_on` 边 —— 没有 swarm 实体表。
 > 因此身份层用 `Conversation.agentSwarm / parentSessionId / rootSessionId / descendantCount`（上游同构），
-> 下面三张表降级为**调度账本**：`SwarmRun.conversationId` 与 `SwarmMember.conversationId` 都唯一且必填，
-> 成员结果不落本表（读子会话的消息与产物）。证据与取舍见
+> 下面三张表降级为**调度账本**：`SwarmRun.conversationId` / `SwarmMember.conversationId` 都唯一，
+> 指向真实会话。成员列**暂可空**（S2 执行器只写账本、未建子会话），S2.1 建子会话后改必填，
+> 并把结果从 `resultText` 迁到子会话消息。证据与取舍见
 > `docs/biomni-parity/W15-SWARM-PERSIST-20261126.md`。
 
 ```prisma
@@ -109,9 +110,9 @@ model SwarmRun {
 model SwarmMember {
   id          String  @id @default(cuid())
   swarmRunId  String
-  /// 成员的身份就是这个子会话（上游 parent_session_id）。唯一且必填 ——
-  /// 不存在「会话之外的成员」，否则 /swarm/tree 会漏节点。
-  conversationId String @unique
+  /// 成员的身份就是这个子会话（上游 parent_session_id）。唯一 —— 一个子会话只能一行成员。
+  /// **S2.1 前可空**：执行器还没建子会话（child-tree 因此恒空树）；建了之后去掉 `?`。
+  conversationId String? @unique
   userId      String
   /// 计划节点名（= swarm_plan.tasks[].name），扇出的第 ordinal 个实例。
   nodeName    String
