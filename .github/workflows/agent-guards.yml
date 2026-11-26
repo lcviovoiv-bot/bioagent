@@ -172,6 +172,8 @@ jobs:
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-report.test.ts
     - name: Swarm UI contracts, gate and fence fallback (S6)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-ui-contract.test.ts
+    - name: Swarm lead decomposition (S8)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-decompose.test.ts
     - name: Chem structure columns and SDF parsing (CH-1)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chem-sdf.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
