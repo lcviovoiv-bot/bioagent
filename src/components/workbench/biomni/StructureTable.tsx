@@ -57,7 +57,12 @@ function StructureCell({
 
   if (view.reason === "empty") return <>{"\u00a0"}</>;
 
-  const reason = view.reason === "no_renderer" ? t("panel.structureNoRenderer") : t("panel.structureInvalid");
+  const reason =
+    view.reason === "no_renderer"
+      ? t("panel.structureNoRenderer")
+      : view.reason === "unsupported"
+        ? t("panel.structureUnsupported")
+        : t("panel.structureInvalid");
   return (
     <span
       data-testid="cell-structure"

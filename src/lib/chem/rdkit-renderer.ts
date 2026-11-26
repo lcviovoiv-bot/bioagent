@@ -17,16 +17,18 @@
  * 本模块只做四件事：
  *   1. 懒加载：第一次 `ensureStructureRenderer()` 才 `import()` WASM，首屏不背 7 MB；
  *   2. 幂等 + 串行：模块级 promise 链保证并发调用只初始化一次，单例不被重复创建；
- *   3. 失败降级：`*`（Markush 连接点）直接短路；解析失败、非法、空 SVG、抛错
- *      一律返回 null，让单元格退回原文 + 原因；
+ *   3. 失败降级：`*`（Markush/R 基连接点）由 `render.ts` 归为 `unsupported`，
+ *      本模块保留兜底；解析失败、非法、空 SVG、抛错一律返回 null，让单元格
+ *      退回原文 + 原因；
  *   4. 诊断：`getStructureRendererStats()` 暴露失败计数与**实测渲染耗时**
  *      （last / max / slow）。同步 WASM 调用无法被抢占，所以这里**不假装**
  *      有超时中断；慢渲染只计数，是否切换「后台预热 + 只读缓存」由实测 p95
  *      决定。
  *
- * 实测（160x120、20 个分子、每个 3 次取中位，Node 22 / Windows）：
- * min 0.001 / median 1.062 / p95 2.499 / max 10.12 ms；最大的 paclitaxel
- * 也只有 10.12 ms，远低于 50 ms 判据，所以保留同步直渲，不做后台预热。
+ * 实测（160x120，18 个可渲染分子 × 20 次 = 360 次真正进入 RDKit 的同步渲染，
+ * Node 22 / Windows）：min 0.159 / median 0.919 / p95 5.572 / max 11.03 ms；
+ * 最大的 paclitaxel 中位 6.342 ms。远低于 50 ms 判据，所以保留同步直渲，
+ * 不做后台预热。`*` 与非法输入在契约层短路，不计入这张耗时分布。
  *
  * 这里**不改变** `render.ts` 的对外契约（函数名、缓存 key、cap 500）；
  * 也不改变渲染器缺失时的退化行为。
@@ -51,7 +53,6 @@ export type StructureRendererStats = {
   initFailures: number;
   renders: number;
   failures: number;
-  starSkips: number;
   invalid: number;
   /** 最近一次成功渲染的同步耗时（ms）。 */
   lastRenderMs: number;
@@ -86,7 +87,6 @@ function createStats(): MutableStats {
     initFailures: 0,
     renders: 0,
     failures: 0,
-    starSkips: 0,
     invalid: 0,
     lastRenderMs: 0,
     maxRenderMs: 0,
@@ -123,11 +123,9 @@ export function createStructureRenderer(
     const source = typeof smiles === "string" ? smiles.trim() : "";
     if (!source) return null;
 
-    // `*` 是 Markush 连接点，画出来是悬空键，会误导；一律不出图。
-    if (source.includes("*")) {
-      stats.starSkips += 1;
-      return null;
-    }
+    // 防御性兜底：正常路径上 `render.ts` 已把 `*` 归类为 unsupported，不会
+    // 走到这里；直接使用 createStructureRenderer 时也不能把 R 基画成悬空键。
+    if (source.includes("*")) return null;
 
     const started = now();
     let mol: StructureMoleculeHandle | null = null;

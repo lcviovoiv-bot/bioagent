@@ -41,7 +41,6 @@ function emptyStats(): StructureRendererStats {
     initFailures: 0,
     renders: 0,
     failures: 0,
-    starSkips: 0,
     invalid: 0,
     lastRenderMs: 0,
     maxRenderMs: 0,
@@ -109,7 +108,7 @@ describe("createStructureRenderer", () => {
     assert.equal(render("  *c1ccccc1 ", SIZE), null);
     assert.equal(render("C*", SIZE), null);
     assert.deepEqual(calls, [], "engine must not be called for '*'");
-    assert.equal(stats.starSkips, 2);
+    assert.equal(stats.renders, 0);
   });
 
   it("returns null for an unparsable smiles and counts it", () => {
@@ -287,11 +286,20 @@ describe("ensureStructureRenderer", () => {
     assert.equal(hasStructureRenderer(), true);
   });
 
-  it("keeps '*' on the text path even with a real engine", async () => {
+  it("separates unsupported '*' from genuinely invalid SMILES", async () => {
     await ensureStructureRenderer(async () => fakeRdkitModule("<svg/>"));
+
+    // R 基是合法但不支持的 SMILES 特征，不能报成 invalid 让用户以为数据坏了。
     assert.deepEqual(resolveStructureCell("C*", SIZE), {
       kind: "text",
       text: "C*",
+      reason: "unsupported",
+    });
+
+    // 真正的解析失败仍然是 invalid。
+    assert.deepEqual(resolveStructureCell("totally-bad", SIZE), {
+      kind: "text",
+      text: "totally-bad",
       reason: "invalid",
     });
   });
@@ -376,12 +384,17 @@ describe("real RDKit WASM", () => {
     assert.deepEqual(resolveStructureCell("C*", SIZE), {
       kind: "text",
       text: "C*",
+      reason: "unsupported",
+    });
+
+    assert.deepEqual(resolveStructureCell("not_a_smiles!!!", SIZE), {
+      kind: "text",
+      text: "not_a_smiles!!!",
       reason: "invalid",
     });
 
     const stats = getStructureRendererStats();
     assert.equal(stats.ready, true);
-    assert.equal(stats.starSkips, 1);
     assert.ok(stats.renders >= 2);
     assert.ok(stats.maxRenderMs > 0, "real render must record its wall time");
   });

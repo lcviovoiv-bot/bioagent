@@ -34,7 +34,7 @@ export type StructureRenderer = (
   opts: { width: number; height: number },
 ) => string | null;
 
-export type StructureRenderFailureReason = "no_renderer" | "invalid";
+export type StructureRenderFailureReason = "no_renderer" | "invalid" | "unsupported";
 
 export type StructureRenderResult =
   | { svg: string }
@@ -114,6 +114,11 @@ export function renderStructureSvg(
 ): StructureRenderResult {
   const source = typeof smiles === "string" ? smiles.trim() : "";
   if (!source) return { svg: null, reason: "invalid" };
+
+  // `*` 是 Markush/R 基与聚合物的连接点。它不是坏数据，只是本渲染器刻意
+  // 不画的合法特征，所以单独给 `unsupported`，不能报成 `invalid` 让用户
+  // 以为源数据损坏。放在渲染器判定之前，保证任何未来渲染器口径一致。
+  if (source.includes("*")) return { svg: null, reason: "unsupported" };
 
   // 没有渲染器时不进缓存：后续注入渲染器应立刻生效。
   if (!renderer) return { svg: null, reason: "no_renderer" };
