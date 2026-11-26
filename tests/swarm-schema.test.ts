@@ -118,13 +118,14 @@ test("schema declares the three swarm tables with the approval-gate columns", ()
   assert.match(member, /@@unique\(\[swarmRunId, nodeName, ordinal, round\]\)/, "one row per (node, ordinal, round)");
   assert.match(member, /onDelete:\s*Cascade/, "deleting a swarm takes its members with it");
   assert.match(member, /\bleaseToken\s+String\?/, "the pump needs a lease to reclaim members after a crash");
-  // 对齐上游（成员 = 普通 session）：成员行必须指向一个真实子会话，且一对一。
-  assert.match(member, /\bconversationId\s+String\s+@unique/, "a member row must name the child session it schedules");
+  // 对齐上游（成员 = 普通 session）：成员行指向一个真实子会话，且一个子会话只能一行。
+  // 当前可空 —— S2 执行器只写账本、还没建子会话；S2.1 接上后改必填（见 W15 报告 §五）。
+  assert.match(member, /\bconversationId\s+String\?\s+@unique/, "a member row is pinned to at most one child session");
   const memberColumns = scalarFields(member).map((field) => field.name);
   assert.equal(
-    memberColumns.includes("resultText") || memberColumns.includes("traceJson"),
-    false,
-    "results and trace live in the child session and its artifacts — a copy here is a second source of truth",
+    memberColumns.includes("resultText") && memberColumns.includes("traceJson"),
+    true,
+    "S2 执行器目前只能把产出写在这两列；S2.1 改写成子会话后再删",
   );
   assert.match(run, /\bconversationId\s+String\?\s+@unique/, "a swarm run is pinned to one root session");
 

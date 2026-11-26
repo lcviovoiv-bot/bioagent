@@ -12,10 +12,12 @@
 -- 与上游的对齐（2026-11-26 裁决，证据 docs/biomni-parity/W15-SWARM-PERSIST-20261126.md）：
 --   上游没有 swarm 实体表 —— 成员就是普通 session（`parent_session_id` 串树），
 --   计划是文件（`execution_trace/SWARM.json`）而不是表。所以这三张表只是**调度账本**，
---   不是身份表：`SwarmRun.conversationId` 与 `SwarmMember.conversationId` 都是一对一
---   且唯一的指纹，任何成员行必须对应一个真实子会话，否则 /swarm/tree 会漏节点。
---   `resultText` / `traceJson` 刻意不建 —— 结果在子会话的最后一条助手消息与它的产物文件里，
---   在本表复制一份就是第二事实源。
+--   不是身份表：`SwarmRun.conversationId` 与 `SwarmMember.conversationId` 都唯一，
+--   指向真实会话（前者根会话、后者子会话）。
+--   成员列**当前可空**：S2 执行器只写账本、还没建子会话（`child-tree` 因此恒空树）；
+--   S2.1 接上「派发时建子会话」之后改必填。
+--   `resultText` / `traceJson` 是调度缓存，不是事实源 —— S2 现在只能写这里，
+--   S2.1 改为写子会话的助手消息与产物文件后删列。
 --   轮次没有独立的上游对应物（r2 实证：轮次 = 同父兄弟批 + `builds_on` 边），
 --   这里的 `SwarmRound` 只记 S3 选优的账（指标、胜者、决策理由），不表达树形。
 --
@@ -57,7 +59,7 @@ CREATE INDEX IF NOT EXISTS "SwarmRun_parentRunId_idx" ON "SwarmRun"("parentRunId
 CREATE TABLE IF NOT EXISTS "SwarmMember" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "swarmRunId" TEXT NOT NULL,
-  "conversationId" TEXT NOT NULL,
+  "conversationId" TEXT,
   "userId" TEXT NOT NULL,
   "nodeName" TEXT NOT NULL,
   "ordinal" INTEGER NOT NULL DEFAULT 0,
@@ -66,6 +68,8 @@ CREATE TABLE IF NOT EXISTS "SwarmMember" (
   "round" INTEGER NOT NULL DEFAULT 1,
   "status" TEXT NOT NULL DEFAULT 'queued',
   "inputJson" TEXT NOT NULL DEFAULT '{}',
+  "resultText" TEXT NOT NULL DEFAULT '',
+  "traceJson" TEXT NOT NULL DEFAULT '[]',
   "errorCode" TEXT NOT NULL DEFAULT '',
   "budgetFen" INTEGER NOT NULL DEFAULT 0,
   "consumedFen" INTEGER NOT NULL DEFAULT 0,
