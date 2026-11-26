@@ -151,5 +151,84 @@ eq('W13 r3 tournament_matches mtime', tm.mtime.slice(11, 19), '17:33:16');
 const r3res = res('r3').results.map(r => r.name);
 eq('W14 r3 workspace files absent from results', w3.filter(f => !r3res.some(n => n.includes(f.path))).length, 18);
 
+// ---- r3 工作区文件（06）
+const wsDir = path.join(D, 'data', 'ws-r3');
+const wsRaw = f => fs.readFileSync(path.join(wsDir, f), 'utf8');
+const wsJ = f => JSON.parse(wsRaw(f));
+const files18 = [];
+(function walkWs(d, rel) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const r = rel ? `${rel}/${e.name}` : e.name;
+    if (e.isDirectory()) walkWs(path.join(d, e.name), r); else files18.push(r);
+  }
+})(wsDir, '');
+eq('R3 ws files downloaded', files18.length, 18);
+eq('R3 ws total bytes', files18.reduce((a, f) => a + fs.statSync(path.join(wsDir, f)).size, 0), 1094257);
+
+const MT = wsJ('tournament_matches.json');
+eq('R3 matches total', MT.length, 180);
+eq('R3 matches HxH', MT.filter(m => m.a[0] === 'H' && m.b[0] === 'H').length, 120);
+eq('R3 matches HxE', MT.filter(m => m.a[0] !== m.b[0]).length, 56);
+eq('R3 matches ExE', MT.filter(m => m.a[0] === 'E' && m.b[0] === 'E').length, 4);
+eq('R3 ledger fields', Object.keys(MT[0]), ['a', 'b', 'winner', 'rationale']);
+const uniqPairs = new Set(MT.map(m => [m.a, m.b].sort().join('|')));
+eq('R3 unique pairs', uniqPairs.size, 174);
+eq('R3 duplicate pairs', MT.length - uniqPairs.size, 6);
+eq('R3 first 120 are H-only', MT.slice(0, 120).every(m => m.a[0] === 'H' && m.b[0] === 'H'), true);
+
+const revA = wsJ('reviews/reviewer_a.json'), revB = wsJ('reviews/reviewer_b.json');
+const revC = wsJ('reviews/reviewer_c.json'), revD = wsJ('reviews/reviewer_d.json');
+const revList = x => Array.isArray(x) ? x : x.reviews;
+const allRevs = [revA, revB, revC, revD].flatMap(revList);
+eq('R3 reviewer_a count', revA.reviews.length, 12);
+eq('R3 reviewer_b bare array', Array.isArray(revB), true);
+eq('R3 reviewer_b count', revB.length, 13);
+eq('R3 reviewer_c labels', revC.reviews.map(r => r.label), ['E01', 'E02', 'E03', 'E04']);
+eq('R3 reviewer_d labels', revD.map(r => r.label), ['E05', 'E06', 'E07', 'E08']);
+const lab = wsJ('hypotheses_all_labeled.json');
+const covered = new Set(allRevs.map(r => r.label));
+eq('R3 labels total', Object.keys(lab).length, 33);
+eq('R3 labels reviewed once each', covered.size, 33);
+eq('R3 labels missing review', Object.keys(lab).filter(k => !covered.has(k)).length, 0);
+eq('R3 labels reviewed twice', allRevs.length - covered.size, 0);
+const meanScore = allRevs.reduce((a, r) => a + (r.novelty + r.correctness + r.testability + r.feasibility) / 4, 0) / allRevs.length;
+eq('R3 mean review score', meanScore.toFixed(3), '0.591');
+
+// Elo：起 1200，每人前 5 场 K=32 后 K=16
+const eloR = (ms, n1 = 5, k1 = 32, k2 = 16) => {
+  const r = {}, p = {};
+  const g = x => (r[x] = r[x] ?? 1200);
+  for (const m of ms) {
+    const ka = (p[m.a] || 0) < n1 ? k1 : k2, kb = (p[m.b] || 0) < n1 ? k1 : k2;
+    const ra = g(m.a), rb = g(m.b);
+    const ea = 1 / (1 + 10 ** ((rb - ra) / 400));
+    const sa = m.winner === m.a ? 1 : 0;
+    r[m.a] = ra + ka * (sa - ea); r[m.b] = rb + kb * ((1 - sa) - (1 - ea));
+    p[m.a] = (p[m.a] || 0) + 1; p[m.b] = (p[m.b] || 0) + 1;
+  }
+  return r;
+};
+const PUB120 = { H21: 1313, H11: 1277, H16: 1262, H12: 1249, H15: 1240, H05: 1225, H24: 1216, H23: 1216, H01: 1211, H03: 1209, H04: 1208, H09: 1203, H13: 1200, H02: 1192 };
+const r120 = eloR(MT.slice(0, 120));
+const d120 = Object.entries(PUB120).map(([l, v]) => Math.abs((r120[l] ?? 1200) - v));
+eq('R3 round1 elo within 0.5', d120.filter(d => d <= 0.5).length, 11);
+eq('R3 round1 elo max err', Number(Math.max(...d120).toFixed(2)), 6.62);
+const PUB180 = { H21: 1368, H11: 1335, H12: 1290, H16: 1265, H15: 1258, E06: 1255 };
+const r180 = eloR(MT);
+eq('R3 round2 top-6 drift', Object.keys(PUB180).map(l => Math.round((r180[l] ?? 1200) - PUB180[l])), [-27, -28, -20, -1, -9, -2]);
+
+const brief = wsRaw('BRIEF_generation.md');
+eq('R3 brief demands 5 hypotheses', /Produce \*\*exactly 5 hypotheses\*\*/.test(brief), true);
+eq('R3 brief sets shared path', brief.includes('/mnt/swarm-workspace/hypotheses/<axis_slug>.json'), true);
+const kids = wsJ('children_review.json');
+eq('R3 unplanned note', /shows this child as unplanned/.test(kids['Reviewer C'].note || ''), true);
+eq('R3 naming convention in note', /repeated tasks as "<name>: <item>"/.test(kids['Reviewer C'].note || ''), true);
+
+let cites = 0, withDoi = 0; const dois = new Set();
+for (const v of Object.values(lab)) for (const c of v.citations || []) { cites++; if (c.doi) { withDoi++; dois.add(c.doi); } }
+eq('R3 citations total', cites, 338);
+eq('R3 citations with DOI', withDoi, 278);
+eq('R3 unique DOIs', dois.size, 232);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

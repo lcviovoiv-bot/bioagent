@@ -19,6 +19,7 @@
 | 根轨迹 | `/`（根载荷 `messages`） | ✅ | 152 / 247 / 324 条，含 `tool_calls` |
 | 成员轨迹 | `/messages?session_id=` | ❌ **参数被忽略** | 500 个 session_id 返回同一份载荷 |
 | 工作区 | `/swarm/workspace?path=` | ✅ 元数据 / ❌ 字节 | **1448 / 744 / 18** 个文件的路径 + 大小 + `last_modified`（见 `05-workspace-tree.md`） |
+| 工作区字节 | `/swarm/workspace/url?key=&inline=` | ✅ **可下载** | 签发 1 小时 S3 预签名；无 `key` → 422，错 `key` → 仍 200（见 `06-r3-tournament-artifacts.md`） |
 | 产物 | `/results` + `/files/{id}/download` | ✅ 元数据 + ✅ 字节 | 含 `message_id` 溯源 |
 
 四个原定指标现在都有取值口径，且**不再需要付费运行**：
@@ -160,7 +161,8 @@ plan_review = {status:"pending", review_type:"plan_mode_exit",
 1. **真实小任务未执行。** 没有登录账号、未消耗额度，因此以下四项仍是空白，必须在自己的账号里补：① 并发是否真的被限到 10；② 刷新后计划/成员/产物能否按原样恢复；③ 运行中改方向时"由谁确认、哪些未完成成员能看到"；④ 成员是否只看到父任务转达的内容。
 2. **成员轨迹不可得。** 公开回放只给根会话一条流，成员的工具步骤、读写了哪些文件，都看不到。`results[*].session_id` 是空串，产物连"谁生成的"都不记。
 3. **4,539 triples / 336 篇文献 / 102 页** 未核（前两项在产物里查不到或未取到 PDF）。
-4. **~~`/swarm/workspace` 未探测~~ → 已于 2026-11-26 补测**：元数据全公开（r1 1448 / r2 744 / r3 18 个文件，含 `last_modified`），但**文件字节不可得**。补测同时推翻了「树无时间戳」这一条，并暴露出 aspect 层只有 398/828、r2 轮次非串行、r3 比较账本只存在于工作区。详见 `05-workspace-tree.md`。
+4. **~~`/swarm/workspace` 未探测~~ → 已于 2026-11-26 补测**：元数据全公开（r1 1448 / r2 744 / r3 18 个文件，含 `last_modified`）。补测同时推翻了「树无时间戳」这一条，并暴露出 aspect 层只有 398/828、r2 轮次非串行、r3 比较账本只存在于工作区。详见 `05-workspace-tree.md`。
+5. **~~工作区文件字节不可得~~ → 2026-11-26 再次推翻**：前端 chunk `7597` 里 `workspace/url?key=&inline=` 会签发 S3 预签名地址，r3 的 18 个文件（含 180 场比较账本、四份评审、33 条假设正文）全部可读。读完后**第一轮 120 场 Elo 可精确复现**（14 个公开值 11 个 ≤0.5），第二轮仍缺 `apply_match_result` 本体。详见 `06-r3-tournament-artifacts.md`。
 5. **r3 编排器** 只还原到 `orchestrator.py` 280–420 行，Elo 算法本体（`update_elo` / `apply_match_result` / `select_pair`）缺失，不可复现。
 
 ---
@@ -175,13 +177,14 @@ swarm-live-trace-20261125/
 ├── 03-frontend-index.md             ← 交付物3：前端代码索引（11-03 vs 当前）
 ├── 04-bioagent-gap-acceptance.md    ← 交付物4：BioAgent 差距与验收清单
 ├── 05-workspace-tree.md             ← 第6层：工作区文件树（1448/744/18 文件 + 时序，2026-11-26 补测）
+├── 06-r3-tournament-artifacts.md    ← 第7层：r3 的 18 个文件可读化 + Elo 第一轮精确复现（2026-11-26）
 ├── r1-trace.md / r2-trace.md / r3-trace.md   ← 三轮逐条证据（含 E01..E30 等编号）
 ├── repo-biomni.md                   ← 上游仓库 path:line 索引
 ├── frontend-manifest.json           ← 128 个 chunk 的 url/字节数/sha256
 ├── images/                          ← 回放页截图（聊天室 = 成员消息≠成员步骤的证据）
-├── data/                            ← 原始只读载荷（15 个 JSON + workspace/ 三份树 + SWARM.json + CSV + PLAN.md）
-└── tools/                           ← 14 个可复算脚本（harvest/digest/peer/concurrency/workspace-*/aspect-*/...）
+├── data/                            ← 原始只读载荷（15 个 JSON + workspace/ 三份树 + ws-r3/ 18 个文件 + notebook + SWARM.json + CSV + PLAN.md）
+└── tools/                           ← 可复算脚本（harvest/digest/peer/concurrency/workspace-*/aspect-*/r3-tournament-analysis/...）
 ```
 
-**自检**：`node tools/verify-claims.mjs` 会把本文件与 `05-workspace-tree.md` 里所有头条数字从 `data/` 重算一遍并断言。
-2026-11-26 实测：**50 passed, 0 failed**。
+**自检**：`node tools/verify-claims.mjs` 会把本文件与 `05`、`06` 里所有头条数字从 `data/` 重算一遍并断言。
+2026-11-26 实测：**80 passed, 0 failed**。
