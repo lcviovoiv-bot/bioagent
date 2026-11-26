@@ -163,6 +163,18 @@ export function coverageSummary(run: ReportRun, members: ReportMember[]): string
 }
 
 /**
+ * Human wording for the ledger's reason tokens. The two ceiling stops must read
+ * as two different facts — "ran out of money" and "ran out of agents" are not
+ * the same stop, and the gap list is where an operator sees which one happened.
+ */
+const REASON_TEXT: Record<string, string> = {
+  no_candidates: "本轮没有成员报出可比较的指标",
+  ambiguous_metric: "本轮成员报的指标无法比较",
+  budget_exhausted: "预算耗尽，钱不够再开一轮",
+  agents_exhausted: "名额用尽：成员数已到上限，条件虽成立但派不出新成员",
+};
+
+/**
  * Gaps are derived, never guessed: each entry points at a row that is short
  * (a failed member, a round with no winner, a node that got fewer instances than
  * the plan asked for).
@@ -203,10 +215,12 @@ function gaps(input: BuildSwarmReportInput): string[] {
     const metric = readRoundMetric(round.metricJson);
     if (!round.bestMemberId) {
       const reason = metric.selection?.reason ?? "未提供";
-      out.push(`第 ${round.index} 轮未选优（${reason}）`);
+      out.push(`第 ${round.index} 轮未选优（${REASON_TEXT[reason] ?? reason}）`);
     }
     if (metric.repeat?.reason === "repeat_if_unparsed") {
       out.push(`第 ${round.index} 轮的 repeat_if 未能机械判定（repeat_if_unparsed）`);
+    } else if (metric.repeat?.reason && REASON_TEXT[metric.repeat.reason]) {
+      out.push(`第 ${round.index} 轮后未开新轮：${REASON_TEXT[metric.repeat.reason]}`);
     }
   }
 

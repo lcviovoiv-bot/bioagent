@@ -637,3 +637,92 @@ test("two workers cannot advance the same round twice", async () => {
   assert.equal((await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } })).round, 2);
   assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: swarmId, index: 2 } }), 1);
 });
+
+test("a full agent ceiling closes on the winner instead of opening an empty round", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 2 }] },
+    maxAgents: 2,
+    concurrency: 2,
+    maxRounds: 3,
+    repeatIf: "macro_rmse > 0.70",
+  });
+
+  const outcome = await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: true, text: scored("macro_rmse", 0.9, "one experiment") })), caps: swarmCaps() },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.stopped, "round_closed");
+  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.round, 1);
+  assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false, "no agents left, no round 2");
+
+  const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
+  assert.equal(run.round, 1, "the round counter must not move");
+  assert.equal(run.errorCode, "agent_ceiling", "a ceiling stop is not a budget stop");
+
+  // Exactly one ledger row: the round that ran. A condition-true round that could
+  // not be staffed must not leave an `open` row nobody will ever close.
+  const rounds = await prisma.swarmRound.findMany({ where: { swarmRunId: swarmId } });
+  assert.equal(rounds.length, 1, "no empty round may be created");
+  const round = rounds[0];
+  assert.equal(round.status, "closed");
+  assert.ok(round.bestMemberId, "the paid-for winner stays on the ledger");
+  assert.ok(round.endedAt, "a closed round has an end time");
+  assert.match(round.metricJson, /agents_exhausted/);
+  assert.equal(round.metricJson.includes("budget_exhausted"), false, "nothing was overspent");
+  assert.match(round.note, /名额已用尽/);
+
+  // The report says the same thing in Chinese and keeps the two stops apart.
+  const consumed = JSON.parse(run.consumedJson) as { reportText?: string };
+  assert.match(consumed.reportText ?? "", /名额用尽/);
+  assert.equal((consumed.reportText ?? "").includes("预算耗尽"), false);
+});
+
+test('a member that answers "score": null is unscored instead of winning with a zero', async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 2 }] },
+    maxAgents: 2,
+    concurrency: 2,
+    repeatIf: "",
+  });
+
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      runner: runnerOf((member) => ({
+        ok: true,
+        text:
+          member.ordinal === 0
+            ? JSON.stringify({
+                finding: [],
+                entities: [],
+                text: "我没有可量化的结果",
+                score: { name: "macro_rmse", value: null, higher_is_better: false },
+              })
+            : scored("macro_rmse", 0.9, "a real experiment"),
+      })),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+
+  const members = await prisma.swarmMember.findMany({ where: { swarmRunId: swarmId }, orderBy: { ordinal: "asc" } });
+  assert.equal(members[0].status, "done");
+  assert.equal(members[0].traceJson.includes('"kind":"score"'), false, "a null value must not become a score entry");
+
+  const round = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
+  const best = members.find((member) => member.id === round.bestMemberId);
+  assert.equal(best?.ordinal, 1, "the member with a real 0.9 wins, not the silent one defaulting to 0");
+  const metric = JSON.parse(round.metricJson) as {
+    selection: { value: number; candidates: number; unscored: number };
+  };
+  assert.equal(metric.selection.value, 0.9);
+  assert.equal(metric.selection.candidates, 1);
+  assert.equal(metric.selection.unscored, 1);
+});
