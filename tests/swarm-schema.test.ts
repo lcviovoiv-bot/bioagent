@@ -1,0 +1,223 @@
+/**
+ * S1 建表契约：`SwarmRun` / `SwarmMember` / `SwarmRound` 三张表。
+ *
+ * 为什么单独一个文件：生产库 `BIOMNI_SKIP_DB_PUSH=1`，`prisma db push` 不跑，
+ * 这三张表只能由 `prisma/sql/20261125_swarm_runtime_create.sql` 建。而本地
+ * `db push` 走的是 schema，两边一分叉，本地全绿、产机 die —— 这正是
+ * `tests/workspace-config-migration.test.ts` 当初要挡的那类事故。
+ *
+ * 断言四件事：
+ *   1. schema 里三张表的形状（批准闸需要的列、唯一键、级联）；
+ *   2. 建表文件只有 shell 接受的三类语句，父表先于子表；
+ *   3. DDL 的列名、列序、类型、可空性与 Prisma 模型逐字段对齐（加字段忘了改 SQL，这里先红）；
+ *   4. 在内存库上连跑两遍：默认值落地、两个唯一键真拦住、删 swarm 级联清子表。
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
+const SCHEMA = "prisma/schema.prisma";
+const CREATE = "prisma/sql/20261125_swarm_runtime_create.sql";
+const CREATE_DOC = "prisma/sql/20261125_swarm_runtime_create.md";
+
+/** Prisma 标量 → SQLite 列类型，与 `prisma db push` 的生成物一致。 */
+const SQL_TYPE: Record<string, string> = {
+  String: "TEXT",
+  Int: "INTEGER",
+  Boolean: "BOOLEAN",
+  DateTime: "DATETIME",
+  Float: "REAL",
+};
+
+function modelBlock(prismaSchema: string, model: string): string {
+  const start = prismaSchema.indexOf(`model ${model} {`);
+  assert.ok(start >= 0, `schema.prisma is missing model ${model}`);
+  const end = prismaSchema.indexOf("\n}", start);
+  assert.ok(end > start, `model ${model} has no closing brace`);
+  return prismaSchema.slice(start, end);
+}
+
+type Field = { name: string; type: string; optional: boolean };
+
+/**
+ * 模型里的标量字段，按声明顺序。跳过 `@@` 属性和关系字段——
+ * 关系字段的类型是另一个模型名（`swarmRun SwarmRun`）或数组（`members SwarmMember[]`），
+ * 都不落列。
+ */
+function scalarFields(block: string): Field[] {
+  const fields: Field[] = [];
+  for (const line of block.split(/\r?\n/)) {
+    const match = /^\s{2}(\w+)\s+(\w+)(\?|\[\])?/.exec(line);
+    if (!match) continue;
+    const [, name, type, suffix] = match;
+    if (!(type in SQL_TYPE)) continue;
+    fields.push({ name, type, optional: suffix === "?" });
+  }
+  return fields;
+}
+
+/** 与 shell 的 `apply_create_sql` 同法切句：逐行累加，遇到以 `;` 结尾的行才成句。 */
+function ddlStatements(sql: string): string[] {
+  const out: string[] = [];
+  let pending = "";
+  for (const raw of sql.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("--")) continue;
+    pending = pending ? `${pending} ${line}` : line;
+    if (pending.endsWith(";")) {
+      out.push(pending);
+      pending = "";
+    }
+  }
+  assert.equal(pending, "", "unterminated DDL statement");
+  return out;
+}
+
+/**
+ * 原文里的整段 CREATE TABLE（保留换行）。不能复用 `ddlStatements` 的拼接结果——
+ * 那是 shell 实际的执行形态（单行），按行解析列会拿到空数组。
+ */
+function createTable(sql: string, table: string): string {
+  const marker = `CREATE TABLE IF NOT EXISTS "${table}" (`;
+  const start = sql.indexOf(marker);
+  assert.ok(start >= 0, `the create file has no CREATE TABLE for ${table}`);
+  const end = sql.indexOf("\n);", start);
+  assert.ok(end > start, `CREATE TABLE ${table} is not terminated`);
+  return sql.slice(start, end + 3);
+}
+
+/** CREATE TABLE 里的列定义（名 + SQL 类型 + 是否 NOT NULL），按声明顺序。 */
+function ddlColumns(statement: string): { name: string; type: string; notNull: boolean }[] {
+  const out: { name: string; type: string; notNull: boolean }[] = [];
+  for (const line of statement.split(/\r?\n/)) {
+    const match = /^\s*"(\w+)"\s+([A-Z]+)/.exec(line);
+    if (!match) continue;
+    out.push({ name: match[1], type: match[2], notNull: /\bNOT NULL\b/.test(line) });
+  }
+  return out;
+}
+
+test("schema declares the three swarm tables with the approval-gate columns", () => {
+  const schema = readFileSync(SCHEMA, "utf8");
+
+  const run = modelBlock(schema, "SwarmRun");
+  assert.match(run, /\bstatus\s+String\s+@default\("planning"\)/, "a run starts in planning, never running");
+  assert.match(run, /\bplanJson\s+String\s+@default\("\{\}"\)/, "the plan is stored as upstream-shaped JSON");
+  assert.match(run, /\bplanRevision\s+Int\s+@default\(1\)/, "approval pins a plan revision");
+  assert.match(run, /\bapprovedAt\s+DateTime\?/, "approval is an event with a timestamp");
+  assert.match(run, /\bmaxAgents\s+Int\s+@default\(0\)/, "0 agents means nothing was promised yet");
+  assert.match(run, /\bconcurrency\s+Int\s+@default\(10\)/, "upstream runs 10 at a time");
+  assert.match(run, /\bmaxRounds\s+Int\s+@default\(5\)/, "5 rounds is the case-B shape");
+  assert.match(run, /\bmembers\s+SwarmMember\[\]/);
+  assert.match(run, /\brounds\s+SwarmRound\[\]/);
+  // 归属只有一处事实：userId 是普通列，不挂 User 级联（与 AgentRun 同法）。
+  assert.doesNotMatch(run, /@relation\(/, "SwarmRun must not cascade from User — research records are replayable assets");
+
+  const member = modelBlock(schema, "SwarmMember");
+  assert.match(member, /@@unique\(\[swarmRunId, nodeName, ordinal, round\]\)/, "one row per (node, ordinal, round)");
+  assert.match(member, /onDelete:\s*Cascade/, "deleting a swarm takes its members with it");
+  assert.match(member, /\bleaseToken\s+String\?/, "the pump needs a lease to reclaim members after a crash");
+
+  const round = modelBlock(schema, "SwarmRound");
+  assert.match(round, /@@unique\(\[swarmRunId, index\]\)/, "one row per round index");
+  assert.match(round, /\bbestMemberId\s+String\?/);
+  assert.match(round, /onDelete:\s*Cascade/);
+});
+
+test("the create file only contains statements the deploy runner accepts, parents first", () => {
+  const sql = readFileSync(CREATE, "utf8");
+  assert.match(CREATE, /_create\.sql$/, "the runner only discovers *_create.sql");
+
+  const statements = ddlStatements(sql);
+  for (const statement of statements) {
+    assert.match(statement, /^CREATE (TABLE|UNIQUE INDEX|INDEX) IF NOT EXISTS /);
+    assert.doesNotMatch(statement, /\b(DROP|ALTER|REPLACE)\b/i);
+  }
+  const tables = statements.filter((s) => s.startsWith("CREATE TABLE")).map((s) => /"(\w+)"/.exec(s)![1]);
+  assert.deepEqual(tables, ["SwarmRun", "SwarmMember", "SwarmRound"], "SwarmRun must be created before the tables that reference it");
+  assert.equal((statements.join(" ").match(/ON DELETE CASCADE/g) ?? []).length, 2, "both child tables must cascade");
+  assert.equal(readFileSync(CREATE_DOC, "utf8").length > 0, true);
+});
+
+test("the DDL matches the Prisma models column by column, so db push stays a no-op", () => {
+  const schema = readFileSync(SCHEMA, "utf8");
+  const sql = readFileSync(CREATE, "utf8");
+
+  for (const model of ["SwarmRun", "SwarmMember", "SwarmRound"]) {
+    const expected = scalarFields(modelBlock(schema, model));
+    const actual = ddlColumns(createTable(sql, model));
+    assert.deepEqual(
+      actual.map((c) => `${c.name}:${c.type}:${c.notNull ? "required" : "optional"}`),
+      expected.map((f) => `${f.name}:${SQL_TYPE[f.type]}:${f.optional ? "optional" : "required"}`),
+      `${model}: the create SQL and schema.prisma drifted — a db push database would not match a migrated one`,
+    );
+  }
+
+  // 索引名也要照 Prisma 的生成物写死，否则 db push 会再建一份同名不同名的索引。
+  for (const index of [
+    "SwarmRun_userId_status_idx",
+    "SwarmRun_parentRunId_idx",
+    "SwarmMember_swarmRunId_nodeName_ordinal_round_key",
+    "SwarmMember_swarmRunId_status_idx",
+    "SwarmRound_swarmRunId_index_key",
+  ]) {
+    assert.match(sql, new RegExp(`CREATE (UNIQUE )?INDEX IF NOT EXISTS "${index}" `), `missing index ${index}`);
+  }
+});
+
+test("the create file lands the tables twice, keeps defaults, unique keys and the cascade", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("PRAGMA foreign_keys = ON");
+    const sql = readFileSync(CREATE, "utf8");
+    for (let run = 0; run < 2; run += 1) {
+      for (const statement of ddlStatements(sql)) db.exec(statement);
+    }
+
+    // 默认值：计划闸未批之前 maxAgents=0、status=planning，这是"批量成本未经承诺"的表达。
+    db.prepare('INSERT INTO "SwarmRun" ("id", "userId", "projectId", "parentRunId", "goal") VALUES (?, ?, ?, ?, ?)').run(
+      "sw1",
+      "u1",
+      "p1",
+      "run1",
+      "罕见病知识图谱",
+    );
+    const run = db.prepare('SELECT "status", "planJson", "planRevision", "maxAgents", "concurrency", "maxRounds", "round" FROM "SwarmRun" WHERE "id" = ?').get("sw1") as {
+      status: string;
+      planJson: string;
+      planRevision: number;
+      maxAgents: number;
+      concurrency: number;
+      maxRounds: number;
+      round: number;
+    };
+    assert.deepEqual(
+      { ...run },
+      { status: "planning", planJson: "{}", planRevision: 1, maxAgents: 0, concurrency: 10, maxRounds: 5, round: 0 },
+    );
+
+    // 成员：同一 (节点, 序号, 轮) 只能一行 —— 重放同一轮不能凭空多出成员。
+    const insertMember = db.prepare(
+      'INSERT INTO "SwarmMember" ("id", "swarmRunId", "userId", "nodeName", "ordinal", "round") VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    insertMember.run("m1", "sw1", "u1", "system 0", 0, 1);
+    assert.throws(() => insertMember.run("m2", "sw1", "u1", "system 0", 0, 1), /UNIQUE/);
+    insertMember.run("m3", "sw1", "u1", "system 0", 1, 1);
+    insertMember.run("m4", "sw1", "u1", "system 0", 0, 2);
+
+    // 轮次：同一轮号只能一行。
+    const insertRound = db.prepare('INSERT INTO "SwarmRound" ("id", "swarmRunId", "index") VALUES (?, ?, ?)');
+    insertRound.run("r1", "sw1", 1);
+    assert.throws(() => insertRound.run("r2", "sw1", 1), /UNIQUE/);
+
+    // 级联：删 swarm 带走成员与轮次，不留孤儿行喂给"成员数"统计。
+    db.prepare('DELETE FROM "SwarmRun" WHERE "id" = ?').run("sw1");
+    for (const table of ["SwarmMember", "SwarmRound"]) {
+      const n = (db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get() as { n: number }).n;
+      assert.equal(n, 0, `${table} rows must cascade with the swarm`);
+    }
+  } finally {
+    db.close();
+  }
+});
