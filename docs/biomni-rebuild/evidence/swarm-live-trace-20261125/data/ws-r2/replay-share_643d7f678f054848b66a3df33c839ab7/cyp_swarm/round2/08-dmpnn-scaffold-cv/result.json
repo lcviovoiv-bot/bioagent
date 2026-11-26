@@ -1,0 +1,69 @@
+{
+  "idea_name": "08-dmpnn-scaffold-cv",
+  "round": "round2",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.74985882824746,
+  "macro_mae": 0.5525767081276494,
+  "macro_r2": 0.35187445069805756,
+  "macro_spearman": 0.5945451293157535,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8509212829260006,
+      "mae": 0.6313113429228188,
+      "r2": 0.27301472909432445,
+      "spearman": 0.5309536295821676,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5934363364380306,
+      "mae": 0.4455578814336918,
+      "r2": 0.3702825770785465,
+      "spearman": 0.6388107946822266,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8454109060347269,
+      "mae": 0.595188614745098,
+      "r2": 0.21250107559775233,
+      "spearman": 0.46510448895743495,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7096667875910816,
+      "mae": 0.5382489934089888,
+      "r2": 0.5516994210216071,
+      "spearman": 0.7433116040411853,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "5-fold scaffold-clustered CV resampling of the round-1 winning recipe: train molecules clustered by Bemis-Murcko scaffold (3,576 unique scaffolds), whole scaffolds greedily assigned to 5 size-balanced folds (seed 42; fold sizes 785/785/785/785/784); 5 Chemprop D-MPNN multitask models (chemprop 2.2.4, default hyperparameters: hidden 300, depth 3, ffn 300x2, dropout 0.0, 60 epochs, MSE loss with NaN masking, seed 42) each trained on 4/5 of train; val prediction = mean of the 5 fold models. Chemprop internal random split used for early stopping within each fold's training portion. No external features or auxiliary data.",
+  "seed": 42,
+  "epochs": 60,
+  "n_folds": 5,
+  "n_train": 3924,
+  "n_unique_scaffolds": 3576,
+  "fold_sizes": [
+    785,
+    785,
+    785,
+    785,
+    784
+  ],
+  "fold_val_macro_rmse": {
+    "fold0": 0.7675844262313428,
+    "fold1": 0.7621250507449803,
+    "fold2": 0.7677586951354622,
+    "fold3": 0.7709667483355586,
+    "fold4": 0.7641699840318841
+  },
+  "oof_scaffold_cv_macro_rmse": 1.1768322605070463,
+  "oof_scaffold_cv_per_enzyme_rmse": {
+    "CYP1A2_pIC50_direct_inhibition": 1.249643758888826,
+    "CYP2C9_pIC50_direct_inhibition": 1.0151981672812733,
+    "CYP2D6_pIC50_direct_inhibition": 1.027828463982665,
+    "CYP3A4_pIC50_direct_inhibition": 1.4146586518754205
+  },
+  "ensemble_method": "mean of 5 fold-model val predictions",
+  "round1_winner_macro_rmse": 0.7425
+}

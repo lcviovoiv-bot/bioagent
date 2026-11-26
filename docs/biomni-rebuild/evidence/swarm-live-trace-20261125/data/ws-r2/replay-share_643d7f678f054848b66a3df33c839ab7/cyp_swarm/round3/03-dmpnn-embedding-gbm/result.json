@@ -1,0 +1,263 @@
+{
+  "idea_name": "03-dmpnn-embedding-gbm",
+  "round": "round3",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7286169993109806,
+  "macro_mae": 0.5338302619392105,
+  "macro_r2": 0.38747007881411955,
+  "macro_spearman": 0.6263597434192248,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7989169288864911,
+      "mae": 0.591250065987332,
+      "r2": 0.35915929836141647,
+      "spearman": 0.6076338795918603,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5827611292173814,
+      "mae": 0.43836168729687275,
+      "r2": 0.39273452328566916,
+      "spearman": 0.6558554078396269,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.835617423442923,
+      "mae": 0.5891864698924596,
+      "r2": 0.2306406237721338,
+      "spearman": 0.48934714164407694,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6971725156971271,
+      "mae": 0.5165228245801775,
+      "r2": 0.5673458698372587,
+      "spearman": 0.7526025446013352,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Representation transfer: 300-dim penultimate-layer D-MPNN embeddings extracted from the round-1 winner checkpoint (chemprop multitask, hidden 300->300->4; post-ReLU hidden captured via forward hook) for all 3924 train and 981 val compounds. Per-enzyme LightGBM (lr 0.02, 31 leaves, colsample 0.7, subsample 0.8, reg_lambda 1.0, up to 3000 rounds, early stopping 100 on internal 20% holdout, seed 42) trained on embeddings + RDKit 2D descriptors (variant emb+desc selected over emb-only by OOF CV RMSE 0.6925 vs 0.6965; masked labels, train per enzyme on non-NaN only). Standalone val macro_rmse=0.7368. Fusion: added as 4th member to the round-2 top-3 pool (chemprop D-MPNN, fingerprint stack, 2D+3D GBM; their OOF and val predictions reused from round-1/round-2 artifacts); per-enzyme non-negative ridge meta-learner on the 4 OOF columns (standardized with OOF mean/sd; alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only), identical protocol to round-2 fuse.py. Caveat: embeddings come from a checkpoint trained on the full train split, so train-side embeddings have mild self-leakage relative to val (the GBM-level OOF is clean). 3-member fusion reproduced for comparison: macro_rmse=0.7243.",
+  "standalone_embgbm_val_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8166243587690037,
+        "mae": 0.599707927708407,
+        "r2": 0.3304369178208484,
+        "spearman": 0.5953197663148057,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5836472372637397,
+        "mae": 0.44156521131506504,
+        "r2": 0.390886383799406,
+        "spearman": 0.6522997270386456,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8398064703833031,
+        "mae": 0.5949222109036303,
+        "r2": 0.222907513398528,
+        "spearman": 0.4847904409801514,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.7070114836981117,
+        "mae": 0.5245394939464479,
+        "r2": 0.5550478863264218,
+        "spearman": 0.7436568124531041,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7367723875285396,
+    "macro_mae": 0.5401837109683876,
+    "macro_r2": 0.374819675336301,
+    "macro_spearman": 0.6190166866966766
+  },
+  "fusion3_reproduced_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8056053954197878,
+        "mae": 0.5917973185026953,
+        "r2": 0.3483842516432858,
+        "spearman": 0.5866759444232452,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5823650351880345,
+        "mae": 0.43236535379561575,
+        "r2": 0.3935597412823385,
+        "spearman": 0.6459624926786682,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8351949652545961,
+        "mae": 0.5913895770014287,
+        "r2": 0.23141834812149298,
+        "spearman": 0.48661814701851275,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6739544079005442,
+        "mae": 0.5088439592792415,
+        "r2": 0.5956835843232868,
+        "spearman": 0.7658328101871207,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7242799509407407,
+    "macro_mae": 0.5310990521447453,
+    "macro_r2": 0.392261481342601,
+    "macro_spearman": 0.6212723485768867
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_rmse": 0.8481334351320783,
+      "coefs_standardized": {
+        "chemprop": 0.0,
+        "fpstack": 0.0,
+        "gbm3d": 0.1503,
+        "embgbm": 0.4779
+      },
+      "oof_mu": [
+        4.9281,
+        4.9395,
+        4.935,
+        4.9567
+      ],
+      "oof_sd": [
+        0.6089,
+        0.5007,
+        0.5316,
+        0.583
+      ],
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_rmse": 0.5269131887679286,
+      "coefs_standardized": {
+        "chemprop": 0.0,
+        "fpstack": 0.0,
+        "gbm3d": 0.0509,
+        "embgbm": 0.5523
+      },
+      "oof_mu": [
+        4.5786,
+        4.5737,
+        4.5793,
+        4.5725
+      ],
+      "oof_sd": [
+        0.5953,
+        0.4566,
+        0.4577,
+        0.587
+      ],
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.7956545109104585,
+      "coefs_standardized": {
+        "chemprop": 0.0438,
+        "fpstack": 0.0,
+        "gbm3d": 0.0,
+        "embgbm": 0.3992
+      },
+      "oof_mu": [
+        4.8266,
+        4.8019,
+        4.8049,
+        4.8052
+      ],
+      "oof_sd": [
+        0.4371,
+        0.3272,
+        0.255,
+        0.4568
+      ],
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 1.0,
+      "cv_rmse": 0.5969470785062991,
+      "coefs_standardized": {
+        "chemprop": 0.0,
+        "fpstack": 0.0206,
+        "gbm3d": 0.077,
+        "embgbm": 0.8386
+      },
+      "oof_mu": [
+        4.093,
+        4.0776,
+        4.0769,
+        4.0825
+      ],
+      "oof_sd": [
+        0.8989,
+        0.836,
+        0.7918,
+        0.9046
+      ],
+      "n_oof": 1890
+    }
+  },
+  "variant_selection": {
+    "variant_selected": "emb_desc",
+    "variant_oof_cv_rmse": {
+      "emb": 0.696511533907953,
+      "emb_desc": 0.6924529497253697
+    },
+    "variant_val_macro_rmse": {
+      "emb": 0.7462774581576364,
+      "emb_desc": 0.7367723875285396
+    },
+    "per_enzyme_cv_rmse": {
+      "CYP1A2_pIC50_direct_inhibition": 0.8529701890701974,
+      "CYP2C9_pIC50_direct_inhibition": 0.5262147374039614,
+      "CYP2D6_pIC50_direct_inhibition": 0.7935972438827311,
+      "CYP3A4_pIC50_direct_inhibition": 0.5970296285445893
+    },
+    "val_metrics": {
+      "per_enzyme": {
+        "CYP1A2": {
+          "rmse": 0.8166243587690037,
+          "mae": 0.599707927708407,
+          "r2": 0.3304369178208484,
+          "spearman": 0.5953197663148057,
+          "n": 298
+        },
+        "CYP2C9": {
+          "rmse": 0.5836472372637397,
+          "mae": 0.441565211315065,
+          "r2": 0.390886383799406,
+          "spearman": 0.6522997270386456,
+          "n": 279
+        },
+        "CYP2D6": {
+          "rmse": 0.8398064703833031,
+          "mae": 0.5949222109036303,
+          "r2": 0.222907513398528,
+          "spearman": 0.4847904409801514,
+          "n": 306
+        },
+        "CYP3A4": {
+          "rmse": 0.7070114836981117,
+          "mae": 0.5245394939464479,
+          "r2": 0.5550478863264219,
+          "spearman": 0.7436568124531041,
+          "n": 445
+        }
+      },
+      "n_val": 981,
+      "macro_rmse": 0.7367723875285396,
+      "macro_mae": 0.5401837109683876,
+      "macro_r2": 0.37481967533630106,
+      "macro_spearman": 0.6190166866966766
+    }
+  }
+}

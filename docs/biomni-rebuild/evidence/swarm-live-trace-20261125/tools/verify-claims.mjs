@@ -248,5 +248,120 @@ eq('R3 evolved parent refs', parentRefs.length, 22);
 eq('R3 evolved unique parents', new Set(parentRefs).size, 11);
 eq('R3 evolved variants parent an E', parentRefs.filter(p => p[0] === 'E').length, 0);
 
+// ---- 07: r1 章节署名与 500 上限的代价
+const wsR1 = path.join(D, 'data', 'ws-r1');
+const r1Raw = f => fs.readFileSync(path.join(wsR1, f), 'utf8');
+const wsR1Files = [];
+(function walk1(d, rel) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) walk1(path.join(d, e.name), r); else wsR1Files.push(r); } })(wsR1, '');
+eq('R7 r1 ws files on disk', wsR1Files.length, 11);
+const conv = r1Raw('CONVENTIONS.md');
+eq('R7 conv v1 (900 aspects)', /900 aspect agents \(9 per disease, one agent per aspect/.test(conv), true);
+eq('R7 conv v2 (3 groups, not 9)', /starts \*\*3 aspect agents in parallel\*\*, not 9/.test(conv), true);
+eq('R7 conv v3 (fallback authorized)', /CAP STATUS \(final\)[\s\S]*write any missing section files yourself/.test(conv), true);
+const chapters = fs.readdirSync(path.join(wsR1, 'chapters'));
+eq('R7 chapter files', chapters.length, 10);
+eq('R7 chapters carry the 5-column table', chapters.every(f =>
+  /Disease \| Causal gene\(s\) \| Inheritance \| Approved therapy \(yes\/no\) \| Open trials \(n\)/.test(r1Raw('chapters/' + f))), true);
+eq('R7 CV chapter self-reports 2 vs 8', /2 via child tasks: PAH, vEDS; 8 in-task/.test(r1Raw('chapters/cardiovascular.md')), true);
+const sys1 = t1.nodes.filter(n => n.parent_session_id === 'replay-share_e0967dcbdf52481e8ce09892bf190be8');
+eq('R7 system members', sys1.length, 10);
+const dis1 = t1.nodes.filter(n => sys1.some(s => s.session_id === n.parent_session_id));
+eq('R7 disease members', dis1.length, 92);
+const cvNode = sys1.find(s => /Cardiovascular/.test(s.task_name));
+eq('R7 CV disease members', t1.nodes.filter(n => n.parent_session_id === cvNode.session_id).length, 2);
+const asp1 = t1.nodes.filter(n => dis1.some(d => d.session_id === n.parent_session_id));
+eq('R7 aspect members', asp1.length, 398);
+eq('R7 group-style aspect names', asp1.filter(n => /(genetics-epidemiology|clinical-diagnosis|therapies-resources)\s*$/.test(n.task_name)).length, 0);
+const ah7 = {}; dis1.forEach(d => { const c = t1.nodes.filter(x => x.parent_session_id === d.session_id).length; ah7[c] = (ah7[c] || 0) + 1; });
+eq('R7 aspects-per-disease histogram', ah7, { 0: 14, 1: 5, 2: 10, 3: 7, 4: 17, 5: 5, 6: 9, 7: 9, 8: 2, 9: 14 });
+eq('R7 system nodes with chapter todo', t1.nodes.filter(n => /chapter/i.test(JSON.stringify(n.todos || []))).length, 9);
+
+// ---- 频道方向（三份回放，按树祖先关系判定）
+let totM = 0, dnM = 0, upM = 0, sibM = 0, cxM = 0;
+for (const tag of ['r1', 'r2', 'r3']) {
+  const treeN = tree(tag).nodes;
+  const par = new Map(treeN.map(n => [n.session_id, n.parent_session_id]));
+  const isAnc = (id, s) => { let c = par.get(id); while (c) { if (c === s) return true; c = par.get(c); } return false; };
+  for (const m of ch(tag).messages) {
+    totM++;
+    if (m.from_task_id === m.to_task_id) { sibM++; continue; }
+    if (isAnc(m.to_task_id, m.from_task_id)) dnM++;
+    else if (isAnc(m.from_task_id, m.to_task_id)) upM++;
+    else if (par.get(m.from_task_id) === par.get(m.to_task_id)) sibM++;
+    else cxM++;
+  }
+}
+eq('R7 channel messages (3 replays)', totM, 2549);
+eq('R7 channel down / up', [dnM, upM], [1121, 1428]);
+eq('R7 channel sibling + cross-branch', [sibM, cxM], [0, 0]);
+eq('R7 r1 root sent', c1.messages.filter(m => m.from_task_name === 'Rare Disease Atlas Agent Swarm').length, 48);
+
+// ---- 08: r2 跨轮交接
+const wsR2 = path.join(D, 'data', 'ws-r2');
+const P2 = 'replay-share_643d7f678f054848b66a3df33c839ab7/cyp_swarm/';
+const rd2 = f => JSON.parse(fs.readFileSync(path.join(wsR2, P2 + f), 'utf8'));
+eq('R8 channel messages', c2.messages.length, 151);
+eq('R8 finished events', c2.messages.filter(m => m.kind === 'finished').length, 94);
+eq('R8 corrective questions', c2.messages.filter(m => m.kind === 'question').length, 3);
+eq('R8 five briefs present', [1, 2, 3, 4, 5].every(r => fs.existsSync(path.join(wsR2, P2 + 'round' + r + '/IDEAS.md'))), true);
+eq('R8 winner chain 4dp', [
+  rd2('round1/01-chemprop-multitask/result.json').macro_rmse.toFixed(4),
+  rd2('round2/06-top3-oof-fusion/result.json').macro_rmse.toFixed(4),
+  rd2('round3/04-chemberta-mtr-fusion-member/result.json').macro_rmse.toFixed(4),
+  rd2('round4/04-kpgt-graph-pretrain/result.json').macro_rmse.toFixed(4),
+], ['0.7425', '0.7243', '0.7214', '0.7060']);
+const het = rd2('round1/09-heteroscedastic-noise-aware/result.json');
+eq('R8 1.273 lives in prose', [/\b1\.273\b/.test(het.methods), het.macro_rmse.toFixed(4)], [true, '0.9171']);
+eq('R8 members with result.json', [1, 2, 3, 4, 5].reduce((n, r) =>
+  n + fs.readdirSync(path.join(wsR2, P2 + 'round' + r), { withFileTypes: true })
+    .filter(d => d.isDirectory() && fs.existsSync(path.join(wsR2, P2 + 'round' + r, d.name, 'result.json'))).length, 0), 50);
+
+// ---- 09: r3 K 值反推
+eq('R9 matches', MT.length, 180);
+eq('R9 match fields', Object.keys(MT[0]), ['a', 'b', 'winner', 'rationale']);
+const nb3 = load('ws-r3-notebook/worker-0.ipynb');
+const cellOut3 = i => ((nb3.cells[i] && nb3.cells[i].outputs) || []).map(o =>
+  o.text ? o.text.join('') : (o.data && o.data['text/plain'] ? o.data['text/plain'].join('') : '')).join('\n');
+const tbl3 = i => {
+  const line = (cellOut3(i).match(/H\d\d:\d{4}(\s*\|\s*[HE]\d\d:\d{4})*/) || [])[0] || '';
+  const out = {};
+  for (const p of line.split('|')) { const m = p.trim().match(/^([HE]\d\d):(\d+)$/); if (m) out[m[1]] = +m[2]; }
+  return out;
+};
+const fin3 = {};
+for (const m of cellOut3(50).matchAll(/\((\d+), '([HE]\d\d)', (\d+)\)/g)) fin3[m[2]] = +m[1];
+const snaps3 = [];
+for (let i = 12; i <= 21; i++) snaps3.push({ after: (i - 11) * 12, table: tbl3(i) });
+snaps3.push({ after: 180, table: fin3 });
+const replay3 = limit => {
+  const elo = new Map(), pl = new Map();
+  const g = l => (elo.has(l) ? elo.get(l) : 1200);
+  MT.slice(0, limit).forEach((x, i) => {
+    const ra = g(x.a), rb = g(x.b);
+    const pa = 1 / (1 + Math.pow(10, (rb - ra) / 400));
+    const sa = x.winner === x.a ? 1 : 0;
+    const forced = i + 1 === 66;
+    const ka = forced || (pl.get(x.a) || 0) < 5 ? 32 : 16;
+    const kb = forced || (pl.get(x.b) || 0) < 5 ? 32 : 16;
+    elo.set(x.a, ra + ka * (sa - pa));
+    elo.set(x.b, rb + kb * (1 - sa - (1 - pa)));
+    pl.set(x.a, (pl.get(x.a) || 0) + 1);
+    pl.set(x.b, (pl.get(x.b) || 0) + 1);
+  });
+  return elo;
+};
+let ex3 = 0, tt3 = 0, ex180 = 0, tt180 = 0;
+for (const s of snaps3) {
+  const elo = replay3(s.after);
+  for (const [l, w] of Object.entries(s.table)) {
+    const got = Math.round(elo.has(l) ? elo.get(l) : 1200);
+    if (s.after === 180) { tt180++; if (got === w) ex180++; } else { tt3++; if (got === w) ex3++; }
+  }
+}
+eq('R9 Elo snapshots t<=120 exact', [ex3, tt3], [250, 250]);
+eq('R9 Elo final table exact', [ex180, tt180], [15, 33]);
+eq('R9 state.matches had 13 fields incl elo before/after', /'elo_a_before', 'elo_b_before', 'elo_a_after', 'elo_b_after'/.test(cellOut3(12)), true);
+
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

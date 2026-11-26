@@ -1,0 +1,77 @@
+{
+  "idea_name": "10-dmpnn-cls-reg",
+  "round": "round2",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.8009522182084146,
+  "macro_mae": 0.6043536030965297,
+  "macro_r2": 0.2590012301279468,
+  "macro_spearman": 0.5182259108775008,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8966562972172372,
+      "mae": 0.6812419532829335,
+      "r2": 0.19276711607369068,
+      "spearman": 0.43402193241703013,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6721277910508178,
+      "mae": 0.5245327967667505,
+      "r2": 0.19220502821086272,
+      "spearman": 0.5147686459127628,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8587861179895901,
+      "mae": 0.6058030659928706,
+      "r2": 0.187385984792931,
+      "spearman": 0.4473907339408237,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7762386665760134,
+      "mae": 0.6058365963435642,
+      "r2": 0.46364679143430276,
+      "spearman": 0.6767223312393867,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Two-headed D-MPNN (chemprop 2.2.4, custom Predictor): shared BondMessagePassing encoder (hidden 300, depth 3, mean agg, batch norm) + 8-output FFN (300x2): 4 standardized pIC50 regression outputs + 4 binary active/inactive logits (active = pIC50 >= 6, DDI-relevant potency region). Joint loss = masked MSE + BCE-with-logits, each normalized by its own unmasked count, equal weight. Trained on train split only (n=3924; internal 90/10 split, seed 42, for checkpoint selection; best epoch 6 of 60, internal val joint loss 0.749). Regression-only control with identical encoder/epochs/seed trained for ablation (macro_rmse 0.7875). Active labels are rare (0.6-2.7% per enzyme), so classification supervision is a weak signal; val cls-head AUROC 0.68-0.90.",
+  "potent_region_rmse_pIC50_ge_5.5": {
+    "CYP1A2": {
+      "rmse": 1.0973497303268553,
+      "n": 87
+    },
+    "CYP2C9": {
+      "rmse": 1.21404790562985,
+      "n": 33
+    },
+    "CYP2D6": {
+      "rmse": 0.9784988654388317,
+      "n": 49
+    },
+    "CYP3A4": {
+      "rmse": 1.1129244057445882,
+      "n": 40
+    },
+    "macro": 1.1007052267850312
+  },
+  "control_reg_only": {
+    "macro_rmse": 0.7874506179830381,
+    "per_enzyme_rmse": {
+      "CYP1A2": 0.8731926686493803,
+      "CYP2C9": 0.6283539386857022,
+      "CYP2D6": 0.8739760769990377,
+      "CYP3A4": 0.7742797875980318
+    },
+    "potent_region_macro_rmse": 0.8957510106779872
+  },
+  "val_cls_head_auroc": {
+    "CYP1A2": 0.6804812834224598,
+    "CYP2C9": 0.897119341563786,
+    "CYP2D6": 0.7700348432055749,
+    "CYP3A4": 0.8135011441647597
+  },
+  "round1_winner_macro_rmse": 0.7425
+}

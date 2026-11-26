@@ -1,0 +1,44 @@
+{
+  "idea_name": "05-unimol-finetune",
+  "round": 2,
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.8089929650591593,
+  "macro_mae": 0.6053476847618482,
+  "macro_r2": 0.24873253800270784,
+  "macro_spearman": 0.5366726513066266,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8878744472481618,
+      "mae": 0.6779575074024352,
+      "r2": 0.20850175883969713,
+      "spearman": 0.5123060643924373,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6498868348190008,
+      "mae": 0.4926312765120763,
+      "r2": 0.24478098139562132,
+      "spearman": 0.5914619456508526,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8977126864573816,
+      "mae": 0.6371514531522254,
+      "r2": 0.1120489962087271,
+      "spearman": 0.3463756325406225,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.8004978917120931,
+      "mae": 0.6136505019806562,
+      "r2": 0.4295984155667858,
+      "spearman": 0.6965469626425941,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Uni-Mol v1 (mol_pre_all_h_220816, 3D-pretrained transformer over ETKDG conformer coordinates) fine-tuned with a 4-task linear regression head on CLS representation. One ETKDG conformer per compound (unimol_tools ConformerGen, remove_hs=False, all-H dictionary). Sparse labels handled with a masked multitask MSE loss (per-task mean over observed entries). Per-task label standardization from train stats. Internal 85/15 scaffold split (seed 42) used only for early stopping (patience 10, best internal macro-RMSE 0.8533 @ epoch 14); frozen val touched once. AdamW, lr 3e-5 backbone / 1e-3 head, cosine schedule with 10% warmup, batch 32, grad clip 5.0, seed 42. Trained on train_smiles.csv only; no auxiliary data used.",
+  "best_internal_epoch": 14,
+  "internal_val_macro_rmse": 0.8532600447895415,
+  "tag": "run2"
+}

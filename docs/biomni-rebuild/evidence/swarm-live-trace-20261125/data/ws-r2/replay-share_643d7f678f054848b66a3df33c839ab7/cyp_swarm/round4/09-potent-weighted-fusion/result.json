@@ -1,0 +1,294 @@
+{
+  "idea_name": "09-potent-weighted-fusion",
+  "round": "round4",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7513947656628435,
+  "macro_mae": 0.5472187818973825,
+  "macro_r2": 0.34270316218591257,
+  "macro_spearman": 0.6158752238195594,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8479450239907921,
+      "mae": 0.6069806573183407,
+      "r2": 0.27809137362513847,
+      "spearman": 0.5839706122752518,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5973604045114121,
+      "mae": 0.4470621700077458,
+      "r2": 0.3619270931188583,
+      "spearman": 0.6294533037164739,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8854337278477817,
+      "mae": 0.6196203864041318,
+      "r2": 0.1361737459689889,
+      "spearman": 0.4799849645630667,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6748399063013879,
+      "mae": 0.5152119138593116,
+      "r2": 0.5946204360306647,
+      "spearman": 0.7700920147234451,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Region-weighted meta-learner on the round-3 winner's 4-member OOF fusion pool (chemprop D-MPNN, fingerprint stack, 2D/3D GBM, fine-tuned ChemBERTa-77M-MTR). All base-model OOF + val prediction artifacts reused unchanged from rounds 1-3 (no base-model retraining); only the per-enzyme meta-learner was refit. Primary (brief's exact spec): labeled OOF rows weighted by w = 1 + 2*sigmoid((pIC50-5.5)/0.5), weighted Huber loss (delta=1.0), non-negative coefficients + L2 shrinkage via L-BFGS-B (sklearn HuberRegressor lacks non-negativity), features standardized with OOF mu/sd, alpha in {0.1,1,10,100,300} selected by 5-fold CV on OOF rows only (weighted-Huber criterion; unweighted OOF CV RMSE logged per alpha as a global guard - both rules selected identical alphas). RESULT: honest negative on the joint goal. Potent-region (true pIC50>=5.5) macro-RMSE improves 0.9263 -> 0.8097, but global macro-RMSE degrades 0.7214 -> 0.7514. A weight-scale sweep (w = 1 + s*sigmoid, s in {0.5,1,2,3}, alpha by unweighted OOF CV RMSE) traces a smooth Pareto frontier: potent 0.9263/0.8856/0.8539/0.8097/0.7803 vs global 0.7214/0.7321/0.7381/0.7514/0.7638 for s=0/0.5/1/2/3 - no point dominates the round-3 winner. ATTRIBUTION (why reweighting fails): on OOF rows the fused prediction under-predicts potent compounds by +0.70 to +1.04 pIC50 units (mean residual) with residual sd only 0.44-0.55, i.e. potent-region error is ~2/3 systematic bias from ALL four base members (they predict ~5.0-5.3 for compounds truly 5.9-6.1) and only ~1/3 variance. Meta-level reweighting trades global variance for potent bias and cannot recover potency signal the base models do not encode. Confirmed by OOF-guarded recalibration of the unweighted-ridge fusion: linear recalibration (slope 1.02-1.04) gives global 0.7212 / potent 0.9221 (essentially tied with the winner); isotonic gives global 0.7248 / potent 0.8993. Ablations refit with the identical protocol: unweighted squared ridge reproduces the round-3 winner (global 0.7222, potent 0.9268); weighted squared ridge global 0.7412 / potent 0.8065; unweighted Huber global 0.7280 / potent 0.9285. ACTIONABLE: cutting potent-region error requires base models that discriminate the potent regime (e.g. potent-enriched or two-stage base training), not meta-level reweighting.",
+  "potent_region": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.7575214000010558,
+        "n": 87
+      },
+      "CYP2C9": {
+        "rmse": 0.8696633636021873,
+        "n": 33
+      },
+      "CYP2D6": {
+        "rmse": 0.871225622993226,
+        "n": 49
+      },
+      "CYP3A4": {
+        "rmse": 0.7405392269652863,
+        "n": 40
+      }
+    },
+    "macro_rmse_potent": 0.8097374033904389
+  },
+  "variant_comparison": {
+    "ridge_unweighted": {
+      "global_macro_rmse": 0.7221958439797138,
+      "potent_macro_rmse": 0.9268465281337199
+    },
+    "ridge_weighted": {
+      "global_macro_rmse": 0.7412451004467268,
+      "potent_macro_rmse": 0.8064796408754624
+    },
+    "huber_unweighted": {
+      "global_macro_rmse": 0.7279775164681221,
+      "potent_macro_rmse": 0.9284562679237254
+    },
+    "huber_weighted": {
+      "global_macro_rmse": 0.7513947656628434,
+      "potent_macro_rmse": 0.8097374033904389
+    }
+  },
+  "weight_scale_sweep": {
+    "ridge_unw_aRMSE": {
+      "global_macro_rmse": 0.7214152334050032,
+      "potent_macro_rmse": 0.9263256718698751
+    },
+    "whuber_s0.5_aRMSE": {
+      "global_macro_rmse": 0.7320624436982897,
+      "potent_macro_rmse": 0.8856331297219597
+    },
+    "whuber_s1.0_aRMSE": {
+      "global_macro_rmse": 0.7381279953801525,
+      "potent_macro_rmse": 0.8539069065181005
+    },
+    "whuber_s2.0_aRMSE": {
+      "global_macro_rmse": 0.7513947656628434,
+      "potent_macro_rmse": 0.8097374033904389
+    },
+    "whuber_s3.0_aRMSE": {
+      "global_macro_rmse": 0.7637811409831708,
+      "potent_macro_rmse": 0.7802917296258816
+    },
+    "whuber_s0.5_aWH": {
+      "global_macro_rmse": 0.7320624436982897,
+      "potent_macro_rmse": 0.8856331297219597
+    },
+    "whuber_s1.0_aWH": {
+      "global_macro_rmse": 0.7381279953801525,
+      "potent_macro_rmse": 0.8539069065181005
+    },
+    "whuber_s2.0_aWH": {
+      "global_macro_rmse": 0.7513947656628434,
+      "potent_macro_rmse": 0.8097374033904389
+    },
+    "whuber_s3.0_aWH": {
+      "global_macro_rmse": 0.7637811409831708,
+      "potent_macro_rmse": 0.7802917296258816
+    }
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_weighted_huber": 0.28463327800078186,
+      "cv_rmse_unweighted": 0.9292451253283396,
+      "coefs_standardized": {
+        "chemprop": 0.1417,
+        "fpstack": 0.0837,
+        "gbm3d": 0.1668,
+        "chemberta": 0.0887
+      },
+      "intercept": 5.207144181886928,
+      "n_oof": 1114,
+      "alpha_cv": {
+        "0.1": {
+          "cv_weighted_huber": 0.28463327800078186,
+          "cv_rmse_unweighted": 0.9292451253283396
+        },
+        "1.0": {
+          "cv_weighted_huber": 0.30149155916480896,
+          "cv_rmse_unweighted": 0.9859066989001726
+        },
+        "10.0": {
+          "cv_weighted_huber": 0.34110093808955433,
+          "cv_rmse_unweighted": 1.0759611266403935
+        },
+        "100.0": {
+          "cv_weighted_huber": 0.3509466464870741,
+          "cv_rmse_unweighted": 1.0960562059097252
+        },
+        "300.0": {
+          "cv_weighted_huber": 0.3517662020144421,
+          "cv_rmse_unweighted": 1.097699886130767
+        }
+      }
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_weighted_huber": 0.16195774264567775,
+      "cv_rmse_unweighted": 0.5886075595953268,
+      "coefs_standardized": {
+        "chemprop": 0.228,
+        "fpstack": 0.0718,
+        "gbm3d": 0.1241,
+        "chemberta": 0.157
+      },
+      "intercept": 4.685589776908917,
+      "n_oof": 1006,
+      "alpha_cv": {
+        "0.1": {
+          "cv_weighted_huber": 0.16195774264567775,
+          "cv_rmse_unweighted": 0.5886075595953268
+        },
+        "1.0": {
+          "cv_weighted_huber": 0.18777256359360422,
+          "cv_rmse_unweighted": 0.6412762847496509
+        },
+        "10.0": {
+          "cv_weighted_huber": 0.25923063728233836,
+          "cv_rmse_unweighted": 0.7788260158698606
+        },
+        "100.0": {
+          "cv_weighted_huber": 0.2801283883923471,
+          "cv_rmse_unweighted": 0.8159304217801054
+        },
+        "300.0": {
+          "cv_weighted_huber": 0.28190085295205114,
+          "cv_rmse_unweighted": 0.8190351078288242
+        }
+      }
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_weighted_huber": 0.2886257488255074,
+      "cv_rmse_unweighted": 0.855287122691829,
+      "coefs_standardized": {
+        "chemprop": 0.1609,
+        "fpstack": 0.0512,
+        "gbm3d": 0.065,
+        "chemberta": 0.0947
+      },
+      "intercept": 5.013440075068915,
+      "n_oof": 1187,
+      "alpha_cv": {
+        "0.1": {
+          "cv_weighted_huber": 0.2886257488255074,
+          "cv_rmse_unweighted": 0.855287122691829
+        },
+        "1.0": {
+          "cv_weighted_huber": 0.2996791905072156,
+          "cv_rmse_unweighted": 0.878818798048114
+        },
+        "10.0": {
+          "cv_weighted_huber": 0.32660784151760114,
+          "cv_rmse_unweighted": 0.9240077008214858
+        },
+        "100.0": {
+          "cv_weighted_huber": 0.33452012158477074,
+          "cv_rmse_unweighted": 0.9360566488142276
+        },
+        "300.0": {
+          "cv_weighted_huber": 0.33520285242246406,
+          "cv_rmse_unweighted": 0.9370818150094443
+        }
+      }
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_weighted_huber": 0.20336876276643262,
+      "cv_rmse_unweighted": 0.6758167613105702,
+      "coefs_standardized": {
+        "chemprop": 0.2782,
+        "fpstack": 0.1737,
+        "gbm3d": 0.219,
+        "chemberta": 0.2452
+      },
+      "intercept": 4.182620562480129,
+      "n_oof": 1890,
+      "alpha_cv": {
+        "0.1": {
+          "cv_weighted_huber": 0.20336876276643262,
+          "cv_rmse_unweighted": 0.6758167613105702
+        },
+        "1.0": {
+          "cv_weighted_huber": 0.26173004839452174,
+          "cv_rmse_unweighted": 0.7671904545935737
+        },
+        "10.0": {
+          "cv_weighted_huber": 0.45690838335537887,
+          "cv_rmse_unweighted": 1.0860465519559441
+        },
+        "100.0": {
+          "cv_weighted_huber": 0.5031940255756441,
+          "cv_rmse_unweighted": 1.1585903783989624
+        },
+        "300.0": {
+          "cv_weighted_huber": 0.5069388338382984,
+          "cv_rmse_unweighted": 1.1644018870862958
+        }
+      }
+    }
+  },
+  "potent_bias_diagnostic": {
+    "oof_mean_residual_potent_rows_y_minus_pred": {
+      "CYP1A2": 0.736,
+      "CYP2C9": 0.704,
+      "CYP2D6": 1.035,
+      "CYP3A4": 0.755
+    },
+    "oof_sd_residual_potent_rows": {
+      "CYP1A2": 0.555,
+      "CYP2C9": 0.442,
+      "CYP2D6": 0.547,
+      "CYP3A4": 0.464
+    },
+    "oof_mean_pred_potent_rows": {
+      "CYP1A2": 5.26,
+      "CYP2C9": 5.14,
+      "CYP2D6": 5.04,
+      "CYP3A4": 5.13
+    },
+    "oof_mean_true_potent_rows": {
+      "CYP1A2": 5.99,
+      "CYP2C9": 5.85,
+      "CYP2D6": 6.08,
+      "CYP3A4": 5.88
+    },
+    "full_fit_linear_recal_slope": {
+      "CYP1A2": 1.034,
+      "CYP2C9": 1.037,
+      "CYP2D6": 1.038,
+      "CYP3A4": 1.016
+    }
+  },
+  "verdict": "negative_on_joint_goal: potent RMSE 0.9263->0.8097 but global 0.7214->0.7514; Pareto frontier has no dominating point; potent error is base-model bias, not meta-learner bias",
+  "predictions_file": "predictions_val.csv"
+}

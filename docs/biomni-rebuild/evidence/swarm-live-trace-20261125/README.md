@@ -35,7 +35,8 @@
 
 1. **计划里承诺的成员可以从未被创建，工作被父节点吸收。** r1 计划里 110 条任务，只有 102 条落成了 session；缺席的 8 个心血管疾病（Loeys-Dietz、Brugada、CPVT、Romano-Ward、ACM、Williams-Beuren、HLHS、LVNC）**一张知识图谱都不少**，是系统任务自己写的。**2026-11-26 补测后这条要加严**：真正的缺口在 aspect 层——92 个疾病按「每病 9 个 aspect agent」应得 828 个，实际只有 398 个，且只有 14 个疾病凑齐，详见 `05-workspace-tree.md`。
 2. **计划会写两层，但执行只有一层半。** r2 的 plan 有 12 个 `step`（Setup/Research/Merge/Report），树里一个都没有；`step`/`decision` 从不获得 session（r3 的 5 step + 1 decision 同样如此）。节点数永远等于 `kind=task` 的 `count` 之和。
-3. **成员之间零条点对点消息。** 三份回放共 2550 条频道消息，**全部**是「子→父」或「父→子」（`peer=0`）。所谓"共享发现"是子任务把结论上报父任务、父任务再转发给下一个子任务，中间没有成员之间的直达通道。
+3. **成员之间零条点对点消息。** 三份回放共 **2 549** 条频道消息，按树结构逐条判定祖先关系后：下行（父→子）1 121、上行（子→父）1 428、**兄弟 0、跨枝 0**。所谓"共享发现"是子任务上报父任务、父任务再转发给另一个子任务——r1 有一条完整的四跳实例（运动系统 → 根 → 神经系统 → 疾病成员，40 秒），见 `07-r1-chapter-authorship.md §4`。
+4. **跨疾病/跨轮的"汇总"不在计划里，是成员的交付物。** r1 的十章正文由 10 个系统级成员各写一章（合同第 5 条 + todo + 产物形态三重一致），根会话只写合同与中转；r2 的五份 round brief 由根会话写成，成员读文件而非读人（`builds_on` 指向 `kind=step` 幻影节点）。见 `07`、`08`。
 
 ---
 
@@ -162,8 +163,9 @@ plan_review = {status:"pending", review_type:"plan_mode_exit",
 2. **成员轨迹不可得。** 公开回放只给根会话一条流，成员的工具步骤、读写了哪些文件，都看不到。`results[*].session_id` 是空串，产物连"谁生成的"都不记。
 3. **4,539 triples / 336 篇文献 / 102 页** 未核（前两项在产物里查不到或未取到 PDF）。
 4. **~~`/swarm/workspace` 未探测~~ → 已于 2026-11-26 补测**：元数据全公开（r1 1448 / r2 744 / r3 18 个文件，含 `last_modified`）。补测同时推翻了「树无时间戳」这一条，并暴露出 aspect 层只有 398/828、r2 轮次非串行、r3 比较账本只存在于工作区。详见 `05-workspace-tree.md`。
-5. **~~工作区文件字节不可得~~ → 2026-11-26 再次推翻**：前端 chunk `7597` 里 `workspace/url?key=&inline=` 会签发 S3 预签名地址，r3 的 18 个文件（含 180 场比较账本、四份评审、33 条假设正文）全部可读。读完后**第一轮 120 场 Elo 可精确复现**（14 个公开值 11 个 ≤0.5），第二轮仍缺 `apply_match_result` 本体。详见 `06-r3-tournament-artifacts.md`。
-5. **r3 编排器** 只还原到 `orchestrator.py` 280–420 行，Elo 算法本体（`update_elo` / `apply_match_result` / `select_pair`）缺失，不可复现。
+5. **~~工作区文件字节不可得~~ → 2026-11-26 再次推翻**：前端 chunk `7597` 里 `workspace/url?key=&inline=` 会签发 S3 预签名地址，r3 的 18 个文件（含 180 场比较账本、四份评审、33 条假设正文）全部可读。同一端点对 r1、r2 同样有效：r1 的 `CONVENTIONS.md` + 10 章正文、r2 的 5 份 round brief + 51 份 `result.json` 已落到 `data/ws-r1/`、`data/ws-r2/`。详见 `06`、`07`、`08`。
+6. **~~r3 的 Elo 不可复现~~ → 2026-11-26 第三次推翻**：K 不需要 `apply_match_result` 也能反推。规则是**初始 1200 / div 400 / 前 5 场 K=32 / 之后 K=16**，用它复现 notebook 里 11 个快照的 **250/250 个评分单元格零误差**。第二阶段的 17/33 偏差不是 K 取值问题（扫遍 K 与初始分都无解），是阶段切换时的隐藏状态。详见 `09-r3-elo-k.md`。
+7. **成员工具轨迹**仍不可得（`/messages?session_id=` 参数被忽略），r3 的成员级 Elo 轨迹是靠编排者自己每 12 场打印一次才留下的——**属运气可复现，不属机制可观测**。
 
 ---
 
@@ -178,6 +180,9 @@ swarm-live-trace-20261125/
 ├── 04-bioagent-gap-acceptance.md    ← 交付物4：BioAgent 差距与验收清单
 ├── 05-workspace-tree.md             ← 第6层：工作区文件树（1448/744/18 文件 + 时序，2026-11-26 补测）
 ├── 06-r3-tournament-artifacts.md    ← 第7层：r3 的 18 个文件可读化 + Elo 第一轮精确复现（2026-11-26）
+├── 07-r1-chapter-authorship.md      ← 第8层：跨疾病汇总的署名（二级成员）、500 上限的三种行为、跨系统四跳中转（2026-11-26）
+├── 08-r2-round-handoff.md           ← 第9层：跨轮交接的实体是 brief 文件不是子树；27/27 摘要保真；`completed` 但无产物 3 例（2026-11-26）
+├── 09-r3-elo-k.md                   ← 第10层：K 值反推（1200/400/32→16@5），250/250 复现，两处平台自身账不平（2026-11-26）
 ├── r1-trace.md / r2-trace.md / r3-trace.md   ← 三轮逐条证据（含 E01..E30 等编号）
 ├── repo-biomni.md                   ← 上游仓库 path:line 索引
 ├── frontend-manifest.json           ← 128 个 chunk 的 url/字节数/sha256
@@ -187,4 +192,4 @@ swarm-live-trace-20261125/
 ```
 
 **自检**：`node tools/verify-claims.mjs` 会把本文件与 `05`、`06` 里所有头条数字从 `data/` 重算一遍并断言。
-2026-11-26 实测：**91 passed, 0 failed**。
+2026-11-26 实测：**121 passed, 0 failed**（含 `07`/`08`/`09` 新增 30 条断言）。分开跑：`node tools/r2-digest-fidelity.mjs`（30 项）、`node tools/r3-elo-verify.mjs`（11 个快照）、`node tools/r3-elo-impliedk.mjs`（逐场 K）。

@@ -1,0 +1,48 @@
+{
+  "idea_name": "03-dmpnn-singleconc-pretrain",
+  "round": 2,
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.8620950209063132,
+  "macro_mae": 0.6515936034481039,
+  "macro_r2": 0.13450940321087104,
+  "macro_spearman": 0.4807075801978894,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 1.0542728633282994,
+      "mae": 0.8114031534530202,
+      "r2": -0.11597096553222697,
+      "spearman": 0.32155112662845375,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6320942975116302,
+      "mae": 0.49452002486021496,
+      "r2": 0.2855675301693611,
+      "spearman": 0.6014841582954834,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 1.014670407152714,
+      "mae": 0.7174355564117647,
+      "r2": -0.13439490150465816,
+      "spearman": 0.2725122686443083,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7473425156326092,
+      "mae": 0.5830156790674158,
+      "r2": 0.5028359497110082,
+      "spearman": 0.7272827672233123,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Two-stage multi-fidelity transfer on the winning Chemprop D-MPNN backbone. Stage 1: multitask D-MPNN pretrained on single-concentration log2fc (4 enzyme targets, 3,499 train-split compounds; val-compound log2fc rows excluded to avoid transductive leakage). Stage 2: fine-tune on pIC50 labels via chemprop --checkpoint warm start (default recipe, seed 42, 60 epochs). NEGATIVE RESULT: full fine-tune val macro_rmse 0.8621 and freeze-encoder variant 0.8051, both worse than the same-recipe from-scratch winner (0.7425). Single-conc log2fc pretraining hurts the D-MPNN backbone; see methods.md.",
+  "variants": {
+    "full_finetune_submitted": 0.8621,
+    "freeze_encoder_finetune": 0.8051,
+    "scratch_scaled_lr_control": 0.8324,
+    "r1_winner_scratch_default_lr": 0.7425
+  },
+  "stage2_internal_test_mse": 0.8159
+}
