@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/settings/http";
 import { MAX_PLAN_BODY_BYTES, OPEN_SWARM_STATUSES, TERMINAL_AGENT_RUN_STATUSES, readCreatePlan, swarmView } from "@/lib/agent/swarm/run";
 import { parseRepeatCondition } from "@/lib/agent/swarm/select";
+import { swarmDisabledResponse, swarmGateAllows } from "@/lib/agent/swarm/gate";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -33,6 +34,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   try {
     assertSameOrigin(req);
+    // 开关关闭时创建计划也是拒绝，不是隐藏：这张卡一旦存在就会通往批准与花费。
+    if (!swarmGateAllows(req)) return swarmDisabledResponse();
     // The parent run must be this user's, and must have stopped: a swarm is a
     // second pass over a finished result, not a way to extend a live run.
     const run = await prisma.agentRun.findFirst({

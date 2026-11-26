@@ -7,6 +7,7 @@ import { MAX_PUMP_STEPS, pumpSwarm } from "@/lib/agent/swarm/pump";
 import { createPrismaSwarmStore } from "@/lib/agent/swarm/prisma-store";
 import { publishSwarmReport } from "@/lib/agent/swarm/report-save";
 import { swarmRunnerFromEnv } from "@/lib/agent/swarm/runner";
+import { swarmDisabledResponse, swarmGateAllows } from "@/lib/agent/swarm/gate";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -38,6 +39,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; sw
   }
   try {
     assertSameOrigin(req);
+    // pump 是真正花钱的一步；关闭时必须在读 runner 之前就拒绝。
+    if (!swarmGateAllows(req)) return swarmDisabledResponse();
     const swarm = await prisma.swarmRun.findFirst({
       where: { id: swarmId, parentRunId: id, userId },
       select: { id: true, status: true },
