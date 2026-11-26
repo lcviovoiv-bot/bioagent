@@ -12,12 +12,21 @@ export type FeatureFlags = {
   /** 团队/企业工作区才可能开启分享；个人工作区恒为 false（由 org.type 决定）。 */
   enable_team_sharing: boolean;
   enable_team_workspaces: boolean;
+  /**
+   * 集群（swarm）特性是否在本部署开放。
+   *
+   * 这是三层闸的第一层（旗标 → 套餐 → 用户偏好），默认开：本仓把 swarm 视为
+   * 已上线的能力，运营要关时用 `BIOMNI_FEATURE_FLAGS` 显式写 false。三层都为真
+   * 才允许客户端展示「生成计划」入口；服务端的 403 闸仍独立生效。
+   */
+  agent_swarm: boolean;
 };
 
 const DEFAULTS: FeatureFlags = {
   // 与上游实测账号一致：旗标是开的，真正挡住分享的是 org.type === "personal"。
   enable_team_sharing: true,
   enable_team_workspaces: true,
+  agent_swarm: true,
 };
 
 export function featureFlags(env: NodeJS.ProcessEnv = process.env): FeatureFlags {

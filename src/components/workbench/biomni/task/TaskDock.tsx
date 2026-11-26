@@ -52,6 +52,8 @@ export const PANEL_EMPTY: Record<
   results: { titleKey: "panel.emptyResults", hintKey: "panel.emptyResultsHint" },
   compute: { titleKey: "panel.emptyCompute", hintKey: "panel.emptyComputeHint" },
   notes: { titleKey: "panel.emptyNotes", hintKey: "panel.emptyNotesHint" },
+  // 集群面板有自己的渲染器（SwarmDockPanel）；这里只为类型完整性保留空态文案。
+  swarm: { titleKey: "swarm.panel.empty", hintKey: "swarm.flow.goalHint" },
 };
 
 const PANEL_LABEL: Record<LayoutPanelKey, MessageKey> = {
@@ -59,6 +61,7 @@ const PANEL_LABEL: Record<LayoutPanelKey, MessageKey> = {
   results: "panel.results",
   compute: "panel.compute",
   notes: "panel.notes",
+  swarm: "panel.swarm",
 };
 
 /** 计算面板的四个页签（对应平台文档里的 machines/background/jobs/runs）。 */

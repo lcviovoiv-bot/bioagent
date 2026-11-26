@@ -19,10 +19,20 @@ export async function GET(req: Request) {
   if (userId instanceof Response) return userId;
   const url = new URL(req.url);
   const projectId = url.searchParams.get("projectId") || undefined;
+  /**
+   * 会话作用域的 run 列表（S7 集群接线用）。
+   *
+   * 聊天里的一轮产出的是 Message，不是 `AgentRun`；swarm 的父 run 只可能来自真正
+   * 提交过执行的工作流（文献复现 / 定时任务 / 运行台）。任务页要看「这条对话里有没有
+   * 一份跑完的结果可以二次分析」，所以按 `conversationId` 过滤，而不是把整个项目的
+   * run 拉到前端再筛（会在项目 run 很多时漏掉本会话的那条）。
+   * 归属仍由 `userId` 兜底，因此这个过滤不是权限边界。
+   */
+  const conversationId = url.searchParams.get("conversationId") || undefined;
   const takeParam = Number(url.searchParams.get("take") ?? 30);
   const take = Number.isSafeInteger(takeParam) ? Math.max(1, Math.min(100, takeParam)) : 30;
   const cursorId = url.searchParams.get("cursor") || undefined;
-  const where = { userId, ...(projectId ? { projectId } : {}) };
+  const where = { userId, ...(projectId ? { projectId } : {}), ...(conversationId ? { conversationId } : {}) };
   if (cursorId && !(await prisma.agentRun.findFirst({ where: { ...where, id: cursorId }, select: { id: true } }))) {
     return NextResponse.json({ error: "cursor_not_found" }, { status: 400 });
   }

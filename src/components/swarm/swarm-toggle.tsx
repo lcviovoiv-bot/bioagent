@@ -1,23 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Network } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
-import { readSwarmPreference, writeSwarmPreference } from "@/lib/agent/swarm/pref";
-
-/** cookie 没有 change 事件；同一标签页内用它通知订阅者，跨标签页靠下次读取。 */
-const SWARM_PREF_EVENT = "bioagent-swarm-pref-change";
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(SWARM_PREF_EVENT, onChange);
-  return () => window.removeEventListener(SWARM_PREF_EVENT, onChange);
-}
-
-/** SSR 一律按关闭渲染，挂载后由 useSyncExternalStore 切到真实 cookie 值。 */
-function serverSnapshot(): boolean {
-  return false;
-}
+import { writeSwarmPreference } from "@/lib/agent/swarm/pref";
+import { notifySwarmPreferenceChange, useSwarmPreference } from "@/lib/hooks/use-swarm-preference";
 
 /**
  * Swarm 开关。
@@ -34,11 +21,11 @@ function serverSnapshot(): boolean {
  */
 export function SwarmToggle({ className }: { className?: string }) {
   const { t } = useI18n();
-  const enabled = useSyncExternalStore(subscribe, readSwarmPreference, serverSnapshot);
+  const enabled = useSwarmPreference();
 
   const toggle = () => {
     writeSwarmPreference(!enabled);
-    window.dispatchEvent(new Event(SWARM_PREF_EVENT));
+    notifySwarmPreferenceChange();
   };
 
   return (

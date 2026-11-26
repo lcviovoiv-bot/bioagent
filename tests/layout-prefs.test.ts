@@ -43,11 +43,11 @@ describe("panel visibility codec", () => {
   it("serializes in a fixed key order so the same state is the same bytes", () => {
     assert.equal(
       serializePanelVisibility({ notes: false, todo: true }),
-      "todo:1,results:1,compute:1,notes:0",
+      "todo:1,results:1,compute:1,notes:0,swarm:1",
     );
     assert.equal(
       serializePanelVisibility({ ...DEFAULT_PANEL_VISIBILITY }),
-      "todo:1,results:1,compute:1,notes:0".replace("notes:0", "notes:1"),
+      "todo:1,results:1,compute:1,notes:1,swarm:1",
     );
   });
 
@@ -56,7 +56,7 @@ describe("panel visibility codec", () => {
       for (const results of [true, false]) {
         for (const compute of [true, false]) {
           for (const notes of [true, false]) {
-            const state = { todo, results, compute, notes };
+            const state = { todo, results, compute, notes, swarm: true };
             assert.deepEqual(parsePanelVisibility(serializePanelVisibility(state)), state);
           }
         }
@@ -107,7 +107,7 @@ describe("panel visibility storage", () => {
     assert.equal(writePanelVisibility(storage, { ...DEFAULT_PANEL_VISIBILITY, notes: false }), true);
     assert.equal(
       storage.data[LAYOUT_PREFS_STORAGE_KEY],
-      "todo:1,results:1,compute:1,notes:0",
+      "todo:1,results:1,compute:1,notes:0,swarm:1",
     );
     assert.equal(readPanelVisibility(storage).notes, false);
   });

@@ -91,6 +91,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         repeatIf: result.repeatIf,
         repeatIfEvaluable: result.repeatIfEvaluable,
         limits: { maxAgents, maxRounds },
+        /**
+         * 每个成员的预算上界（分）。批准卡要展示「预算上界」这个承诺，
+         * 但部署上限只存在于服务端环境变量里；不回传的话前端只能显示「—」。
+         * 这是部署值，不是计划里的数字。
+         */
+        budgetFen: caps.memberBudgetFen,
       },
       { headers },
     );

@@ -1192,16 +1192,17 @@ export function AccountMenu({
  * 这里接真实的显隐状态。
  * ------------------------------------------------------------------ */
 
-export type LayoutPanelKey = "todo" | "results" | "compute" | "notes";
+export type LayoutPanelKey = "todo" | "results" | "compute" | "notes" | "swarm";
 
 export const LAYOUT_PANELS: {
   key: LayoutPanelKey;
-  labelKey: "layout.todo" | "layout.results" | "layout.compute" | "layout.notes";
+  labelKey: "layout.todo" | "layout.results" | "layout.compute" | "layout.notes" | "layout.swarm";
 }[] = [
   { key: "todo", labelKey: "layout.todo" },
   { key: "results", labelKey: "layout.results" },
   { key: "compute", labelKey: "layout.compute" },
   { key: "notes", labelKey: "layout.notes" },
+  { key: "swarm", labelKey: "layout.swarm" },
 ];
 
 export function LayoutMenu({

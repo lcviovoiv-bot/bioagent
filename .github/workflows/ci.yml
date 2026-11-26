@@ -55,6 +55,10 @@ jobs:
         run: npx tsx --import ./scripts/test-env.ts --test tests/a1-native-tool-call.test.ts
       - name: Parity control evidence (ui.control rows need a runtime capture, not a string; consent banner keeps the reference control names)
         run: npx tsx --import ./scripts/test-env.ts --test tests/parity-control-evidence.test.ts tests/cookie-consent.test.tsx
+      # S7：集群面板挂进对话流。纯客户端合同（三层闸 / 错误码 / plan→approve 顺序 /
+      # 批准前零写请求 / 只跑一轮提示），不需要 DB 或 prisma generate。
+      - name: Swarm S7 mount (gate reasons, plan→approve order, no writes before approval)
+        run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/swarm-s7-mount.test.ts
       - name: Payment coverage (checkout gates, live notify verification, reconciliation)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/payments.test.ts tests/payments-providers.test.ts tests/payment-reconcile.test.ts tests/checkout-client.test.ts
       - name: Payment authority and receipt replay

@@ -12,12 +12,13 @@ export const LAYOUT_PREFS_STORAGE_KEY = "bioagent.layout.panels.v1";
 
 export type PanelVisibility = Record<LayoutPanelKey, boolean>;
 
-/** 默认四个分区全开，与 Biomni 右侧面板默认一致。 */
+/** 默认全开，与 Biomni 右侧面板默认一致。 */
 export const DEFAULT_PANEL_VISIBILITY: PanelVisibility = {
   todo: true,
   results: true,
   compute: true,
   notes: true,
+  swarm: true,
 };
 
 /** 顺序即序列化顺序，保证同一份状态永远产出同一串字节（便于比对与断言）。 */
@@ -26,6 +27,7 @@ export const LAYOUT_PANEL_ORDER: readonly LayoutPanelKey[] = [
   "results",
   "compute",
   "notes",
+  "swarm",
 ];
 
 function isPanelKey(value: string): value is LayoutPanelKey {

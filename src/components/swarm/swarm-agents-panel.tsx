@@ -35,6 +35,8 @@ export function SwarmAgentsPanel({
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  /** 服务端返回的「第几轮生效」；不本地猜，只回显 appliedRound。 */
+  const [steeredRound, setSteeredRound] = useState<number | null>(null);
 
   const rounds = useMemo(() => {
     const set = new Set<number>();
@@ -69,6 +71,8 @@ export function SwarmAgentsPanel({
       }
       // 成功只清空草稿；列表刷新交给调用方，避免本地插入一条未生效的消息。
       setDraft("");
+      const appliedRound = (body as { steer?: { appliedRound?: unknown } } | null)?.steer?.appliedRound;
+      setSteeredRound(typeof appliedRound === "number" ? appliedRound : null);
       onSteered?.(body);
     } catch {
       setErrorCode("network_error");
@@ -178,6 +182,11 @@ export function SwarmAgentsPanel({
         {errorCode ? (
           <p className="mt-1 font-mono text-[10px] text-destructive" data-swarm-steer-error={errorCode}>
             {errorCode}
+          </p>
+        ) : null}
+        {steeredRound !== null ? (
+          <p className="mt-1 text-[10px] text-muted-foreground" data-swarm-steer-applied={steeredRound}>
+            {t("swarm.agents.steerApplied", { round: steeredRound })}
           </p>
         ) : null}
       </div>

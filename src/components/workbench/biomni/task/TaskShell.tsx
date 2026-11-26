@@ -61,6 +61,10 @@ import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { TIPS, TaskComposer } from "./TaskComposer";
 import { NpsSurvey } from "./NpsSurvey";
 import { DRAFT_CONVERSATION_ID, takeDraftTurn } from "./draft";
+import { useSwarmPreference } from "@/lib/hooks/use-swarm-preference";
+import { useSwarmFlow } from "@/lib/hooks/use-swarm-flow";
+import { SwarmFlowCard } from "@/components/swarm/swarm-flow-card";
+import { SwarmDockPanel } from "@/components/swarm/swarm-dock-panel";
 
 /** 草稿页把新建页的附件 / 技能 / 模型直接带进来，绕开尚未回填的 state。 */
 type SendOverride = {
@@ -817,6 +821,22 @@ function ChatSession({
     [captured, liveA1Events, liveTraceEvents, messages],
   );
 
+  /* ---------------- 集群（S7） ----------------
+   * 偏好（cookie）与开关共用一份订阅；父 run 由 hook 通过
+   * `GET /api/agent-runs?conversationId=` 解析 —— 聊天一轮产出的是 Message，
+   * 不是 AgentRun，所以不能拿「刚发的那条消息」当 run id。 */
+  const swarmPrefOn = useSwarmPreference();
+  const lastUserText = useMemo(() => {
+    const lastUser = [...messages].reverse().find((message) => message.role === "user");
+    return lastUser?.content?.trim() ?? "";
+  }, [messages]);
+  const swarmFlow = useSwarmFlow({
+    conversationId,
+    prefOn: swarmPrefOn,
+    initialGoal: lastUserText,
+    enabled: !captured && !readOnly && !isDraft,
+  });
+
   return (
     <>
       {/* Archive breadcrumb stays English Quick Tasks even when sidebar title is 快速任务. */}
@@ -887,6 +907,9 @@ function ChatSession({
                   />
                 ))
               )}
+
+              {/* 集群：只在偏好开启且不是回放/只读时出现。卡在消息流末尾，不塞进气泡。 */}
+              {!captured && !readOnly && !isDraft && swarmPrefOn ? <SwarmFlowCard api={swarmFlow} /> : null}
 
               {sending && (
                 <div className="w-full">
@@ -998,7 +1021,10 @@ function ChatSession({
             className="hidden shrink-0 flex-col overflow-y-auto border-l border-border bg-background lg:flex"
             style={{ width: BIOMNI_LAYOUT.taskDockWidth, minWidth: BIOMNI_LAYOUT.taskDockMinPx }}
           >
-            {openPanels.map((p, i) => (
+            {openPanels.map((p, i) =>
+              p.key === "swarm" ? (
+                <SwarmDockPanel key={p.key} api={swarmFlow} onClose={() => setPanelVisible("swarm", false)} />
+              ) : (
               <DockPanel
                 key={p.key}
                 index={i}
@@ -1026,7 +1052,8 @@ function ChatSession({
                 onRefresh={loadFiles}
                 onClose={() => setPanelVisible(p.key, false)}
               />
-            ))}
+              ),
+            )}
           </div>
         )}
       </div>
