@@ -12,6 +12,7 @@ import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
 import { ProjectScopeError } from "@/lib/projects/access";
 import { readRequestProjectId } from "@/lib/projects/request-scope";
+import { parseAgentSwarm } from "@/lib/conversations/swarm";
 
 /** Shared error envelope for JSON errors: `code/message/retryable`. */
 function clarificationErrorBody(e: ClarificationHttpError): ClarificationError {
@@ -61,6 +62,10 @@ export async function POST(req: Request) {
     /** 新会话的显式项目；已有会话仍以自身 projectId 为准。 */
     projectId?: unknown;
     project_id?: unknown;
+    /** Biomni Swarm: upstream wire name. Only `true` turns swarm on. */
+    agent_swarm?: unknown;
+    /** Same switch, repo-style camelCase spelling. */
+    agentSwarm?: unknown;
   };
   // Malformed JSON is a client error, not a server crash: answer with the same
   // envelope the SSE route uses instead of letting SyntaxError become a 500.
@@ -108,6 +113,12 @@ export async function POST(req: Request) {
   const projectId = readRequestProjectId(body.projectId, body.project_id);
   if (projectId === "invalid") {
     return NextResponse.json({ error: "invalid projectId" }, { status: 400 });
+  }
+  // 上游只在为 true 时带 `agent_swarm`；这里也只用严格布尔（"true"/1 是 400，
+  // 不做隐式转换），并且只在新建会话时落库（见 engine.runZhisheng）。
+  const agentSwarm = parseAgentSwarm(body.agent_swarm, body.agentSwarm);
+  if (!agentSwarm.ok) {
+    return NextResponse.json({ error: agentSwarm.error }, { status: 400 });
   }
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
@@ -204,6 +215,7 @@ export async function POST(req: Request) {
       billingRequest: req,
       modelTier: modelTier.tier,
       signal: req.signal,
+      ...(agentSwarm.value ? { agentSwarm: true } : {}),
     });
   } catch (e) {
     // 显式项目不可写：404/403，如实回给调用方，不静默改投默认项目。
