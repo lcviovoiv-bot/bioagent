@@ -254,6 +254,13 @@ export async function runZhisheng(input: {
   modelTier?: ModelTier;
   /** Present only on a claimed clarification submission turn. */
   clarification?: ClarificationTurn;
+  /**
+   * Biomni Swarm：这一轮是否按 agent swarm 发起。上游只在 true 时才把
+   * `agent_swarm` 带进 create-session 请求体，所以这里也只用 `=== true` 判定，
+   * 并且**只在新会话上落库**（已存在的会话不由这一轮改写开关：中途切换模式
+   * 需要 swarm 执行器与预算，slice 1 不做）。
+   */
+  agentSwarm?: boolean;
   onProgress?: (event: AgentProgress) => void;
   /** Live stream of visible reasoning steps for this turn. */
   onThinking?: (step: DialogueThinking) => void;
@@ -300,7 +307,15 @@ export async function runZhisheng(input: {
     : await ensureProject(input.userId, conv ? undefined : { projectId: input.projectId });
   if (!conv)
     conv = await prisma.conversation.create({
-      data: { userId: input.userId, projectId: project.id, title: taskTitleFromQuery(input.query) },
+      // 与上游同一口径：`agent_swarm` 只在为 true 时出现在写入里
+      // （`...m?{agent_swarm:!0}:{}`）。false / 缺失时不写这个键，交给 schema
+      // 默认值 false —— 普通会话的落库形状不受影响。
+      data: {
+        userId: input.userId,
+        projectId: project.id,
+        title: taskTitleFromQuery(input.query),
+        ...(input.agentSwarm === true ? { agentSwarm: true } : {}),
+      },
     });
 
   // Bind historical projectless threads once; never borrow a different
