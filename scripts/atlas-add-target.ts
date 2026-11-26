@@ -23,7 +23,7 @@
  * 未经许可的数据不要走到这一步。
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -41,6 +41,7 @@ type IndexEntry = {
 type AppQueryIndex = { version: 1; files: IndexEntry[] };
 
 export type AddTargetInput = {
+  kind?: IndexEntry["kind"];
   /** 应用静态根目录（含 app-query-index.json 与 d/ 子目录）。 */
   root: string;
   /** 该靶点在应用里使用的精确查询语句。 */
@@ -83,13 +84,28 @@ function slugFor(sql: string): string {
  * 幂等：同一条 SQL 已收录（hash 相同）时不再写第二份文件，也不重复登记索引，
  * 只回报 `already-present`。这样脚本可以在部署流程里重复执行。
  */
-export function addTarget({ root, sql, profile }: AddTargetInput): AddTargetResult {
+export function addTarget(input: AddTargetInput): AddTargetResult {
+  return withSnapshotWriteLock(input.root, () => appendToIndex(input));
+}
+
+// Both the Atlas index and MJFF archive are read-modify-write files.
+export function withSnapshotWriteLock<T>(root: string, write: () => T): T {
+  const lock = join(root, ".snapshot-write.lock");
+  mkdirSync(lock);
+  try {
+    return write();
+  } finally {
+    rmdirSync(lock);
+  }
+}
+
+function appendToIndex({ root, sql, profile, kind = "target" }: AddTargetInput): AddTargetResult {
   const index = readIndex(root);
   const normalized = normalizeAppSql(sql);
   if (!normalized) throw new Error("SQL 为空：没有可记录的查询。");
   const hash = fnv1a32(normalized);
 
-  const existing = index.files.find((entry) => entry.kind === "target" && entry.hash === hash);
+  const existing = index.files.find((entry) => entry.kind === kind && entry.hash === hash && entry.len === normalized.length);
   if (existing) {
     return { status: "already-present", path: existing.path, fp: existing.fp, hash };
   }
@@ -108,8 +124,11 @@ export function addTarget({ root, sql, profile }: AddTargetInput): AddTargetResu
     throw new Error(`写入后指纹不一致（${relPath}）：落盘内容被改动，拒绝登记索引。`);
   }
 
-  index.files.push({ path: relPath, kind: "target", fp, len: normalized.length, hash, bytes: payload.length });
-  writeFileSync(join(root, "app-query-index.json"), `${JSON.stringify(index, null, 2)}\n`, "utf8");
+  index.files.push({ path: relPath, kind, fp, len: normalized.length, hash, bytes: payload.length });
+  const indexPath = join(root, "app-query-index.json");
+  const tmp = `${indexPath}.tmp-${process.pid}`;
+  writeFileSync(tmp, `${JSON.stringify(index, null, 2)}\n`, "utf8");
+  renameSync(tmp, indexPath);
 
   return { status: "added", path: relPath, fp, hash };
 }
