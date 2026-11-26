@@ -14,6 +14,18 @@ const require = createRequire(import.meta.url);
 const yaml = require("js-yaml");
 const root = process.cwd();
 
+// Only the workflows whose trigger set and runner labels are decidable contracts
+// are parsed here: ci.yml and biomni-adjacent PR gates plus the nightly guards.
+// Deliberately absent, and why — a green --strict does NOT mean "every test runs
+// somewhere in the reviewed pipeline":
+// - ci-linux.yml: not covered. Its runner labels and event set are not declared
+//   as a contract, so parsing it here would produce a confident but false answer.
+//   tests/test_biomni_offline_backfill.py is therefore guaranteed only by
+//   biomni-integration.yml (PR + push), not by this gate.
+// - ci-gcp.yml / deploy-gcp-app.yml / parity-ledger-regen.yml / a1-inspect.yml:
+//   deploy or ops workflows, not test gates.
+// Adding a workflow here means also pinning what it must trigger on and which
+// self-hosted labels it must use; do that as its own reviewed change.
 export const WORKFLOWS = [
   ".github/workflows/ci.yml",
   ".github/workflows/agent-guards.yml",
