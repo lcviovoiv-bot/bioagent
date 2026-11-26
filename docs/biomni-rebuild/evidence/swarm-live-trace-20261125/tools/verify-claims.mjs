@@ -230,5 +230,23 @@ eq('R3 citations total', cites, 338);
 eq('R3 citations with DOI', withDoi, 278);
 eq('R3 unique DOIs', dois.size, 232);
 
+// 评审质量（06 §5.1–5.2）
+const has = s => typeof s === 'string' && s.trim().length > 0 && !/^none|^no |^n\/a/i.test(s.trim());
+eq('R3 reviews flagging citation issues', allRevs.filter(r => has(r.citation_issues)).length, 28);
+eq('R3 reviews with sharper discriminator', allRevs.filter(r => has(r.sharper_discriminator)).length, 33);
+const evAll = allRevs.flatMap(r => r.evidence || []);
+eq('R3 review evidence items', evAll.length, 168);
+eq('R3 review evidence contradicts', evAll.filter(e => e.supports_or_contradicts === 'contradicts').length, 37);
+const revDois = new Set(evAll.map(e => e.doi).filter(Boolean));
+eq('R3 review unique DOIs', revDois.size, 125);
+eq('R3 review DOI overlap with generators', [...revDois].filter(d => dois.has(d)).length, 69);
+const assump = allRevs.flatMap(r => r.assumptions || []);
+eq('R3 assumptions audited', assump.length, 119);
+eq('R3 assumptions uncertain', assump.filter(a => a.plausibility === 'uncertain').length, 78);
+const parentRefs = Object.values(lab).filter(h => h.parents).flatMap(h => h.parents);
+eq('R3 evolved parent refs', parentRefs.length, 22);
+eq('R3 evolved unique parents', new Set(parentRefs).size, 11);
+eq('R3 evolved variants parent an E', parentRefs.filter(p => p[0] === 'E').length, 0);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

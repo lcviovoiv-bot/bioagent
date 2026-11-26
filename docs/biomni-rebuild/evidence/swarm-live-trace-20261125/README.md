@@ -187,4 +187,4 @@ swarm-live-trace-20261125/
 ```
 
 **自检**：`node tools/verify-claims.mjs` 会把本文件与 `05`、`06` 里所有头条数字从 `data/` 重算一遍并断言。
-2026-11-26 实测：**80 passed, 0 failed**。
+2026-11-26 实测：**91 passed, 0 failed**。
