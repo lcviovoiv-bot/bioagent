@@ -1,0 +1,24 @@
+{
+ "Reviewer A": {
+  "task_id": "sess_e9a1ed980e12",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_e9a1ed980e12",
+  "existing": false
+ },
+ "Reviewer B": {
+  "task_id": "sess_58f84dd43d43",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_58f84dd43d43",
+  "existing": false
+ },
+ "Reviewer C": {
+  "task_id": "sess_37e89afb64e6",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_37e89afb64e6",
+  "existing": false,
+  "note": "task_name 'Reviewer C' matches no task of the swarm structure (Organ niche, Tumor genetics, Immune genetics, Treatment history, Timing measurement, Reviewer A, Reviewer B), so the graph shows this child as unplanned. Name children after their plan task (repeated tasks as \"<name>: <item>\"), or call update_swarm_plan first."
+ },
+ "Reviewer D": {
+  "task_id": "sess_a07f0cbd40ff",
+  "url": "https://biomni.phylo.bio/projects/proj_22e435e4f2/tasks/sess_a07f0cbd40ff",
+  "existing": false,
+  "note": "task_name 'Reviewer D' matches no task of the swarm structure (Organ niche, Tumor genetics, Immune genetics, Treatment history, Timing measurement, Reviewer A, Reviewer B), so the graph shows this child as unplanned. Name children after their plan task (repeated tasks as \"<name>: <item>\"), or call update_swarm_plan first."
+ }
+}

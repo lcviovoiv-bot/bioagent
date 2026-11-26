@@ -1,0 +1,784 @@
+[
+ {
+  "axis": "immune_genetics",
+  "strategy": "literature",
+  "title": "Repertoire topology: lesions regress only when their tumor-specific TCR clonotypes are shared with the trafficable systemic pool",
+  "statement": "Lesion-level response to checkpoint blockade is determined by whether a lesion's tumor-specific TCR clonotypes are shared with the patient's circulating and inter-lesional pool (trafficking-competent, recently primed clones) or are private clonotypes locked into tissue-resident states; lesions with high repertoire overlap with blood and other lesions regress, while lesions dominated by private, non-trafficable repertoires progress.",
+  "mechanism": "Checkpoint blockade does not simply reinvigorate the exhausted T cells already inside a lesion; in humans the effective response often relies on clonal replacement by novel or peripheral progenitor clonotypes (Yost 2019; Pai 2023). This creates a supply-and-demand problem at the lesion level: a lesion can only be re-seeded by reinvigorated effectors if its antigen-specific clonotypes circulate and can home back. Multi-lesion studies show that TCR sharing between lesions within a patient is highly variable, not uniform: in a lung adenocarcinoma patient, 599 clonotypes were shared across all 20 tumors but their proportions varied 3-15% per lesion (Chen 2022), and in a rapid-autopsy RCC case the Morisita overlap between progressing metastases ranged from 0.03 to 0.47 (JITC 2021). Individual melanoma metastases are dominated by distinct tissue-resident memory (TRM) clonotypes expressing multiple checkpoints (Boddupalli 2016; Dhodapkar 2017), and spatial TCR mapping shows clonally compartmentalized immune niches within and between lesions (Liu 2022; Kitanovski 2026). We hypothesize that lesions whose dominant tumor-specific clonotypes are also abundant in blood and in other lesions form a single trafficable immune commonality and receive resupply of reinvigorated effectors after PD-1/CTLA-4 blockade, whereas lesions whose dominant clonotypes are private and TRM-retained (CD69/CD103-locked, egress-impaired) cannot be rescued by the systemic pool and progress. Discordant lesion behavior is therefore a property of immune-repertoire topology - the graph of clonotype sharing between blood, lesions and lymph nodes - rather than of any single lesion's microenvironment alone.",
+  "entities": [
+   "TCR clonotypes",
+   "tissue-resident memory T cells (CD69, CD103)",
+   "CD8 T cells",
+   "blood",
+   "melanoma",
+   "NSCLC",
+   "renal cell carcinoma",
+   "pembrolizumab",
+   "nivolumab",
+   "Morisita repertoire overlap"
+  ],
+  "interacting_causes": [
+   "spatial_organ_niche: organ-specific TRM retention signals (TGF-beta, CD69/CD103 ligation) lock clonotypes into a private, non-trafficable state, coupling repertoire topology to anatomy"
+  ],
+  "anticipated_outcomes": "Within a patient, regressing lesions have significantly higher baseline TCR overlap (Morisita index) with blood and with the other lesions than progressing lesions; progressing lesions are dominated by private clonotypes with TRM signatures. The effect is independent of lesion organ and of tumor subclone identity.",
+  "discriminating_prediction": "Lesion shrinkage follows the repertoire-sharing graph: a lesion regresses if and only if its dominant tumor-specific clonotypes are shared with the trafficable pool, regardless of which organ it sits in and regardless of which tumor subclone seeded it. This separates the hypothesis from (a) the organ-niche hypothesis, under which discordance follows the organ across patients irrespective of repertoire sharing, (b) the tumor-clonal-genetics hypothesis, under which discordance follows the tumor phylogeny irrespective of organ or TCR sharing, and (c) the measurement-artifact hypothesis, under which apparent discordance disappears when response is scored histologically or by ctDNA. A lesion with a private repertoire inside a 'hot' organ should still progress under this hypothesis - the opposite of the organ-niche prediction.",
+  "competing_explanations": [
+   "Organ-specific microenvironment (liver/spleen/lung niche) dictates lesion response",
+   "Lesion-level tumor clonal genetics (neoantigen loss, HLA LOH, MYC amplification) dictates response",
+   "Measurement artifact: RECIST discordance reflects lesion size/position rather than biology",
+   "Angiogenesis or vascular supply differences between lesions"
+  ],
+  "proposed_experiment": "Prospective multi-lesion biopsy cohort (n=40-60 patients, 2-5 lesions each) in melanoma/NSCLC/ccRCC starting anti-PD-1-based therapy: baseline TCR-seq (immunoSEQ or 10x VDJ) of every lesion, paired blood, and accessible lymph nodes, plus baseline WES of each lesion to build tumor phylogeny. Compute lesion-vs-blood and lesion-vs-lesion Morisita overlap. Readout: lesion-level RECIST/ctDNA response at 12 weeks. Expected direction: overlap with blood predicts lesion regression (AUC > 0.7) after adjusting for organ and tumor clone, and lesions with private dominant clonotypes progress even when organ-matched to a regressing lesion in the same patient. Validation in rapid-autopsy cohorts with multi-organ metastases.",
+  "datasets_or_cohorts": [
+   "PEACE intra-patient metastatic melanoma dataset (Spain et al. 2024, doi:10.1158/2159-8290.C.6649132)",
+   "MSK-IMPACT paired tissue-blood TCR cohorts (Yost 2019; Pai 2023)",
+   "Multi-region lung adenocarcinoma WES+TCR case (Chen et al. 2022, JECCR)",
+   "RCC rapid-autopsy multi-site TCR-seq cohort (JITC 2021, e002642)",
+   "Greenwald et al. 2025 medRxiv temporal/spatial TME-ICI dataset (117 patients)"
+  ],
+  "novelty_argument": "Interlesional TCR diversity and TRM dominance of individual metastases are documented (Boddupalli 2016; Dhodapkar 2017), and clonal replacement after PD-1 blockade is established (Yost 2019), but no study has connected these into a testable topology rule: that lesion-level response is predicted by the lesion's position in the patient-wide clonotype-sharing graph with blood. Published multi-lesion TCR work reports sharing descriptively (Chen 2022) or warns about confounders (JITC 2021) without testing overlap as a lesion-level response predictor against organ and phylogeny in the same model.",
+  "counter_evidence": "TCR overlap analyses are confounded by library size, tissue compartment and batch, and clonotype sharing alone does not prove biological relevance - an EBV-specific clone was found in tumor tissues in the rapid-autopsy study (JITC 2021), so some sharing is bystander traffic. Shared clonotypes may also be cross-reactive rather than tumor-specific. The hypothesis requires abundance-weighted, downsampling-corrected overlap metrics; if bystander sharing dominates, the predictor will fail.",
+  "cancer_types": [
+   "melanoma",
+   "NSCLC",
+   "renal cell carcinoma",
+   "lung adenocarcinoma"
+  ],
+  "citations": [
+   {
+    "title": "Interlesional diversity of T cell receptors in melanoma with immune checkpoints enriched in tissue-resident memory T cells",
+    "doi": "10.1172/jci.insight.88955",
+    "pmid": null,
+    "url": "https://insight.jci.org/articles/view/88955",
+    "year": 2016,
+    "source_type": "literature",
+    "key_finding": "Individual melanoma metastases harbor distinct, interlesionally diverse TCR repertoires dominated by tissue-resident memory T cells expressing multiple checkpoints, suggesting TRM clonotypes are the ICB targets and interlesional TCR diversity affects per-lesion outcomes."
+   },
+   {
+    "title": "Distinct dominant T-cell receptors with a tissue resident memory phenotype in individual melanoma metastases",
+    "doi": null,
+    "pmid": null,
+    "url": "https://ascopubs.org/doi/10.1200/JCO.2017.35.7_suppl.3",
+    "year": 2017,
+    "source_type": "literature",
+    "key_finding": "Each melanoma metastasis is dominated by different TRM-phenotype TCR clonotypes, demonstrating private per-lesion repertoires."
+   },
+   {
+    "title": "Genomic and immune heterogeneity are associated with differential responses to therapy in melanoma",
+    "doi": "10.1038/s41525-017-0013-8",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41525-017-0013-8",
+    "year": 2017,
+    "source_type": "literature",
+    "key_finding": "In 60 melanoma patients, synchronous metastases show discordant radiographic responses to ICB and targeted therapy, with TCR clonality changes differing between lesions."
+   },
+   {
+    "title": "Immunogenomic intertumor heterogeneity across primary and metastatic sites in a patient with lung adenocarcinoma",
+    "doi": "10.1186/s13046-022-02361-x",
+    "pmid": null,
+    "url": "https://jeccr.biomedcentral.com/articles/10.1186/s13046-022-02361-x",
+    "year": 2022,
+    "source_type": "literature",
+    "key_finding": "599 TCR clonotypes were shared across all 20 tumors in one patient but their proportions varied 3.0-15.4% per lesion, showing partial but incomplete immune commonality across lesions."
+   },
+   {
+    "title": "Clonal replacement of tumor-specific T cells following PD-1 blockade",
+    "doi": "10.1038/s41591-019-0522-3",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41591-019-0522-3",
+    "year": 2019,
+    "source_type": "literature",
+    "key_finding": "The effective CD8 T cell response to PD-1 blockade relies on novel clonotypes rather than reinvigoration of pre-existing tumor-specific T cells, implying response depends on supply of new/trafficable clones."
+   },
+   {
+    "title": "Lineage tracing reveals clonal progenitors and long-term persistence of tumor-specific T cells during immune checkpoint blockade",
+    "doi": "10.1016/j.ccell.2023.03.009",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/j.ccell.2023.03.009",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "Responding NSCLC patients show long-term persistence of tumor-specific T cell clones traceable across blood and tumor, supporting a trafficable progenitor pool model of response."
+   },
+   {
+    "title": "Spatial maps of T cell receptors and transcriptomes reveal distinct immune niches and interactions in the adaptive immune response",
+    "doi": "10.1016/j.immuni.2022.09.002",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/j.immuni.2022.09.002",
+    "year": 2022,
+    "source_type": "literature",
+    "key_finding": "Slide-TCR-seq shows clonally compartmentalized immune niches within tissues, providing the spatial technology to test per-lesion repertoire topology."
+   },
+   {
+    "title": "Spatial Compartmentalization of TCR Repertoires Between Primary Melanomas and Sentinel Lymph Nodes Reveals Distinct Clonal Architectures and Shared Antigen Recognition",
+    "doi": "10.7554/eLife.112593.1",
+    "pmid": null,
+    "url": "https://doi.org/10.7554/eLife.112593.1",
+    "year": 2026,
+    "source_type": "literature",
+    "key_finding": "TCR repertoires are spatially compartmentalized between primary melanomas and sentinel lymph nodes, with lymph nodes maintaining diverse reserves - supporting compartment-level repertoire structure."
+   },
+   {
+    "title": "Evaluating T-cell cross-reactivity between tumors and immune-related adverse events with TCR sequencing: pitfalls in interpretations of functional relevance",
+    "doi": null,
+    "pmid": null,
+    "url": "https://jitc.bmj.com/content/9/7/e002642",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "In a rapid-autopsy RCC case, Morisita TCR overlap between progressing metastases ranged 0.03-0.47 and was confounded by library size, tissue compartment and batch - quantifying both the signal and the pitfalls of lesion-level repertoire comparison."
+   },
+   {
+    "title": "Single-cell meta-analysis of T cells reveals clonal dynamics of response to checkpoint immunotherapy",
+    "doi": "10.1016/j.xgen.2025.100842",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/j.xgen.2025.100842",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Expanded CD8+ clones distinguish ICB responders from non-responders across cancers, with reinvigoration capacity varying by clonal state."
+   },
+   {
+    "title": "Temporal and spatial composition of the tumor microenvironment predicts response to immune checkpoint inhibition",
+    "doi": "10.1101/2025.01.26.634557",
+    "pmid": null,
+    "url": "https://doi.org/10.1101/2025.01.26.634557",
+    "year": 2025,
+    "source_type": "web",
+    "key_finding": "Multi-timepoint, multi-lesion profiling of 117 ICI-treated patients shows spatial TME composition predicts response, providing a cohort framework for lesion-level analyses."
+   },
+   {
+    "title": "Late-stage metastatic melanoma emerges through a diversity of evolutionary pathways (PEACE)",
+    "doi": "10.1158/2159-8290.C.6649132",
+    "pmid": null,
+    "url": "https://doi.org/10.1158/2159-8290.c.6649132.v3",
+    "year": 2024,
+    "source_type": "web",
+    "key_finding": "The most comprehensive intra-patient metastatic melanoma WES dataset to date, enabling joint modeling of tumor phylogeny and lesion-level ICI response."
+   }
+  ]
+ },
+ {
+  "axis": "immune_genetics",
+  "strategy": "debate",
+  "title": "Epigenetically scarred lesion-resident T cells: progressing lesions harbor exhaustion chromatin that PD-1 blockade cannot remodel",
+  "statement": "Within a patient, lesions progress because their resident tumor-specific T cells carry fixed, TOX-enforced exhaustion chromatin (epigenetic scarring) that renders them non-reprogrammable by checkpoint blockade, while lesions whose T cells retain plastic chromatin respond; lesion-level discordance is an epigenetic-plasticity phenotype of the T cell compartment, not of the tumor cell or the organ.",
+  "mechanism": "Simulated debate, round 1 - mechanistic biologist: exhausted CD8 T cells acquire an epigenetic profile distinct from effector and memory cells that is minimally remodeled after PD-L1 blockade (Pauken 2016); TOX enforces this fate continuously, and its loss - not checkpoint blockade - allows partial epigenetic rescue (Khan 2019; Huang 2025); exhaustion scars persist even after cure of chronic infection in humans (Yates 2021); tumor microenvironmental signals further close chromatin at effector loci (Ford 2022), and two discrete chromatin states, plastic and fixed, determine whether tumor-specific T cells can be reprogrammed (Philip 2017). Round 1 - clinical oncologist: if scars are fixed, why do any patients respond? Prior cytotoxic therapy (chemotherapy, radiation) adds further epigenetic aging and remodeling of T cells (Daniel 2018), so lesions previously treated locally should carry deeper scars - a treatment-history interaction. Round 2 - computational biologist: all cited evidence is bulk or mouse; the hypothesis makes a quantitative, lesion-level prediction - a chromatin 'scar score' (TOX motif accessibility, closed effector-cytokine loci, NR4A/TOX regulon activity) should separate progressing from regressing lesions within the same patient better than transcriptomic exhaustion scores, because transcriptional exhaustion is universal while chromatin fixity is not (Pauken 2016 shows transcriptional rewiring without epigenetic remodeling). Round 3 - synthesis: the mechanistic biologist concedes plastic subsets exist (Philip 2017); the clinician notes epigenetic drugs could resensitize scarred lesions, making the hypothesis therapeutically actionable per lesion. Synthesis: lesion-level discordance arises when a lesion's T cell compartment crossed the TOX-enforced fixed-exhaustion boundary before therapy, so PD-1 blockade yields transient IFN-gamma transcription but no durable chromatin remodeling, no clonal expansion, and continued growth.",
+  "entities": [
+   "TOX",
+   "TOX2",
+   "NR4A",
+   "TCF1",
+   "exhausted CD8 T cells",
+   "chromatin accessibility",
+   "scATAC-seq",
+   "epigenetic plasticity",
+   "PD-1 blockade",
+   "TGF-beta"
+  ],
+  "interacting_causes": [
+   "treatment_history: prior cytotoxic chemotherapy or local radiotherapy deepens epigenetic scarring and epigenetic aging of lesion-resident T cell clones, so the same lesion responds differently after different treatment histories"
+  ],
+  "anticipated_outcomes": "Baseline scATAC-seq of paired shrinking and growing lesions within a patient shows progressing lesions enriched for TOX/NR4A motif accessibility with closed IFNG/GZMB loci in tumor-specific clones; on-treatment samples show transient effector transcription in both lesion types but chromatin remodeling and clonal expansion only in regressing lesions.",
+  "discriminating_prediction": "A lesion with a shared, trafficable TCR repertoire (the competing repertoire-topology hypothesis' requirement for regression) but scarred chromatin should still progress under this hypothesis, and conversely a lesion with private clonotypes but plastic chromatin should respond to de novo priming - the two hypotheses make opposite calls for these lesion types. The organ-niche hypothesis predicts discordance follows organ regardless of T cell chromatin state; the measurement-artifact hypothesis predicts the chromatin-response association disappears when response is scored histologically. Named competitors: repertoire-topology (H1), organ-niche, tumor-clonal-genetics, measurement artifact.",
+  "competing_explanations": [
+   "Repertoire topology / clonal replacement failure (private repertoires)",
+   "Organ-specific immunosuppressive niche (liver myeloid cells, TGF-beta)",
+   "Tumor-cell intrinsic resistance (antigen loss, HLA LOH, MYC amplification)",
+   "Measurement artifact from RECIST assessment of mixed lesions"
+  ],
+  "proposed_experiment": "Paired-lesion biopsy study in ICB-treated melanoma/NSCLC (n=25-40 patients): baseline and on-treatment (day 21-28) scRNA+scATAC-seq (10x Multiome) of one regressing and one progressing lesion per patient, with TCR capture to link chromatin state to clonotype. Readouts: (1) TOX/NR4A motif accessibility and effector-loci accessibility in tumor-specific clones at baseline; (2) delta-accessibility at effector loci between baseline and on-treatment; (3) clonal expansion (Startrac-style) of scarred vs unscarred clones. Expected direction: tumor-specific clones in progressing lesions show scarred chromatin at baseline and no delta-accessibility on treatment despite IFNG transcription; clones in regressing lesions show open effector loci and expand. Interventional extension: lesion-directed low-dose decitabine or HDAC inhibitor before ICB in a scarred lesion should reopen effector loci and convert response.",
+  "datasets_or_cohorts": [
+   "Neoadjuvant ICB single-cell cohorts with paired tissue (Rahim et al. 2023 Cell LN/tumor; Li et al. 2025 Cancer Cell)",
+   "Human chronic-infection epigenetic-scar reference (Yates et al. 2021 Nat Immunol)",
+   "Greenwald et al. 2025 medRxiv multi-lesion TME dataset for transcriptomic benchmarking"
+  ],
+  "novelty_argument": "Epigenetic fixity of exhaustion is established in mice and chronic infection (Pauken 2016; Philip 2017; Yates 2021; Huang 2025), but no study has tested whether fixed-vs-plastic chromatin states of tumor-specific T cells differ between lesions within the same patient and predict lesion-level ICB response. Existing multi-lesion work profiles transcriptomes or TCRs, not chromatin; the lesion-level scar-score prediction and the treatment-history interaction (prior therapy deepens scars) are new.",
+  "counter_evidence": "Pauken 2016 showed PD-1 blockade does achieve transcriptional rewiring and transient effector engagement, and clinical responses exist, so scarring cannot be absolute; Reis 2024 found B2M/HLA-A loss is frequently reversed by immunotherapy, showing tumor-side plasticity also matters. Human tumor scATAC data across multiple lesions barely exist, and TME-driven chromatin closure (Ford 2022) could be an effect of the organ niche rather than an independent cause - the proposed cross-patient organ-matched controls address this but are hard to power.",
+  "cancer_types": [
+   "melanoma",
+   "NSCLC",
+   "renal cell carcinoma",
+   "head and neck squamous carcinoma"
+  ],
+  "citations": [
+   {
+    "title": "Epigenetic stability of exhausted T cells limits durability of reinvigoration by PD-1 blockade",
+    "doi": "10.1126/science.aaf2807",
+    "pmid": null,
+    "url": "https://www.science.org/doi/10.1126/science.aaf2807",
+    "year": 2016,
+    "source_type": "literature",
+    "key_finding": "Exhausted CD8 T cells have an epigenetic landscape minimally remodeled by PD-L1 blockade despite transcriptional rewiring, limiting durability of reinvigoration - the core mechanistic premise."
+   },
+   {
+    "title": "TOX transcriptionally and epigenetically programs CD8+ T cell exhaustion",
+    "doi": "10.1038/s41586-019-1325-x",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41586-019-1325-x",
+    "year": 2019,
+    "source_type": "literature",
+    "key_finding": "TOX drives the epigenetic and transcriptional program of exhaustion; TOX-deficient cells are eliminated, showing the exhausted state is actively enforced."
+   },
+   {
+    "title": "Continuous expression of TOX safeguards exhausted CD8 T cell epigenetic fate",
+    "doi": "10.1126/sciimmunol.ado3032",
+    "pmid": null,
+    "url": "https://www.science.org/doi/10.1126/sciimmunol.ado3032",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Continuous TOX expression maintains the exhausted epigenetic fate, identifying the molecular lock that keeps lesion-resident T cells non-reprogrammable."
+   },
+   {
+    "title": "Epigenetic scars of CD8+ T cell exhaustion persist after cure of chronic infection in humans",
+    "doi": "10.1038/s41590-021-00979-1",
+    "pmid": null,
+    "url": "https://doi.org/10.1038/s41590-021-00979-1",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "Human exhausted T cells retain exhaustion-specific chromatin accessibility scars after antigen is cleared, proving fixity in humans."
+   },
+   {
+    "title": "Chromatin states define tumour-specific T cell dysfunction and reprogramming",
+    "doi": "10.1038/nature22367",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/nature22367",
+    "year": 2017,
+    "source_type": "literature",
+    "key_finding": "Tumor-specific T cells split into plastic and fixed chromatin states; only the plastic state is reprogrammable, defining the per-lesion dichotomy this hypothesis tests."
+   },
+   {
+    "title": "Tumor microenvironmental signals reshape chromatin landscapes to limit the functional potential of exhausted T cells",
+    "doi": "10.1126/sciimmunol.abj9123",
+    "pmid": null,
+    "url": "https://doi.org/10.1126/sciimmunol.abj9123",
+    "year": 2022,
+    "source_type": "literature",
+    "key_finding": "Tumor-derived signals close chromatin at effector loci in terminally exhausted cells, providing the lesion-environment route to scarring."
+   },
+   {
+    "title": "Epigenetic regulation of T cell exhaustion",
+    "doi": "10.1038/s41590-022-01224-z",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41590-022-01224-z",
+    "year": 2022,
+    "source_type": "literature",
+    "key_finding": "Review consolidating evidence that wholesale epigenetic remodeling confers phenotypic stability to exhausted T cells and prevents full reinvigoration."
+   },
+   {
+    "title": "Genome-wide CRISPR screens of T cell exhaustion identify chromatin remodeling factors that limit T cell persistence",
+    "doi": "10.1016/j.ccell.2022.06.001",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/j.ccell.2022.06.001",
+    "year": 2022,
+    "source_type": "literature",
+    "key_finding": "Chromatin remodeling factors (INO80, BAF) limit T cell persistence and are druggable, supporting the interventional arm of the hypothesis."
+   },
+   {
+    "title": "TOX and TOX2 transcription factors cooperate with NR4A transcription factors to impose CD8+ T cell exhaustion",
+    "doi": "10.1073/pnas.1905675116",
+    "pmid": null,
+    "url": "https://pnas.org/doi/full/10.1073/pnas.1905675116",
+    "year": 2019,
+    "source_type": "literature",
+    "key_finding": "TOX/TOX2 cooperate with NR4A factors to impose exhaustion in tumor-infiltrating CAR T cells, defining the scar-score regulons."
+   },
+   {
+    "title": "T cell epigenetic remodeling and accelerated epigenetic aging are linked to long-term immune alterations in childhood cancer survivors",
+    "doi": "10.1186/s13148-018-0561-5",
+    "pmid": null,
+    "url": "https://clinicalepigeneticsjournal.biomedcentral.com/articles/10.1186/s13148-018-0561-5",
+    "year": 2018,
+    "source_type": "literature",
+    "key_finding": "Cancer treatments cause lasting epigenetic remodeling and accelerated epigenetic aging in T cells, grounding the treatment-history interaction."
+   },
+   {
+    "title": "Epigenetic regulation of T cell exhaustion in cancer",
+    "doi": "10.1038/s41568-025-00883-y",
+    "pmid": null,
+    "url": "https://doi.org/10.1038/s41568-025-00883-y",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Current review of epigenetic control of exhaustion in cancer, confirming no lesion-level chromatin analyses of discordant response exist."
+   },
+   {
+    "title": "Leveraging radiotherapy to improve immunotherapy outcomes: rationale, progress and research priorities",
+    "doi": "10.1002/cti2.70030",
+    "pmid": null,
+    "url": "https://onlinelibrary.wiley.com/doi/10.1002/cti2.70030",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Notes terminally exhausted, epigenetically fixed T cells are not restored by ICI and discusses radiotherapy as a double-edged modifier of the T cell compartment, supporting the prior-therapy interaction."
+   }
+  ]
+ },
+ {
+  "axis": "immune_genetics",
+  "strategy": "literature",
+  "title": "Lesion-level myeloid clonal composition: tumor-infiltrating clonal hematopoiesis is non-uniform across lesions and drives discordant ICB response",
+  "statement": "Myeloid cells carrying clonal hematopoiesis mutations (TET2, DNMT3A) infiltrate lesions non-uniformly within a patient; the fraction of CHIP-derived myeloid cells in a given lesion reprograms that lesion's immune microenvironment and predicts its individual response to checkpoint blockade, so discordance tracks the trafficking and selective recruitment of mutant myeloid clones rather than tumor genetics or organ alone.",
+  "mechanism": "Tumor-infiltrating clonal hematopoiesis (TI-CH) - CH-mutant immune cells inside tumors - is common, reshapes the tumor immune microenvironment, and worsens recurrence-free survival in NSCLC and pan-cancer cohorts (Pich 2025; Buttigieg 2025). Crucially, its effect is gene- and context-specific: TET2-mutant macrophages show enhanced antigen presentation and improve ICB response in solid tumors (Herbrich 2025; Rondeau 2025; Yuan 2026), TET2-mutant macrophages selectively infiltrate certain tumor models (58% enrichment over wild-type counterparts in anaplastic thyroid cancer) and confer therapy resistance there (Sanchez Vela 2025), and DNMT3A- versus TET2-mutant macrophages have opposing inflammatory programs (Rodrigues 2023). All of this evidence is patient-level or model-level, yet the underlying biology is cellular trafficking: mutant macrophages are recruited by lesion-specific chemokine and cytokine programs, so two lesions in the same patient can host very different fractions of CHIP-derived myeloid cells. We hypothesize this lesion-level myeloid clonal composition is an unrecognized driver of mixed lesion responses: a lesion enriched for TET2-mutant antigen-presenting macrophages becomes an ICB-sensitized 'immune-rich' lesion, while a lesion recruiting DNMT3A-mutant or otherwise immunosuppressive CHIP myeloid cells (Anandakrishnan 2023) becomes resistant. Because CHIP is systemic but infiltration is local, within-patient lesion discordance can follow the myeloid clone - a cause that belongs to neither the tumor genome nor the organ, and that is invisible to tumor WES and to bulk RNA deconvolution that ignores myeloid genotype.",
+  "entities": [
+   "clonal hematopoiesis",
+   "TET2",
+   "DNMT3A",
+   "tumor-associated macrophages",
+   "tumor-infiltrating myeloid cells",
+   "antigen presentation",
+   "single-cell genotyping",
+   "anti-PD-1",
+   "NSCLC",
+   "anaplastic thyroid cancer"
+  ],
+  "interacting_causes": [
+   "organ_niche: liver and splenic myeloid niches preferentially recruit or retain CHIP-mutant macrophages, coupling myeloid clonal composition to lesion location",
+   "tumor_genetics: lesion-level chemokine programs (e.g. CSF1, CCL2 output of specific tumor subclones) selectively recruit mutant myeloid cells, coupling myeloid genotype to tumor phylogeny"
+  ],
+  "anticipated_outcomes": "Within patients carrying a CHIP mutation, lesion-level response correlates with the local fraction of CHIP-mutant myeloid cells: TET2-mutant-enriched lesions regress, DNMT3A-mutant/inflammatory-enriched or immunosuppressive-CHIP lesions progress. Patients without CHIP show less lesion-level discordance attributable to the myeloid compartment.",
+  "discriminating_prediction": "Lesion response follows the myeloid clone, not the tumor clone or the organ: two lesions in different organs with matched CHIP-myeloid fractions should respond similarly, while two lesions in the same organ with different CHIP-myeloid fractions should diverge - the opposite of both the organ-niche and tumor-phylogeny predictions. The measurement-artifact hypothesis predicts the association vanishes on histologic/ctDNA scoring. A further unique prediction: CHIP-mutant allele fraction measured in lesion CD45+ cells, not in blood or tumor cells, is the lesion-level response predictor. Named competitors: organ-niche, tumor-clonal-genetics, repertoire-topology, measurement artifact.",
+  "competing_explanations": [
+   "Organ-specific myeloid niches (liver Kupffer cells, lung alveolar macrophages) dictate response regardless of genotype",
+   "Lesion-level tumor clonal genetics (MYC amplification, neoantigen loss) dictates response",
+   "TCR repertoire topology (private vs shared clonotypes)",
+   "Blood contamination of lesion biopsies creating spurious CHIP signal"
+  ],
+  "proposed_experiment": "Retrospective-first: re-analyze the TI-CH NSCLC/pan-cancer cohort (Pich 2025) and TET2-CH ICB cohorts (Herbrich 2025) for patients with multi-lesion imaging, testing whether lesion-level response correlates with distance-from-CHIP patterns (e.g. liver vs lung). Prospective: in ICB-treated patients with known CHIP (from blood cfDNA, ~10-20% of >65-year-olds), biopsy 2-3 lesions pre-treatment; genotype sorted CD45+CD11b+ myeloid cells (targeted CH amplicon sequencing) and run paired scRNA-seq. Readout: lesion-level RECIST/ctDNA at 12 weeks vs CHIP-myeloid fraction. Expected direction: CHIP-myeloid fraction predicts lesion response (TET2 positive, DNMT3A-negative direction) independent of organ and tumor subclone; myeloid-genotype swap experiments in humanized or syngeneic models (Tet2-/- vs WT macrophage transfer into lesion-mimicking sites) confirm causality.",
+  "datasets_or_cohorts": [
+   "Tumor-Infiltrating Clonal Hematopoiesis cohort (Pich et al. 2025 NEJM, NSCLC + pan-cancer)",
+   "TET2-mutant CH ICB response cohort (Herbrich et al. 2025 Cancer Cell, MD Anderson)",
+   "Real-world CHIP-ICI cohort with time-on-treatment data (Fujita et al. 2026 Cancer)",
+   "Pan-cancer single-cell myeloid atlas (Cheng et al. 2021 Cell) for lesion-composition benchmarking"
+  ],
+  "novelty_argument": "CHIP effects on ICB are established at patient level (Herbrich 2025; Rondeau 2025; Fujita 2026) and TI-CH is established as a patient-level adverse marker (Pich 2025; Buttigieg 2025), and selective infiltration of TET2-mutant macrophages is shown in one tumor model (Sanchez Vela 2025). No study has asked whether CHIP-mutant myeloid infiltration varies across lesions within a patient and predicts lesion-level ICB response - the lesion-level myeloid-genotype fraction as a discordance predictor is new, as is the gene-specific directionality applied to mixed-lesion responses.",
+  "counter_evidence": "TI-CH is associated with worse overall patient outcomes (Pich 2025; Buttigieg 2025), which sits awkwardly with TET2-specific benefit (Herbrich 2025) and suggests context dependence that could swamp lesion-level signal. Evidence that mutant myeloid cells selectively infiltrate particular lesions is so far limited to one murine ATC model (Sanchez Vela 2025). Lesion CHIP calls are vulnerable to blood contamination, and CHIP allele fractions in small myeloid sorts are noisy. If mutant and wild-type macrophages traffic uniformly, the hypothesis collapses to the organ-niche explanation.",
+  "cancer_types": [
+   "NSCLC",
+   "melanoma",
+   "anaplastic thyroid cancer",
+   "breast cancer",
+   "pan-cancer"
+  ],
+  "citations": [
+   {
+    "title": "Tumor-Infiltrating Clonal Hematopoiesis",
+    "doi": "10.1056/NEJMoa2413361",
+    "pmid": null,
+    "url": "https://doi.org/10.1056/nejmoa2413361",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "TI-CH is detectable in solid tumors, reshapes the tumor immune microenvironment, and increases recurrence or death risk in NSCLC and pan-cancer cohorts - establishing that CH-mutant immune cells populate tumors."
+   },
+   {
+    "title": "TET2-mutant clonal hematopoiesis enhances macrophage antigen presentation and improves immune checkpoint therapy in solid tumors",
+    "doi": null,
+    "pmid": null,
+    "url": "https://linkinghub.elsevier.com/retrieve/pii/S1535610825004039",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "TET2-mutant macrophages have enhanced antigen presentation and improve ICB response, defining the gene-specific sensitizing direction."
+   },
+   {
+    "title": "Response to Immune Checkpoint Blockade Is Enhanced in the Presence of Hematopoietic TET2 Inactivation",
+    "doi": null,
+    "pmid": null,
+    "url": "https://aacrjournals.org/cancerres/article/86/4/845/772188/Response-to-Immune-Checkpoint-Blockade-Is-Enhanced",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Hematopoietic TET2 inactivation enhances checkpoint blockade efficacy in models, supporting causality of the TET2 direction."
+   },
+   {
+    "title": "Inflammatory reprogramming of the solid tumor microenvironment by infiltrating clonal hematopoiesis is associated with adverse outcomes",
+    "doi": null,
+    "pmid": null,
+    "url": "https://linkinghub.elsevier.com/retrieve/pii/S266637912500062X",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Infiltrating CH reprograms the solid tumor microenvironment toward inflammatory states associated with adverse outcomes, at patient level."
+   },
+   {
+    "title": "TET2-mutant clonal hematopoiesis enrichment in the tumor microenvironment is an actionable driver of treatment resistance in solid tumors: thyroid cancer as a paradigm",
+    "doi": null,
+    "pmid": null,
+    "url": "https://aacrjournals.org/cancerres/article/85/8_Supplement_1/2552/756141/Abstract-2552-TET2-mutant-clonal-hematopoiesis",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Tet2-/- macrophages selectively infiltrate BrafV600E tumors (58% enrichment over WT counterparts) and confer resistance to BRAF/MEK inhibition - direct evidence that mutant myeloid infiltration is lesion-selective."
+   },
+   {
+    "title": "Multi-Omic Profiling of Macrophages Lacking Tet2 or Dnmt3a Reveals Mechanisms of Hyper-Inflammation in Clonal Hematopoiesis",
+    "doi": null,
+    "pmid": null,
+    "url": "https://ashpublications.org/blood/article/142/Supplement%201/1163/505457/Multi-Omic-Profiling-of-Macrophages-Lacking-Tet2",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "TET2- and DNMT3A-mutant macrophages have distinct, partly opposing inflammatory programs, grounding gene-specific lesion-level predictions."
+   },
+   {
+    "title": "DNMT3A and TET2 mutant Clonal Hematopoiesis May Drive a Proinflammatory State and Predict Enhanced Response to Immune Checkpoint Inhibitors",
+    "doi": null,
+    "pmid": null,
+    "url": "https://ashpublications.org/blood/article/138/Supplement%201/4295/481529/DNMT3A-and-TET2-mutant-Clonal-Hematopoiesis-May",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "DNMT3A/TET2-mutant patients showed durable ICI courses in a small series, an early patient-level signal of CH-ICB interaction."
+   },
+   {
+    "title": "A real-world data analysis of the impact of clonal hematopoiesis of indeterminate potential on therapeutic efficacy and adverse events of immune checkpoint inhibitors",
+    "doi": "10.1002/cncr.70398",
+    "pmid": null,
+    "url": "https://acsjournals.onlinelibrary.wiley.com/doi/10.1002/cncr.70398",
+    "year": 2026,
+    "source_type": "literature",
+    "key_finding": "In real-world ICI patients, CHIP positivity prolonged time-on-treatment, with TET2 independently associated with longer time to discontinuation."
+   },
+   {
+    "title": "Potential immunosuppressive clonal hematopoietic mutations in tumor infiltrating immune cells in breast invasive carcinoma",
+    "doi": "10.1038/s41598-023-40256-9",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41598-023-40256-9",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "Identifies candidate immunosuppressive CH mutations in tumor-infiltrating immune cells of breast cancer, supporting a resistant-direction for some CHIP genotypes."
+   },
+   {
+    "title": "A pan-cancer single-cell transcriptional atlas of tumor infiltrating myeloid cells",
+    "doi": "10.1016/j.cell.2021.01.010",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/j.cell.2021.01.010",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "Tumor-infiltrating myeloid states vary systematically across tissues and cancer types, providing the reference atlas for lesion-composition analyses."
+   },
+   {
+    "title": "Immune Checkpoint Inhibitor Therapy and Associations with Clonal Hematopoiesis",
+    "doi": "10.3390/ijms252011049",
+    "pmid": null,
+    "url": "https://www.mdpi.com/1422-0067/25/20/11049",
+    "year": 2024,
+    "source_type": "literature",
+    "key_finding": "Long-term ICB exposure may expand CH clones in melanoma and NSCLC patients, raising the reverse-causation caveat that treatment history shapes CHIP detectability."
+   },
+   {
+    "title": "When Coconspirators Avert the Crime: Clonal Hematopoiesis Driven by TET2 Loss Improves Response to Cancer Immunotherapy",
+    "doi": "10.1158/0008-5472.CAN-25-4497",
+    "pmid": null,
+    "url": "https://doi.org/10.1158/0008-5472.can-25-4497",
+    "year": 2026,
+    "source_type": "literature",
+    "key_finding": "Commentary synthesizing how TET2-loss CH creates an immune-rich microenvironment and improves immunotherapy response."
+   }
+  ]
+ },
+ {
+  "axis": "immune_genetics",
+  "strategy": "debate",
+  "title": "Per-lesion progenitor supply lines: lesions served by metastatically disrupted or ablated draining lymph nodes lose their TCF1+ stem-like reservoir and progress on ICB",
+  "statement": "Each metastasis is immunologically served by its anatomical draining lymph node, which hosts the TCF1+ PD-1+ stem-like progenitor reservoir that checkpoint blockade acts on; lesions whose draining node is metastatically replaced, surgically removed, or inside a prior radiation field lose progenitor resupply and progress, while lesions with intact draining nodes respond - making lesion-level discordance a property of the lymphatic drainage graph.",
+  "mechanism": "Simulated debate, round 1 - mechanistic biologist: tumor-draining lymph nodes, not the tumor itself, host the stable reservoir of stem-like tumor-specific CD8 T cells that sustains the antitumor response (Connolly 2021), and lymph-node-derived stem-like cells - not tumor-tissue-resident ones - fuel anticancer immunity (Wijesinghe 2025); PD-1 signaling in dLNs maintains high-avidity stem-like cells (Hor 2025), and human metastatic lymph nodes show disrupted CD8 responses to ICB (Rahim 2023), with impaired cDC1-dependent priming in dLNs driving anti-PD-1 resistance in models (Saito 2024). Round 1 - clinical oncologist: surgery and radiation routinely remove or irradiate nodal basins (lymphadenectomy, nodal radiotherapy), and nodal disease is often partially involved - so within one patient some lesions drain to intact nodes and others to destroyed ones; this should generate reproducible lesion-level response patterns tied to anatomy. Round 2 - computational biologist: this is a graph problem - lesions are nodes, lymphatic drainage defines edges, and each node's response depends on its supply line; testable via TCR overlap between each lesion and its own draining node, and via co-fluctuation of lesions sharing a dLN. Round 3 - mechanistic biologist objects: mouse work shows distant lymph nodes compensate for resected dLNs during ICB (Menzel 2026), so ablated supply lines may be backfilled. Synthesis: compensation is partial and antigen-dose dependent - adjuvant delivery to antigen-positive nodes improves responses (O'Melia 2025), implying compensation fails when the replacement node never sees the lesion's antigens. Final hypothesis: lesion-level ICB response requires an intact, antigen-draining, non-replaced dLN hosting TCF1+ progenitors; lesions cut off from their supply line progress regardless of their intrinsic tumor sensitivity.",
+  "entities": [
+   "TCF1",
+   "progenitor-exhausted T cells (Tpex)",
+   "tumor-draining lymph nodes",
+   "cDC1 dendritic cells",
+   "lymphatic drainage",
+   "PD-1 blockade",
+   "lymphadenectomy",
+   "radiation therapy",
+   "melanoma",
+   "head and neck cancer",
+   "breast cancer"
+  ],
+  "interacting_causes": [
+   "treatment_history: prior lymphadenectomy or nodal radiotherapy permanently removes supply lines, so lesion-level response patterns encode treatment history",
+   "spatial_organ_niche: lymphatic drainage anatomy determines which node serves which lesion, coupling immune genetics to anatomy"
+  ],
+  "anticipated_outcomes": "Within a patient, lesions draining to intact, uninvolved nodes regress on ICB while lesions draining to metastatically replaced, resected, or irradiated nodal basins progress; TCR clonotypes expanded in regressing lesions are detectable in their draining nodes; lesions sharing a draining node show correlated response kinetics.",
+  "discriminating_prediction": "Lesion response follows the drainage graph, not the organ or the tumor clone: a liver lesion draining to an intact node should respond while a lung lesion draining to a replaced node should progress in the same patient - the opposite of the organ-niche prediction - and response should not track tumor phylogeny (tumor-clonal-genetics competitor). The repertoire-topology hypothesis predicts blood-lesion overlap matters; this hypothesis predicts node-lesion overlap is the decisive metric and that blood overlap is downstream of node status. The measurement-artifact hypothesis predicts the pattern disappears on histologic scoring. Named competitors: organ-niche, tumor-clonal-genetics, repertoire-topology, measurement artifact.",
+  "competing_explanations": [
+   "Organ-specific microenvironment dictates lesion response",
+   "Lesion-level tumor clonal genetics dictates response",
+   "Systemic TCR repertoire topology rather than node-level supply",
+   "Measurement artifact / lesion size dynamics"
+  ],
+  "proposed_experiment": "Two arms. (1) Observational: in patients with partial nodal involvement undergoing ICB (melanoma, head and neck, breast; n=50+), map each lesion's draining node by anatomy/lymphoscintigraphy, classify nodes as intact vs replaced (radiology + biopsy where feasible), and record prior lymphadenectomy/radiation fields. Readout: lesion-level RECIST/ctDNA at 12 weeks vs dLN status. Expected direction: lesions with intact dLNs respond at ~2-3x the rate of lesions with disrupted dLNs, within patients. (2) Mechanistic: paired node-lesion TCR-seq (single-cell) in a neoadjuvant cohort; test whether expanded lesion clonotypes trace to the serving node's TCF1+ compartment. Interventional extension: in lesions draining to replaced nodes, intranodal or lymphatic-targeted adjuvant delivery (O'Melia 2025 approach) should rescue response.",
+  "datasets_or_cohorts": [
+   "Human regional lymph node ICB single-cell cohort (Rahim et al. 2023 Cell, neoadjuvant bladder cancer)",
+   "Neoadjuvant ICB single-cell cohorts (Li et al. 2025 Cancer Cell; Shorer et al. 2025 Cell Genomics meta-analysis)",
+   "Head and neck anti-PD-1 dLN DC dysfunction cohort (Saito et al. 2024 Clin Cancer Res)",
+   "RCC rapid-autopsy multi-node multi-lesion TCR dataset (JITC 2021)"
+  ],
+  "novelty_argument": "The dLN stem-like reservoir (Connolly 2021), its superiority to tumor-resident cells (Wijesinghe 2025), and disruption of human metastatic node responses (Rahim 2023) are each established, but none has been assembled into a lesion-level supply-line model of mixed lesion responses. The predictions that (a) within-patient lesion discordance maps onto lymphatic drainage anatomy and prior nodal treatment, and (b) node-lesion TCR overlap outperforms blood-lesion overlap as a response predictor, are new and directly testable in existing neoadjuvant cohorts.",
+  "counter_evidence": "Menzel 2026 (Immunity) shows distant lymph nodes compensate for resected tumor-draining lymph nodes during ICB in mice, directly weakening the ablated-supply-line prediction; compensation may also occur in humans with intact distant nodes. Many patients with mixed lesion responses have diffuse nodal disease, limiting the number of informative drainage pairs. dLN status is also confounded with lesion size and lymphatic spread patterns, and lymphoscintigraphy mapping of deep visceral metastases is imprecise.",
+  "cancer_types": [
+   "melanoma",
+   "head and neck squamous carcinoma",
+   "breast cancer",
+   "urothelial carcinoma",
+   "NSCLC"
+  ],
+  "citations": [
+   {
+    "title": "A reservoir of stem-like CD8+ T cells in the tumor-draining lymph node preserves the ongoing antitumor immune response",
+    "doi": "10.1126/sciimmunol.abg7836",
+    "pmid": null,
+    "url": "https://www.science.org/doi/10.1126/sciimmunol.abg7836",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "Tumor-specific CD8 T cells in tumor-draining lymph nodes retain a stable stem-like state while intratumoral cells differentiate and the tumor microenvironment turns cold - the core reservoir premise."
+   },
+   {
+    "title": "Lymph-node-derived stem-like but not tumor-tissue-resident CD8+ T cells fuel anticancer immunity",
+    "doi": "10.1038/s41590-025-02219-2",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41590-025-02219-2",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "LN-derived stem-like CD8 T cells, not tumor-resident ones, fuel anticancer immunity, with TGF-beta constraining residency - directly supporting the supply-line model."
+   },
+   {
+    "title": "Inhibitory PD-1 axis maintains high-avidity stem-like CD8+ T cells",
+    "doi": "10.1038/s41586-025-09440-x",
+    "pmid": null,
+    "url": "https://doi.org/10.1038/s41586-025-09440-x",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "PD-1 signaling in tumor-draining lymph nodes maintains high-avidity stem-like CD8 T cells, explaining why the progenitor pool is the ICB-relevant compartment."
+   },
+   {
+    "title": "Dynamic CD8+ T cell responses to cancer immunotherapy in human regional lymph nodes are disrupted in metastatic lymph nodes",
+    "doi": null,
+    "pmid": null,
+    "url": "https://linkinghub.elsevier.com/retrieve/pii/S0092867423001642",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "In humans, ICB-induced CD8 T cell responses in regional lymph nodes are disrupted by nodal metastasis - the clinical anchor for the replaced-node prediction."
+   },
+   {
+    "title": "Distant lymph nodes compensate for resected tumor-draining lymph nodes during cancer immunotherapy",
+    "doi": "10.1016/j.immuni.2026.09.009",
+    "pmid": null,
+    "url": "https://linkinghub.elsevier.com/retrieve/pii/S2666379126000092",
+    "year": 2026,
+    "source_type": "literature",
+    "key_finding": "Distant lymph nodes can compensate for resected tumor-draining lymph nodes during ICB in mice - the strongest published counter-evidence, incorporated as a boundary condition."
+   },
+   {
+    "title": "Overcoming impaired antigen presentation in tumor-draining lymph nodes facilitates immunotherapy",
+    "doi": "10.1136/jitc-2025-013364",
+    "pmid": null,
+    "url": "https://jitc.bmj.com/lookup/doi/10.1136/jitc-2025-013364",
+    "year": 2025,
+    "source_type": "literature",
+    "key_finding": "Adjuvant delivery to cancer-antigen-positive lymph nodes improves antitumor T cell responses, showing supply lines can be therapeutically rescued per node."
+   },
+   {
+    "title": "Tumor-draining lymph nodes: At the crossroads of metastasis and immunity",
+    "doi": "10.1126/sciimmunol.abg3551",
+    "pmid": null,
+    "url": "https://www.science.org/doi/10.1126/sciimmunol.abg3551",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "Review of how early lymphatic engagement shapes both metastasis and antitumor immunity, framing the drainage-graph concept."
+   },
+   {
+    "title": "The tumor-draining lymph node as a reservoir for systemic immune surveillance",
+    "doi": "10.1016/j.trecan.2023.09.006",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/j.trecan.2023.09.006",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "The tdLN is a reservoir for systemic immunity whose function is impacted by nodal metastasis, supporting per-lesion supply-line heterogeneity."
+   },
+   {
+    "title": "Tumor immunogenicity dictates reliance on TCF1 in CD8+ T cells for response to immunotherapy",
+    "doi": "10.1016/j.ccell.2023.08.001",
+    "pmid": null,
+    "url": "https://doi.org/10.1016/j.ccell.2023.08.001",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "TCF1-dependent priming is required for ICB response in poorly immunogenic tumors but dispensable in highly immunogenic ones, defining a tumor-side modifier of the supply-line effect."
+   },
+   {
+    "title": "TGF-beta-dependent lymphoid tissue residency of stem-like T cells limits response to tumor vaccine",
+    "doi": "10.1038/s41467-022-33768-x",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41467-022-33768-x",
+    "year": 2022,
+    "source_type": "literature",
+    "key_finding": "TGF-beta-dependent retention of stem-like T cells in lymphoid tissue limits their antitumor output, a node-level brake on the supply line."
+   },
+   {
+    "title": "Resident memory CD8+ T cells in regional lymph nodes mediate immunity to metastatic melanoma",
+    "doi": null,
+    "pmid": null,
+    "url": "https://linkinghub.elsevier.com/retrieve/pii/S1074761321003514",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "Resident memory CD8 T cells in regional lymph nodes mediate immunity against metastatic melanoma, showing node-resident populations matter for nodal metastasis control."
+   },
+   {
+    "title": "Targeting Dendritic Cell Dysfunction to Circumvent Anti-PD1 Resistance in Head and Neck Cancer",
+    "doi": null,
+    "pmid": null,
+    "url": "https://aacrjournals.org/clincancerres/article/30/9/1934/743115/Targeting-Dendritic-Cell-Dysfunction-to-Circumvent",
+    "year": 2024,
+    "source_type": "literature",
+    "key_finding": "Anti-PD-1 resistance in head and neck cancer models stems from poor priming in the tumor-draining LN due to cDC1 dysfunction, a node-level resistance mechanism."
+   }
+  ]
+ },
+ {
+  "axis": "immune_genetics",
+  "strategy": "literature",
+  "title": "Germline HLA diversity buffers lesion-level HLA loss: discordant responses emerge only when somatic HLA-LOH removes the last presenting allele",
+  "statement": "Lesion-level allele-specific HLA loss of heterozygosity creates per-lesion gaps in neoantigen presentation, but the clinical consequence depends on the patient's germline HLA-I genotype: in patients with high germline HLA-I heterozygosity and evolutionary divergence, remaining alleles buffer the loss and the lesion still responds, whereas in patients with restricted germline HLA diversity a single somatic LOH event removes presentation of dominant neoantigens and that lesion alone escapes - so mixed lesion responses concentrate at the intersection of germline HLA genotype and lesion-level HLA-LOH.",
+  "mechanism": "Allele-specific HLA LOH is common (in ~40% of NSCLC; McGranahan 2017) and pan-cancer machine-learning estimates put HLA LOH in ~18% of patients (Pyke 2022), with B2M LOH found in 50% of pembrolizumab limited-responders versus 13% of durable benefit patients (Yang 2021) and B2M loss documented as an ICB resistance mechanism in melanoma (Sade-Feldman 2017), including a reported case of HLA-LOH-mediated discordant response between lesions (Yu 2020). Independently, germline HLA-I genotype shapes ICB outcome: heterozygosity at HLA-A/B/C improves survival (Chowell 2017), and HLA evolutionary divergence predicts response and survival (Chowell 2019). These two literatures have never been crossed. Mechanistically, each tumor subclone's presented neoantigen set is partitioned across the patient's germline HLA alleles; a lesion that loses one HLA allele (or B2M) loses presentation of the neoantigens restricted to that allele. If the patient expresses many divergent alleles, the remaining alleles still present a broad neoantigen repertoire and primed T cells maintain control - the loss is buffered. If the patient's germline genotype is restricted (homozygous loci, low divergence, or a supertype that dominates presentation of the immunodominant neoantigens), the same LOH event removes the only presentation route for the lesion's dominant neoantigens, and that lesion escapes while HLA-intact lesions in the same patient regress. Non-genetic HLA repression adds a reversible layer to the same interaction (Puttick 2024), and NK/CD4 pressure can select against or compensate for MHC-I-low clones (Torrejon 2023), explaining why some HLA-loss lesions still respond (Reis 2024).",
+  "entities": [
+   "HLA-I (HLA-A, HLA-B, HLA-C)",
+   "B2M",
+   "HLA loss of heterozygosity",
+   "HLA evolutionary divergence",
+   "neoantigens",
+   "antigen presentation",
+   "NK cells",
+   "CD4 T cells",
+   "anti-PD-1",
+   "melanoma",
+   "NSCLC"
+  ],
+  "interacting_causes": [
+   "tumor_genetics: lesion-level neoantigen clonal structure and subclonal HLA-LOH events determine which presentation routes each lesion retains, coupling immune genetics to tumor genetics"
+  ],
+  "anticipated_outcomes": "Across patients, lesion-level HLA-LOH predicts lesion progression only in patients with low germline HLA-I heterozygosity or low HLA evolutionary divergence; in highly heterozygous/divergent patients, HLA-LOH lesions respond at rates similar to HLA-intact lesions. Mixed lesion responses are enriched in restricted-HLA patients carrying subclonal HLA-LOH.",
+  "discriminating_prediction": "The response cost of lesion-level HLA-LOH scales inversely with germline HLA-I diversity - a statistical interaction (HLA-LOH x germline HED/heterozygosity) that no competitor predicts. The organ-niche hypothesis predicts HLA-LOH lesions progress only in immunosuppressive organs regardless of germline HLA; the tumor-clonal-genetics hypothesis predicts progression tracks the LOH clone's phylogeny regardless of germline genotype; the measurement-artifact hypothesis predicts the association vanishes on histology, while this hypothesis predicts it persists and is accompanied by loss of circulating ctDNA mutant molecules matching neoantigens restricted to the lost allele. Named competitors: organ-niche, tumor-clonal-genetics, repertoire-topology, measurement artifact.",
+  "competing_explanations": [
+   "Organ-specific immunosuppression (liver) as the dominant driver of HLA-loss lesion escape",
+   "Tumor clonal phylogeny (the LOH subclone is also more aggressive for other reasons)",
+   "TCR repertoire privatization rather than presentation failure",
+   "Measurement artifact: apparent HLA-LOH from tumor purity/contamination in small biopsies"
+  ],
+  "proposed_experiment": "Retrospective interaction test: assemble multi-region WES cohorts with lesion-level ICB response data (PEACE melanoma; MSK-IMPACT metastatic cohorts with imaging; Hartwig/PCAWEA metastatic data), call lesion-level allele-specific HLA LOH (DASH/LOHHLA) and germline HLA type (OptiType), compute HLA-I heterozygosity and evolutionary divergence, and fit a mixed-effects model: lesion response ~ lesion HLA-LOH x germline HED + organ + tumor phylogeny + purity. Expected direction: significant negative interaction - HLA-LOH lesions progress preferentially in low-HED patients (odds ratio > 2), with no HLA-LOH penalty in high-HED patients. Prospective validation: ctDNA monitoring for allele-restricted neoantigen loss in HLA-LOH lesions during therapy.",
+  "datasets_or_cohorts": [
+   "PEACE intra-patient metastatic melanoma WES cohort (Spain et al. 2024)",
+   "MSK-IMPACT metastatic cohorts with lesion-level imaging and response data (Sade-Feldman 2017 framework)",
+   "Genetic immune escape landscape cohort (Martinez-Jimenez et al. 2023 Nat Genetics, primary+metastatic)",
+   "Longitudinal pembrolizumab metastatic cohort with HLA-LOH calls (Yang et al. 2021 Nat Commun)"
+  ],
+  "novelty_argument": "Lesion-level HLA-LOH as an ICB resistance mechanism (Sade-Feldman 2017; Yang 2021; Yu 2020) and germline HLA diversity as a patient-level response modifier (Chowell 2017; Chowell 2019) are separate literatures; their interaction - germline diversity buffering somatic presentation loss at the lesion level - has not been proposed or tested. Existing pan-cancer work treats immune escape alterations as patient-level features (Martinez-Jimenez 2023; Pyke 2022) rather than modeling their per-lesion impact conditional on germline HLA genotype.",
+  "counter_evidence": "B2M and HLA-A expression frequently increase on immunotherapy and MHC-I loss is often not the dominant resistance mechanism (Reis 2024), and B2M-deficient tumors can still respond via CD4 and NK cells (Torrejon 2023), so HLA-LOH lesions are not uniformly doomed - the buffering prediction accommodates this but weakens effect sizes. Martinez-Jimenez 2023 found immune escape alterations are generally consistent between primary and metastatic tumors, which could mean lesion-level LOH variation is smaller than hypothesized. HLA-LOH calling from low-purity metastatic biopsies is error-prone, and germline HLA effects on response remain inconsistently replicated across cohorts (Iafolla 2020 found HLA-C heterozygosity associated with decreased response, opposite in sign to some reports).",
+  "cancer_types": [
+   "melanoma",
+   "NSCLC",
+   "squamous cell lung carcinoma",
+   "renal cell carcinoma",
+   "pan-cancer"
+  ],
+  "citations": [
+   {
+    "title": "Allele-Specific HLA Loss and Immune Escape in Lung Cancer Evolution",
+    "doi": null,
+    "pmid": null,
+    "url": "https://linkinghub.elsevier.com/retrieve/pii/S0092867417311856",
+    "year": 2017,
+    "source_type": "literature",
+    "key_finding": "Allele-specific HLA LOH occurs in ~40% of NSCLC, is subclonal, and mediates immune escape - the lesion-level lesion-genetic substrate of the hypothesis."
+   },
+   {
+    "title": "A machine learning algorithm with subclonal sensitivity reveals widespread pan-cancer human leukocyte antigen loss of heterozygosity",
+    "doi": "10.1038/s41467-022-29203-w",
+    "pmid": null,
+    "url": "https://doi.org/10.1038/s41467-022-29203-w",
+    "year": 2022,
+    "source_type": "literature",
+    "key_finding": "DASH detects HLA LOH in ~18% of pan-cancer patients, providing the scalable tool for lesion-level calls."
+   },
+   {
+    "title": "Resistance to checkpoint blockade therapy through inactivation of antigen presentation",
+    "doi": "10.1038/s41467-017-01062-w",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41467-017-01062-w",
+    "year": 2017,
+    "source_type": "literature",
+    "key_finding": "B2M truncating loss and HLA LOH are enriched in melanoma patients with poor ICB outcomes, linking presentation loss to checkpoint resistance."
+   },
+   {
+    "title": "Pan-cancer analysis of longitudinal metastatic tumors reveals genomic alterations and immune landscape dynamics associated with pembrolizumab sensitivity",
+    "doi": "10.1038/s41467-021-25432-7",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41467-021-25432-7",
+    "year": 2021,
+    "source_type": "literature",
+    "key_finding": "B2M LOH was present in 50% of limited-survival versus 13% of durable-benefit pembrolizumab tumors and 0% of hypersurvival tumors."
+   },
+   {
+    "title": "Patient HLA class I genotype influences cancer response to checkpoint blockade immunotherapy",
+    "doi": "10.1126/science.aao4572",
+    "pmid": null,
+    "url": "https://www.science.org/doi/10.1126/science.aao4572",
+    "year": 2017,
+    "source_type": "literature",
+    "key_finding": "Germline HLA-I heterozygosity improves ICB response and survival, while HLA homozygosity is associated with lower response - the germline-buffering premise."
+   },
+   {
+    "title": "Evolutionary divergence of HLA class I genotype impacts efficacy of cancer immunotherapy",
+    "doi": "10.1038/s41591-019-0639-4",
+    "pmid": null,
+    "url": "https://doi.org/10.1038/s41591-019-0639-4",
+    "year": 2019,
+    "source_type": "literature",
+    "key_finding": "Higher HLA-I evolutionary divergence predicts better ICB response and survival, providing the quantitative germline-diversity metric for the interaction test."
+   },
+   {
+    "title": "Genetic immune escape landscape in primary and metastatic cancer",
+    "doi": "10.1038/s41588-023-01367-1",
+    "pmid": null,
+    "url": "https://doi.org/10.1038/s41588-023-01367-1",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "One in four tumors carries genetic immune escape alterations, generally consistent between primary and metastatic tumors - a caveat on lesion-level variation."
+   },
+   {
+    "title": "MHC Hammer reveals genetic and non-genetic HLA disruption in cancer evolution",
+    "doi": "10.1038/s41588-024-01883-8",
+    "pmid": null,
+    "url": "https://www.nature.com/articles/s41588-024-01883-8",
+    "year": 2024,
+    "source_type": "literature",
+    "key_finding": "Non-genetic HLA repression and splicing disruption accompany genetic HLA loss during metastasis, adding a reversible layer to presentation failure."
+   },
+   {
+    "title": "Antitumor Immune Responses in B2M-Deficient Cancers",
+    "doi": null,
+    "pmid": null,
+    "url": "https://aacrjournals.org/cancerimmunolres/article/11/12/1642/731312/Antitumor-Immune-Responses-in-B2M-Deficient",
+    "year": 2023,
+    "source_type": "literature",
+    "key_finding": "B2M-deficient cancers can still respond to PD-1 blockade via CD4 T cells and NK cells, and NK pressure selects against MHC-I-low escape - the compensatory route that buffers HLA loss."
+   },
+   {
+    "title": "Tumor beta2-microglobulin and HLA-A expression is increased by immunotherapy and can predict response to CIT in association with other biomarkers",
+    "doi": "10.3389/fimmu.2024.1285049",
+    "pmid": null,
+    "url": "https://doi.org/10.3389/fimmu.2024.1285049",
+    "year": 2024,
+    "source_type": "literature",
+    "key_finding": "B2M/HLA-A loss is frequently reversed by immunotherapy and MHC-I loss is not the dominant resistance mechanism - key counter-evidence bounding the effect size."
+   },
+   {
+    "title": "Neoantigen-directed immune escape in lung cancer evolution",
+    "doi": "10.1038/s41586-019-1032-7",
+    "pmid": null,
+    "url": "https://doi.org/10.1038/s41586-019-1032-7",
+    "year": 2019,
+    "source_type": "literature",
+    "key_finding": "Immune editing drives subclonal neoantigen loss and HLA LOH in lung tumors, with escape mechanisms differing between immune-hot and immune-cold regions."
+   },
+   {
+    "title": "HLA Loss of Heterozygosity-Mediated Discordant Responses to Immune Checkpoint Blockade in Squamous Cell Lung Cancer with Renal Metastasis",
+    "doi": "10.2217/imt-2020-0173",
+    "pmid": null,
+    "url": "https://www.tandfonline.com/doi/full/10.2217/imt-2020-0173",
+    "year": 2020,
+    "source_type": "literature",
+    "key_finding": "Case report of HLA-LOH-mediated discordant ICB response between metastatic sites in one lung squamous carcinoma patient - the single existing clinical exemplar of this hypothesis."
+   }
+  ]
+ }
+]
