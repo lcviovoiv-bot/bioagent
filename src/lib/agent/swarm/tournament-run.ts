@@ -117,6 +117,9 @@ function normalizeProposals(input: TournamentInput["proposals"]): { text: string
 function syntheticMember(label: string, role: string, round: number): SwarmMemberRecord {
   return {
     id: label,
+    // 锦标赛的批评/裁决不是计划节点，也就没有子会话可挂：空串表示「这不是一个成员会话」。
+    // 计费走 `run.conversationId`（根会话），与成员会话无关。
+    conversationId: "",
     nodeName: label,
     ordinal: 0,
     suffix: "",

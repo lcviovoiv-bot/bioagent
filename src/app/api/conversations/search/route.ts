@@ -33,15 +33,18 @@ export async function GET(req: Request) {
 
   const needle = q.toLowerCase();
 
+  // `parentSessionId: null`：swarm 成员是真实会话（S2.1），一次 60 个成员的运行
+  // 会把搜索结果淹没成一堆打开后无处可去的子会话。搜索只找线程根，成员内容通过
+  // 它所在的树读。
   const titleHits = await prisma.conversation.findMany({
-    where: { userId, title: { contains: q } },
+    where: { userId, parentSessionId: null, title: { contains: q } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: MAX_TITLE_CANDIDATES,
     select: { id: true, title: true, createdAt: true },
   });
 
   const messageHits = await prisma.message.findMany({
-    where: { conversation: { userId }, content: { contains: q } },
+    where: { conversation: { userId, parentSessionId: null }, content: { contains: q } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: MAX_MESSAGE_CANDIDATES,
     select: { conversationId: true, content: true },
@@ -52,7 +55,7 @@ export async function GET(req: Request) {
   const hitConversationIds = [...new Set(messageHits.map((row) => row.conversationId))];
   const matchedConversations = hitConversationIds.length
     ? await prisma.conversation.findMany({
-        where: { id: { in: hitConversationIds }, userId },
+        where: { id: { in: hitConversationIds }, userId, parentSessionId: null },
         select: { id: true, title: true, createdAt: true },
       })
     : [];

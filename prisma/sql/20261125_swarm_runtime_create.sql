@@ -14,16 +14,16 @@
 --   计划是文件（`execution_trace/SWARM.json`）而不是表。所以这三张表只是**调度账本**，
 --   不是身份表：`SwarmRun.conversationId` 与 `SwarmMember.conversationId` 都唯一，
 --   指向真实会话（前者根会话、后者子会话）。
---   成员列**当前可空**：S2 执行器只写账本、还没建子会话（`child-tree` 因此恒空树）；
---   S2.1 接上「派发时建子会话」之后改必填。
---   `resultText` / `traceJson` 是调度缓存，不是事实源 —— S2 现在只能写这里，
---   S2.1 改为写子会话的助手消息与产物文件后删列。
+--   成员列**必填**（S2.1）：派发时同事务建子会话，不存在「没有会话的成员」；
+--   成员产出写在子会话的助手消息里（`payload.source = "swarm_member"`），
+--   所以本表没有 `resultText` / `traceJson`，只有 `errorCode` 记失败原因。
 --   轮次没有独立的上游对应物（r2 实证：轮次 = 同父兄弟批 + `builds_on` 边），
 --   这里的 `SwarmRound` 只记 S3 选优的账（指标、胜者、决策理由），不表达树形。
 --
--- 刻意不建的几张：SwarmNote / SwarmSteer（S4 黑板与 steering）、SwarmIdea /
--- SwarmComparison（S5 锦标赛）。它们此刻没有任何代码写，建了只是多一次生产迁移；
--- 各自那批落地时随代码一起上。
+-- 刻意不含的几张：SwarmNote / SwarmSteer（共享黑板与 steering，S4）在
+-- `20261126_swarm_blackboard_create.sql`，SwarmIdea / SwarmComparison（锦标赛账本，
+-- S5）在 `20261126_swarm_tournament_create.sql`。本文件只管 S0–S3 要用的三张；
+-- 各自那批随代码一起上，仍是同一种 `*_create.sql` 形态。
 CREATE TABLE IF NOT EXISTS "SwarmRun" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "userId" TEXT NOT NULL,
@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS "SwarmRun_parentRunId_idx" ON "SwarmRun"("parentRunId
 CREATE TABLE IF NOT EXISTS "SwarmMember" (
   "id" TEXT NOT NULL PRIMARY KEY,
   "swarmRunId" TEXT NOT NULL,
-  "conversationId" TEXT,
+  "conversationId" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
   "nodeName" TEXT NOT NULL,
   "ordinal" INTEGER NOT NULL DEFAULT 0,
@@ -68,8 +68,6 @@ CREATE TABLE IF NOT EXISTS "SwarmMember" (
   "round" INTEGER NOT NULL DEFAULT 1,
   "status" TEXT NOT NULL DEFAULT 'queued',
   "inputJson" TEXT NOT NULL DEFAULT '{}',
-  "resultText" TEXT NOT NULL DEFAULT '',
-  "traceJson" TEXT NOT NULL DEFAULT '[]',
   "errorCode" TEXT NOT NULL DEFAULT '',
   "budgetFen" INTEGER NOT NULL DEFAULT 0,
   "consumedFen" INTEGER NOT NULL DEFAULT 0,

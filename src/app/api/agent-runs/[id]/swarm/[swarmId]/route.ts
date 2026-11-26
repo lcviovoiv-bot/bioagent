@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { swarmView } from "@/lib/agent/swarm/run";
+import { loadMemberSessionResults, resultFor } from "@/lib/agent/swarm/member-session";
 import { swarmDisabledResponse, swarmEnabledForRequest, swarmGateVerdict } from "@/lib/agent/swarm/gate";
 
 export const dynamic = "force-dynamic";
@@ -43,5 +44,18 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; swa
     prisma.swarmRound.findMany({ where: { swarmRunId: swarmId }, orderBy: { index: "asc" } }),
   ]);
 
-  return NextResponse.json({ swarm: swarmView(swarm, members, rounds) }, { headers });
+  // The answer lives in the member's child session, so this view reads it from
+  // there. One query for the whole run; a member with no answer reads as empty.
+  const results = await loadMemberSessionResults(prisma, members.map((member) => member.conversationId));
+
+  return NextResponse.json(
+    {
+      swarm: swarmView(
+        swarm,
+        members.map((member) => ({ ...member, resultText: resultFor(results, member.conversationId).resultText })),
+        rounds,
+      ),
+    },
+    { headers },
+  );
 }

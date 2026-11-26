@@ -180,12 +180,15 @@ export function readApprove(body: Record<string, unknown>, run: ApprovableRun, c
 
 export interface SwarmMemberRow {
   id: string;
+  /** The child session the member *is*; the route fills `resultText` from it. */
+  conversationId: string;
   nodeName: string;
   ordinal: number;
   suffix: string;
   role: string;
   round: number;
   status: string;
+  /** Read from the child session's assistant message by the route, not stored here. */
   resultText: string;
   errorCode: string;
   startedAt: Date | null;
@@ -268,6 +271,8 @@ export function swarmView(run: SwarmRunRow, members: SwarmMemberRow[], rounds: S
     })),
     members: members.map((member) => ({
       id: member.id,
+      /** Open this id to read what the member found — it is a normal session. */
+      conversationId: member.conversationId,
       nodeName: member.nodeName,
       ordinal: member.ordinal,
       suffix: member.suffix,

@@ -284,11 +284,18 @@ async function approved(input: {
       inputHash: "0".repeat(64),
     },
   });
+  // The swarm's root session. S2.1 made "a member is a session" true, so a run
+  // without a root has nowhere to hang its tree and the pump refuses to dispatch
+  // (409 `conversation_missing`). The fixture must therefore own one.
+  const conversation = await prisma.conversation.create({
+    data: { userId, projectId: project.id, title: "synthetic swarm root" },
+  });
   const swarm = await prisma.swarmRun.create({
     data: {
       userId,
       projectId: project.id,
       parentRunId: run.id,
+      conversationId: conversation.id,
       status: "running",
       goal: "找出跨器官系统共有的基因",
       scopeJson: JSON.stringify({ organ_systems: 2 }),
@@ -305,15 +312,24 @@ async function approved(input: {
   });
   await prisma.swarmRound.create({ data: { swarmRunId: swarm.id, index: 1, status: "open" } });
   const { createUserSession } = await import("../src/lib/auth");
-  return { userId, run, swarmId: swarm.id, token: await createUserSession(userId) };
+  return { userId, run, projectId: project.id, conversationId: conversation.id, swarmId: swarm.id, token: await createUserSession(userId) };
 }
 
 test("notes are written once per member even when the same batch is added twice", async () => {
-  const { swarmId } = await approved({ plan: { tasks: [{ name: "a", kind: "task", count: 1 }] }, maxAgents: 1 });
+  const { swarmId, userId, projectId, conversationId } = await approved({
+    plan: { tasks: [{ name: "a", kind: "task", count: 1 }] },
+    maxAgents: 1,
+  });
+  // A member row without its session is no longer a representable state; the
+  // fixture builds the pair the dispatcher would have built.
+  const child = await prisma.conversation.create({
+    data: { userId, projectId, title: "a", parentSessionId: conversationId, rootSessionId: conversationId },
+  });
   const created = await prisma.swarmMember.create({
     data: {
       swarmRunId: swarmId,
-      userId: (await prisma.swarmRun.findUniqueOrThrow({ where: { id: swarmId } })).userId,
+      userId,
+      conversationId: child.id,
       nodeName: "a",
       ordinal: 0,
       suffix: "0",

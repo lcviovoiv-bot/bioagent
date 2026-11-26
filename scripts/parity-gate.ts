@@ -133,6 +133,12 @@ const GROUPS: { name: string; files: string[] }[] = [
       "tests/swarm-select.test.ts",
       // 批准闸与运行入口。
       "tests/swarm-run.test.ts",
+      // S5 锦标赛：批评回流与比较账本（Idea/Comparison 两表随代码上产线）。
+      "tests/swarm-tournament.test.ts",
+      // S4 黑板 + 汇总报告：具名实体跨支连接、报告只引已落库的成员答案。
+      "tests/swarm-report.test.ts",
+      // S6 UI 面：开关闸、steering、Agents/Results 面板的只读契约。
+      "tests/swarm-ui-contract.test.ts",
     ],
   },
 ];
