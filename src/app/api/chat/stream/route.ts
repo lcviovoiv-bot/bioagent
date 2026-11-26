@@ -17,6 +17,7 @@ import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
 import { ensureProject, ProjectScopeError } from "@/lib/hpc/jobs";
 import { readRequestProjectId } from "@/lib/projects/request-scope";
+import { parseAgentSwarm } from "@/lib/conversations/swarm";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -64,6 +65,10 @@ export async function POST(req: Request) {
     /** 新会话的显式项目；已有会话仍以自身 projectId 为准。 */
     projectId?: unknown;
     project_id?: unknown;
+    /** Biomni Swarm: upstream wire name. Only `true` turns swarm on. */
+    agent_swarm?: unknown;
+    /** Same switch, repo-style camelCase spelling. */
+    agentSwarm?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -108,6 +113,10 @@ export async function POST(req: Request) {
   if (projectId === "invalid") {
     return jsonError("invalid projectId", 400);
   }
+  // 上游只在为 true 时带 `agent_swarm`；非布尔一律 400，且在打开 SSE 之前就拒绝，
+  // 免得客户端先收到 200 再收到 error 事件。
+  const agentSwarm = parseAgentSwarm(body.agent_swarm, body.agentSwarm);
+  if (!agentSwarm.ok) return jsonError(agentSwarm.error, 400);
 
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
@@ -247,6 +256,7 @@ export async function POST(req: Request) {
             billingRequest: req,
             modelTier: modelTier.tier,
             signal,
+            ...(agentSwarm.value ? { agentSwarm: true } : {}),
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
