@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/settings/http";
 import { swarmCaps } from "@/lib/agent/swarm/config";
 import { readApprove } from "@/lib/agent/swarm/run";
+import { swarmDisabledResponse, swarmGateAllows } from "@/lib/agent/swarm/gate";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -33,6 +34,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; sw
   }
   try {
     assertSameOrigin(req);
+    // 批准就是成本承诺；开关关闭时连承诺入口都不接受。
+    if (!swarmGateAllows(req)) return swarmDisabledResponse();
     const swarm = await prisma.swarmRun.findFirst({
       where: { id: swarmId, parentRunId: id, userId },
       select: { id: true, status: true, planRevision: true, planJson: true },
