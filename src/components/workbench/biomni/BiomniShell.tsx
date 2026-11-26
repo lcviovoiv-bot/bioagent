@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
+import { WorkbenchProjectId } from "../project-context";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { attachUploadedFilesToConversation, setConversationUploadPending } from "@/lib/uploads/composer-events";
 import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
@@ -306,6 +307,7 @@ export function BioAgentShell({
     : project?.id === selectedProjectId && activeOwnedTask?.id === activeConversationId ? activeOwnedTask : undefined;
 
   /** 抓取页里项目名：已选项目用项目名，未选项目时是英文默认名「Quick Tasks」 */
+  const driveHref = selectedProjectId ? "/files?projectId=" + encodeURIComponent(selectedProjectId) : "/files";
   const projectLabel =
     variant === "picker" ? t("sidebar.selectProject") : (project?.name === "默认项目" ? (locale === "en" ? "Quick Tasks" : "快速任务") : (project?.name ?? t("sidebar.quickTask")));
 
@@ -714,7 +716,7 @@ export function BioAgentShell({
                   <button
                     type="button"
                     title={t("sidebar.newTask")}
-                    onClick={() => router.push("/new")}
+                    onClick={() => router.push(selectedProjectId ? "/projects/" + encodeURIComponent(selectedProjectId) : "/new")}
                     className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -836,7 +838,7 @@ export function BioAgentShell({
                     <span>{uploading ? "上传中…" : t("common.upload")}</span>
                   </button>
                 )}
-                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push("/files")}>
+                <IconButton title={t("sidebar.viewAll")} onClick={() => router.push(driveHref)}>
                   <LayoutGrid className="h-3.5 w-3.5" />
                 </IconButton>
               </>
@@ -849,7 +851,7 @@ export function BioAgentShell({
                 <div className="flex shrink-0 items-center gap-1 overflow-x-auto px-2 pt-1.5">
                   <button
                     type="button"
-                    onClick={() => { setDriveTab("uploads"); router.push("/files"); }}
+                    onClick={() => { setDriveTab("uploads"); router.push(driveHref); }}
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "uploads"
@@ -860,7 +862,7 @@ export function BioAgentShell({
                     {t("sidebar.uploads")}
                   </button>                  <button
                     type="button"
-                    onClick={() => { setDriveTab("results"); router.push("/files?view=published"); }}
+                    onClick={() => { setDriveTab("results"); router.push(driveHref + (selectedProjectId ? "&" : "?") + "view=published"); }}
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "results"
@@ -946,9 +948,11 @@ export function BioAgentShell({
       </div>
 
       <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>
-        <ProjectNameContext.Provider value={project?.role && project.id !== "captured" ? projectLabel : undefined}>
-          {children}
-        </ProjectNameContext.Provider>
+        <WorkbenchProjectId.Provider value={selectedProjectId}>
+          <ProjectNameContext.Provider value={project?.role && project.id !== "captured" ? projectLabel : undefined}>
+            {children}
+          </ProjectNameContext.Provider>
+        </WorkbenchProjectId.Provider>
       </div>
 
       <UploadProgressPanel />

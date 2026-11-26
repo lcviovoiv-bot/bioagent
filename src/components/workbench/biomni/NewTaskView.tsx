@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ProjectNameContext } from "./shell";
+import { useWorkbenchProjectId } from "@/components/workbench/project-context";
+
+import { useContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
@@ -26,7 +29,6 @@ import { cn } from "@/lib/utils";
 import { T, useI18n } from "@/lib/i18n";
 import { describeDuplicates, uploadFiles, type ListedFile, type UploadedFile } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
-import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 
 /* 复刻 /new：落地页 —— 问候 + 大输入卡 + BioAgent 应用 + Explore capabilities */
 
@@ -345,14 +347,17 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   /** 附件清单（「+」菜单与文件选择器由 ComposerAddMenu 提供） */
+  const projectId = useWorkbenchProjectId();
+  const projectName = useContext(ProjectNameContext);
+  const draftHref = "/workbench/t/" + DRAFT_CONVERSATION_ID + (projectId ? "?projectId=" + encodeURIComponent(projectId) : "");
   const [attachedFiles, setAttachedFiles] = useState<Pick<ListedFile, "id" | "name">[]>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
   const [model, setModel] = useState<"standard" | "max">("standard");
   const [modelOpen, setModelOpen] = useState(false);
   // 首轮要跳到草稿路由跑流式：提前取回它的 chunk，点发送后几乎是瞬时切页。
   useEffect(() => {
-    router.prefetch(`/workbench/t/${DRAFT_CONVERSATION_ID}`);
-  }, [router]);
+    router.prefetch(draftHref);
+  }, [draftHref, router]);
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
     value,
     onChange: setValue,
@@ -362,9 +367,6 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     disabled: sending,
     side: "up",
   });
-  const [moleculeOpen, setMoleculeOpen] = useState(false);
-  const [moleculeValue, setMoleculeValue] = useState("");
-  const [moleculeError, setMoleculeError] = useState("");
 
   useEffect(() => {
     const prompt = searchParams.get("prompt");
@@ -427,7 +429,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       onUploadingChange(true);
       const toastId = toast.loading(locale === "en" ? `Uploading ${images.length} image(s)…` : `正在上传 ${images.length} 张图片…`);
       try {
-        const result = await uploadFiles(images);
+        const result = await uploadFiles(images, { projectId });
         if (result.uploaded.length) {
           addAttachedFiles(result.uploaded);
           toast.success(
@@ -450,7 +452,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       }
       return true;
     },
-    [addAttachedFiles, locale, sending],
+    [addAttachedFiles, locale, projectId, sending],
   );
 
   const goTo = useCallback(
@@ -477,8 +479,8 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
     setSending(true);
     setAttachedFiles([]);
     setSelectedSkill(null);
-    router.push(`/workbench/t/${DRAFT_CONVERSATION_ID}`);
-  }, [attachedFiles, model, router, selectedSkill, sending, value]);
+    router.push(draftHref);
+  }, [attachedFiles, draftHref, model, router, selectedSkill, sending, value]);
 
   const searching = Boolean(query.trim());
   const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>
@@ -515,7 +517,7 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
         <button type="button" className="flex items-center gap-2 text-muted-foreground">
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground">项目</span>
-            <span className="max-w-[300px] truncate font-display text-xl font-normal">Quick Tasks</span>
+            <span className="max-w-[300px] truncate font-display text-xl font-normal">{projectName ?? "Quick Tasks"}</span>
           </div>
         </button>
       </div>
@@ -535,66 +537,6 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
 
             {/* 输入卡 */}
             <div className="relative overflow-visible rounded-2xl border border-border/60 bg-background shadow-lg">
-              {moleculeOpen ? (
-                <div className="mx-4 mt-3 rounded-md border border-border bg-muted/40 p-2" data-molecule-input="true">
-                  <div className="mb-1 text-[11px] font-medium text-foreground/80">{locale === "en" ? "Molecule SMILES" : "分子 SMILES"}</div>
-                  <textarea
-                    value={moleculeValue}
-                    onChange={(event) => {
-                      setMoleculeValue(event.target.value);
-                      setMoleculeError("");
-                    }}
-                    rows={2}
-                    maxLength={MAX_SMILES_LENGTH}
-                    aria-label="SMILES"
-                    placeholder={locale === "en" ? "e.g. CCO or c1ccccc1" : "例如 CCO 或 c1ccccc1"}
-                    className="w-full resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-ring"
-                  />
-                  {moleculeError ? <p className="mt-1 text-[11px] text-destructive">{moleculeError}</p> : null}
-                  <div className="mt-1 flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMoleculeOpen(false);
-                        setMoleculeError("");
-                      }}
-                      className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-                    >
-                      {locale === "en" ? "Cancel" : "取消"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const parsed = sanitizeSmiles(moleculeValue);
-                        if (!parsed.ok) {
-                          setMoleculeError(
-                            locale === "en"
-                              ? parsed.error === "empty"
-                                ? "Enter a SMILES string"
-                                : parsed.error === "too_long"
-                                  ? "SMILES is too long"
-                                  : "SMILES has invalid characters"
-                              : parsed.error === "empty"
-                                ? "请输入 SMILES"
-                                : parsed.error === "too_long"
-                                  ? "SMILES 过长"
-                                  : "SMILES 含非法字符",
-                          );
-                          return;
-                        }
-                        const block = moleculePromptBlock(parsed.smiles);
-                        setValue((current) => (current.trim() ? `${current.replace(/\s+$/, "")}\n\n${block}` : block));
-                        setMoleculeOpen(false);
-                        setMoleculeValue("");
-                        setMoleculeError("");
-                      }}
-                      className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-                    >
-                      {locale === "en" ? "Insert" : "插入"}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
               {selectedSkill ? (
                 <div className="flex flex-wrap gap-1.5 px-4 pt-3">
                   <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d9dc9a] bg-[#DBE7FE] px-2 py-0.5 text-[11px] text-[#2F4C8F]">
@@ -674,10 +616,6 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     onUploadingChange={onUploadingChange}
                     onAttachSkill={(skill) => setSelectedSkill(skill)}
                     onComposerTrigger={focusComposerTrigger}
-                    onDrawMolecule={() => {
-                      setMoleculeOpen(true);
-                      setMoleculeError("");
-                    }}
                     onNavigate={goTo}
                     size="sm"
                     disabled={sending}

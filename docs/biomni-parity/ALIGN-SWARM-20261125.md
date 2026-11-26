@@ -321,6 +321,12 @@ run 停在 `synthesizing`——宁可少一轮，也不假装选过优。
 | 消息内联 `swarm` 围栏 | markdown 渲染 | `Swarm structure` 卡片 | 解析失败**退回代码块**（上游这条路径的容错就是退回原文） |
 | Results | 结果区 | 一份报告 | 汇总 + 每个成员步骤可展开（复用 `trace-timeline.tsx:233` 的卡片） |
 
+**闸的覆盖面按「是否产生新花费/新授权」划，不按路由新建的先后**：plan / approve / pump / steer /
+tournament POST 都是写路径，关闭时一律 403 `swarm_disabled`；`GET [swarmId]`、`GET report`、
+`GET tournament` 是读路径，放行（已花钱的结果不能因为关掉开关就消失）。锦标赛路由是与 S6 同批、
+但在另一个工作树里新建的，S6 落地时看不到它，所以这道闸是 S6 之后补的——判据写在
+`tests/swarm-tournament.test.ts` 里：关闭时拿到的必须是 403 而不是 503 `runner_unavailable`。
+
 i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.title` / `swarm.plan.title` /
 `swarm.plan.agents` / `swarm.plan.rounds` / `swarm.plan.budget` / `swarm.plan.approve` / `swarm.agents.title` /
 `swarm.agents.steer` / `swarm.agents.empty` / `swarm.round.label` / `swarm.results.summary` /

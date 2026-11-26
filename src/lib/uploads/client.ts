@@ -64,10 +64,12 @@ type DirectUploadResponse = {
   duplicate?: boolean;
 };
 
-async function uploadDirectFile(file: File, projectId?: string): Promise<UploadedFile> {
+async function uploadDirectFile(file: File, options: UploadFilesOptions): Promise<UploadedFile> {
   const fd = new FormData();
   fd.append("file", file);
-  if (projectId) fd.append("projectId", projectId);
+  if (options.projectId) fd.append("projectId", options.projectId);
+  if (options.folderId) fd.append("folderId", options.folderId);
+  if (file.webkitRelativePath) fd.append("relativePath", file.webkitRelativePath);
   const res = await fetch("/api/files", { method: "POST", headers: authHeaders(), body: fd });
   const data = (await res.json().catch(() => ({}))) as DirectUploadResponse & { error?: string };
   if (!res.ok) throw new Error(data.error || "直传失败");
@@ -86,12 +88,12 @@ async function uploadMultipartFile(
   file: File,
   method: UploadMethod,
   onPart: UploadProgress,
-  projectId?: string,
+  options: UploadFilesOptions,
 ): Promise<UploadedFile> {
   const initRes = await fetch("/api/uploads/init", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ name: file.name, sizeBytes: file.size, mime: file.type, ...(projectId ? { projectId } : {}) }),
+    body: JSON.stringify({ name: file.webkitRelativePath || file.name, sizeBytes: file.size, mime: file.type, projectId: options.projectId, folderId: options.folderId }),
   });
   const init = (await initRes.json().catch(() => ({}))) as {
     uploadId?: string;
@@ -210,6 +212,8 @@ async function uploadMultipartFile(
 }
 
 export type UploadFilesOptions = {
+  /** 上传目标目录（云盘内已有目录的 id）。 */
+  folderId?: string;
   /** 每个文件开始上传时回调，用于显示「已判定：…」这类状态。 */
   onFile?: (file: File, method: UploadMethod) => void;
   /** 当前文件的分片进度。 */
@@ -242,7 +246,7 @@ export async function uploadFiles(
         // ramp so Notes/Uploading UI is not a 0→100 jump on small PNG/JPEG.
         opts.onProgress?.(0, 1);
         emitUploadProgress({ name: file.name, phase: "progress", percent: 12 });
-        const uploaded = await uploadDirectFile(file, opts.projectId);
+        const uploaded = await uploadDirectFile(file, opts);
         emitUploadProgress({ name: file.name, phase: "progress", percent: 90 });
         opts.onProgress?.(1, 1);
         result.uploaded.push(uploaded);
@@ -251,7 +255,7 @@ export async function uploadFiles(
           opts.onProgress?.(done, total);
           emitUploadProgress({ name: file.name, phase: "progress", percent: total > 0 ? (done / total) * 100 : 0 });
         };
-        result.uploaded.push(await uploadMultipartFile(file, strategy.method, progress, opts.projectId));
+        result.uploaded.push(await uploadMultipartFile(file, strategy.method, progress, opts));
       }
       emitUploadProgress({ name: file.name, phase: "done", percent: 100 });
     } catch (e) {

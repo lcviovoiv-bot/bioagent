@@ -1,5 +1,7 @@
 "use client";
 
+import { useWorkbenchProjectId } from "@/components/workbench/project-context";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
@@ -148,6 +150,7 @@ function ChatSession({
   const { t } = useI18n();
   const captured = capturedSession;
   /** 草稿页：还没有 conversationId，首轮由本页发起并在 done 帧换 URL。 */
+  const projectId = useWorkbenchProjectId();
   const isDraft = conversationId === DRAFT_CONVERSATION_ID;
   const capturedFiles = useMemo(() => (captured?.results?.files ? capturedResultsToResultFiles(captured.results.files) : []), [captured]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => (captured ? capturedMessagesToChat(captured.messages) : []));
@@ -415,8 +418,10 @@ function ChatSession({
     let request: Promise<Response>;
     try {
       // 结果栏只属于当前任务：按会话过滤，历史 job/airway 文件不再混进来。
-      const scoped = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
-      request = fetch(`/api/projects${scoped}`, { headers: authHeaders() });
+      const params = new URLSearchParams();
+      if (conversationId) params.set("conversationId", conversationId);
+      if (projectId) params.set("projectId", projectId);
+      request = fetch("/api/projects?" + params, { headers: authHeaders() });
     } catch {
       setFilesLoad({ status: "error", error: "fetch" });
       return Promise.resolve();
@@ -459,7 +464,7 @@ function ChatSession({
           error: e instanceof Error && e.message ? e.message : "network",
         });
       });
-  }, [captured, conversationId]);
+  }, [projectId, captured, conversationId]);
 
   /** 计算区只读本用户的作业列表；失败时保留旧列表并给出重试。 */
   const loadCompute = useCallback(() => {
@@ -683,7 +688,7 @@ function ChatSession({
     streamRef.current = streamZhisheng(
       {
         query,
-        ...(isDraft ? {} : { conversationId: target }),
+        ...(isDraft ? { projectId } : { conversationId: target }),
         modelTier: override?.modelTier ?? modelTier,
         ...(attachmentIds.length ? { attachmentIds } : {}),
         ...(skillsForTurn.length ? { skills: skillsForTurn } : {}),
@@ -720,7 +725,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [conversationId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, router, selectedSkill, sending, t, userId]);
+  }, [conversationId, projectId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, router, selectedSkill, sending, t, userId]);
 
   /**
    * 草稿页的首轮：新建页把这一轮放进 sessionStorage 后跳过来，这里取出并立刻发送。

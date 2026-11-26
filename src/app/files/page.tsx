@@ -12,12 +12,12 @@ export const metadata: Metadata = {
 export default async function FilesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; projectId?: string }>;
 }) {
-  const { view } = await searchParams;
+  const { projectId } = await searchParams;
   if (!readCapabilities().cloudStorage) notFound();
   return (
-    <BioAgentShell activeRail="projects">
+    <BioAgentShell key={projectId} activeRail="projects" selectedProjectId={projectId}>
       <FilesView />
     </BioAgentShell>
   );

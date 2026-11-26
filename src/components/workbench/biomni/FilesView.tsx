@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -25,7 +25,8 @@ import { cn } from "@/lib/utils";
 import { decodeTable } from "@/lib/data/table-decode";
 import { useI18n } from "@/lib/i18n";
 import { authHeaders } from "@/lib/client-auth";
-import { useDragWidth } from "@/components/workbench/biomni/shell";
+import { ProjectNameContext, useDragWidth } from "@/components/workbench/biomni/shell";
+import { useWorkbenchProjectId } from "../project-context";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { apiFilesHref } from "@/lib/workbench/run-results";
 
@@ -49,6 +50,8 @@ export function FilesView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const projectId = useWorkbenchProjectId();
+  const projectName = useContext(ProjectNameContext);
   const publishedView = searchParams.get("view") === "published";
   const requestedPreview = searchParams.get("previewFile");
   /** 跨项目搜索的命中带 `projectId` 跳进来：云盘切到该项目而不是默认项目。 */
@@ -95,7 +98,17 @@ export function FilesView() {
   const [renameError, setRenameError] = useState("");
   /** 当前云盘实际对应的项目 id（来自 /api/projects 的 project 字段）；目录重命名要发相对项目根的路径。 */
   const [resolvedProjectId, setResolvedProjectId] = useState("");
-  const [currentFolder, setCurrentFolder] = useState<DriveFile | null>(null);
+  // 当前目录存在 URL（?folder=）里：刷新/返回都还停在同一个目录。
+  const folderId = searchParams.get("folder");
+  const currentFolder = files.find(file => file.kind === "folder" && file.id === folderId) ?? null;
+  function setCurrentFolder(folder: DriveFile | null) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (folder) params.set("folder", folder.id);
+    else params.delete("folder");
+    params.delete("previewFile");
+    setPreview(null);
+    router.push(pathname + "?" + params.toString(), { scroll: false });
+  }
   const [previewMiss, setPreviewMiss] = useState("");
   /** 预览面板里 CSV/TSV 的“首行作表头”开关，与 Biomni 预览一致，默认开启 */
   const [headerRow, setHeaderRow] = useState(true);
@@ -142,8 +155,10 @@ export function FilesView() {
 
   const load = useCallback(async () => {
     try {
-      const projectsHref = driveProjectId
-        ? `/api/projects?projectId=${encodeURIComponent(driveProjectId)}`
+      // 深链的 ?projectId= 优先，其次才是工作台当前项目。
+      const targetProjectId = driveProjectId || projectId;
+      const projectsHref = targetProjectId
+        ? `/api/projects?projectId=${encodeURIComponent(targetProjectId)}`
         : "/api/projects";
       const [meRes, projRes] = await Promise.all([
         fetch("/api/auth/me", { headers: authHeaders() }),
@@ -167,7 +182,7 @@ export function FilesView() {
     } finally {
       setLoading(false);
     }
-  }, [driveProjectId, router]);
+  }, [driveProjectId, projectId, router]);
 
   useEffect(() => {
     void load();
@@ -214,20 +229,10 @@ export function FilesView() {
       setUploadError("");
       setUploadNotice("");
       try {
-        const result = await uploadFiles(candidates);
+        const result = await uploadFiles(candidates, { projectId, folderId: folderId ?? undefined });
         if (result.uploaded.length) {
           setUploadError("");
           setUploadNotice(describeDuplicates(result.uploaded));
-          if (currentFolder) {
-            for (const uploaded of result.uploaded) {
-              if (!uploaded.id) continue;
-              await fetch(`/api/files/${encodeURIComponent(uploaded.id)}/move`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", ...authHeaders() },
-                body: JSON.stringify({ folderId: currentFolder.id }),
-              });
-            }
-          }
           await load();
         }
         if (result.failed.length) {
@@ -238,14 +243,20 @@ export function FilesView() {
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     },
-    [load],
+    [load, folderId, projectId],
   );
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = files.filter((f) => {
-      if (currentFolder && !(f.relPath || "").startsWith(currentFolder.relPath + "/")) return false;
-      if (!currentFolder && f.kind !== "folder" && (f.relPath || "").includes("/folders/")) return false;
+      const path = f.relPath || "";
+      const parent = path.slice(0, path.lastIndexOf("/"));
+      if (currentFolder) {
+        const legacyParent = currentFolder.relPath?.split("/folders/")[0] + "/folders/" + currentFolder.id;
+        if (parent !== currentFolder.relPath && parent !== legacyParent) return false;
+      } else if (parent.includes("/folders/") || (f.kind !== "folder" && parent.endsWith("/folders"))) {
+        return false;
+      }
       if (!(!q || f.name.toLowerCase().includes(q))) return false;
       const lower = f.name.toLowerCase();
       if (typeFilter === "table") return /\.(csv|tsv|txt|xlsx?)$/.test(lower);
@@ -285,10 +296,10 @@ export function FilesView() {
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <button
               type="button"
-              onClick={() => router.push("/new")}
+              onClick={() => router.push(projectId ? "/projects/" + encodeURIComponent(projectId) : "/new")}
               className="flex-shrink-0 text-sm font-medium transition-colors hover:text-[var(--primary-text)]"
             >
-              {locale === "en" ? "Quick Tasks" : "快捷任务"}
+              {projectName ?? (locale === "en" ? "Quick Tasks" : "快捷任务")}
             </button>
             {currentFolder ? (
               <button type="button" onClick={() => setCurrentFolder(null)} className="ml-2 inline-flex min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -779,7 +790,7 @@ export function FilesView() {
               const response = await fetch("/api/files/folder", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", ...authHeaders() },
-                body: JSON.stringify({ name: folderName.trim(), parent: currentFolder?.relPath }),
+                body: JSON.stringify({ name: folderName.trim(), projectId, parent: currentFolder?.relPath }),
               });
               if (!response.ok) {
                 const data = (await response.json().catch(() => ({}))) as { error?: string };

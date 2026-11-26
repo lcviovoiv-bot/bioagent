@@ -89,6 +89,7 @@ export function chooseUploadStrategy(sizeBytes: number): UploadStrategy {
 }
 
 export const OK_UPLOAD_EXTS = new Set([
+  ".smi",
   ".tsv",
   ".csv",
   ".txt",

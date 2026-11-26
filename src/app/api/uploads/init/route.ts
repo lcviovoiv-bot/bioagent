@@ -18,17 +18,19 @@ export async function POST(req: Request) {
   }
   try {
     const bytes = await readBoundedRequest(req, 16 * 1024);
-    let body: { name?: string; sizeBytes?: number; mime?: string; projectId?: string; project_id?: string };
+    let body: { name?: string; sizeBytes?: number; mime?: string; projectId?: string; project_id?: string; folderId?: string };
     try { body = JSON.parse(bytes.toString("utf8")); }
     catch { throw new UploadError("无效的上传请求", 400); }
     if (!body || typeof body !== "object" || Array.isArray(body) ||
-        (body.name !== undefined && (typeof body.name !== "string" || body.name.length > 255)) ||
+        (body.name !== undefined && (typeof body.name !== "string" || body.name.length > 1024)) ||
         (body.mime !== undefined && (typeof body.mime !== "string" || body.mime.length > 255))) {
       throw new UploadError("无效的上传请求", 400);
     }
     // Both spellings are accepted: the browser uses projectId, CLI/tools use project_id.
     const projectId = readRequestProjectId(body.projectId, body.project_id);
     if (projectId === "invalid") throw new UploadError("invalid projectId", 400);
+    // All supported folder uploads fit the direct channel under uploadMaxBytes().
+    if (body.folderId !== undefined) throw new UploadError("文件夹上传超过单文件限额", 413);
     const { session, strategy } = await initUploadSession({
       userId,
       name: body.name || "upload.bin",

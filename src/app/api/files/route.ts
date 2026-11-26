@@ -5,7 +5,7 @@ import { saveDirectUpload, uploadMaxBytes, UploadError } from "@/lib/uploads/ses
 import { ProjectScopeError } from "@/lib/projects/access";
 import { readRequestProjectId } from "@/lib/projects/request-scope";
 
-const UPLOAD_FIELDS = new Set(["file", "preserveBytes", "projectId", "project_id"]);
+const UPLOAD_FIELDS = new Set(["file", "preserveBytes", "projectId", "project_id", "folderId", "relativePath"]);
 
 export async function POST(req: Request) {
   const userId = await requireLinkedUser(req);
@@ -47,7 +47,16 @@ export async function POST(req: Request) {
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "请选择文件" }, { status: 400 });
     }
-    const saved = await saveDirectUpload({ userId, file, preserveBytes: preserveBytesValue === "1", projectId });
+    const field = (key: string) => {
+      const value = form.get(key);
+      if (value === null) return undefined;
+      if (typeof value !== "string" || !value.length) throw new UploadError("invalid_" + key);
+      return value;
+    };
+    const saved = await saveDirectUpload({
+      userId, file, preserveBytes: preserveBytesValue === "1",
+      projectId, folderId: field("folderId"), relativePath: field("relativePath"),
+    });
     return NextResponse.json(saved);
   } catch (e) {
     if (e instanceof UploadError) {
