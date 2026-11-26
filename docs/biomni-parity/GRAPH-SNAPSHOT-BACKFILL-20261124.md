@@ -267,7 +267,7 @@ therapeutic_assets / asset_evidence / clinical_trials / target_annotations / com
 ```
 scripts/atlas-import.ts        # 导入 + 授权校验（许可在这里判）
 scripts/atlas-add-target.ts    # 单个靶点：写 p/<GENE>-<fp8>.json + 追加索引（幂等、回读校验 fp）
-scripts/atlas-split-snapshots.mjs --check   # 漂移门禁
+scripts/atlas-split-snapshots.mjs --check   # 漂移门禁（仅限未回填时；回填后必失败，见 §7.1）
 ```
 
 补齐步骤（需要上游授权的 DB 或已授权的导出）：
@@ -276,11 +276,50 @@ scripts/atlas-split-snapshots.mjs --check   # 漂移门禁
 2. 包装成 §3.1 信封，`scripts/atlas-add-target.ts --root public/bioagent-apps/atlas --sql "<SQL>" --profile <json>`；
 3. 21 个疾病 dashboard：同法走 dashboard 模板，写 `d/<slug>-<fp8>.json`；
 4. MJFF：把 226 条 profile 记录追加进 `public/bioagent-apps/mjff/app-query-data.json`（它不拆文件），**不要**建索引；
-5. 跑 `node scripts/apps-query-coverage.mjs` 确认未录制数降到预期，再跑 `atlas-split-snapshots.mjs --check`。
+5. 复核：先把同一批 `rows.jsonl` 再 `--apply` 一次，应得 `written=0`（幂等）；再跑
+   `node --test tests/atlas-app-split-fallback.test.ts` 确认 bridge 能从索引解析到分片。
+   **不要**在回填后跑 `atlas-split-snapshots.mjs --check`，原因见 §7.1。
 
 体量预估：atlas 全量 ≈ 4.7 GB，仅 147 个有行靶点 ≈ 329 MB；MJFF 226 × 174 KB ≈ **37.5 MiB**（实测 `TMEM175` 单份载荷 173,998 B）。
 
 **需要向运营方确认的**：这些表是否在现有 `BIOMNI_ATLAS_*` 授权范围内、能否导出原始行（不只是展示授权）。
+
+### 7.1 回填与漂移检查的执行顺序（2026-11-26 修正）
+
+`atlas-split-snapshots.mjs --check` 的输入只有一个：`app-query-data.json`。它按该文件重建
+索引，再与磁盘上的索引/分片逐字节比对。而 `atlas-snapshot-backfill.mjs --apply` 走
+`atlas-add-target.ts`，**直接**往 `app-query-index.json` 追加条目并写 `d/` 分片，不经过
+`app-query-data.json`。两个数据源天然不一致，所以：
+
+| 顺序 | 命令 | 回填后的预期结果 |
+|---|---|---|
+| 1 | `node --import tsx scripts/atlas-snapshot-backfill.mjs --app atlas --input rows.jsonl --apply` | 写入补录分片，`written>0` |
+| 2 | 同一条命令再跑一次 | `written=0`，`skipped` = 已存在条数（幂等复核） |
+| 3 | `node --test tests/atlas-app-split-fallback.test.ts` | 通过（bridge 按索引取分片） |
+
+`--check` 在回填后**必然** exit 1：索引被判 `STALE`（比 `app-query-data.json` 重建的结果多），
+补录的分片被判 `ORPHAN`（不在重建出来的预期集合里）。实测（沙箱 `b4c`，回填 1 条）：
+
+```
+$ node scripts/atlas-split-snapshots.mjs --check     # 回填前
+verified 3 snapshot file(s) + app-query-index.json    # exit 0
+$ node scripts/atlas-snapshot-backfill.mjs --app atlas --input rows.jsonl --apply
+{"accepted":1,"rejected":0,"written":1,...}           # exit 0
+$ node scripts/atlas-split-snapshots.mjs --check     # 回填后
+STALE  .../app-query-index.json
+ORPHAN .../d/-a-target-profile-uses-o-8190dadd.json
+2 snapshot file(s) do not match app-query-data.json   # exit 1
+```
+
+**危险**：回填后跑 `node scripts/atlas-split-snapshots.mjs`（写模式）不是修复，而是**删除**——
+它会按 `app-query-data.json` 重写索引，并把补录分片当 stale shard `rmSync` 掉。回填后不要执行它。
+
+同理 `node scripts/apps-query-coverage.mjs` 也只看 `app-query-data.json`，回填前后报的
+「未录制」数不会变化，不能当回填验收命令。
+
+`--check` 仍是有效的门禁，只是适用范围是「`app-query-data.json` 是唯一数据源」的阶段
+（录制刷新、手工改分片、提交前漂移检查）。为免误用，`--check` 现在会在 stderr 先打印一行同样的提示。
+
 
 ---
 
