@@ -1747,8 +1747,11 @@ model SwarmRun {
   id             String    @id @default(cuid())
   userId         String
   projectId      String
-  conversationId String?
-  /// 主任务。成员不挂在这里，成员挂 SwarmRun（见 src/lib/agent/subagent.ts 的 8 个上限）。
+  /// 根会话（上游：`agent_swarm=true` 的那个 session）。一对一 —— 一次 swarm 就是
+  /// 一个会话里的一个过程，不是会话旁边的另一个实体。可空只为兼容「先建 run 后建会话」
+  /// 之外的旧路径；执行器接入后按会话建 run。
+  conversationId String?   @unique
+  /// 主任务（lead）的 AgentRun id。成员不挂这里 —— 成员是 SwarmRun 下的子会话行。
   parentRunId    String
   /// planning | awaiting_approval | running | paused | synthesizing | done | error | cancelled
   status         String    @default("planning")
@@ -1787,8 +1790,12 @@ model SwarmMember {
   id          String    @id @default(cuid())
   swarmRunId  String
   swarmRun    SwarmRun  @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  /// 成员的身份就是这个子会话（上游：子任务也是普通 session，靠
+  /// `parent_session_id` 挂在根会话下）。一对一、且必填 —— 调度器不许在
+  /// 会话之外凭空造一个成员，否则 `/swarm/tree` 会漏掉它、前端也打不开它。
+  conversationId String @unique
   userId      String
-  /// 计划节点名（= swarm_plan.tasks[].name）。
+  /// 计划节点名（= swarm_plan.tasks[].name，也就是 child-tree 节点的 `task_name`）。
   nodeName    String
   ordinal     Int       @default(0)
   /// 扇出区分后缀（sample_a / COL1A1 / 疾病名），供跨支配对与展示。
@@ -1798,10 +1805,10 @@ model SwarmMember {
   round       Int       @default(1)
   /// queued | running | done | error | skipped
   status      String    @default("queued")
-  /// 派发上下文：builds_on 的结果摘要 + 命中的黑板条目。
+  /// 派发上下文：builds_on 的结果摘要 + 命中的黑板条目（送出去的那份 prompt，供回放复算）。
   inputJson   String    @default("{}")
-  resultText  String    @default("")
-  traceJson   String    @default("[]")
+  /// 刻意不存 resultText / traceJson：成员的结果就是子会话的最后一条助手消息与
+  /// 它产出的文件（上游同构）。在本表复制一份等于开第二个事实源，回放时必然对不上。
   errorCode   String    @default("")
   budgetFen   Int       @default(0)
   consumedFen Int       @default(0)

@@ -11,11 +11,13 @@ SwarmRun(id, userId, projectId, conversationId?, parentRunId, status, goal,
          scopeJson, planJson, planRevision, approvedAt?, maxAgents, concurrency,
          maxRounds, round, repeatIf, budgetJson, consumedJson, summaryFileId?,
          errorCode, createdAt, startedAt?, endedAt?)
+  UNIQUE(conversationId)
   INDEX(userId, status)、INDEX(parentRunId)
 
-SwarmMember(id, swarmRunId, userId, nodeName, ordinal, suffix, role, round,
-            status, inputJson, resultText, traceJson, errorCode, budgetFen,
-            consumedFen, leaseToken?, leaseUntil?, startedAt?, finishedAt?)
+SwarmMember(id, swarmRunId, conversationId, userId, nodeName, ordinal, suffix,
+            role, round, status, inputJson, errorCode, budgetFen, consumedFen,
+            leaseToken?, leaseUntil?, startedAt?, finishedAt?)
+  UNIQUE(conversationId)
   UNIQUE(swarmRunId, nodeName, ordinal, round)
   INDEX(swarmRunId, status)
   FOREIGN KEY swarmRunId -> SwarmRun(id) ON DELETE CASCADE
@@ -25,6 +27,22 @@ SwarmRound(id, swarmRunId, index, status, metricJson, bestMemberId?, note,
   UNIQUE(swarmRunId, index)
   FOREIGN KEY swarmRunId -> SwarmRun(id) ON DELETE CASCADE
 ```
+
+## 与上游身份模型的边界（2026-11-26 裁决）
+
+上游没有 swarm 实体：`/swarm/tree` 的节点形状是
+`{session_id, session_name, task_name, session_status, parent_session_id, root_session_id, descendant_count, swarm_plan}`，
+成员就是普通 session；计划是文件 `execution_trace/SWARM.json`，不是表；轮次是同一父会话下的兄弟批
+加 `builds_on` 边（回放 r2：50 个节点全 depth0，`builds_on` 指向前一轮节点），没有 round 表。
+
+所以这三张表**只做调度账本，不做身份**：
+
+- `SwarmRun.conversationId` 指向根会话，`SwarmMember.conversationId` 指向子会话，两者唯一。
+  成员行必须在会话之后创建——不存在「会话之外的成员」，否则 `/swarm/tree` 会漏节点、前端也打不开。
+- **不存 `resultText` / `traceJson`**：结果就是子会话的最后一条助手消息与它产出的文件。
+  在本表复制一份会在回放时对不上（谁先写谁后写、截断到多少字），等于第二个事实源。
+- `SwarmRound` 记的是 S3 选优的账（指标、胜者、决策理由），**不表达树形**；轮次的拓扑来自
+  `builds_on` 边，不是 `round` 列。
 
 ## 为什么只有三张
 

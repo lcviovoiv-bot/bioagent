@@ -59,6 +59,15 @@ experimentally validated."（P）我方沿用同一个词，但必须满足三�
 
 ## 三、数据模型（字段名与上游同义）
 
+> **2026-11-26 对齐裁决（R4）：成员就是会话，不是会话旁边的行。**
+> 上游 `/swarm/tree` 的节点是
+> `{session_id, session_name, task_name, session_status, parent_session_id, root_session_id, descendant_count, swarm_plan}`，
+> 计划是文件 `execution_trace/SWARM.json`，轮次是同父兄弟批 + `builds_on` 边 —— 没有 swarm 实体表。
+> 因此身份层用 `Conversation.agentSwarm / parentSessionId / rootSessionId / descendantCount`（上游同构），
+> 下面三张表降级为**调度账本**：`SwarmRun.conversationId` 与 `SwarmMember.conversationId` 都唯一且必填，
+> 成员结果不落本表（读子会话的消息与产物）。证据与取舍见
+> `docs/biomni-parity/W15-SWARM-PERSIST-20261126.md`。
+
 ```prisma
 model SwarmRun {
   id             String  @id @default(cuid())
@@ -100,6 +109,9 @@ model SwarmRun {
 model SwarmMember {
   id          String  @id @default(cuid())
   swarmRunId  String
+  /// 成员的身份就是这个子会话（上游 parent_session_id）。唯一且必填 ——
+  /// 不存在「会话之外的成员」，否则 /swarm/tree 会漏节点。
+  conversationId String @unique
   userId      String
   /// 计划节点名（= swarm_plan.tasks[].name），扇出的第 ordinal 个实例。
   nodeName    String
