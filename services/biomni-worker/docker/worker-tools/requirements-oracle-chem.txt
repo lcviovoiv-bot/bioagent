@@ -1,0 +1,56 @@
+# Worker tools image — "chem" stack (min layer + rdkit, 2026-11-25)
+#
+# Why this layer exists
+# ---------------------
+# `offline_tools.py` used to fail closed on `rdkit`, on the theory that the A1
+# runtime has no rdkit. That theory is wrong for the deployed A1 runtime:
+#
+#   * the sandbox runs `BIOMNI_SANDBOX_RUNTIME_ROOT`, and the deployed value is
+#     a conda env (`biomni_e1`) created from upstream
+#     `biomni_env/fixed_env.yml` (see docs/biomni-parity/
+#     OFFLINE-TOOLS-LINUX-ACCEPTANCE-20261105.md §1);
+#   * `fixed_env.yml` pins rdkit three times over:
+#         L608  - rdkit==2025.3.5
+#         L609  - rdkit-pypi==2022.9.5   (legacy name, superseded by `rdkit`)
+#   * upstream `biomni/tool/pharmacology.py:1541` imports rdkit *inside*
+#     `calculate_physicochemical_properties`, so on the real runtime that
+#     function returns a result, while the mirror raised
+#     `ModuleNotFoundError`.
+#
+# Keeping rdkit out of the oracle image therefore made the oracle compare a
+# real upstream result against our error text — exactly the mismatch the old
+# comment in requirements-oracle-min.txt warned about, just in the opposite
+# direction. The fix is to install the same pin on both sides, not on neither.
+#
+# Same pin, both sides
+# --------------------
+# rdkit==2025.3.5 is copied verbatim from fixed_env.yml L608, the same version
+# the A1 deployment env resolves. The pip package `rdkit` (not `rdkit-pypi`)
+# is the one that ships 2025.3.5 wheels; it provides the `rdkit` import name.
+#
+# This layer is additive: it is requirements-oracle-min.txt plus one pin, so a
+# `STACK=chem` image differs from `STACK=min` only by rdkit. Nothing in the min
+# layer changes, and the A-batch layers are untouched.
+#
+# Build (from the repository root, context must contain `upstream/`):
+#   docker build -f services/biomni-worker/docker/worker-tools/Dockerfile \
+#     --build-arg STACK=chem \
+#     -t biomni/biomni-tools:20261125-400c1f36-chem .
+#
+# fixed_env.yml line references (origin/main snapshot 400c1f36):
+#   biopython=1.85            L29
+#   pandas=2.3.1              L157
+#   requests=2.32.4           L210
+#   beautifulsoup4==4.13.4    L276
+#   lxml==6.0.0               L464
+#   numpy==2.1.0              L507
+#   rdkit==2025.3.5           L608
+#   scipy==1.15.0             L635
+biopython==1.85
+pandas==2.3.1
+requests==2.32.4
+beautifulsoup4==4.13.4
+lxml==6.0.0
+numpy==2.1.0
+scipy==1.15.0
+rdkit==2025.3.5

@@ -166,6 +166,53 @@ describe("result dock preview + download for a materialized kernel artifact", ()
     assert.equal(apiFilesHref(user.id, row!.relPath), "/api/files/" + relPath);
   });
 
+  it("flags a session-level execution trace without listing the notebook", async () => {
+    const user = await owner();
+    // `execution_trace*.ipynb` is filtered out of `files`, so the dock's gate
+    // cannot be derived from the list — the payload carries the fact instead.
+    const notebook = "execution_trace_" + user.conversationId + ".ipynb";
+    const relPath = [user.id, user.projectId, "out", user.conversationId, notebook].join("/");
+    const bytes = Buffer.from(JSON.stringify({ cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5 }));
+    const file = join(temp, "blobs", ...relPath.split("/"));
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    await prisma.projectFile.create({
+      data: {
+        projectId: user.projectId,
+        kind: "notebook",
+        name: notebook,
+        relPath,
+        mime: "application/x-ipynb+json",
+        size: BigInt(bytes.length),
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        uploadMethod: "kernel",
+      },
+    });
+
+    const response = await projectsGet(
+      new Request("http://localhost/api/projects?conversationId=" + user.conversationId, {
+        headers: { cookie: SESSION_COOKIE + "=" + encodeURIComponent(user.token) },
+      }),
+    );
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { files: { name: string }[]; traceAvailable?: boolean };
+    assert.equal(body.traceAvailable, true, "the session reports a downloadable trace");
+    assert.equal(
+      body.files.some((entry) => entry.name === notebook),
+      false,
+      "the trace notebook itself stays hidden from the results list",
+    );
+
+    const bare = await owner();
+    const bareResponse = await projectsGet(
+      new Request("http://localhost/api/projects?conversationId=" + bare.conversationId, {
+        headers: { cookie: SESSION_COOKIE + "=" + encodeURIComponent(bare.token) },
+      }),
+    );
+    const bareBody = (await bareResponse.json()) as { traceAvailable?: boolean };
+    assert.equal(bareBody.traceAvailable, false, "a fresh session has no trace yet");
+  });
+
   it("preview URL (inline) returns the original PNG bytes with an inline filename", async () => {
     const user = await owner();
     const { relPath, bytes } = await registerKernelArtifact({ userId: user.id, projectId: user.projectId, conversationId: user.conversationId });
