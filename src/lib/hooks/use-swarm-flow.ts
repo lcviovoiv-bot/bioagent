@@ -11,7 +11,10 @@ import {
   decomposeFailureKey,
   hasLiveRun,
   newestTerminalRun,
+  nextPollDelay,
+  POLL_BASE_MS,
   swarmIsLive,
+  swarmProgressKey,
   swarmUiGate,
   type SwarmRunOption,
 } from "@/lib/agent/swarm/flow";
@@ -75,8 +78,6 @@ export type SwarmFlowError = {
   code: string;
   messageKey: MessageKey;
 };
-
-const POLL_MS = 4000;
 
 type FlagsPayload = { flags?: { agent_swarm?: unknown } };
 type PlanPayload = {
@@ -267,12 +268,20 @@ export function useSwarmFlow(input: {
     if (!id || !swarmId) return;
     let cancelled = false;
     let timer = 0;
+    /** 当前退避间隔；有推进回基线，没推进放大（见 flow.ts `nextPollDelay`）。 */
+    let delay = POLL_BASE_MS;
+    let lastKey = swarmProgressKey(null, 0);
+    let first = true;
     const finish = async () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       if (!reportLoadedRef.current) {
         reportLoadedRef.current = true;
         await loadReport(id, swarmId);
       }
+    };
+    const schedule = () => {
+      if (cancelled) return;
+      timer = window.setTimeout(() => void tick(), delay);
     };
     const tick = async () => {
       if (cancelled) return;
@@ -281,6 +290,7 @@ export function useSwarmFlow(input: {
         await finish();
         return;
       }
+      let pumpOk = true;
       // 只有 running 才推进；paused / awaiting_approval 推进没有意义（pump 会 409）。
       if (status === "running") {
         try {
@@ -294,6 +304,7 @@ export function useSwarmFlow(input: {
             },
           );
           if (!res.ok) {
+            pumpOk = false;
             const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
             if (alive.current) {
               setPumpError(typeof body?.error === "string" ? body.error : `http_${res.status}`);
@@ -302,17 +313,30 @@ export function useSwarmFlow(input: {
             setPumpError(null);
           }
         } catch {
+          pumpOk = false;
           if (alive.current) setPumpError("network_error");
         }
       }
+      if (cancelled) return;
       const next = await loadView(id, swarmId);
-      if (!cancelled && next && !swarmIsLive(next.status)) await finish();
+      if (cancelled) return;
+      const key = swarmProgressKey(next, next?.members.length ?? 0);
+      // 首帧不算「推进」（否则批准后立刻回基线，等于没有退避）。
+      const progressed = !first && pumpOk && key !== lastKey;
+      first = false;
+      lastKey = key;
+      if (next && !swarmIsLive(next.status)) {
+        await finish();
+        return;
+      }
+      delay = nextPollDelay({ current: delay, progressed });
+      schedule();
     };
-    timer = window.setInterval(() => void tick(), POLL_MS);
+    // 批准后的第一屏立刻拉一次，别让用户盯着「成员为空」等两秒。
     void tick();
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, [action, loadReport, loadView]);
 
@@ -384,6 +408,7 @@ export function useSwarmFlow(input: {
         plan: currentPlan,
         maxAgents: commit.maxAgents,
         maxRounds: commit.maxRounds,
+        headers: authHeaders(),
       });
       if (!result.ok) {
         setError({

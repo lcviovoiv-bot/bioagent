@@ -5,6 +5,7 @@ import { Play } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { countPlanTasks, type SwarmPlan } from "@/lib/agent/swarm/plan";
 import { canApprove } from "@/lib/agent/swarm/ui";
 import { SwarmPlanGraph } from "./swarm-plan-graph";
@@ -28,13 +29,16 @@ export function SwarmPlanApprovalCard({
   roundCap,
   scope,
   budgetFen,
+  onApprove,
   onApproved,
+  approveLabelKey,
   className,
 }: {
   plan: SwarmPlan;
-  planRevision: number;
-  parentRunId: string;
-  swarmId: string;
+  /** 已落库计划的版本号；由调用方 `onApprove` 代办时可省略。 */
+  planRevision?: number;
+  parentRunId?: string;
+  swarmId?: string;
   /** 部署上限（`swarmCaps().maxAgents`），不是计划里的数字。 */
   agentCap: number;
   /** 部署轮数上限。 */
@@ -42,7 +46,18 @@ export function SwarmPlanApprovalCard({
   scope?: Record<string, unknown> | null;
   /** 预算上界（分）；未知则不显示数字，只显示标题。 */
   budgetFen?: number | null;
+  /**
+   * 由调用方代办批准时用这个回调替代内置 POST。
+   *
+   * 对话流里的流程是「先 `POST plan` 再 `POST approve`」同一个手势（见 `flow.ts`
+   * `createAndApproveSwarm`），此刻还没有 swarmId，本组件无法自己发 approve。把
+   * 提交动作交出去，批准卡就同时服务两种场景：已落库的 swarm（内置 POST）与
+   * 尚未落库的预览（调用方代办），而不是为了接线再复制一张卡。
+   */
+  onApprove?: (commit: { maxAgents: number; maxRounds: number }) => Promise<void> | void;
   onApproved?: (body: unknown) => void;
+  /** 按钮文案；默认「开始」，流程里用「批准并执行」。 */
+  approveLabelKey?: MessageKey;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -54,7 +69,12 @@ export function SwarmPlanApprovalCard({
   const [pending, setPending] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
 
-  const approvable = canApprove({ maxAgents, cap: agentCap }) && maxRounds >= 1 && maxRounds <= roundCap;
+  const approvable =
+    canApprove({ maxAgents, cap: agentCap }) &&
+    maxRounds >= 1 &&
+    maxRounds <= roundCap &&
+    // 既没有代办也没有落库身份时，按钮必然 404：别让它看起来能按。
+    Boolean(onApprove || (parentRunId && swarmId && Number.isInteger(planRevision)));
 
   const approve = async () => {
     // 本地预检先过一遍；disabled 只是视觉，不能让回车/程序调用绕过。
@@ -62,8 +82,13 @@ export function SwarmPlanApprovalCard({
     setPending(true);
     setErrorCode(null);
     try {
+      if (onApprove) {
+        // 代办路径：失败由调用方报（它才知道是 plan 还是 approve 挂了）。
+        await onApprove({ maxAgents, maxRounds });
+        return;
+      }
       const response = await fetch(
-        `/api/agent-runs/${encodeURIComponent(parentRunId)}/swarm/${encodeURIComponent(swarmId)}/approve`,
+        `/api/agent-runs/${encodeURIComponent(parentRunId ?? "")}/swarm/${encodeURIComponent(swarmId ?? "")}/approve`,
         {
           method: "POST",
           headers: { ...authHeaders(), "content-type": "application/json" },
@@ -99,9 +124,11 @@ export function SwarmPlanApprovalCard({
     >
       <div className="flex items-center gap-1.5 text-sm font-medium">
         <span className="truncate">{t("swarm.plan.title")}</span>
-        <span className="shrink-0 rounded border border-border/70 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground">
-          v{planRevision}
-        </span>
+        {typeof planRevision === "number" ? (
+          <span className="shrink-0 rounded border border-border/70 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground">
+            v{planRevision}
+          </span>
+        ) : null}
       </div>
 
       {scopeEntries.length ? (
@@ -170,7 +197,7 @@ export function SwarmPlanApprovalCard({
         className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Play className="h-3.5 w-3.5" aria-hidden="true" />
-        {t("swarm.plan.approve")}
+        {t(approveLabelKey ?? "swarm.plan.approve")}
       </button>
     </div>
   );

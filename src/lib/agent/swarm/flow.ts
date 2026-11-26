@@ -163,16 +163,27 @@ export async function createAndApproveSwarm(input: {
   maxAgents: number;
   maxRounds: number;
   scope?: Record<string, unknown> | null;
+  /**
+   * 额外的请求头。调用方在浏览器里必须传 `authHeaders()`：本部署的会话既可能走
+   * cookie，也可能只带 `X-User-Id` / `Bearer`（见 `lib/client-auth`）。这两个 POST
+   * 如果漏掉鉴权头，表现是「生成计划能过、批准 401」，比整条链路都 401 更难定位。
+   */
+  headers?: HeadersInit;
   fetchImpl?: SwarmFetch;
 }): Promise<SwarmApprovalResult> {
   const doFetch: SwarmFetch = input.fetchImpl ?? ((url, init) => fetch(url, init));
   const base = `/api/agent-runs/${encodeURIComponent(input.runId)}/swarm`;
+  const postHeaders = (): Headers => {
+    const headers = new Headers(input.headers);
+    headers.set("content-type", "application/json");
+    return headers;
+  };
 
   let planResponse: Response;
   try {
     planResponse = await doFetch(`${base}/plan`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: postHeaders(),
       cache: "no-store",
       body: JSON.stringify({
         goal: input.goal,
@@ -208,7 +219,7 @@ export async function createAndApproveSwarm(input: {
   try {
     approveResponse = await doFetch(`${base}/${encodeURIComponent(swarmId)}/approve`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: postHeaders(),
       cache: "no-store",
       body: JSON.stringify({
         planRevision,
@@ -263,3 +274,42 @@ export const LIVE_SWARM_STATUSES: ReadonlySet<string> = new Set([
 export function swarmIsLive(status: string | undefined | null): boolean {
   return typeof status === "string" && LIVE_SWARM_STATUSES.has(status);
 }
+
+/* ---------------------------------------------------------------- *
+ * 轮询退避
+ * ---------------------------------------------------------------- */
+
+/** 首次轮询等 2s（批准后第一屏要快），最长 15s（一次成员回合通常远超 4s）。 */
+export const POLL_BASE_MS = 2000;
+export const POLL_MAX_MS = 15000;
+/** 没推进时的放大系数：2s → 3.4s → 5.8s → 9.8s → 15s 封顶。 */
+export const POLL_FACTOR = 1.7;
+
+/**
+ * 下一次轮询该等多久。
+ *
+ * **有推进就回基线**：`pump` 只要让状态/轮次/成员数变化，说明服务端正在干活，
+ * 固定 4s 才是最跟手的；**没推进就放大**：`running` 里一个成员可能跑十几秒，
+ * 期间每 4s 打一次 `pump` + `GET` 只是白烧请求和数据库连接（一次 tick 两个请求，
+ * 十个标签页就是二十个）。退避上限固定，避免长时间空闲后一下睡太久导致「结果出来了
+ * 但界面不动」。
+ *
+ * 纯函数，便于断言；调用方只负责把 `progressed` 算对。
+ */
+export function nextPollDelay(input: { current: number; progressed: boolean }): number {
+  const current = Number.isFinite(input.current) && input.current > 0 ? input.current : POLL_BASE_MS;
+  if (input.progressed) return POLL_BASE_MS;
+  return Math.min(POLL_MAX_MS, Math.round(current * POLL_FACTOR));
+}
+
+/**
+ * 一次视图快照的「推进指纹」。比较它比比较整个对象便宜，也不会因为 `updatedAt`
+ * 之类的字段抖动而误判成推进。
+ */
+export function swarmProgressKey(view: {
+  status?: string | null;
+  round?: number | null;
+} | null | undefined, memberCount: number): string {
+  return `${view?.status ?? ""}|${view?.round ?? 0}|${memberCount}`;
+}
+

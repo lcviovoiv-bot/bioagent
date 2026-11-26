@@ -31,6 +31,10 @@ import {
   createAndApproveSwarm,
   decomposeFailureKey,
   newestTerminalRun,
+  nextPollDelay,
+  POLL_BASE_MS,
+  POLL_MAX_MS,
+  swarmProgressKey,
   swarmUiGate,
   type SwarmFetch,
 } from "../src/lib/agent/swarm/flow";
@@ -125,10 +129,14 @@ test("父 run 只取终态里最新的一条，跳过还在跑的", () => {
  * ---------------------------------------------------------------- */
 
 function recorder(responses: Record<string, { status: number; body: unknown }>) {
-  const calls: { url: string; body: unknown }[] = [];
+  const calls: { url: string; body: unknown; headers: Headers }[] = [];
   const fetchImpl: SwarmFetch = async (url, init) => {
     const path = url.split("/swarm/")[1] ?? url;
-    calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });
+    calls.push({
+      url,
+      body: init?.body ? JSON.parse(String(init.body)) : null,
+      headers: new Headers(init?.headers),
+    });
     const spec = responses[path] ?? { status: 500, body: { error: "unexpected" } };
     return new Response(JSON.stringify(spec.body), { status: spec.status, headers: { "content-type": "application/json" } });
   };
@@ -207,19 +215,35 @@ test("approve 失败保留 plan 的产物，让用户改数字重试而不是重
 
 test("批准卡渲染路径里没有 fetch：两个动作只在点击/回车时触发", () => {
   const card = read("src/components/swarm/swarm-flow-card.tsx");
+  const approval = read("src/components/swarm/swarm-plan-approval-card.tsx");
   const hook = read("src/lib/hooks/use-swarm-flow.ts");
 
   // 卡片只能是「点击 → 动作」；出现 useEffect 里 fetch 就等于渲染即写。
-  for (const match of card.matchAll(/useEffect\(\(\) => \{[\s\S]*?\}, \[[^\]]*\]\);/g)) {
-    assert.doesNotMatch(match[0], /fetch\(/, "卡片不能在 effect 里发请求");
+  for (const source of [card, approval]) {
+    for (const match of source.matchAll(/useEffect\(\(\) => \{[\s\S]*?\}, \[[^\]]*\]\);/g)) {
+      assert.doesNotMatch(match[0], /fetch\(/, "卡片不能在 effect 里发请求");
+    }
   }
   // 卡片里唯一允许出现的写请求来自 api.decompose / api.approve（hook 的方法）。
   assert.match(card, /onClick=\{\(\) => void api\.decompose\(\)\}/);
-  assert.match(card, /onClick=\{\(\) => void api\.approve\(\{ maxAgents, maxRounds \}\)\}/);
+  assert.match(card, /onApprove=\{api\.approve\}/, "批准必须走 hook 的 approve（plan → approve 同一手势）");
 
   // hook 自己不能在挂载时自动 decompose / approve：只允许网关与视图读取。
   const autoWrite = /useEffect\(\(\) => \{[\s\S]*?(?:decompose\(\)|approve\()[^;]*;[\s\S]*?\}, \[/g;
   assert.equal(autoWrite.test(hook), false, "hook 不能在 effect 里自动发起批准或生成计划");
+});
+
+test("批准卡真的被挂进对话流，而不是留在仓库里当死代码", () => {
+  const card = read("src/components/swarm/swarm-flow-card.tsx");
+  const approval = read("src/components/swarm/swarm-plan-approval-card.tsx");
+  // 唯一入口是流程卡；三张 S6 组件（批准卡 / Agents / Results）都必须有活的调用方。
+  assert.match(card, /from "\.\/swarm-plan-approval-card"/);
+  assert.match(card, /<SwarmPlanApprovalCard/);
+  assert.match(read("src/components/swarm/swarm-dock-panel.tsx"), /<SwarmAgentsPanel/);
+  assert.match(read("src/components/swarm/swarm-dock-panel.tsx"), /<SwarmResults/);
+  // 批准卡在「还没有 swarmId」的预览阶段也能用：提交动作必须可外置。
+  assert.match(approval, /onApprove\?: \(commit: \{ maxAgents: number; maxRounds: number \}\)/);
+  assert.match(approval, /if \(onApprove\) \{/);
 });
 
 /* ---------------------------------------------------------------- *
@@ -306,4 +330,72 @@ test("对话流里挂的是卡片，不是塞进气泡的纯文本", () => {
   // 父 run 通过会话过滤取得，不伪造 run id。
   assert.match(read("src/lib/hooks/use-swarm-flow.ts"), /agent-runs\?conversationId=/);
   assert.match(read("src/app/api/agent-runs/route.ts"), /conversationId \? \{ conversationId \} : \{\}/);
+});
+
+/* ---------------------------------------------------------------- *
+ * 鉴权头：漏掉会表现成「生成计划能过、批准 401」
+ * ---------------------------------------------------------------- */
+
+test("plan 与 approve 都带上调用方的鉴权头", async () => {
+  const { calls, fetchImpl } = recorder({
+    plan: { status: 201, body: { swarm: { id: "sw_1", planRevision: 1 } } },
+    "sw_1/approve": { status: 200, body: {} },
+  });
+  const result = await createAndApproveSwarm({
+    runId: "run_1",
+    goal: "g",
+    plan: PLAN,
+    maxAgents: 2,
+    maxRounds: 1,
+    headers: { "X-User-Id": "u_1", Authorization: "Bearer tok" },
+    fetchImpl,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(call.headers.get("x-user-id"), "u_1");
+    assert.equal(call.headers.get("authorization"), "Bearer tok");
+    assert.equal(call.headers.get("content-type"), "application/json");
+  }
+});
+
+/* ---------------------------------------------------------------- *
+ * 轮询退避
+ * ---------------------------------------------------------------- */
+
+test("退避：没推进就放大且封顶，有推进立刻回基线", () => {
+  let delay = POLL_BASE_MS;
+  const ladder: number[] = [delay];
+  for (let i = 0; i < 8; i += 1) {
+    delay = nextPollDelay({ current: delay, progressed: false });
+    ladder.push(delay);
+  }
+  // 单调不减，且第一次放大就比基线大（否则等于没退避）。
+  for (let i = 1; i < ladder.length; i += 1) assert.ok(ladder[i] >= ladder[i - 1]);
+  assert.ok(ladder[1] > POLL_BASE_MS);
+  assert.equal(Math.max(...ladder), POLL_MAX_MS, "必须封顶，否则空闲久了结果出来界面不动");
+  assert.equal(nextPollDelay({ current: POLL_MAX_MS, progressed: false }), POLL_MAX_MS);
+
+  // 有推进时不管当前退到多远都回到基线：推进期间的等待必须跟手。
+  assert.equal(nextPollDelay({ current: POLL_MAX_MS, progressed: true }), POLL_BASE_MS);
+  // 非法/缺省值按基线处理，不能变成 NaN 或 0（0 会打成紧循环）。
+  assert.equal(nextPollDelay({ current: Number.NaN, progressed: false }), Math.round(POLL_BASE_MS * 1.7));
+  assert.equal(nextPollDelay({ current: 0, progressed: false }), Math.round(POLL_BASE_MS * 1.7));
+});
+
+test("推进指纹只认状态/轮次/成员数，不认识字段抖动", () => {
+  const base = swarmProgressKey({ status: "running", round: 1 }, 2);
+  assert.equal(base, swarmProgressKey({ status: "running", round: 1 }, 2));
+  assert.notEqual(base, swarmProgressKey({ status: "running", round: 2 }, 2), "进轮算推进");
+  assert.notEqual(base, swarmProgressKey({ status: "running", round: 1 }, 3), "新成员算推进");
+  assert.notEqual(base, swarmProgressKey({ status: "done", round: 1 }, 2), "状态变化算推进");
+});
+
+test("退避真的接在钩子上：轮询用 setTimeout 自调度，不用固定 interval", () => {
+  const hook = read("src/lib/hooks/use-swarm-flow.ts");
+  assert.doesNotMatch(hook, /setInterval/, "固定 interval 无法退避");
+  assert.match(hook, /window\.setTimeout\(\(\) => void tick\(\), delay\)/);
+  assert.match(hook, /nextPollDelay\(\{ current: delay, progressed \}\)/);
+  // 卸载即停：cleanup 必须同时置 cancelled 并清掉待触发的定时器。
+  assert.match(hook, /cancelled = true;\s*\n\s*window\.clearTimeout\(timer\);/);
 });
