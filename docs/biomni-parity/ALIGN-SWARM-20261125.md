@@ -317,6 +317,11 @@ npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts tests/swarm-run.test.ts
 
+# S2：扇出 + 认领 + 收轮（S0–S2 合跑 51/51；pump 跑真实 SQLite，并发认领与上限是真的在争）
+npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts \
+  tests/swarm-run.test.ts tests/swarm-pump.test.ts
+
 # 建表 SQL 与 db push 是否等价（换掉三表再 push，必须报 already in sync）
 cp dev.db /tmp/parity.db && sqlite3 /tmp/parity.db \
   'DROP TABLE "SwarmMember"; DROP TABLE "SwarmRound"; DROP TABLE "SwarmRun";'
@@ -328,7 +333,7 @@ npx prisma generate && npx tsc --noEmit                                       # 
 
 # 两条门禁
 node scripts/check-public-brand.mjs                                           # ok
-node scripts/check-reviewed-ci-coverage.mjs --strict                          # 39 covered; pending=0
+node scripts/check-reviewed-ci-coverage.mjs --strict                          # 40 covered; pending=0
 
 # 现状三条硬限制（swarm 不动它们，理由见 §二）
 grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts
