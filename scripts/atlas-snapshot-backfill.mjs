@@ -243,25 +243,43 @@ export function validateRow(app, raw) {
     failures.push("sql-mismatch");
   }
 
-  // 6) 参数和查询指纹必须同时命中缺口清单。
-  const norm = normalizeAppSql(canonical);
-  const hit = manifestIndex.get(`${app}:${kind}:${gene.toLowerCase()}`);
-  if (!hit || hit.param !== gene) failures.push("not-in-manifest");
-  else if (hit.len !== norm.length || hit.hash !== fnv1a32(norm)) {
-    failures.push(`manifest-key-mismatch:${norm.length}/${fnv1a32(norm)}`);
-  }
-
   if (failures.length) return { ok: false, reason: failures.join(" + ") };
   return { ok: true, kind, value: value ?? JSON.stringify(payload), sql: canonical, gene };
+}
+
+/**
+ * 缺口清单判定。返回 null 表示这是清单里登记的真缺口；否则返回拒绝原因。
+ * 与结构校验分开：清单外的行可能是「已录制」的对照样本（B7），只有落盘侧
+ * 能区分「已录制」和「来历不明」，所以这里只做判定，不做拒绝。
+ */
+export function manifestVerdict(app, kind, gene, canonical) {
+  const norm = normalizeAppSql(canonical);
+  const hit = manifestIndex.get(`${app}:${kind}:${gene.toLowerCase()}`);
+  if (!hit || hit.param !== gene) return "not-in-manifest";
+  if (hit.len !== norm.length || hit.hash !== fnv1a32(norm)) {
+    return `manifest-key-mismatch:${norm.length}/${fnv1a32(norm)}`;
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------ *
  * 写入
  * ------------------------------------------------------------------ */
 
+class BackfillError extends Error {
+  constructor(code, message, path) {
+    super(message);
+    this.name = "BackfillError";
+    this.code = code;
+    if (path) this.path = path;
+  }
+}
+
 function atlasAlreadyPresent(root, sql, kind) {
   const indexPath = join(root, "app-query-index.json");
-  if (!existsSync(indexPath)) throw new Error(`缺索引，拒绝写入: ${indexPath}`);
+  if (!existsSync(indexPath)) {
+    throw new BackfillError("snapshot_index_missing", `缺索引，拒绝写入: ${indexPath}`, indexPath);
+  }
   const normalized = normalizeAppSql(sql);
   const hash = fnv1a32(normalized);
   const index = JSON.parse(readFileSync(indexPath, "utf8"));
@@ -292,81 +310,118 @@ function appendArchived(root, sql, value) {
  * 主流程
  * ------------------------------------------------------------------ */
 
-const stats = { accepted: 0, rejected: 0, otherApp: 0, skipped: 0, written: 0 };
-const rejectReasons = new Map();
-let lineNo = 0;
+try {
+  /** 某条查询是否已在落盘侧存在（索引命中 / 单文件归档命中）。 */
+  function alreadyRecorded(root, kind, gene, sql) {
+    if (APP === "atlas") return !!atlasAlreadyPresent(root, sql, kind);
+    if (archivedKeys) return archivedKeys.has(normalizeAppSql(sql));
+    return JSON.parse(readFileSync(join(root, "app-query-data.json"), "utf8")).some(
+      (entry) => normalizeAppSql(entry.sql || "") === normalizeAppSql(sql),
+    );
+  }
 
-const root = ROOT || join(REPO, "public/bioagent-apps", APP);
-if (!existsSync(root)) throw new Error(`根目录不存在: ${root}`);
-const writer = APPLY
-  ? await import(pathToFileURL(join(REPO, "scripts/atlas-add-target.ts")).href)
-  : null;
-const archivedKeys = !APPLY && APP === "mjff"
-  ? new Set(JSON.parse(readFileSync(join(root, "app-query-data.json"), "utf8")).map((e) => normalizeAppSql(e.sql)))
-  : null;
-const seen = new Set();
+  const stats = { accepted: 0, rejected: 0, alreadyRecorded: 0, otherApp: 0, skipped: 0, written: 0 };
+  const rejectReasons = new Map();
+  let lineNo = 0;
 
-// readline 必须在所有 await（writer 的动态 import 约 1s、mjff 归档读取）之后才建立：
-// createInterface 一旦建立就开始消费输入流，早于消费者到达的整行会被直接丢弃——
-// --apply 时表现为「静默少行、exit 0」，文件被读空则退化成 unsettled top-level await（exit 13）。
-const lines = createInterface({ input: createReadStream(INPUT, { encoding: "utf8" }), crlfDelay: Infinity });
+  const root = ROOT || join(REPO, "public/bioagent-apps", APP);
+  if (!existsSync(root)) throw new BackfillError("root_missing", `根目录不存在: ${root}`, root);
+  const writer = APPLY
+    ? await import(pathToFileURL(join(REPO, "scripts/atlas-add-target.ts")).href)
+    : null;
+  const archivedKeys = !APPLY && APP === "mjff"
+    ? new Set(JSON.parse(readFileSync(join(root, "app-query-data.json"), "utf8")).map((e) => normalizeAppSql(e.sql)))
+    : null;
+  const seen = new Set();
 
-for await (const line of lines) {
-  lineNo += 1;
-  const text = line.trim();
-  if (!text) continue;
-  let raw;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    stats.rejected += 1;
-    rejectReasons.set("bad-json", (rejectReasons.get("bad-json") || 0) + 1);
-    continue;
+  // readline 必须在所有 await（writer 的动态 import 约 1s、mjff 归档读取）之后才建立：
+  // createInterface 一旦建立就开始消费输入流，早于消费者到达的整行会被直接丢弃——
+  // --apply 时表现为「静默少行、exit 0」，文件被读空则退化成 unsettled top-level await（exit 13）。
+  const lines = createInterface({ input: createReadStream(INPUT, { encoding: "utf8" }), crlfDelay: Infinity });
+
+  for await (const line of lines) {
+    lineNo += 1;
+    const text = line.trim();
+    if (!text) continue;
+    let raw;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      stats.rejected += 1;
+      rejectReasons.set("bad-json", (rejectReasons.get("bad-json") || 0) + 1);
+      continue;
+    }
+    if (raw?.app === "target-atlas") raw.app = "atlas";
+    if (["atlas", "mjff"].includes(raw?.app) && raw.app !== APP) {
+      stats.otherApp += 1;
+      continue;
+    }
+    const verdict = validateRow(APP, raw);
+    if (!verdict.ok) {
+      stats.rejected += 1;
+      rejectReasons.set(verdict.reason, (rejectReasons.get(verdict.reason) || 0) + 1);
+      if (hasFlag("verbose")) console.error(`[reject] line ${lineNo} ${raw?.param ?? raw?.gene ?? "?"}: ${verdict.reason}`);
+      continue;
+    }
+    const { kind, gene, sql, value } = verdict;
+    const key = `${kind}:${gene}`;
+    if (seen.has(key)) {
+      stats.skipped += 1;
+      continue;
+    }
+    seen.add(key);
+
+    // 缺口清单之外的行分两种：已录制的对照样本（不写、不算失败）和来历不明的查询（拒绝）。
+    const manifestGap = manifestVerdict(APP, kind, gene, sql);
+    if (manifestGap) {
+      if (alreadyRecorded(root, kind, gene, sql)) {
+        stats.alreadyRecorded += 1;
+        if (hasFlag("verbose")) console.error(`[already-recorded] line ${lineNo} ${gene}: 已在落盘侧存在，跳过`);
+        continue;
+      }
+      stats.rejected += 1;
+      rejectReasons.set(manifestGap, (rejectReasons.get(manifestGap) || 0) + 1);
+      if (hasFlag("verbose")) console.error(`[reject] line ${lineNo} ${gene}: ${manifestGap}`);
+      continue;
+    }
+
+    stats.accepted += 1;
+    if (!APPLY) {
+      if (alreadyRecorded(root, kind, gene, sql)) stats.skipped += 1;
+      continue;
+    }
+    let result;
+    if (APP === "atlas") {
+      const column = kind === "dashboard" ? "json_build_object" : "coalesce";
+      const profile = { columns: [column], rows: [{ [column]: value }], row_count: 1, truncated: false };
+      result = writer.addTarget({ root, sql, profile, kind });
+    } else {
+      result = writer.withSnapshotWriteLock(root, () => appendArchived(root, sql, value));
+    }
+    if (result.status === "added") stats.written += 1;
+    else stats.skipped += 1;
   }
-  if (raw?.app === "target-atlas") raw.app = "atlas";
-  if (["atlas", "mjff"].includes(raw?.app) && raw.app !== APP) {
-    stats.otherApp += 1;
-    continue;
-  }
-  const verdict = validateRow(APP, raw);
-  if (!verdict.ok) {
-    stats.rejected += 1;
-    rejectReasons.set(verdict.reason, (rejectReasons.get(verdict.reason) || 0) + 1);
-    if (hasFlag("verbose")) console.error(`[reject] line ${lineNo} ${raw?.param ?? raw?.gene ?? "?"}: ${verdict.reason}`);
-    continue;
-  }
-  stats.accepted += 1;
-  const { kind, gene, sql, value } = verdict;
-  const key = `${kind}:${gene}`;
-  if (seen.has(key)) {
-    stats.skipped += 1;
-    continue;
-  }
-  seen.add(key);
-  if (!APPLY) {
-    const present = APP === "atlas" ? atlasAlreadyPresent(root, sql, kind) : archivedKeys.has(normalizeAppSql(sql));
-    if (present) stats.skipped += 1;
-    continue;
-  }
-  let result;
-  if (APP === "atlas") {
-    const column = kind === "dashboard" ? "json_build_object" : "coalesce";
-    const profile = { columns: [column], rows: [{ [column]: value }], row_count: 1, truncated: false };
-    result = writer.addTarget({ root, sql, profile, kind });
-  } else {
-    result = writer.withSnapshotWriteLock(root, () => appendArchived(root, sql, value));
-  }
-  if (result.status === "added") stats.written += 1;
-  else stats.skipped += 1;
+
+  const report = {
+    app: APP,
+    mode: APPLY ? "apply" : "dry-run",
+    root,
+    input: INPUT,
+    ...stats,
+    rejectReasons: Object.fromEntries([...rejectReasons].sort((a, b) => b[1] - a[1])),
+  };
+  console.log(JSON.stringify(report, null, 2));
+  // alreadyRecorded 不是失败：对照样本重复回传是预期行为；只有真拒绝才置非零退出码。
+  if (stats.rejected) process.exitCode = 1;
+} catch (error) {
+  // 循环内任何异常都必须带 code + message 落到 stderr，否则 --apply 只剩一段
+  // 无结构堆栈（或退化成 unsettled top-level await 的 exit 13），排障只能靠猜。
+  const payload = {
+    ok: false,
+    code: typeof error?.code === "string" ? error.code : "backfill_failed",
+    message: error instanceof Error ? error.message : String(error),
+    ...(typeof error?.path === "string" ? { path: error.path } : {}),
+  };
+  console.error(JSON.stringify(payload));
+  process.exitCode = typeof error?.code === "string" ? 3 : 1;
 }
-
-const report = {
-  app: APP,
-  mode: APPLY ? "apply" : "dry-run",
-  root,
-  input: INPUT,
-  ...stats,
-  rejectReasons: Object.fromEntries([...rejectReasons].sort((a, b) => b[1] - a[1])),
-};
-console.log(JSON.stringify(report, null, 2));
-if (stats.rejected) process.exitCode = 1;

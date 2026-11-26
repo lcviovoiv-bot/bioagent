@@ -138,6 +138,23 @@ class MigrationTest(unittest.TestCase):
             self.assertIn('billingSettledAt',{row[1] for row in c.execute('PRAGMA table_info("AgentRun")')})
             self.assertEqual([('run',None)],c.execute('SELECT id,billingSettledAt FROM "AgentRun"').fetchall())
 
+    def test_python_entrypoint_creates_biomni_entity_tables(self):
+        """A database bootstrapped by this applier must carry the six capture tables.
+
+        20261110_biomni_entities_create.sql is part of the production create path
+        and of scripts/biomni-schema-backfill.py, but it was missing from the
+        hardcoded list this entrypoint applies: anyone who built a database with
+        `python scripts/apply-biomni-schema.py` got 15 tables and no Biomni*
+        capture tables at all. The contract on the historical TABLES set
+        (missing_before==13) is unchanged — the entity file has its own allowlist.
+        """
+        self.assertEqual(13,len(migration.migrate(self.path)['missing_before']))
+        migration.migrate(self.path,True)
+        tables=('BiomniProject','BiomniTask','BiomniMessage','BiomniToolCall','BiomniFile','BiomniResultFile')
+        with closing(sqlite3.connect(self.path)) as c:
+            names={row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        for table in tables:self.assertIn(table,names)
+
     def test_bootstrap_ddl_declares_no_retired_model_column(self):
         """A column the Prisma model dropped must not survive in the bootstrap DDL.
 

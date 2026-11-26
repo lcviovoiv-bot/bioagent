@@ -118,3 +118,34 @@ test("run内部注释、echo路径和表达式禁用步骤不构成执行覆盖"
   const parsed = parseWorkflow(header + '    - run: |\n        # node --test tests/commented.test.ts\n        echo "tests/echoed.test.ts"\n    - if: ${{ false }}\n      run: node --test tests/disabled.test.ts\n');
   assert.deepEqual([...parsed.executed], []);
 });
+
+test("nightly-only 的登记测试不算 PR 级证据，报告要分开计数", () => {
+  const cwd = fixture("    - run: node --test tests/b.test.tsx\n", true, true);
+  const nightly = [
+    "name: agent-guards",
+    "on:",
+    "  workflow_dispatch:",
+    "  schedule:",
+    "    - cron: '17 19 * * *'",
+    "jobs:",
+    "  test:",
+    "    runs-on: [self-hosted, Linux, X64, gcp-build]",
+    "    steps:",
+    "      - run: node --test tests/a.test.ts",
+    "",
+  ].join("\n");
+  writeFileSync(join(cwd, ".github/workflows/agent-guards.yml"), nightly);
+  try {
+    const report = coverageReport({
+      cwd,
+      workflows: [...workflows, ".github/workflows/agent-guards.yml"],
+      reviewedTests: tests,
+      strict: true,
+    });
+    // a 只在 nightly 里跑：仍算 covered（门禁语义不变），但不算 PR 已验证。
+    assert.deepEqual(report.missing, []);
+    assert.equal(report.g0, true);
+    assert.deepEqual(report.nightlyOnlyTests, ["tests/a.test.ts"]);
+    assert.equal(report.prVerifiedCount, 1);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});

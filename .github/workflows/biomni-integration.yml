@@ -44,6 +44,7 @@ jobs:
               'test_ledgered_model_broker.py', 'test_ledgered_broker_http.py', 'test_broker_oidc.py', 'test_model_ledger.py',
               'test_input_vault.py', 'test_scientific*.py', 'test_airway*.py',
               'test_biomni_migration.py', 'test_organization_reservation_migration.py',
+              'test_biomni_offline_backfill.py',
               'test_official_source_projection.py',
           ]
           failures = []

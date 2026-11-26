@@ -30,6 +30,15 @@ RESERVATION_TRIGGERS = {
     'OrganizationUsageReservation_no_replace': """CREATE TRIGGER IF NOT EXISTS "OrganizationUsageReservation_no_replace" BEFORE INSERT ON "OrganizationUsageReservation" WHEN EXISTS ( SELECT 1 FROM "OrganizationUsageReservation" WHERE "id" = NEW."id" OR "jobId" = NEW."jobId" ) BEGIN SELECT RAISE(ABORT, 'organization_reservation_key_conflict'); END""",
 }
 
+# Biomni capture entities (20261110): Project/Task/Message/ToolCall/File/ResultFile.
+# Created by the production path (BIOMNI_SKIP_DB_PUSH=1 -> this file is the create
+# path) and by scripts/biomni-schema-backfill.py, which reads the same SQL. Until
+# now the python entrypoint never applied it, so a database bootstrapped through
+# this script silently lacked all six tables. Kept in its own allowlist so the
+# historical TABLES set (and the missing_before==13 contract) stays unchanged.
+BIOMNI_ENTITY_TABLES = {'BiomniProject','BiomniTask','BiomniMessage','BiomniToolCall','BiomniFile','BiomniResultFile'}
+BIOMNI_ENTITIES_SQL = '20261110_biomni_entities_create.sql'
+
 def split_statements(text):
     """SQLite knows whether a semicolon terminates a trigger body or its CREATE."""
     pending=''
@@ -104,7 +113,7 @@ def statements():
     result=[]
     notification_seen=set()
     notification_expected={normalize_notification_sql(value) for value in NOTIFICATION_DDL}
-    for name in ['20261021_agent_runtime.sql','20261021_biomni_control.sql','20261022_organization_audit.sql','20261023_organization_reservation_resources.sql',NOTIFICATION_SQL]:
+    for name in ['20261021_agent_runtime.sql','20261021_biomni_control.sql','20261022_organization_audit.sql','20261023_organization_reservation_resources.sql',NOTIFICATION_SQL,BIOMNI_ENTITIES_SQL]:
         text=(root/name).read_text(encoding='utf-8-sig')
         text='\n'.join(line for line in text.splitlines() if not line.strip().startswith('--'))
         for value in split_statements(text):
@@ -131,7 +140,9 @@ BEGIN SELECT RAISE(ABORT, 'organization_audit_key_conflict'); END'''
                 if notification_ok:
                     if normalized in notification_seen:raise ValueError('Duplicate notification DDL statement')
                     notification_seen.add(normalized)
-            if not trigger_ok and not notification_ok and not alter and (not match or (match.group(1) or match.group(2)) not in TABLES):
+            allowed_table=not match or (match.group(1) or match.group(2)) in TABLES or (
+                name==BIOMNI_ENTITIES_SQL and (match.group(1) or match.group(2)) in BIOMNI_ENTITY_TABLES)
+            if not trigger_ok and not notification_ok and not alter and not allowed_table:
                 raise ValueError('Refusing non-allowlisted additive SQL')
             result.append(value)
     if notification_seen!=notification_expected:

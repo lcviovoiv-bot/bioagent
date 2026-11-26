@@ -38,6 +38,19 @@ const SHARD_DIRS = ["d", "p"];
 
 const check = process.argv.includes("--check");
 
+if (check) {
+  // --check rebuilds the index from app-query-data.json, so any entry added by
+  // scripts/atlas-snapshot-backfill.mjs (which writes index + shard directly) is
+  // judged STALE/ORPHAN by design. Say so up front instead of letting a healthy
+  // backfill read as a broken repo.
+  console.error(
+    "提示：刚跑过回填（scripts/atlas-snapshot-backfill.mjs --apply）时，本检查预期失败——" +
+      "索引会比 app-query-data.json 多出补录条目，被判 STALE/ORPHAN。" +
+      "回填后请改用 `node --import tsx scripts/atlas-snapshot-backfill.mjs --app <atlas|mjff> --input <同一批 rows.jsonl> --apply` 复核幂等性（应 written=0）；" +
+      "--check 只在 app-query-data.json 仍是唯一数据源时才可当门禁。",
+  );
+}
+
 const normalizeAppSql = (sql) => sql.replace(/\s+/g, " ").trim().toLowerCase();
 
 const fnv1a32 = (text) => {
