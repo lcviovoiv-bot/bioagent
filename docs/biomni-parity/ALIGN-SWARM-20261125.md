@@ -204,12 +204,15 @@ planning ──(lead 出计划)──► awaiting_approval ──(用户批准)�
 |---|---|---|
 | `dispatch` | 按计划挑 eligible 节点（`under` 全 done、`builds_on` 全 done），按 `count` 实例化成员入队 | 有效成员总数 ≤ `maxAgents`；超了就按 `count` 等比例裁（记 `clampedFrom`，不许静默） |
 | `pump` | CAS 领 `queued` 成员，最多 `concurrency` 个同时 running；跑 runner，写 result + notes | 两个 worker 不能跑同一成员；单成员失败不终止本轮 |
-| `close` | 无 queued/running 时收轮：算 metric → 定 best → 判是否进下一轮 | 进下一轮的唯一依据：`repeat_if` 求值为真 **或** lead 明确给理由 + 指标有改进 |
+| `close` | 无 queued/running 时收轮：从成员自报的 `score` 选优 → 写 `SwarmRound.metricJson` / `bestMemberId` → 判是否进下一轮 | 进下一轮的唯一依据：本轮有**可比的胜者** 且 `repeat_if` 机械求值为真；没有指标就没有下一轮（重复而无择优＝把同一次实验再做一遍） |
 
 **失败语义 【我方裁决】**：成员 `error` 记为完成（不重试，不阻塞），但同一节点**失败率 > 50%** 时该节点判 `error`；
 `synthesizing` 必须在报告里列出失败成员数与原因，不许把 500 个 agent 当 500 个成功来写。
 
-**预算语义**：`consumed >= budget` 时立刻停 dispatch，直接进 `synthesizing`；报告标注「预算耗尽，覆盖 N/M」。
+**预算语义**：`consumed >= budget` 时不再 dispatch，且在**当前轮收轮之后**才进 `synthesizing`——
+先把这笔钱换来的结果与胜者记进账，再停；报告标注「预算耗尽，覆盖 N/M」。
+S2 曾把该判定放在收轮之前，结果是：最后一个成员花光预算时，整轮连同 `bestMemberId` 一起被跳过，
+账上只剩「预算耗尽」。S3 把判定挪到 `allTerminal → close_round` 之后（`schedule.ts`）。
 
 **steering 语义 【我方裁决】**：消息写入 `SwarmSteer.appliedRound = round + 1`，下一轮 dispatch 时拼进
 lead 的轮次上下文。**不改当前轮**——中途改写正在跑的 10 个成员只会让结果不可归因。
@@ -223,8 +226,26 @@ S1/S2 要做的只是把它的返回值翻译成「建行 / 认领 / 收轮 / �
 实例为该节点的全部扇出**，否则被裁剪的节点永远等不齐；**按缺失 `ordinal` 补齐**，否则插入中途
 崩溃的节点永远凑不齐）。
 
-**收轮之后**：S2 把轮次标 `closed` / `failed` 并把 run 推进 `synthesizing`，然后就停；
-选优（`metricJson`/`bestMemberId`）、`repeat_if`、开第二轮属于 S3，报告属于 S4。
+**收轮之后（S3 已落地）**：收轮做四件事，顺序固定——
+①从本轮 `done` 成员的 `traceJson` 里读 `score` 条目，按**同一个指标名**选 best（指标名有分歧且票数相同 → 不选；优劣方向互相矛盾 → 不选）；
+②写 `SwarmRound.metricJson`（含 `selection` 与 `repeat` 两段）与 `bestMemberId`，`note` 里写清谁赢、为什么进/不进下一轮；
+③过闸：预算 → 轮数上限 → 本轮是否有节点失败率过半 → 有没有胜者 → `repeat_if`；
+④repeat 时 CAS 推进 `round` 并开下一轮的行（两个 worker 只有一个能推进），否则转 `synthesizing`。
+
+下一轮的成员由 `builds_on` 之外的**显式通道**拿到上一轮胜者：dispatch 时把 `prior_best` 写进 `inputJson`，
+run 时把胜者全文以 `上一轮最佳（<指标>=<值>）` 拼进 prompt 的「上游结果」。这是上游
+「ten agents each try a different idea on the best model so far」的机械形态——不是靠同轮成员互相看。
+**为什么不用 `builds_on` 这条边**：计划里的 `builds_on` 指向一个**节点**，而"上一轮谁赢"在写计划时还不存在；
+把胜者塞进计划等于伪造一条指向未定结果的边。`builds_on` 表达的是层内依赖，跨轮基线是运行期事实，两者分开记。
+
+**`repeat_if` 的判定边界 【我方裁决】**：上游把它当给人看的条件句（如 "if prediction error is still
+above 0.75"）。我方只机械求值 `<指标> <比较符> <数值>` 这一种形状；**其余一律不重复**并把原文写进
+`note`（`repeat_if_unparsed`）。理由：让模型去解释一句自然语言再决定要不要再花一轮的钱，
+等于把成本闸交给被闸的那一方，且同一句话两次解释可以给出相反答案。计划作者要重复，就写成可判定的形状。
+
+**没有指标就没有下一轮 【我方裁决】**：`score` 是成员自报的（成员输出契约的第四个字段），不是我们事后
+从散文里抠数字。一个全员没报数的轮次 `bestMemberId` 为 `NULL`、`note` 写「未给 score」，
+run 停在 `synthesizing`——宁可少一轮，也不假装选过优。
 
 ## 五、接口契约
 
@@ -284,10 +305,10 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 
 | 批次 | 内容 | 验收判据 | 状态 |
 |---|---|---|---|
-| **S0** | 计划语言（schema / 四规则 / 计数 / 写侧严格校验 / 容量与波次）+ 调度判定纯函数（`nextSchedulingStep`） | `tests/swarm-plan.test.ts` **16/16**、`tests/swarm-schedule.test.ts` **11/11**；两文件合跑 **27/27**；全项目 `tsc --noEmit` 零错；已登记 `.github/workflows/agent-guards.yml`（nightly）+ `scripts/check-reviewed-ci-coverage.mjs`（`packages: S0-swarm`） | **已落地** |
-| S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | **已落地**：表与迁移（`prisma/sql/20261125_swarm_runtime_create.sql`，`db push` 实测 no-op）+ 批准闸三接口（`swarm/plan`、`swarm/[swarmId]`、`.../approve`）+ `tests/swarm-schema.test.ts` **4/4**、`tests/swarm-run.test.ts` **9/9** |
-| S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | 待做 |
-| S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 通过 `builds_on` 传进下一轮；预算耗尽立即转 synthesizing 且报告标「覆盖 N/M」 | 待做 |
+| **S0** | 计划语言（schema / 四规则 / 计数 / 写侧严格校验 / 容量与波次）+ 调度判定纯函数（`nextSchedulingStep`） | `tests/swarm-plan.test.ts` **16/16**、`tests/swarm-schedule.test.ts` **12/12**；两文件合跑 **28/28**；全项目 `tsc --noEmit` 零错；已登记 `.github/workflows/agent-guards.yml`（nightly）+ `scripts/check-reviewed-ci-coverage.mjs`（`packages: S0-swarm`） | **已落地** |
+| S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | **已落地**：表与迁移（`prisma/sql/20261125_swarm_runtime_create.sql`，`db push` 实测 no-op）+ 批准闸三接口（`swarm/plan`、`swarm/[swarmId]`、`.../approve`）+ `tests/swarm-schema.test.ts` **4/4**、`tests/swarm-run.test.ts` **10/10** |
+| S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | **已落地**：`pump.ts` + `prisma-store.ts` + `runner.ts`（claim 单语句带子查询计数、租约 `leaseUntil` + `leaseToken` 双匹配、`/pump` 路由 503 fail-closed）+ `tests/swarm-pump.test.ts` **11/11** |
+| S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 通过 `builds_on` 传进下一轮；预算耗尽立即转 synthesizing 且报告标「覆盖 N/M」 | **已落地**：`select.ts`（`readMemberScore` / `selectRoundBest` / `parseRepeatCondition` / `decideRepeat`）+ 成员输出契约加 `score` + 收轮四步（选优→记账→过闸→推进/收尾）+ 上一轮胜者经 `prior_best` 进下一轮；`tests/swarm-select.test.ts` **21/21**、pump 扩到 **16/16**（跨轮、预算、散文条件、无指标、CAS 推轮）。计划接口回 `repeatIfEvaluable`，批准前就能看出这份计划会不会真的跑多轮。**未做**：报告正文（S4） |
 | S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | 待做 |
 | S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | 待做 |
 | S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | 待做 |
@@ -310,22 +331,29 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 ```bash
 # 仓库根目录（任一份 checkout 均可）
 
-# S0：计划语言 + 调度判定，合跑 27/27
+# S0：计划语言 + 调度判定，合跑 28/28
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts
 
-# S1：三张表与建表 SQL 逐列对齐（S0+S1 合跑 31/31）
+# S1：三张表与建表 SQL 逐列对齐（S0+S1 合跑 32/32）
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts
 
-# S1b：批准闸（S0+S1+S1b 合跑 40/40）
+# S1b：批准闸（S0+S1+S1b 合跑 42/42）
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts tests/swarm-run.test.ts
 
-# S2：扇出 + 认领 + 收轮（S0–S2 合跑 51/51；pump 跑真实 SQLite，并发认领与上限是真的在争）
+# S2：扇出 + 认领 + 收轮（S0–S2 合跑 52/52；pump 跑真实 SQLite，并发认领与上限是真的在争）
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts \
   tests/swarm-run.test.ts tests/swarm-pump.test.ts
+
+# S3：选优 + repeat_if + 跨轮（S0–S3 合跑 79/79；下面这条就是 CI 的两步）
+npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/swarm-select.test.ts
+npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts \
+  tests/swarm-run.test.ts tests/swarm-select.test.ts tests/swarm-pump.test.ts
 
 # 建表 SQL 与 db push 是否等价（换掉三表再 push，必须报 already in sync）
 cp dev.db /tmp/parity.db && sqlite3 /tmp/parity.db \
@@ -338,7 +366,7 @@ npx prisma generate && npx tsc --noEmit                                       # 
 
 # 两条门禁
 node scripts/check-public-brand.mjs                                           # ok
-node scripts/check-reviewed-ci-coverage.mjs --strict                          # 40 covered; pending=0
+node scripts/check-reviewed-ci-coverage.mjs --strict                          # 41 covered; pending=0
 
 # 现状三条硬限制（swarm 不动它们，理由见 §二）
 grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts

@@ -35,6 +35,19 @@ function fenFrom(json: string, key: string): number {
   }
 }
 
+/** The metric a round was decided on, read back from its ledger. */
+function readMetric(json: string): { name: string | null; value: number | null } {
+  try {
+    const parsed = JSON.parse(json || "{}") as { selection?: { metricName?: unknown; value?: unknown } };
+    const name = typeof parsed?.selection?.metricName === "string" ? parsed.selection.metricName : null;
+    const raw = parsed?.selection?.value;
+    const value = raw === null || raw === undefined ? Number.NaN : Number(raw);
+    return { name, value: Number.isFinite(value) ? value : null };
+  } catch {
+    return { name: null, value: null };
+  }
+}
+
 export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
   const db = async () => {
     if (client) return client;
@@ -61,6 +74,7 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
         planJson: row.planJson,
         budgetFen: fenFrom(row.budgetJson, "maxCostFen"),
         consumedFen: fenFrom(row.consumedJson, "actualFen"),
+        repeatIf: row.repeatIf,
         errorCode: row.errorCode,
       };
     },
@@ -80,6 +94,7 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
           resultText: true,
           errorCode: true,
           consumedFen: true,
+          traceJson: true,
         },
         orderBy: [{ nodeName: "asc" }, { ordinal: "asc" }],
       });
@@ -192,21 +207,64 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
       }
     },
 
-    async closeRound({ swarmId, index, failedNodes, metric, now }): Promise<void> {
+    async closeRound({ swarmId, index, failedNodes, metric, bestMemberId, note, now }): Promise<void> {
       const prisma = await db();
-      const note =
-        failedNodes.length > 0
-          ? `本轮失败节点：${failedNodes.join("、")}（失败率过半）`
-          : "本轮所有节点完成";
-      await prisma.swarmRound.updateMany({
-        where: { swarmRunId: swarmId, index },
-        data: {
-          status: failedNodes.length > 0 ? "failed" : "closed",
-          metricJson: JSON.stringify({ ...metric, failedNodes }),
-          note,
-          endedAt: now,
-        },
+      const data = {
+        status: failedNodes.length > 0 ? "failed" : "closed",
+        metricJson: JSON.stringify(metric),
+        bestMemberId,
+        note,
+        endedAt: now,
+      };
+      // Upsert: a run advanced to round N but crashed before its row was written
+      // must still get a ledger row when the round closes, instead of closing into
+      // nothing (which is how a "best" silently disappears).
+      await prisma.swarmRound.upsert({
+        where: { swarmRunId_index: { swarmRunId: swarmId, index } },
+        create: { swarmRunId: swarmId, index, ...data },
+        update: data,
       });
+    },
+
+    async advanceRound({ swarmId, from, to, now }): Promise<boolean> {
+      const prisma = await db();
+      const moved = await prisma.swarmRun.updateMany({
+        where: { id: swarmId, status: "running", round: from },
+        data: { round: to },
+      });
+      if (moved.count !== 1) return false;
+      // `update: {}` on purpose: an existing row is either the same open round or a
+      // closed one whose ledger must not be wiped by a retry.
+      await prisma.swarmRound.upsert({
+        where: { swarmRunId_index: { swarmRunId: swarmId, index: to } },
+        create: { swarmRunId: swarmId, index: to, status: "open", startedAt: now },
+        update: {},
+      });
+      return true;
+    },
+
+    async loadRoundBest(swarmId, round) {
+      const prisma = await db();
+      const ledger = await prisma.swarmRound.findUnique({
+        where: { swarmRunId_index: { swarmRunId: swarmId, index: round } },
+        select: { bestMemberId: true, metricJson: true },
+      });
+      if (!ledger?.bestMemberId) return null;
+      const member = await prisma.swarmMember.findFirst({
+        where: { id: ledger.bestMemberId, swarmRunId: swarmId },
+        select: { id: true, nodeName: true, ordinal: true, round: true, resultText: true, status: true },
+      });
+      if (!member || member.status !== "done") return null;
+      const metric = readMetric(ledger.metricJson);
+      return {
+        memberId: member.id,
+        nodeName: member.nodeName,
+        ordinal: member.ordinal,
+        round: member.round,
+        resultText: member.resultText,
+        metricName: metric.name,
+        value: metric.value,
+      };
     },
 
     async setStatus({ swarmId, from, to, errorCode, now }): Promise<boolean> {

@@ -3,6 +3,7 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { assertSameOrigin, readJsonObject, SettingsHttpError } from "@/lib/settings/http";
 import { MAX_PLAN_BODY_BYTES, OPEN_SWARM_STATUSES, TERMINAL_AGENT_RUN_STATUSES, readCreatePlan, swarmView } from "@/lib/agent/swarm/run";
+import { parseRepeatCondition } from "@/lib/agent/swarm/select";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -65,6 +66,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         scopeJson: parsed.value.scopeJson,
         planJson: parsed.value.planJson,
         planRevision: 1,
+        // Persisted at creation so the pump reads the approved condition, not a
+        // value re-derived from the plan after the fact.
+        repeatIf: parsed.value.plan.repeat_if ?? "",
       },
     });
 
@@ -73,6 +77,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         swarm: swarmView(created, [], []),
         declaredNodes: parsed.value.declaredNodes,
         effectiveAgents: parsed.value.effectiveAgents,
+        // Upstream's `repeat_if` is prose; only the `<metric> <op> <number>` shape is
+        // evaluated by the scheduler. Saying so here lets the approval card warn that
+        // this plan will run exactly one round before anyone commits the budget.
+        repeatIf: parsed.value.plan.repeat_if ?? "",
+        repeatIfEvaluable: parseRepeatCondition(parsed.value.plan.repeat_if ?? "") !== null,
       },
       { status: 201, headers },
     );

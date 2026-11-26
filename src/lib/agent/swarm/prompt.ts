@@ -3,11 +3,12 @@
  *
  * Two things matter here and both are about *later* stages rather than this one:
  *
- * 1. The output is **structured** (`finding` / `entities` / `text`). `entities`
+ * 1. The output is **structured** (`finding` / `entities` / `text` / `score`). `entities`
  *    with canonical keys is what makes cross-branch linking possible at all — the
  *    upstream rare-disease case joins eleven genes across organ systems, which a
  *    free-text summary cannot do. A member that answers in prose is a member whose
- *    work cannot be reused by round 2.
+ *    work cannot be reused by round 2. `score` is the one number a round can be
+ *    ranked by; it is optional because most nodes are not experiments.
  * 2. The prompt tells the member, in so many words, **not to pass upstream results
  *    off as its own finding**. Without that line a swarm produces N paraphrases of
  *    the same seed and the count of agents becomes decoration.
@@ -18,6 +19,7 @@
  * UI (unparseable plan → render the code block, do not render nothing).
  */
 import type { SwarmPlanTask } from "./plan";
+import type { MemberScore } from "./select";
 
 /** One upstream result a member is allowed to build on. */
 export interface UpstreamResult {
@@ -83,11 +85,14 @@ export function buildMemberPrompt(input: MemberPromptInput): string {
   lines.push(
     "",
     "只输出一个 JSON 对象，不要 markdown 代码围栏，不要在 JSON 之外写任何字：",
-    '{"finding":[{"claim":"...","evidence":"..."}],"entities":[{"key":"...","type":"gene|disease|compound|pathway|other","claim":"..."}],"text":"..."}',
+    '{"finding":[{"claim":"...","evidence":"..."}],"entities":[{"key":"...","type":"gene|disease|compound|pathway|other","claim":"..."}],"text":"...","score":null}',
     "规则：",
     "- finding 只写本轮能支撑的判断；没有就给空数组，并在 text 里明确写「未找到」。",
     "- entities.key 用规范符号：基因用 HGNC symbol，化合物用 ChEMBL id 或 InChIKey，疾病用 MONDO/OMIM 名。",
     "- text 是一段可被负责人直接引用的结论，不超过 200 字。",
+    '- score 只在本节点要求一个可量化结果时给（误差、命中率、AUC 等）：{"name":"指标名","value":数字,"higher_is_better":true|false}。',
+    "- 指标名用节点说明里写的那个；数值写成一个数字（百分比换成 0..1 的小数），不要写区间、均值±方差或带单位的字符串。",
+    "- 没有可量化结果就给 null。score 决定下一轮从谁的结果继续，写错比不给更糟。",
     "- 不得把上游结果原样当成你的发现；不得编造未在输入中出现的数值。",
   );
   return lines.join("\n");
@@ -109,6 +114,8 @@ export interface ParsedMemberOutput {
   parsed: boolean;
   findings: MemberFinding[];
   entities: MemberEntity[];
+  /** The member's own number, when the node asked for one. Drives round selection. */
+  score: MemberScore | null;
   /** What gets stored as `resultText`: the contract's `text`, or the raw answer. */
   text: string;
 }
@@ -130,16 +137,16 @@ function unwrapFence(raw: string): string {
 
 export function parseMemberOutput(raw: string): ParsedMemberOutput {
   const text = raw.trim();
-  if (!text) return { parsed: false, findings: [], entities: [], text: "" };
+  if (!text) return { parsed: false, findings: [], entities: [], score: null, text: "" };
 
   let value: unknown;
   try {
     value = JSON.parse(unwrapFence(text));
   } catch {
-    return { parsed: false, findings: [], entities: [], text };
+    return { parsed: false, findings: [], entities: [], score: null, text };
   }
   const record = asRecord(value);
-  if (!record) return { parsed: false, findings: [], entities: [], text };
+  if (!record) return { parsed: false, findings: [], entities: [], score: null, text };
 
   const findings: MemberFinding[] = [];
   if (Array.isArray(record.finding)) {
@@ -163,11 +170,24 @@ export function parseMemberOutput(raw: string): ParsedMemberOutput {
     }
   }
 
+  const score = readScore(record.score);
   const answer = str(record.text);
   // A JSON object with nothing usable in it is not a valid answer; keep the raw
-  // text so the report can show what the model actually said.
-  if (!answer && findings.length === 0 && entities.length === 0) {
-    return { parsed: false, findings: [], entities: [], text };
+  // text so the report can show what the model actually said. A bare score still
+  // counts as usable — it is an experiment result, which is what round 2 consumes.
+  if (!answer && findings.length === 0 && entities.length === 0 && !score) {
+    return { parsed: false, findings: [], entities: [], score: null, text };
   }
-  return { parsed: true, findings, entities, text: answer || findings.map((f) => f.claim).join("；") };
+  const fallback = score ? `指标 ${score.name}=${score.value}` : findings.map((f) => f.claim).join("；");
+  return { parsed: true, findings, entities, score, text: answer || fallback };
+}
+
+/** `{"name","value","higher_is_better"}` — anything else is no score at all. */
+function readScore(input: unknown): MemberScore | null {
+  const record = asRecord(input);
+  if (!record) return null;
+  const name = str(record.name);
+  const value = Number(record.value);
+  if (!name || !Number.isFinite(value)) return null;
+  return { name, value, higherIsBetter: record.higher_is_better !== false };
 }

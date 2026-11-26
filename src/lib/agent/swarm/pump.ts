@@ -24,13 +24,16 @@
  * rather than hidden: a model call slower than the lease can be executed twice,
  * which is why the lease is minutes, not seconds.
  *
- * Scope note: this batch runs **one round**. `close_round` closes the round and
- * parks the run in `synthesizing`; choosing a winner and deciding whether round 2
- * happens is S3, and writing the report is S4. A pump that quietly invented a
- * "next round" here would make those batches untestable.
+ * Rounds: when a round closes, the pump records who won it (`select.ts`), then
+ * either opens the next round or parks the run in `synthesizing`. A member of
+ * round *r* > 1 is handed the round *r-1* winner as its baseline — that is the
+ * mechanical meaning of upstream's "ten agents each try a different idea on the
+ * best model so far", and the reason a round can only advance with a winner.
+ * Writing the report is S4; this batch does not synthesise.
  */
 import { effectiveCounts, parseSwarmPlan, type SwarmPlan, type SwarmPlanTask } from "./plan";
 import { coverageNote, nextSchedulingStep, type MemberSpec, type MemberStatus, type SwarmRunView } from "./schedule";
+import { decideRepeat, describeSelection, selectRoundBest, type RepeatReason, type RoundSelection } from "./select";
 import { swarmMemberBudgetFen, type SwarmCaps } from "./config";
 import { buildMemberPrompt, parseMemberOutput, type UpstreamResult } from "./prompt";
 
@@ -56,6 +59,8 @@ export interface SwarmPumpRun {
   budgetFen: number;
   /** `consumedJson.actualFen`, charged at the per-member ceiling (never under-counted). */
   consumedFen: number;
+  /** Approved `repeat_if`: the only thing that lets a second round happen. */
+  repeatIf: string;
   errorCode: string;
 }
 
@@ -70,6 +75,19 @@ export interface SwarmMemberRecord {
   resultText: string;
   errorCode: string;
   consumedFen: number;
+  /** Carries the member's own `score` entry; round selection reads it, not the prose. */
+  traceJson: string;
+}
+
+/** The previous round's winner, handed to every member of the next round. */
+export interface PriorBest {
+  memberId: string;
+  nodeName: string;
+  ordinal: number;
+  round: number;
+  resultText: string;
+  metricName: string | null;
+  value: number | null;
 }
 
 export type ClaimOutcome = "claimed" | "taken" | "cap";
@@ -111,13 +129,27 @@ export interface SwarmStore {
   }): Promise<void>;
   /** Add to `consumedJson.actualFen`. */
   addSpend(swarmId: string, fen: number): Promise<void>;
+  /**
+   * Close the round's ledger: status, the selection that named a winner, and the
+   * one-line reason it did or did not continue. Upsert, so a crash between
+   * "opened round 2" and "wrote round 2" cannot erase the round.
+   */
   closeRound(input: {
     swarmId: string;
     index: number;
     failedNodes: string[];
-    metric: { members: number; errors: number };
+    metric: Record<string, unknown>;
+    bestMemberId: string | null;
+    note: string;
     now: Date;
   }): Promise<void>;
+  /**
+   * Compare-and-set `round: from -> to` and open the next round's ledger row.
+   * False when another worker already advanced, so two pumps never open two rounds.
+   */
+  advanceRound(input: { swarmId: string; from: number; to: number; now: Date }): Promise<boolean>;
+  /** Round `round`'s winner with its result text; null when nothing was selected. */
+  loadRoundBest(swarmId: string, round: number): Promise<PriorBest | null>;
   setStatus(input: { swarmId: string; from: string[]; to: string; errorCode?: string; now: Date }): Promise<boolean>;
 }
 
@@ -141,7 +173,17 @@ export type PumpStepRecord =
   | { kind: "dispatch"; created: number; wanted: number }
   | { kind: "member"; memberId: string; nodeName: string; status: "done" | "error"; errorCode?: string }
   | { kind: "claim_skipped"; memberId: string; reason: "taken" | "cap" }
-  | { kind: "close_round"; index: number; failedNodes: string[] }
+  | {
+      kind: "close_round";
+      index: number;
+      failedNodes: string[];
+      bestMemberId: string | null;
+      metricName: string | null;
+      value: number | null;
+      /** Why the run did or did not continue; the ledger's note says the same thing. */
+      repeat: RepeatReason;
+    }
+  | { kind: "advance_round"; from: number; to: number; bestMemberId: string | null }
   | { kind: "synthesize"; reason: string };
 
 export type PumpStop = "wait" | "halt" | "synthesize" | "round_closed" | "max_steps";
@@ -172,20 +214,28 @@ function taskByName(plan: SwarmPlan, name: string): SwarmPlanTask | undefined {
 }
 
 /**
- * What a member may build on: the finished instances of its `under` parent, plus
- * whatever `builds_on` names. Upstream's `builds_on` is literally "build on the
- * best model so far", so the text of those nodes is the input, not a hint.
+ * What a member may build on: the previous round's winner, the finished instances
+ * of its `under` parent, and whatever `builds_on` names. Upstream's `builds_on` is
+ * literally "build on the best model so far", so the text of those nodes is the
+ * input, not a hint — and in round 2 the "best so far" is the previous round's
+ * winner, which no same-round row can provide.
  */
 function upstreamFor(
   task: SwarmPlanTask,
   members: SwarmMemberRecord[],
   selfId: string,
+  prior: PriorBest | null,
 ): UpstreamResult[] {
+  const out: UpstreamResult[] = [];
+  if (prior && prior.resultText) {
+    const metric = prior.metricName && prior.value !== null ? `（${prior.metricName}=${prior.value}）` : "";
+    out.push({ node: prior.nodeName, label: `上一轮最佳${metric}`, text: prior.resultText });
+  }
+
   const wanted: { node: string; label: string | null }[] = [];
   if (task.under) wanted.push({ node: task.under, label: "父节点" });
   for (const dep of task.builds_on) wanted.push({ node: dep.name, label: dep.label ?? null });
 
-  const out: UpstreamResult[] = [];
   for (const item of wanted) {
     const done = members
       .filter((m) => m.nodeName === item.node && m.id !== selfId && m.status === "done" && m.resultText)
@@ -201,13 +251,24 @@ function upstreamFor(
 }
 
 /** Build the dispatch payload for one instance. */
-function dispatchSpecs(plan: SwarmPlan, specs: MemberSpec[], goal: string): DispatchSpec[] {
+function dispatchSpecs(plan: SwarmPlan, specs: MemberSpec[], goal: string, prior: PriorBest | null): DispatchSpec[] {
   return specs.map((spec) => {
     const task = taskByName(plan, spec.nodeName);
     const context: Record<string, unknown> = { goal };
     if (task?.under) context.under = task.under;
     if (task && task.builds_on.length > 0) {
       context.builds_on = task.builds_on.map((dep) => ({ name: dep.name, label: dep.label ?? null }));
+    }
+    if (prior) {
+      // Recorded at dispatch time, not only in the prompt: the ledger has to show
+      // which result a round was seeded from even after the round is over.
+      context.prior_best = {
+        memberId: prior.memberId,
+        node: prior.nodeName,
+        round: prior.round,
+        metric: prior.metricName,
+        value: prior.value,
+      };
     }
     return { spec, inputJson: JSON.stringify(context) };
   });
@@ -282,11 +343,12 @@ export async function pumpSwarm(
         stopped = "halt";
         break;
       }
+      const prior = run.round > 1 ? await deps.store.loadRoundBest(run.id, run.round - 1) : null;
       const created = await deps.store.insertMembers({
         swarmId: run.id,
         userId: run.userId,
         round: run.round,
-        specs: dispatchSpecs(plan, step.members, run.goal),
+        specs: dispatchSpecs(plan, step.members, run.goal, prior),
       });
       steps.push({ kind: "dispatch", created, wanted: step.clampedFrom });
       if (created === 0) {
@@ -319,7 +381,8 @@ export async function pumpSwarm(
       }
 
       const task = plan ? taskByName(plan, member.nodeName) : undefined;
-      const upstream = task ? upstreamFor(task, members, member.id) : [];
+      const prior = run.round > 1 ? await deps.store.loadRoundBest(run.id, run.round - 1) : null;
+      const upstream = task ? upstreamFor(task, members, member.id, prior) : [];
       const prompt = buildMemberPrompt({
         goal: run.goal,
         round: member.round,
@@ -386,6 +449,18 @@ export async function pumpSwarm(
         if (parsed.findings.length > 0) {
           trace.push({ kind: "finding", text: JSON.stringify(parsed.findings) });
         }
+        if (parsed.score) {
+          // The one place a member's number is persisted. Round selection reads
+          // this entry; it never re-parses `resultText` looking for a figure.
+          trace.push({
+            kind: "score",
+            text: JSON.stringify({
+              name: parsed.score.name,
+              value: parsed.score.value,
+              higher_is_better: parsed.score.higherIsBetter,
+            }),
+          });
+        }
         await deps.store.finish({
           swarmId: run.id,
           memberId: member.id,
@@ -423,18 +498,84 @@ export async function pumpSwarm(
 
     if (step.kind === "close_round") {
       const round = members.filter((m) => m.round === step.index);
+      const selection: RoundSelection = selectRoundBest(round);
+      const repeat = decideRepeat({
+        repeatIf: run.repeatIf || plan?.repeat_if || "",
+        selection,
+        round: step.index,
+        maxRounds: run.maxRounds,
+        budgetFen: run.budgetFen,
+        consumedFen: run.consumedFen,
+        failedNodes: step.failedNodes,
+      });
+
+      const errors = round.filter((m) => m.status === "error").length;
+      const note = [
+        `本轮 ${round.length} 个成员，失败 ${errors} 个`,
+        step.failedNodes.length > 0 ? `失败节点：${step.failedNodes.join("、")}（失败率过半）` : "所有节点完成",
+        describeSelection(selection),
+        repeat.detail,
+      ].join("；");
+
       await deps.store.closeRound({
         swarmId: run.id,
         index: step.index,
         failedNodes: step.failedNodes,
-        metric: { members: round.length, errors: round.filter((m) => m.status === "error").length },
+        metric: {
+          members: round.length,
+          errors,
+          failedNodes: step.failedNodes,
+          selection: {
+            reason: selection.reason,
+            metricName: selection.metricName,
+            higherIsBetter: selection.higherIsBetter,
+            value: selection.value,
+            candidates: selection.candidates,
+            unscored: selection.unscored,
+          },
+          repeat: { repeat: repeat.repeat, reason: repeat.reason },
+        },
+        bestMemberId: selection.bestMemberId,
+        note,
         now: clock(),
       });
-      // S2 stops here: choosing a winner and opening round 2 is S3, the report is S4.
-      await deps.store.setStatus({ swarmId: run.id, from: ["running"], to: "synthesizing", now: clock() });
-      steps.push({ kind: "close_round", index: step.index, failedNodes: step.failedNodes });
-      stopped = "round_closed";
-      break;
+
+      steps.push({
+        kind: "close_round",
+        index: step.index,
+        failedNodes: step.failedNodes,
+        bestMemberId: selection.bestMemberId,
+        metricName: selection.metricName,
+        value: selection.value,
+        repeat: repeat.reason,
+      });
+
+      if (!repeat.repeat) {
+        // The ledger holds the winner and the reason it stopped; the report is S4.
+        await deps.store.setStatus({
+          swarmId: run.id,
+          from: ["running"],
+          to: "synthesizing",
+          errorCode: repeat.reason === "budget_exhausted" ? "budget_exhausted" : "",
+          now: clock(),
+        });
+        stopped = "round_closed";
+        break;
+      }
+
+      // Compare-and-set: two pumps closing the same round must open one round, not two.
+      const advanced = await deps.store.advanceRound({
+        swarmId: run.id,
+        from: step.index,
+        to: step.index + 1,
+        now: clock(),
+      });
+      if (!advanced) {
+        stopped = "round_closed";
+        break;
+      }
+      steps.push({ kind: "advance_round", from: step.index, to: step.index + 1, bestMemberId: selection.bestMemberId });
+      continue;
     }
 
     // synthesize
