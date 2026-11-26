@@ -266,6 +266,11 @@ plan | notes | started-tasks | file-preview | trace-detail | report | webpage
 | 规模 | 单节点 `count ≤ 1000`，总数累乘 | 无 |
 | 触发 | 开关 → 追加哨兵 → 发送时剥离并置位 | 无 |
 
+> 上表的「无」指的是**上游那套会话级参数与 UI 面**，不是计划语言本身。11-25 起已按本稿重建：
+> `src/lib/agent/swarm/plan.ts`（计划语言，16 条断言）、`schedule.ts`（轮次判定，11 条）、
+> `prisma/sql/20261125_swarm_runtime_create.sql`（`SwarmRun`/`SwarmMember`/`SwarmRound` 三张运行表）。
+> 我们删掉的是自建的 `AnalysisPlan` 数据层，不是「计划」这件事——见下面那段裁决修正。
+
 ### 必须修正的裁决（不变，且更硬）
 
 11-22 的「用户给目标，A1 自主规划执行，不再中途停下确认」对**单 agent** 成立；

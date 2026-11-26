@@ -1739,3 +1739,98 @@ model Skill {
   @@unique([ownerUserId, slug])
   @@index([scope, category])
 }
+
+/// Swarm 编排的根：一份计划（`swarm_plan`）、N 个成员、若干轮。
+/// 归属只认 `userId`（普通列，与 AgentRun 同法），不给 User 挂级联关系——
+/// 删用户不该悄悄带走别人可回放的研究记录。
+model SwarmRun {
+  id             String    @id @default(cuid())
+  userId         String
+  projectId      String
+  conversationId String?
+  /// 主任务。成员不挂在这里，成员挂 SwarmRun（见 src/lib/agent/subagent.ts 的 8 个上限）。
+  parentRunId    String
+  /// planning | awaiting_approval | running | paused | synthesizing | done | error | cancelled
+  status         String    @default("planning")
+  goal           String
+  /// 范围问答的结构化结果（器官系统数、样本数、评估指标…）。
+  scopeJson      String    @default("{}")
+  /// 与上游同构的 swarm_plan（JSON 字符串）。校验走 src/lib/agent/swarm/plan.ts。
+  planJson       String    @default("{}")
+  /// 计划版本。批准时提交的就是这一版的号，对不上必须 409，不许"批的是一版、跑的是另一版"。
+  planRevision   Int       @default(1)
+  approvedAt     DateTime?
+  /// 批准时承诺的 agent 数 / 并发 / 轮数——是成本闸，不是建议值。
+  maxAgents      Int       @default(0)
+  concurrency    Int       @default(10)
+  maxRounds      Int       @default(5)
+  round          Int       @default(0)
+  repeatIf       String    @default("")
+  budgetJson     String    @default("{}")
+  consumedJson   String    @default("{}")
+  /// Results：汇总报告的文件 id。
+  summaryFileId  String?
+  errorCode      String    @default("")
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  endedAt        DateTime?
+  members        SwarmMember[]
+  rounds         SwarmRound[]
+
+  @@index([userId, status])
+  @@index([parentRunId])
+}
+
+/// 一个成员 = 计划节点的一个实例。`(nodeName, ordinal, round)` 唯一，
+/// 这样重放同一轮不会凭空多出成员，扇出也能按 ordinal 稳定对齐。
+model SwarmMember {
+  id          String    @id @default(cuid())
+  swarmRunId  String
+  swarmRun    SwarmRun  @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  userId      String
+  /// 计划节点名（= swarm_plan.tasks[].name）。
+  nodeName    String
+  ordinal     Int       @default(0)
+  /// 扇出区分后缀（sample_a / COL1A1 / 疾病名），供跨支配对与展示。
+  suffix      String    @default("")
+  /// researcher | reviewer | planner | proposer | critic | judge | synthesizer
+  role        String    @default("researcher")
+  round       Int       @default(1)
+  /// queued | running | done | error | skipped
+  status      String    @default("queued")
+  /// 派发上下文：builds_on 的结果摘要 + 命中的黑板条目。
+  inputJson   String    @default("{}")
+  resultText  String    @default("")
+  traceJson   String    @default("[]")
+  errorCode   String    @default("")
+  budgetFen   Int       @default(0)
+  consumedFen Int       @default(0)
+  /// 领取租约：CAS 领成员靠 status 从 queued 变 running，租约防的是进程猝死后成员永久卡在 running。
+  leaseToken  String?
+  leaseUntil  DateTime?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@unique([swarmRunId, nodeName, ordinal, round])
+  @@index([swarmRunId, status])
+}
+
+/// 一轮的账：什么时候开的、按什么指标选的、best 是谁、为什么进/不进下一轮。
+model SwarmRound {
+  id           String    @id @default(cuid())
+  swarmRunId   String
+  swarmRun     SwarmRun  @relation(fields: [swarmRunId], references: [id], onDelete: Cascade)
+  /// 从 1 开始。
+  index        Int
+  /// open | closed | failed
+  status       String    @default("open")
+  /// 选择函数的结果（指标名、best member、数值）。
+  metricJson   String    @default("{}")
+  bestMemberId String?
+  /// lead 对本轮的决策摘要：为什么进下一轮、为什么停。
+  note         String    @default("")
+  startedAt    DateTime  @default(now())
+  endedAt      DateTime?
+
+  @@unique([swarmRunId, index])
+}
