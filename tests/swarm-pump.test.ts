@@ -88,6 +88,10 @@ async function approved(input: {
   plan: unknown;
   maxAgents?: number;
   concurrency?: number;
+  maxRounds?: number;
+  repeatIf?: string;
+  /** Run-level spend ceiling in fen; 0 means "no run budget". */
+  budgetFen?: number;
 }) {
   const f = await owner();
   const swarm = await prisma.swarmRun.create({
@@ -100,8 +104,10 @@ async function approved(input: {
       planJson: JSON.stringify(input.plan),
       maxAgents: input.maxAgents ?? 6,
       concurrency: input.concurrency ?? 2,
-      maxRounds: 3,
+      maxRounds: input.maxRounds ?? 3,
       round: 1,
+      repeatIf: input.repeatIf ?? "",
+      budgetJson: JSON.stringify({ maxCostFen: input.budgetFen ?? 0 }),
       approvedAt: new Date(),
       startedAt: new Date(),
     },
@@ -116,6 +122,15 @@ type Behaviour = (member: { nodeName: string; ordinal: number }) =>
 
 const structured = (text: string) =>
   JSON.stringify({ finding: [{ claim: `${text} claim`, evidence: "synthetic" }], entities: [], text });
+
+/** A member answer that reports a number, the way an experiment node is asked to. */
+const scored = (metric: string, value: number, text: string, higherIsBetter = false) =>
+  JSON.stringify({
+    finding: [],
+    entities: [],
+    text,
+    score: { name: metric, value, higher_is_better: higherIsBetter },
+  });
 
 function runnerOf(behaviour: Behaviour, seen: { node: string; ordinal: number }[] = []) {
   return async (input: {
@@ -441,4 +456,184 @@ test("the adapter hands the member prompt to the model and the charge to the par
   const member = await prisma.swarmMember.findFirstOrThrow({ where: { swarmRunId: swarmId } });
   assert.equal(member.status, "done");
   assert.equal(member.consumedFen, 20, "the member is charged the allocation it was granted");
+});
+
+/** A runner that records the prompt it was handed, so round 2 can be shown its seed. */
+function capture(
+  build: (input: { member: { nodeName: string; ordinal: number; round: number }; prompt: string }) =>
+    | { ok: true; text: string }
+    | { ok: false; errorCode: string; error: string },
+  seen: { round: number; ordinal: number; prompt: string }[],
+) {
+  return async (input: { member: { nodeName: string; ordinal: number; round: number }; prompt: string }) => {
+    seen.push({ round: input.member.round, ordinal: input.member.ordinal, prompt: input.prompt });
+    return build(input);
+  };
+}
+
+test("a true repeat condition opens round 2 and seeds it with round 1's winner", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 2 }] },
+    maxAgents: 4,
+    concurrency: 2,
+    maxRounds: 2,
+    repeatIf: "macro_rmse > 0.70",
+  });
+
+  const seen: { round: number; ordinal: number; prompt: string }[] = [];
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      runner: capture(({ member }) => {
+        const value = member.round === 1 ? (member.ordinal === 0 ? 0.8 : 0.72) : 0.69;
+        return { ok: true, text: scored("macro_rmse", value, `round ${member.round} #${member.ordinal}`) };
+      }, seen),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.round, 2);
+  assert.equal(outcome.status, "synthesizing");
+
+  // Round 1 chose the lower error, and the ledger says so.
+  const round1 = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
+  assert.equal(round1.status, "closed");
+  assert.ok(round1.bestMemberId, "the winner must be on the ledger");
+  const best = await prisma.swarmMember.findFirstOrThrow({ where: { id: round1.bestMemberId as string } });
+  assert.equal(best.round, 1);
+  assert.equal(best.ordinal, 1, "0.72 beats 0.80 when lower is better");
+  const metric = JSON.parse(round1.metricJson) as {
+    selection: { metricName: string; value: number; candidates: number };
+    repeat: { repeat: boolean; reason: string };
+  };
+  assert.equal(metric.selection.metricName, "macro_rmse");
+  assert.equal(metric.selection.value, 0.72);
+  assert.equal(metric.selection.candidates, 2);
+  assert.deepEqual(metric.repeat, { repeat: true, reason: "repeat" });
+  assert.match(round1.note, /选优/);
+
+  // Round 2 ran, was seeded from that winner, and stopped on the round ceiling.
+  const second = seen.filter((call) => call.round === 2);
+  assert.equal(second.length, 2);
+  for (const call of second) {
+    assert.match(call.prompt, /上一轮最佳（macro_rmse=0\.72）/);
+  }
+  assert.ok(
+    seen.filter((call) => call.round === 1).every((call) => !call.prompt.includes("上一轮最佳")),
+    "round 1 has nothing to build on and must not pretend otherwise",
+  );
+
+  const roundTwo = await prisma.swarmMember.findFirstOrThrow({ where: { swarmRunId: swarmId, round: 2 } });
+  assert.match(roundTwo.inputJson, /"prior_best"/);
+  assert.match(roundTwo.inputJson, /macro_rmse/);
+
+  const ledger2 = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 2 } });
+  assert.equal(ledger2.status, "closed");
+  assert.match(ledger2.metricJson, /rounds_exhausted/);
+  assert.equal((await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } })).round, 2);
+});
+
+test("budget exhaustion closes the round first, then synthesises with the winner kept", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 1 }] },
+    maxAgents: 4,
+    concurrency: 1,
+    maxRounds: 3,
+    repeatIf: "macro_rmse > 0.70",
+    budgetFen: 20,
+  });
+
+  const outcome = await pumpSwarm(
+    { store: store(), runner: runnerOf(() => ({ ok: true, text: scored("macro_rmse", 0.78, "one experiment") })), caps: swarmCaps() },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.stopped, "round_closed");
+  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false, "no money, no round 2");
+
+  const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
+  assert.equal(run.round, 1);
+  assert.equal(run.errorCode, "budget_exhausted");
+
+  // The round that was actually run still reaches the ledger with its winner: money
+  // running out must not erase the result that was already paid for.
+  const round = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
+  assert.equal(round.status, "closed");
+  assert.ok(round.bestMemberId);
+  assert.match(round.metricJson, /budget_exhausted/);
+});
+
+test("a prose repeat_if cannot be evaluated, so the run stops and keeps the text", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 1 }] },
+    maxAgents: 2,
+    concurrency: 1,
+    repeatIf: "if error is still above 0.75",
+  });
+
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      // 0.9 would satisfy the prose if it were guessed at; the point is that we do not guess.
+      runner: runnerOf(() => ({ ok: true, text: scored("macro_rmse", 0.9, "still bad") })),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.stopped, "round_closed");
+  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false);
+
+  const round = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
+  assert.match(round.note, /if error is still above 0\.75/);
+  assert.match(round.metricJson, /repeat_if_unparsed/);
+  assert.ok(round.bestMemberId, "the winner is still recorded even without a next round");
+});
+
+test("a round with no reported numbers does not repeat itself", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "read", kind: "task", count: 2 }] },
+    maxAgents: 4,
+    concurrency: 2,
+    repeatIf: "macro_rmse > 0.70",
+  });
+
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      runner: runnerOf((member) => ({ ok: true, text: structured(`finding ${member.ordinal}`) })),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.stopped, "round_closed");
+  assert.equal((await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } })).round, 1);
+
+  const round = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
+  assert.equal(round.bestMemberId, null);
+  assert.match(round.note, /未给 score/);
+  assert.match(round.metricJson, /no_selection/);
+});
+
+test("two workers cannot advance the same round twice", async () => {
+  const { swarmId } = await approved({ plan: { tasks: [{ name: "a", kind: "task", count: 1 }] }, maxAgents: 2 });
+  const [first, second] = await Promise.all([
+    store().advanceRound({ swarmId, from: 1, to: 2, now: new Date() }),
+    store().advanceRound({ swarmId, from: 1, to: 2, now: new Date() }),
+  ]);
+  assert.equal([first, second].filter(Boolean).length, 1, "exactly one worker moves the round");
+  assert.equal((await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } })).round, 2);
+  assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: swarmId, index: 2 } }), 1);
 });

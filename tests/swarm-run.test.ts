@@ -109,6 +109,33 @@ test("storing a plan only parks the run: no members, no round, nothing spent", a
   assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: body.swarm.id } }), 0);
 });
 
+test("the plan response says whether its repeat_if can be evaluated at all", async () => {
+  const prose = await owner();
+  const proseRes = await postPlan(
+    json(`/api/agent-runs/${prose.run.id}/swarm/plan`, prose.token, {
+      goal: "Improve the model",
+      plan: { tasks: [{ name: "fit", kind: "task", count: 2 }], repeat_if: "if error is still above 0.75" },
+    }),
+    params(prose.run.id),
+  );
+  assert.equal(proseRes.status, 201, await proseRes.clone().text());
+  const proseBody = await proseRes.json();
+  assert.equal(proseBody.repeatIf, "if error is still above 0.75");
+  assert.equal(proseBody.repeatIfEvaluable, false, "prose is stored but will not repeat");
+  assert.equal(proseBody.swarm.repeatIf, "if error is still above 0.75", "the condition is persisted for the pump");
+
+  const structured = await owner();
+  const okRes = await postPlan(
+    json(`/api/agent-runs/${structured.run.id}/swarm/plan`, structured.token, {
+      goal: "Improve the model",
+      plan: { tasks: [{ name: "fit", kind: "task", count: 2 }], repeat_if: "macro_rmse > 0.75" },
+    }),
+    params(structured.run.id),
+  );
+  assert.equal(okRes.status, 201, await okRes.clone().text());
+  assert.equal((await okRes.json()).repeatIfEvaluable, true);
+});
+
 test("a run that has not finished cannot start a swarm", async () => {
   const f = await owner({ status: "running" });
   const res = await postPlan(json(`/api/agent-runs/${f.run.id}/swarm/plan`, f.token, { goal: "Rank", plan: plainPlan }), params(f.run.id));

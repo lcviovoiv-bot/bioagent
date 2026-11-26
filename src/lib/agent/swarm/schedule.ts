@@ -158,6 +158,11 @@ function nodeFailed(byNode: Map<string, SwarmMemberView[]>, name: string): boole
  *  3. nodes that became eligible -> `dispatch` (respecting the approved ceiling)
  *  4. nothing left to do -> `close_round` (round limit / repeat_if is the caller's
  *     call, hence the explicit `close_round` step rather than a silent synthesize)
+ *
+ * The spend ceiling is checked **after** the round can be closed, not before. A
+ * round whose work is all finished must reach the ledger even when the last member
+ * exhausted the budget; checking money first would synthesise a round away without
+ * recording who won it — the one thing a later round needs.
  */
 export function nextSchedulingStep(input: NextStepInput): SwarmStep {
   const { run, plan, members, totalMembers } = input;
@@ -165,7 +170,6 @@ export function nextSchedulingStep(input: NextStepInput): SwarmStep {
   if (run.status === "awaiting_approval" || run.maxAgents <= 0) return { kind: "halt", reason: "not_approved" };
   if (run.status === "cancelled") return { kind: "synthesize", reason: "cancelled" };
   if (run.status !== "running") return { kind: "halt", reason: "not_running" };
-  if (run.budgetFen > 0 && run.consumedFen >= run.budgetFen) return { kind: "synthesize", reason: "budget" };
   if (run.round > run.maxRounds) return { kind: "synthesize", reason: "rounds" };
 
   const round = run.round;
@@ -188,6 +192,8 @@ export function nextSchedulingStep(input: NextStepInput): SwarmStep {
     const failedNodes = tasks.filter((t) => nodeFailed(byNode, t.name)).map((t) => t.name);
     return { kind: "close_round", index: round, failedNodes };
   }
+
+  if (run.budgetFen > 0 && run.consumedFen >= run.budgetFen) return { kind: "synthesize", reason: "budget" };
 
   // Dispatch what the plan allows: parent chain done, dependencies done. A node is
   // asked for the ordinals it does not have yet, not for "all of them or nothing" —
