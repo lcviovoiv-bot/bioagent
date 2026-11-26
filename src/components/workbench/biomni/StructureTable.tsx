@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { detectStructureColumns } from "@/lib/chem/structure-columns";
-import { resolveStructureCell } from "@/lib/chem/render";
+import { hasStructureRenderer, resolveStructureCell } from "@/lib/chem/render";
+import { ensureStructureRenderer } from "@/lib/chem/indigo-renderer";
 
 /**
  * CSV/TSV 预览的表格与网格视图（对齐上游 `2D table` / `2D grid`）。
@@ -82,6 +83,22 @@ export function StructureTable({ table, headerRow }: { table: string[][]; header
   const rows = useMemo(() => (headerRow ? table.slice(1) : table), [headerRow, table]);
 
   const detection = useMemo(() => detectStructureColumns(columns, rows), [columns, rows]);
+
+  // 只有真的检测到结构列时才懒加载渲染器：普通 CSV 不背 RDKit WASM。
+  // `ensureStructureRenderer` 是模块级幂等的，多个表格实例共用一次初始化；
+  // 注入完成后用它提升一次本地状态，让已挂载的单元格从文本切成图。
+  const [rendererReady, setRendererReady] = useState<boolean>(() => hasStructureRenderer());
+
+  useEffect(() => {
+    if (rendererReady || !detection.primary) return;
+    let cancelled = false;
+    ensureStructureRenderer().then((ok) => {
+      if (!cancelled && ok) setRendererReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [detection.primary, rendererReady]);
 
   const [view, setView] = useState<TabularView>("table");
   // 首屏就用嗅探结果初始化，避免第一帧控件缺席、单元格先按文本渲染再闪成图。
