@@ -235,6 +235,16 @@ S1/S2 要做的只是把它的返回值翻译成「建行 / 认领 / 收轮 / �
 鉴权沿用 `requireLinkedUser` + 归属过滤 + `assertSameOrigin`（与现有子任务路由同一套，
 见 `src/app/api/agent-runs/[id]/subagents/route.ts:66`）。上游是纯 cookie 鉴权，我方多一层同源，保留。
 
+**S1b 落地时的四条取舍**
+
+| 取舍 | 理由 |
+|---|---|
+| plan 从请求体收，不在这里调模型 | `lead.decompose` 是 S2。同一个 `validatePlanForWrite` 将来直接吃模型输出，所以现在是「先装闸门、后装水泵」 |
+| 父运行必须已终态才能起 swarm（409 `run_not_terminal`） | swarm 是对已完成结果再做一遍，不是给在跑的 run 加外挂 |
+| 每个父运行只允许一个未结束的 swarm（409 `swarm_already_open`） | 两个并行的 swarm 会让"批准了 60 个 agent"这句话失去意义 |
+| `concurrency = min(caps.concurrency, maxAgents)` | 60 个名额里的第 7 个并发槽毫无用处；给多了只是把账单变快 |
+| 未实现 402 `budget` | 该错误属于 `runner_unavailable` 同族的**执行期**检查（S2 调 runner 时才有花费）。S1b 全程零花费，凭空返回 402 是假信号 |
+
 ## 六、提示词（五套，全部要求结构化输出）
 
 | # | 角色 | 输入 | 输出 | 硬约束 |
@@ -270,7 +280,7 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 | 批次 | 内容 | 验收判据 | 状态 |
 |---|---|---|---|
 | **S0** | 计划语言（schema / 四规则 / 计数 / 写侧严格校验 / 容量与波次）+ 调度判定纯函数（`nextSchedulingStep`） | `tests/swarm-plan.test.ts` **16/16**、`tests/swarm-schedule.test.ts` **11/11**；两文件合跑 **27/27**；全项目 `tsc --noEmit` 零错；已登记 `.github/workflows/agent-guards.yml`（nightly）+ `scripts/check-reviewed-ci-coverage.mjs`（`packages: S0-swarm`） | **已落地** |
-| S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | **表与迁移已落地**（`prisma/sql/20261125_swarm_runtime_create.sql` + `tests/swarm-schema.test.ts` **4/4**，`db push` 已实测 no-op）；批准闸接口待做 |
+| S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | **已落地**：表与迁移（`prisma/sql/20261125_swarm_runtime_create.sql`，`db push` 实测 no-op）+ 批准闸三接口（`swarm/plan`、`swarm/[swarmId]`、`.../approve`）+ `tests/swarm-schema.test.ts` **4/4**、`tests/swarm-run.test.ts` **9/9** |
 | S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | 待做 |
 | S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 通过 `builds_on` 传进下一轮；预算耗尽立即转 synthesizing 且报告标「覆盖 N/M」 | 待做 |
 | S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | 待做 |
@@ -303,6 +313,10 @@ npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
 npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
   tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts
 
+# S1b：批准闸（S0+S1+S1b 合跑 40/40）
+npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 \
+  tests/swarm-plan.test.ts tests/swarm-schedule.test.ts tests/swarm-schema.test.ts tests/swarm-run.test.ts
+
 # 建表 SQL 与 db push 是否等价（换掉三表再 push，必须报 already in sync）
 cp dev.db /tmp/parity.db && sqlite3 /tmp/parity.db \
   'DROP TABLE "SwarmMember"; DROP TABLE "SwarmRound"; DROP TABLE "SwarmRun";'
@@ -314,7 +328,7 @@ npx prisma generate && npx tsc --noEmit                                       # 
 
 # 两条门禁
 node scripts/check-public-brand.mjs                                           # ok
-node scripts/check-reviewed-ci-coverage.mjs --strict                          # 38 covered; pending=0
+node scripts/check-reviewed-ci-coverage.mjs --strict                          # 39 covered; pending=0
 
 # 现状三条硬限制（swarm 不动它们，理由见 §二）
 grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts
