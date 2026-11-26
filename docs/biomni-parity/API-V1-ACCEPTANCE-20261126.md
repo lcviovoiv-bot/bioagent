@@ -53,7 +53,7 @@ ok 4 - 9. 目录移动
 ok 5 - 10. 结果集复制
 # tests 11   # pass 11   # fail 0
 
-[ci-coverage] STRUCTURE PASS — 45 reviewed tests covered; pending=0.
+[ci-coverage] STRUCTURE PASS — 46 reviewed tests covered; pending=0.
 ```
 
 贯穿链路用例核对的具体对象：
