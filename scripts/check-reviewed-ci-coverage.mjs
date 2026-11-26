@@ -152,34 +152,55 @@ export function coverageReport({ cwd = root, workflows = WORKFLOWS, reviewedTest
   const missing = [];
   const stale = [];
   const pending = [];
-  const executed = new Set();
+  const executedOnPr = new Set();
+  const executedNightlyOnly = new Set();
   for (const wf of workflows) {
     const p = join(cwd, wf);
     if (!existsSync(p)) return { error: `workflow missing: ${wf}` };
+    const cadence = wf.endsWith("agent-guards.yml") ? "nightly" : "pr";
     try {
-      const parsed = parseWorkflow(readFileSync(p, "utf8"), {
-        cadence: wf.endsWith("agent-guards.yml") ? "nightly" : "pr",
-      });
-      for (const f of parsed.executed) executed.add(f);
+      const parsed = parseWorkflow(readFileSync(p, "utf8"), { cadence });
+      // A step parsed out of a nightly workflow is still "covered" (it will run
+      // eventually), but it is NOT evidence for the pull request under review.
+      // Keep the two sets apart so the report cannot imply PR-level proof.
+      for (const f of parsed.executed) {
+        (cadence === "pr" ? executedOnPr : executedNightlyOnly).add(f);
+      }
       for (const error of parsed.errors) missing.push({ file: wf, reason: error });
     } catch (error) {
       missing.push({ file: wf, reason: `invalid workflow structure: ${error.message}` });
     }
   }
+  const nightlyOnlyTests = reviewedTests
+    .filter((entry) => !executedOnPr.has(entry.file) && executedNightlyOnly.has(entry.file))
+    .map((entry) => entry.file);
+  let prVerifiedCount = 0;
 
   for (const entry of reviewedTests) {
     const present = existsSync(join(cwd, entry.file));
-    const referenced = executed.has(entry.file);
+    const referenced = executedOnPr.has(entry.file) || executedNightlyOnly.has(entry.file);
     if (entry.status === "pending" && !present) {
       pending.push({ file: entry.file, packages: entry.packages });
     } else if (!present) {
       stale.push({ file: entry.file, reason: `${entry.status} reviewed test file is missing` });
     } else if (!referenced) {
       missing.push({ file: entry.file, packages: entry.packages, reason: "present but not executed by an enabled workflow step" });
+    } else if (executedOnPr.has(entry.file)) {
+      prVerifiedCount += 1;
     }
   }
   if (strict && pending.length) missing.push({ file: "reviewed-test-ledger", reason: `strict G0 requires zero pending tests (${pending.length} remain)` });
-  return { missing, stale, pending, executedCount: executed.size, mergedCount: reviewedTests.filter((e) => e.status === "merged").length, pendingCount: reviewedTests.filter((e) => e.status === "pending").length, g0: pending.length === 0 && missing.length === 0 && stale.length === 0 };
+  return {
+    missing, stale, pending,
+    executedOnPr: [...executedOnPr],
+    executedNightlyOnly: [...executedNightlyOnly].filter((file) => !executedOnPr.has(file)),
+    nightlyOnlyTests,
+    prVerifiedCount,
+    executedCount: new Set([...executedOnPr, ...executedNightlyOnly]).size,
+    mergedCount: reviewedTests.filter((e) => e.status === "merged").length,
+    pendingCount: reviewedTests.filter((e) => e.status === "pending").length,
+    g0: pending.length === 0 && missing.length === 0 && stale.length === 0,
+  };
 }
 
 function main() {
@@ -187,6 +208,11 @@ function main() {
   const report = coverageReport({ strict });
   if (report.error) { console.error(`[ci-coverage] ${report.error}`); process.exit(1); }
   for (const p of report.pending) console.log(`  PENDING: ${p.file} (${p.packages.join(", ")})`);
+  if (report.nightlyOnlyTests.length) {
+    console.log(
+      `  NIGHTLY-ONLY: ${report.nightlyOnlyTests.join(", ")} — 在解析的这 4 条 workflow 内仅 nightly 执行（其他 workflow 不在本检查范围）；不构成 PR 级执行证据，首次真实执行需 workflow_dispatch 或等 nightly`,
+    );
+  }
   if (report.missing.length || report.stale.length) {
     console.error("[ci-coverage] FAILED — coverage gaps:");
     for (const m of report.missing) console.error(`  MISSING: ${JSON.stringify(m)}`);
@@ -194,8 +220,9 @@ function main() {
     console.error(`  (executable test paths: ${report.executedCount}, pending: ${report.pending.length})`);
     process.exit(1);
   }
-  if (report.g0) console.log(`[ci-coverage] STRUCTURE PASS — ${report.mergedCount + report.pendingCount} reviewed tests covered; pending=0. Actual integrated-head run evidence is still required for G0.`);
-  else console.log(`[ci-coverage] COVERAGE OK, G0 NOT CLEARED — ${report.mergedCount} merged tests covered; pending=${report.pending.length}.`);
+  const total = report.mergedCount + report.pendingCount;
+  if (report.g0) console.log(`[ci-coverage] STRUCTURE PASS — ${total} reviewed tests covered (pr-verified: ${report.prVerifiedCount}, nightly-only: ${report.nightlyOnlyTests.length}), pending=0. Actual integrated-head run evidence is still required for G0.`);
+  else console.log(`[ci-coverage] COVERAGE OK, G0 NOT CLEARED — ${total} reviewed tests covered (pr-verified: ${report.prVerifiedCount}, nightly-only: ${report.nightlyOnlyTests.length}); pending=${report.pending.length}.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

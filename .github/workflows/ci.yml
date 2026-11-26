@@ -48,6 +48,11 @@ jobs:
       # 笔记 Markdown / 布局持久化、图注写入。文件名清单见 scripts/parity-gate.ts。
       - name: Biomni parity gate (curated contracts, not the whole suite)
         run: npm run check:parity
+      # The importer writes into public/bioagent-apps/** at deploy time. It is a
+      # ~5s hermetic test (mkdtemp roots, no DB, no network), so it belongs on
+      # pull requests: a step that only runs at night gives a PR no evidence.
+      - name: Atlas snapshot backfill importer (dry-run, apply, stale lock, already-recorded)
+        run: npx tsx --test tests/atlas-snapshot-backfill.test.ts
       - name: Install numpy and matplotlib for publication figures
         run: python -m pip install --disable-pip-version-check numpy matplotlib
       - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/plot-publication-style.test.ts tests/plot-specialized-render.test.ts tests/delivery.test.ts tests/catalog.test.ts
