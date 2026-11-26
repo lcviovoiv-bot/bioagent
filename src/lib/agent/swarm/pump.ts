@@ -691,6 +691,10 @@ export async function pumpSwarm(
         budgetFen: run.budgetFen,
         consumedFen: run.consumedFen,
         failedNodes: step.failedNodes,
+        // Run-wide ceiling: a condition-true round cannot be staffed when the
+        // approved agents are already all instantiated.
+        maxAgents: run.maxAgents,
+        totalMembers,
       });
 
       const errors = round.filter((m) => m.status === "error").length;
@@ -742,7 +746,15 @@ export async function pumpSwarm(
           swarmId: run.id,
           from: ["running"],
           to: "synthesizing",
-          errorCode: repeat.reason === "budget_exhausted" ? "budget_exhausted" : "",
+          // Two different stops: out of money, or out of agents. Calling the
+          // latter `budget_exhausted` when nothing was overspent hides the real
+          // reason the condition-true round could not be staffed.
+          errorCode:
+            repeat.reason === "budget_exhausted"
+              ? "budget_exhausted"
+              : repeat.reason === "agents_exhausted"
+                ? "agent_ceiling"
+                : "",
           now: clock(),
         });
         const synthesised = await synthesizeRun(deps, { ...run, status: "synthesizing" }, plan, clock);

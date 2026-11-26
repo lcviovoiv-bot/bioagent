@@ -62,6 +62,41 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 /**
+ * Read a reported score value.
+ *
+ * Only a number, or a string that is entirely a number, is a score. `Number()`
+ * alone turns `null`, `""`, `false` and `[]` into `0`, and a zero on a
+ * lower-is-better metric is the best possible value — a member that reported
+ * nothing would win the round and seed the next one with a measurement nobody
+ * made. The member prompt shows `"score":null` as the way to say "no number",
+ * so this path is load-bearing, not defensive.
+ */
+export function readScoreValue(raw: unknown): number | null {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  if (typeof raw !== "string") return null;
+  const text = raw.trim();
+  if (!text) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** The explicit spellings that mean "smaller is better"; everything else keeps the default. */
+const LOWER_IS_BETTER_WORDS: ReadonlySet<string> = new Set(["false", "0", "no"]);
+
+/**
+ * Read the metric direction.
+ *
+ * `!== false` alone reads the string `"false"` (and `0`) as "higher is better",
+ * which inverts the ranking: the winner becomes the worst member. Anything not
+ * explicitly in `LOWER_IS_BETTER_WORDS` keeps the documented "higher" default.
+ */
+export function readHigherIsBetter(raw: unknown): boolean {
+  if (raw === false || raw === 0) return false;
+  if (typeof raw === "string") return !LOWER_IS_BETTER_WORDS.has(raw.trim().toLowerCase());
+  return true;
+}
+
+/**
  * Read the last `score` entry of a member trace.
  *
  * Last, not first: a retried member appends, and the newest answer is the one
@@ -89,9 +124,9 @@ export function readMemberScore(traceJson: string): MemberScore | null {
     const record = asRecord(payload);
     if (!record) return null;
     const name = typeof record.name === "string" ? record.name.trim() : "";
-    const value = Number(record.value);
-    if (!name || !Number.isFinite(value)) return null;
-    return { name, value, higherIsBetter: record.higher_is_better !== false };
+    const value = readScoreValue(record.value);
+    if (!name || value === null) return null;
+    return { name, value, higherIsBetter: readHigherIsBetter(record.higher_is_better) };
   }
   return null;
 }
@@ -268,7 +303,8 @@ export type RepeatReason =
   | "repeat_if_missing"
   | "repeat_if_unparsed"
   | "condition_metric_mismatch"
-  | "condition_false";
+  | "condition_false"
+  | "agents_exhausted";
 
 export interface RepeatDecision {
   repeat: boolean;
@@ -288,6 +324,10 @@ export interface RepeatInput {
   budgetFen: number;
   consumedFen: number;
   failedNodes?: string[];
+  /** Approved run-wide agent ceiling; omitted means "no ceiling gate" (old behaviour). */
+  maxAgents?: number;
+  /** Members already instantiated for the whole run; compared against `maxAgents`. */
+  totalMembers?: number;
 }
 
 /**
@@ -297,7 +337,11 @@ export interface RepeatInput {
  *  2. rounds — the approved round count is a ceiling, not a target;
  *  3. a failed round — repeating it buys the same failure;
  *  4. selection — no comparable winner means nothing to build on;
- *  5. the condition itself.
+ *  5. the condition itself;
+ *  6. the agent ceiling — the condition says the round *should* repeat, but a run
+ *     with no agents left cannot staff it. Last because it supplements a yes, it
+ *     is not a stop of its own: a plan that ran exactly as approved must not be
+ *     reported as "clipped by the cap" when nothing was clipped.
  */
 export function decideRepeat(input: RepeatInput): RepeatDecision {
   const { repeatIf, selection, round, maxRounds, budgetFen, consumedFen } = input;
@@ -355,6 +399,13 @@ export function decideRepeat(input: RepeatInput): RepeatDecision {
     return stop(
       "condition_false",
       `repeat_if「${raw}」不成立（${metricName}=${selection.value}），停止于第 ${round} 轮`,
+      condition,
+    );
+  }
+  if (typeof input.maxAgents === "number" && typeof input.totalMembers === "number" && input.totalMembers >= input.maxAgents) {
+    return stop(
+      "agents_exhausted",
+      `repeat_if「${raw}」成立，但成员名额已用尽（${input.totalMembers}/${input.maxAgents}），派不出第 ${round + 1} 轮的成员`,
       condition,
     );
   }

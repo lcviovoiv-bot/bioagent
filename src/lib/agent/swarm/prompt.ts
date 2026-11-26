@@ -19,7 +19,7 @@
  * UI (unparseable plan → render the code block, do not render nothing).
  */
 import type { SwarmPlanTask } from "./plan";
-import type { MemberScore } from "./select";
+import { readHigherIsBetter, readScoreValue, type MemberScore } from "./select";
 
 /** One upstream result a member is allowed to build on. */
 export interface UpstreamResult {
@@ -187,7 +187,7 @@ function readScore(input: unknown): MemberScore | null {
   const record = asRecord(input);
   if (!record) return null;
   const name = str(record.name);
-  const value = Number(record.value);
-  if (!name || !Number.isFinite(value)) return null;
-  return { name, value, higherIsBetter: record.higher_is_better !== false };
+  const value = readScoreValue(record.value);
+  if (!name || value === null) return null;
+  return { name, value, higherIsBetter: readHigherIsBetter(record.higher_is_better) };
 }

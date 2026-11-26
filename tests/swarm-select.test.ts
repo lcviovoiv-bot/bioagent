@@ -16,7 +16,9 @@ import {
   decideRepeat,
   describeSelection,
   parseRepeatCondition,
+  readHigherIsBetter,
   readMemberScore,
+  readScoreValue,
   selectRoundBest,
   type RoundSelection,
   type ScorableMember,
@@ -308,4 +310,135 @@ test("the selection line always says who won or why nobody did", () => {
   assert.match(describeSelection(selection({ reason: "no_candidates", unscored: 4 })), /4 个成员未给 score/);
   assert.match(describeSelection(selection({ reason: "ambiguous_metric", metricName: null })), /指标名不一致/);
   assert.match(describeSelection(selection({ reason: "ambiguous_metric", metricName: "score" })), /方向不一致/);
+});
+
+/** The exact behavioural edges of the two shared readers. */
+
+/** A trace whose score payload is written verbatim, so odd values survive JSON. */
+function rawTrace(value: unknown, higher: unknown = false, name = "macro_rmse"): string {
+  const payload: Record<string, unknown> = { name, value, higher_is_better: higher };
+  return JSON.stringify([{ kind: "parse", text: "structured" }, { kind: "score", text: JSON.stringify(payload) }]);
+}
+
+function rawMember(id: string, ordinal: number, value: unknown, higher: unknown = false, status = "done"): ScorableMember {
+  return { id, nodeName: "try", ordinal, status, traceJson: rawTrace(value, higher) };
+}
+
+test("null, blank, boolean and container values are not scores", () => {
+  for (const value of [null, "", "   ", false, true, [], {}]) {
+    assert.equal(readMemberScore(rawTrace(value)), null, `value ${JSON.stringify(value)} must not be a score`);
+  }
+  // A string that is not entirely a number told us nothing comparable.
+  assert.equal(readMemberScore(rawTrace("0.72±0.03")), null);
+
+  // NaN/Infinity do not survive JSON as themselves, so probe the reader directly.
+  assert.equal(readScoreValue(Number.NaN), null);
+  assert.equal(readScoreValue(Number.POSITIVE_INFINITY), null);
+  assert.equal(readScoreValue(Number.NEGATIVE_INFINITY), null);
+  assert.equal(readScoreValue(undefined), null);
+  assert.equal(readScoreValue({}), null);
+  assert.equal(readScoreValue([]), null);
+  assert.equal(readScoreValue("abc"), null);
+});
+
+test("a member with no score cannot win a lower-is-better round by defaulting to zero", () => {
+  const result = selectRoundBest([rawMember("silent", 0, null), member("real", 1, rmse(0.9))]);
+  assert.equal(result.reason, "ok");
+  assert.equal(result.bestMemberId, "real", "the member that actually measured something wins");
+  assert.equal(result.value, 0.9);
+  assert.equal(result.candidates, 1);
+  assert.equal(result.unscored, 1);
+
+  // A round where nobody reported a number is still "no winner", never "0 wins".
+  const empty = selectRoundBest([rawMember("a", 0, null), rawMember("b", 1, "")]);
+  assert.equal(empty.reason, "no_candidates");
+  assert.equal(empty.bestMemberId, null);
+  assert.equal(empty.unscored, 2);
+});
+
+test("zero is a real score, whether written as a number or as a string", () => {
+  assert.deepEqual(readMemberScore(trace(rmse(0))), { name: "macro_rmse", value: 0, higherIsBetter: false });
+  assert.deepEqual(readMemberScore(rawTrace("0")), { name: "macro_rmse", value: 0, higherIsBetter: false });
+
+  for (const candidate of [rawMember("zero", 1, 0), rawMember("zero", 1, "0")]) {
+    const result = selectRoundBest([member("worse", 0, rmse(0.4)), candidate]);
+    assert.equal(result.reason, "ok");
+    assert.equal(result.bestMemberId, "zero", "0 is the smallest error, not a missing one");
+    assert.equal(result.value, 0);
+  }
+});
+
+test("higher_is_better is read from every spelling a planner may write", () => {
+  for (const lower of [false, "false", " FALSE ", 0, "0", "no", "No"]) {
+    assert.equal(readHigherIsBetter(lower), false, `${JSON.stringify(lower)} means smaller is better`);
+  }
+  for (const higher of [true, "true", 1, "yes", undefined, null, "maybe"]) {
+    assert.equal(readHigherIsBetter(higher), true, `${JSON.stringify(higher)} keeps the default`);
+  }
+
+  // The string spelling and the boolean spelling must produce the same score.
+  assert.deepEqual(readMemberScore(rawTrace(0.72, "false")), readMemberScore(rawTrace(0.72, false)));
+
+  // And the direction must actually rank, not just set a flag.
+  const result = selectRoundBest([rawMember("large", 0, 0.9, "false"), rawMember("small", 1, 0.7, "false")]);
+  assert.equal(result.bestMemberId, "small", 'the string "false" still means lower is better');
+  assert.equal(result.higherIsBetter, false);
+});
+
+test("a tie in support between two opposite-direction metrics names no winner", () => {
+  const result = selectRoundBest([
+    member("a", 0, rmse(0.8)),
+    member("b", 1, rmse(0.7)),
+    member("c", 2, { name: "auc", value: 0.9 }),
+    member("d", 3, { name: "auc", value: 0.95 }),
+  ]);
+  assert.equal(result.reason, "ambiguous_metric");
+  assert.equal(result.metricName, null);
+  assert.equal(result.bestMemberId, null);
+  assert.equal(result.value, null);
+  assert.equal(result.candidates, 4);
+});
+
+test("equal values are broken by fan-out ordinal even when the ids sort the other way", () => {
+  const result = selectRoundBest([member("z", 0, rmse(0.7)), member("a", 1, rmse(0.7))]);
+  assert.equal(result.reason, "ok");
+  assert.equal(result.bestMemberId, "z", "ordinal 0 wins regardless of id order");
+  assert.equal(result.bestOrdinal, 0);
+});
+
+test("a full agent ceiling stops a repeat the condition would have bought", () => {
+  const base = {
+    repeatIf: "macro_rmse > 0.75",
+    selection: selection({ value: 0.78 }),
+    round: 1,
+    maxRounds: 5,
+    budgetFen: 100,
+    consumedFen: 40,
+  };
+
+  const full = decideRepeat({ ...base, maxAgents: 4, totalMembers: 4 });
+  assert.equal(full.repeat, false);
+  assert.equal(full.reason, "agents_exhausted");
+  assert.match(full.detail, /4\/4/);
+  assert.match(full.detail, /第 2 轮/);
+
+  const room = decideRepeat({ ...base, maxAgents: 4, totalMembers: 3 });
+  assert.equal(room.repeat, true, "one slot left is enough to staff the next round");
+
+  // Ceilings still outrank the gate: money first, then rounds.
+  assert.equal(
+    decideRepeat({ ...base, consumedFen: 100, maxAgents: 4, totalMembers: 4 }).reason,
+    "budget_exhausted",
+  );
+  assert.equal(decideRepeat({ ...base, round: 5, maxAgents: 4, totalMembers: 4 }).reason, "rounds_exhausted");
+  // A full ceiling does not manufacture a repeat out of a false condition.
+  assert.equal(
+    decideRepeat({ ...base, selection: selection({ value: 0.72 }), maxAgents: 4, totalMembers: 4 }).reason,
+    "condition_false",
+  );
+  // Only one of the two counts is not a gate: the old behaviour is preserved.
+  assert.equal(decideRepeat({ ...base, maxAgents: 4 }).repeat, true);
+  const legacy = decideRepeat(base);
+  assert.equal(legacy.repeat, true);
+  assert.equal(legacy.reason, "repeat");
 });
