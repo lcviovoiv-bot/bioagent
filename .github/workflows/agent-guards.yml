@@ -166,6 +166,10 @@ jobs:
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-pump.test.ts
     - name: Swarm round selection and repeat condition (S3)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-select.test.ts
+    - name: Swarm synthesis report (S4)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-synthesis.test.ts
+    - name: Chem structure columns and SDF parsing (CH-1)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/chem-sdf.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/org-audit.test.ts tests/rbac-contract.test.ts tests/backend-e2e-acceptance.test.ts tests/billing-conservation.test.ts tests/entitlement-idempotency.test.ts tests/dag-machine.test.ts
     - name: Plan V2 build frozen scope
