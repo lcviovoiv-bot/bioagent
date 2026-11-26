@@ -215,7 +215,6 @@ export const clarificationFinalizeFaults = new Set<"plan-bind" | "card-cleanup">
 class MissingTurnInputsError extends Error {}
 
 export async function runZhisheng(input: {
-  projectId?: string;
   query: string;
   userId: string;
   conversationId?: string;
