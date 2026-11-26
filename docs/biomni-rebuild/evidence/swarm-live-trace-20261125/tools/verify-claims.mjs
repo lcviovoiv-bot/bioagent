@@ -81,5 +81,75 @@ const peer3 = c3.messages.filter(m => m.from_task_id !== m.to_task_id
   && parent3.get(m.to_task_name) !== m.from_task_id).length;
 eq('r3 peer messages', peer3, 0);
 
+// ---- workspace layer (05-workspace-tree.md)
+const wsp = t => JSON.parse(fs.readFileSync(path.join(D, 'data', 'workspace', `${t}.json`), 'utf8'));
+const w1 = wsp('r1'), w2 = wsp('r2'), w3 = wsp('r3');
+eq('W15 r1 workspace files', w1.length, 1448);
+eq('W15 r2 workspace files', w2.length, 744);
+eq('W13 r3 workspace files', w3.length, 18);
+
+const kids1 = {};
+t1.nodes.forEach(n => { if (n.parent_session_id && byId1.has(n.parent_session_id)) (kids1[n.parent_session_id] = kids1[n.parent_session_id] || []).push(n); });
+const dz = t1.nodes.filter(n => depth(n.session_id) === 1);
+const az = t1.nodes.filter(n => depth(n.session_id) === 2);
+const aspectOf = n => (kids1[n.session_id] || []).filter(k => depth(k.session_id) === 2).length;
+eq('W01 r1 aspect nodes', az.length, 398);
+eq('W02 r1 disease nodes', dz.length, 92);
+eq('W03 r1 aspect shortfall vs 9/disease', dz.length * 9 - az.length, 430);
+const ah = {};
+dz.forEach(n => { const c = aspectOf(n); ah[c] = (ah[c] || 0) + 1; });
+const ahS = {}; Object.keys(ah).map(Number).sort((a, b) => a - b).forEach(k => (ahS[k] = ah[k]));
+eq('W04 r1 aspects-per-disease histogram', ahS, { 0: 14, 1: 5, 2: 10, 3: 7, 4: 17, 5: 5, 6: 9, 7: 9, 8: 2, 9: 14 });
+const fullDz = dz.filter(n => aspectOf(n) >= 9);
+eq('W05 r1 diseases with full 9 aspects', fullDz.length, 14);
+
+const dirs = {};
+w1.forEach(f => {
+  const s = f.path.split('/');
+  if (s[0] !== 'diseases' || s.length < 4) return;
+  const k = s.slice(0, 3).join('/');
+  dirs[k] = dirs[k] || { sec: 0, ts: [] };
+  dirs[k].ts.push(f.mtime);
+  if (s[3] === 'sections' && s[4] !== 'wtest') dirs[k].sec++;
+});
+eq('W08 r1 disease dirs', Object.keys(dirs).length, 100);
+const secHist = {}; Object.values(dirs).forEach(d => (secHist[d.sec] = (secHist[d.sec] || 0) + 1));
+const secHistS = {}; Object.keys(secHist).map(Number).sort((a, b) => a - b).forEach(k => (secHistS[k] = secHist[k]));
+eq('W08 r1 sections per disease dir (excl. wtest)', secHistS, { 9: 100 });
+  eq('W08 r1 total section files (excl. wtest)', Object.values(dirs).reduce((a, d) => a + d.sec, 0), 900);
+  eq('W08 r1 wtest self-check residue', w1.filter(f => f.path.endsWith('/sections/wtest')).length, 1);
+
+const firstSec = {};
+w1.forEach(f => { const s = f.path.split('/'); if (s[0] === 'diseases' && s[3] === 'sections') { const k = s[2]; if (!firstSec[k] || f.mtime < firstSec[k]) firstSec[k] = f.mtime; } });
+const dirOf = name => { const sl = slug(String(name || '')); return Object.keys(dirs).find(k => k.endsWith('/' + sl)) || null; };
+const fullT0 = fullDz.map(n => firstSec[Object.keys(firstSec).find(k => dirOf(n.task_name)?.endsWith(k))] ?? '9999');
+eq('W06 r1 full-9 diseases all start <= 18:04:46', fullT0.every(t => String(t).slice(0, 19) <= '2026-11-13T18:04:46'), true);
+const partDz = dz.filter(n => aspectOf(n) < 9);
+const partAvg = partDz.reduce((a, n) => a + aspectOf(n), 0) / partDz.length;
+eq('W07 r1 partial diseases mean aspects', Number(partAvg.toFixed(2)), 3.49);
+
+let secGtAgent = 0, secLtAgent = 0;
+dz.forEach(n => { const d = dirOf(n.task_name); if (!d) return; const s = dirs[d].sec; if (s > aspectOf(n)) secGtAgent++; if (s < aspectOf(n)) secLtAgent++; });
+eq('W09 r1 section>agent count', secGtAgent, 78);
+eq('W09 r1 section<agent count', secLtAgent, 0);
+
+const zero = ['loeys-dietz-syndrome', 'brugada-syndrome', 'catecholaminergic-polymorphic-ventricular-tachycardia', 'romano-ward-syndrome', 'arrhythmogenic-cardiomyopathy', 'williams-beuren-syndrome', 'hypoplastic-left-heart-syndrome', 'left-ventricular-noncompaction'];
+const zeroLast = zero.map(z => dirs[Object.keys(dirs).find(k => k.endsWith('/' + z))]?.ts.sort().pop());
+eq('W10 r1 8 zero-session diseases all finish in 18:29:1x', zeroLast.every(t => t && String(t).slice(0, 19) >= '2026-11-13T18:29:11' && String(t).slice(0, 19) <= '2026-11-13T18:29:17'), true);
+
+const chTs = w1.filter(f => f.path.startsWith('chapters/')).map(f => f.mtime).sort();
+eq('W11 r1 last chapter write', chTs[chTs.length - 1].slice(11, 19), '18:31:01');
+
+const r1Last = w2.filter(f => /\/round1\//.test(f.path)).map(f => f.mtime).sort().pop();
+const r2Ideas = w2.find(f => /\/round2\/IDEAS\.md$/.test(f.path));
+eq('W12 r2 round2 IDEAS written before round1 finished', r2Ideas.mtime < r1Last, true);
+
+const tm = w3.find(f => f.path === 'tournament_matches.json');
+eq('W13 r3 tournament_matches exists', !!tm, true);
+eq('W13 r3 tournament_matches size', tm.size, 37304);
+eq('W13 r3 tournament_matches mtime', tm.mtime.slice(11, 19), '17:33:16');
+const r3res = res('r3').results.map(r => r.name);
+eq('W14 r3 workspace files absent from results', w3.filter(f => !r3res.some(n => n.includes(f.path))).length, 18);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

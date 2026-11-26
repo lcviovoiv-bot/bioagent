@@ -166,6 +166,8 @@ jobs:
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-pump.test.ts
     - name: Swarm round selection and repeat condition (S3)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-select.test.ts
+    - name: Swarm tournament and comparison ledger (S5)
+      run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-tournament.test.ts
     - name: Swarm blackboard and report (S4)
       run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-report.test.ts
     - name: WorkBuddy reviewed contracts and boundary regressions
