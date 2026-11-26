@@ -78,6 +78,7 @@ export type StreamHandlers = {
  * `query` remains a display summary only and is not used for intent routing.
  */
 export type ChatTurnBody = {
+  projectId?: string;
   query: string;
   conversationId?: string;
   mode?: string;

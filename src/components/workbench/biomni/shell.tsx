@@ -1,5 +1,7 @@
 "use client";
 
+import { useWorkbenchProjectId } from "@/components/workbench/project-context";
+
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
@@ -48,7 +50,6 @@ import {
   setComposerFieldCaret,
   useComposerTypeahead,
 } from "@/components/workbench/ComposerTypeahead";
-import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
 import { toast } from "sonner";
 import { Image as ImageIcon } from "lucide-react";
@@ -773,12 +774,10 @@ export function Composer({
   /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
   drawMolecule?: boolean;
 }) {
+  const projectId = useWorkbenchProjectId();
   const ref = useRef<HTMLDivElement | null>(null);
   const pasteBusy = useRef(false);
   const { t, locale } = useI18n();
-  const [moleculeOpen, setMoleculeOpen] = useState(false);
-  const [moleculeValue, setMoleculeValue] = useState("");
-  const [moleculeError, setMoleculeError] = useState("");
   // `disabled` from TaskShell means "send is unavailable" (empty draft), not
   // "input is locked". Archive keeps contenteditable="true" on an empty composer.
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
@@ -818,7 +817,7 @@ export function Composer({
       // Local thumbnails for chips while the upload finishes (Biomni shows the image).
       const previews = new Map(images.map((image) => [image.name, URL.createObjectURL(image)]));
       try {
-        const result = await uploadFiles(images);
+        const result = await uploadFiles(images, { projectId });
         if (result.uploaded.length) {
           onFilesUploaded?.(
             result.uploaded.map((file) => ({
@@ -853,7 +852,7 @@ export function Composer({
       }
       return true;
     },
-    [locale, onFilesChanged, onFilesUploaded, onUploadingChange, sending],
+    [projectId, locale, onFilesChanged, onFilesUploaded, onUploadingChange, sending],
   );
   return (
     <div className="px-8" data-testid="composer-stack-region">
@@ -881,56 +880,6 @@ export function Composer({
           <div className="rounded-lg bg-card text-card-foreground shadow-lg border">
             <div className="p-2">
               <div className="flex flex-col gap-0">
-                {moleculeOpen ? (
-                  <div className="mb-2 rounded-md border border-border bg-muted/40 p-2" data-molecule-input="true">
-                    <div className="mb-1 text-[11px] font-medium text-foreground/80">分子 SMILES</div>
-                    <textarea
-                      value={moleculeValue}
-                      onChange={(event) => {
-                        setMoleculeValue(event.target.value);
-                        setMoleculeError("");
-                      }}
-                      rows={2}
-                      maxLength={MAX_SMILES_LENGTH}
-                      aria-label="SMILES"
-                      placeholder="例如 CCO 或 c1ccccc1"
-                      className="w-full resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-ring"
-                    />
-                    {moleculeError ? <p className="mt-1 text-[11px] text-destructive">{moleculeError}</p> : null}
-                    <div className="mt-1 flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoleculeOpen(false);
-                          setMoleculeError("");
-                        }}
-                        className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-                      >
-                        取消
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const parsed = sanitizeSmiles(moleculeValue);
-                          if (!parsed.ok) {
-                            setMoleculeError(
-                              parsed.error === "empty" ? "请输入 SMILES" : parsed.error === "too_long" ? "SMILES 过长" : "SMILES 含非法字符",
-                            );
-                            return;
-                          }
-                          const block = moleculePromptBlock(parsed.smiles);
-                          onChange(value.trim() ? `${value.replace(/\s+$/, "")}\n\n${block}` : block);
-                          setMoleculeOpen(false);
-                          setMoleculeValue("");
-                          setMoleculeError("");
-                        }}
-                        className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-                      >
-                        插入
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
                 {(attachments.length > 0 || selectedSkill) && <div className="flex flex-wrap gap-1.5 px-4 pt-2" aria-label={locale === "en" ? "Attached to this message" : "本轮附件与技能"} data-testid="composer-attachments">
                   {attachments.map((file, index) => {
                     const isImage = isImageAttachmentName(file.name);
@@ -1027,10 +976,6 @@ export function Composer({
                       onUploadingChange={onUploadingChange}
                       onAttachSkill={onAttachSkill}
                       onComposerTrigger={focusComposerTrigger}
-                      onDrawMolecule={() => {
-                        setMoleculeOpen(true);
-                        setMoleculeError("");
-                      }}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
