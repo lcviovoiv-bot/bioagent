@@ -2,7 +2,7 @@
 
 import { isValidElement, useMemo, type ReactNode } from "react";
 import type { Components } from "react-markdown";
-import { Layers } from "lucide-react";
+import { Layers, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { parseSwarmFence } from "@/lib/agent/swarm/ui";
@@ -15,7 +15,16 @@ import { SwarmPlanGraph } from "./swarm-plan-graph";
  * 能复制的 JSON 更糟，用户既看不懂也修不了。`parseSwarmFence` 负责判定，这里只决定
  * 画卡片还是画 `<pre>`。
  */
-export function SwarmFenceCard({ source, className }: { source: string; className?: string }) {
+export function SwarmFenceCard({
+  source,
+  className,
+  onStart,
+}: {
+  source: string;
+  className?: string;
+  /** 提供时才画「按此计划开跑」：回放/分享与只读态不传，卡片就恒为只读。 */
+  onStart?: (source: string) => void;
+}) {
   const { t } = useI18n();
   const parsed = useMemo(() => parseSwarmFence(source), [source]);
 
@@ -46,6 +55,19 @@ export function SwarmFenceCard({ source, className }: { source: string; classNam
           {parsed.plan.repeat_if}
         </p>
       ) : null}
+      {onStart ? (
+        // 点击只把计划交给侧栏（由它建计划并画批准卡）：卡片自己不建 run，
+        // 因为这里没有 run id，也没有部署上限 —— 两样都得由服务端给。
+        <button
+          type="button"
+          data-testid="swarm-fence-start"
+          onClick={() => onStart(parsed.raw)}
+          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+        >
+          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+          {t("swarm.plan.start")}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -72,13 +94,13 @@ function flattenText(node: ReactNode): string {
  * 只有 `language-swarm` 换成卡片。挂在这里而不是全局 `mdComponents`，
  * 是为了不改变笔记/技能正文里的代码块行为。
  */
-export function withSwarmFence(components: Components): Components {
+export function withSwarmFence(components: Components, options?: { onStart?: (source: string) => void }): Components {
   const basePre = components.pre;
   return {
     ...components,
     pre: (props) => {
       const source = swarmFenceSource(props.children);
-      if (source !== null) return <SwarmFenceCard source={source} />;
+      if (source !== null) return <SwarmFenceCard source={source} onStart={options?.onStart} />;
       if (basePre) {
         const Base = basePre as (input: typeof props) => ReactNode;
         return <>{Base(props)}</>;

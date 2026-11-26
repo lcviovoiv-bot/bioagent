@@ -1,0 +1,364 @@
+"use client";
+
+/**
+ * Swarm 侧栏（右侧独立列）。
+ *
+ * 为什么是独立列而不是第五个 dock 分区：dock 的四个分区是「这个线程产出了什么」
+ * （待办/结果/计算/笔记），显示与否由布局偏好决定，默认全开；swarm 是**开跑之后才存在**
+ * 的支线，默认不该占位。做成独立列后，只有「有 swarm 或有可开跑的计划」时才出现，
+ * 老任务与回放布局的像素完全不变。
+ *
+ * 三种形态共用一份数据（`GET /api/conversations/[id]/swarm`）：
+ *   - 待批准 → 只要计划与成本（成员在批准后 dispatch 才存在，提前画等于骗人）；
+ *   - 在跑   → 成员树 + steering；
+ *   - 终态   → 汇总与每个成员的答案。
+ *
+ * **驱动方式（诚实边界）**：仓库里没有后台 worker，pump 只有路由、没有调用方。为了让
+ * 「批准 → 真跑 → 出结果」在浏览器里走通，本组件在批准后与轮询时各踢一次 pump。代价
+ * 写在明处：关掉页面就不再推进（下一 tick 由后台 worker 接手才算真正解耦）。
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Layers, RefreshCw, X } from "lucide-react";
+import { authHeaders } from "@/lib/client-auth";
+import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
+import { parseSwarmFence } from "@/lib/agent/swarm/ui";
+import type { SwarmMemberView } from "@/lib/agent/swarm/ui";
+import {
+  pickSwarm,
+  planBodyFromFence,
+  readSwarmList,
+  shouldPollSwarm,
+  swarmDockMode,
+  type SwarmListResponse,
+  type SwarmViewLike,
+} from "@/lib/agent/swarm/client";
+import { SwarmPlanApprovalCard } from "./swarm-plan-approval-card";
+import { SwarmAgentsPanel } from "./swarm-agents-panel";
+import { SwarmResults } from "./swarm-results";
+
+/** 轮询间隔：与上游 child-tree 的 30s 相比，这里更短 —— 我们是自己踢 pump，看得见变化。 */
+const POLL_MS = 3000;
+
+export function SwarmDock({
+  conversationId,
+  planSource,
+  goal,
+  readOnly = false,
+  onClose,
+  className,
+  style,
+}: {
+  conversationId: string;
+  /** 消息里最后一条 ```swarm 围栏正文；为空则只能看已有的 swarm。 */
+  planSource?: string | null;
+  /** 建计划时的目标（计划本身没有 goal 字段，服务端也不从计划里猜）。 */
+  goal?: string;
+  /** 分享/回放：只读，任何写路径都不渲染。 */
+  readOnly?: boolean;
+  onClose?: () => void;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const { t } = useI18n();
+  const [data, setData] = useState<SwarmListResponse | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [busy, setBusy] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/swarm`, {
+        headers: authHeaders(),
+        cache: "no-store",
+      });
+      const body = readSwarmList(await response.json().catch(() => null));
+      if (!mounted.current) return;
+      if (!response.ok || !body) {
+        setState("error");
+        return;
+      }
+      setData(body);
+      setState("ready");
+    } catch {
+      if (mounted.current) setState("error");
+    }
+  }, [conversationId]);
+
+  useEffect(() => {
+    setState("loading");
+    void load();
+  }, [load]);
+
+  const swarm = useMemo(() => pickSwarm(data?.swarms ?? []), [data]);
+  const mode = swarmDockMode(swarm);
+
+  /** pump 推进（每次最多几步，由服务端 `MAX_PUMP_STEPS` 决定）。 */
+  const pump = useCallback(
+    async (target: SwarmViewLike | null) => {
+      if (!target || readOnly) return;
+      try {
+        await fetch(
+          `/api/agent-runs/${encodeURIComponent(target.parentRunId)}/swarm/${encodeURIComponent(target.id)}/pump`,
+          { method: "POST", headers: { ...authHeaders(), "content-type": "application/json" }, cache: "no-store", body: "{}" },
+        );
+      } catch {
+        // 推进失败不额外打扰：下一次轮询会重试，真实错误由状态与失败码呈现。
+      }
+    },
+    [readOnly],
+  );
+
+  // 运行中才轮询；每一拍先踢一次 pump，再读状态。待批准与终态不轮询（前者等用户，
+  // 后者不会变），否则会白烧请求。
+  useEffect(() => {
+    if (!shouldPollSwarm(swarm)) return;
+    const timer = setInterval(() => {
+      void (async () => {
+        await pump(swarm);
+        await load();
+      })();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [swarm, pump, load]);
+
+  const startPlan = async () => {
+    if (readOnly || busy) return;
+    const runId = data?.latestRun?.id;
+    const built = planBodyFromFence({ goal: goal ?? "", fence: planSource ?? "" });
+    if (!runId) {
+      setErrorCode("run_not_terminal");
+      return;
+    }
+    if (!built.ok || !built.body) {
+      setErrorCode(built.code ?? "plan_missing");
+      return;
+    }
+    setBusy(true);
+    setErrorCode(null);
+    try {
+      const response = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}/swarm/plan`, {
+        method: "POST",
+        headers: { ...authHeaders(), "content-type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify(built.body),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        setErrorCode(typeof body?.error === "string" ? body.error : `http_${response.status}`);
+        return;
+      }
+      await load();
+    } catch {
+      setErrorCode("network_error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * 让 lead 先生成计划（S8 `POST .../swarm/decompose`），再把产出喂给建计划接口。
+   *
+   * 这条路不需要消息里已经有 ```swarm 围栏：目标是任务标题/最后一条用户消息，模型自己拆。
+   * decompose **不写库**，所以重跑只花模型调用的钱，不会留下孤儿 SwarmRun。
+   */
+  const startWithDecompose = async () => {
+    if (readOnly || busy) return;
+    const runId = data?.latestRun?.id;
+    const trimmedGoal = (goal ?? "").trim();
+    if (!runId) {
+      setErrorCode("run_not_terminal");
+      return;
+    }
+    if (!trimmedGoal) {
+      setErrorCode("goal_missing");
+      return;
+    }
+    setBusy(true);
+    setErrorCode(null);
+    try {
+      const planned = await fetch(
+        `/api/agent-runs/${encodeURIComponent(runId)}/swarm/decompose`,
+        {
+          method: "POST",
+          headers: { ...authHeaders(), "content-type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ goal: trimmedGoal, maxAgents: data?.caps.maxAgents, maxRounds: data?.caps.maxRounds }),
+        },
+      );
+      const plannedBody = (await planned.json().catch(() => null)) as { error?: unknown; plan?: unknown } | null;
+      if (!planned.ok || !plannedBody?.plan) {
+        setErrorCode(typeof plannedBody?.error === "string" ? plannedBody.error : `http_${planned.status}`);
+        return;
+      }
+      const created = await fetch(`/api/agent-runs/${encodeURIComponent(runId)}/swarm/plan`, {
+        method: "POST",
+        headers: { ...authHeaders(), "content-type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ goal: trimmedGoal, plan: plannedBody.plan }),
+      });
+      if (!created.ok) {
+        const body = (await created.json().catch(() => null)) as { error?: unknown } | null;
+        setErrorCode(typeof body?.error === "string" ? body.error : `http_${created.status}`);
+        return;
+      }
+      await load();
+    } catch {
+      setErrorCode("network_error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onApproved = async () => {
+    // 批准后立刻踢一次：pump 是唯一推进器，没有它用户会盯着「已批准」不动。
+    await load();
+    const next = pickSwarm((await fetchListOnce(conversationId)) ?? []);
+    await pump(next);
+    await load();
+  };
+
+  const parsedPlan = useMemo(() => {
+    if (!swarm?.plan) return null;
+    const parsed = parseSwarmFence(JSON.stringify(swarm.plan));
+    return parsed.ok ? parsed.plan : null;
+  }, [swarm]);
+
+  const members = (swarm?.members ?? []) as unknown as SwarmMemberView[];
+
+  return (
+    <div
+      data-testid="swarm-dock"
+      className={cn("flex min-h-0 flex-col overflow-hidden border-l border-border bg-background", className)}
+      style={style}
+    >
+      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border px-2">
+        <Layers className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{t("swarm.dock.title")}</span>
+        {swarm ? (
+          <span className="shrink-0 rounded border border-border/70 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground">
+            {swarm.status}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          aria-label={t("swarm.dock.refresh")}
+          title={t("swarm.dock.refresh")}
+          onClick={() => void load()}
+          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+        </button>
+        {onClose ? (
+          <button
+            type="button"
+            aria-label={t("swarm.dock.close")}
+            title={t("swarm.dock.close")}
+            onClick={onClose}
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {state === "loading" ? (
+          <p className="text-[11px] text-muted-foreground">{t("swarm.dock.loading")}</p>
+        ) : state === "error" ? (
+          <div className="space-y-1.5">
+            <p className="text-[11px] text-destructive">{t("swarm.dock.failed")}</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="rounded border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent"
+            >
+              {t("swarm.dock.retry")}
+            </button>
+          </div>
+        ) : mode === "empty" ? (
+          <div className="space-y-2">
+            <p className="text-[11px] text-muted-foreground">{t("swarm.dock.emptyHint")}</p>
+            {readOnly ? null : (
+              <>
+                {/* 有围栏就按围栏开跑（用户看见的那份计划）；没有就交给 lead 拆一份。 */}
+                {planSource ? (
+                  <button
+                    type="button"
+                    data-testid="swarm-start"
+                    disabled={busy || !data?.enabled}
+                    onClick={() => void startPlan()}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busy ? t("swarm.dock.starting") : t("swarm.plan.start")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  data-testid="swarm-decompose"
+                  disabled={busy || !data?.enabled || !data?.latestRun}
+                  onClick={() => void startWithDecompose()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy ? t("swarm.dock.decomposing") : t("swarm.dock.decompose")}
+                </button>
+              </>
+            )}
+            {errorCode ? (
+              <p className="font-mono text-[11px] text-destructive" data-swarm-dock-error={errorCode}>
+                {errorCode}
+              </p>
+            ) : null}
+          </div>
+        ) : mode === "approve" && swarm && parsedPlan ? (
+          <SwarmPlanApprovalCard
+            plan={parsedPlan}
+            planRevision={swarm.planRevision}
+            parentRunId={swarm.parentRunId}
+            swarmId={swarm.id}
+            agentCap={data?.caps.maxAgents ?? swarm.maxAgents}
+            roundCap={data?.caps.maxRounds ?? swarm.maxRounds}
+            scope={swarm.scope}
+            budgetFen={null}
+            onApproved={() => void onApproved()}
+          />
+        ) : mode === "approve" ? (
+          // 计划存进库却解析不出来：不画半张卡，直接把失败码摆出来（与围栏同一口径）。
+          <p className="font-mono text-[11px] text-destructive">plan_unparsable</p>
+        ) : mode === "agents" && swarm ? (
+          <SwarmAgentsPanel
+            plan={parsedPlan}
+            members={members}
+            parentRunId={swarm.parentRunId}
+            swarmId={swarm.id}
+            onSteered={() => void load()}
+          />
+        ) : swarm ? (
+          <SwarmResults members={members} rounds={swarm.rounds} />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** 批准后需要「最新状态」再踢 pump：单独一次读，避免用闭包里刚 setState 的旧值。 */
+async function fetchListOnce(conversationId: string): Promise<SwarmViewLike[] | null> {
+  try {
+    const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/swarm`, {
+      headers: authHeaders(),
+      cache: "no-store",
+    });
+    const body = readSwarmList(await response.json().catch(() => null));
+    return body?.swarms ?? null;
+  } catch {
+    return null;
+  }
+}

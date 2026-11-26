@@ -38,10 +38,22 @@ const SWARM_KEYS = [
   "swarm.results.summary",
   "swarm.results.failed",
   "swarm.rank.notValidated",
+  // 侧栏（S6 挂载）：标题、刷新、收起、读取、失败、重试、空态、建计划中、开跑。
+  "swarm.dock.title",
+  "swarm.dock.refresh",
+  "swarm.dock.close",
+  "swarm.dock.loading",
+  "swarm.dock.failed",
+  "swarm.dock.retry",
+  "swarm.dock.emptyHint",
+  "swarm.dock.starting",
+  "swarm.plan.start",
+  "swarm.dock.decompose",
+  "swarm.dock.decomposing",
 ] as const;
 
-test("14 个 swarm 键在每种语言里都存在且非空", () => {
-  assert.equal(SWARM_KEYS.length, 14);
+test("swarm 键在每种语言里都存在且非空", () => {
+  assert.equal(SWARM_KEYS.length, 25);
   const locales = LOCALES.map((entry) => entry.value);
   // 该文件当前有 zh / en 两种；新增语言时这条断言会自动把它纳入检查。
   assert.ok(locales.length >= 2);
@@ -240,4 +252,117 @@ test("summariseSwarm：覆盖数 / 失败数 / 轮次", () => {
   assert.equal(summary.covered, 2);
   assert.equal(summary.failed, 1);
   assert.deepEqual(summary.rounds, [1, 2, 3]);
+});
+
+/* ---------------------------------------------------------------- *
+ * 挂载层（S6）：侧栏选哪条、显示哪张卡、计划从哪来
+ * ---------------------------------------------------------------- */
+
+import {
+  isSwarmTerminal,
+  lastSwarmFence,
+  pickSwarm,
+  planBodyFromFence,
+  planFenceOf,
+  readSwarmList,
+  shouldPollSwarm,
+  swarmDockMode,
+  type SwarmViewLike,
+} from "../src/lib/agent/swarm/client";
+
+function swarmRow(over: Partial<SwarmViewLike>): SwarmViewLike {
+  return {
+    id: "sw1",
+    parentRunId: "run1",
+    status: "running",
+    goal: "g",
+    scope: {},
+    planRevision: 1,
+    approvedAt: null,
+    maxAgents: 3,
+    concurrency: 2,
+    maxRounds: 1,
+    round: 1,
+    repeatIf: "",
+    errorCode: "",
+    createdAt: "2026-11-26T00:00:00.000Z",
+    startedAt: null,
+    endedAt: null,
+    plan: null,
+    rounds: [],
+    members: [],
+    ...over,
+  };
+}
+
+test("pickSwarm：活的优先，同状态取最新", () => {
+  const done = swarmRow({ id: "old-done", status: "done", createdAt: "2026-11-26T03:00:00.000Z" });
+  const running = swarmRow({ id: "live", status: "running", createdAt: "2026-11-26T01:00:00.000Z" });
+  const awaiting = swarmRow({ id: "live-2", status: "awaiting_approval", createdAt: "2026-11-26T02:00:00.000Z" });
+  assert.equal(pickSwarm([done, running, awaiting])?.id, "live-2", "待批准的更新，先看它");
+  assert.equal(pickSwarm([done, running])?.id, "live", "有活的就不显示上一次的结果");
+  assert.equal(pickSwarm([done])?.id, "old-done", "全是终态时给最近一次");
+  assert.equal(pickSwarm([]), null);
+});
+
+test("swarmDockMode：待批准不画成员，终态画结果", () => {
+  assert.equal(swarmDockMode(null), "empty");
+  assert.equal(swarmDockMode(swarmRow({ status: "awaiting_approval" })), "approve");
+  assert.equal(swarmDockMode(swarmRow({ status: "planning" })), "approve");
+  assert.equal(swarmDockMode(swarmRow({ status: "running" })), "agents");
+  assert.equal(swarmDockMode(swarmRow({ status: "synthesizing" })), "agents");
+  assert.equal(swarmDockMode(swarmRow({ status: "done" })), "results");
+  assert.equal(swarmDockMode(swarmRow({ status: "error" })), "results");
+});
+
+test("shouldPollSwarm：只有会自己变的状态才轮询", () => {
+  assert.equal(shouldPollSwarm(null), false);
+  assert.equal(shouldPollSwarm(swarmRow({ status: "awaiting_approval" })), false, "等用户，不是等机器");
+  assert.equal(shouldPollSwarm(swarmRow({ status: "running" })), true);
+  assert.equal(shouldPollSwarm(swarmRow({ status: "paused" })), true);
+  assert.equal(shouldPollSwarm(swarmRow({ status: "synthesizing" })), true);
+  assert.equal(shouldPollSwarm(swarmRow({ status: "done" })), false);
+});
+
+test("isSwarmTerminal：不认识的状态按「还在跑」处理", () => {
+  assert.equal(isSwarmTerminal("done"), true);
+  assert.equal(isSwarmTerminal("error"), true);
+  assert.equal(isSwarmTerminal("cancelled"), true);
+  assert.equal(isSwarmTerminal("paused"), false);
+  assert.equal(isSwarmTerminal("something_new"), false, "宁可多轮询一次，也不提前宣布结束");
+});
+
+test("planFenceOf：只认助手消息里的最后一条围栏", () => {
+  const first = JSON.stringify({ tasks: [{ name: "a" }] });
+  const second = JSON.stringify({ tasks: [{ name: "b" }] });
+  const messages = [
+    { role: "assistant", content: "```swarm\n" + first + "\n```" },
+    { role: "user", content: "```swarm\n" + JSON.stringify({ tasks: [{ name: "user" }] }) + "\n```" },
+    { role: "assistant", content: "先看这个\n```swarm\n" + second + "\n```\n后面还有话" },
+  ];
+  assert.equal(planFenceOf(messages), second, "取最后一条，且不认用户自己贴的");
+  assert.equal(lastSwarmFence("没有围栏"), null);
+  assert.equal(lastSwarmFence("```swarm\n{}"), null, "没有收尾围栏就不是一段可用的计划");
+});
+
+test("planBodyFromFence：缺目标或缺计划都不发请求", () => {
+  assert.equal(planBodyFromFence({ goal: "  ", fence: "{}" }).code, "goal_missing");
+  assert.equal(planBodyFromFence({ goal: "rank targets", fence: "  " }).code, "plan_missing");
+  const ok = planBodyFromFence({ goal: "rank targets", fence: " {\"tasks\":[]} " });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.body, { goal: "rank targets", plan: "{\"tasks\":[]}" });
+});
+
+test("readSwarmList：形状不对就当没有，不让半份数据进渲染", () => {
+  assert.equal(readSwarmList(null), null);
+  assert.equal(readSwarmList({ swarms: [] }), null, "缺 caps 不能猜上限");
+  const good = readSwarmList({
+    enabled: true,
+    caps: { maxAgents: 6, maxRounds: 2 },
+    latestRun: { id: "run1", status: "completed" },
+    swarms: [swarmRow({})],
+  });
+  assert.equal(good?.caps.maxAgents, 6);
+  assert.equal(good?.latestRun?.id, "run1");
+  assert.equal(good?.swarms.length, 1);
 });
