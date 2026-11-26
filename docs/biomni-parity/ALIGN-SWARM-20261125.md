@@ -341,8 +341,9 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 | S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | **已落地**：`pump.ts` + `prisma-store.ts` + `runner.ts`（claim 单语句带子查询计数、租约 `leaseUntil` + `leaseToken` 双匹配、`/pump` 路由 503 fail-closed）+ `tests/swarm-pump.test.ts` **11/11** |
 | S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 经 `prior_best` 通道传进下一轮（**不走 `builds_on`**）；预算耗尽/agent 名额用尽都**先收轮记账再停**，`errorCode` 分别标 `budget_exhausted` / `agent_ceiling`，报告标「覆盖 N/M」 | **已落地**：`select.ts`（`readMemberScore` / `selectRoundBest` / `parseRepeatCondition` / `decideRepeat`，`score.value` 只认真实有限数、`higher_is_better` 按显式白名单判 false）+ 成员输出契约加 `score` + 收轮四步（选优→记账→过闸→推进/收尾）+ 上一轮胜者经 `prior_best` 进下一轮；`tests/swarm-select.test.ts` **27/27**、pump 扩到 **18/18**（跨轮、预算、agent 名额、散文条件、无指标、`value:null` 不造 0、CAS 推轮）。计划接口回 `repeatIfEvaluable`，批准前就能看出这份计划会不会真的跑多轮。**未做**：报告正文（S4） |
 | S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | **已落地**：`blackboard.ts`（entities/findings 入板、`linkEntities` 按规范化 key 跨节点聚合、`digestForPrompt` 按跨支覆盖度发给下一个成员）+ `report.ts`（`buildSwarmReport` 纯函数：目标/覆盖 N/M｜逐轮指标与胜者/跨支连接/失败成员逐条/缺口）+ `report-save.ts` + `GET .../report` 路由；`pump.ts` 在收轮的同一次请求里生成报告、写 `summaryFileId`，**只有真的发布成功才把 run 置 `done`**；`tests/swarm-report.test.ts` **14/14**。本波不再引入第二套 synthesis 实现（见 PR #724 的裁决） |
-| S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | 待做 |
-| S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | 待做 |
+| S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | **已落地**：`tournament.ts`（`planPairings` 的 circle method：2/3/4/5 人 → 1/3/6/10 局；`parseCritique`/`parseRank` 解析失败即失败，不从散文猜胜者）+ `tournament-store.ts`（`addComparison` 幂等靠「aId≤bId 规范化 + winner 翻转 + 先查后插」）+ `tournament-run.ts`；**无 `comparisons` 账本不叫 Elo**，输出只有 `rankedBy:"wins"`；`tests/swarm-tournament.test.ts` **24/24** |
+| S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | **已落地**：`swarm-toggle` / `swarm-plan-approval-card` / `swarm-agents-panel` / `swarm-results` / `swarm-plan-graph` / `swarm-fence` + `gate.ts`/`pref.ts`/`ui.ts`；锦标赛 POST 的 403 先于 503（并发盲区，见 #726）；`tests/swarm-ui-contract.test.ts` **15/15** |
+| S7 | 把上面五个面**挂进页面**：流程卡 + 右侧分区 + 批准卡复用 + 轮询退避 | 界面上能走完「目标→预览→一次批准→自动推进→读报告」；批准前零写请求；卸载即停 | **已落地**：`use-swarm-flow.ts`（三层闸 → 父 run → decompose → plan+approve 同一手势 → `setTimeout` 自调度轮询）挂在 `TaskShell` 消息流末尾；`SwarmDockPanel` 走 `LayoutPanelKey = "swarm"`；`SwarmPlanApprovalCard` 加 `onApprove` 以服务「还没有 swarmId」的预览；`GET /api/agent-runs?conversationId=` 取父 run。退避 **2s 起 / ×1.7 / 封顶 15s**，用 `swarmProgressKey`（状态·轮次·成员数）判推进，有推进回基线；`tests/swarm-s7-mount.test.ts` **21/21** |
 
 依赖：S1 → S2 → S3；S4 依赖 S2；S5 依赖 S3+S4；S6 可在 S1 之后并行做静态面，但验收要等 S3。
 
@@ -397,7 +398,7 @@ npx prisma generate && npx tsc --noEmit                                       # 
 
 # 两条门禁
 node scripts/check-public-brand.mjs                                           # ok
-node scripts/check-reviewed-ci-coverage.mjs --strict                          # 41 covered; pending=0
+node scripts/check-reviewed-ci-coverage.mjs --strict                          # 49 covered; pending=0
 
 # 现状三条硬限制（swarm 不动它们，理由见 §二）
 grep -n "MAX_SUBAGENTS_PER_RUN\|SUBAGENT_DEPTH" src/lib/agent/subagent.ts
