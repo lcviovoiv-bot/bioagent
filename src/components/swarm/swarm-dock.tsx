@@ -25,12 +25,15 @@ import { useI18n } from "@/lib/i18n";
 import { parseSwarmFence } from "@/lib/agent/swarm/ui";
 import type { SwarmMemberView } from "@/lib/agent/swarm/ui";
 import {
+  nextPollDelay,
   pickSwarm,
+  POLL_BASE_MS,
   planBodyFromFence,
   readSwarmList,
   shouldPollSwarm,
   swarmDockMode,
   swarmErrorKey,
+  swarmProgressKey,
   type SwarmListResponse,
   type SwarmViewLike,
 } from "@/lib/agent/swarm/client";
@@ -38,8 +41,11 @@ import { SwarmPlanApprovalCard } from "./swarm-plan-approval-card";
 import { SwarmAgentsPanel } from "./swarm-agents-panel";
 import { SwarmResults } from "./swarm-results";
 
-/** 轮询间隔：与上游 child-tree 的 30s 相比，这里更短 —— 我们是自己踢 pump，看得见变化。 */
-const POLL_MS = 3000;
+/**
+ * 轮询节奏由 `nextPollDelay` 决定（基线与上游 child-tree 的 30s 相比更短，因为我们是自己
+ * 踢 pump、看得见变化）；这里只保留 ref 初值。
+ */
+const POLL_START_MS = POLL_BASE_MS;
 
 export function SwarmDock({
   conversationId,
@@ -67,6 +73,10 @@ export function SwarmDock({
   const [busy, setBusy] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const mounted = useRef(true);
+  /** 最近一次「读到的」推进指纹；tick 用它判断这一拍有没有变化。 */
+  const progress = useRef("");
+  /** 下一拍等多久；有推进回基线，没推进放大。跨 effect 重跑保留。 */
+  const waitMs = useRef(POLL_START_MS);
 
   useEffect(() => {
     mounted.current = true;
@@ -89,6 +99,8 @@ export function SwarmDock({
       }
       setData(body);
       setState("ready");
+      // 指纹在这里更新：tick 需要「这一拍拿到的」指纹，而不是闭包里那份可能已过期的视图。
+      progress.current = swarmProgressKey(pickSwarm(body.swarms));
     } catch {
       if (mounted.current) setState("error");
     }
@@ -122,28 +134,41 @@ export function SwarmDock({
   // 后者不会变），否则会白烧请求。
   //
   // 用「跑完再排下一拍」的链而不是 `setInterval`：pump + load 在慢网或执行器排队时会
-  // 超过 3s，`setInterval` 不看上一拍是否结束，会叠加出同一时刻两次 pump（服务端按次
+  // 超过间隔，`setInterval` 不看上一拍是否结束，会叠加出同一时刻两次 pump（服务端按次
   // 消耗名额与预算）。`inFlight` 兜住重入，停止条件仍只看 `shouldPollSwarm`。
+  //
+  // 节奏按「这一拍有没有推进」自适应：推进了就回基线，十几拍不动就放大到封顶。成员在跑
+  // 模型时状态本来就不变，固定 3s 只会在那段时间白烧请求。
   const inFlight = useRef(false);
   useEffect(() => {
-    if (!shouldPollSwarm(swarm)) return;
+    if (!shouldPollSwarm(swarm)) {
+      waitMs.current = POLL_BASE_MS;
+      progress.current = "";
+      return;
+    }
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const tick = async () => {
       if (cancelled) return;
       if (!inFlight.current) {
         inFlight.current = true;
+        const before = progress.current;
         try {
           await pump(swarm);
           await load();
         } finally {
           inFlight.current = false;
         }
+        // pump 失败也算没推进：下一拍放慢，别在错误上打转。
+        waitMs.current = nextPollDelay(
+          waitMs.current,
+          Boolean(progress.current) && progress.current !== before,
+        );
       }
       if (cancelled) return;
-      timer = setTimeout(() => void tick(), POLL_MS);
+      timer = setTimeout(() => void tick(), waitMs.current);
     };
-    timer = setTimeout(() => void tick(), POLL_MS);
+    timer = setTimeout(() => void tick(), waitMs.current);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);

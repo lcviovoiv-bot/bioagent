@@ -17,7 +17,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { swarmView } from "../src/lib/agent/swarm/run";
-import { swarmErrorKey } from "../src/lib/agent/swarm/client";
+import {
+  nextPollDelay,
+  POLL_BASE_MS,
+  POLL_MAX_MS,
+  swarmErrorKey,
+  swarmProgressKey,
+} from "../src/lib/agent/swarm/client";
 import { LOCALES, MESSAGES, type MessageKey } from "../src/lib/i18n/messages";
 
 /** 视图只读这些列；其余字段给最小合法值，避免把测试绑在 schema 上。 */
@@ -124,4 +130,62 @@ test("dock 的轮询不得回到 setInterval（慢响应会叠加 pump）", () =
   );
   assert.ok(!source.includes("setInterval("), "轮询改回了 setInterval：慢网下会并发踢 pump");
   assert.ok(source.includes("inFlight"), "缺少重入保护 inFlight");
+});
+
+test("退避：没推进逐步放大，封顶后不再涨、也不低于基线", () => {
+  const steps: number[] = [];
+  let delay = POLL_BASE_MS;
+  for (let i = 0; i < 12; i += 1) {
+    delay = nextPollDelay(delay, false);
+    steps.push(delay);
+  }
+  assert.equal(steps.at(-1), POLL_MAX_MS);
+  for (const value of steps) {
+    assert.ok(value >= POLL_BASE_MS && value <= POLL_MAX_MS, `越界：${value}`);
+    assert.equal(Number.isInteger(value), true, `非整数：${value}`);
+  }
+  // 单调不减：所有中间步都不该回落到更小的值
+  for (let i = 1; i < steps.length; i += 1) {
+    assert.ok(steps[i] >= steps[i - 1], "没有推进却缩短了间隔");
+  }
+});
+
+test("退避：一有推进立刻回基线，不给「已放大」的惯性", () => {
+  assert.equal(nextPollDelay(POLL_MAX_MS, true), POLL_BASE_MS);
+  assert.equal(nextPollDelay(1234, true), POLL_BASE_MS);
+});
+
+function viewLike(overrides: Record<string, unknown>) {
+  return {
+    id: "sw1",
+    parentRunId: "run1",
+    status: "running",
+    round: 1,
+    members: [{}, {}],
+    ...overrides,
+  } as unknown as Parameters<typeof swarmProgressKey>[0];
+}
+
+test("推进指纹只认状态/轮次/成员数，字段抖动不算推进", () => {
+  const base = viewLike({});
+  assert.equal(swarmProgressKey(base), swarmProgressKey(viewLike({})));
+  // 无关字段变了（时间戳、错误码、预算）—— 仍是同一拍
+  assert.equal(
+    swarmProgressKey(base),
+    swarmProgressKey(viewLike({ errorCode: "x", maxRounds: 9, startedAt: "2026-11-27T00:00:00Z" })),
+  );
+  // 三个真维度各自都能触发
+  assert.notEqual(swarmProgressKey(base), swarmProgressKey(viewLike({ status: "done" })));
+  assert.notEqual(swarmProgressKey(base), swarmProgressKey(viewLike({ round: 2 })));
+  assert.notEqual(swarmProgressKey(base), swarmProgressKey(viewLike({ members: [{}, {}, {}] })));
+  assert.equal(swarmProgressKey(null), "");
+});
+
+test("SwarmDock 有活的调用方（防止面板又变成仓库里的死代码）", () => {
+  const shell = readFileSync(
+    join(process.cwd(), "src/components/workbench/biomni/task/TaskShell.tsx"),
+    "utf8",
+  );
+  assert.match(shell, /import\s*\{\s*SwarmDock\s*\}\s*from\s*"@\/components\/swarm\/swarm-dock"/);
+  assert.match(shell, /<SwarmDock\b/);
 });

@@ -206,3 +206,30 @@ const SWARM_ERROR_KEYS = {
 export function swarmErrorKey(code: string): MessageKey {
   return (SWARM_ERROR_KEYS as Record<string, MessageKey>)[code] ?? "swarm.err.unknown";
 }
+
+/**
+ * 轮询的「有没有推进」指纹。
+ *
+ * 只认会变的三个维度：状态、轮次、成员数。定时字段、错误码、时间戳抖动都不该算推进——
+ * 否则每一拍都会被当成「有新变化」，退避永远回基线，等于固定间隔。
+ */
+export function swarmProgressKey(swarm: SwarmViewLike | null): string {
+  if (!swarm) return "";
+  return `${swarm.status}:${swarm.round}:${swarm.members.length}`;
+}
+
+/**
+ * 轮询节奏：基线与上游 child-tree（30s）相比更短 —— 我们是自己踢 pump，看得见变化。
+ * 但「看得见变化」不等于每 3s 都问一次：成员在跑模型时状态十几拍不动，固定间隔只会在
+ * 那段时间白烧 pump + GET。有推进立刻回基线，没推进逐步放大到封顶。
+ */
+export const POLL_BASE_MS = 3000;
+export const POLL_MAX_MS = 15000;
+const POLL_GROWTH = 1.7;
+
+/** 下一拍等多久。纯函数，便于把「放大 / 封顶 / 回基线」钉在测试里。 */
+export function nextPollDelay(currentMs: number, progressed: boolean): number {
+  if (progressed) return POLL_BASE_MS;
+  if (!Number.isFinite(currentMs) || currentMs < POLL_BASE_MS) return POLL_BASE_MS;
+  return Math.min(Math.round(currentMs * POLL_GROWTH), POLL_MAX_MS);
+}
