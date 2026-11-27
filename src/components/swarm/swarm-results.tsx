@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { TraceTimeline, type TraceEvent } from "@/components/workbench/biomni/trace-timeline";
 import { memberFailed, summariseSwarm, type SwarmMemberView } from "@/lib/agent/swarm/ui";
-import type { SwarmReport } from "@/lib/agent/swarm/client";
+import { swarmErrorKey, type SwarmReport } from "@/lib/agent/swarm/client";
 
 /**
  * 结果区。
@@ -136,8 +136,8 @@ function SwarmReportBlock({
         <div className="space-y-1 px-2 py-1.5">
           <p className="text-[11px] text-destructive">{t("swarm.report.failed")}</p>
           {errorCode ? (
-            <p className="font-mono text-[10px] text-muted-foreground" data-swarm-report-error={errorCode}>
-              {errorCode}
+            <p className="text-[10px] leading-relaxed text-muted-foreground" data-swarm-report-error={errorCode}>
+              {t(swarmErrorKey(errorCode))}
             </p>
           ) : null}
           {onRetry ? (

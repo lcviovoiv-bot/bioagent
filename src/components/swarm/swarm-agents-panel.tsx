@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { SwarmPlan } from "@/lib/agent/swarm/plan";
 import { groupMembersByNode, memberFailed, type SwarmMemberView } from "@/lib/agent/swarm/ui";
+import { swarmErrorKey } from "@/lib/agent/swarm/client";
 
 /**
  * Agents 面板（任务侧栏）。
@@ -21,6 +22,7 @@ export function SwarmAgentsPanel({
   parentRunId,
   swarmId,
   onSteered,
+  onRejected,
   className,
 }: {
   plan: SwarmPlan | null;
@@ -28,6 +30,8 @@ export function SwarmAgentsPanel({
   parentRunId: string;
   swarmId: string;
   onSteered?: (body: unknown) => void;
+  /** 失败后调用一次：`swarm_not_running` 说明这条已经收工，面板该按真实状态重画。 */
+  onRejected?: () => void;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -65,6 +69,7 @@ export function SwarmAgentsPanel({
       const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
       if (!response.ok) {
         setErrorCode(typeof body?.error === "string" ? body.error : `http_${response.status}`);
+        onRejected?.();
         return;
       }
       // 成功只清空草稿；列表刷新交给调用方，避免本地插入一条未生效的消息。
@@ -72,6 +77,7 @@ export function SwarmAgentsPanel({
       onSteered?.(body);
     } catch {
       setErrorCode("network_error");
+      onRejected?.();
     } finally {
       setPending(false);
     }
@@ -176,8 +182,8 @@ export function SwarmAgentsPanel({
           </button>
         </div>
         {errorCode ? (
-          <p className="mt-1 font-mono text-[10px] text-destructive" data-swarm-steer-error={errorCode}>
-            {errorCode}
+          <p className="mt-1 text-[10px] leading-relaxed text-destructive" data-swarm-steer-error={errorCode}>
+            {t(swarmErrorKey(errorCode))}
           </p>
         ) : null}
       </div>
