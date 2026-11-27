@@ -30,11 +30,13 @@ import {
   POLL_BASE_MS,
   planBodyFromFence,
   readSwarmList,
+  readSwarmReport,
   shouldPollSwarm,
   swarmDockMode,
   swarmErrorKey,
   swarmProgressKey,
   type SwarmListResponse,
+  type SwarmReport,
   type SwarmViewLike,
 } from "@/lib/agent/swarm/client";
 import { SwarmPlanApprovalCard } from "./swarm-plan-approval-card";
@@ -271,6 +273,65 @@ export function SwarmDock({
     await load();
   };
 
+  /**
+   * 终态后读报告。
+   *
+   * 报告是 S4 的产出（`GET .../swarm/[swarmId]/report`），但在此之前没有任何 UI
+   * 调它 —— 结果区只有成员列表，用户拿不到那份「结论」。409 `report_pending`
+   * 不是错误：它表示 synthesis 还没落盘，给一个「重试」而不是把人挡在空白里。
+   * 失败态另外把 `swarm.errorCode` 显示出来，否则「没写完」和「跑挂了」长得一样。
+   */
+  const [reportRecord, setReportRecord] = useState<{
+    swarmId: string;
+    state: "pending" | "ready" | "failed";
+    report: SwarmReport | null;
+  } | null>(null);
+  const [reportAttempt, setReportAttempt] = useState(0);
+  const reportParentRunId = mode === "results" ? swarm?.parentRunId ?? null : null;
+  const reportSwarmId = mode === "results" ? swarm?.id ?? null : null;
+
+  // 记录带 swarmId：切到另一条运行时不显示上一条的报告，也不需要 effect 里清状态
+  // （在 effect 体内同步 setState 会触发连锁渲染，lint 也拦）。
+  const shownReport = reportRecord && reportRecord.swarmId === reportSwarmId ? reportRecord : null;
+  const reportState: "idle" | "loading" | "pending" | "ready" | "failed" = !reportSwarmId
+    ? "idle"
+    : shownReport?.state ?? "loading";
+  const report = shownReport?.report ?? null;
+
+  useEffect(() => {
+    if (!reportParentRunId || !reportSwarmId) return;
+    let cancelled = false;
+    const swarmKey = reportSwarmId;
+    const settle = (state: "pending" | "ready" | "failed", body: SwarmReport | null = null) => {
+      if (!cancelled) setReportRecord({ swarmId: swarmKey, state, report: body });
+    };
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/agent-runs/${encodeURIComponent(reportParentRunId)}/swarm/${encodeURIComponent(swarmKey)}/report`,
+          { headers: authHeaders(), cache: "no-store" },
+        );
+        if (cancelled) return;
+        // 409 是「还没写完」，不是错误：给重试，不把用户挡在空白里。
+        if (response.status === 409) {
+          settle("pending");
+          return;
+        }
+        if (!response.ok) {
+          settle("failed");
+          return;
+        }
+        const parsed = readSwarmReport(await response.json().catch(() => null));
+        settle(parsed ? "ready" : "failed", parsed);
+      } catch {
+        settle("failed");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reportParentRunId, reportSwarmId, reportAttempt]);
+
   const parsedPlan = useMemo(() => {
     if (!swarm?.plan) return null;
     const parsed = parseSwarmFence(JSON.stringify(swarm.plan));
@@ -395,7 +456,14 @@ export function SwarmDock({
             onSteered={() => void load()}
           />
         ) : swarm ? (
-          <SwarmResults members={members} rounds={swarm.rounds} />
+          <SwarmResults
+            members={members}
+            rounds={swarm.rounds}
+            report={report}
+            reportState={reportState}
+            reportErrorCode={swarm.errorCode}
+            onRetryReport={() => setReportAttempt((count) => count + 1)}
+          />
         ) : null}
       </div>
     </div>

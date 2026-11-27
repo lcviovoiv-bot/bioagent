@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { TraceTimeline, type TraceEvent } from "@/components/workbench/biomni/trace-timeline";
 import { memberFailed, summariseSwarm, type SwarmMemberView } from "@/lib/agent/swarm/ui";
+import type { SwarmReport } from "@/lib/agent/swarm/client";
 
 /**
  * 结果区。
@@ -16,10 +17,20 @@ import { memberFailed, summariseSwarm, type SwarmMemberView } from "@/lib/agent/
 export function SwarmResults({
   members,
   rounds,
+  report = null,
+  reportState = "idle",
+  reportErrorCode,
+  onRetryReport,
   className,
 }: {
   members: readonly SwarmMemberView[];
   rounds?: readonly { index: number }[];
+  /** 收轮后由 S4 生成的报告（`GET .../swarm/[swarmId]/report`）。 */
+  report?: SwarmReport | null;
+  reportState?: "idle" | "loading" | "pending" | "ready" | "failed";
+  /** 运行自己的失败码：没有报告时用来区分「没写完」和「跑挂了」。 */
+  reportErrorCode?: string;
+  onRetryReport?: () => void;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -54,10 +65,93 @@ export function SwarmResults({
         ))}
       </ul>
 
+      <SwarmReportBlock
+        report={report}
+        state={reportState}
+        errorCode={reportErrorCode}
+        onRetry={onRetryReport}
+      />
+
       <p className="border-t border-border/60 pt-1.5 text-[10px] text-muted-foreground" data-swarm-rank-note="true">
         {t("swarm.rank.notValidated")}
       </p>
     </div>
+  );
+}
+
+function SwarmReportBlock({
+  report,
+  state,
+  errorCode,
+  onRetry,
+}: {
+  report: SwarmReport | null;
+  state: "idle" | "loading" | "pending" | "ready" | "failed";
+  errorCode?: string;
+  onRetry?: () => void;
+}) {
+  const { t } = useI18n();
+  if (state === "idle") return null;
+
+  return (
+    <section
+      data-testid="swarm-report"
+      data-swarm-report-state={state}
+      className="rounded-md border border-border/70 bg-card"
+    >
+      <div className="flex items-center gap-1.5 border-b border-border/60 px-2 py-1.5">
+        <FileText className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-[11px] font-medium">{t("swarm.report.title")}</span>
+      </div>
+
+      {state === "ready" && report ? (
+        <div className="px-2 py-1.5">
+          {report.coverage ? (
+            <p className="mb-1 text-[10px] text-muted-foreground" data-swarm-report-coverage="true">
+              {report.coverage}
+            </p>
+          ) : null}
+          {/* 报告是 markdown 文本；这一版按原样显示，不引第二套渲染器（成员答案已用
+              TraceTimeline，报告要的是可复制的一整段结论）。 */}
+          <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-[11px] leading-relaxed text-foreground/90">
+            {report.reportText}
+          </pre>
+        </div>
+      ) : state === "loading" ? (
+        <p className="px-2 py-1.5 text-[11px] text-muted-foreground">{t("swarm.report.loading")}</p>
+      ) : state === "pending" ? (
+        <div className="space-y-1 px-2 py-1.5">
+          <p className="text-[11px] text-muted-foreground">{t("swarm.report.pending")}</p>
+          {onRetry ? (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="rounded border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-accent"
+            >
+              {t("swarm.report.retry")}
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="space-y-1 px-2 py-1.5">
+          <p className="text-[11px] text-destructive">{t("swarm.report.failed")}</p>
+          {errorCode ? (
+            <p className="font-mono text-[10px] text-muted-foreground" data-swarm-report-error={errorCode}>
+              {errorCode}
+            </p>
+          ) : null}
+          {onRetry ? (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="rounded border border-border px-2 py-1 text-[10px] text-muted-foreground hover:bg-accent"
+            >
+              {t("swarm.report.retry")}
+            </button>
+          ) : null}
+        </div>
+      )}
+    </section>
   );
 }
 

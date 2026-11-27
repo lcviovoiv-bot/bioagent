@@ -342,6 +342,7 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 | 计划 → 开跑 | 消息里的 `swarm` 围栏卡底部一个「按此计划开跑」 | 围栏正文 + 任务标题（`planFenceOf`） |
 | 建计划 / 批准 / Agents / Results | 右侧独立列 `SwarmDock`（不是第五个 dock 分区） | `GET /api/conversations/[id]/swarm` |
 | 成员会话 | 点成员行直接开会话（S2.1：成员就是会话） | `members[].conversationId` |
+| 报告 | 结果区顶部 `SwarmReportBlock`（终态才取） | `GET .../swarm/[swarmId]/report`；409 = 还在写，给重试 |
 
 **为什么是独立列而不是第五个 dock 分区**：dock 四分区是「这个线程产出了什么」、默认全开；swarm 是
 开跑后才存在的支线。塞进 dock 会改 `LayoutPanelKey` / 布局偏好 / 面板空态的默认值，让所有老任务与
@@ -357,6 +358,11 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 「批准 → 真跑 → 出结果」在浏览器里走通，`SwarmDock` 在批准后与轮询（3 s）时各踢一次 pump。
 代价是**关掉页面就不再推进**；真正的解耦要等产线加一个 worker 或 cron，届时把这两行删掉即可，
 判定函数（`shouldPollSwarm`）不用改。
+
+**报告为什么要单独取一次**：`pump` 只在收轮时把报告写进 `consumedJson`，`SwarmRun` 上只有一个
+`summaryFileId` 指针。结果区不取它就只剩成员列表 —— 用户拿不到那份「结论」，也不知道哪些支线失败。
+`reportText` 为空按「还没写完」处理（服务端 409 `report_pending`），不渲染空白结果区冒充成功；
+失败态同时显示 `swarm.errorCode`，把「没写完」和「跑挂了」分开。
 
 ## 八、批次与验收
 
