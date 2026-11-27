@@ -217,7 +217,19 @@ test("dispatch creates one child session per member under the run's session", as
     assert.equal(child.userId, userId);
     // The subagent runner resolves its billing target through this column; a child
     // without it fails every member with `billing_unavailable` after claiming.
-    assert.equal(child.jobId, `job-${run.id}`, "the child inherits the parent's job, or it cannot spend");
+    //
+    // 每个成员现在有**自己的** Job（`swm_` 前缀），而不是共用父会话那张。父 run 在
+    // 派发时已经终态，它的账单是 `settled`；共用它会让所有成员在花模型钱之前就被
+    // `billing_unavailable` 挡掉。所以这里断言的重心从「指向父 job」换成「指向一张
+    // 存在且 running 的 usage 账单」——同样是在证明「它能不能花钱」。
+    assert.ok(child.jobId?.startsWith("swm_"), "each member session bills against its own job");
+    const bill = await prisma.taskBill.findFirst({
+      where: { jobId: child.jobId! },
+      select: { status: true, billingAuthority: true, frozenFen: true },
+    });
+    assert.equal(bill?.status, "running", "a member without a running bill cannot spend");
+    assert.equal(bill?.billingAuthority, "usage");
+    assert.equal(bill?.frozenFen, 0);
   }
   const root = await prisma.conversation.findFirstOrThrow({ where: { id: conversationId } });
   assert.equal(root.descendantCount, 3, "the root counts its descendants");

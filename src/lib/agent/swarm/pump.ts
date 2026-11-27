@@ -104,7 +104,12 @@ export interface PriorBest {
   value: number | null;
 }
 
-export type ClaimOutcome = "claimed" | "taken" | "cap";
+/**
+ * `quota` 是新的第四态：成员本身没问题、并发也没满，是**组织今天的额度用完了**。
+ * 它不能折成 `cap`——`cap` 表示「跑满了，等别人跑完」，`quota` 表示「等明天或加额度」，
+ * 两者对调用方和 UI 的说法完全不同。
+ */
+export type ClaimOutcome = "claimed" | "taken" | "cap" | "quota";
 
 /** One blackboard row, as stored. */
 export interface SwarmNoteRecord {
@@ -602,7 +607,15 @@ export async function pumpSwarm(
         concurrency: Math.max(1, Math.min(run.concurrency || 1, run.maxAgents || 1)),
       });
       if (outcome !== "claimed") {
-        steps.push({ kind: "claim_skipped", memberId: member.id, reason: outcome });
+        // `claim_skipped` 的 reason 只有 taken/cap 两种：额度拒绝在调用方看来也是
+        // 「这一趟先别跑」，归到 cap，避免给记录类型再造一个值。
+        steps.push({ kind: "claim_skipped", memberId: member.id, reason: outcome === "taken" ? "taken" : "cap" });
+        if (outcome === "quota") {
+          // 额度用完时，同批其他成员会读到同一份余额，继续试只是白跑一遍查询。
+          // 停下来等下一次 pump（次日重置或加额度），成员保持 queued 不丢。
+          stopped = "wait";
+          break;
+        }
         continue;
       }
 

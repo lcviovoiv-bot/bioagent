@@ -23,8 +23,12 @@
  *    the child session instead (`member-session.ts`) — the row is a schedule.
  */
 import type { PrismaClient } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import type { SwarmMemberRecord, SwarmPumpRun, SwarmStore, ClaimOutcome, DispatchSpec } from "./pump";
 import type { NoteDraft } from "./blackboard";
+import { parseWorkflowMeta } from "@/lib/workflow/stages";
+import { readOrganizationAllowance, recordOrganizationConsumedFenInTx } from "@/lib/organizations/usage";
+import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 import {
   MEMBER_MESSAGE_ROLE,
   SwarmRootSessionMissing,
@@ -37,8 +41,44 @@ import {
 /** Prisma's unique-constraint error code. */
 const UNIQUE_VIOLATION = "P2002";
 
+/**
+ * 一个成员在账上长什么样。
+ *
+ * 成员不是计算作业：1 核 / 1 GiB / 10 分钟只是让 `Job` 的必填列有合法值，
+ * 真实成本走的是这张账单的 `tokenFen`（runner 每次模型调用累加）。
+ * `pipelineId`/`adapter` 用同一个常量，便于运维按 `swarm-member` 聚合查询。
+ */
+const SWARM_MEMBER_PIPELINE = "swarm-member";
+const SWARM_MEMBER_CPUS = 1;
+const SWARM_MEMBER_MEM_MB = 1024;
+const SWARM_MEMBER_TIME_SEC = 600;
+
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: string }).code === UNIQUE_VIOLATION;
+}
+
+/**
+ * 这个成员所在组织今天是否还有额度。
+ *
+ * 只读、不占位（见 `readOrganizationAllowance` 的注释）：并发下多个成员可能同时
+ * 看到同一份余额并一起花掉。fail closed 的是「查不到归属」——找不到成员会话或它的
+ * Job 时不放行，因为那意味着这笔花费根本无处入账。
+ */
+async function memberWithinAllowance(prisma: PrismaClient, memberId: string): Promise<boolean> {
+  const member = await prisma.swarmMember.findUnique({ where: { id: memberId }, select: { conversationId: true } });
+  if (!member?.conversationId) return false;
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: member.conversationId },
+    select: { jobId: true },
+  });
+  if (!conversation?.jobId) return false;
+  const job = await prisma.job.findUnique({ where: { id: conversation.jobId }, select: { workflowMetaJson: true } });
+  if (!job) return false;
+  const organizationId = parseWorkflowMeta(job.workflowMetaJson).organizationId;
+  if (!organizationId) return true;
+  const allowance = await readOrganizationAllowance({ organizationId }, prisma);
+  if (!allowance.configured) return true;
+  return allowance.remainingFen === null || allowance.remainingFen > 0;
 }
 
 function fenFrom(json: string, key: string): number {
@@ -257,13 +297,65 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
             });
             if (!parent) throw new SwarmRootSessionMissing(conversationId);
             const rootId = parent.rootSessionId || parent.id;
+            // 组织归属从父 Job 的 meta 继承（与 `hpc/jobs.ts` 结算 workspace 的口径一致）。
+            // 父会话没有 job（纯聊天、从未执行）时成员也就没有组织归属：此时不记额度，
+            // 因为「不属于任何组织」本来就不是额度要管的对象。
+            const parentJob = parent.jobId
+              ? await tx.job.findUnique({ where: { id: parent.jobId }, select: { workflowMetaJson: true } })
+              : null;
+            const organizationId = parentJob
+              ? parseWorkflowMeta(parentJob.workflowMetaJson).organizationId
+              : undefined;
+            // 一成员一 Job 一账单（A）。成员自己的 Job 才让 `defaultResolveBillingTarget`
+            // 能沿子会话的 jobId 找到一张 `running` 的 TaskBill；共用父会话的账单不行 ——
+            // 父 run 早已终态，那张账单是 `settled`，每个成员都会 `billing_unavailable`。
+            // 成员的 Job 挂在父会话的项目上；项目缺失时不能建一条指向空项目的 Job，
+            // 那会让账本出现一条无主的账单——宁可在派发时就失败。
+            if (!parent.projectId) throw new Error("swarm_member_project_missing");
+            const memberJobId = `swm_${randomUUID()}`;
+            await tx.job.create({
+              data: {
+                id: memberJobId,
+                userId,
+                projectId: parent.projectId,
+                pipelineId: SWARM_MEMBER_PIPELINE,
+                adapter: SWARM_MEMBER_PIPELINE,
+                status: "queued",
+                workflowStage: "execute",
+                cpus: SWARM_MEMBER_CPUS,
+                memMb: SWARM_MEMBER_MEM_MB,
+                timeSec: SWARM_MEMBER_TIME_SEC,
+                // 刻意不带 `agentRuntimeRunId`：成员没有 AgentRun，带上会让
+                // `reserveOrganizationUsage` 的运行时绑定校验直接拒绝。
+                workflowMetaJson: JSON.stringify({
+                  source: "swarm_member",
+                  swarmRunId: swarmId,
+                  ...(organizationId ? { organizationId } : {}),
+                }),
+              },
+            });
+            await tx.taskBill.create({
+              data: {
+                userId,
+                jobId: memberJobId,
+                estimateFen: 0,
+                frozenFen: 0,
+                computeFen: 0,
+                tokenFen: 0,
+                actualFen: 0,
+                // 必须 `running`：runner 只认 running 的账单，否则成员在花模型钱之前
+                // 就被 `billing_unavailable` 挡掉。
+                status: "running",
+                billingAuthority: "usage",
+              },
+            });
             const child = await tx.conversation.create({
               data: {
                 userId,
                 projectId: parent.projectId,
                 // Not cosmetic: `defaultResolveBillingTarget` walks conversation.jobId
                 // to the running TaskBill. A child without it cannot spend.
-                jobId: parent.jobId,
+                jobId: memberJobId,
                 title: memberSessionTitle(item.spec),
                 parentSessionId: parent.id,
                 rootSessionId: rootId,
@@ -327,7 +419,20 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
         swarmId,
         Math.max(1, concurrency),
       );
-      if (changed === 1) return "claimed";
+      if (changed === 1) {
+        // 额度准入。现在有钱才真花，而不是等花完了在账上才发现。
+        if (!(await memberWithinAllowance(prisma, memberId))) {
+          // 把这次 claim 退回去，成员保持 queued：下一次 pump（额度次日重置、或
+          // 别的成员结算后仍有余额）会再试。额度用尽不是成员的错，不能记成 error，
+          // 否则一次超额会把整批成员永久钉成失败。
+          await prisma.swarmMember.updateMany({
+            where: { id: memberId, swarmRunId: swarmId, status: "running", leaseToken },
+            data: { status: "queued", leaseToken: null, leaseUntil: null, startedAt: null },
+          });
+          return "quota";
+        }
+        return "claimed";
+      }
       // Did somebody else take this member, or is the run simply full?
       const row = await prisma.swarmMember.findFirst({ where: { id: memberId, swarmRunId: swarmId }, select: { status: true } });
       return row && row.status === "queued" ? "cap" : "taken";
@@ -376,6 +481,51 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
             }),
           },
         });
+        // A + C 合流：成员这一跑的真实花费在这里落账。
+        // 顺序与 `settle-usage.ts` 一致——先把账单定成 `settled` 的实测值，再把同一笔
+        // 钱记进当天窗口和订阅用量。账单本身是幂等键（`jobId` 唯一），事务重放只会
+        // 命中「已 settled」分支，不会二次计费。
+        const billing = await tx.conversation.findUnique({
+          where: { id: row.conversationId },
+          select: { jobId: true },
+        });
+        const memberJobId = billing?.jobId;
+        if (!memberJobId) return;
+        const bill = await tx.taskBill.findUnique({ where: { jobId: memberJobId } });
+        // 只结算我们自己造的那张 usage 账单；别人的账单（父会话跑聊天用的）不碰。
+        if (!bill || bill.billingAuthority !== "usage" || bill.frozenFen !== 0) return;
+        await tx.job.updateMany({
+          where: { id: memberJobId, status: { in: ["queued", "running"] } },
+          data: { status: status === "error" ? "failed" : "completed", endedAt: now },
+        });
+        if (bill.status === "settled") return;
+        const actualFen = Math.max(0, bill.tokenFen + bill.computeFen);
+        await tx.taskBill.update({
+          where: { jobId: memberJobId },
+          data: { actualFen, status: "settled" },
+        });
+        if (actualFen <= 0) return;
+        const memberJob = await tx.job.findUnique({
+          where: { id: memberJobId },
+          select: { workflowMetaJson: true },
+        });
+        const organizationId = memberJob ? parseWorkflowMeta(memberJob.workflowMetaJson).organizationId : undefined;
+        if (organizationId) {
+          // 账本必须一致，所以这个不吞错：组织有归属却查不到 entitlement 是数据问题，
+          // 让成员终态回滚、lease 过期后重跑，比静默少记一笔钱好。
+          await recordOrganizationConsumedFenInTx(tx, { organizationId, fen: actualFen, now });
+        }
+        // 用量点是观测，不是账本：它失败不能让已经发生的结算回滚（同 `settle-usage.ts`）。
+        try {
+          await recordSubscriptionUsage({
+            userId: bill.userId,
+            kind: "job",
+            refId: memberJobId,
+            fenEquivalent: actualFen,
+          }, tx);
+        } catch (error) {
+          console.error("[swarm-member-usage] meter failed", memberJobId, error);
+        }
       });
     },
 
