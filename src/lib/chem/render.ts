@@ -1,8 +1,8 @@
 /**
  * 表格内分子结构的渲染契约（CH-1 前半截）。
  *
- * 本轮**不引入任何渲染器依赖**（上游用 Ketcher / Indigo WASM，约 4 MB，
- * 本机无法安装）。这里只定义注入点与降级行为：
+ * 上游用 Ketcher 做**结构编辑器**、用 RDKit（`@rdkit/rdkit`）把 SMILES 画成
+ * SVG。这里只定义注入点与降级行为：
  *
  *   - 有渲染器：`renderStructureSvg` 返回 SVG 字符串，按 `${w}x${h}:${smiles}`
  *     做 LRU 缓存（与上游同 key 形状）；
@@ -10,9 +10,23 @@
  *     退化为原文文本 —— **不允许出现空白单元格**；
  *   - 渲染器抛错或返回空串：`{ svg: null, reason: "invalid" }`，同样退化。
  *
- * 后续接入 Indigo / Ketcher 时，只需在客户端调用一次：
+ * 接入 RDKit 时，在客户端初始化完成后调用一次：
  *
- *   setStructureRenderer((smiles, { width, height }) => indigo.getSvg(smiles, { width, height }));
+ *   setStructureRenderer((smiles, { width, height }) => {
+ *     const mol = rdkit.get_mol(smiles);
+ *     if (!mol) return null;
+ *     try {
+ *       if (!mol.is_valid()) return null;
+ *       if (mol.has_coords() !== 2) mol.set_new_coords();
+ *       return mol.get_svg_with_highlights(JSON.stringify({ width, height }));
+ *     } finally {
+ *       mol.delete();
+ *     }
+ *   });
+ *
+ * 同步签名是刻意的：RDKit 的 `get_mol` / `get_svg_with_highlights` 是同步
+ * WASM 调用，不要把 Promise 泄进表格渲染路径。渲染器就绪后通过
+ * `subscribeStructureRenderer` 通知已挂载的表格重渲一次。
  */
 
 export type StructureRenderer = (
@@ -20,7 +34,7 @@ export type StructureRenderer = (
   opts: { width: number; height: number },
 ) => string | null;
 
-export type StructureRenderFailureReason = "no_renderer" | "invalid";
+export type StructureRenderFailureReason = "no_renderer" | "invalid" | "unsupported";
 
 export type StructureRenderResult =
   | { svg: string }
@@ -38,15 +52,42 @@ function cacheKey(smiles: string, opts: { width: number; height: number }): stri
   return `${opts.width}x${opts.height}:${smiles}`;
 }
 
-/** 注入渲染器；传 null 清空（测试与关闭能力时使用）。注入会清空缓存。 */
+type RendererChangeListener = () => void;
+
+const rendererListeners = new Set<RendererChangeListener>();
+
+/** 注入渲染器；传 null 清空（测试与关闭能力时使用）。注入会清空缓存并通知订阅者。 */
 export function setStructureRenderer(fn: StructureRenderer | null): void {
   renderer = fn;
   cache.clear();
+  for (const listener of rendererListeners) listener();
 }
 
 /** 当前是否已接入渲染器。 */
 export function hasStructureRenderer(): boolean {
   return renderer !== null;
+}
+
+/**
+ * 订阅「渲染器被注入/清空」。配合 `useSyncExternalStore`：
+ * 初始化是异步的，表格首帧只能显示原文；就绪后必须重渲一次，否则用户
+ * 要刷新页面才能看到结构图。
+ */
+export function subscribeStructureRenderer(listener: RendererChangeListener): () => void {
+  rendererListeners.add(listener);
+  return () => {
+    rendererListeners.delete(listener);
+  };
+}
+
+/** 渲染器状态快照（稳定布尔值，供 `useSyncExternalStore` 比对）。 */
+export function getStructureRendererSnapshot(): boolean {
+  return renderer !== null;
+}
+
+/** 服务端/水合快照：服务端进程从未注入渲染器，固定返回 false。 */
+export function getStructureRendererServerSnapshot(): boolean {
+  return false;
 }
 
 /** 清空 LRU 缓存（切文件 / 换尺寸时可选）。 */
@@ -64,7 +105,7 @@ function remember(key: string, value: CacheEntry): void {
 }
 
 /**
- * 渲染一个结构。同步函数：上游 Indigo 的 `get_svg_with_highlights` 也是同步的，
+ * 渲染一个结构。同步函数：上游 RDKit 的 `get_svg_with_highlights` 也是同步的，
  * 懒加载应在注入渲染器那一侧完成，不要把 Promise 泄进表格渲染路径。
  */
 export function renderStructureSvg(
@@ -73,6 +114,11 @@ export function renderStructureSvg(
 ): StructureRenderResult {
   const source = typeof smiles === "string" ? smiles.trim() : "";
   if (!source) return { svg: null, reason: "invalid" };
+
+  // `*` 是 Markush/R 基与聚合物的连接点。它不是坏数据，只是本渲染器刻意
+  // 不画的合法特征，所以单独给 `unsupported`，不能报成 `invalid` 让用户
+  // 以为源数据损坏。放在渲染器判定之前，保证任何未来渲染器口径一致。
+  if (source.includes("*")) return { svg: null, reason: "unsupported" };
 
   // 没有渲染器时不进缓存：后续注入渲染器应立刻生效。
   if (!renderer) return { svg: null, reason: "no_renderer" };
