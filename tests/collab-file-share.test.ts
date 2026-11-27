@@ -8,15 +8,14 @@
  *   6. 单文件指定收件人分享 —— 建分享 / 收件人可读字节 / 未授权看不到文件名 / 撤销立即生效；
  *   7. 跨项目目标选择 —— 文件搬移（含冲突 409）、任务搬移（活跃 run 时 409）；
  *      文件夹跨项目搬移被显式拒绝；
- *   8. 任务交接（chat-access）—— 端点不存在，PATCH 不接收 `target_user_id`；
+ *   8. 任务交接（chat-access）—— 端点存在性在此；语义与权限用例在 collab-handoff.test.ts；
  *   9. 目录移动 —— 同项目目录改名可用；跨项目文件夹搬移仍拒绝（上游是 SSE 进度流）；
- *  10. 结果集复制 —— 上游 `results/copy-to-uploads` 无对应端点；现有的是 run artifacts
- *      发布到 `out/`（幂等 + 部分失败上报，见 tests/artifact-publish.test.ts）。
+ *  10. 结果集复制 —— 端点存在性在此；复制/重名/部分失败/幂等用例在 collab-result-copy.test.ts。
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -314,21 +313,17 @@ describe("7. 跨项目目标选择", () => {
 });
 
 describe("8. 任务交接（handoff）", () => {
-  it("没有 chat-access 端点，会话 PATCH 只认 title/projectId（不含 target_user_id）", () => {
+  it("chat-access 端点已落地，行为验收在 tests/collab-handoff.test.ts", () => {
     assert.equal(
       existsSync("src/app/api/conversations/[id]/chat-access/route.ts"),
-      false,
-      "上游 PATCH /v2/agent/{sessionId}/chat-access 在我方没有对应路由",
+      true,
+      "上游 PATCH /v2/agent/{sessionId}/chat-access 对应本仓 chat-access 路由",
     );
-    const source = readFileSync("src/app/api/conversations/[id]/route.ts", "utf8");
-    assert.match(source, /let body: \{ title\?: unknown; projectId\?: unknown \};/);
-    assert.doesNotMatch(source, /target_user_id|targetUserId|chat-access|handoff/i);
-  });
-
-  it("workspace 里也没有承接交接的其它端点", () => {
-    const files = readdirSync("src/app/api", { recursive: true }) as string[];
-    const hits = files.filter((file) => /(chat-access|handoff)/i.test(String(file)));
-    assert.deepEqual(hits, []);
+    const source = readFileSync("src/app/api/conversations/[id]/chat-access/route.ts", "utf8");
+    assert.match(source, /target_user_id|targetUserId/);
+    assert.match(source, /handoffConversation/);
+    // 语义（归属转移、审计消息、幂等）由独立文件覆盖，避免重复维护。
+    assert.equal(existsSync("tests/collab-handoff.test.ts"), true);
   });
 });
 
@@ -370,11 +365,15 @@ describe("9. 目录移动", () => {
 });
 
 describe("10. 结果集复制", () => {
-  it("上游 results/copy-to-uploads 没有对应端点", () => {
-    assert.equal(existsSync("src/app/api/files/results/copy-to-uploads/route.ts"), false);
-    assert.equal(existsSync("src/app/api/files/results/route.ts"), false);
-    // 现有的批量能力是「把 run artifacts 发到 out/」+ ZIP 打包，不是复制到 uploads。
+  it("results/copy-to-uploads 端点已落地（同步版），行为验收在 tests/collab-result-copy.test.ts", () => {
+    assert.equal(existsSync("src/app/api/files/results/copy-to-uploads/route.ts"), true);
+    const source = readFileSync("src/app/api/files/results/copy-to-uploads/route.ts", "utf8");
+    assert.match(source, /copyRunResultsToUploads/);
+    // 上游是 SSE；我方先给同步端点，账本按 partial 记。
+    assert.equal(existsSync("tests/collab-result-copy.test.ts"), true);
+    // 既有发布到 out/ 的能力保留。
     assert.equal(existsSync("src/app/api/agent-runs/[id]/republish/route.ts"), true);
+    // 既有归档能力也在：这条与本改动无关，保留原有覆盖。
     assert.equal(existsSync("src/app/api/agent-runs/[id]/artifacts/archive/route.ts"), true);
   });
 });
