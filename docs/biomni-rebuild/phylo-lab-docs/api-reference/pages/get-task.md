@@ -6,8 +6,6 @@
 
 > Get a task, its status, and any scientific reviews of it.
 
-> **Partially available on BioAgent:** a task currently returns `id`, `type`, `status`, `project_id`, `title` and `created_at` only. The `reviews` array and the `error` object described below are not returned yet.
-
 A task settles at `completed`, `failed`, or `cancelled`. Read this endpoint again for its current status.
 
 | `status` | Meaning |

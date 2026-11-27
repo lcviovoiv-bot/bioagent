@@ -85,8 +85,9 @@ export async function GET(req: Request) {
  * task starts immediately: the messages are persisted as the conversation so
  * far and the last one is dispatched through the chat engine after the
  * response, so `GET /tasks/{id}` polls from `running` to a terminal status.
- * The `model` tier is fixed on the conversation; plan/auto flags are still
- * validated only (the engine has no plan-approval gate to toggle).
+ * The `model` tier is fixed on the conversation; `plan_mode` / `auto_mode` /
+ * `disable_fallbacks` are recorded on the task and consumed by the turn runner
+ * (`src/lib/api-keys/task-turn.ts`, `task-policy.ts`).
  */
 export async function POST(req: Request) {
   const identity = await authenticateApiKey(req);
@@ -123,6 +124,11 @@ export async function POST(req: Request) {
   });
   if (!project) return apiError("project_not_found", 404);
 
+  // `plan_mode` without `auto_mode` is an approval gate: the task stays idle
+  // after this call (nothing executes) until the caller's next message approves
+  // it, so the 201 must not claim a running turn.
+  const gateWillPark = parsed.value.planMode && !parsed.value.autoMode;
+
   const conversation = await prisma.conversation.create({
     data: {
       userId: identity.userId,
@@ -134,8 +140,18 @@ export async function POST(req: Request) {
         ...(parsed.value.model ? { model: parsed.value.model } : {}),
         // A task created with initial messages starts running immediately, so
         // the 201 already reports the state the poller will see.
-        ...(parsed.value.initialMessages.length
+        ...(parsed.value.initialMessages.length && !gateWillPark
           ? { apiTurn: { status: "running", startedAt: new Date().toISOString() } }
+          : {}),
+        // Only write the policy when a switch is on: absent means all false.
+        ...(parsed.value.planMode || parsed.value.autoMode || parsed.value.disableFallbacks
+          ? {
+              apiPolicy: {
+                planMode: parsed.value.planMode,
+                autoMode: parsed.value.autoMode,
+                disableFallbacks: parsed.value.disableFallbacks,
+              },
+            }
           : {}),
       }),
     },
@@ -161,6 +177,11 @@ export async function POST(req: Request) {
       userMessageId: lastMessageId,
       prompt: last,
       modelTier: parsed.value.model ?? undefined,
+      policy: {
+        planMode: parsed.value.planMode,
+        autoMode: parsed.value.autoMode,
+        disableFallbacks: parsed.value.disableFallbacks,
+      },
     });
   }
   return apiJson(taskView(conversation), 201);

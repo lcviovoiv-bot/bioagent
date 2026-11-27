@@ -6,8 +6,6 @@
 
 > Look up a single message by id.
 
-> **Partially available on BioAgent:** a message currently contains a single `text` content block. The `status`, `input`, `tool_use` and `tool_result` blocks described below are not returned yet.
-
 Works for a message you sent, an agent reply, or the `message_id` returned by a completed scientific review. A reply in progress has `status: "running"`; read it again for the content written since.
 
 
