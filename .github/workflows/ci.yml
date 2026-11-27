@@ -53,6 +53,11 @@ jobs:
       # pull requests: a step that only runs at night gives a PR no evidence.
       - name: Atlas snapshot backfill importer (dry-run, apply, stale lock, already-recorded)
         run: npx tsx --test tests/atlas-snapshot-backfill.test.ts
+      # Swarm 的测试此前全在 agent-guards（nightly），PR 上从不执行。这一条是本轮新增的
+      # 纯函数断言（repeat_if 可求值性、错误码文案、轮询不许 setInterval），无 DB 无网络，
+      # 放在 PR 门禁上才有意义。
+      - name: Swarm S7 closeout (one-round warning, error copy, poll overlap guard)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-s7-closeout.test.ts
       - name: Install numpy and matplotlib for publication figures
         run: python -m pip install --disable-pip-version-check numpy matplotlib
       - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/plot-publication-style.test.ts tests/plot-specialized-render.test.ts tests/delivery.test.ts tests/catalog.test.ts

@@ -10,6 +10,7 @@
  * is deliberately I/O-free. S1 only decides *whether a run may start at all*.
  */
 import { MAX_AGENTS_PER_SWARM, sizeSwarm, validatePlanForWrite, type PlanWriteError, type SwarmPlan } from "./plan";
+import { parseRepeatCondition } from "./select";
 import { grantedConcurrency, type SwarmCaps } from "./config";
 
 /** `planning` is reserved for a lead-written plan (S2); S1 creates straight into approval. */
@@ -254,6 +255,12 @@ export function swarmView(run: SwarmRunRow, members: SwarmMemberRow[], rounds: S
     maxRounds: run.maxRounds,
     round: run.round,
     repeatIf: run.repeatIf,
+    /**
+     * `repeat_if` 是上游的自由文本，只有 `<指标> <比较符> <数值>` 这一形会被调度器求值。
+     * 这里按持久化的原文重算，而不是让读侧各自判断：`POST plan` 的 201 早就回过这个字段，
+     * 但批准卡是从本视图取数的，不补进来那句「这份计划只会跑一轮」就永远显示不出来。
+     */
+    repeatIfEvaluable: run.repeatIf ? parseRepeatCondition(run.repeatIf) !== null : false,
     errorCode: run.errorCode,
     createdAt: run.createdAt.toISOString(),
     startedAt: run.startedAt ? run.startedAt.toISOString() : null,
