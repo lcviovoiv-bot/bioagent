@@ -1,14 +1,20 @@
 "use client";
 
 /**
- * Swarm 侧栏（右侧独立列）。
+ * Swarm 侧栏 —— 右栏「集群」分区的全部内容。
  *
- * 为什么是独立列而不是第五个 dock 分区：dock 的四个分区是「这个线程产出了什么」
- * （待办/结果/计算/笔记），显示与否由布局偏好决定，默认全开；swarm 是**开跑之后才存在**
- * 的支线，默认不该占位。做成独立列后，只有「有 swarm 或有可开跑的计划」时才出现，
- * 老任务与回放布局的像素完全不变。
+ * 位置沿革：早先它是 dock 之外的一条独立列（理由：四分区默认全开，swarm 是开跑之后
+ * 才存在的支线，不该常驻）。实拍 Biomni Lab 后改成**第五块分区**：上游右栏本来就是
+ * 「可开关的面板栈」，过程与结果用同一套布局语言；独立列会在右栏再挤一列，窄屏尤其
+ * 难看。默认关闭的口径没变 —— `DEFAULT_PANEL_VISIBILITY.swarm = false`，只有真的开过
+ * swarm、或用户点了「按此计划开跑」，才会把这块打开（老任务与回放的像素不变）。
  *
- * 三种形态共用一份数据（`GET /api/conversations/[id]/swarm`）：
+ * 两种外壳共用这一份数据（`GET /api/conversations/[id]/swarm`）：
+ *   - `variant="panel"`（生产）：外壳由 `DockPanel` 提供（标题/折叠/关闭/拖高），
+ *     这里只画一条状态条（状态徽标 + 刷新）；
+ *   - `variant="column"`（保留给独立列场景）：自带标题栏与关闭按钮。
+ *
+ * 三种形态：
  *   - 待批准 → 只要计划与成本（成员在批准后 dispatch 才存在，提前画等于骗人）；
  *   - 在跑   → 成员树 + steering；
  *   - 终态   → 汇总与每个成员的答案。
@@ -54,6 +60,7 @@ export function SwarmDock({
   planSource,
   goal,
   readOnly = false,
+  variant = "column",
   onClose,
   className,
   style,
@@ -65,6 +72,11 @@ export function SwarmDock({
   goal?: string;
   /** 分享/回放：只读，任何写路径都不渲染。 */
   readOnly?: boolean;
+  /**
+   * `panel` = 嵌在右栏分区栈里（外壳由 `DockPanel` 提供，本组件不再自画标题栏）；
+   * `column` = 独立的右侧列（自带标题栏与关闭按钮）。
+   */
+  variant?: "column" | "panel";
   onClose?: () => void;
   className?: string;
   style?: CSSProperties;
@@ -339,42 +351,77 @@ export function SwarmDock({
   }, [swarm]);
 
   const members = (swarm?.members ?? []) as unknown as SwarmMemberView[];
+  const inPanel = variant === "panel";
 
   return (
     <div
       data-testid="swarm-dock"
-      className={cn("flex min-h-0 flex-col overflow-hidden border-l border-border bg-background", className)}
+      data-variant={variant}
+      className={cn(
+        "flex min-h-0 flex-col overflow-hidden",
+        // 分区模式下边框/背景由 DockPanel 负责，这里多画一层会出双线。
+        inPanel ? "flex-1" : "border-l border-border bg-background",
+        className,
+      )}
       style={style}
     >
-      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border px-2">
-        <Layers className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{t("swarm.dock.title")}</span>
-        {swarm ? (
-          <span className="shrink-0 rounded border border-border/70 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground">
-            {swarm.status}
+      {inPanel ? (
+        <div className="flex h-7 shrink-0 items-center gap-1.5 border-b border-border/60 px-2">
+          <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+            {swarm ? t("swarm.dock.statusHint") : t("swarm.dock.title")}
           </span>
-        ) : null}
-        <button
-          type="button"
-          aria-label={t("swarm.dock.refresh")}
-          title={t("swarm.dock.refresh")}
-          onClick={() => void load()}
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-        </button>
-        {onClose ? (
+          {swarm ? (
+            <span
+              data-swarm-status={swarm.status}
+              className="shrink-0 rounded border border-border/70 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground"
+            >
+              {swarm.status}
+            </span>
+          ) : null}
           <button
             type="button"
-            aria-label={t("swarm.dock.close")}
-            title={t("swarm.dock.close")}
-            onClick={onClose}
+            aria-label={t("swarm.dock.refresh")}
+            title={t("swarm.dock.refresh")}
+            onClick={() => void load()}
+            className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <RefreshCw className="h-3 w-3" />
+          </button>
+        </div>
+      ) : (
+        <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border px-2">
+          <Layers className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-xs font-medium">{t("swarm.dock.title")}</span>
+          {swarm ? (
+            <span
+              data-swarm-status={swarm.status}
+              className="shrink-0 rounded border border-border/70 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground"
+            >
+              {swarm.status}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            aria-label={t("swarm.dock.refresh")}
+            title={t("swarm.dock.refresh")}
+            onClick={() => void load()}
             className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            <X className="h-3.5 w-3.5" />
+            <RefreshCw className="h-3.5 w-3.5" />
           </button>
-        ) : null}
-      </div>
+          {onClose ? (
+            <button
+              type="button"
+              aria-label={t("swarm.dock.close")}
+              title={t("swarm.dock.close")}
+              onClick={onClose}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {state === "loading" ? (

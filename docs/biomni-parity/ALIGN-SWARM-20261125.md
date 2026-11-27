@@ -346,13 +346,43 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 | 环节 | 挂在哪 | 数据源 |
 |---|---|---|
 | 计划 → 开跑 | 消息里的 `swarm` 围栏卡底部一个「按此计划开跑」 | 围栏正文 + 任务标题（`planFenceOf`） |
-| 建计划 / 批准 / Agents / Results | 右侧独立列 `SwarmDock`（不是第五个 dock 分区） | `GET /api/conversations/[id]/swarm` |
+| 建计划 / 批准 / Agents / Results | 右栏第五块分区 `SwarmDock`（`LayoutPanelKey = "swarm"`） | `GET /api/conversations/[id]/swarm` |
 | 成员会话 | 点成员行直接开会话（S2.1：成员就是会话） | `members[].conversationId` |
 | 报告 | 结果区顶部 `SwarmReportBlock`（终态才取） | `GET .../swarm/[swarmId]/report`；409 = 还在写，给重试 |
 
-**为什么是独立列而不是第五个 dock 分区**：dock 四分区是「这个线程产出了什么」、默认全开；swarm 是
-开跑后才存在的支线。塞进 dock 会改 `LayoutPanelKey` / 布局偏好 / 面板空态的默认值，让所有老任务与
-回放布局多出一栏。独立列只在「有活的 swarm」或用户点了开跑时才出现，像素零变化。
+### 位置改判：第五块分区，不是独立列（2026-11-27）
+
+上一版把 swarm 做成 dock 之外的一条独立列，理由是「四分区默认全开、swarm 是开跑后才存在的支线」。
+去上游实拍之后这条被推翻 —— 前面那个理由只支持「默认关闭」，不支持「另开一列」：
+
+- 上游 Biomni Lab 的右栏（`/projects/<pid>/tasks/<sid>`）是**四块纵向堆叠、各自可折叠可关闭**的面板：
+  待办 · 结果 · 计算 · 笔记，每块头部即工具栏；显隐统一由顶栏「布局」弹出的**「布局配置」四个复选**控制。
+  首页没有右栏。过程信息不占面板，走回答里的 `Show traces` 折叠行（行头是工具名 + 耗时）。
+- 独立列的代价：`swarmOpen` 与 `panels` 是两套真相，右栏会出现**两条并排的窄列**（dock + swarm），
+  在大屏上各 320px、在窄屏上直接被裁掉；而这件事本来就该用一个开关表达。
+
+所以现在：`LayoutPanelKey` 加 `"swarm"`，`LAYOUT_PANELS` 末尾加一行，`DEFAULT_PANEL_VISIBILITY.swarm = false`。
+「布局配置」因此自动多一个复选（菜单是 `LAYOUT_PANELS.map` 渲染的，不需要第二处硬编码），
+`DockPanel` 为它开一条独立分支 —— 外壳（拖高、折叠、关闭、`SectionBar` 标题）与其它四块逐字一致，
+正文整块由 `SwarmDock` 注入（四套数据源 files/jobs/todo/状态对它都不成立，不硬塞空入参）。
+开跑入口不再 `setSwarmOpen(true)`，只做一件事：`setPanelVisible("swarm", true)`；刷新后自动展开
+仍保留（`shouldPollSwarm` 命中才开），否则那份已付费的结果在界面上会消失。
+
+默认关闭这一条**没有变**，所以老任务与回放的像素仍与之前一致：`swarm: false` 时
+`openPanels` 里没有它，堆叠与宽度与今天完全相同。`isDefaultVisibility` 也从「全是 true」改成
+「逐键对默认值」，否则「集群默认关」会让「恢复默认」永远置灰。
+
+`variant="column"`（自带标题栏与关闭按钮的独立列形态）保留在 `SwarmDock` 里，只作为万一要在
+别的容器（比如未来的分享页）单独挂载时的出口；生产路径一律 `variant="panel"`。
+
+新增 i18n：`layout.swarm`（布局配置里的名字）、`panel.swarm`（面板标题）、
+`panel.emptySwarm` / `panel.emptySwarmHint`（类型完整性要求的空态文案）、
+`swarm.dock.statusHint`（分区模式那条状态条的左文）。`layout.reset` 的措辞同步改成
+「四个分区全开、集群关闭」——「恢复默认」现在不再是「五个全开」。
+
+实拍证据（本机，未入库）：`E:/tmp/bio-shot/out/` 六张 —— 任务页四面板堆叠、布局配置四开关、
+`Show traces` 步骤行、`/pipelines` 的流水线拓扑画布（点阵底 + 白色节点 + 箭头连线 + 左下缩放 +
+右下小地图，集群的 rounds × members 直接套这套视觉语言）。
 
 **错误码不直出**：`swarmErrorKey(code)` 是唯一的码→句映射（`client.ts`），dock、批准卡、Agents 面板、
 结果区四处都走它，码本身留在 `data-swarm-*-error` 上供测试与线上排查。此前批准卡与 Agents 面板把

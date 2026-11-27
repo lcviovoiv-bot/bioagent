@@ -12,12 +12,17 @@ export const LAYOUT_PREFS_STORAGE_KEY = "bioagent.layout.panels.v1";
 
 export type PanelVisibility = Record<LayoutPanelKey, boolean>;
 
-/** 默认四个分区全开，与 Biomni 右侧面板默认一致。 */
+/** 默认前四个分区全开，与 Biomni 右侧面板默认一致；集群默认关闭（见下）。 */
 export const DEFAULT_PANEL_VISIBILITY: PanelVisibility = {
   todo: true,
   results: true,
   compute: true,
   notes: true,
+  /**
+   * 集群不默认占位：它是「开跑之后才存在」的支线，老任务与回放的布局因此不变。
+   * 需要时由「布局」菜单或消息里的「按此计划开跑」显式打开（`setVisible("swarm", true)`）。
+   */
+  swarm: false,
 };
 
 /** 顺序即序列化顺序，保证同一份状态永远产出同一串字节（便于比对与断言）。 */
@@ -26,6 +31,7 @@ export const LAYOUT_PANEL_ORDER: readonly LayoutPanelKey[] = [
   "results",
   "compute",
   "notes",
+  "swarm",
 ];
 
 function isPanelKey(value: string): value is LayoutPanelKey {
@@ -64,7 +70,11 @@ export function parsePanelVisibility(raw: string | null | undefined): PanelVisib
 }
 
 export function serializePanelVisibility(visible: Partial<PanelVisibility>): string {
-  return LAYOUT_PANEL_ORDER.map((key) => `${key}:${visible[key] === false ? "0" : "1"}`).join(",");
+  return LAYOUT_PANEL_ORDER.map((key) => {
+    // 缺键按该分区的默认值写，否则「没传 swarm」会被写成 1，把默认关闭的分区打开。
+    const on = visible[key] ?? DEFAULT_PANEL_VISIBILITY[key];
+    return `${key}:${on ? "1" : "0"}`;
+  }).join(",");
 }
 
 /** localStorage 形状（只取用到的那一个方法，测试可以直接塞一个假的）。 */
@@ -97,7 +107,15 @@ export function writePanelVisibility(
   }
 }
 
-/** 全部隐藏时界面会只剩一条顶栏 —— 给布局菜单一个明确出口。 */
+/**
+ * 已经回到默认（用菜单里的「恢复默认」置灰判据）。
+ *
+ * 不能再用「全是 true」：集群默认就是 false，全 true 反而是"被用户改过"。
+ * 这里逐键对默认值比。
+ */
 export function isDefaultVisibility(visible: Partial<PanelVisibility>): boolean {
-  return LAYOUT_PANEL_ORDER.every((key) => (visible[key] === false ? false : true));
+  return LAYOUT_PANEL_ORDER.every((key) => {
+    const actual = visible[key] ?? DEFAULT_PANEL_VISIBILITY[key];
+    return actual === DEFAULT_PANEL_VISIBILITY[key];
+  });
 }

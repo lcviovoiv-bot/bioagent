@@ -41,6 +41,7 @@ const SWARM_KEYS = [
   "swarm.rank.notValidated",
   // 侧栏（S6 挂载）：标题、刷新、收起、读取、失败、重试、空态、建计划中、开跑。
   "swarm.dock.title",
+  "swarm.dock.statusHint",
   "swarm.dock.refresh",
   "swarm.dock.close",
   "swarm.dock.loading",
@@ -54,7 +55,7 @@ const SWARM_KEYS = [
 ] as const;
 
 test("swarm 键在每种语言里都存在且非空", () => {
-  assert.equal(SWARM_KEYS.length, 25);
+  assert.equal(SWARM_KEYS.length, 26);
   const locales = LOCALES.map((entry) => entry.value);
   // 该文件当前有 zh / en 两种；新增语言时这条断言会自动把它纳入检查。
   assert.ok(locales.length >= 2);
@@ -495,4 +496,45 @@ test("批准/插话失败后让侧栏重读状态，而不是把用户留在旧�
 
   const dock = readSource("src/components/swarm/swarm-dock.tsx");
   assert.match(dock, /onRejected=\{\(\) => void load\(\)\}/);
+});
+
+test("集群是右栏第五块分区（共用布局开关），不再另开一列", () => {
+  const overlays = readSource("src/components/workbench/biomni/overlays.tsx");
+  assert.match(
+    overlays,
+    /export type LayoutPanelKey = "todo" \| "results" \| "compute" \| "notes" \| "swarm"/,
+    "键必须进 LayoutPanelKey，否则「布局」菜单里没有它",
+  );
+  assert.match(overlays, /\{ key: "swarm", labelKey: "layout.swarm" \}/);
+  // 菜单是 LAYOUT_PANELS 驱动的：加一个键就多一个开关，不需要第二处硬编码。
+  assert.match(overlays, /LAYOUT_PANELS\.map\(/);
+
+  const prefs = readSource("src/lib/workbench/layout-prefs.ts");
+  assert.match(prefs, /swarm: false/, "默认关闭，老任务与回放的像素不变");
+  assert.match(prefs, /"swarm",\n\]/, "排在最后，不改既有堆叠顺序");
+
+  const shell = readSource("src/components/workbench/biomni/task/TaskShell.tsx");
+  assert.match(shell, /swarmContent=\{/, "内容由 TaskShell 注入 DockPanel");
+  assert.match(shell, /variant="panel"/);
+  assert.match(shell, /setPanelVisible\("swarm", true\)/, "开跑入口只做一件事：把这格打开");
+  assert.match(
+    shell,
+    /p\.key === "swarm" && captured/,
+    "回放/抓取会话不挂集群：布局偏好不许漏进 parity 截图",
+  );
+  assert.doesNotMatch(shell, /swarmOpen/, "旧的「独立一列」状态要消失，否则两份真相");
+
+  const dock = readSource("src/components/workbench/biomni/task/TaskDock.tsx");
+  assert.match(dock, /panelKey === "swarm"/, "DockPanel 要给集群一条独立分支");
+  assert.match(dock, /data-panel-swarm-body="true"/);
+  assert.match(dock, /swarm: "panel\.swarm"/);
+
+  // 三个新文案（菜单名 / 面板名 / 空态）在两种语言里都要有。
+  for (const locale of LOCALES) {
+    for (const key of ["layout.swarm", "panel.swarm", "panel.emptySwarm", "panel.emptySwarmHint"]) {
+      const text = (MESSAGES[locale.value] as unknown as Record<string, string>)[key];
+      assert.equal(typeof text, "string", `${locale.value} 缺 ${key}`);
+      assert.ok(text.trim().length > 0, `${locale.value} 的 ${key} 是空串`);
+    }
+  }
 });

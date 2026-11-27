@@ -263,18 +263,27 @@ function ChatSession({
     setVisible: setPanelVisible,
     reset: resetPanels,
   } = usePanelVisibility();
-  const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
+  /**
+   * 回放/抓取会话（`captured`）永远不挂集群：那份 fixture 里没有 swarm 数据，而上游
+   * 也没有这一栏 —— 让用户自己的布局偏好漏进回放，等于把 parity 截图的像素改掉。
+   * 分享链接（`readOnly`）照常显示：那里可能有真的跑过的 swarm，组件自己按只读渲染。
+   */
+  const openPanels = LAYOUT_PANELS.filter(
+    (p) => panels[p.key] && !(p.key === "swarm" && captured),
+  );
   /**
    * 执行器分栏默认关闭（Biomni Lab 单列布局）。只有点开某条回答的计划/轨迹卡
    * 才会为那一轮打开右栏；再点一次或点关闭按钮回到单列。
    */
   const [executorTurnId, setExecutorTurnId] = useState<string | null>(null);
   /**
-   * Swarm 侧栏。默认收起：它是「开跑之后才存在」的支线，不该像 dock 四分区那样常驻。
-   * 打开有两条路 —— 点消息里计划卡的「按此计划开跑」，或这个线程已经有活的 swarm
-   * （刷新页面后回到跑到一半的运行，否则那份结果在界面上就消失了）。
+   * Swarm 是右栏的第五块分区（`LayoutPanelKey = "swarm"`），默认关闭：它只在这个线程
+   * 真的开过 swarm、或者用户主动点了「按此计划开跑」之后才有内容，老任务与回放的
+   * 布局像素因此不变。打开有两条路 —— 点消息里计划卡的「按此计划开跑」，或这个线程
+   * 已经有活的 swarm（刷新页面后回到跑到一半的运行，否则那份结果在界面上就消失了）。
+   * 两处都只做一件事：把布局偏好里的这块打开。
    */
-  const [swarmOpen, setSwarmOpen] = useState(false);
+  const openSwarmPanel = useCallback(() => setPanelVisible("swarm", true), [setPanelVisible]);
 
   /** 消息里最后一条 ```swarm 计划（助手消息）：侧栏「开跑」按钮的数据源。 */
   const swarmPlanSource = useMemo(() => planFenceOf(messages), [messages]);
@@ -308,7 +317,7 @@ function ChatSession({
         if (!response.ok) return;
         const body = readSwarmList(await response.json().catch(() => null));
         if (cancelled || !body) return;
-        if (shouldPollSwarm(pickSwarm(body.swarms))) setSwarmOpen(true);
+        if (shouldPollSwarm(pickSwarm(body.swarms))) openSwarmPanel();
       } catch {
         // 读不到就不展开：侧栏不是主路径，不因为一次探测失败打扰用户。
       }
@@ -316,7 +325,7 @@ function ChatSession({
     return () => {
       cancelled = true;
     };
-  }, [captured, readOnly, isDraft, conversationId]);
+  }, [captured, readOnly, isDraft, conversationId, openSwarmPanel]);
   const executorMessage = useMemo(
     () => (executorTurnId ? messages.find((m) => m.id === executorTurnId) ?? null : null),
     [messages, executorTurnId],
@@ -934,13 +943,7 @@ function ChatSession({
                     isLastAssistant={m.id === lastAssistantMessageId}
                     onFollowUp={readOnly ? undefined : (question) => setInput(question)}
                     onPreviewAttachment={previewAttachment}
-                    onStartSwarm={
-                      captured || readOnly
-                        ? undefined
-                        : () => {
-                            setSwarmOpen(true);
-                          }
-                    }
+                    onStartSwarm={captured || readOnly ? undefined : openSwarmPanel}
                   />
                 ))
               )}
@@ -1082,24 +1085,21 @@ function ChatSession({
                 onPreviewFile={setPreviewFile}
                 onRefresh={loadFiles}
                 onClose={() => setPanelVisible(p.key, false)}
+                swarmContent={
+                  p.key === "swarm" ? (
+                    <SwarmDock
+                      conversationId={conversationId}
+                      planSource={swarmPlanSource}
+                      goal={swarmGoal}
+                      readOnly={readOnly || Boolean(captured)}
+                      variant="panel"
+                    />
+                  ) : undefined
+                }
               />
             ))}
           </div>
         )}
-
-        {/* Swarm 侧栏：独立于 dock 四分区（那四个是「这个线程产出了什么」，默认全开；
-            swarm 是开跑后才存在的支线，默认收起）。宽度与 dock 一致，窄屏不显示。 */}
-        {swarmOpen ? (
-          <SwarmDock
-            conversationId={conversationId}
-            planSource={swarmPlanSource}
-            goal={swarmGoal}
-            readOnly={readOnly || Boolean(captured)}
-            onClose={() => setSwarmOpen(false)}
-            className="hidden shrink-0 lg:flex"
-            style={{ width: BIOMNI_LAYOUT.taskDockWidth, minWidth: BIOMNI_LAYOUT.taskDockMinPx }}
-          />
-        ) : null}
       </div>
 
       <ShareDialog open={shareOpen && !readOnly} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} onSharedChange={onSharedChange} />
