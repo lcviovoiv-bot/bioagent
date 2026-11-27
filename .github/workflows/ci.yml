@@ -75,6 +75,10 @@ jobs:
         run: node --test tests/control-subject-orders.offline.test.cjs tests/payment-control-cross-module.offline.test.cjs tests/payment-v2-client.offline.test.cjs
       - name: Public API v1 acceptance (task lifecycle + collaboration surfaces)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/api-v1-task-lifecycle.test.ts tests/collab-file-share.test.ts
+      # 20261127 验收：三条「报告声称已完成」的路径第一次有了可重跑的证据。
+      # 分子往返需要 RDKit WASM；目录上传/项目归属走真实 Route Handler + 临时 SQLite。
+      - name: Acceptance 20261127 (molecule roundtrip, directory upload + stats, project scope)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/acceptance-molecule-roundtrip.test.ts tests/acceptance-directory-upload-stats.test.ts tests/acceptance-project-scope.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:
