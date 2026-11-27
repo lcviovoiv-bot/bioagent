@@ -4,7 +4,15 @@ import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { messageList, messageView, sendMessageResult, taskCancelledFromContext, taskView, validateSendMessageInput } from "@/lib/api-keys/public-view";
-import { schedulePublicTaskTurn, beginPublicTaskTurn, taskModelTierFromContext } from "@/lib/api-keys/task-turn";
+import { resolveDeploymentSkill } from "@/lib/api-keys/skills";
+import {
+  approvePlanGate,
+  beginPublicTaskTurn,
+  schedulePublicTaskTurn,
+  taskModelTierFromContext,
+  willParkPlanGate,
+} from "@/lib/api-keys/task-turn";
+import { planGateFromContext, taskPolicyFromContext } from "@/lib/api-keys/task-policy";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -65,9 +73,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
  * WP7-b: `POST /experimental/tasks/{task_id}/messages` (SendMessageRequest).
  *
  * Appends one user message to the owned conversation and starts the agent turn
- * on it. The turn runs through the chat engine after the response (like the
- * review route), so this request returns the 200 `message_result` immediately
- * and the caller polls `GET /tasks/{id}` / `GET /messages` for the reply.
+ * on it. `file_ids` resolve to files already finalized in the task's project —
+ * an unreadable id is skipped and the message still sends, exactly as the
+ * captured page documents. `skill` resolves against `GET /skills` (unknown →
+ * 404) and its SKILL.md is attached to the turn. A message sent while a
+ * `plan_mode` gate is pending is also the approval that releases execution.
+ *
+ * The turn runs through the chat engine after the response (like the review
+ * route), so this request returns the 200 `message_result` immediately and the
+ * caller polls `GET /tasks/{id}` / `GET /messages` for the reply.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -98,21 +112,58 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const parsed = validateSendMessageInput(body);
   if (!parsed.ok) return apiError(parsed.error, 400);
 
+  // `skill` must be a catalog entry: an unknown skill is a 404, never a turn
+  // that silently runs without the workflow the caller asked for.
+  let skillSlugs: string[] | undefined;
+  if (parsed.skill) {
+    const skill = resolveDeploymentSkill(parsed.skill);
+    if (!skill) return apiError("skill_not_found", 404);
+    skillSlugs = [skill.id];
+  }
+
+  // `file_ids` reference files already finalized in the task's project. A file
+  // that cannot be read is skipped: the message still sends without it.
+  let attachmentIds: string[] | undefined;
+  if (parsed.fileIds.length) {
+    const files = await prisma.projectFile.findMany({
+      where: {
+        id: { in: parsed.fileIds },
+        projectId: task.projectId ?? "",
+        project: { userId: identity.userId },
+      },
+      select: { id: true, size: true },
+    });
+    const readable = new Set(files.filter((file) => Number(file.size) > 0).map((file) => file.id));
+    // Keep the caller's order so attachments read as they were listed.
+    const ordered = parsed.fileIds.filter((id) => readable.has(id));
+    if (ordered.length) attachmentIds = ordered;
+  }
+
   const message = await prisma.message.create({
     data: { conversationId: id, role: "user", content: parsed.content },
   });
+  // A message sent while a plan gate is pending is the approval of that plan.
+  const planApproved = planGateFromContext(task.context)?.status === "pending"
+    ? await approvePlanGate(prisma, { conversationId: id, userId: identity.userId })
+    : false;
+  const policy = taskPolicyFromContext(task.context);
+  // A `plan_mode` task parks this dispatch: nothing runs until the approval, so
+  // the answer must not claim `running` and the "running" state is not written.
+  const gateWillPark = willParkPlanGate({ policy, context: task.context, planApproved });
   // Actually run the turn: same engine entry as `/api/chat`, dispatched after
   // this response. The route already persisted the user message, so the engine
   // reuses it and the task polls `running` -> `completed`/`failed`. The running
   // state is written before answering so an immediate poll cannot still see the
   // previous turn's terminal status.
   const modelTier = taskModelTierFromContext(task.context);
-  await beginPublicTaskTurn(prisma, {
-    conversationId: id,
-    userId: identity.userId,
-    modelTier,
-    startedAt: new Date().toISOString(),
-  }).catch(() => undefined);
+  if (!gateWillPark) {
+    await beginPublicTaskTurn(prisma, {
+      conversationId: id,
+      userId: identity.userId,
+      modelTier,
+      startedAt: new Date().toISOString(),
+    }).catch(() => undefined);
+  }
   schedulePublicTaskTurn(
     {
       conversationId: id,
@@ -120,8 +171,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       userMessageId: message.id,
       prompt: parsed.content,
       modelTier,
+      ...(attachmentIds ? { attachmentIds } : {}),
+      ...(skillSlugs ? { skills: skillSlugs } : {}),
+      policy,
+      planApproved,
     },
     { begin: false },
   );
-  return apiJson(sendMessageResult(taskView(task, { status: "running" }), messageView(message, id)), 200);
+  return apiJson(
+    sendMessageResult(taskView(task, { status: gateWillPark ? "idle" : "running" }), messageView(message, id)),
+    200,
+  );
 }

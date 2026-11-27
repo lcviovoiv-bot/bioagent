@@ -13,6 +13,12 @@
  * `POST /tasks/{id}/review` route: an agent turn can outlive one HTTP request.
  * The route persists the user message first, so the engine is told to reuse
  * that row (`persistedUserMessageId`) instead of appending a duplicate.
+ *
+ * Everything the request carried reaches the engine, not just the text:
+ * attached project files become `attachmentIds` (the kernel stages exactly
+ * those bytes), a skill becomes `skills` (the dialogue loads its SKILL.md), and
+ * the task policy decides the mode, the model fallback rule and whether a plan
+ * gate continues automatically (see `task-policy.ts`).
  */
 
 import { after } from "next/server";
@@ -20,8 +26,19 @@ import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { runZhisheng } from "@/lib/agent/engine";
 import { normalizeModelTier, type ModelTier } from "@/lib/agent/biomni/model-tier";
+import {
+  assertPrimaryModel,
+  contextWithPlanGate,
+  planGateFromContext,
+  taskPolicyFromContext,
+  type PlanGate,
+  type PublicTaskPolicy,
+} from "./task-policy";
 
 export type PublicTaskTurnDb = Pick<PrismaClient, "conversation" | "message">;
+
+/** Engine mode for one dispatch; `orchestrate` (analysis) unless a caller picks another. */
+export type PublicTaskTurnMode = "explore" | "orchestrate";
 
 export type PublicTaskTurnInput = {
   conversationId: string;
@@ -31,6 +48,19 @@ export type PublicTaskTurnInput = {
   prompt: string;
   /** Task-level tier fixed at creation (`CreateTaskRequest.model`). */
   modelTier?: ModelTier;
+  /** Engine mode for this dispatch; defaults to `orchestrate`. */
+  mode?: PublicTaskTurnMode;
+  /** Project-file ids attached to this turn (`SendMessageRequest.file_ids`). */
+  attachmentIds?: string[];
+  /** Catalog skill slugs (`SendMessageRequest.skill`), already resolved. */
+  skills?: string[];
+  /**
+   * Task policy for this turn. Omitted on follow-ups: the policy is read back
+   * from the conversation context the create route recorded.
+   */
+  policy?: PublicTaskPolicy;
+  /** True when this message is the caller's approval of a pending plan gate. */
+  planApproved?: boolean;
 };
 
 export type PublicTaskTurnRunner = (input: PublicTaskTurnInput) => Promise<{ assistantMessageId: string | null }>;
@@ -118,14 +148,75 @@ export async function finishPublicTaskTurn(
   });
 }
 
+/** Replace one key of the conversation context without dropping the others. */
+async function patchContext(
+  db: PublicTaskTurnDb,
+  input: { conversationId: string; userId: string },
+  next: (context: string) => string,
+): Promise<void> {
+  const conversation = await ownedConversation(db, input.conversationId, input.userId);
+  if (!conversation) return;
+  await db.conversation.update({ where: { id: conversation.id }, data: { context: next(conversation.context) } });
+}
+
+/** Persist the plan gate. A deleted task is a no-op: the turn is already gone. */
+async function writePlanGate(
+  db: PublicTaskTurnDb,
+  input: { conversationId: string; userId: string },
+  gate: PlanGate,
+): Promise<void> {
+  await patchContext(db, input, (context) => contextWithPlanGate(context, gate)).catch(() => undefined);
+}
+
+/**
+ * The caller approved a pending plan: record it before the execution turn runs,
+ * so an immediate poll sees the gate released even if the turn is still going.
+ */
+export async function approvePlanGate(
+  db: PublicTaskTurnDb,
+  input: { conversationId: string; userId: string },
+): Promise<boolean> {
+  const conversation = await ownedConversation(db, input.conversationId, input.userId);
+  if (!conversation) return false;
+  const gate = planGateFromContext(conversation.context);
+  if (!gate || gate.status !== "pending") return false;
+  await writePlanGate(db, input, {
+    ...gate,
+    status: "approved",
+    approved_at: new Date().toISOString(),
+  });
+  return true;
+}
+
 function errorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message.slice(0, 200);
 }
 
 /**
+ * True when this dispatch must be parked at the plan gate instead of running.
+ *
+ * `plan_mode` is an approval gate: nothing executes until the caller's next
+ * message approves it. `auto_mode` is the auto-continue policy that removes the
+ * stop (upstream's "run end to end instead of stopping for intermediate
+ * confirmation"), so with both on the task runs immediately.
+ */
+export function willParkPlanGate(input: {
+  policy: PublicTaskPolicy;
+  context: string | null | undefined;
+  planApproved?: boolean;
+}): boolean {
+  if (!input.policy.planMode || input.planApproved === true) return false;
+  if (planGateFromContext(input.context)) return false;
+  return !input.policy.autoMode;
+}
+
+/**
  * Run one task turn and settle its status. Never throws: a background turn's
  * failure belongs to the task record, not to an HTTP response nobody reads.
+ *
+ * `plan_mode` parks the dispatch: the gate is recorded and no turn runs until
+ * the caller's approval message (or `auto_mode`) releases it.
  */
 export async function executePublicTaskTurn(
   input: PublicTaskTurnInput,
@@ -134,6 +225,26 @@ export async function executePublicTaskTurn(
   const db = deps.db ?? prisma;
   const run = deps.run ?? runPublicTaskTurn;
   const startedAt = new Date().toISOString();
+  const conversation = await ownedConversation(db, input.conversationId, input.userId);
+  if (!conversation) return;
+  const policy = input.policy ?? taskPolicyFromContext(conversation.context);
+  const context = conversation.context;
+  const gate = planGateFromContext(context);
+
+  if (willParkPlanGate({ policy, context, planApproved: input.planApproved })) {
+    await writePlanGate(db, input, { status: "pending", created_at: startedAt, plan_message_id: null });
+    return;
+  }
+  // auto_mode: approve the gate up front and continue in this same dispatch.
+  if (policy.planMode && policy.autoMode && !gate && input.planApproved !== true) {
+    await writePlanGate(db, input, {
+      status: "approved",
+      created_at: startedAt,
+      plan_message_id: null,
+      approved_at: startedAt,
+    });
+  }
+
   if (deps.begin !== false) {
     await beginPublicTaskTurn(db, {
       conversationId: input.conversationId,
@@ -143,7 +254,11 @@ export async function executePublicTaskTurn(
     }).catch(() => undefined);
   }
   try {
-    const result = await run(input);
+    // Fail closed before any provider call: refusing a fallback is cheaper and
+    // more honest than running the wrong model.
+    if (policy.disableFallbacks) assertPrimaryModel(input.modelTier);
+
+    const result = await run({ ...input, mode: input.mode ?? "orchestrate" });
     await finishPublicTaskTurn(db, {
       conversationId: input.conversationId,
       userId: input.userId,
@@ -184,6 +299,10 @@ export function schedulePublicTaskTurn(
  * Default runner: the exact engine entry `/api/chat` calls. `mode:
  * "orchestrate"` is the analysis surface; A1 execution, billing and artifact
  * collection are all the engine's existing path.
+ *
+ * After the turn this stamps the assistant message with what produced it — the
+ * user message it answers and the files it carried — so `GET /messages/{id}`
+ * can return the contract's `input` object without a schema change.
  */
 export const runPublicTaskTurn: PublicTaskTurnRunner = async (input) => {
   const startedAt = new Date();
@@ -192,15 +311,39 @@ export const runPublicTaskTurn: PublicTaskTurnRunner = async (input) => {
     query: input.prompt,
     userId: input.userId,
     conversationId: input.conversationId,
-    mode: "orchestrate",
+    mode: input.mode ?? "orchestrate",
     ...(tier ? { modelTier: tier } : {}),
+    ...(input.attachmentIds?.length ? { attachmentIds: input.attachmentIds } : {}),
+    ...(input.skills?.length ? { skills: input.skills } : {}),
     persistedUserMessageId: input.userMessageId,
   });
   const assistant = await prisma.message.findFirst({
     where: { conversationId: input.conversationId, role: "assistant", createdAt: { gte: startedAt } },
     orderBy: { createdAt: "desc" },
-    select: { id: true },
+    select: { id: true, payload: true },
   });
+  if (assistant) {
+    const payload = parseContext(assistant.payload);
+    await prisma.message
+      .update({
+        where: { id: assistant.id },
+        data: {
+          payload: JSON.stringify({
+            ...payload,
+            publicInput: {
+              user_message_id: input.userMessageId,
+              file_ids: input.attachmentIds ?? [],
+            },
+            publicTurn: {
+              status: "completed",
+              started_at: startedAt.toISOString(),
+              completed_at: new Date().toISOString(),
+            },
+          }),
+        },
+      })
+      .catch(() => undefined);
+  }
   return { assistantMessageId: assistant?.id ?? null };
 };
 

@@ -1,6 +1,6 @@
 # API 部分可用提示台账（临时状态标记）
 
-**这 10 处提示是临时状态标记，对应能力实现后必须同步删除，否则文档会反向谎报「不可用」。**
+**这些提示是临时状态标记，对应能力实现后必须同步删除，否则文档会反向谎报「不可用」。**
 
 - 建立时间：2026-11-24
 - 背景：BioAgent 的 `/api/v1` 路由与 OpenAPI 契约一致，但部分契约行为（字段、参数、内容块）尚未实现。文档正文保留上游契约作为参考，页面顶部用一行引用块标注本站现状。
@@ -11,11 +11,18 @@
 
 | # | 页面（en） | 页面（zh） | 当前提示原文的关键句 | 删除条件 |
 |---|---|---|---|---|
-| 1 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/send-message.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/send-message.md` | `Not yet available on BioAgent: file_ids and skill … currently rejected with 400 unsupported_field` / `BioAgent 当前不可用：file_ids 与 skill … 一律返回 400 unsupported_field，只接受 content` | `validateSendMessageInput()`（`src/lib/api-keys/public-view.ts`）不再对 `file_ids` / `skill` 返回 `unsupported_field`，且两者真正生效后删除 |
-| 2 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/get-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/get-task.md` | `a task currently returns id, type, status, project_id, title and created_at only. The reviews array and the error object … are not returned yet` / `任务对象目前只返回 … reviews 数组和 error 对象暂未返回` | `taskView()`（`src/lib/api-keys/public-view.ts`）返回 `reviews` 数组与 `error` 对象后删除 |
-| 3 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/review-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/review-task.md` | `the call is accepted, but a finished review is not yet listed in reviews on GET /tasks/{task_id}` / `该调用可以成功，但复核完成后暂不会出现在 … 的 reviews 里` | `POST /api/v1/experimental/tasks/{id}/review` 的复核结果写入 `taskView()` 的 `reviews` 后删除（依赖第 2 行先落地） |
-| 4 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/get-message.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/get-message.md` | `a message currently contains a single text content block. The status, input, tool_use and tool_result blocks … are not returned yet` / `消息目前只包含一个 text 内容块 … 暂未返回` | `messageView()`（`src/lib/api-keys/public-view.ts`）开始输出 `status` / `input` / `tool_use` / `tool_result` 内容块后删除 |
-| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `plan_mode, auto_mode and disable_fallbacks are validated but not yet applied; model is recorded and passed to the engine` / `plan_mode、auto_mode、disable_fallbacks 只做校验、暂未生效` | 执行链路实际消费 `planMode` / `autoMode` / `disableFallbacks`（当前仅由 `validateCreateTaskInput()` 在 `src/lib/api-keys/task-input.ts` 校验并记录）后删除 |
+| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `plan_mode gates the task … but the agent's plan draft itself is not produced yet` / `plan_mode 会先拦住执行（批准前不跑任何轮次），但代理的计划草案暂不生成` | 引擎提供「只出计划、不执行」的轮次后，`plan_mode` 的提示删除。`disable_fallbacks` / `auto_mode` 已在本轮落地（见下方「已删除」） |
+
+## 已删除（2026-11-27）
+
+| # | 能力 | 落地位置 | 证据 |
+|---|---|---|---|
+| 1 | 追问携带 `file_ids` 与 `skill` | `src/lib/api-keys/public-view.ts`（`validateSendMessageInput`）、`src/lib/api-keys/skills.ts`（`resolveDeploymentSkill`）、`src/app/api/v1/experimental/tasks/[id]/messages/route.ts`、`src/lib/api-keys/task-turn.ts`（`attachmentIds` / `skills` → `runZhisheng`） | `tests/api-v1-task-lifecycle.test.ts`「file_ids 真的进入本轮附件…」「skill 按目录解析并真正进入引擎…」「未知 skill 按契约 404」 |
+| 2 | 任务详情的 `reviews` 与 `error` | `src/lib/api-keys/public-view.ts`（`taskView` / `taskErrorFromContext` / `reviewsFromContext`） | 同文件「Task 带 reviews（空数组）与 error（null）…」「失败的 turn 投影出 error 对象…」「reviews 读回任务级复核台账…」 |
+| 3 | 复核写后读回 | `src/app/api/v1/experimental/tasks/[id]/review/route.ts`（台账 running→done/failed）、`src/lib/api-keys/public-view.ts`（`appendReviewContext` / `settleReviewContext` / `scienceReviewText`） | 同文件「running 中的复核：再调一次返回 running…」「复核完成后：任务 reviews 与消息正文都读得回同一条结果」 |
+| 4 | 消息块类型化 | `src/lib/api-keys/public-view.ts`（`toolBlocksFromPayload` / `publicMessageStatus` / `publicMessageInput`）、`src/lib/api-keys/task-turn.ts`（`publicInput` / `publicTurn` 落库） | 同文件「每条消息都有 status；助手消息还带 started_at / completed_at 与 input」「助手 run 事件流的 tool_call / tool_result 投影成 tool_use / tool_result 块」 |
+
+第 5 项只删除了其中两个开关：`disable_fallbacks`（模型链路 fail-closed）与 `auto_mode`（计划门自动继续）已生效并在 `tests/api-v1-task-execution.test.ts` 中固定；`plan_mode` 的「计划草案」依赖引擎的只出计划轮次，仍留在上表。
 
 ## 不作为临时提示的内容（无需删除）
 
@@ -30,5 +37,5 @@ grep -rn "Not yet available on BioAgent\|Partially available on BioAgent\|BioAge
   docs/biomni-rebuild/phylo-lab-docs docs/biomni-rebuild/phylo-lab-docs-zh
 ```
 
-上表 5 行 × 2 语言 = 10 条命中（英文两种措辞：`Not yet available` 用于完全不可用的参数，
+上表 1 行 × 2 语言 = 2 条命中（英文两种措辞：`Not yet available` 用于完全不可用的参数，
 `Partially available` 用于字段缺失）；数量应始终等于「本文件未删除行数 × 2」。

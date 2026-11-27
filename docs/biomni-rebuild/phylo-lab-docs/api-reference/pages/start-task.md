@@ -6,7 +6,7 @@
 
 > Create an idle task inside a project, or start it immediately with initial messages.
 
-> **Partially available on BioAgent:** `plan_mode`, `auto_mode` and `disable_fallbacks` are validated but not yet applied; `model` is recorded and passed to the engine. The behaviour described below is the upstream contract.
+> **Partially available on BioAgent:** `disable_fallbacks` and `auto_mode` are applied. `plan_mode` gates the task — no turn runs until a follow-up message approves it — but the agent's plan draft itself is not produced yet, so you approve the instruction rather than a written plan.
 
 The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
 
