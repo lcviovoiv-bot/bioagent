@@ -83,6 +83,10 @@ jobs:
       run: python -B scripts/check-admin-console-isolation.py
     - name: Biomni runtime, billing, recovery, administration and references
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agent-runtime.test.ts tests/agent-runtime-billing.test.ts tests/agent-runtime-reconcile.test.ts tests/agent-worker-lease.test.ts tests/biomni-adapter-outcome.test.ts tests/organization-usage.test.ts tests/biomni-admin.test.ts tests/biomni-admin-entitlements.test.ts tests/reference-registry.test.ts tests/reference-nextflow.test.ts
+    - name: Organization policy error to HTTP mapping
+      run: node node_modules/tsx/dist/cli.mjs --test tests/organization-policy-response.test.ts
+    - name: Swarm member billing and organization allowance
+      run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test --test-concurrency=1 tests/swarm-member-billing.test.ts
     - name: Legacy frozen run cancellation and settlement proof
       run: node node_modules/tsx/dist/cli.mjs --import ./scripts/test-env.ts --test tests/runtime-never-started-cancel.test.ts
     - name: Biomni RPC protocol tests

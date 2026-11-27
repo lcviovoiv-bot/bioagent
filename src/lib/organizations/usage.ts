@@ -217,3 +217,75 @@ export async function closeOrganizationUsageInTx(
   });
   return tx.organizationUsageReservation.findUnique({ where: { jobId } });
 }
+
+/**
+ * 只读余量，供**准入**判断使用。swarm 成员走这条。
+ *
+ * 为什么不直接用 `reserveOrganizationUsage`：那个函数是给「一次 run 一个 Job」的
+ * 计算任务设计的，它要求 Job 能反查到 AgentRun（`assertRuntimeQuotaNotClosed`），
+ * 并且会占掉一个 `maxConcurrent` 槽位。swarm 成员是「一次模型调用」，没有 AgentRun，
+ * 一成员一 reservation 会让默认 `maxConcurrent=2` 的组织连 3 个成员都开不了。
+ *
+ * 代价必须写在明面上：这里**不占位**，所以同一瞬间多个成员可以同时看到余额并一起
+ * 花掉，理论上能略微超额。它回答的是「今天还剩多少」，不是「已经替你扣住了多少」。
+ * 真正的硬闸仍是 `swarmCaps.maxAgents/concurrency` 和每成员 `budgetFen`。
+ */
+export async function readOrganizationAllowance(
+  input: { organizationId: string; now?: Date },
+  db: Pick<PrismaClient, "organizationEntitlement" | "organizationUsageWindow"> = prisma,
+): Promise<
+  | { configured: false }
+  | { configured: true; dailyLimitFen: number | null; usedFen: number; remainingFen: number | null }
+> {
+  const policy = await db.organizationEntitlement.findUnique({ where: { organizationId: input.organizationId } });
+  if (!policy) return { configured: false };
+  const period = usagePeriod(input.now ?? new Date(), policy.timezone);
+  const window = await db.organizationUsageWindow.findUnique({
+    where: { organizationId_windowKey: { organizationId: input.organizationId, windowKey: period.key } },
+  });
+  const usedFen = (window?.reservedFen ?? 0) + (window?.consumedFen ?? 0);
+  if (policy.dailyLimitFen === null) return { configured: true, dailyLimitFen: null, usedFen, remainingFen: null };
+  return {
+    configured: true,
+    dailyLimitFen: policy.dailyLimitFen,
+    usedFen,
+    remainingFen: Math.max(0, policy.dailyLimitFen - usedFen),
+  };
+}
+
+/**
+ * 把**已经花掉**的钱记进当天窗口。swarm 成员的结算走这条。
+ *
+ * 与 `closeOrganizationUsage` 的区别：那个函数靠 reservation 把 `reservedFen`
+ * 转成 `consumedFen`，没有 reservation 就直接返回（空操作）。swarm 成员没有预留，
+ * 所以只能直接累加 `consumedFen`。
+ *
+ * 超额不抛错、不拒绝：钱已经花出去了（模型已经答完），拒记只会让账本少记真实成本，
+ * 把「准入没挡住」这件事藏起来。这里返回 `overLimit` 让调用方记事件，下一次准入
+ * 由 `readOrganizationAllowance` 挡住。这与 `settle-usage.ts` 里
+ * 「超 cap 也照记、只补一条事件」的口径一致。
+ */
+export async function recordOrganizationConsumedFenInTx(
+  tx: Prisma.TransactionClient,
+  input: { organizationId: string; fen: number; now?: Date },
+): Promise<{ overLimit: boolean; remainingFen: number | null }> {
+  if (!Number.isSafeInteger(input.fen) || input.fen < 0) throw new OrganizationPolicyError("invalid_actual_usage");
+  if (input.fen === 0) return { overLimit: false, remainingFen: null };
+  const policy = await tx.organizationEntitlement.findUnique({ where: { organizationId: input.organizationId } });
+  if (!policy) throw new OrganizationPolicyError("organization_entitlement_missing");
+  const period = usagePeriod(input.now ?? new Date(), policy.timezone);
+  const key = { organizationId: input.organizationId, windowKey: period.key };
+  // Already under SQLite's writer lock (caller's transaction): find-or-create, never
+  // INSERT-on-conflict, because the protected window rejects replacement.
+  const window = await tx.organizationUsageWindow.findUnique({ where: { organizationId_windowKey: key } })
+    ?? await tx.organizationUsageWindow.create({ data: { ...key, timezone: period.timezone } });
+  const usedFen = window.reservedFen + window.consumedFen + input.fen;
+  await tx.organizationUsageWindow.update({
+    where: { id: window.id },
+    data: { consumedFen: { increment: input.fen }, version: { increment: 1 } },
+  });
+  return {
+    overLimit: policy.dailyLimitFen !== null && usedFen > policy.dailyLimitFen,
+    remainingFen: policy.dailyLimitFen === null ? null : Math.max(0, policy.dailyLimitFen - usedFen),
+  };
+}

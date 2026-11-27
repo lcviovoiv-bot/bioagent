@@ -24,6 +24,8 @@ import { appendRunEvent } from "@/lib/agent/runtime/store";
 import { hashRunSpec, type RunSpec } from "@/lib/agent/runtime/run-spec";
 import { fundApprovedRuntime, closeRuntimeBilling } from "@/lib/agent/runtime/billing";
 import { CostLimitError, PaymentRequiredError } from "@/lib/agent/runtime/biomni-cost-guard";
+import { OrganizationPolicyError } from "@/lib/organizations/usage";
+import { organizationPolicyResponse } from "@/lib/organizations/policy-response";
 import { preflightReferenceBindings } from "@/lib/references/registry";
 import { approveReferenceMountsOrThrow, buildApprovedReferenceMounts } from "@/lib/agent/runtime/reference-mounts";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
@@ -201,16 +203,25 @@ export async function approveAndDispatchRun(
       if (funded.count !== 1) throw new Error("runtime_approval_cancelled");
     });
   } catch (error) {
-    // Biomni cost protection refuses the turn before any financial write. The
-    // run is still `approving` from the approval transaction above, so mark it
-    // terminal here instead of leaving a row that the reconciler later reports
-    // as an unknown funding outcome.
-    if (error instanceof PaymentRequiredError || error instanceof CostLimitError) {
+    // 被额度闸或成本闸拒时，run 都还停在上面那个事务提交后的 `approving`。
+    // 两条路径必须用同一段处置：在这里落终态，否则 reconciler 只能把它报成
+    // funding_outcome_unknown——那会把「按规矩拒绝」记成「钱不知去向」。
+    const failRun = async (errorCode: string) => {
       const changed = await prisma.agentRun.updateMany({
         where: { id, userId, status: { in: ["approving", "cancelling"] } },
-        data: { status: "failed", endedAt: new Date(), errorCode: error.code },
+        data: { status: "failed", endedAt: new Date(), errorCode },
       });
-      if (changed.count === 1) await appendRunEvent(id, "failed", { errorCode: error.code });
+      if (changed.count === 1) await appendRunEvent(id, "failed", { errorCode });
+    };
+    // 额度闸在冻结之前就拒绝：`reserveOrganizationUsage` 先于 `freezeForPlanConfirm`，
+    // 所以走到这里时一分钱都没冻，不需要 closeRuntimeBilling。状态码由映射层统一给，
+    // 路由不再自己拼——否则 plan 返回 429、approve 仍返回 409 的老问题会重现。
+    if (error instanceof OrganizationPolicyError) {
+      await failRun(error.code);
+      return organizationPolicyResponse(error.code);
+    }
+    if (error instanceof PaymentRequiredError || error instanceof CostLimitError) {
+      await failRun(error.code);
       if (error instanceof PaymentRequiredError) {
         return NextResponse.json(
           { error: error.message, code: error.code, needFen: error.needFen, availableFen: error.availableFen },
