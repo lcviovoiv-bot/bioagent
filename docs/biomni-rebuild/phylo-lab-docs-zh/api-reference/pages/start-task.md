@@ -6,7 +6,7 @@
 
 > 在项目中创建空闲任务，或用初始消息立即启动。
 
-> **BioAgent 部分可用**：`plan_mode`、`auto_mode`、`disable_fallbacks` 只做校验、暂未生效；`model` 会被记录并传给执行引擎。下文描述的行为为上游契约。
+> **BioAgent 部分可用**：`disable_fallbacks` 与 `auto_mode` 已生效。`plan_mode` 会先拦住执行（批准前不跑任何轮次），但代理的计划草案暂不生成——你批准的是这条指令，而不是一份写好的计划。
 
 任务共享项目文件，并以 `idle` 开始。它会保持空闲，直到你用 `POST /tasks/{id}/messages` 发送第一条消息，使其变为 `running`。用 `GET /tasks/{id}` 读取状态，用 `POST /tasks/{id}/cancel` 停止。
 

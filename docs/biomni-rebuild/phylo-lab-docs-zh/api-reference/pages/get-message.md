@@ -6,8 +6,6 @@
 
 > 按 id 查询单条消息。
 
-> **BioAgent 部分可用**：消息目前只包含一个 `text` 内容块，下文描述的 `status`、`input`、`tool_use`、`tool_result` 块暂未返回。
-
 适用于你发送的消息、智能体回复，或已完成科学复核返回的 `message_id`。进行中的回复 `status: "running"`；再次读取可获得此后写入的内容。
 
 ## OpenAPI

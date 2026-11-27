@@ -6,8 +6,6 @@
 
 > Check a completed task's analysis for scientific accuracy.
 
-> **Partially available on BioAgent:** the call is accepted, but a finished review is not yet listed in `reviews` on `GET /tasks/{task_id}`. Read the reviewer's output from the task's messages instead.
-
 A reviewer agent re-reads a completed task's analysis and checks it for scientific accuracy, correct use of the data, unsupported claims, and stated limitations. A task that is `idle` or still `running` has nothing to review.
 
 The review runs in the background. This call returns immediately with `status: "running"` and does not return the review itself. When it finishes, a new entry appears in `reviews` on `GET /tasks/{task_id}`. Read the findings with `GET /tasks/{task_id}/messages/{message_id}` using that entry's exact `message_id`.

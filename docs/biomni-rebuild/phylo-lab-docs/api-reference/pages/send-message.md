@@ -6,8 +6,6 @@
 
 > Send a message to the agent and get its reply.
 
-> **Not yet available on BioAgent:** `file_ids` and `skill` are part of the contract but are currently rejected with `400 unsupported_field`. Only `content` is accepted today; the rest of this page is the upstream reference.
-
 Sends to an existing task. Create one with `POST /tasks` first. If the agent is still working, the response holds the reply so far; the rest arrives on `GET /tasks/{task_id}/messages/{id}`.
 
 ### Model tier
