@@ -53,6 +53,10 @@ jobs:
       # pull requests: a step that only runs at night gives a PR no evidence.
       - name: Atlas snapshot backfill importer (dry-run, apply, stale lock, already-recorded)
         run: npx tsx --test tests/atlas-snapshot-backfill.test.ts
+      # 禁存储（隐私模式 / 第三方 cookie 被拦）时，访问 localStorage 属性本身就会抛。
+      # 裸读会把整页炸掉 —— nightly 上一直红的就是这条。纯函数，无 DB 无网络。
+      - name: Safe storage (blocked storage must not crash the page)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/safe-storage.test.ts
       - name: Install numpy and matplotlib for publication figures
         run: python -m pip install --disable-pip-version-check numpy matplotlib
       - run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/settle-loop.e2e.test.ts tests/control-ledger-loop.test.ts tests/plot-isolated.test.ts tests/plot-publication-style.test.ts tests/plot-specialized-render.test.ts tests/delivery.test.ts tests/catalog.test.ts

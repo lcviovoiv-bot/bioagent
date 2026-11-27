@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { T } from "@/lib/i18n";
 import { TOKEN_KEY, USER_KEY } from "@/lib/client-auth";
+import { readLocal } from "@/lib/safe-storage";
 
 /**
  * 公开顶栏右侧的登录态入口。仅在客户端挂载后读取 localStorage 登录态，
@@ -16,8 +17,8 @@ export function AuthNav({ home = false }: { home?: boolean }) {
   const [loggedIn, setLoggedIn] = useState(false);
 
   useEffect(() => {
-    const uid = localStorage.getItem(USER_KEY);
-    const token = localStorage.getItem(TOKEN_KEY);
+    const uid = readLocal(USER_KEY);
+    const token = readLocal(TOKEN_KEY);
     setLoggedIn(Boolean(uid && token));
     setReady(true);
   }, []);
