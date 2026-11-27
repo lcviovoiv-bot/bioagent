@@ -113,6 +113,12 @@ import {
 } from "@/lib/agent/clarification-contract";
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
 import { biomniCatalogDigest, biomniTool, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
+import {
+  LEAD_DECOMPOSE_TOOL_NAME,
+  leadDecomposeToolSchema,
+  runLeadDecomposeTool,
+} from "@/lib/agent/swarm/lead-decompose-tool";
+import { swarmEnabledForRequest } from "@/lib/agent/swarm/gate";
 import { retrieveResources, formatRetrievalAsSuggestions } from "@/lib/agent/biomni/resource-retriever";
 import { upstreamBiomniConfig } from "@/lib/agent/biomni/upstream-config";
 import { formatCitations, type KnowHowHit } from "@/lib/agent/knowhow";
@@ -671,6 +677,7 @@ export async function runZhisheng(input: {
             projectId: project.id, userId: input.userId, conversationId: conv.id,
             query: researchGoal, researchContext: a1ResearchContext,
             mayDraft: mode !== "explore" && mode !== "catalog", signal: input.signal,
+            swarmEnabled: input.billingRequest ? swarmEnabledForRequest(input.billingRequest) : false,
           }),
         });
       };
@@ -1742,6 +1749,11 @@ type AgentToolContext = DataToolContext & {
   signal?: AbortSignal;
   /** Whether a routed Biomni tool may draft a plan this turn. */
   mayDraft?: boolean;
+  /**
+   * `lead.decompose` 的开关（`gate.ts` 的 cookie 判定）。关闭时不注入该工具，
+   * 即使被调用也直接拒绝——生成计划同样要花一次模型调用。
+   */
+  swarmEnabled?: boolean;
   conversationId?: string;
   query?: string;
   researchContext?: Record<string, unknown>;
@@ -1824,7 +1836,11 @@ async function callDeepseek(
 
   // One flat tool namespace for the model: read-only access to the user's own
   // uploads, plus the Biomni bridge. Dispatch is by name below.
-  const toolSchemas = () => [...dataToolSchemas(), ...biomniToolSchemas({ includeRouted: Boolean(ctx?.mayDraft) })];
+  const toolSchemas = () => [
+    ...dataToolSchemas(),
+    ...biomniToolSchemas({ includeRouted: Boolean(ctx?.mayDraft) }),
+    ...(ctx?.mayDraft ? [leadDecomposeToolSchema()] : []),
+  ];
 
   async function post(withTools: boolean, msgs: LlmMessage[]) {
     ctx?.onProgress?.({ phase: "model", label: "正在生成方法与下一步" });
@@ -1891,6 +1907,19 @@ export async function dispatchAgentTool(
   if ((DATA_TOOL_NAMES as readonly string[]).includes(name)) {
     if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
     return runDataTool(name as DataToolName, argsJson, ctx);
+  }
+  // `lead.decompose`：身份（用户、会话、开关）只从当前轮上下文取。它的入参里
+  // 没有任何 run/conversation 字段，模型因此无法指名别人的 run；计划本身不落库。
+  if (name === LEAD_DECOMPOSE_TOOL_NAME) {
+    if (!ctx?.userId || !ctx.conversationId) return JSON.stringify({ ok: false, error: "context_unavailable" });
+    if (!ctx.mayDraft) {
+      return JSON.stringify({ ok: false, error: "tool_not_available", detail: "这一轮是只读回答，不生成执行计划。" });
+    }
+    return runLeadDecomposeTool(argsJson, {
+      userId: ctx.userId,
+      conversationId: ctx.conversationId,
+      swarmEnabled: ctx.swarmEnabled === true,
+    });
   }
   // A routed Biomni tool hands the request to the A1 gateway (`runBiomniTool` →
   // `routeToA1Proposal`). That side effect must not happen on an

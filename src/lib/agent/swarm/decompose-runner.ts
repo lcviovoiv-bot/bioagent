@@ -20,8 +20,12 @@ import type { SwarmPlanner } from "./decompose";
 
 export interface PlannerOwner {
   userId: string;
-  /** 计费挂靠的父 run。 */
-  parentRunId: string;
+  /**
+   * 计费挂靠的父 run。聊天轮（`lead.decompose` 作为 agent 工具）没有父 run，
+   * 此时为 `null`：计费改由 `conversationId` 指向的会话账单承担，
+   * 父上下文摘要退化为空串，不编一个假的 run id。
+   */
+  parentRunId: string | null;
   conversationId: string | null;
 }
 
@@ -35,9 +39,9 @@ export function swarmPlannerFromEnv(
   return async ({ prompt, budgetFen }) => {
     const now = new Date();
     const record: SubagentTaskRecord = {
-      id: `swarm-plan-${owner.parentRunId}-${now.getTime()}`,
+      id: `swarm-plan-${owner.parentRunId ?? owner.conversationId ?? "chat"}-${now.getTime()}`,
       userId: owner.userId,
-      parentRunId: owner.parentRunId,
+      parentRunId: owner.parentRunId ?? "",
       conversationId: owner.conversationId,
       seq: 1,
       name: "swarm.plan",
