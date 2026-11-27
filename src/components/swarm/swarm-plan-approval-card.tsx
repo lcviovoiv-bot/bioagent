@@ -28,6 +28,8 @@ export function SwarmPlanApprovalCard({
   roundCap,
   scope,
   budgetFen,
+  repeatIf,
+  repeatIfEvaluable,
   onApproved,
   className,
 }: {
@@ -42,6 +44,10 @@ export function SwarmPlanApprovalCard({
   scope?: Record<string, unknown> | null;
   /** 预算上界（分）；未知则不显示数字，只显示标题。 */
   budgetFen?: number | null;
+  /** 计划的 `repeat_if` 原文（上游自由文本）。 */
+  repeatIf?: string;
+  /** 该条件是否可被调度器求值；false 且 repeatIf 非空时提示「只会跑一轮」。 */
+  repeatIfEvaluable?: boolean;
   onApproved?: (body: unknown) => void;
   className?: string;
 }) {
@@ -148,6 +154,16 @@ export function SwarmPlanApprovalCard({
           />
         </label>
       </div>
+
+      {repeatIf?.trim() && repeatIfEvaluable === false ? (
+        <p
+          className="mt-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground"
+          data-swarm-one-round="true"
+          title={repeatIf}
+        >
+          {t("swarm.plan.oneRound")}
+        </p>
+      ) : null}
 
       <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span className="min-w-0 truncate">{t("swarm.plan.budget")}</span>

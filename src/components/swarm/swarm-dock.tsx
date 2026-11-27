@@ -30,6 +30,7 @@ import {
   readSwarmList,
   shouldPollSwarm,
   swarmDockMode,
+  swarmErrorKey,
   type SwarmListResponse,
   type SwarmViewLike,
 } from "@/lib/agent/swarm/client";
@@ -119,15 +120,34 @@ export function SwarmDock({
 
   // 运行中才轮询；每一拍先踢一次 pump，再读状态。待批准与终态不轮询（前者等用户，
   // 后者不会变），否则会白烧请求。
+  //
+  // 用「跑完再排下一拍」的链而不是 `setInterval`：pump + load 在慢网或执行器排队时会
+  // 超过 3s，`setInterval` 不看上一拍是否结束，会叠加出同一时刻两次 pump（服务端按次
+  // 消耗名额与预算）。`inFlight` 兜住重入，停止条件仍只看 `shouldPollSwarm`。
+  const inFlight = useRef(false);
   useEffect(() => {
     if (!shouldPollSwarm(swarm)) return;
-    const timer = setInterval(() => {
-      void (async () => {
-        await pump(swarm);
-        await load();
-      })();
-    }, POLL_MS);
-    return () => clearInterval(timer);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const tick = async () => {
+      if (cancelled) return;
+      if (!inFlight.current) {
+        inFlight.current = true;
+        try {
+          await pump(swarm);
+          await load();
+        } finally {
+          inFlight.current = false;
+        }
+      }
+      if (cancelled) return;
+      timer = setTimeout(() => void tick(), POLL_MS);
+    };
+    timer = setTimeout(() => void tick(), POLL_MS);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [swarm, pump, load]);
 
   const startPlan = async () => {
@@ -286,7 +306,11 @@ export function SwarmDock({
           </div>
         ) : mode === "empty" ? (
           <div className="space-y-2">
-            <p className="text-[11px] text-muted-foreground">{t("swarm.dock.emptyHint")}</p>
+            {/* 没有已结束的执行时，两个入口都点不动（都要求 latestRun）。此时要解释
+                「为什么」，而不是让用户对着灰按钮猜——这是聊天会话最常见的状态。 */}
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              {data && !data.latestRun ? t("swarm.dock.noRun") : t("swarm.dock.emptyHint")}
+            </p>
             {readOnly ? null : (
               <>
                 {/* 有围栏就按围栏开跑（用户看见的那份计划）；没有就交给 lead 拆一份。 */}
@@ -313,8 +337,8 @@ export function SwarmDock({
               </>
             )}
             {errorCode ? (
-              <p className="font-mono text-[11px] text-destructive" data-swarm-dock-error={errorCode}>
-                {errorCode}
+              <p className="text-[11px] leading-relaxed text-destructive" data-swarm-dock-error={errorCode}>
+                {t(swarmErrorKey(errorCode))}
               </p>
             ) : null}
           </div>
@@ -328,11 +352,15 @@ export function SwarmDock({
             roundCap={data?.caps.maxRounds ?? swarm.maxRounds}
             scope={swarm.scope}
             budgetFen={null}
+            repeatIf={swarm.repeatIf}
+            repeatIfEvaluable={swarm.repeatIfEvaluable}
             onApproved={() => void onApproved()}
           />
         ) : mode === "approve" ? (
-          // 计划存进库却解析不出来：不画半张卡，直接把失败码摆出来（与围栏同一口径）。
-          <p className="font-mono text-[11px] text-destructive">plan_unparsable</p>
+          // 计划存进库却解析不出来：不画半张卡，把失败说清楚（码留在属性上）。
+          <p className="text-[11px] text-destructive" data-swarm-dock-error="plan_unparsable">
+            {t("swarm.err.planUnparsable")}
+          </p>
         ) : mode === "agents" && swarm ? (
           <SwarmAgentsPanel
             plan={parsedPlan}

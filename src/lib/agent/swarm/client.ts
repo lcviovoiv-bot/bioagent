@@ -9,6 +9,8 @@
  * 带着 plan 的整棵 zod 依赖，这里用结构类型把它挡在外面。
  */
 
+import type { MessageKey } from "@/lib/i18n/messages";
+
 /** 一条 swarm 的只读视图（`swarmView` 的子集，按 UI 实际用到的字段）。 */
 export interface SwarmMemberViewLike {
   id: string;
@@ -45,6 +47,8 @@ export interface SwarmViewLike {
   maxRounds: number;
   round: number;
   repeatIf: string;
+  /** `repeat_if` 是否可被调度器求值；false 且 repeatIf 非空 = 这份计划只会跑一轮。 */
+  repeatIfEvaluable?: boolean;
   errorCode: string;
   createdAt: string;
   startedAt: string | null;
@@ -158,8 +162,7 @@ export function planBodyFromFence(input: { goal: string; fence: string }): {
   return { ok: true, body: { goal, plan } };
 }
 
-/** 列表响应的最小校验：形状不对就当「没有 swarm」，不让半份数据进渲染。 */
-export function readSwarmList(body: unknown): SwarmListResponse | null {
+/** 列表响应的最小校验：形状不对就当「没有 swarm」，不让半份数据进渲染。 */export function readSwarmList(body: unknown): SwarmListResponse | null {
   if (!body || typeof body !== "object") return null;
   const record = body as Partial<SwarmListResponse>;
   if (!Array.isArray(record.swarms)) return null;
@@ -174,4 +177,32 @@ export function readSwarmList(body: unknown): SwarmListResponse | null {
         : null,
     swarms: record.swarms as SwarmViewLike[],
   };
+}
+
+/**
+ * 错误码 → 词条键。
+ *
+ * UI 不再显示裸码：`run_not_terminal` 恰好是**普通聊天会话最常见的一屏**（聊天一轮只产出
+ * Message、不产出 AgentRun），用户既看不懂也修不了。码本身仍留在 `data-swarm-dock-error`
+ * 上供测试与诊断，正文只给人读的那句。
+ */
+const SWARM_ERROR_KEYS = {
+  run_not_terminal: "swarm.err.runNotTerminal",
+  goal_missing: "swarm.err.goalMissing",
+  swarm_disabled: "swarm.err.swarmDisabled",
+  runner_unavailable: "swarm.err.runnerUnavailable",
+  decompose_unavailable: "swarm.err.runnerUnavailable",
+  decompose_failed: "swarm.err.decomposeFailed",
+  not_json: "swarm.err.planRejected",
+  schema_invalid: "swarm.err.planRejected",
+  unknown_reference: "swarm.err.planRejected",
+  agents_over_cap: "swarm.err.agentsOverCap",
+  rounds_out_of_range: "swarm.err.roundsOutOfRange",
+  plan_missing: "swarm.err.planMissing",
+  plan_unparsable: "swarm.err.planUnparsable",
+  network_error: "swarm.err.network",
+} satisfies Record<string, MessageKey>;
+
+export function swarmErrorKey(code: string): MessageKey {
+  return (SWARM_ERROR_KEYS as Record<string, MessageKey>)[code] ?? "swarm.err.unknown";
 }
