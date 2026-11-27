@@ -83,6 +83,11 @@ jobs:
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/acceptance-molecule-roundtrip.test.ts tests/acceptance-directory-upload-stats.test.ts tests/acceptance-project-scope.test.ts
       - name: Collaboration handoff and result copy (chat-access, results/copy-to-uploads)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/collab-handoff.test.ts tests/collab-result-copy.test.ts
+      # 20261127 第⑨项补验：技能检索 / 定价披露 / 连接器边界 / 隐私链 / 长任务续传。
+      # 只跑 Node 侧可重跑的证据；页面渲染、真实断网、外连握手仍只能线上验
+      # （逐项判定与未取证清单见 docs/biomni-parity/PARITY-ITEM9-VERIFICATION-20261127.md）。
+      - name: Parity item 9 verification (skills, pricing, connectors, privacy, resume)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/item9-skills.test.ts tests/item9-pricing.test.ts tests/item9-connectors.test.ts tests/item9-privacy.test.ts tests/item9-resume.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:
