@@ -354,6 +354,14 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 开跑后才存在的支线。塞进 dock 会改 `LayoutPanelKey` / 布局偏好 / 面板空态的默认值，让所有老任务与
 回放布局多出一栏。独立列只在「有活的 swarm」或用户点了开跑时才出现，像素零变化。
 
+**错误码不直出**：`swarmErrorKey(code)` 是唯一的码→句映射（`client.ts`），dock、批准卡、Agents 面板、
+结果区四处都走它，码本身留在 `data-swarm-*-error` 上供测试与线上排查。此前批准卡与 Agents 面板把
+`invalid_state` / `http_409` 用等宽字体印在按钮下面——读起来像崩溃日志，而且「别人已经批过了」和
+「网络断了」长得一模一样。停止原因（`budget_exhausted` / `agent_ceiling`）也在这张表里，因为它们
+同样会以 `errorCode` 的形式出现在报告区，不能落到「操作失败，请重试」。
+失败后批准卡与 Agents 面板各回调一次 `onRejected`，侧栏据此**重读真实状态**：批准/插话可能已在
+服务端生效、只是响应丢了，把用户留在旧卡片上只会让他再点一次那个必然 409 的按钮。
+
 **新增读端点** `GET /api/conversations/[id]/swarm`：按会话列（最多 8 条，创建倒序），回
 `{ enabled, caps, latestRun, swarms[] }`。按会话而不是按 run，是因为 UI 侧只有 `conversationId`
 （`TaskShell` 从不持有 run id）；`latestRun` 顺手带回「该线程最近一次已结束的 run」，客户端建计划

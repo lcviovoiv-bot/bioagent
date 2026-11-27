@@ -201,6 +201,25 @@ const SWARM_ERROR_KEYS = {
   plan_missing: "swarm.err.planMissing",
   plan_unparsable: "swarm.err.planUnparsable",
   report_failed: "swarm.err.reportFailed",
+  // 状态类：用户按了一个「现在不能按」的按钮。这三条以前直接印在卡片上（等宽字体，
+  // `invalid_state`），读起来像崩溃日志；码本身仍留在 `data-swarm-*-error` 上。
+  invalid_state: "swarm.err.invalidState",
+  plan_revision_stale: "swarm.err.planRevisionStale",
+  invalid_scope: "swarm.err.invalidScope",
+  swarm_not_running: "swarm.err.swarmNotRunning",
+  swarm_already_open: "swarm.err.swarmAlreadyOpen",
+  steer_empty: "swarm.err.steerEmpty",
+  steer_too_long: "swarm.err.steerTooLong",
+  goal_too_long: "swarm.err.goalTooLong",
+  invalid_proposals: "swarm.err.invalidProposals",
+  tournament_unavailable: "swarm.err.tournamentUnavailable",
+  // 基础设施类：都不是用户的操作问题，也都不是「原地点一次」能解决的，所以直接说
+  // 发生了什么、还有什么保留着。
+  swarm_unavailable: "swarm.err.unavailable",
+  not_found: "swarm.err.notFound",
+  // 停止原因（写进 `SwarmRun.errorCode`，不是请求错误）：报告区把它当「为什么停」显示。
+  budget_exhausted: "swarm.err.budgetExhausted",
+  agent_ceiling: "swarm.err.agentCeiling",
   network_error: "swarm.err.network",
 } satisfies Record<string, MessageKey>;
 

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { countPlanTasks, type SwarmPlan } from "@/lib/agent/swarm/plan";
 import { canApprove } from "@/lib/agent/swarm/ui";
+import { swarmErrorKey } from "@/lib/agent/swarm/client";
 import { SwarmPlanGraph } from "./swarm-plan-graph";
 
 /**
@@ -31,6 +32,7 @@ export function SwarmPlanApprovalCard({
   repeatIf,
   repeatIfEvaluable,
   onApproved,
+  onRejected,
   className,
 }: {
   plan: SwarmPlan;
@@ -49,6 +51,12 @@ export function SwarmPlanApprovalCard({
   /** 该条件是否可被调度器求值；false 且 repeatIf 非空时提示「只会跑一轮」。 */
   repeatIfEvaluable?: boolean;
   onApproved?: (body: unknown) => void;
+  /**
+   * 请求失败（含网络错误）后调用一次。批准可能已经在服务端生效、只是响应丢了 ——
+   * 这时卡片上的按钮仍然可按，再点只会拿到 409。让调用方重读一次真实状态，
+   * 比留在原地显示「请重试」更诚实。
+   */
+  onRejected?: () => void;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -80,11 +88,14 @@ export function SwarmPlanApprovalCard({
       const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
       if (!response.ok) {
         setErrorCode(typeof body?.error === "string" ? body.error : `http_${response.status}`);
+        onRejected?.();
         return;
       }
       onApproved?.(body);
     } catch {
       setErrorCode("network_error");
+      // 超时/断网和 409 一样是「状态未知」：本地以为没批成，服务端可能已经批了。
+      onRejected?.();
     } finally {
       setPending(false);
     }
@@ -173,8 +184,8 @@ export function SwarmPlanApprovalCard({
       </div>
 
       {errorCode ? (
-        <p className="mt-2 font-mono text-[11px] text-destructive" data-swarm-approve-error={errorCode}>
-          {errorCode}
+        <p className="mt-2 text-[11px] leading-relaxed text-destructive" data-swarm-approve-error={errorCode}>
+          {t(swarmErrorKey(errorCode))}
         </p>
       ) : null}
 

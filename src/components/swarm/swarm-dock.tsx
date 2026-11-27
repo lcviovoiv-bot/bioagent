@@ -441,6 +441,7 @@ export function SwarmDock({
             repeatIf={swarm.repeatIf}
             repeatIfEvaluable={swarm.repeatIfEvaluable}
             onApproved={() => void onApproved()}
+            onRejected={() => void load()}
           />
         ) : mode === "approve" ? (
           // 计划存进库却解析不出来：不画半张卡，把失败说清楚（码留在属性上）。
@@ -454,6 +455,7 @@ export function SwarmDock({
             parentRunId={swarm.parentRunId}
             swarmId={swarm.id}
             onSteered={() => void load()}
+            onRejected={() => void load()}
           />
         ) : swarm ? (
           <SwarmResults

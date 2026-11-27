@@ -269,6 +269,7 @@ import {
   readSwarmReport,
   shouldPollSwarm,
   swarmDockMode,
+  swarmErrorKey,
   type SwarmViewLike,
 } from "../src/lib/agent/swarm/client";
 
@@ -419,4 +420,79 @@ test("报告区的文案在两种语言里都存在", () => {
       assert.ok(text.trim().length > 0, `${locale.value} 的 ${key} 是空的`);
     }
   }
+});
+
+/* ---------------------------------------------------------------- *
+ * 错误文案：码给机器，句给用户
+ * ---------------------------------------------------------------- */
+
+test("界面会撞到的每个错误码都有一句人话，且两种语言都在", () => {
+  // 这些码分别来自 approve / pump / steer / plan / tournament 路由与收尾，
+  // 都是用户点得出来的；任何一个落到 `swarm.err.unknown` 都等于「操作失败，请重试」。
+  const codes = [
+    "invalid_state",
+    "plan_revision_stale",
+    "invalid_scope",
+    "swarm_not_running",
+    "swarm_already_open",
+    "steer_empty",
+    "steer_too_long",
+    "goal_too_long",
+    "invalid_proposals",
+    "tournament_unavailable",
+    "swarm_disabled",
+    "runner_unavailable",
+    "swarm_unavailable",
+    "not_found",
+    "report_failed",
+    "budget_exhausted",
+    "agent_ceiling",
+    "network_error",
+  ];
+  for (const code of codes) {
+    const key = swarmErrorKey(code);
+    assert.notEqual(key, "swarm.err.unknown", `${code} 还没有对应的句子`);
+    for (const locale of LOCALES) {
+      const text = MESSAGES[locale.value][key];
+      assert.equal(typeof text, "string", `${locale.value} 缺 ${key}`);
+      assert.ok(text.trim().length > 0, `${locale.value} 的 ${key} 是空的`);
+    }
+  }
+  // 真未知的码仍要有兜底：`t(swarmErrorKey(x))` 不能拿到 undefined。
+  assert.equal(swarmErrorKey("no_such_code"), "swarm.err.unknown");
+});
+
+test("三个面板都不再把裸码印给用户，码只留在 data 属性上", () => {
+  for (const file of [
+    "src/components/swarm/swarm-dock.tsx",
+    "src/components/swarm/swarm-plan-approval-card.tsx",
+    "src/components/swarm/swarm-agents-panel.tsx",
+    "src/components/swarm/swarm-results.tsx",
+  ]) {
+    const source = readSource(file);
+    // JSX 子节点位置直出码（`>{errorCode}<`）；`data-*={errorCode}` 是属性，不算。
+    assert.doesNotMatch(source, />\s*\{errorCode\}\s*</, `${file} 还在直接渲染 errorCode`);
+    assert.match(source, /swarmErrorKey\(errorCode\)/, `${file} 没有把码翻成句子`);
+  }
+  // 诊断信息不能一起丢掉：码仍写进 data 属性，测试与线上排查都靠它。
+  assert.match(readSource("src/components/swarm/swarm-plan-approval-card.tsx"), /data-swarm-approve-error=\{errorCode\}/);
+  assert.match(readSource("src/components/swarm/swarm-agents-panel.tsx"), /data-swarm-steer-error=\{errorCode\}/);
+  assert.match(readSource("src/components/swarm/swarm-results.tsx"), /data-swarm-report-error=\{errorCode\}/);
+});
+
+test("批准/插话失败后让侧栏重读状态，而不是把用户留在旧卡片上", () => {
+  const card = readSource("src/components/swarm/swarm-plan-approval-card.tsx");
+  assert.match(card, /onRejected\?: \(\) => void/, "卡片要有失败回调");
+  assert.equal(
+    (card.match(/onRejected\?\.\(\)/g) ?? []).length,
+    2,
+    "非 2xx 与网络异常两条路径都要重读 —— 两者都可能是「服务端已生效、响应丢了」",
+  );
+
+  const panel = readSource("src/components/swarm/swarm-agents-panel.tsx");
+  assert.match(panel, /onRejected\?: \(\) => void/);
+  assert.equal((panel.match(/onRejected\?\.\(\)/g) ?? []).length, 2);
+
+  const dock = readSource("src/components/swarm/swarm-dock.tsx");
+  assert.match(dock, /onRejected=\{\(\) => void load\(\)\}/);
 });
