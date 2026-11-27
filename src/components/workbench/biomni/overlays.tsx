@@ -1188,20 +1188,31 @@ export function AccountMenu({
 
 /* ------------------------------------------------------------------ *
  * 布局配置 —— 顶栏「布局」
- * 可切换的右侧分区（待办 / 结果 / 计算 / 笔记），每项带勾选。
+ * 可切换的右侧分区（待办 / 结果 / 计算 / 笔记 / 集群），每项带勾选。
  * 这里接真实的显隐状态。
+ *
+ * 「集群」（swarm）是唯一默认关闭的一项：它只在这个线程真的开过 swarm、或者用户
+ * 主动点了「按此计划开跑」之后才有内容，老任务与回放的像素因此完全不被动。
+ * 面板位置与其他四项一致（同一个堆叠、同一个开关），这样"过程 vs 结果"只有一套
+ * 布局语言，跟 Biomni Lab 的右侧分区栈对齐。
  * ------------------------------------------------------------------ */
 
-export type LayoutPanelKey = "todo" | "results" | "compute" | "notes";
+export type LayoutPanelKey = "todo" | "results" | "compute" | "notes" | "swarm";
 
 export const LAYOUT_PANELS: {
   key: LayoutPanelKey;
-  labelKey: "layout.todo" | "layout.results" | "layout.compute" | "layout.notes";
+  labelKey:
+    | "layout.todo"
+    | "layout.results"
+    | "layout.compute"
+    | "layout.notes"
+    | "layout.swarm";
 }[] = [
   { key: "todo", labelKey: "layout.todo" },
   { key: "results", labelKey: "layout.results" },
   { key: "compute", labelKey: "layout.compute" },
   { key: "notes", labelKey: "layout.notes" },
+  { key: "swarm", labelKey: "layout.swarm" },
 ];
 
 export function LayoutMenu({

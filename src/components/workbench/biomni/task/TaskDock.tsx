@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -52,6 +52,8 @@ export const PANEL_EMPTY: Record<
   results: { titleKey: "panel.emptyResults", hintKey: "panel.emptyResultsHint" },
   compute: { titleKey: "panel.emptyCompute", hintKey: "panel.emptyComputeHint" },
   notes: { titleKey: "panel.emptyNotes", hintKey: "panel.emptyNotesHint" },
+  // 集群分区的内容由 SwarmDock 自带（它有自己的空态与错误码），这里只为类型完整性留一份文案。
+  swarm: { titleKey: "panel.emptySwarm", hintKey: "panel.emptySwarmHint" },
 };
 
 const PANEL_LABEL: Record<LayoutPanelKey, MessageKey> = {
@@ -59,6 +61,7 @@ const PANEL_LABEL: Record<LayoutPanelKey, MessageKey> = {
   results: "panel.results",
   compute: "panel.compute",
   notes: "panel.notes",
+  swarm: "panel.swarm",
 };
 
 /** 计算面板的四个页签（对应平台文档里的 machines/background/jobs/runs）。 */
@@ -1200,6 +1203,7 @@ export function DockPanel({
   onClose,
   traceAvailable = false,
   readOnly = false,
+  swarmContent,
 }: {
   index: number;
   panelKey: LayoutPanelKey;
@@ -1228,6 +1232,11 @@ export function DockPanel({
   traceAvailable?: boolean;
   /** 分享/回放只读态：上游在该态不渲染 Execution Trace。 */
   readOnly?: boolean;
+  /**
+   * 集群分区的内容（`SwarmDock`）。四套数据源（files/jobs/todo/results）对它都不适用，
+   * 所以由 TaskShell 注入；本组件只提供与其它分区完全一致的外壳（拖高、折叠、关闭）。
+   */
+  swarmContent?: ReactNode;
 }) {
   const { t } = useI18n();
   const label = t(PANEL_LABEL[panelKey]);
@@ -1275,6 +1284,67 @@ export function DockPanel({
     else if (sortKey === "size") list.sort((a, b) => (a.size ?? 0) - (b.size ?? 0));
     return sortAsc ? list : list.reverse();
   }, [files, filter, sortAsc, sortKey]);
+
+  /**
+   * 第五块分区（集群）：外壳与其它四块逐字一致，内容整块交给 `SwarmDock`。
+   *
+   * 走独立分支而不是塞进下面那条 todo/results/compute/notes 的三元链：那四套数据源
+   * （files / jobs / todoItems / 三个 PanelLoadState）对集群都不成立，硬塞只会造出
+   * 一串永远为空的入参。闭包里的 hooks 都在上面无条件执行过，这里早返回不影响 hook 顺序。
+   */
+  if (panelKey === "swarm") {
+    return (
+      <>
+        {!first && !collapsed && (
+          <HResizer
+            label={t("panel.resizeArea", { label })}
+            dragging={drag.active}
+            onPointerDown={drag.onPointerDown}
+            onKeyDown={drag.onKeyDown}
+            tone={equalSplit ? "gap" : "rule"}
+          />
+        )}
+        <div
+          data-panel-key="swarm"
+          className={cn(
+            "flex min-h-0 flex-col overflow-hidden",
+            !first && "border-t border-border",
+            collapsed ? "shrink-0" : equalSplit || first ? "flex-1" : "shrink",
+            !collapsed && "min-h-[80px]",
+          )}
+          style={
+            collapsed
+              ? { flex: "0 0 auto", height: "auto", minHeight: 0 }
+              : equalSplit || first
+                ? undefined
+                : { height: Math.max(drag.height, 80) }
+          }
+        >
+          <SectionBar
+            title={label}
+            collapsed={collapsed}
+            onToggle={() => setCollapsed((v) => !v)}
+            right={
+              <button
+                type="button"
+                aria-label={t("panel.hide", { label })}
+                onClick={onClose}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            }
+          />
+          {!collapsed ? (
+            // 必须是 flex 容器：SwarmDock 根节点靠 flex-1 吃满高度，里面的正文才有滚动区。
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-panel-swarm-body="true">
+              {swarmContent}
+            </div>
+          ) : null}
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
