@@ -1,38 +1,38 @@
 # 128 接口族逐项标注（2026-11-27）
 
 - 基线：`origin/main = 17806d66`（工作树 `E:/Temp/bioagent-ledger`，分支 `wave/ledger-20261127`，只读盘点，未改 `src/`）
-- 输入：`docs/biomni-parity/route-coverage.json`（128 族，`covered 40 / partial 39 / absent 12 / internal 37`）
+- 第二轮复核（2026-11-27）：基线 `origin/main = c8a6f5db`，工作树 `E:/Temp/bioagent-ledgerx`（分支 `wave/ledgerx-20261127`），实测 `src/app/api/**/route.ts` 206 个
+- 输入：`docs/biomni-parity/route-coverage.json`（128 族，`covered 40 / partial 40 / absent 11 / internal 37`；第一轮读取时为 `40/39/12/37`，差额来自 `/v2/files/results/copy-to-uploads/stream` absent→partial）
 - 对照：`docs/biomni-parity/ROUTE-COVERAGE-20261125.md`、`src/app/api/**/route.ts` 实际导出方法
-- 路由全集来源：`find src/app/api -name route.ts | wc -l` → **204 个 route 文件**（本轮实测；20261125 报告记的 181 是基线 `a3fdecee` 的数字，两个数字差 23，**未逐文件核对差集是新增还是改名**）+ 每文件 `export async function GET|POST|PUT|PATCH|DELETE`
+- 路由全集来源：`find src/app/api -name route.ts | wc -l` → 第一轮 **204 个**、第二轮 **206 个**（基线 `17806d66` → `c8a6f5db`；20261125 报告记的 181 是基线 `a3fdecee` 的数字，三个数字未逐文件核对差集是新增还是改名）+ 每文件 `export async function GET|POST|PUT|PATCH|DELETE`
 
-本文只做**标注**，不改 `route-coverage.json`、不改代码。每条结论都带可核对位置（`file:line`）或可复跑命令。
+第一轮（2026-11-27，基线 `17806d66`）只做**标注**，不改 `route-coverage.json`、不改代码；第二轮（同日，`wave/ledgerx-20261127`）按机械复核结果订正了证据确凿的条目（见第四节），仍未改 `src/`。每条结论都带可核对位置（`file:line`）或可复跑命令。
 按仓库禁忌，本文不报任何单一百分比，只报四类计数。
 
-> **并行 PR 交叉**：本波另有两条线正在落地
-> `PATCH /api/conversations/[id]/chat-access` 与 `POST /api/files/results/copy-to-uploads`。
-> 截至本轮读取（`find src/app/api` 输出），`src/app/api/conversations/[id]/` 下只有
-> `child-tree / fork / notes / project-sharing / route.ts / swarm`，`src/app/api/files/` 下无 `results/` 目录，
-> 即两项**尚未出现在本工作树**。因此 `/v2/agent/` 与 `/v2/files/results/copy-to-uploads/stream` 的现状
-> 在本文件里记为「该两项正由并行 PR 落地」，本轮不做最终判定。
+> **并行 PR 交叉（2026-11-27 第二轮已取证）**：PR #747 的两条端点均已出现在 `origin/main = c8a6f5db`：
+> `PATCH /api/conversations/[id]/chat-access`（`src/app/api/conversations/[id]/chat-access/route.ts:18`）
+> 与 `POST /api/files/results/copy-to-uploads`（`src/app/api/files/results/copy-to-uploads/route.ts:37`）。
+> 因此 `/v2/agent/` 的交接动作不再标「待落地」；`/v2/files/results/copy-to-uploads/stream`
+> 因上游是 SSE、我方同步，按语义不等价记 `partial`（不是 `covered`）。
 
 ---
 
-## 一、39 个 partial：逐条写明缺哪个动作
+## 一、40 个 partial：逐条写明缺哪个动作
 
 口径：`缺` 一律写成「缺哪个 HTTP 方法 + 哪个路径/字段 + 缺的行为」。`依据` 指向我方现有实现里
 「到此为止」的那一行，或指向「该路径不存在」的路由清单事实。
 
 | # | 端点族 | 次数 | 缺的具体动作 | 依据 |
 |---:|---|---:|---|---|
-| 1 | `/v2/agent/` | 111 | 缺**单会话总入口**：上游 `/agent/{sid}/…` 把「详情 + 消息流 + 运行 + 文件 + 分享状态」聚在一个命名空间；我方拆成 `GET /api/conversations/{id}`、`GET /api/chat?conversationId=`、`GET /api/agent-runs?…`、`GET /api/projects?conversationId=` 四处，没有一次取齐的端点。分享走 `POST/PATCH /api/share`（会话级），不在会话详情里回 `share` 字段 | `src/app/api/conversations/[id]/route.ts:60`（GET 只回会话本体）；`src/app/api/chat/route.ts:26-35`（消息流另走 `?conversationId=`）；`src/app/api/share/route.ts`（GET/POST/PATCH/DELETE 独立）。**该条部分动作正由并行 PR 的 `chat-access` 补** |
+| 1 | `/v2/agent/` | 111 | 缺**单会话总入口**：上游 `/agent/{sid}/…` 把「详情 + 消息流 + 运行 + 文件 + 分享状态」聚在一个命名空间；我方拆成 `GET /api/conversations/{id}`、`GET /api/chat?conversationId=`、`GET /api/agent-runs?…`、`GET /api/projects?conversationId=` 四处，没有一次取齐的端点。分享走 `POST/PATCH /api/share`（会话级），不在会话详情里回 `share` 字段 | `src/app/api/conversations/[id]/route.ts:60`（GET 只回会话本体）；`src/app/api/chat/route.ts:26-35`（消息流另走 `?conversationId=`）；`src/app/api/share/route.ts`（GET/POST/PATCH/DELETE 独立）。**交接动作已由 `PATCH /api/conversations/[id]/chat-access` 落地**（`src/app/api/conversations/[id]/chat-access/route.ts:18`）；分享 invited 校验见 `src/lib/shares/session-replay.ts:74-75` |
 | 2 | `/v2/projects/` | 97 | 缺项目命名空间下的三类集合端点：`GET /api/projects/{id}/conversations`、`GET /api/projects/{id}/results`、`GET /api/projects/{id}/datasets`。现有项目子路由只有 files/tree、files/archive、members、workspace-access | `find src/app/api/projects -name route.ts` 只有 7 个文件（见上）；`src/app/api/projects/[id]/route.ts` 是 PATCH/DELETE/GET 单项目本体 |
 | 3 | `/v2/users/` | 15 | 缺 `GET /api/users/{id}`：不能读他人资料；成员信息只能走 `GET /api/organizations/{organizationId}/members` | `find src/app/api/users -name route.ts` 只有 `me/memory`、`me/tos`；`src/app/api/settings/profile/route.ts:13` 只读本人 |
 | 4 | `/v2/cloud-storage/` | 12 | 缺云存储**实体**与三类动作：`POST /api/cloud-storage/connections`（发起 OAuth）、`GET /api/cloud-storage/{id}/browse`（列目录）、`POST /api/cloud-storage/import`（拉取）。我方只有连接器开关状态，无凭证、无 OAuth、无浏览 | `src/app/api/settings/connectors/route.ts:13,23`（只有 GET/POST 状态）；`src/lib/settings/connectors.ts:30`（`cloudStores` 仅 `{key,name,connected}`） |
 | 5 | `/v2/organizations/` | 12 | 缺组织设置写面：`PATCH /api/organizations/{id}`（改名、type、开关）与 `DELETE /api/organizations/{id}`；也缺 `GET /api/organizations/{id}` 组织详情 | `find src/app/api/organizations -name route.ts` 只有 `route.ts`(GET,POST)、`[organizationId]/{members,invitations,summary}`、`active{,/usage}`、`invitations/{lookup,accept}`；无 `[organizationId]/route.ts` |
 | 6 | `/v2/agent/sessions/create` | 10 | 缺 `POST /api/conversations`：不能显式建空会话并指定 `title`/`projectId`；首条 `POST /api/chat` 隐式建线程，标题由首轮生成 | `src/app/api/conversations/route.ts:14`（只有 GET）；`src/app/api/chat/route.ts` POST 为唯一建线程路径 |
 | 7 | `/v2/files/results/` | 9 | 缺三样：`limit`/`skip` 分页参数、独立 result 实体（`GET /api/files/results?conversationId=&limit=&skip=`）、`message_id` 级来源锚点字段 | `src/app/api/projects/route.ts:48`（files 全量 `orderBy createdAt desc`，无分页）；`src/app/api/files/[id]/provenance/route.ts` 只给单文件溯源 |
-| 8 | `/v2/files/` | 8 | 缺 `GET /api/files/all`（全项目聚合）、`GET /api/files/project-uploads`、文件夹级下载流、文件夹移动流（SSE）。现有的是单文件/批量删除/整包 ZIP | `find src/app/api/files -name route.ts` 无 `all`、`project-uploads`、`results` 目录；`src/app/api/files/[id]/move/route.ts:20` 注释明确「文件夹暂不支持」 |
-| 9 | `/v2/agent/projects/` | 5 | **原 note 已过期**：`GET /api/conversations?projectId=` 现在已支持按项目过滤，不需要客户端过滤。仍缺的是「项目内会话 + 运行 + 文件」的一次性清单端点 | `src/app/api/conversations/route.ts:17-18`（读 `projectId` 并下传 `listWorkbenchTasksForViewer`）；`route-coverage.json` 该条 note 写「conversations 不支持」与代码不符，属证据过期 |
+| 8 | `/v2/files/` | 8 | 缺 `GET /api/files/all`（全项目聚合）、`GET /api/files/project-uploads`、文件夹移动流（SSE）。文件夹级下载已由 `GET /api/projects/{id}/files/archive` 覆盖，不再算缺口 | `find src/app/api/files -name route.ts` 无 `all`、`project-uploads`、`results` 目录；`src/app/api/files/[id]/move/route.ts:20` 注释明确「文件夹暂不支持」；目录下载 `src/app/api/projects/[id]/files/archive/route.ts:57` |
+| 9 | `/v2/agent/projects/` | 5 | **原 note 已过期（2026-11-27 第二轮已订正）**：`GET /api/conversations?projectId=` 现在已支持按项目过滤，不需要客户端过滤。仍缺的是「项目内会话 + 运行 + 文件」的一次性清单端点 | `src/app/api/conversations/route.ts:17-18`（读 `projectId` 并下传 `listWorkbenchTasksForViewer`）；`route-coverage.json` 该条 note 原写「conversations 不支持」，与代码不符，属证据过期 |
 | 10 | `/v2/users/me/preferences` | 5 | 缺字段：`notifications_enabled`、`swarm_mode_tried`（`auto_review` 已以 `autoReview` 落库）。上游 preferences 是开放字典，我方是白名单 7 键，未知键直接 400 | `src/lib/settings/personalization.ts:20-30`（7 个字段）、`:115-116`（`unknown_keys` 拒绝）；`src/app/api/settings/personalization/route.ts` GET/PUT |
 | 11 | `/v2/apps/available` | 3 | 缺 `GET /api/apps/available`：可用应用清单只在构建期静态存在，外部 API 客户端读不到 | 无对应路由（`find src/app/api -name route.ts` 无 `apps/available`）；目录写死在 `src/lib/atlas/catalog.ts` 与 `src/app/workbench/apps/[appId]/page.tsx` |
 | 12 | `/v2/capabilities` | 3 | 缺 capability 实体与 `GET /api/capabilities` 清单；能力散在三个不同端点，字段不可合并 | `src/app/api/health/route.ts:33`（运行时开关）、`src/app/api/skills/route.ts`、`src/app/api/bioskills/route.ts:14` |
@@ -63,10 +63,11 @@
 | 37 | `/v2/users/me/email/change-request` | 1 | 缺请求阶段与验证码：改邮箱一步落库，没有「请求 → 验证码 → 确认」状态机 | 同上 `src/lib/settings/profile.ts:120-130` |
 | 38 | `/v2/users/me/email/eligibility` | 1 | 缺 `GET /api/users/me/email/eligibility`（邮箱可用性/域名策略预检）；现在直接 PUT，冲突时靠唯一约束报错 | `src/lib/settings/profile.ts:122`（只有格式校验） |
 | 39 | `/v2/users/me/onboarding-info` | 1 | 缺 onboarding 字段：无完成态、`use_case`、`data_types`；`SettingsProfile` 只有组织/职位/研究方向等 11 项 | `src/lib/settings/profile.ts:5-18`（类型定义无 onboarding 字段） |
+| 40 | `/v2/files/results/copy-to-uploads/stream` | 1 | 缺 SSE 进度流：上游边复制边推进度；我方同步一次性返回，长任务无中间反馈（语义不等价，故记 `partial` 而非 `covered`） | `src/app/api/files/results/copy-to-uploads/route.ts:37`（POST 同步复制；同名同字节 skipped、同名异字节 `dest_conflict` 进 `failed[]`） |
 
 ---
 
-## 二、12 个 absent：逐条绑定用户入口
+## 二、11 个 absent：逐条绑定用户入口
 
 口径：`应接入口` 指**产品上用户实际会点到的组件或页面**；若判断不该做，写明理由。
 
@@ -80,10 +81,9 @@
 | 6 | `/v2/changelogs` | 1 | 「更新日志」弹层 → `src/components/workbench/biomni/WhatsNewView.tsx:13`（`SLIDES` 静态数组）+ `src/components/workbench/biomni/overlays.tsx:923` 挂载 | **部分该做**：可见入口已有（What's New），但内容是**硬编码**，无 API、无未读标记；若要保持内容可运营，应接 `/api/changelogs`，否则应明确「静态发布」口径 |
 | 7 | `/v2/changelogs/` | 1 | 同上，单条详情 | **可延后**：静态 slides 无详情页需求；接 API 后再补 |
 | 8 | `/v2/changelogs/latest` | 1 | 侧栏「新」红点（现无） | **可延后**：需要已读游标，属运营向 |
-| 9 | `/v2/files/results/copy-to-uploads/stream` | 1 | 任务结果卡「复制到上传区」→ 结果 dock / 文件页 | **正由并行 PR 落地**：`POST /api/files/results/copy-to-uploads` 本工作树尚未出现（`src/app/api/files/` 下无 `results/`）；本条不做最终判定 |
-| 10 | `/v2/integrations/buckets` | 1 | 设置 → 外部集成 → `src/components/workbench/biomni/settings-panels.tsx:960`（`/settings/integrations`） | **不该做（当前）**：我方集成只有第三方 API key（Adaptyv/Boltz/NVIDIA 等），无对象存储 bucket 绑定；本机无对象存储账号模型（`prisma/schema.prisma` 无 bucket） |
-| 11 | `/v2/know-how/imports/folder` | 1 | 技能页「从文件夹导入」→ `src/app/skills/page.tsx`（现只有新建/复制/编辑入口） | **可做低优先**：技能只能手工建或复制（`src/app/api/skills/route.ts:POST`、`src/app/api/skills/[id]/duplicate/route.ts`）；目录导入是效率功能，不是能力缺口 |
-| 12 | `/v2/know-how/imports/result-folder` | 1 | 任务结果 → 「存为技能」入口（现无） | **可延后**：需要「结果 → 技能正文」的转换约定；先有 #11 的目录导入再谈结果导入 |
+| 9 | `/v2/integrations/buckets` | 1 | 设置 → 外部集成 → `src/components/workbench/biomni/settings-panels.tsx:960`（`/settings/integrations`） | **不该做（当前）**：我方集成只有第三方 API key（Adaptyv/Boltz/NVIDIA 等），无对象存储 bucket 绑定；本机无对象存储账号模型（`prisma/schema.prisma` 无 bucket） |
+| 10 | `/v2/know-how/imports/folder` | 1 | 技能页「从文件夹导入」→ `src/app/skills/page.tsx`（现只有新建/复制/编辑入口） | **可做低优先**：技能只能手工建或复制（`src/app/api/skills/route.ts` POST、`src/app/api/skills/[id]/duplicate/route.ts`）；目录导入是效率功能，不是能力缺口 |
+| 11 | `/v2/know-how/imports/result-folder` | 1 | 任务结果 → 「存为技能」入口（现无） | **可延后**：需要「结果 → 技能正文」的转换约定；先有 #10 的目录导入再谈结果导入 |
 
 ---
 
@@ -163,14 +163,47 @@
 
 ---
 
-## 四、本轮判定与 route-coverage.json 不一致的地方
+## 四、本轮判定与 route-coverage.json 的一致性（2026-11-27 第二轮已订正）
 
-| 端点族 | JSON 写的 | 本轮代码事实 | 处理 |
-|---|---|---|---|
-| `/v2/agent/projects/` | 「conversations 不支持 projectId，侧栏在客户端按项目过滤」 | `src/app/api/conversations/route.ts:17-18` 已读 `projectId` 并下传 | **证据过期**，不改 JSON；本文件以代码为准记为「聚合清单仍缺」 |
-| `/v2/files/folders` | `ours` 只列 `POST` | `src/app/api/files/folder/route.ts:111` 已有 `PATCH`（目录改名，20261125 第六波改判） | JSON 的 `ours` 数组未同步 `PATCH`；本条 partial 的「缺」仍是 GET/DELETE |
-| `/v2/agent/` | `partial` | 若并行 PR 的 `chat-access` 合入，本条 note 里的「share invited 未校验」已不适用 | 等 PR 合入后统一复核，本轮不改 JSON |
-| `/v2/files/results/copy-to-uploads/stream` | `absent` | 并行 PR 正在新增 `POST /api/files/results/copy-to-uploads`；流式端点是否同批未定 | 标注为「正由并行 PR 落地」 |
+第一轮遗留 4 条不一致；第二轮（`wave/ledgerx-20261127`，基线 `origin/main = c8a6f5db`）
+用一次性脚本把 128 条的 `ours` 与 206 个 `route.ts` 的导出方法机械对账后，**全部订正**，明细如下。
+
+### 4.1 已修正（移出不一致清单）
+
+| # | 端点族 | 原 JSON 写的 | 代码事实（凭据 `file:line`） | 本轮改动 | 分类是否变 |
+|---:|---|---|---|---|---|
+| 1 | `/v2/agent/projects/` | 「conversations 不支持 projectId，侧栏在客户端过滤」 | `src/app/api/conversations/route.ts:17-18` 读 `projectId` 并下传 `listWorkbenchTasksForViewer` | 改写 note：两处都支持 projectId，仍缺一次性聚合端点 | 否（partial） |
+| 2 | `/v2/files/folders` | `ours` 只列 `POST`；note 称「无目录重命名/下载/移动/列举」 | `src/app/api/files/folder/route.ts:111` 导出 PATCH（改名，有界同步）；下载见 `src/app/api/projects/[id]/files/archive/route.ts:57` | `ours` 补 `PATCH`；note 改为「缺 GET 列举 / DELETE 删空目录 / 目录移动」，下载指向 covered 条 | 否（partial） |
+| 3 | `/v2/files/` | `ours` 的 folder 行只有 `POST`；note 称「仍缺文件夹级下载」 | 同上（`folder/route.ts:111`、`projects/[id]/files/archive/route.ts:57`） | folder 行补 `PATCH`；note 删去已实现的目录下载，只留 all / project-uploads / 目录移动流 | 否（partial） |
+| 4 | `/v2/agent/` | note 称「share 的 invited 模式未校验」 | `src/lib/shares/session-replay.ts:74-75`：`access==="invited"` 时校验 `invitedUserIds` + `sharesActiveOrganization` | 改写 note；交接已由 `chat-access` 支持（`src/app/api/conversations/[id]/chat-access/route.ts:18`） | 否（partial） |
+| 5 | `/v2/users/me/preferences` | note 把 `auto_review` 列入「未逐项落库」 | `src/lib/settings/personalization.ts:27,126` 已有 `autoReview` 读写；缺的是 `notifications_enabled` / `swarm_mode_tried` | 改写 note，只保留真正缺的两键 | 否（partial） |
+| 6 | `/v2/files/results/copy-to-uploads/stream` | 第一轮文档记 `absent`；JSON 在本轮开工前已是 `partial` | PR #747 已合入同步端点：`src/app/api/files/results/copy-to-uploads/route.ts:37` | 同步两份文档（`absent`→`partial`，计入 40 partial / 11 absent） | **是**（absent→partial，属 PR #747 事实，不是本轮改判） |
+
+> 机械对账口径：`ours` 里每个 `路径 + 方法` 都必须命中 `route.ts` 的实际 `export`；反向，同一文件里
+> 存在但 `ours` 未列的方法列为「候选过期」，逐条人工判断是否属于该上游端点族。
+
+### 4.2 候选过期但判定「非缺口」（未改 JSON）
+
+脚本报出 23 处「同一文件另有方法未列」，逐条看均不属于对应上游族，故不改：
+
+- 无关资源的写方法：`projects/route.ts` 的 POST（建项目）、`agent-runs/route.ts` 的 POST（建 run）、
+  `jobs/[id]/route.ts` 的 PATCH/DELETE、`datasets/route.ts` 的 POST 等，出现在读族条目里；
+- 读族里的写动作：`/v2/users/organizations/`（organizations POST、active POST、members PATCH）、
+  `/v2/capabilities` / `/v2/know-how/all-skills`（skills POST）——上游该族只读；
+- `/v2/users/me/avatar`：`settings/profile` 确有 PUT，但 `src/lib/settings/profile.ts:20-30` 的
+  `PROFILE_KEYS` 不含 `avatar`，PUT 改不了头像，note「无上传/裁剪」仍成立；
+- `/v2/files/results/`：`files/[id]/route.ts` 的 PATCH 是单文件改名，已登记在 `/v2/files/` 族，
+  本族的缺口是分页与 result 实体，不构成该条证据过期；
+- `/v2/agent/sessions/`：`conversations/[id]` 的 PATCH/DELETE 是改名/删除，已登记在 `/v2/agent/` 族。
+
+### 4.3 本轮仍未能判定
+
+- `internal` 37 条、`absent` 11 条按口径 `ours: []`，无法用路由方法比对；本轮的复核方式是
+  逐条读 note 并在代码里搜同名资源，未发现新实现（未逐条重新抓上游流量）。
+- `partial` 且 `ours: []` 的 2 条（`/v2/apps/available`、`/v2/pipelines/catalog`）能力落在构建期
+  目录，无端点可解析；本轮只确认 `src/lib/atlas/catalog.ts` 与 `src/lib/pipelines/catalog.ts` 仍存在。
+- 上游请求/响应字段级语义（SSE 帧格式、分页参数默认值）未重新取证，因此不做 `partial`→`covered`
+  的升格判断。
 
 ---
 
@@ -180,13 +213,16 @@
 2. **`/v2/feedback/experience` 与 `/v2/feedback/session/` 的上游字段名**：只有端点前缀，未取得请求体/响应体样例，因此只能判定「缺 rating / 缺 conversationId」这类结构性差异，**不能**断言具体字段名。
 3. **`/v2/files/project-uploads` 的上游返回结构**：未取证；只确认我方没有合并列表。
 4. **WebOS/Redoc 之外的 `/v2/redoc` 具体渲染配置**：未取证，仅确认我方无 Redoc。
-5. **并行 PR 的最终路径与方法**：`PATCH /api/conversations/[id]/chat-access`、`POST /api/files/results/copy-to-uploads` 来自 lead 转述，本工作树此时不存在这两个文件，**未取证到代码**。
+5. **并行 PR 的最终路径与方法**：第二轮已取证，`PATCH /api/conversations/[id]/chat-access`
+   （`src/app/api/conversations/[id]/chat-access/route.ts:18`）与
+   `POST /api/files/results/copy-to-uploads`（`src/app/api/files/results/copy-to-uploads/route.ts:37`）
+   均已在 `origin/main = c8a6f5db`。
 
-下一轮要跑的命令：
+复核命令（只读）：
 
 ```bash
-# 复核并行 PR 是否落地
-find src/app/api/conversations/'[id]' src/app/api/files/results -name route.ts
-# 复核路由方法清单是否变化
+# 路由全集与逐条对账（一次性脚本，按 ours 的文件+方法机械比对）
+node scripts/check-route-coverage.mjs
+# 账本结构、四数与路径可解析性；退出码 0/1
 find src/app/api -name route.ts | wc -l
 ```

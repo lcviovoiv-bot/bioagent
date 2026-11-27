@@ -12,7 +12,7 @@
       "src/app/api/agent-runs/[id]/route.ts GET",
       "src/app/api/conversations/[id]/chat-access/route.ts PATCH"
     ],
-    "note": "上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享、交接等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；其中 share 的 invited 模式未校验（见 /public/replays/ 条）。**任务交接已支持**：`PATCH /api/conversations/[id]/chat-access {target_user_id}` 按「归属转移」实现（目标须为项目成员；前 owner 保留只读；system 消息留审计；幂等），语义见 docs/biomni-parity/HANDOFF-SEMANTICS-20261127.md"
+    "note": "上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享、交接等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；share 的 invited 模式已校验（`src/lib/shares/session-replay.ts:74-75`：受邀人 + 与归属人同 active 组织）。**任务交接已支持**：`PATCH /api/conversations/[id]/chat-access {target_user_id}` 按「归属转移」实现（目标须为项目成员；前 owner 保留只读；system 消息留审计；幂等），语义见 docs/biomni-parity/HANDOFF-SEMANTICS-20261127.md"
   },
   {
     "path": "/v2/projects/",
@@ -134,10 +134,10 @@
       "src/app/api/files/[id]/route.ts PATCH",
       "src/app/api/files/[id]/move/route.ts POST",
       "src/app/api/files/archive/route.ts POST",
-      "src/app/api/files/folder/route.ts POST",
+      "src/app/api/files/folder/route.ts POST,PATCH",
       "src/app/api/files/bulk-delete/route.ts POST"
     ],
-    "note": "列表/上传/下载/删/移/打包/建目录/重命名/批量删除有；仍缺 all、project-uploads，以及文件夹级下载与移动流（SSE）"
+    "note": "列表/上传/下载/删/移/打包/建目录/改名/批量删除有；仍缺 all、project-uploads，以及文件夹移动流（SSE）。文件夹级下载已由 GET /api/projects/{id}/files/archive 覆盖（`src/app/api/projects/[id]/files/archive/route.ts:57`，见 /v2/files/folders/download 条）"
   },
   {
     "path": "/v2/public/replays/",
@@ -215,7 +215,7 @@
       "src/app/api/conversations/route.ts GET",
       "src/app/api/projects/[id]/route.ts GET"
     ],
-    "note": "无「按项目的会话列表」端点：agent-runs 支持 projectId 过滤，conversations 不支持，侧栏在客户端按项目过滤"
+    "note": "仍无「项目内会话 + 运行 + 文件」的一次性聚合端点；但 conversations 与 agent-runs 都已支持 projectId 过滤（`src/app/api/conversations/route.ts:17-18`、`src/app/api/agent-runs/route.ts`），不需要客户端过滤"
   },
   {
     "path": "/v2/agent/user/sessions/recent",
@@ -234,7 +234,7 @@
       "src/app/api/settings/personalization/route.ts GET,PUT",
       "src/app/api/settings/profile/route.ts GET,PUT"
     ],
-    "note": "个性化七项与资料已落库；上游 preferences 还含 notifications_enabled/auto_review/swarm_mode_tried 等，未逐项落库（default_org 由 organizations/active 承载）"
+    "note": "个性化七项与资料已落库；上游 preferences 还含 notifications_enabled/swarm_mode_tried 等未逐项落库（auto_review 已以 autoReview 落库，`src/lib/settings/personalization.ts:27,126`；default_org 由 organizations/active 承载）"
   },
   {
     "path": "/v2/cron-jobs/",
@@ -545,9 +545,9 @@
     "count": 2,
     "status": "partial",
     "ours": [
-      "src/app/api/files/folder/route.ts POST"
+      "src/app/api/files/folder/route.ts POST,PATCH"
     ],
-    "note": "仅建目录；无目录重命名/下载/移动/列举（列举靠扁平 files 前端过滤）"
+    "note": "建目录（POST）与目录改名（PATCH，有界同步：受影响行 >500 回 409 且一条不改，`src/app/api/files/folder/route.ts:111`）有；仍缺 GET 目录列举与 DELETE 删空目录，目录移动未做（见 /v2/files/folders/move/stream 条）。目录级下载见 /v2/files/folders/download 条"
   },
   {
     "path": "/v2/files/results/bulk-download",
