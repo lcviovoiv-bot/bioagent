@@ -442,3 +442,78 @@ test("a full agent ceiling stops a repeat the condition would have bought", () =
   assert.equal(legacy.repeat, true);
   assert.equal(legacy.reason, "repeat");
 });
+
+/* ---------------------------------------------------------------- *
+ * 验收补充：空分数不留胜者、名额耗尽是最后一道闸
+ * ---------------------------------------------------------------- */
+
+test("验收：所有成员都没报 score 时不崩、不随机挑人、不重复下一轮", () => {
+  // 三种「没有分数」的写法一起上：缺 entry、null、malformed。
+  const result = selectRoundBest([
+    member("a", 0, null),
+    member("b", 1, null),
+    member("c", 2, "malformed"),
+  ]);
+  assert.equal(result.reason, "no_candidates");
+  assert.equal(result.bestMemberId, null, "不能从没有分数的人里挑一个当胜者");
+  assert.equal(result.bestOrdinal, null);
+  assert.equal(result.value, null);
+  assert.equal(result.candidates, 0);
+  assert.equal(result.unscored, 3);
+  assert.match(describeSelection(result), /无成员报出指标/, "文案必须说清楚没有胜者");
+
+  // 没有胜者就不该开下一轮 —— 否则等于把同一次实验再做一遍。
+  const decision = decideRepeat({
+    repeatIf: "macro_rmse > 0.75",
+    selection: result,
+    round: 1,
+    maxRounds: 5,
+    budgetFen: 0,
+    consumedFen: 0,
+    maxAgents: 10,
+    totalMembers: 3,
+  });
+  assert.equal(decision.repeat, false);
+  assert.equal(decision.reason, "no_selection");
+});
+
+test("验收：agents_exhausted 是最后一道闸 —— 失败与无胜者都排在它前面", () => {
+  const fullCeiling = { maxAgents: 8, totalMembers: 8 };
+
+  // 条件成立、名额也满了：两个前提都一样，唯一能区分顺序的是谁先返回。
+  const conditionWouldRepeat = {
+    repeatIf: "macro_rmse > 0.75",
+    selection: selection({ value: 0.9 }),
+    round: 1,
+    maxRounds: 5,
+    budgetFen: 0,
+    consumedFen: 0,
+    ...fullCeiling,
+  };
+  assert.equal(decideRepeat(conditionWouldRepeat).reason, "agents_exhausted");
+
+  // 节点失败率过半：要报 round_failed，而不是拿「名额已满」掩盖失败原因。
+  assert.equal(
+    decideRepeat({ ...conditionWouldRepeat, failedNodes: ["fit"] }).reason,
+    "round_failed",
+  );
+
+  // 本轮没有胜者：要报 no_selection，而不是「名额已满」。
+  assert.equal(
+    decideRepeat({
+      ...conditionWouldRepeat,
+      selection: selection({ reason: "no_candidates", bestMemberId: null, metricName: null, value: null }),
+    }).reason,
+    "no_selection",
+  );
+
+  // 预算与轮数仍排在失败/胜者之前（既有优先级不变）。
+  assert.equal(decideRepeat({ ...conditionWouldRepeat, failedNodes: ["fit"], consumedFen: 100, budgetFen: 100 }).reason, "budget_exhausted");
+  assert.equal(decideRepeat({ ...conditionWouldRepeat, failedNodes: ["fit"], round: 5 }).reason, "rounds_exhausted");
+
+  // 条件不成立时也不该报名额耗尽：没打算开新轮，名额满不满无关。
+  assert.equal(
+    decideRepeat({ ...conditionWouldRepeat, selection: selection({ value: 0.72 }) }).reason,
+    "condition_false",
+  );
+});
