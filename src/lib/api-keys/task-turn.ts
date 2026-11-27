@@ -353,8 +353,11 @@ export async function executePublicTaskTurn(
     // decorative reference. Without a draft the message remains the input, as
     // before this feature.
     const planText = input.planApproved ? await approvedPlanText(db, input, gate) : "";
+    // Hand the resolved policy to the runner as well: on a follow-up message
+    // the caller omits `policy`, and the runner still needs `disableFallbacks`.
     const result = await run({
       ...input,
+      policy,
       prompt: planText ? promptWithApprovedPlan(input.prompt, planText) : input.prompt,
       mode: input.mode ?? "orchestrate",
     });
@@ -414,6 +417,7 @@ export const runPublicTaskTurn: PublicTaskTurnRunner = async (input) => {
     ...(tier ? { modelTier: tier } : {}),
     ...(input.attachmentIds?.length ? { attachmentIds: input.attachmentIds } : {}),
     ...(input.skills?.length ? { skills: input.skills } : {}),
+    ...(input.policy?.disableFallbacks ? { disableFallbacks: true } : {}),
     persistedUserMessageId: input.userMessageId,
   });
   const assistant = await prisma.message.findFirst({

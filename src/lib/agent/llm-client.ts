@@ -54,7 +54,13 @@ export class LlmConfigError extends Error {
 }
 export type LlmRequestErrorCode = "request_aborted" | "request_timeout" | "request_failed" | "provider_rejected" | "invalid_response" | "stream_truncated";
 export class LlmRequestError extends Error {
-  constructor(readonly code: LlmRequestErrorCode, readonly status?: number) {
+  /**
+   * `toolsUnsupported` preserves a positively identified tools-capability
+   * rejection across the transport's error normalisation: callers that must
+   * fail closed (`disable_fallbacks`) need to tell it apart from an ordinary
+   * provider rejection.
+   */
+  constructor(readonly code: LlmRequestErrorCode, readonly status?: number, readonly toolsUnsupported = false) {
     super(`llm_${code}${status ? `_${status}` : ""}`);
     this.name = "LlmRequestError";
   }
@@ -375,7 +381,9 @@ export async function chatCompletion(input: {
     if (error instanceof LlmRequestError) throw error;
     if (error instanceof AgentModelHttpError) {
       if (error.code === "agent_model_response_invalid") throw new LlmRequestError("invalid_response");
-      if (error.code === "agent_model_request_rejected") throw new LlmRequestError("provider_rejected");
+      // `status` is not carried through (the transport never exposed it) —
+      // only the tools-capability signal is preserved.
+      if (error.code === "agent_model_request_rejected") throw new LlmRequestError("provider_rejected", undefined, error.toolsUnsupported);
     }
     throw new LlmRequestError("request_failed");
   } finally {
