@@ -129,8 +129,8 @@ export interface SwarmRoundRecord {
  * Publishes the finished report and returns the file id to remember. Injected so
  * the pump does not grow its own storage layer: the production implementation
  * reuses `registerPublishedFile` (see `report-save.ts`), tests pass a stub.
- * Returning null/empty means "nothing was published" — the run then stays in
- * `synthesizing` instead of claiming to be done without a report.
+ * Returning null/empty means "nothing was published" — the run still finishes, it
+ * just has no attachment. A throw is treated the same way: the text is the report.
  */
 export type SwarmReportSaver = (input: { run: SwarmPumpRun; text: string }) => Promise<string | null>;
 
@@ -283,10 +283,10 @@ export interface PumpDeps {
   caps?: SwarmCaps;
   now?: () => Date;
   /**
-   * Publishes the report. Optional so S2/S3 tests (and any caller that has not
-   * wired storage yet) still run: without it the report text is written to the
-   * run's notes slot but the run stays `synthesizing`, because there is no file
-   * id to hand the results pane.
+   * Publishes the report as a file. Optional so S2/S3 tests (and any caller that
+   * has not wired storage yet) still run: without it the report text is written to
+   * the run and the run finishes, it just has no attachment to point at. A saver
+   * that throws is the same case — the failure is reported, the run still finishes.
    */
   saveReport?: SwarmReportSaver;
 }
@@ -359,7 +359,7 @@ function dispatchSpecs(plan: SwarmPlan, specs: MemberSpec[], goal: string, prior
 interface SynthesisOutcome {
   summaryFileId: string | null;
   coverage: string;
-  /** Set when building or publishing failed; the run then stays `synthesizing`. */
+  /** Set when publishing failed. The run still finishes: the text is the result. */
   error?: string;
 }
 
@@ -424,16 +424,38 @@ async function synthesizeRun(
     }
   }
 
+  let persisted = false;
   try {
     await deps.store.setSummaryFile({ swarmId: run.id, summaryFileId, coverage, reportText });
+    persisted = true;
   } catch (failure) {
     error = error ?? (failure instanceof Error ? failure.message.slice(0, 200) : String(failure).slice(0, 200));
   }
 
-  // `done` is only claimed when the report is actually published; otherwise the
-  // run stays `synthesizing`, which is visible and recoverable, not a false finish.
-  if (summaryFileId) {
+  // The report *is* the text; the file is a convenience on top of it. So `done` is
+  // claimed once the text is on the run, not once it is published as a file.
+  //
+  // This used to require a file id, on the theory that `synthesizing` was "visible
+  // and recoverable". It is neither: the pump route only advances `running`, so
+  // nothing ever pumps a run out of `synthesizing`; the UI keeps polling a status
+  // that cannot change while `/report` already returns the finished document. One
+  // publish failure — object store down, disk full — turned a completed run into a
+  // spinner that never resolves. A missing attachment is not a missing result.
+  if (persisted) {
+    // `errorCode` is left alone on purpose: when this run stopped because of
+    // `budget_exhausted` / `agent_ceiling`, that is still the reason it stopped.
     await deps.store.setStatus({ swarmId: run.id, from: ["synthesizing"], to: "done", now: clock() });
+  } else {
+    // Without the text there is no report and no row to recover from, so saying
+    // "still synthesising" would be a lie with no exit. Mark it failed; the run
+    // had paid for its members long before this point.
+    await deps.store.setStatus({
+      swarmId: run.id,
+      from: ["synthesizing"],
+      to: "error",
+      errorCode: "report_failed",
+      now: clock(),
+    });
   }
   return { summaryFileId, coverage, ...(error ? { error } : {}) };
 }

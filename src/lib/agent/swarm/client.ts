@@ -200,6 +200,7 @@ const SWARM_ERROR_KEYS = {
   rounds_out_of_range: "swarm.err.roundsOutOfRange",
   plan_missing: "swarm.err.planMissing",
   plan_unparsable: "swarm.err.planUnparsable",
+  report_failed: "swarm.err.reportFailed",
   network_error: "swarm.err.network",
 } satisfies Record<string, MessageKey>;
 
