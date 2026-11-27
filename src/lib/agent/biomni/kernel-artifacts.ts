@@ -300,7 +300,7 @@ export const KERNEL_RESULT_SECTION_HEADER = "【本轮结果文件（平台实�
 
 /** A filename-looking mention inside the model answer, with a result extension. */
 const MENTIONED_FILE_RE =
-  /\b([A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.(?:png|jpe?g|svg|webp|gif|pdf|csv|tsv|json|md|txt|html|xlsx|zip))\b/gi;
+  /(?<![\p{L}\p{N}])([\p{L}\p{N}][\p{L}\p{N}._-]{0,120}\.(?:png|jpe?g|svg|webp|gif|pdf|csv|tsv|json|md|txt|html|xlsx|zip))(?![\/\p{L}\p{N}])/giu;
 
 /** Filenames mentioned in the answer text, first occurrence order, de-duplicated. */
 export function mentionedFileNames(reply: string): string[] {

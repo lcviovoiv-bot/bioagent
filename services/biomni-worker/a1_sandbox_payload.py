@@ -43,8 +43,34 @@ ARTIFACT_MIME_BY_EXT = {
     ".json": "application/json", ".txt": "text/plain",
     ".png": "image/png", ".pdf": "application/pdf",
 }
-_ARTIFACT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+# Size budget is 128 UTF-8 *bytes*, not 128 code points. The exporter reads
+# /work and the controller stages into an ext4/overlayfs directory, where
+# NAME_MAX is 255 bytes; every later hop (JSON frames, RFC 5987 header, DB
+# column, archive entry) is byte bounded too, so a 128-code-point CJK name
+# (384 bytes) would overflow a limit the old ASCII rule could never reach.
+# 128 bytes is also exactly the old budget for ASCII names, so existing ASCII
+# manifests keep passing unchanged. Names are never normalised: the manifest
+# must match the byte sequence the model actually wrote into /work.
+ARTIFACT_MAX_NAME_BYTES = 128
+# First character: a letter/digit that is neither "_" nor "." nor "-", so
+# separators, dots and dash/underscore prefixes stay rejected. Later characters:
+# the same set plus "." and "-". The ranges are explicit (ASCII + Han + kana +
+# Hangul) rather than `\w`: `\w` also admits accented Latin, and "résult.csv"
+# has two canonical encodings (NFC/NFD) of the same glyph, which the approved-
+# content digest refuses as an ambiguous name. Spaces, control characters,
+# quotes, path separators and combining marks stay out.
+_ARTIFACT_NAME = re.compile(r"[0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af][0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af._-]*\Z")
 sys.path.insert(0, "/upstream")
+
+
+def _artifact_name_bytes(name: Any) -> int | None:
+    """UTF-8 length, or None for non-str / unencodable (lone surrogate) input."""
+    if not isinstance(name, str):
+        return None
+    try:
+        return len(name.encode("utf-8"))
+    except UnicodeEncodeError:  # hostile frame can carry a lone surrogate
+        return None
 
 
 def _validated_artifact_names(names: Any) -> list[str]:
@@ -52,7 +78,9 @@ def _validated_artifact_names(names: Any) -> list[str]:
         raise ValueError("artifact_manifest_invalid")
     result: list[str] = []
     for name in names:
-        if (not isinstance(name, str) or not _ARTIFACT_NAME.fullmatch(name)
+        size = _artifact_name_bytes(name)
+        if (size is None or size > ARTIFACT_MAX_NAME_BYTES
+                or not _ARTIFACT_NAME.fullmatch(name)
                 or name in {".", ".."} or ".." in name
                 or "/" in name or "\\" in name or os.path.basename(name) != name):
             raise ValueError("artifact_name_invalid")

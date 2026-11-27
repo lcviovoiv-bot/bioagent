@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ARTIFACT_NAME_MAX_BYTES_WIDE, isValidArtifactName } from "./artifact-name";
 
 /** Content binding only. This does not establish approval or authorize execution. */
 export type ApprovedContent = {
@@ -20,8 +21,8 @@ export type ApprovedContent = {
 
 const SHA = /^[0-9a-f]{64}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$/;
-// Match the existing scientific-data-adapter output alias length contract.
-const OUTPUT = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,179}$/;
+// The 180-byte alias budget the worker-side scientific adapter also enforces;
+// the shape itself lives in ./artifact-name so the two cannot drift.
 const KEYS = ["schema", "runId", "revisionId", "revision", "userId", "projectId", "inputHash", "planDigest", "budgetDigest", "modelPolicyDigest", "executionPolicyDigest", "imageDigest", "inputs", "outputs"];
 function reject(): never { throw new Error("approved_content_invalid"); }
 function object(value: unknown, keys: string[]): Record<string, unknown> {
@@ -53,7 +54,10 @@ export function validateApprovedContent(value: unknown): ApprovedContent {
     const i = object(entry, ["fileId", "sizeBytes", "sha256"]);
     return { fileId: text(i.fileId, ID), sizeBytes: integer(i.sizeBytes, 0), sha256: text(i.sha256, SHA) };
   });
-  const outputs = Array.from(v.outputs, entry => text(entry, OUTPUT));
+  const outputs = Array.from(v.outputs, entry => {
+    if (!isValidArtifactName(entry, ARTIFACT_NAME_MAX_BYTES_WIDE)) return reject();
+    return entry;
+  });
   if (new Set(inputs.map(i => i.fileId)).size !== inputs.length || new Set(outputs).size !== outputs.length) return reject();
   return {
     schema: 1, runId: text(v.runId, ID), revisionId: text(v.revisionId, ID), revision: integer(v.revision, 1),
