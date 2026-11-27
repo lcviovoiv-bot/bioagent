@@ -258,7 +258,9 @@ export async function executePublicTaskTurn(
     // more honest than running the wrong model.
     if (policy.disableFallbacks) assertPrimaryModel(input.modelTier);
 
-    const result = await run({ ...input, mode: input.mode ?? "orchestrate" });
+    // Hand the resolved policy to the runner as well: on a follow-up message
+    // the caller omits `policy`, and the runner still needs `disableFallbacks`.
+    const result = await run({ ...input, policy, mode: input.mode ?? "orchestrate" });
     await finishPublicTaskTurn(db, {
       conversationId: input.conversationId,
       userId: input.userId,
@@ -315,6 +317,7 @@ export const runPublicTaskTurn: PublicTaskTurnRunner = async (input) => {
     ...(tier ? { modelTier: tier } : {}),
     ...(input.attachmentIds?.length ? { attachmentIds: input.attachmentIds } : {}),
     ...(input.skills?.length ? { skills: input.skills } : {}),
+    ...(input.policy?.disableFallbacks ? { disableFallbacks: true } : {}),
     persistedUserMessageId: input.userMessageId,
   });
   const assistant = await prisma.message.findFirst({

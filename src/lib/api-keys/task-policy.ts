@@ -100,15 +100,14 @@ export function contextWithPlanGate(context: string | null | undefined, gate: Pl
   return JSON.stringify({ ...base, apiPlanGate: gate });
 }
 
-/** Stable code the failed task reports when a fallback was refused. */
-export const FALLBACK_DISABLED = "fallback_disabled";
-
-export class FallbackDisabledError extends Error {
-  constructor() {
-    super(FALLBACK_DISABLED);
-    this.name = "FallbackDisabledError";
-  }
-}
+/**
+ * Stable code the failed task reports when a fallback was refused.
+ *
+ * Defined next to the engine because the engine's tool loop throws the same
+ * refusal; re-exported here so the public-API surface keeps one import site.
+ */
+export { FALLBACK_DISABLED, FallbackDisabledError } from "@/lib/agent/fail-closed";
+import { FallbackDisabledError } from "@/lib/agent/fail-closed";
 
 /**
  * Fail closed when the requested tier has no explicit model.

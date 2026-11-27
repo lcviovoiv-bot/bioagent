@@ -1,5 +1,5 @@
 import { CLARIFICATION_VERSION, parseClarificationCard, type ClarificationAnswer, type ClarificationCard } from "./clarification-contract";
-import { buildLlmRequestBody, chatCompletion, resolveLlmConfig, type LlmConfig, type LlmContentPart, type LlmMessage } from "./llm-client";
+import { buildLlmRequestBody, chatCompletion, LlmRequestError, resolveLlmConfig, type LlmCompletion, type LlmConfig, type LlmContentPart, type LlmMessage } from "./llm-client";
 import { dataToolSchemas } from "./data-tools";
 import { biomniTool, biomniToolSchemas } from "./biomni/registry";
 import { LEAD_DECOMPOSE_TOOL_NAME, leadDecomposeToolSchema } from "./swarm/lead-decompose-tool";
@@ -11,6 +11,7 @@ import { dialogueMaxRounds } from "./loop-budget";
 import { compactContext, validateContextCompactionConfig, type CompactionAudit, type ContextCompactionConfig, type ContextTokenCounter } from "./context-compaction";
 import type { TraceEvent } from "./chat-trace";
 import { DECISIVE_ANSWER_PROMPT } from "./dialogue-policy";
+import { FallbackDisabledError } from "./fail-closed";
 
 /** The research dialogue is domain-independent. Scientific choices belong to
  * the model and its observed context, rather than a fixed pipeline classifier. */
@@ -127,6 +128,12 @@ export type ScientificDialogueInput = {
    * 末尾，不改写既有段落；空串表示不注入。由调用方读取并裁剪，读不到就是空串。
    */
   userMemoryBlock?: string;
+  /**
+   * `disable_fallbacks` from the public task policy. When true, a provider that
+   * positively rejects tool calling is a failure: the turn must not continue
+   * as tools-free chat and report success without executing anything.
+   */
+  disableFallbacks?: boolean;
   signal?: AbortSignal;
   config?: LlmConfig;
   runTool: (name: string, argumentsJson: string) => Promise<string>;
@@ -217,7 +224,18 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
     if (compacted.audit) await input.onCompaction?.(compacted.audit);
     if (compacted.messages !== messages) messages.splice(0, messages.length, ...compacted.messages);
     input.signal?.throwIfAborted();
-    const result = await chatCompletion({ messages, tools, signal: input.signal, config: resolvedConfig });
+    let result: LlmCompletion;
+    try {
+      result = await chatCompletion({ messages, tools, signal: input.signal, config: resolvedConfig });
+    } catch (error) {
+      // The tools were offered this round; a tools-capability rejection means
+      // the model cannot run the turn as asked. Under `disable_fallbacks` that
+      // is a refusal, not something to soften into a plain-chat answer.
+      if (input.disableFallbacks === true && error instanceof LlmRequestError && error.toolsUnsupported) {
+        throw new FallbackDisabledError();
+      }
+      throw error;
+    }
     totalTokens += result.totalTokens;
     input.onUsage?.(totalTokens);
     const message = result.message;
