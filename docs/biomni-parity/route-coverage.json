@@ -9,9 +9,10 @@
       "src/app/api/conversations/route.ts GET",
       "src/app/api/conversations/[id]/route.ts GET,PATCH,DELETE",
       "src/app/api/agent-runs/route.ts GET,POST",
-      "src/app/api/agent-runs/[id]/route.ts GET"
+      "src/app/api/agent-runs/[id]/route.ts GET",
+      "src/app/api/conversations/[id]/chat-access/route.ts PATCH"
     ],
-    "note": "上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；其中 share 的 invited 模式未校验（见 /public/replays/ 条）"
+    "note": "上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享、交接等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；其中 share 的 invited 模式未校验（见 /public/replays/ 条）。**任务交接已支持**：`PATCH /api/conversations/[id]/chat-access {target_user_id}` 按「归属转移」实现（目标须为项目成员；前 owner 保留只读；system 消息留审计；幂等），语义见 docs/biomni-parity/HANDOFF-SEMANTICS-20261127.md"
   },
   {
     "path": "/v2/projects/",
@@ -858,9 +859,11 @@
   {
     "path": "/v2/files/results/copy-to-uploads/stream",
     "count": 1,
-    "status": "absent",
-    "ours": [],
-    "note": "无「结果复制到 uploads」概念与端点"
+    "status": "partial",
+    "ours": [
+      "src/app/api/files/results/copy-to-uploads/route.ts POST"
+    ],
+    "note": "已实现同步端点 `POST /api/files/results/copy-to-uploads`（上游是 SSE 进度流，我方无流式进度面，故记 partial）：把一次 run 的 AgentArtifact 复制进目标项目 `in/`，原件保留；同名同字节 skipped（幂等），同名异字节 dest_conflict 进 failed[]；部分失败逐条返回 failed[]，整体 ok 置 false"
   },
   {
     "path": "/v2/files/tree",
