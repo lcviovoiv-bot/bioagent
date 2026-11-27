@@ -91,6 +91,7 @@ export const REVIEWED_TESTS = [
   { file: "tests/collab-file-share.test.ts", packages: ["api-v1-acceptance"], status: "merged" },
   { file: "tests/collab-handoff.test.ts", packages: ["collab-handoff"], status: "merged" },
   { file: "tests/collab-result-copy.test.ts", packages: ["collab-result-copy"], status: "merged" },
+  { file: "tests/fallback-disabled-tools.test.ts", packages: ["fallback-disabled-tools"], status: "merged" },
   { file: "tests/atlas-snapshot-backfill.test.ts", packages: ["atlas-backfill"], status: "merged" },
   { file: "tests/chem-rdkit-render.test.ts", packages: ["chem"], status: "pending" },
   // 20261127 验收：11-26 对齐报告声称「已完成」但从未留下记录的三条路径。

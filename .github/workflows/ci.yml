@@ -83,6 +83,9 @@ jobs:
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/acceptance-molecule-roundtrip.test.ts tests/acceptance-directory-upload-stats.test.ts tests/acceptance-project-scope.test.ts
       - name: Collaboration handoff and result copy (chat-access, results/copy-to-uploads)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/collab-handoff.test.ts tests/collab-result-copy.test.ts
+      # 20261127 disable_fallbacks：工具能力被拒时必须失败，不能"成功但零工具调用"。
+      - name: disable_fallbacks refuses silent tool degradation
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/fallback-disabled-tools.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:
