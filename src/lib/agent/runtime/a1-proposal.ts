@@ -1,6 +1,7 @@
 /** Chat plans use the existing review UI, but execute only via official A1. */
 import { randomUUID } from "node:crypto";
 import { bindA1Inputs } from "./a1-input-binding";
+import { ARTIFACT_NAME_MAX_BYTES, isValidArtifactName } from "./artifact-name";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
 import type { RunBudget } from "./submit-run";
@@ -107,7 +108,6 @@ export function a1ProposalParams(params: Record<string, unknown> = {}, fallbackG
   };
 }
 
-const A1_OUTPUT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const A1_OUTPUT_EXT = /\.(csv|tsv|json|txt|png|pdf)$/;
 const A1_OUTPUT_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 export const A1_OUTPUT_FILE_LIMIT = 16;
@@ -125,7 +125,7 @@ export function normalizeA1OutputFiles(raw: unknown): string[] {
   for (const value of raw) {
     if (typeof value !== "string") continue;
     const name = value.trim();
-    if (!A1_OUTPUT_NAME.test(name) || !A1_OUTPUT_EXT.test(name) || A1_OUTPUT_RESERVED.test(name)) continue;
+    if (!isValidArtifactName(name, ARTIFACT_NAME_MAX_BYTES) || !A1_OUTPUT_EXT.test(name) || A1_OUTPUT_RESERVED.test(name)) continue;
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);

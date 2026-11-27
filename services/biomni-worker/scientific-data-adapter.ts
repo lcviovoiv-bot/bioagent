@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { stageRunArtifact } from "@/lib/agent/runtime/artifact-storage";
 import { stageApprovedInputs, type StagedInputsSnapshot } from "@/lib/agent/runtime/input-staging";
+import { ARTIFACT_NAME_MAX_BYTES_WIDE, isValidArtifactName } from "@/lib/agent/runtime/artifact-name";
 import type { ApprovedExecution, ExecutionResult } from "./adapter";
 
 export const SCIENTIFIC_DATA_POLICY = "sealed-inputs-artifacts-v1";
@@ -196,7 +197,7 @@ function expectedOutputs(plan: Record<string, unknown>): Array<{ name: string; m
   if (!Array.isArray(raw) || raw.length > MAX_SCIENTIFIC_OUTPUT_FILES) fail("scientific_output_manifest_invalid");
   const names = new Set<string>();
   return raw.map((value) => {
-    if (typeof value !== "string" || value !== value.trim() || value.includes("/") || value.includes("\\") || value === "." || value === ".." || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/.test(value)) fail("scientific_output_manifest_invalid");
+    if (typeof value !== "string" || value !== value.trim() || value.includes("/") || value.includes("\\") || value === "." || value === ".." || !isValidArtifactName(value, ARTIFACT_NAME_MAX_BYTES_WIDE)) fail("scientific_output_manifest_invalid");
     const ext = value.toLowerCase().split(".").pop() ?? "";
     const mediaType = OUTPUT_TYPES[ext];
     if (!mediaType || names.has(value)) fail("scientific_output_manifest_invalid");

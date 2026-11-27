@@ -34,6 +34,7 @@ export const WORKFLOWS = [
 ];
 
 export const REVIEWED_TESTS = [
+  { file: "tests/artifact-name.test.ts", packages: ["a1-artifact-name"], status: "merged" },
   { file: "tests/a1-registration-receipt-prisma-races.test.ts", packages: ["batch2-receipt"], status: "merged" },
   { file: "tests/a1-registration-receipt-store.test.ts", packages: ["batch2-receipt"], status: "merged" },
   { file: "tests/nextflow-approval-integration.test.ts", packages: ["batch2-nextflow"], status: "merged" },

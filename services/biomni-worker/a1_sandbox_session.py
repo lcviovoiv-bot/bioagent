@@ -786,7 +786,24 @@ ARTIFACT_MIME_BY_EXT = {
     ".json": "application/json", ".txt": "text/plain",
     ".png": "image/png", ".pdf": "application/pdf",
 }
-_ARTIFACT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+# Mirrors a1_sandbox_payload.py: 128 UTF-8 bytes (not code points), Unicode
+# word characters after a non-"_./-" leading word character. Kept as a literal
+# copy because the payload runs under ``python -I`` and cannot import this
+# module; test_a1_sandbox_payload.py asserts the two rules agree. See the
+# payload for why the cap is bytes: ext4 NAME_MAX=255, byte-bounded framing,
+# and 128 bytes is unchanged for ASCII names.
+ARTIFACT_MAX_NAME_BYTES = 128
+_ARTIFACT_NAME = re.compile(r"[0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af][0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af._-]*\Z")
+
+
+def _artifact_name_bytes(name: Any) -> int | None:
+    """UTF-8 length, or None for non-str / unencodable (lone surrogate) input."""
+    if not isinstance(name, str):
+        return None
+    try:
+        return len(name.encode("utf-8"))
+    except UnicodeEncodeError:  # hostile frame can carry a lone surrogate
+        return None
 
 
 def _validated_artifact_names(names: Any) -> list[str]:
@@ -796,7 +813,9 @@ def _validated_artifact_names(names: Any) -> list[str]:
     devices = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
                *(f"LPT{i}" for i in range(1, 10))}
     for name in names:
-        if (not isinstance(name, str) or not _ARTIFACT_NAME.fullmatch(name)
+        size = _artifact_name_bytes(name)
+        if (size is None or size > ARTIFACT_MAX_NAME_BYTES
+                or not _ARTIFACT_NAME.fullmatch(name)
                 or name in {".", ".."} or ".." in name or "/" in name or "\\" in name
                 or os.path.basename(name) != name):
             raise SessionError("a1_artifact_name_invalid")

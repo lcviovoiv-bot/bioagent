@@ -4,6 +4,7 @@ import { validateApprovedContent, type ApprovedContent } from "./a1-approved-con
 import type { HashableInputFile } from "./store";
 import type { RunSpec } from "./run-spec";
 import type { GrantSql, ReadApprovedManifest } from "./a1-execution-grant-store";
+import { ARTIFACT_NAME_MAX_BYTES_WIDE, isValidArtifactName } from "./artifact-name";
 
 type Authority = Parameters<ReadApprovedManifest>[1];
 type Binding = { runId: string; revisionId: string; revision: number; userId: string; projectId: string; inputHash: string };
@@ -53,10 +54,10 @@ function match(row: Record<string, unknown>, b: Binding): void {
 }
 function outputs(params: Record<string, unknown>): string[] {
   const raw=params.outputFiles ?? [];
-  // Match the approved-content and scientific-adapter 180-character bound.
+  // Match the approved-content and scientific-adapter 180-byte bound.
   if (!Array.isArray(raw) || raw.length>16) fail("outputs_invalid");
   const names=raw.map(x=>{
-    if (typeof x!=="string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/.test(x)
+    if (!isValidArtifactName(x, ARTIFACT_NAME_MAX_BYTES_WIDE)
       || !/\.(csv|tsv|json|txt|png|pdf)$/i.test(x)
       || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(x)) fail("outputs_invalid");
     return x;

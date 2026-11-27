@@ -102,6 +102,9 @@ jobs:
           python -B -S services/biomni-worker/test_egress_policy.py
           python -B -S services/biomni-worker/test_biomni_c_batch_fail_closed.py
 
+      - name: A1 artifact filename contract (CJK names admitted, traversal still refused)
+        run: python -B -S services/biomni-worker/test_a1_sandbox_payload.py
+
       - name: Biomni additive migrations
         run: python -B -m unittest discover -s tests -p test_biomni_migration.py -v
 
