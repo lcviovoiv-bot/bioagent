@@ -6,8 +6,6 @@
 
 > 向智能体发送消息并获取其回复。
 
-> **BioAgent 当前不可用**：`file_ids` 与 `skill` 虽在契约中，但本站目前一律返回 `400 unsupported_field`，只接受 `content`。本页其余内容为上游参考文档。
-
 发送到已有任务。先用 `POST /tasks` 创建任务。如果智能体仍在工作，响应只包含目前的回复；其余部分通过 `GET /tasks/{task_id}/messages/{id}` 获取。
 
 ### 模型档位

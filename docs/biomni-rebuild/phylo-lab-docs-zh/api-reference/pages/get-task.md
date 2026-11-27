@@ -6,8 +6,6 @@
 
 > 获取任务、其状态以及它的科学复核。
 
-> **BioAgent 部分可用**：任务对象目前只返回 `id`、`type`、`status`、`project_id`、`title` 与 `created_at`，下文描述的 `reviews` 数组和 `error` 对象暂未返回。
-
 任务的终态是 `completed`、`failed` 或 `cancelled`。再次读取此端点可获得当前状态。
 
 | `status` | 含义 |

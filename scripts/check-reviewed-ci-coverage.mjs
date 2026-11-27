@@ -83,6 +83,7 @@ export const REVIEWED_TESTS = [
   { file: "tests/swarm-s7-closeout.test.ts", packages: ["S7-swarm"], status: "merged" },
   { file: "tests/chem-sdf.test.ts", packages: ["chem"], status: "pending" },
   { file: "tests/api-v1-task-lifecycle.test.ts", packages: ["api-v1-acceptance"], status: "merged" },
+  { file: "tests/api-v1-task-execution.test.ts", packages: ["api-v1-acceptance"], status: "merged" },
   { file: "tests/safe-storage.test.ts", packages: ["storage-safety"], status: "merged" },
   { file: "tests/collab-file-share.test.ts", packages: ["api-v1-acceptance"], status: "merged" },
   { file: "tests/atlas-snapshot-backfill.test.ts", packages: ["atlas-backfill"], status: "merged" },

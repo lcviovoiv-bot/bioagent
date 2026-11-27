@@ -6,8 +6,6 @@
 
 > 检查已完成任务的分析在科学上是否准确。
 
-> **BioAgent 部分可用**：该调用可以成功，但复核完成后暂不会出现在 `GET /tasks/{task_id}` 的 `reviews` 里；请改为从任务的消息中读取复核输出。
-
 复核智能体会重新阅读已完成任务的分析，检查科学准确性、数据使用是否正确、是否有缺乏支持的断言，以及是否说明了局限性。`idle` 或仍在 `running` 的任务没有可复核内容。
 
 复核在后台运行。此调用立即返回 `status: "running"`，不返回复核本身。完成后，`GET /tasks/{task_id}` 的 `reviews` 会出现新条目。用该条目确切的 `message_id` 通过 `GET /tasks/{task_id}/messages/{message_id}` 读取发现。
