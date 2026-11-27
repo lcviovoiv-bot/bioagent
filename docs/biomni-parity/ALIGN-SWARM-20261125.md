@@ -330,6 +330,7 @@ CAS 输掉的那一方照样插 `index=1` 的轮次行，撞 `@@unique(swarmRunI
 | Agents 面板 | 任务侧栏 | `Agents` | 按 plan 树分组、按轮次过滤、成员状态、失败标记、steer 输入框 |
 | 消息内联 `swarm` 围栏 | markdown 渲染 | `Swarm structure` 卡片 | 解析失败**退回代码块**（上游这条路径的容错就是退回原文） |
 | Results | 结果区 | 一份报告 | 汇总 + 每个成员步骤可展开（复用 `trace-timeline.tsx:233` 的卡片） |
+| 互评账本（锦标赛） | 集群分区里的第二个子视图 | 比较账本 | 按胜场排序的提案列表 + 逐条比较（胜者在前、理由原文）+ 「未经实验验证」标记；**不出现任何评分** |
 
 i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.title` / `swarm.plan.title` /
 `swarm.plan.agents` / `swarm.plan.rounds` / `swarm.plan.budget` / `swarm.plan.approve` / `swarm.agents.title` /
@@ -374,6 +375,26 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 
 `variant="column"`（自带标题栏与关闭按钮的独立列形态）保留在 `SwarmDock` 里，只作为万一要在
 别的容器（比如未来的分享页）单独挂载时的出口；生产路径一律 `variant="panel"`。
+
+### 互评（锦标赛）进面板：第二个子视图（2026-11-27）
+
+锦标赛的接口和纯函数从 S5 起就在（`GET/POST .../swarm/[swarmId]/tournament`、`tournament.ts`
+33 条路径），但**没有任何调用方** —— 也就是说 `SwarmIdea` / `SwarmComparison` 永远是空表，
+这条链在界面上是死的。这一批把它接上：
+
+- **位置**：集群分区里加「过程 / 互评」两个页签（`data-swarm-view`），待批准那一屏不出页签。
+  不并排、不再开第五块分区：两面读的是同一条 swarm，320px 的栏并排只剩两列 150px。
+- **必须能发起**：`POST` 是唯一写账本的入口，所以「用成员答案互评（N 次批评 + M 次裁决）」
+  这个按钮就是唯一的写路径。批评与裁决都是真实模型花费，因此：**只在用户点击时发**、
+  成本写在按钮上、`readOnly` 不渲染、集群没跑完（`runnable={mode === "results"}`）不给入口。
+- **提案来源只有一处**：`members[].resultText`。这正是「把成员交出的答案两两比较」的字面意思，
+  不从散文里另猜提案；少于两份就说「没有可比较的对象」，不造一个空账本。
+- **重跑不重复建提案**：服务端只对**比较**幂等（`(swarmRunId,aId,bId)`），提案是照单再建一行。
+  所以界面按**正文完全相同**去重后再发（`freshProposals`），第二次点「再比一遍」只对账本里
+  已有的提案做批评与比较。
+- **口径照旧**：只显示胜/平/负与场次，`eloAvailable` 决定说「账本可复核」还是「只按胜场排，
+  不叫评分」；`swarm.rank.notValidated` 固定出现在名次旁边。界面里没有 `elo` 这个词（有测试钉住）。
+- 面板里 `#n` 是提案的稳定编号（创建顺序），名次会随比较变化、编号不会，两个列表靠它互相引用。
 
 新增 i18n：`layout.swarm`（布局配置里的名字）、`panel.swarm`（面板标题）、
 `panel.emptySwarm` / `panel.emptySwarmHint`（类型完整性要求的空态文案）、
@@ -424,8 +445,8 @@ run 变成永远转圈的界面。现在：正文写进 `consumedJson` 即为 `d
 | S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | **已落地**：`pump.ts` + `prisma-store.ts` + `runner.ts`（claim 单语句带子查询计数、租约 `leaseUntil` + `leaseToken` 双匹配、`/pump` 路由 503 fail-closed）+ `tests/swarm-pump.test.ts` **11/11** |
 | S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 经 `prior_best` 通道传进下一轮（**不走 `builds_on`**）；预算耗尽/agent 名额用尽都**先收轮记账再停**，`errorCode` 分别标 `budget_exhausted` / `agent_ceiling`，报告标「覆盖 N/M」 | **已落地**：`select.ts`（`readMemberScore` / `selectRoundBest` / `parseRepeatCondition` / `decideRepeat`，`score.value` 只认真实有限数、`higher_is_better` 按显式白名单判 false）+ 成员输出契约加 `score` + 收轮四步（选优→记账→过闸→推进/收尾）+ 上一轮胜者经 `prior_best` 进下一轮；`tests/swarm-select.test.ts` **27/27**、pump 扩到 **18/18**（跨轮、预算、agent 名额、散文条件、无指标、`value:null` 不造 0、CAS 推轮）。计划接口回 `repeatIfEvaluable`，批准前就能看出这份计划会不会真的跑多轮。**未做**：报告正文（S4） |
 | S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | **已落地**：`blackboard.ts`（entities/findings 入板、`linkEntities` 按规范化 key 跨节点聚合、`digestForPrompt` 按跨支覆盖度发给下一个成员）+ `report.ts`（`buildSwarmReport` 纯函数：目标/覆盖 N/M｜逐轮指标与胜者/跨支连接/失败成员逐条/缺口）+ `report-save.ts` + `GET .../report` 路由；`pump.ts` 在收轮的同一次请求里生成报告、写 `summaryFileId`，**正文落库即 `done`**（发布成文件只是附件，失败不改状态；见 §挂载）；`tests/swarm-report.test.ts` **14/14**。本波不再引入第二套 synthesis 实现（见 PR #724 的裁决） |
-| S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | 待做 |
-| S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | 待做 |
+| S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | **已落地**：`tournament.ts`（配对/严格解析/计分/准入）+ `tournament-run.ts`（pass 编排，先落库再统计）+ `tournament-store.ts` + 路由 + `tests/swarm-tournament.test.ts` **33/33**。**UI 于 2026-11-27 接上**（集群面板的「互评」子视图），此前 `POST` 无调用方、账本只能为空 |
+| S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | **已落地**：#734 挂载（批准卡 / Agents / Results / 报告）+ #744 收进右栏第五块分区；`tests/swarm-ui-contract.test.ts` **36/36**（含五分区与互评子视图） |
 
 依赖：S1 → S2 → S3；S4 依赖 S2；S5 依赖 S3+S4；S6 可在 S1 之后并行做静态面，但验收要等 S3。
 

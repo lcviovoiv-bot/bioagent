@@ -278,3 +278,174 @@ export function readSwarmReport(body: unknown): SwarmReport | null {
     coverage: typeof record.coverage === "string" ? record.coverage : "",
   };
 }
+
+/* ------------------------------------------------------------------ *
+ * 互评（锦标赛）的读侧
+ *
+ * 这一栏之所以必须由界面读出来：`POST .../tournament` 是唯一会产生
+ * `SwarmIdea` / `SwarmComparison` 的入口，而它此前没有任何调用方。也就是说这条链
+ * 在界面上是死的 —— 没有一段代码能让账本从空变成非空。所以这里除了渲染，还要能
+ * 发起一次 pass，且**只由用户点**（批评与裁决都是真实模型花费）。
+ * ------------------------------------------------------------------ */
+
+export interface TournamentIdea {
+  id: string;
+  round: number;
+  revision: number;
+  text: string;
+  status: string;
+}
+
+export interface TournamentComparison {
+  id: string;
+  aId: string;
+  bId: string;
+  winner: "a" | "b" | "tie";
+  rationale: string;
+}
+
+export interface TournamentTallyEntry {
+  ideaId: string;
+  wins: number;
+  losses: number;
+  ties: number;
+  comparisons: number;
+}
+
+/**
+ * `GET /api/agent-runs/[id]/swarm/[swarmId]/tournament` 的视图。
+ *
+ * 不派生任何评分：响应里本来就没有 `elo`，`eloAvailable` 只回答「够不够格被称为
+ * 有依据的排名」。界面拿它决定说「账本可复核」还是「只按胜场排，不叫评分」。
+ */
+export interface TournamentView {
+  ideas: TournamentIdea[];
+  comparisons: TournamentComparison[];
+  tally: { rankedBy: "wins"; entries: TournamentTallyEntry[] };
+  ledger: { count: number; withRationale: number; ideasCovered: number };
+  eloAvailable: boolean;
+}
+
+const WINNER_SET: ReadonlySet<string> = new Set(["a", "b", "tie"]);
+
+function num(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * 读侧校验：三块账本（提案 / 比较 / 排名）缺一块就整份当作没拿到。
+ *
+ * 不做「有提案就先画提案」的降级：排名与账本是同一份数据的两种视图，只画一半会让
+ * 「已比较 0 次」看起来像结论，而真相是响应坏了。
+ */
+export function readTournament(body: unknown): TournamentView | null {
+  if (!body || typeof body !== "object") return null;
+  const record = body as Record<string, unknown>;
+  if (!Array.isArray(record.ideas) || !Array.isArray(record.comparisons)) return null;
+  const tally = record.tally as Record<string, unknown> | undefined;
+  const ledger = record.ledger as Record<string, unknown> | undefined;
+  if (!tally || !Array.isArray(tally.entries)) return null;
+  if (!ledger || typeof ledger.count !== "number") return null;
+
+  const ideas: TournamentIdea[] = [];
+  for (const item of record.ideas) {
+    if (!item || typeof item !== "object") return null;
+    const idea = item as Record<string, unknown>;
+    if (typeof idea.id !== "string" || !idea.id) return null;
+    ideas.push({
+      id: idea.id,
+      round: num(idea.round),
+      revision: num(idea.revision),
+      text: typeof idea.text === "string" ? idea.text : "",
+      status: typeof idea.status === "string" ? idea.status : "",
+    });
+  }
+
+  const comparisons: TournamentComparison[] = [];
+  for (const item of record.comparisons) {
+    if (!item || typeof item !== "object") return null;
+    const comparison = item as Record<string, unknown>;
+    if (typeof comparison.id !== "string") return null;
+    if (typeof comparison.aId !== "string" || typeof comparison.bId !== "string") return null;
+    if (typeof comparison.winner !== "string" || !WINNER_SET.has(comparison.winner)) return null;
+    comparisons.push({
+      id: comparison.id,
+      aId: comparison.aId,
+      bId: comparison.bId,
+      winner: comparison.winner as "a" | "b" | "tie",
+      rationale: typeof comparison.rationale === "string" ? comparison.rationale : "",
+    });
+  }
+
+  const entries: TournamentTallyEntry[] = [];
+  for (const item of tally.entries) {
+    if (!item || typeof item !== "object") return null;
+    const entry = item as Record<string, unknown>;
+    if (typeof entry.ideaId !== "string" || !entry.ideaId) return null;
+    entries.push({
+      ideaId: entry.ideaId,
+      wins: num(entry.wins),
+      losses: num(entry.losses),
+      ties: num(entry.ties),
+      comparisons: num(entry.comparisons),
+    });
+  }
+
+  return {
+    ideas,
+    comparisons,
+    tally: { rankedBy: "wins", entries },
+    ledger: {
+      count: num(ledger.count),
+      withRationale: num(ledger.withRationale),
+      ideasCovered: num(ledger.ideasCovered),
+    },
+    eloAvailable: record.eloAvailable === true,
+  };
+}
+
+/** 仍在场上的提案：改版（revised）与被丢弃（dropped）的不会进入下一次比较。 */
+export function activeIdeaCount(ideas: readonly TournamentIdea[]): number {
+  return ideas.filter((idea) => idea.status !== "revised" && idea.status !== "dropped").length;
+}
+
+/**
+ * 再发一次 pass 时真正要新提交的提案。
+ *
+ * 按**正文完全相同**去重：`createIdeas` 是把文本原样写库的，所以同一条成员答案重发
+ * 一次就会在账本里多出一份一模一样的提案（服务端没有按文本去重，只有比较是幂等的）。
+ */
+export function freshProposals(
+  proposals: readonly { text: string; proposerMemberId: string | null }[],
+  ideas: readonly TournamentIdea[],
+): { text: string; proposerMemberId: string | null }[] {
+  const seen = new Set(ideas.map((idea) => idea.text));
+  return proposals.filter((proposal) => !seen.has(proposal.text));
+}
+
+/**
+ * 一次 pass 的花费上界：每份在场提案一次批评，两两一次裁决（单循环）。
+ *
+ * 只是上界：服务端有调用预算（默认 40 次），超出的批评/对局会进 `skipped` 而不是
+ * 偷偷继续花钱。界面上写「N 次批评 + M 次裁决」而不是「大概几十次」，是因为这个数
+ * 决定用户点不点 —— 含糊的估价比不估更糟。
+ */
+export function tournamentCost(input: { existingActive: number; fresh: number }): {
+  ideas: number;
+  critiques: number;
+  pairs: number;
+} {
+  const active = Math.max(0, Math.trunc(input.existingActive) || 0);
+  const fresh = Math.max(0, Math.trunc(input.fresh) || 0);
+  const ideas = active + fresh;
+  const pairs = ideas < 2 ? 0 : (ideas * (ideas - 1)) / 2;
+  return { ideas, critiques: ideas, pairs };
+}
+
+/** 提案在账本里的一句话标题：第一行前 `max` 字（列表只有 320px 宽）。 */
+export function ideaLabel(text: string, max = 60): string {
+  const line = text.split(/\r?\n/).find((part) => part.trim().length > 0) ?? "";
+  const flat = line.replace(/\s+/g, " ").trim();
+  const chars = Array.from(flat);
+  return chars.length > max ? `${chars.slice(0, max).join("")}…` : flat;
+}

@@ -19,6 +19,9 @@
  *   - 在跑   → 成员树 + steering；
  *   - 终态   → 汇总与每个成员的答案。
  *
+ * 面板内还有两个子视图（有 swarm 且不待批准时出现）：`过程` = 上面三种形态，
+ * `互评` = 锦标赛账本（`swarm-tournament.tsx`）。同一个 swarm 的两面，不并排。
+ *
  * **驱动方式（诚实边界）**：仓库里没有后台 worker，pump 只有路由、没有调用方。为了让
  * 「批准 → 真跑 → 出结果」在浏览器里走通，本组件在批准后与轮询时各踢一次 pump。代价
  * 写在明处：关掉页面就不再推进（下一 tick 由后台 worker 接手才算真正解耦）。
@@ -48,6 +51,7 @@ import {
 import { SwarmPlanApprovalCard } from "./swarm-plan-approval-card";
 import { SwarmAgentsPanel } from "./swarm-agents-panel";
 import { SwarmResults } from "./swarm-results";
+import { SwarmTournament } from "./swarm-tournament";
 
 /**
  * 轮询节奏由 `nextPollDelay` 决定（基线与上游 child-tree 的 30s 相比更短，因为我们是自己
@@ -352,6 +356,15 @@ export function SwarmDock({
 
   const members = (swarm?.members ?? []) as unknown as SwarmMemberView[];
   const inPanel = variant === "panel";
+  /**
+   * 面板内的两个子视图：`process`（成员与回合，原有内容）与 `tournament`（互评账本）。
+   *
+   * 为什么是页签而不是再开一块分区：这两面读的是**同一条 swarm**，一个是「谁在做什么」，
+   * 一个是「他们互相怎么评的」；并排摆会让 320px 的栏各剩 150px。待批准时没有两者，
+   * 所以那一屏不出页签。
+   */
+  const [view, setView] = useState<"process" | "tournament">("process");
+  const showTabs = Boolean(swarm) && mode !== "approve";
 
   return (
     <div
@@ -423,6 +436,38 @@ export function SwarmDock({
         </div>
       )}
 
+      {showTabs ? (
+        <div
+          role="tablist"
+          aria-label={t("swarm.dock.title")}
+          className="flex shrink-0 items-center gap-0.5 border-b border-border/60 px-1.5 py-1"
+        >
+          {(
+            [
+              ["process", "swarm.view.process"],
+              ["tournament", "swarm.view.tournament"],
+            ] as const
+          ).map(([key, labelKey]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              data-swarm-view={key}
+              onClick={() => setView(key)}
+              className={cn(
+                "rounded px-1.5 py-0.5 text-[11px] transition-colors",
+                view === key
+                  ? "bg-accent font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-accent/60",
+              )}
+            >
+              {t(labelKey)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {state === "loading" ? (
           <p className="text-[11px] text-muted-foreground">{t("swarm.dock.loading")}</p>
@@ -437,6 +482,16 @@ export function SwarmDock({
               {t("swarm.dock.retry")}
             </button>
           </div>
+        ) : view === "tournament" && swarm ? (
+          // `key` 绑 swarmId：换一条运行就重挂，账本状态不会串到另一条上。
+          <SwarmTournament
+            key={swarm.id}
+            parentRunId={swarm.parentRunId}
+            swarmId={swarm.id}
+            members={members}
+            readOnly={readOnly}
+            runnable={mode === "results"}
+          />
         ) : mode === "empty" ? (
           <div className="space-y-2">
             {/* 没有已结束的执行时，两个入口都点不动（都要求 latestRun）。此时要解释

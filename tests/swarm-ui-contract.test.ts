@@ -469,6 +469,7 @@ test("三个面板都不再把裸码印给用户，码只留在 data 属性上",
     "src/components/swarm/swarm-plan-approval-card.tsx",
     "src/components/swarm/swarm-agents-panel.tsx",
     "src/components/swarm/swarm-results.tsx",
+    "src/components/swarm/swarm-tournament.tsx",
   ]) {
     const source = readSource(file);
     // JSX 子节点位置直出码（`>{errorCode}<`）；`data-*={errorCode}` 是属性，不算。
@@ -535,6 +536,206 @@ test("集群是右栏第五块分区（共用布局开关），不再另开一�
       const text = (MESSAGES[locale.value] as unknown as Record<string, string>)[key];
       assert.equal(typeof text, "string", `${locale.value} 缺 ${key}`);
       assert.ok(text.trim().length > 0, `${locale.value} 的 ${key} 是空串`);
+    }
+  }
+});
+
+/* ---------------------------------------------------------------- *
+ * 互评（锦标赛）子视图：账本、成本、只由用户点击触发
+ * ---------------------------------------------------------------- */
+
+import {
+  activeIdeaCount,
+  freshProposals,
+  ideaLabel,
+  readTournament,
+  tournamentCost,
+  type TournamentIdea,
+} from "../src/lib/agent/swarm/client";
+
+function idea(over: Partial<TournamentIdea> = {}): TournamentIdea {
+  return { id: "i1", round: 1, revision: 1, text: "第一行\n第二行", status: "open", ...over };
+}
+
+function tournamentBody() {
+  return {
+    ideas: [idea({ id: "a" }), idea({ id: "b", text: "另一份" })],
+    comparisons: [
+      { id: "c1", aId: "a", bId: "b", winner: "a", rationale: "a 更可检验", judgeMemberId: null },
+    ],
+    tally: { rankedBy: "wins", entries: [{ ideaId: "a", wins: 1, losses: 0, ties: 0, comparisons: 1 }] },
+    ledger: { count: 1, withRationale: 1, ideasCovered: 2 },
+    eloAvailable: true,
+    notExperimentallyValidated: true,
+  };
+}
+
+test("readTournament：三块账本缺一块就整份当没拿到", () => {
+  assert.equal(readTournament(null), null);
+  assert.equal(readTournament({ ideas: [] }), null, "缺 comparisons/tally/ledger 不能猜");
+  assert.equal(readTournament({ ...tournamentBody(), comparisons: undefined }), null);
+  assert.equal(readTournament({ ...tournamentBody(), ledger: undefined }), null, "账本统计不许自己重算");
+  assert.equal(
+    readTournament({ ...tournamentBody(), comparisons: [{ id: "c1", aId: "a", bId: "b", winner: "A" }] }),
+    null,
+    "winner 只认 a/b/tie，大小写都不放宽",
+  );
+
+  const ok = readTournament(tournamentBody());
+  assert.equal(ok?.ideas.length, 2);
+  assert.equal(ok?.comparisons[0].winner, "a");
+  assert.equal(ok?.tally.rankedBy, "wins");
+  assert.equal(ok?.ledger.count, 1);
+  assert.equal(ok?.eloAvailable, true);
+
+  // 数字缺字段按 0，不抛也不塞 undefined 进渲染。
+  const sparse = readTournament({
+    ideas: [],
+    comparisons: [],
+    tally: { entries: [{ ideaId: "a" }] },
+    ledger: { count: 0 },
+  });
+  assert.deepEqual(sparse?.tally.entries[0], { ideaId: "a", wins: 0, losses: 0, ties: 0, comparisons: 0 });
+  assert.equal(sparse?.ledger.withRationale, 0);
+  // 没有 eloAvailable 就是 false：默认可信度不能靠猜。
+  assert.equal(sparse?.eloAvailable, false);
+});
+
+test("tournamentCost：一次批评/份、一次裁决/对（单循环）", () => {
+  assert.deepEqual(tournamentCost({ existingActive: 0, fresh: 1 }), { ideas: 1, critiques: 1, pairs: 0 });
+  assert.deepEqual(tournamentCost({ existingActive: 0, fresh: 2 }), { ideas: 2, critiques: 2, pairs: 1 });
+  assert.deepEqual(tournamentCost({ existingActive: 0, fresh: 3 }), { ideas: 3, critiques: 3, pairs: 3 });
+  assert.deepEqual(tournamentCost({ existingActive: 0, fresh: 5 }), { ideas: 5, critiques: 5, pairs: 10 });
+  // 已有 4 份在场 + 2 份新答案：n=6 → 15 对。
+  assert.deepEqual(tournamentCost({ existingActive: 4, fresh: 2 }), { ideas: 6, critiques: 6, pairs: 15 });
+  // 负数/小数/NaN 不许算出一个负的对局数。
+  assert.deepEqual(tournamentCost({ existingActive: -3, fresh: Number.NaN }), { ideas: 0, critiques: 0, pairs: 0 });
+  assert.deepEqual(tournamentCost({ existingActive: 1.7, fresh: 0 }), { ideas: 1, critiques: 1, pairs: 0 });
+});
+
+test("freshProposals：已在账本里的正文不重发（服务端只对比较幂等）", () => {
+  const ideas = [idea({ id: "a", text: "答案一" }), idea({ id: "b", text: "答案二", status: "revised" })];
+  const proposals = [
+    { text: "答案一", proposerMemberId: "m1" },
+    { text: "答案二", proposerMemberId: "m2" },
+    { text: "答案三", proposerMemberId: "m3" },
+  ];
+  assert.deepEqual(freshProposals(proposals, ideas), [{ text: "答案三", proposerMemberId: "m3" }]);
+  // 换一条 run（账本为空）就全发。
+  assert.equal(freshProposals(proposals, []).length, 3);
+});
+
+test("activeIdeaCount：改版与丢弃的不再上场", () => {
+  assert.equal(activeIdeaCount([]), 0);
+  assert.equal(
+    activeIdeaCount([
+      idea({ id: "a" }),
+      idea({ id: "b", status: "revised" }),
+      idea({ id: "c", status: "dropped" }),
+      idea({ id: "d" }),
+    ]),
+    2,
+  );
+});
+
+test("ideaLabel：取第一行、压平空白、按字符截断", () => {
+  assert.equal(ideaLabel("  第一行  \n第二行"), "第一行");
+  assert.equal(ideaLabel("\n\n  \n真正的第一行"), "真正的第一行");
+  assert.equal(ideaLabel(""), "");
+  assert.equal(ideaLabel("a   b   c"), "a b c");
+  const long = "甲".repeat(80);
+  const clipped = ideaLabel(long, 10);
+  assert.equal(clipped, "甲".repeat(10) + "…");
+  assert.equal(clipped.length, 11);
+});
+
+test("集群面板有「过程 / 互评」两个子视图，互评只在跑完之后给发起入口", () => {
+  const dock = readSource("src/components/swarm/swarm-dock.tsx");
+  assert.match(dock, /role="tablist"/);
+  assert.match(dock, /data-swarm-view=\{key\}/);
+  assert.match(dock, /"swarm\.view\.process"/);
+  assert.match(dock, /"swarm\.view\.tournament"/);
+  assert.match(dock, /<SwarmTournament/);
+  assert.match(dock, /runnable=\{mode === "results"\}/, "运行中互评等于拿半截答案比较");
+  assert.match(dock, /key=\{swarm\.id\}/, "换一条运行要重挂，账本状态不许串");
+
+  const panel = readSource("src/components/swarm/swarm-tournament.tsx");
+  assert.match(panel, /readTournament\(/, "响应必须过读侧校验");
+  assert.match(panel, /data-swarm-tournament-state=\{state\}/);
+  assert.match(panel, /data-swarm-ledger-count=\{data\.ledger\.count\}/);
+  assert.match(panel, /data-swarm-tally-entry=\{entry\.ideaId\}/);
+  assert.match(panel, /data-swarm-tally-record=/, "胜/平/负要能被测试读到");
+  assert.match(panel, /data-swarm-comparison=\{comparison\.id\}/);
+  assert.match(panel, /data-swarm-elo-sample=/, "能不能叫「有依据」由服务端判定");
+  assert.match(panel, /data-swarm-last-pass=/, "跑完要说明花了多少次调用、跳过多少条");
+  assert.match(panel, /onToggle=\{\(event\) => setLedgerOpen/, "账本展开后不许被下次渲染顶回去");
+  assert.match(panel, /t\("swarm\.rank\.notValidated"\)/, "排名旁必须有未实验验证标记");
+  // 发起入口：只由点击触发，且只在有 ≥2 份可比较提案时出现。
+  assert.match(panel, /data-testid="swarm-tournament-run"/);
+  assert.match(panel, /onClick=\{\(\) => void run\(\)\}/);
+  assert.match(panel, /cost\.ideas < 2/);
+  assert.match(panel, /readOnly \? null/);
+  assert.match(panel, /critiques: cost\.critiques/, "按钮上必须写出这次要花多少次调用");
+  assert.equal(
+    (panel.match(/method: "POST"/g) ?? []).length,
+    1,
+    "只允许一个写路径（run），且它不在 effect 里",
+  );
+  assert.doesNotMatch(
+    panel,
+    /useEffect\(\(\) => \{\s*void run\(\)/,
+    "不许挂载即互评：批评与裁决都是真实花费",
+  );
+});
+
+test("互评的文案在两种语言里都存在，且成本出现在按钮上", () => {
+  const keys = [
+    "swarm.view.process",
+    "swarm.view.tournament",
+    "swarm.tournament.loading",
+    "swarm.tournament.failed",
+    "swarm.tournament.retry",
+    "swarm.tournament.refresh",
+    "swarm.tournament.stats",
+    "swarm.tournament.empty",
+    "swarm.tournament.ideasOnly",
+    "swarm.tournament.rankBy",
+    "swarm.tournament.wins",
+    "swarm.tournament.ties",
+    "swarm.tournament.losses",
+    "swarm.tournament.ledger",
+    "swarm.tournament.ledgerEmpty",
+    "swarm.tournament.tie",
+    "swarm.tournament.beat",
+    "swarm.tournament.ledgerComplete",
+    "swarm.tournament.ledgerIncomplete",
+    "swarm.tournament.waitRun",
+    "swarm.tournament.needTwo",
+    "swarm.tournament.run",
+    "swarm.tournament.rerun",
+    "swarm.tournament.running",
+    "swarm.tournament.costHint",
+    "swarm.tournament.lastPass",
+  ] as const;
+  for (const locale of LOCALES) {
+    const table = MESSAGES[locale.value] as unknown as Record<string, string>;
+    for (const key of keys) {
+      const text = table[key];
+      assert.equal(typeof text, "string", `${locale.value} 缺 ${key}`);
+      assert.ok(text.trim().length > 0, `${locale.value} 的 ${key} 是空串`);
+    }
+    for (const key of ["swarm.tournament.run", "swarm.tournament.rerun"] as const) {
+      assert.match(table[key], /\{critiques\}/, `${locale.value} 的 ${key} 没写批评次数`);
+      assert.match(table[key], /\{pairs\}/, `${locale.value} 的 ${key} 没写裁决次数`);
+    }
+  }
+  // 界面上不许出现「Elo」这个词：本系统没有评分模型，账本里只有胜负平。
+  // （「不是评分」这类否定句是允许的 —— 那正是要守住的口径。）
+  for (const locale of LOCALES) {
+    const table = MESSAGES[locale.value] as unknown as Record<string, string>;
+    for (const key of keys) {
+      if (!key.startsWith("swarm.tournament.")) continue;
+      assert.doesNotMatch(table[key], /Elo/i, `${locale.value} 的 ${key} 用上了营销词 Elo`);
     }
   }
 });
