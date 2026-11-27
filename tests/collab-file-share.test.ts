@@ -373,5 +373,7 @@ describe("10. 结果集复制", () => {
     assert.equal(existsSync("tests/collab-result-copy.test.ts"), true);
     // 既有发布到 out/ 的能力保留。
     assert.equal(existsSync("src/app/api/agent-runs/[id]/republish/route.ts"), true);
+    // 既有归档能力也在：这条与本改动无关，保留原有覆盖。
+    assert.equal(existsSync("src/app/api/agent-runs/[id]/artifacts/archive/route.ts"), true);
   });
 });
