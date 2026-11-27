@@ -2,6 +2,7 @@ import { CLARIFICATION_VERSION, parseClarificationCard, type ClarificationAnswer
 import { buildLlmRequestBody, chatCompletion, resolveLlmConfig, type LlmConfig, type LlmContentPart, type LlmMessage } from "./llm-client";
 import { dataToolSchemas } from "./data-tools";
 import { biomniTool, biomniToolSchemas } from "./biomni/registry";
+import { LEAD_DECOMPOSE_TOOL_NAME, leadDecomposeToolSchema } from "./swarm/lead-decompose-tool";
 import { BIOAGENT_SKILLS } from "@/lib/biomni/skills-index";
 import { getSkillMarkdown } from "@/lib/biomni/skills-content";
 import type { HistoryTurn } from "./history";
@@ -152,7 +153,15 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
   const compactionConfig = input.contextCompaction === undefined ? undefined : validateContextCompactionConfig(input.contextCompaction);
   const resolvedConfig = compactionConfig?.enabled ? input.config ?? resolveLlmConfig() : input.config;
   const mayPropose = input.mode !== "explore" && input.mode !== "catalog";
-  const tools = [askClarificationSchema, ...researchResourceSchemas, ...dataToolSchemas(), ...biomniToolSchemas({ includeRouted: mayPropose })];
+  const tools = [
+    askClarificationSchema,
+    ...researchResourceSchemas,
+    ...dataToolSchemas(),
+    ...biomniToolSchemas({ includeRouted: mayPropose }),
+    // 计划生成只在允许提出方案的模式下可见；开关（cookie）与身份由
+    // `dispatchAgentTool` 从本轮上下文判定，模型无法自行指定。
+    ...(mayPropose ? [leadDecomposeToolSchema()] : []),
+  ];
   const allowed = new Set(tools.map(tool => tool.function.name));
   const now = new Date().toLocaleString("en-GB", { timeZone: "Asia/Shanghai", hour12: false });
   const messages: LlmMessage[] = [
@@ -168,6 +177,10 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
   const protectedMessageIndices = [0, messages.length - 2, messages.length - 1];
   let totalTokens = 0;
   let proposed = false;
+  // 一次 decompose 就是一次额外的模型调用。同一轮里允许重试一次（模型
+  // 可能先把目标写得过于含糊），但绝不允许在循环里反复烧钱。
+  let decomposed = 0;
+  const MAX_DECOMPOSE_CALLS_PER_TURN = 2;
   const thinking: DialogueThinking[] = [];
   let thinkingChars = 0;
   const recordThinking = (round: number, text: string, source: DialogueThinking["source"]) => {
@@ -252,8 +265,11 @@ export async function runScientificDialogue(input: ScientificDialogueInput): Pro
         output = JSON.stringify({ error: "tool_not_available" });
       } else if (routed && proposed) {
         output = JSON.stringify({ error: "proposal_already_requested", detail: "Use the existing proposal; do not create another in this turn." });
+      } else if (name === LEAD_DECOMPOSE_TOOL_NAME && decomposed >= MAX_DECOMPOSE_CALLS_PER_TURN) {
+        output = JSON.stringify({ error: "decompose_budget_exhausted", detail: "This turn already generated a plan; revise it from the result instead of generating another." });
       } else {
         if (routed) proposed = true;
+        if (name === LEAD_DECOMPOSE_TOOL_NAME) decomposed += 1;
         input.onProgress?.({ phase: "tool_start", label: "调用科研工具", detail: name });
         output = runResearchResourceTool(name, call.function.arguments ?? "{}")
           ?? await input.runTool(name, call.function.arguments ?? "{}");

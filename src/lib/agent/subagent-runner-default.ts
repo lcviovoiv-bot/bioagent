@@ -136,7 +136,7 @@ function buildSystemPrompt(input: {
   return [
     `你是 BioAgent 的受限子代理（角色：${role}）。`,
     "你只执行父任务派发的一次有界单轮分析：不调用工具、不再派发子代理、不修改任何文件。",
-    `父运行：${input.task.parentRunId}`,
+    ...(input.task.parentRunId ? [`父运行：${input.task.parentRunId}`] : []),
     `父任务上下文摘要：${input.parentContext || "（无）"}`,
     `输出要求：直接给出可回传父任务的结论，不超过 ${input.maxSummaryChars} 字；不确定的内容明确写“不确定”。`,
   ].join("\n");
