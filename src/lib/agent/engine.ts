@@ -50,6 +50,7 @@ import { researchAnswersForTurn } from "@/lib/agent/clarification-context";
 import { classifyProjectFile } from "@/lib/agent/project-file-kind";
 import { a1InputBindingEnabled } from "@/lib/agent/runtime/a1-input-binding";
 import { AgentModelHttpError, agentChatMode, completeAgentModel, postAgentModel, type ModelMessage as LlmMessage } from "@/lib/agent/model-http";
+import { FallbackDisabledError } from "@/lib/agent/fail-closed";
 import { formatVisionSkipNotice, loadAttachmentImagesDetailed, resolveAttachmentMeta, visionUserContent, type AttachmentImageLoad, type SkippedAttachmentImage } from "@/lib/agent/attachment-images";
 import { open, readFile } from "fs/promises";
 import { join, resolve, sep } from "path";
@@ -262,6 +263,13 @@ export async function runZhisheng(input: {
   modelTier?: ModelTier;
   /** Present only on a claimed clarification submission turn. */
   clarification?: ClarificationTurn;
+  /**
+   * Public API `disable_fallbacks`: the turn must fail rather than degrade.
+   * Currently consumed by the native tool loop, where a tools-capability
+   * rejection would otherwise continue as plain chat and report success with
+   * nothing executed (`model-http.ts`, `scientific-dialogue.ts`).
+   */
+  disableFallbacks?: boolean;
   /**
    * Biomni Swarm：这一轮是否按 agent swarm 发起。上游只在 true 时才把
    * `agent_swarm` 带进 create-session 请求体，所以这里也只用 `=== true` 判定，
@@ -632,6 +640,7 @@ export async function runZhisheng(input: {
           query: q, history, mode, signal: input.signal, onProgress: input.onProgress, config: modelConfig,
           skills: input.skills,
           userMemoryBlock,
+          disableFallbacks: input.disableFallbacks === true,
           ...(visionImages.length
             ? {
                 queryContentParts: (() => {
@@ -871,6 +880,10 @@ export async function runZhisheng(input: {
       }
     } catch (error) {
       if (input.signal?.aborted) throw new AgentModelHttpError("agent_model_request_aborted");
+      // A fail-closed refusal is a deliberate outcome. Softening it into a
+      // reply would let the public task record "completed" for a turn that
+      // never ran as asked — exactly what `disable_fallbacks` forbids.
+      if (error instanceof FallbackDisabledError) throw error;
       const configurationMessage = a1MissingPathMessage(error, decision.language === "zh" ? "zh" : "en");
       const balanceFailure = error instanceof KernelA1Error && error.code === A1_KERNEL_PROVIDER_INSUFFICIENT_BALANCE;
       const nativeToolCall = error instanceof A1NativeToolCallError;
@@ -1758,6 +1771,11 @@ type AgentToolContext = DataToolContext & {
   query?: string;
   researchContext?: Record<string, unknown>;
   onProposal?: (planId: string) => Promise<void>;
+  /**
+   * Fail closed instead of retrying a tools-capability rejection as plain chat
+   * (`disable_fallbacks`). Absent/false keeps the historical one-shot retry.
+   */
+  disableFallbacks?: boolean;
 };
 
 /** How many tool round-trips a single turn may take before answering. */
@@ -1859,7 +1877,22 @@ async function callDeepseek(
   let toolsUsable = Boolean(ctx);
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-    const completion = await completeAgentModel(toolsUsable, (withTools) => post(withTools, messages));
+    let completion: Awaited<ReturnType<typeof completeAgentModel>>;
+    try {
+      completion = await completeAgentModel(
+        toolsUsable,
+        (withTools) => post(withTools, messages),
+        { allowToolFallback: ctx?.disableFallbacks !== true },
+      );
+    } catch (error) {
+      // The provider said it cannot call tools. With fallbacks disabled this is
+      // a refusal: answering without tools would be a "successful" turn that
+      // executed nothing.
+      if (ctx?.disableFallbacks === true && error instanceof AgentModelHttpError && error.toolsUnsupported) {
+        throw new FallbackDisabledError();
+      }
+      throw error;
+    }
     const data = completion.data;
     toolsUsable = completion.toolsUsable;
     tokens += data.usage?.total_tokens || 0;

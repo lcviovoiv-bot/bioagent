@@ -96,6 +96,7 @@ export const REVIEWED_TESTS = [
   { file: "tests/item9-connectors.test.ts", packages: ["item9-verification"], status: "merged" },
   { file: "tests/item9-privacy.test.ts", packages: ["item9-verification"], status: "merged" },
   { file: "tests/item9-resume.test.ts", packages: ["item9-verification"], status: "merged" },
+  { file: "tests/fallback-disabled-tools.test.ts", packages: ["fallback-disabled-tools"], status: "merged" },
   { file: "tests/atlas-snapshot-backfill.test.ts", packages: ["atlas-backfill"], status: "merged" },
   { file: "tests/chem-rdkit-render.test.ts", packages: ["chem"], status: "pending" },
   // 20261127 验收：11-26 对齐报告声称「已完成」但从未留下记录的三条路径。
