@@ -13,11 +13,12 @@
  *   (`src/lib/agent/biomni/model-tier.ts:117-125`,
  *   `src/lib/agent/engine.ts:590-600`). With this switch on, "no tier override"
  *   is a failure (`fallback_disabled`), not a downgrade.
- * - `plan_mode` — an approval gate: the dispatch is parked (no engine turn
- *   runs) and the task records a pending gate; the caller's next message is the
- *   approval that releases execution. The engine has no plan-only turn, so the
- *   gate holds the instruction rather than a drafted plan — that half is
- *   reported as a remaining gap, not simulated.
+ * - `plan_mode` — an approval gate. The first dispatch runs a plan-only pass:
+ *   it drafts a plan, persists it as an assistant message and records the gate
+ *   (`apiPlanGate.plan_message_id`); nothing executes until the caller's next
+ *   message approves it. That approval turn reads the draft back and passes it
+ *   as the task input, so the caller approves a written plan rather than a bare
+ *   instruction (`src/lib/api-keys/plan-draft.ts`).
  * - `auto_mode` — the auto-continue policy: the plan gate is approved up front
  *   instead of waiting for the caller. Auto mode is what upstream's composer
  *   toggle means ("run end to end instead of stopping for intermediate

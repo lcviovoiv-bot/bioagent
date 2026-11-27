@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import {
   approvePlanGate,
   executePublicTaskTurn,
+  promptWithApprovedPlan,
   willParkPlanGate,
   type PublicTaskTurnDb,
   type PublicTaskTurnInput,
@@ -20,15 +21,20 @@ import {
   taskPolicyFromContext,
   type PublicTaskPolicy,
 } from "../src/lib/api-keys/task-policy";
-import { taskStatusFromContext, taskTurnFromContext } from "../src/lib/api-keys/public-view";
+import { draftPlanForPrompt } from "../src/lib/api-keys/plan-draft";
+import { messageView, taskStatusFromContext, taskTurnFromContext } from "../src/lib/api-keys/public-view";
 
 const CONV = "conv-policy";
 const USER = "user-policy";
 
 const OFF: PublicTaskPolicy = { planMode: false, autoMode: false, disableFallbacks: false };
 
+type FakeMessage = { id: string; conversationId: string; role: string; content: string; payload: string };
+
 function fakeDb(initialContext = "{}") {
   let context = initialContext;
+  let sequence = 0;
+  const messages: FakeMessage[] = [];
   const db = {
     conversation: {
       findFirst: async (args: { where: { id: string; userId: string } }) =>
@@ -38,9 +44,28 @@ function fakeDb(initialContext = "{}") {
         return { id: args.where.id };
       },
     },
-    message: { findFirst: async () => null },
+    message: {
+      create: async (args: { data: Omit<FakeMessage, "id" | "payload"> & { payload?: string } }) => {
+        const row: FakeMessage = {
+          id: `msg-draft-${++sequence}`,
+          conversationId: args.data.conversationId,
+          role: args.data.role,
+          content: args.data.content,
+          payload: args.data.payload ?? "{}",
+        };
+        messages.push(row);
+        return { id: row.id };
+      },
+      findFirst: async (args: { where?: { id?: string; conversationId?: string; role?: string } }) =>
+        messages.find(
+          (row) =>
+            (!args.where?.id || row.id === args.where.id) &&
+            (!args.where?.conversationId || row.conversationId === args.where.conversationId) &&
+            (!args.where?.role || row.role === args.where.role),
+        ) ?? null,
+    },
   } as unknown as PublicTaskTurnDb;
-  return { db, context: () => context };
+  return { db, context: () => context, messages: () => messages };
 }
 
 const base: PublicTaskTurnInput = {
@@ -125,20 +150,37 @@ test("disable_fallbacks refuses to run a turn on a fallback model", async () => 
   assert.equal(taskTurnFromContext(harness.context())?.error, "fallback_disabled");
 });
 
-test("plan_mode parks the dispatch: the gate is written and nothing runs", async () => {
+test("plan_mode drafts a plan and parks: the gate points at a persisted plan message", async () => {
   const harness = fakeDb('{"apiPolicy":{"planMode":true}}');
   let calls = 0;
-  await executePublicTaskTurn(base, {
-    db: harness.db,
-    run: async () => {
-      calls += 1;
-      return { assistantMessageId: "should-not-exist" };
+  await executePublicTaskTurn(
+    { ...base, prompt: "规划一次差异表达分析" },
+    {
+      db: harness.db,
+      run: async () => {
+        calls += 1;
+        return { assistantMessageId: "should-not-exist" };
+      },
     },
-  });
-  assert.equal(calls, 0);
-  assert.equal(planGateFromContext(harness.context())?.status, "pending");
-  // Nothing ran, so the task keeps reporting idle rather than a fake turn.
+  );
+  assert.equal(calls, 0, "计划轮只出计划，不执行");
+  const gate = planGateFromContext(harness.context());
+  assert.equal(gate?.status, "pending");
+  assert.equal(typeof gate?.plan_message_id, "string");
+  assert.equal(harness.messages().length, 1);
+  const plan = harness.messages()[0];
+  assert.equal(plan.role, "assistant");
+  assert.equal(plan.id, gate?.plan_message_id);
+  assert.match(plan.content, /计划草案/);
+  assert.match(plan.content, /尚未执行/);
+  assert.match(plan.content, /步骤/);
+  // Nothing executed, so the task keeps reporting idle rather than a fake turn.
   assert.equal(taskStatusFromContext(harness.context()), "idle");
+  // The plan is readable through the same projection GET /messages/{id} uses.
+  const view = messageView({ ...plan, createdAt: new Date() }, CONV);
+  assert.equal(view.role, "assistant");
+  assert.equal(view.status, "completed");
+  assert.equal(view.input?.user_message_id, "msg-user-1");
 });
 
 test("the approval message releases the parked turn", async () => {
@@ -180,4 +222,96 @@ test("auto_mode approves the plan gate up front and continues", async () => {
   assert.equal(gate?.status, "approved");
   assert.equal(typeof gate?.approved_at, "string");
   assert.equal(taskTurnFromContext(harness.context())?.status, "completed");
+});
+
+test("the approval turn receives the drafted plan as its input", async () => {
+  const harness = fakeDb('{"apiPolicy":{"planMode":true}}');
+  await executePublicTaskTurn(
+    { ...base, prompt: "规划一次差异表达分析" },
+    { db: harness.db, run: async () => ({ assistantMessageId: null }) },
+  );
+  const gate = planGateFromContext(harness.context());
+  assert.equal(typeof gate?.plan_message_id, "string");
+  const planText = harness.messages()[0].content;
+
+  const prompts: string[] = [];
+  await executePublicTaskTurn(
+    { ...base, prompt: "Looks good, proceed.", planApproved: true },
+    {
+      db: harness.db,
+      run: async (turn) => {
+        prompts.push(turn.prompt);
+        return { assistantMessageId: "msg-assistant-approved" };
+      },
+    },
+  );
+  assert.equal(prompts.length, 1);
+  assert.ok(prompts[0].includes(planText), "批准轮必须拿到计划正文");
+  assert.ok(prompts[0].includes("Looks good, proceed."), "批准消息本身仍保留在输入里");
+  assert.match(prompts[0], /approved the plan below/i);
+  assert.equal(taskTurnFromContext(harness.context())?.status, "completed");
+});
+
+test("plan_mode=false never drafts a plan: the normal turn is byte-identical", async () => {
+  const harness = fakeDb();
+  const prompts: string[] = [];
+  await executePublicTaskTurn(
+    { ...base, prompt: "规划一次差异表达分析" },
+    {
+      db: harness.db,
+      run: async (turn) => {
+        prompts.push(turn.prompt);
+        return { assistantMessageId: "msg-assistant-1" };
+      },
+    },
+  );
+  assert.deepEqual(prompts, ["规划一次差异表达分析"]);
+  assert.equal(harness.messages().length, 0);
+  assert.equal(planGateFromContext(harness.context()), null);
+});
+
+test("auto_mode keeps its old behaviour: approved gate, one execution turn, no draft", async () => {
+  const harness = fakeDb('{"apiPolicy":{"planMode":true,"autoMode":true}}');
+  let calls = 0;
+  await executePublicTaskTurn(
+    { ...base, prompt: "规划并执行差异表达分析" },
+    {
+      db: harness.db,
+      run: async () => {
+        calls += 1;
+        return { assistantMessageId: "msg-assistant-auto" };
+      },
+    },
+  );
+  assert.equal(calls, 1);
+  assert.equal(harness.messages().length, 0, "auto_mode 不产生计划草案消息");
+  const gate = planGateFromContext(harness.context());
+  assert.equal(gate?.status, "approved");
+  assert.equal(gate?.plan_message_id, null);
+});
+
+test("a draft is a structured plan, not the instruction echoed back", () => {
+  const prompt = "规划一次差异表达分析";
+  const draft = draftPlanForPrompt(prompt);
+  assert.equal(draft.provenance, "catalog_pipeline");
+  assert.equal(draft.pipeline?.id, "bulk-rnaseq-v1");
+  assert.ok(draft.steps.length >= 3);
+  assert.ok(draft.steps.some((step) => step.acceptance.includes("has_column:padj")));
+  assert.notEqual(draft.markdown.trim(), prompt);
+  assert.match(draft.markdown, /## 步骤/);
+  assert.match(draft.markdown, /样本数/);
+  assert.match(draft.markdown, /批准后才会运行/);
+});
+
+test("no catalog match is labelled as instruction breakdown, not an engine plan", () => {
+  const draft = draftPlanForPrompt("帮我看看这个");
+  assert.equal(draft.provenance, "instruction_breakdown");
+  assert.equal(draft.pipeline, null);
+  assert.match(draft.markdown, /指令结构化/);
+  assert.match(draft.markdown, /不是引擎排出的工具序列/);
+});
+
+test("promptWithApprovedPlan leaves a turn without a plan untouched", () => {
+  assert.equal(promptWithApprovedPlan("hi", ""), "hi");
+  assert.equal(promptWithApprovedPlan("hi", "   "), "hi");
 });

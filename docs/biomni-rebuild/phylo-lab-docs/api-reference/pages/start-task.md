@@ -6,7 +6,7 @@
 
 > Create an idle task inside a project, or start it immediately with initial messages.
 
-> **Partially available on BioAgent:** `disable_fallbacks` and `auto_mode` are applied. `plan_mode` gates the task — no turn runs until a follow-up message approves it — but the agent's plan draft itself is not produced yet, so you approve the instruction rather than a written plan.
+> **Partially available on BioAgent:** `disable_fallbacks` and `auto_mode` are applied. `plan_mode` now drafts a plan before anything runs: the draft is persisted as a normal assistant message (`GET /messages/{id}` returns it, no extra contract field), the gate records its id, and no turn executes until a follow-up message approves it — that approval turn receives the draft as its input, so you approve the plan rather than the instruction. The draft is *derived*, not authored by the model: it comes from the catalog pipeline the instruction selects (with that pipeline's parameters, acceptance criteria and expected outputs), or, when nothing matches, from an instruction breakdown that the message labels as such.
 
 The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
 

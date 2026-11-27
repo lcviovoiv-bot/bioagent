@@ -34,6 +34,7 @@ import {
   type PlanGate,
   type PublicTaskPolicy,
 } from "./task-policy";
+import { draftPlanForPrompt, type PlanDraft } from "./plan-draft";
 
 export type PublicTaskTurnDb = Pick<PrismaClient, "conversation" | "message">;
 
@@ -193,6 +194,86 @@ function errorMessage(error: unknown): string {
   return message.slice(0, 200);
 }
 
+/** A plan is a normal assistant message; bound how much of it re-enters a turn. */
+export const MAX_APPROVED_PLAN_CHARS = 6_000;
+
+/**
+ * Persist the draft as the assistant message the caller approves.
+ *
+ * Upstream has no plan field to write into (only the `plan_mode` boolean), so
+ * the draft lives where every other agent output lives: a `Message` row that
+ * `GET /messages/{id}` returns. The payload marks it as a completed public turn
+ * and points `publicInput` at the instruction it plans, so the read model needs
+ * no new field.
+ */
+async function persistPlanDraft(
+  db: PublicTaskTurnDb,
+  input: { conversationId: string; userMessageId: string },
+  draft: PlanDraft,
+): Promise<string | null> {
+  const now = new Date().toISOString();
+  try {
+    const message = await db.message.create({
+      data: {
+        conversationId: input.conversationId,
+        role: "assistant",
+        content: draft.markdown,
+        payload: JSON.stringify({
+          publicPlan: {
+            provenance: draft.provenance,
+            title: draft.title,
+            ...(draft.pipeline ? { pipeline_id: draft.pipeline.id } : {}),
+          },
+          publicInput: { user_message_id: input.userMessageId, file_ids: [] },
+          publicTurn: { status: "completed", started_at: now, completed_at: now },
+        }),
+      },
+      select: { id: true },
+    });
+    return message.id;
+  } catch {
+    // The gate still parks; it just has no draft to point at (old behaviour).
+    return null;
+  }
+}
+
+/** Read back the approved plan so the execution turn receives it as input. */
+async function approvedPlanText(
+  db: PublicTaskTurnDb,
+  input: { conversationId: string },
+  gate: PlanGate | null,
+): Promise<string> {
+  if (!gate?.plan_message_id) return "";
+  try {
+    const row = await db.message.findFirst({
+      where: { id: gate.plan_message_id, conversationId: input.conversationId, role: "assistant" },
+      select: { content: true },
+    });
+    const text = typeof row?.content === "string" ? row.content.trim() : "";
+    return text.length > MAX_APPROVED_PLAN_CHARS ? text.slice(0, MAX_APPROVED_PLAN_CHARS) : text;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The approval turn's input: the plan comes first, the approval message last.
+ * This is what makes "approved" mean the drafted plan rather than a bare word.
+ */
+export function promptWithApprovedPlan(prompt: string, planText: string): string {
+  const plan = planText.trim();
+  if (!plan) return prompt;
+  return [
+    "The caller approved the plan below. Execute this plan; it is the task input.",
+    "",
+    plan,
+    "",
+    "---",
+    "The caller's approval message:",
+    prompt,
+  ].join("\n");
+}
+
 /**
  * True when this dispatch must be parked at the plan gate instead of running.
  *
@@ -215,8 +296,10 @@ export function willParkPlanGate(input: {
  * Run one task turn and settle its status. Never throws: a background turn's
  * failure belongs to the task record, not to an HTTP response nobody reads.
  *
- * `plan_mode` parks the dispatch: the gate is recorded and no turn runs until
- * the caller's approval message (or `auto_mode`) releases it.
+ * `plan_mode` parks the dispatch, but not empty-handed: the first dispatch
+ * drafts a plan and persists it as an assistant message, then records the gate
+ * with `plan_message_id`. Nothing executes until the caller's approval message
+ * releases it; that turn reads the draft back and passes it as the turn input.
  */
 export async function executePublicTaskTurn(
   input: PublicTaskTurnInput,
@@ -232,7 +315,15 @@ export async function executePublicTaskTurn(
   const gate = planGateFromContext(context);
 
   if (willParkPlanGate({ policy, context, planApproved: input.planApproved })) {
-    await writePlanGate(db, input, { status: "pending", created_at: startedAt, plan_message_id: null });
+    // Plan-only pass: draft and persist the plan, execute nothing, and record
+    // the message id so the approval turn has an object to approve.
+    const draft = draftPlanForPrompt(input.prompt);
+    const planMessageId = await persistPlanDraft(
+      db,
+      { conversationId: input.conversationId, userMessageId: input.userMessageId },
+      draft,
+    );
+    await writePlanGate(db, input, { status: "pending", created_at: startedAt, plan_message_id: planMessageId });
     return;
   }
   // auto_mode: approve the gate up front and continue in this same dispatch.
@@ -258,7 +349,15 @@ export async function executePublicTaskTurn(
     // more honest than running the wrong model.
     if (policy.disableFallbacks) assertPrimaryModel(input.modelTier);
 
-    const result = await run({ ...input, mode: input.mode ?? "orchestrate" });
+    // The approval turn is the plan's execution: the draft is the input, not a
+    // decorative reference. Without a draft the message remains the input, as
+    // before this feature.
+    const planText = input.planApproved ? await approvedPlanText(db, input, gate) : "";
+    const result = await run({
+      ...input,
+      prompt: planText ? promptWithApprovedPlan(input.prompt, planText) : input.prompt,
+      mode: input.mode ?? "orchestrate",
+    });
     await finishPublicTaskTurn(db, {
       conversationId: input.conversationId,
       userId: input.userId,

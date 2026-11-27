@@ -591,19 +591,31 @@ describe("5. plan_mode / auto_mode / disable_fallbacks", () => {
     });
   });
 
-  it("plan_mode：派发被闸门挡住（不跑任何轮次），批准消息才执行", async () => {
+  it("plan_mode：先出计划草案并存成助手消息，批准后才执行", async () => {
     const task = await createTask({
       title: "plan",
       plan_mode: true,
       initial_messages: [{ role: "user", content: "规划一次差异表达分析" }],
     });
-    // 201 不能声称正在运行：闸门没批准前没有任何轮次。
+    // 201 不能声称正在运行：闸门没批准前没有执行轮次。
     assert.equal(task.status, "idle");
 
     const gate = await waitForGate(task.id);
     assert.equal(gate?.status, "pending");
-    assert.equal(gate?.plan_message_id, null);
-    assert.equal(await prisma.message.count({ where: { conversationId: task.id, role: "assistant" } }), 0);
+    assert.equal(typeof gate?.plan_message_id, "string");
+    // 计划轮本身就是一条持久化助手消息，能被 GET /messages/{id} 读回。
+    assert.equal(await prisma.message.count({ where: { conversationId: task.id, role: "assistant" } }), 1);
+    const planMessage = await prisma.message.findFirstOrThrow({ where: { id: gate!.plan_message_id! } });
+    assert.equal(planMessage.role, "assistant");
+    const planRead = await json<MessageBody>(
+      await messageRoute.GET(
+        request(`/api/v1/experimental/tasks/${task.id}/messages/${planMessage.id}`),
+        params({ id: task.id, messageId: planMessage.id }),
+      ),
+    );
+    assert.match(planRead.content[0].text ?? "", /计划草案/);
+    assert.match(planRead.content[0].text ?? "", /批准后才会运行/);
+
     const parked = await json<TaskBody>(
       await taskRoute.GET(request(`/api/v1/experimental/tasks/${task.id}`), params({ id: task.id })),
     );
@@ -622,7 +634,8 @@ describe("5. plan_mode / auto_mode / disable_fallbacks", () => {
     const context = await contextOf(task.id);
     assert.equal(context.apiPlanGate.status, "approved");
     assert.equal(typeof context.apiPlanGate.approved_at, "string");
-    assert.equal(await prisma.message.count({ where: { conversationId: task.id, role: "assistant" } }), 1);
+    // 计划消息 + 批准后的执行消息。
+    assert.equal(await prisma.message.count({ where: { conversationId: task.id, role: "assistant" } }), 2);
   });
 
   it("auto_mode：闸门不再等人，建任务即自动继续执行", async () => {
