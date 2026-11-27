@@ -999,3 +999,134 @@ test("if even the report text cannot be stored, the run fails loudly instead of 
   assert.equal(run.errorCode, "report_failed");
   assert.ok(run.endedAt);
 });
+
+/* ---------------------------------------------------------------- *
+ * 验收补充：断线重连续传 / 报告只引用 swarm_member 消息
+ * ---------------------------------------------------------------- */
+
+test("验收：轮询中断后重连续传，不重复派发、不丢成员", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "fit", kind: "task", count: 3 }] },
+    maxAgents: 4,
+    concurrency: 2,
+  });
+
+  const calls: { node: string; ordinal: number }[] = [];
+  const runner = runnerOf((member) => ({
+    ok: true,
+    text: scored("macro_rmse", 0.5 + member.ordinal, `member ${member.ordinal}`),
+  }), calls);
+
+  // 第一次轮询：只做一个决策，即派发。
+  const first = await pumpSwarm({ store: store(), runner, caps: swarmCaps() }, { swarmId, userId, maxSteps: 1 });
+  assert.equal(first.ok, true);
+  if (!first.ok) return;
+  assert.deepEqual(first.steps.map((step) => step.kind), ["dispatch"]);
+  const dispatched = await prisma.swarmMember.findMany({ where: { swarmRunId: swarmId }, select: { id: true } });
+  assert.equal(dispatched.length, 3);
+
+  // 中途断线：再走一步，然后丢弃返回值（模拟浏览器/连接没了，没有任何游标带回来）。
+  const interrupted = await pumpSwarm({ store: store(), runner, caps: swarmCaps() }, { swarmId, userId, maxSteps: 1 });
+  assert.equal(interrupted.ok, true);
+  if (!interrupted.ok) return;
+  assert.equal(interrupted.steps.filter((step) => step.kind === "member").length, 1, "断线前只跑了一个成员");
+
+  // 重连：只带 swarmId/userId，从头继续。
+  const resumed = await pumpSwarm({ store: store(), runner, caps: swarmCaps() }, { swarmId, userId, maxSteps: 20 });
+  assert.equal(resumed.ok, true);
+  if (!resumed.ok) return;
+  assert.equal(resumed.status, "done");
+  assert.equal(
+    resumed.steps.some((step) => step.kind === "dispatch"),
+    false,
+    "已经派过的成员不能被再派一次",
+  );
+
+  const members = await prisma.swarmMember.findMany({
+    where: { swarmRunId: swarmId },
+    orderBy: { ordinal: "asc" },
+    select: { id: true, ordinal: true, status: true },
+  });
+  assert.equal(members.length, 3, "重连不能丢成员");
+  assert.deepEqual(members.map((member) => member.id).sort(), dispatched.map((member) => member.id).sort(), "成员 id 保持不变");
+  assert.ok(members.every((member) => member.status === "done"), "三个成员都完成");
+
+  // 每个成员恰好被模型调用一次（按 node+ordinal 唯一）。
+  assert.equal(calls.length, 3, "不能重复执行已完成的成员");
+  const keys = calls.map((call) => `${call.node}#${call.ordinal}`).sort();
+  assert.deepEqual(keys, ["fit#0", "fit#1", "fit#2"]);
+
+  // 每个成员恰好一条答案消息。
+  for (const member of members) {
+    const answer = await memberAnswer(member.id);
+    assert.equal(answer.messages.length, 1, `member ${member.ordinal} 只能有一条答案`);
+    assert.match(answer.messages[0].payload, /"source":"swarm_member"/);
+  }
+});
+
+test("验收：汇总报告引用的成员结果来自 payload.source=swarm_member 的持久化消息", async () => {
+  // 两个节点各一个实例，共同提到 TP53：报告会把它渲染成一条跨支连接，并引用
+  // 成员的 entity claim。这样「报告里的字」和「消息里的字」可以逐字对上。
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "gene", kind: "task", count: 1 }, { name: "pathway", kind: "task", count: 1 }] },
+    maxAgents: 2,
+    concurrency: 2,
+  });
+
+  const markers: Record<string, string> = { gene: "ALPHA-RESULT", pathway: "BETA-RESULT" };
+  const entityAnswer = (node: string) =>
+    JSON.stringify({
+      finding: [],
+      entities: [{ key: "TP53", type: "gene", claim: `${markers[node]} 支持 TP53` }],
+      text: markers[node],
+    });
+
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      runner: runnerOf((member) => ({ ok: true, text: entityAnswer(member.nodeName) })),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.status, "done");
+
+  // 1) 报告正文里的成员结论，逐个能在「标记过的持久化消息」里找到原文。
+  const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
+  const reportText = (JSON.parse(run.consumedJson) as { reportText?: string }).reportText ?? "";
+  const members = await prisma.swarmMember.findMany({
+    where: { swarmRunId: swarmId },
+    orderBy: { nodeName: "asc" },
+  });
+  assert.equal(members.length, 2);
+
+  for (const member of members) {
+    const marker = markers[member.nodeName]!;
+    const answer = await memberAnswer(member.id);
+    assert.equal(answer.messages.length, 1);
+    const payload = JSON.parse(answer.messages[0].payload) as { source?: string; memberId?: string };
+    assert.equal(payload.source, "swarm_member", "成员答案必须带 source 标记");
+    assert.equal(payload.memberId, member.id);
+    assert.match(answer.messages[0].content, new RegExp(marker), "标记必须出现在持久化消息里");
+    assert.match(reportText, new RegExp(marker), "报告必须引用这条消息，而不是另起一份");
+  }
+  assert.match(reportText, /TP53/);
+  assert.match(reportText, /gene、pathway|pathway、gene/, "两个节点都要出现在同一条跨支连接上");
+
+  // 2) 往子会话里再写一条「不是成员答案」的消息：报告的数据源必须无视它。
+  await prisma.message.create({
+    data: {
+      conversationId: members[0].conversationId,
+      role: "assistant",
+      content: "DECOY-NOT-A-MEMBER-RESULT",
+      payload: JSON.stringify({ source: "synthesis_note", text: "DECOY-NOT-A-MEMBER-RESULT" }),
+    },
+  });
+  const listed = await store().listAllMembers(swarmId);
+  const first = listed.find((member) => member.id === members[0].id);
+  assert.ok(first);
+  assert.match(first!.resultText, new RegExp(markers[members[0].nodeName]!), "仍然取带标记的那条");
+  assert.doesNotMatch(first!.resultText, /DECOY-NOT-A-MEMBER-RESULT/, "后写的非成员消息不能变成结论");
+});

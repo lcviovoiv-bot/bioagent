@@ -87,6 +87,11 @@ export const REVIEWED_TESTS = [
   { file: "tests/collab-file-share.test.ts", packages: ["api-v1-acceptance"], status: "merged" },
   { file: "tests/atlas-snapshot-backfill.test.ts", packages: ["atlas-backfill"], status: "merged" },
   { file: "tests/chem-rdkit-render.test.ts", packages: ["chem"], status: "pending" },
+  // 20261127 验收：11-26 对齐报告声称「已完成」但从未留下记录的三条路径。
+  // 必须真跑（RDKit WASM / 真实上传路由 / 真实 /api/chat），所以登记为 PR 级门禁。
+  { file: "tests/acceptance-molecule-roundtrip.test.ts", packages: ["acceptance-20261127"], status: "merged" },
+  { file: "tests/acceptance-directory-upload-stats.test.ts", packages: ["acceptance-20261127"], status: "merged" },
+  { file: "tests/acceptance-project-scope.test.ts", packages: ["acceptance-20261127"], status: "merged" },
 ];
 
 function isDisabled(condition) {
