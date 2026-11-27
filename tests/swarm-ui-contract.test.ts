@@ -517,6 +517,11 @@ test("集群是右栏第五块分区（共用布局开关），不再另开一�
   assert.match(shell, /swarmContent=\{/, "内容由 TaskShell 注入 DockPanel");
   assert.match(shell, /variant="panel"/);
   assert.match(shell, /setPanelVisible\("swarm", true\)/, "开跑入口只做一件事：把这格打开");
+  assert.match(
+    shell,
+    /p\.key === "swarm" && captured/,
+    "回放/抓取会话不挂集群：布局偏好不许漏进 parity 截图",
+  );
   assert.doesNotMatch(shell, /swarmOpen/, "旧的「独立一列」状态要消失，否则两份真相");
 
   const dock = readSource("src/components/workbench/biomni/task/TaskDock.tsx");

@@ -263,7 +263,14 @@ function ChatSession({
     setVisible: setPanelVisible,
     reset: resetPanels,
   } = usePanelVisibility();
-  const openPanels = LAYOUT_PANELS.filter((p) => panels[p.key]);
+  /**
+   * 回放/抓取会话（`captured`）永远不挂集群：那份 fixture 里没有 swarm 数据，而上游
+   * 也没有这一栏 —— 让用户自己的布局偏好漏进回放，等于把 parity 截图的像素改掉。
+   * 分享链接（`readOnly`）照常显示：那里可能有真的跑过的 swarm，组件自己按只读渲染。
+   */
+  const openPanels = LAYOUT_PANELS.filter(
+    (p) => panels[p.key] && !(p.key === "swarm" && captured),
+  );
   /**
    * 执行器分栏默认关闭（Biomni Lab 单列布局）。只有点开某条回答的计划/轨迹卡
    * 才会为那一轮打开右栏；再点一次或点关闭按钮回到单列。
