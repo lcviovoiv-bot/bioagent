@@ -75,8 +75,8 @@ jobs:
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/payments.test.ts tests/payments-providers.test.ts tests/payment-reconcile.test.ts tests/checkout-client.test.ts
       - name: Payment authority and receipt replay
         run: node --test tests/control-subject-orders.offline.test.cjs tests/payment-control-cross-module.offline.test.cjs tests/payment-v2-client.offline.test.cjs
-      - name: Public API v1 acceptance (task lifecycle + collaboration surfaces)
-        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/api-v1-task-lifecycle.test.ts tests/collab-file-share.test.ts
+      - name: Public API v1 acceptance (task lifecycle + execution policy + collaboration surfaces)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/api-v1-task-lifecycle.test.ts tests/api-v1-task-execution.test.ts tests/collab-file-share.test.ts
       # 20261127 验收：三条「报告声称已完成」的路径第一次有了可重跑的证据。
       # 分子往返需要 RDKit WASM；目录上传/项目归属走真实 Route Handler + 临时 SQLite。
       - name: Acceptance 20261127 (molecule roundtrip, directory upload + stats, project scope)
