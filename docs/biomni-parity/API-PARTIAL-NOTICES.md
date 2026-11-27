@@ -11,7 +11,7 @@
 
 | # | 页面（en） | 页面（zh） | 当前提示原文的关键句 | 删除条件 |
 |---|---|---|---|---|
-| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `plan_mode gates the task … but the agent's plan draft itself is not produced yet` / `plan_mode 会先拦住执行（批准前不跑任何轮次），但代理的计划草案暂不生成` | 引擎提供「只出计划、不执行」的轮次后，`plan_mode` 的提示删除。`disable_fallbacks` / `auto_mode` 已在本轮落地（见下方「已删除」） |
+| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `The draft is *derived*, not authored by the model` / `草案是**派生**而非模型撰写` | 引擎提供「只出计划、不执行」的轮次后，`plan_mode` 的提示删除。**当前状态（2026-11-27 `wave/planmode-20261127`）**：草案已产出（`src/lib/api-keys/plan-draft.ts`，目录流水线命中或标注为指令分解），批准轮以草案正文为输入，但**草案不是模型撰写的**，故提示保留并改写了原文。`disable_fallbacks` / `auto_mode` 已落地（见下方「已删除」） |
 
 ## 已删除（2026-11-27）
 
@@ -22,7 +22,7 @@
 | 3 | 复核写后读回 | `src/app/api/v1/experimental/tasks/[id]/review/route.ts`（台账 running→done/failed）、`src/lib/api-keys/public-view.ts`（`appendReviewContext` / `settleReviewContext` / `scienceReviewText`） | 同文件「running 中的复核：再调一次返回 running…」「复核完成后：任务 reviews 与消息正文都读得回同一条结果」 |
 | 4 | 消息块类型化 | `src/lib/api-keys/public-view.ts`（`toolBlocksFromPayload` / `publicMessageStatus` / `publicMessageInput`）、`src/lib/api-keys/task-turn.ts`（`publicInput` / `publicTurn` 落库） | 同文件「每条消息都有 status；助手消息还带 started_at / completed_at 与 input」「助手 run 事件流的 tool_call / tool_result 投影成 tool_use / tool_result 块」 |
 
-第 5 项只删除了其中两个开关：`disable_fallbacks`（模型链路 fail-closed）与 `auto_mode`（计划门自动继续）已生效并在 `tests/api-v1-task-execution.test.ts` 中固定；`plan_mode` 的「计划草案」依赖引擎的只出计划轮次，仍留在上表。
+第 5 项只删除了其中两个开关：`disable_fallbacks`（模型链路 fail-closed）与 `auto_mode`（计划门自动继续）已生效并在 `tests/api-v1-task-execution.test.ts` 中固定。`plan_mode` 的「计划草案」在 2026-11-27 补上了草案产出（`wave/planmode-20261127`）：闸门不再空手拦截，草案以助手消息持久化并成为批准轮的输入；但草案由目录检索派生而非模型撰写，与上游「代理先想再报」仍有差别，故提示保留、只订正措辞。
 
 ## 不作为临时提示的内容（无需删除）
 
