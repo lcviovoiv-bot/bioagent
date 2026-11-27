@@ -253,6 +253,12 @@ class IsolatedTurnProcessTest(unittest.TestCase):
                             break
                     except FileNotFoundError:
                         break
+                    except ProcessLookupError:
+                        # The descendant can exit between writing the pid file and
+                        # this read, and then /proc/<pid> is gone: open(2) returns
+                        # ESRCH (ProcessLookupError), not ENOENT. Treat it the same
+                        # as "already reaped" instead of failing the test.
+                        break
                     time.sleep(0.02)
                 else:
                     self.fail("child process group still has a running descendant")
