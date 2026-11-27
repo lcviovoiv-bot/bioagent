@@ -339,3 +339,39 @@ test("with the switch off the pending plan stays hidden, a finished run does not
   assert.equal(shownBody.swarms.length, 1);
   assert.equal(shownBody.swarms[0].status, "done");
 });
+
+test("a round row left behind by a half-finished approval is reused, not turned into an outage", async () => {
+  const f = await owner();
+  const created = await (await postPlan(json(`/api/agent-runs/${f.run.id}/swarm/plan`, f.token, { goal: "Rank", plan: fanoutPlan }), params(f.run.id))).json();
+  const swarmId = created.swarm.id;
+
+  // The state a crash between "flip the run" and "open round 1" would leave behind
+  // is the state that used to blow up: the insert hit `@@unique(swarmRunId, index)`,
+  // the transaction rolled back, and the caller was told `503 swarm_unavailable`.
+  await prisma.swarmRound.create({ data: { swarmRunId: swarmId, index: 1, status: "open" } });
+
+  const res = await approve(json(`/api/agent-runs/${f.run.id}/swarm/${swarmId}/approve`, f.token, { planRevision: 1, maxAgents: 4 }), nested(f.run.id, swarmId));
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.equal((await res.json()).swarm.status, "running");
+  assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: swarmId, index: 1 } }), 1, "one first round, not two");
+});
+
+test("two approvals racing: one wins, the other is a state error — never a 503", async () => {
+  const f = await owner();
+  const created = await (await postPlan(json(`/api/agent-runs/${f.run.id}/swarm/plan`, f.token, { goal: "Rank", plan: fanoutPlan }), params(f.run.id))).json();
+  const swarmId = created.swarm.id;
+
+  const fire = () =>
+    approve(json(`/api/agent-runs/${f.run.id}/swarm/${swarmId}/approve`, f.token, { planRevision: 1, maxAgents: 4 }), nested(f.run.id, swarmId));
+  const [first, second] = await Promise.all([fire(), fire()]);
+
+  const statuses = [first.status, second.status].sort();
+  assert.deepEqual(statuses, [200, 409], `expected one winner, got ${statuses.join("/")}`);
+  const loser = first.status === 409 ? first : second;
+  assert.equal((await loser.json()).error, "invalid_state", "重复批准是状态错误，不是服务不可用");
+
+  const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
+  assert.equal(run.status, "running");
+  assert.equal(run.round, 1);
+  assert.equal(await prisma.swarmRound.count({ where: { swarmRunId: swarmId } }), 1);
+});

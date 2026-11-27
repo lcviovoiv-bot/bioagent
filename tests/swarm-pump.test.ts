@@ -420,7 +420,7 @@ test("a member that fails is finished, not fatal: the round still closes", async
   assert.equal(outcome.ok, true);
   if (!outcome.ok) return;
   assert.equal(outcome.stopped, "round_closed");
-  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.status, "done");
   assert.equal(outcome.steps.filter((s) => s.kind === "member").length, 3);
   assert.equal(outcome.steps.filter((s) => s.kind === "member" && s.status === "error").length, 1);
 
@@ -637,7 +637,7 @@ test("the adapter hands the member prompt to the model and the charge to the par
 
   assert.equal(outcome.ok, true);
   if (!outcome.ok) return;
-  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.status, "done");
   assert.equal(prompts.length, 1);
   assert.match(prompts[0], /核查 COL1A1/);
   assert.match(prompts[0], /bone expression/);
@@ -687,7 +687,7 @@ test("a true repeat condition opens round 2 and seeds it with round 1's winner",
   assert.equal(outcome.ok, true);
   if (!outcome.ok) return;
   assert.equal(outcome.round, 2);
-  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.status, "done");
 
   // Round 1 chose the lower error, and the ledger says so.
   const round1 = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
@@ -745,7 +745,7 @@ test("budget exhaustion closes the round first, then synthesises with the winner
   assert.equal(outcome.ok, true);
   if (!outcome.ok) return;
   assert.equal(outcome.stopped, "round_closed");
-  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.status, "done");
   assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false, "no money, no round 2");
 
   const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
@@ -781,7 +781,7 @@ test("a prose repeat_if cannot be evaluated, so the run stops and keeps the text
   assert.equal(outcome.ok, true);
   if (!outcome.ok) return;
   assert.equal(outcome.stopped, "round_closed");
-  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.status, "done");
   assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false);
 
   const round = await prisma.swarmRound.findFirstOrThrow({ where: { swarmRunId: swarmId, index: 1 } });
@@ -846,7 +846,7 @@ test("a full agent ceiling closes on the winner instead of opening an empty roun
   assert.equal(outcome.ok, true);
   if (!outcome.ok) return;
   assert.equal(outcome.stopped, "round_closed");
-  assert.equal(outcome.status, "synthesizing");
+  assert.equal(outcome.status, "done");
   assert.equal(outcome.round, 1);
   assert.equal(outcome.steps.some((s) => s.kind === "advance_round"), false, "no agents left, no round 2");
 
@@ -923,4 +923,79 @@ test('a member that answers "score": null is unscored instead of winning with a 
   assert.equal(metric.selection.value, 0.9);
   assert.equal(metric.selection.candidates, 1);
   assert.equal(metric.selection.unscored, 1);
+});
+
+/* ---------------------------------------------------------------- *
+ * 收尾：报告发布失败不能让 run 停在 `synthesizing`
+ * ---------------------------------------------------------------- */
+
+test("a report that cannot be published still finishes: the text is the result", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "screen", kind: "task", count: 2 }] },
+    maxAgents: 2,
+    concurrency: 2,
+  });
+
+  const outcome = await pumpSwarm(
+    {
+      store: store(),
+      runner: runnerOf(() => ({ ok: true, text: structured("screen") })),
+      caps: swarmCaps(),
+      saveReport: async () => {
+        throw new Error("object store is down");
+      },
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  // The old rule ("done" only with a file id) parked the run here forever: the pump
+  // route only advances `running`, so nothing could ever move it again.
+  assert.equal(outcome.status, "done", "一次发布失败不能让 run 永远停在 synthesizing");
+
+  const synth = outcome.steps.find((step) => step.kind === "synthesize");
+  assert.ok(synth && synth.kind === "synthesize");
+  if (!synth || synth.kind !== "synthesize") return;
+  assert.equal(synth.summaryFileId, null, "没有附件就是没有附件，不要编一个 id");
+  assert.match(synth.error ?? "", /object store is down/, "失败原因要能查");
+
+  const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
+  assert.equal(run.status, "done");
+  assert.equal(run.summaryFileId, null);
+  assert.ok(run.endedAt, "终态必须有结束时间");
+  const consumed = JSON.parse(run.consumedJson) as { reportText?: string };
+  assert.ok((consumed.reportText ?? "").trim().length > 0, "报告正文必须已经落库 —— 它才是结果");
+});
+
+test("if even the report text cannot be stored, the run fails loudly instead of spinning", async () => {
+  const { swarmId, userId } = await approved({
+    plan: { tasks: [{ name: "screen", kind: "task", count: 1 }] },
+    maxAgents: 1,
+    concurrency: 1,
+  });
+
+  const real = store();
+  const outcome = await pumpSwarm(
+    {
+      store: {
+        ...real,
+        setSummaryFile: async () => {
+          throw new Error("disk full");
+        },
+      },
+      runner: runnerOf(() => ({ ok: true, text: structured("screen") })),
+      caps: swarmCaps(),
+    },
+    { swarmId, userId, maxSteps: 20 },
+  );
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.status, "error", "没有正文就没有报告；不能假装还在写");
+
+  const run = await prisma.swarmRun.findFirstOrThrow({ where: { id: swarmId } });
+  assert.equal(run.status, "error");
+  assert.equal(run.errorCode, "report_failed");
+  assert.ok(run.endedAt);
 });

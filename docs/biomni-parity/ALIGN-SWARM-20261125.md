@@ -269,7 +269,7 @@ run 停在 `synthesizing`——宁可少一轮，也不假装选过优。
 | 方法 | 路径 | 作用 | 关键错误 |
 |---|---|---|---|
 | POST | `/api/agent-runs/[id]/swarm/plan` | 建 `SwarmRun`，跑 lead 分解，落 `planJson`，状态 `awaiting_approval` | 409 `run_not_terminal`、402 `budget`、503 `runner_unavailable` |
-| POST | `/api/agent-runs/[id]/swarm/[swarmId]/approve` | `{planRevision, maxAgents, maxRounds}` → `running` | 409 `plan_revision_stale`、409 `agents_over_cap`、400 `invalid_scope` |
+| POST | `/api/agent-runs/[id]/swarm/[swarmId]/approve` | `{planRevision, maxAgents, maxRounds}` → `running` | 409 `plan_revision_stale`、409 `agents_over_cap`、409 `invalid_state`（已不是待批准）、400 `invalid_scope` |
 | GET | `/api/agent-runs/[id]/swarm/[swarmId]` | 状态 + plan + 成员摘要 + 轮次（等价上游 `child-tree`） | 404 归属不符 |
 | POST | `/api/agent-runs/[id]/swarm/[swarmId]/steer` | `{text}` → 写 steer | 409 `swarm_not_running` |
 | POST | `/api/agent-runs/[id]/swarm/[swarmId]/pause` · `/resume` · `/cancel` | 生命周期 | 409 `invalid_state` |
@@ -287,6 +287,12 @@ run 停在 `synthesizing`——宁可少一轮，也不假装选过优。
 | 每个父运行只允许一个未结束的 swarm（409 `swarm_already_open`） | 两个并行的 swarm 会让"批准了 60 个 agent"这句话失去意义 |
 | `concurrency = min(caps.concurrency, maxAgents)` | 60 个名额里的第 7 个并发槽毫无用处；给多了只是把账单变快 |
 | 未实现 402 `budget` | 该错误属于 `runner_unavailable` 同族的**执行期**检查（S2 调 runner 时才有花费）。S1b 全程零花费，凭空返回 402 是假信号 |
+
+**批准为什么是交互式事务**（2026-11-27 修）：`$transaction([updateMany, round.create])` 两个语句都会执行，
+CAS 输掉的那一方照样插 `index=1` 的轮次行，撞 `@@unique(swarmRunId, index)` → 整笔回滚 → 被兜底 catch
+成 `503 swarm_unavailable`。数据没错，但「别人已经批过了」被说成「服务挂了」，用户会原地重试那个不可能成功的动作。
+现在 CAS 与开轮放在同一个交互式事务里，**只有赢了 CAS 才写轮次行**，输的一方按真实原因回 409 `invalid_state`
+（或 `plan_revision_stale`）；上一次尝试死在两条写之间留下的轮次行按「复用」处理，不产生第二行。
 
 ## 六、提示词（五套，全部要求结构化输出）
 
@@ -364,6 +370,13 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 `reportText` 为空按「还没写完」处理（服务端 409 `report_pending`），不渲染空白结果区冒充成功；
 失败态同时显示 `swarm.errorCode`，把「没写完」和「跑挂了」分开。
 
+**`done` 的判据是正文落库，不是附件发布成功**（2026-11-27 修）。原规则「只有发布成功才置 `done`」
+留下一个没有出口的状态：`/pump` 只推进 `running`，所以停在 `synthesizing` 的 run 谁也叫不动它，
+而 `/report` 其实已经能返回写完的正文 —— 一次对象存储抖动（或 `saveReport` 抛错）就把一条跑完的
+run 变成永远转圈的界面。现在：正文写进 `consumedJson` 即为 `done`（`summaryFileId` 为 `null`
+只表示没有附件，`errorCode` 保留原本的 `budget_exhausted` / `agent_ceiling`）；正文本身写不进去
+才是真失败，直接置 `error` + `report_failed`，让界面停下来说清楚，而不是假装还在写。
+
 ## 八、批次与验收
 
 | 批次 | 内容 | 验收判据 | 状态 |
@@ -372,7 +385,7 @@ i18n 键（照上游命名，前缀 `swarm.`）：`swarm.toggle` / `swarm.scope.
 | S1 | `SwarmRun`/`SwarmMember`/`SwarmRound` + 迁移 + plan 落库 + 批准闸 | 未批准不建成员；`planRevision` 不符 409；agent 数超配置上限 409；GET 只回自己的 | **已落地**：表与迁移（`prisma/sql/20261125_swarm_runtime_create.sql`，`db push` 实测 no-op）+ 批准闸三接口（`swarm/plan`、`swarm/[swarmId]`、`.../approve`）+ `tests/swarm-schema.test.ts` **4/4**、`tests/swarm-run.test.ts` **10/10** |
 | S2 | 扇出实例化 + 并发池 + runner 接入 | 同一时刻 running ≤ `concurrency`；两个 worker 抢同一成员只成功一个（CAS）；单成员失败不终止本轮；失败率 >50% 判节点 error | **已落地**：`pump.ts` + `prisma-store.ts` + `runner.ts`（claim 单语句带子查询计数、租约 `leaseUntil` + `leaseToken` 双匹配、`/pump` 路由 503 fail-closed）+ `tests/swarm-pump.test.ts` **11/11** |
 | S3 | 轮次 + 选择函数 + `repeat_if` | 5 轮上限；best 经 `prior_best` 通道传进下一轮（**不走 `builds_on`**）；预算耗尽/agent 名额用尽都**先收轮记账再停**，`errorCode` 分别标 `budget_exhausted` / `agent_ceiling`，报告标「覆盖 N/M」 | **已落地**：`select.ts`（`readMemberScore` / `selectRoundBest` / `parseRepeatCondition` / `decideRepeat`，`score.value` 只认真实有限数、`higher_is_better` 按显式白名单判 false）+ 成员输出契约加 `score` + 收轮四步（选优→记账→过闸→推进/收尾）+ 上一轮胜者经 `prior_best` 进下一轮；`tests/swarm-select.test.ts` **27/27**、pump 扩到 **18/18**（跨轮、预算、agent 名额、散文条件、无指标、`value:null` 不造 0、CAS 推轮）。计划接口回 `repeatIfEvaluable`，批准前就能看出这份计划会不会真的跑多轮。**未做**：报告正文（S4） |
-| S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | **已落地**：`blackboard.ts`（entities/findings 入板、`linkEntities` 按规范化 key 跨节点聚合、`digestForPrompt` 按跨支覆盖度发给下一个成员）+ `report.ts`（`buildSwarmReport` 纯函数：目标/覆盖 N/M｜逐轮指标与胜者/跨支连接/失败成员逐条/缺口）+ `report-save.ts` + `GET .../report` 路由；`pump.ts` 在收轮的同一次请求里生成报告、写 `summaryFileId`，**只有真的发布成功才把 run 置 `done`**；`tests/swarm-report.test.ts` **14/14**。本波不再引入第二套 synthesis 实现（见 PR #724 的裁决） |
+| S4 | 黑板 + 跨支连接 + 汇总 | 同 `key` 跨节点可查；synthesis 输入含 entities；报告列出失败成员 | **已落地**：`blackboard.ts`（entities/findings 入板、`linkEntities` 按规范化 key 跨节点聚合、`digestForPrompt` 按跨支覆盖度发给下一个成员）+ `report.ts`（`buildSwarmReport` 纯函数：目标/覆盖 N/M｜逐轮指标与胜者/跨支连接/失败成员逐条/缺口）+ `report-save.ts` + `GET .../report` 路由；`pump.ts` 在收轮的同一次请求里生成报告、写 `summaryFileId`，**正文落库即 `done`**（发布成文件只是附件，失败不改状态；见 §挂载）；`tests/swarm-report.test.ts` **14/14**。本波不再引入第二套 synthesis 实现（见 PR #724 的裁决） |
 | S5 | 锦标赛：提案/批评/修订/比较/排名 | 33 条路径可复现（25+8）；比较账本计数 ≥ 声明值；无账本不得显示 Elo；`not_experimentally_validated` 必在 | 待做 |
 | S6 | UI：开关/批准卡/面板/结果 + i18n | 关闭时接口 403；批准前零成员；14 个键齐全；解析失败退回代码块 | 待做 |
 

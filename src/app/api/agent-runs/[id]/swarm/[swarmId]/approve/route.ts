@@ -51,8 +51,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; sw
 
     // CAS on (status, planRevision): two approvals racing, or an approval against a
     // plan that was re-written while the card was on screen, must not both win.
-    const [updated] = await prisma.$transaction([
-      prisma.swarmRun.updateMany({
+    //
+    // The ledger row is only written by the caller that won the CAS, which is why
+    // this is an interactive transaction rather than `$transaction([update, create])`:
+    // in the array form both statements always run, so a racing or retried approval
+    // inserted a second round 1, tripped `@@unique(swarmRunId, index)`, and the whole
+    // transaction rolled back into the catch below — a plain "someone else already
+    // approved this" surfaced as `503 swarm_unavailable`, which reads like an outage
+    // and invites the user to retry the thing that cannot succeed.
+    const won = await prisma.$transaction(async (tx) => {
+      const updated = await tx.swarmRun.updateMany({
         where: { id: swarmId, userId, status: "awaiting_approval", planRevision: parsed.value.planRevision },
         data: {
           status: "running",
@@ -63,13 +71,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; sw
           maxRounds: parsed.value.maxRounds,
           round: 1,
         },
-      }),
-      prisma.swarmRound.create({
-        data: { swarmRunId: swarmId, index: 1, status: "open" },
-      }),
-    ]);
+      });
+      if (updated.count === 0) return false;
+      // A round 1 left behind by an earlier attempt that died between the two
+      // writes is reused: the run needs one open first round, not a duplicate.
+      const existing = await tx.swarmRound.findFirst({
+        where: { swarmRunId: swarmId, index: 1 },
+        select: { id: true },
+      });
+      if (!existing) {
+        await tx.swarmRound.create({ data: { swarmRunId: swarmId, index: 1, status: "open" } });
+      }
+      return true;
+    });
 
-    if (updated.count === 0) {
+    if (!won) {
       const now = await prisma.swarmRun.findFirst({ where: { id: swarmId, userId }, select: { status: true } });
       return fail({ error: now?.status === "awaiting_approval" ? "plan_revision_stale" : "invalid_state" }, 409);
     }

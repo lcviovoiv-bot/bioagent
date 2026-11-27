@@ -234,8 +234,8 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
         }
       }
       // Losing the text after the file was published would leave a pointer to a
-      // report the API cannot serve. Fail loudly; the pump keeps the run in
-      // `synthesizing` and records the error instead of pretending it finished.
+      // report the API cannot serve. Fail loudly; the pump then marks the run
+      // `error` (`report_failed`) instead of parking it in a state nothing advances.
       if (!persisted) throw new Error("summary_not_persisted");
       if (summaryFileId) {
         await prisma.swarmRun.updateMany({ where: { id: swarmId }, data: { summaryFileId } });
