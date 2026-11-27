@@ -37,6 +37,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { readLocal, writeLocal } from "@/lib/safe-storage";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n } from "@/lib/i18n";
@@ -330,7 +331,7 @@ export function useDragHeight(
   // 恢复上次的手工高度（同一浏览器里保持用户习惯）
   useEffect(() => {
     if (!storageKey) return;
-    const raw = window.localStorage.getItem(storageKey);
+    const raw = readLocal(storageKey);
     const n = raw ? Number.parseInt(raw, 10) : Number.NaN;
     if (Number.isFinite(n)) setHeight(Math.min(max, Math.max(min, n)));
   }, [storageKey, min, max]);
@@ -358,7 +359,7 @@ export function useDragHeight(
       dragging.current = false;
       setActive(false);
       setHeight((h) => {
-        if (storageKey) window.localStorage.setItem(storageKey, String(Math.round(h)));
+        if (storageKey) writeLocal(storageKey, String(Math.round(h)));
         return h;
       });
     }
@@ -379,13 +380,13 @@ export function useDragHeight(
         const delta = e.key === "ArrowUp" ? step : -step;
         setHeight((h) => {
           const next = Math.min(max, Math.max(min, h + delta));
-          if (storageKey) window.localStorage.setItem(storageKey, String(next));
+          if (storageKey) writeLocal(storageKey, String(next));
           return next;
         });
       } else if (e.key === "Home") {
         e.preventDefault();
         setHeight(initial);
-        if (storageKey) window.localStorage.setItem(storageKey, String(initial));
+        if (storageKey) writeLocal(storageKey, String(initial));
       }
     },
     [initial, max, min, storageKey],
@@ -413,7 +414,7 @@ export function useDragSplitPercent(
 
   useEffect(() => {
     if (!storageKey) return;
-    const raw = window.localStorage.getItem(storageKey);
+    const raw = readLocal(storageKey);
     const n = raw ? Number.parseFloat(raw) : Number.NaN;
     if (Number.isFinite(n)) setPercent(Math.min(maxPercent, Math.max(minPercent, n)));
   }, [storageKey, minPercent, maxPercent]);
@@ -444,7 +445,7 @@ export function useDragSplitPercent(
       setActive(false);
       setPercent((p) => {
         const next = Math.round(p * 10) / 10;
-        if (storageKey) window.localStorage.setItem(storageKey, String(next));
+        if (storageKey) writeLocal(storageKey, String(next));
         return next;
       });
     }
@@ -464,13 +465,13 @@ export function useDragSplitPercent(
         const delta = e.key === "ArrowUp" ? step : -step;
         setPercent((p) => {
           const next = Math.min(maxPercent, Math.max(minPercent, p + delta));
-          if (storageKey) window.localStorage.setItem(storageKey, String(next));
+          if (storageKey) writeLocal(storageKey, String(next));
           return next;
         });
       } else if (e.key === "Home") {
         e.preventDefault();
         setPercent(initialPercent);
-        if (storageKey) window.localStorage.setItem(storageKey, String(initialPercent));
+        if (storageKey) writeLocal(storageKey, String(initialPercent));
       }
     },
     [initialPercent, maxPercent, minPercent, storageKey],
