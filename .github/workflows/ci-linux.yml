@@ -1,8 +1,9 @@
 name: ci-linux
 
 # Authoring gates and Python suites on the GCP self-hosted runner (biomni-a1).
-# GitHub-hosted runners are out of minutes. The Windows self-hosted runner is
-# not the default.
+# CI runs only on the GCP runners (label gcp-build); GitHub-hosted runners are
+# out of minutes on this private repo, and scripts/check-ci-runners.mjs fails
+# the build if any workflow drifts off that label set.
 
 on:
   workflow_dispatch:
@@ -43,6 +44,9 @@ jobs:
 
       - name: Reviewed-CI coverage
         run: node scripts/check-reviewed-ci-coverage.mjs --strict
+
+      - name: CI runners are the GCP self-hosted set
+        run: node scripts/check-ci-runners.mjs
 
       - name: Catalogue, matrix and runner-contract tests
         run: |

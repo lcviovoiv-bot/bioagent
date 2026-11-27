@@ -1,6 +1,12 @@
 # 腾讯云部署（1.117.65.211 / bioagent.cloud）
 
-构建机生成 Next 产物，`build-and-ship*.sh` 上传并触发远端验证和切换。远端须事先准备同一 SHA 的源码、脚本和依赖。发布事务先做生产预检、数据库备份和迁移，再切换 `.next` 并验证服务。直接运行 `deploy.sh` 时需要 `BUILD_MODE=skip`。
+**构建机是 GCP 的 `biomni-a1`（asia-east1-c，8 核 / 31G），不是本机、也不是产机。** 一键发版：
+
+```bash
+bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>      # GCP 构建 → 拉产物 → 算删除集 → 推产机 → DRY_RUN → APPLY → 冒烟
+```
+
+产机只有 2G 内存，`next build` 峰值 1.5–2.5G，**永不在产机构建**。远端须事先备好同一 SHA 的源码、脚本和依赖；发布事务先做生产预检、数据库备份和迁移，再切换 `.next` 并验证服务。
 
 本目录只放**脚本与模板**，私钥、token、填好的 `.env` 一律不入库。
 
@@ -14,7 +20,10 @@
 | `biomni-gateway.service` | Plan/Execute 网关 systemd unit（只听 `127.0.0.1:43128`） |
 | `preflight-env.sh` | 生产门禁：Windows 路径、stub、短信沙箱、支付沙箱、`DATABASE_URL` |
 | `backup-db.sh` | 数据库备份（cron 每天 03:00） |
-| `build-and-ship.sh` | 异地构建、暂存上传和远端切换 |
+| `build-and-ship.sh` | 【旧路】异地构建、暂存上传和远端切换（`activate-release.sh` 那套） |
+| `gcp-build.sh` | **【构建机】在 GCP 上构建 Next 产物并打包**（`next-*.tgz` + `src-*-slim.tgz`） |
+| `release-gcp.sh` | **【一键发版】GCP 构建 → 拉产物 → 删除集 → 推产机 → DRY_RUN → APPLY → 冒烟** |
+| `build-and-ship-win.sh` | 【已弃用】Windows 本地构建直传，仅应急；不发源码树、不做迁移 |
 | `check-domain.sh` | 域名/证书检查 |
 | `biomni.env.example` | **systemd EnvironmentFile 模板** |
 | `ssh-config.example` | `biomni` 用户的 SSH 配置模板 |
@@ -166,7 +175,7 @@ sudo SKIP_NPM=1 BUILD_MODE=skip /opt/biomni/deploy.sh             # 依赖未变
 sudo BUILD_MODE=skip /opt/biomni/deploy.sh                       # package.json 变了
 ```
 
-不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 `deploy/tencent-cloud/build-and-ship-win.sh` 在构建机生成。
+不要省略 `BUILD_MODE=skip`。省略或写成 `BUILD_MODE=remote` 时，`deploy.sh` 以状态码 1 退出，并且不在这台 2G 主机上跑 `next build`。产物由 GCP 构建机上的 `deploy/tencent-cloud/gcp-build.sh` 生成（一键入口 `release-gcp.sh`）。
 
 发布前确认 `biomni.env` 里已有 `BIOMNI_GATEWAY_TOKEN`。`deploy.sh` 会同时重启 `biomni` 和 `biomni-gateway`。
 
@@ -179,9 +188,32 @@ sudo BUILD_MODE=skip /opt/biomni/deploy.sh                       # package.json 
 > **自定义迁移库（当前生产）**：生产库里有一批由评审 SQL 建立、不在 Prisma schema 中的运行表（`A1*`、`Runtime*FinancialClose*` 等，A1 运行时/收尾用）。`prisma db push` 会把它们当成多余表并要求 `--accept-data-loss` 删除，因此生产用 `BIOMNI_SKIP_DB_PUSH=1` 跳过 db push：加列仍由 `ensure-sqlite-additive.sh` 完成，新表由 `prisma/sql/*.sql` 评审产物创建。不要用 `--accept-data-loss` 让 db push 删掉这些表。
 >`deploy.sh` 在 `prisma db push` 之前跑 `ensure-sqlite-additive.sh`。`db push` 如果自己退出（它认为要删数据），脚本会停，不再自动加上 `--accept-data-loss`。
 
-### 异地构建（build-and-ship）
+### 发版（构建机 = GCP）
 
-两种异地构建脚本都要求远端提前准备同一 SHA 的 Git 工作树和已生成的 Prisma 客户端。上传的是 Next 产物。远端发布脚本负责验证、备份、迁移、切换、健康检查和失败恢复，流程见 [发布与回滚](ROLLBACK.md)。
+```bash
+bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>                # 全流程
+bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA> --build-only   # 只构建，不碰产机
+```
+
+| 阶段 | 在哪跑 | 做什么 |
+|---|---|---|
+| 0 | 运维机 | 读产机 `VERSION` 当 PREV、查产机磁盘、写 `apply-tip.txt` |
+| 1 | **GCP** `biomni-a1` | 复制 CI 检出树 → 消除 CRLF 假脏 → `prisma generate` → `release-provenance build` → `verify` → `stage` → 打两个 tgz |
+| 2 | 运维机 | 拉产物到 `$HOME/a1-gate/ship-<short>/` |
+| 3 | 运维机 | `gen-prune.sh` 算 `PREV..FULL` 删除集（**必须在有完整历史的仓库**：GCP 构建树是浅克隆，算不准） |
+| 4 | 产机 | 产物 + prune 脚本落到 `/tmp/bg-ship-<short>/` |
+| 5 | 产机 | `sudo env DRY_RUN=1 bash prod-apply.sh`（只快照，不改） |
+| 6 | 产机 | `sudo bash prod-apply.sh`（additive，禁 `--accept-data-loss`） |
+| 7 | 产机 | `prod-smoke.sh` 带 `EXPECT_VERSION` / `EXPECT_NEXT` |
+
+前置：运维机需要 GCP 与产机两把私钥；`DEPLOY_SCRIPTS`（默认部署技能目录）里要有 `gen-prune.sh` / `prod-apply.sh` / `prod-smoke.sh`。
+
+两个已知坑（脚本已处理，排查时别重复踩）：
+
+- **CRLF 假脏**：`docs/biomni-rebuild/**` 有 229 个文件在索引里存的是 CRLF，而 `.gitattributes` 要求 `eol=lf`，任何检出都恒为 `M`，provenance 会报 `release_source_dirty`。`gcp-build.sh` 用 `.git/info/attributes` 局部覆盖（不动 tracked 文件）。
+- **浅克隆丢 lineage guard**：CI 检出树 `git rev-list --count HEAD` = 1，设 `BIOMNI_RELEASE_DEPLOYED_SHA` 必然误报 `release_lineage_diverged`。祖先关系要在完整历史端（运维机）验证后再决定是否加锚点。
+
+旧的 `build-and-ship-win.sh` 只换 `.next`：不发源码树、不写 `VERSION`/`BUILD_ID`、不做 additive。GCP 不可用时才用它应急。
 
 备份后先运行可加列脚本，再按环境配置执行 Prisma 迁移。可加列脚本依赖系统的 `sqlite3`。
 
@@ -216,7 +248,7 @@ sqlite3 /opt/biomni/app/prisma/dev.db "SELECT COUNT(*) FROM AnalysisPlan;"
 
 ## 本地构建与源码对应检查
 
-两个 `build-and-ship*.sh` 脚本都通过 `release-provenance.mjs build` 执行本地 Next 构建。
+`gcp-build.sh`（构建机）、`build-and-ship.sh` 与已弃用的 `build-and-ship-win.sh` 都通过 `release-provenance.mjs build` 执行 Next 构建。
 构建前要求 Git 工作区干净（含未忽略的新文件）；成功后确认完整提交 SHA 和工作树文件摘要没有变化，
 再原子写入 `.next/release-provenance.json`，记录源码摘要、`BUILD_ID` 及构建文件摘要。
 Linux 脚本在本地构建成功后才开始同步远端源码。
