@@ -26,7 +26,7 @@
 
 | covered | partial | absent | internal | 合计 |
 |---:|---:|---:|---:|---:|
-| 40 | 39 | 12 | 37 | 128 |
+| 40 | 40 | 11 | 37 | 128 |
 
 > 2026-11-25 合并后复核：本波四路代码（trace 下载 / 成员只读 / 会话笔记 / flags·queue·搜索）
 > 落地后改判 5 条，计数由 `27/45/18/38` 变为 `31/44/16/37`（合计仍 128）。
@@ -59,6 +59,18 @@
 > 第六波再改判 2 条，计数 `38/39/14/37` → `40/39/12/37`：
 > `/v2/files/folders/rename` absent→covered（`PATCH /api/files/folder`，有界同步，超界显式拒绝）、
 > `/v2/users/me/tos` absent→covered（`GET/POST /api/users/me/tos`，版本化接受记录、幂等）。
+>
+> 第七波（2026-11-27，`wave/ledgerx-20261127`，基线 `origin/main = c8a6f5db`）改判 1 条，
+> 计数 `40/39/12/37` → `40/40/11/37`（合计仍 128）：
+> `/v2/files/results/copy-to-uploads/stream` absent→partial——PR #747 已落地同步端点
+> `POST /api/files/results/copy-to-uploads`（`src/app/api/files/results/copy-to-uploads/route.ts:37`），
+> 上游是 SSE 进度流、我方无流式进度面，按「语义不等价」记 partial，不记 covered。
+> 同轮订正 5 处证据过期（不改分类）：`/v2/agent/` 的 share invited 已校验、`/v2/files/` 与
+> `/v2/files/folders` 的目录改名 PATCH、`/v2/agent/projects/` 的 conversations 已支持 projectId、
+> `/v2/users/me/preferences` 的 `auto_review` 已以 `autoReview` 落库。
+> 复核方法与逐条凭据见 `ROUTE-COVERAGE-ANNOTATION-20261127.md` 第四节；防漂移校验脚本为
+> `scripts/check-route-coverage.mjs`（只读，未挂 workflow）。当轮实测 `src/app/api/**/route.ts`
+> 共 **206** 个（2026-11-25 记的 181 是基线 `a3fdecee` 的数字）。
 
 按域分布：
 
@@ -68,7 +80,7 @@
 | 组织与邀请 | 5 | 3 | 2 | 0 | 0 |
 | 项目 | 2 | 1 | 1 | 0 | 0 |
 | 会话与运行 | 11 | 7 | 4 | 0 | 0 |
-| 文件与存储 | 31 | 9 | 16 | 6 | 0 |
+| 文件与存储 | 31 | 9 | 17 | 5 | 0 |
 | 分享与公开回放 | 3 | 3 | 0 | 0 | 0 |
 | 技能与能力 | 6 | 2 | 2 | 2 | 0 |
 | 集成与连接器 | 5 | 1 | 3 | 1 | 0 |
@@ -126,9 +138,9 @@
 
 | 上游端点前缀 | 次数 | 状态 | 我方对应 | 说明 |
 |---|---:|---|---|---|
-| `/v2/agent/` | 111 | partial | `src/app/api/chat/route.ts GET,POST`<br>`src/app/api/chat/stream/route.ts POST`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/conversations/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/agent-runs/route.ts GET,POST`<br>`src/app/api/agent-runs/[id]/route.ts GET` | 上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；会话分享走 /v2/public/replays/ 那三条（invited 已可用） |
+| `/v2/agent/` | 111 | partial | `src/app/api/chat/route.ts GET,POST`<br>`src/app/api/chat/stream/route.ts POST`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/conversations/[id]/route.ts GET,PATCH,DELETE`<br>`src/app/api/agent-runs/route.ts GET,POST`<br>`src/app/api/agent-runs/[id]/route.ts GET`<br>`src/app/api/conversations/[id]/chat-access/route.ts PATCH` | 上游 111 次是 /agent/{sid}/… 的聚合（详情、消息流、改名、删除、分享等）；我方拆成 chat / conversations / agent-runs 三个入口，无单会话总入口；会话分享走 /v2/public/replays/ 那三条（invited 已可用，`src/lib/shares/session-replay.ts:74-75`）；任务交接已由 `PATCH /api/conversations/[id]/chat-access` 支持（`src/app/api/conversations/[id]/chat-access/route.ts:18`） |
 | `/v2/agent/sessions/create` | 10 | partial | `src/app/api/chat/route.ts POST`<br>`src/app/api/conversations/route.ts GET` | 无独立建会话端点：首条 chat 隐式建线程；不能单独指定名称/项目，标题由首轮生成 |
-| `/v2/agent/projects/` | 5 | partial | `src/app/api/agent-runs/route.ts GET`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/projects/[id]/route.ts GET` | 无「按项目的会话列表」端点：agent-runs 支持 projectId 过滤，conversations 不支持，侧栏在客户端按项目过滤 |
+| `/v2/agent/projects/` | 5 | partial | `src/app/api/agent-runs/route.ts GET`<br>`src/app/api/conversations/route.ts GET`<br>`src/app/api/projects/[id]/route.ts GET` | 仍无「项目内会话 + 运行 + 文件」的一次性聚合端点；但 `GET /api/conversations?projectId=` 与 agent-runs 都支持 `projectId` 过滤（`src/app/api/conversations/route.ts:17-18`），不需要客户端过滤 |
 | `/v2/agent/user/sessions/recent` | 5 | covered | `src/app/api/conversations/route.ts GET` | 侧栏任务流即最近会话（含产出的 plan）；与上游 recent 同语义 |
 | `/v2/cron-jobs/` | 4 | covered | `src/app/api/scheduled-tasks/route.ts GET,POST`<br>`src/app/api/scheduled-tasks/[id]/route.ts PATCH,DELETE` | 定时任务定义/暂停/删除；执行由 scheduler 负责，与上游 cron-jobs 同语义 |
 | `/v2/agent/model-profiles` | 2 | covered | `src/app/api/settings/model-profiles/route.ts GET,POST`<br>`src/app/api/settings/model-profiles/[id]/route.ts PATCH,DELETE` | 模型档案（自定义 baseUrl/model/默认项）的增删改查 |
@@ -145,14 +157,14 @@
 | `/v2/cloud-storage/` | 12 | partial | `src/app/api/settings/connectors/route.ts GET,POST` | 只有 Google Drive/Dropbox/Box 目录项与 connected 布尔；无云存储实体、OAuth、浏览/拉取（上传走独立 /api/uploads） |
 | `/v2/cloud-storage/imports/active` | 12 | absent | — | 无导入任务/活跃导入轮询实体 |
 | `/v2/files/results/` | 9 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/[...path]/route.ts GET`<br>`src/app/api/files/[id]/route.ts DELETE`<br>`src/app/api/files/archive/route.ts POST`<br>`src/app/api/files/[id]/provenance/route.ts GET` | 结果按 ProjectFile 列表 + 下载/删除/ZIP；无 result 实体与 limit/skip 分页，也没有上游的 message_id 级来源锚点 |
-| `/v2/files/` | 8 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/route.ts POST`<br>`src/app/api/files/[...path]/route.ts GET`<br>`src/app/api/files/[id]/route.ts DELETE`<br>`src/app/api/files/[id]/route.ts PATCH`<br>`src/app/api/files/[id]/move/route.ts POST`<br>`src/app/api/files/archive/route.ts POST`<br>`src/app/api/files/folder/route.ts POST`<br>`src/app/api/files/bulk-delete/route.ts POST` | 列表/上传/下载/删/移/打包/建目录/重命名/批量删除有；仍缺 all、project-uploads，以及文件夹级下载与移动流（SSE） |
+| `/v2/files/` | 8 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/route.ts POST`<br>`src/app/api/files/[...path]/route.ts GET`<br>`src/app/api/files/[id]/route.ts DELETE`<br>`src/app/api/files/[id]/route.ts PATCH`<br>`src/app/api/files/[id]/move/route.ts POST`<br>`src/app/api/files/archive/route.ts POST`<br>`src/app/api/files/folder/route.ts POST,PATCH`<br>`src/app/api/files/bulk-delete/route.ts POST` | 列表/上传/下载/删/移/打包/建目录/改名/批量删除有；仍缺 all、project-uploads，以及文件夹移动流（SSE）。文件夹级下载已由 `GET /api/projects/{id}/files/archive` 覆盖（`src/app/api/projects/[id]/files/archive/route.ts:57`） |
 | `/v2/cloud-storage/connections` | 3 | partial | `src/app/api/settings/connectors/route.ts GET,POST`<br>`src/app/api/settings/connectors/[key]/route.ts PATCH,DELETE` | 连接器只有展示/开关状态，无凭证校验与连接测试；上游是云存储连接实体 |
 | `/v2/cloud-storage/import` | 3 | absent | — | 无云存储文件导入；数据入口是网页直传/分片 + dataset register-path |
 | `/v2/cloud-storage/import-by-link` | 3 | absent | — | 无链接导入（S3/URL 拉取）端点 |
 | `/v2/cloud-storage/list-s3-bucket` | 3 | absent | — | 无 S3 bucket 列举；无 AWS 凭证模型 |
 | `/v2/files/sessions/` | 3 | covered | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/[...path]/route.ts GET`<br>`src/app/api/files/sessions/[id]/trace/download/route.ts GET` | 会话结果按 `out/{conversationId}/` 前缀过滤；`trace/download` 已按上游语义（单件 `.ipynb` / 多件 `.zip` / 无则 404 `trace_not_available`），文件名取 `Content-Disposition` 兜底 `execution_trace_{sid}.ipynb` |
 | `/v2/files/apps/` | 2 | absent | — | 无 app 专属文件命名空间 |
-| `/v2/files/folders` | 2 | partial | `src/app/api/files/folder/route.ts POST` | 仅建目录；无目录重命名/下载/移动/列举（列举靠扁平 files 前端过滤） |
+| `/v2/files/folders` | 2 | partial | `src/app/api/files/folder/route.ts POST,PATCH` | 建目录与目录改名有（PATCH 有界同步，受影响行 >500 回 409 且一条不改，`src/app/api/files/folder/route.ts:111`）；仍缺 GET 目录列举与 DELETE 删空目录，目录移动未做（见 `/v2/files/folders/move/stream`） |
 | `/v2/files/results/bulk-download` | 2 | partial | `src/app/api/files/archive/route.ts POST` | 同步 ZIP 打包在；无 prepare/stream 两段式与大集合流式 |
 | `/v2/agent/files/recent` | 1 | partial | `src/app/api/projects/route.ts GET` | 无 recent 专用端点；/api/projects 的 files 按 createdAt desc 全量返回，前端截取 |
 | `/v2/agent/files/uploads/search` | 1 | covered | `src/app/api/files/search/route.ts GET` | 按文件名与相对路径大小写不敏感子串匹配，范围限定自己可读（逐条 `resolveProjectFileAccess`，含 ProjectMember / workspaceAccess 共享），过滤 `execution_trace*.ipynb`；空 q 回空数组，`limit<=50`，扫描上限 5000 行并回 `truncated`；不做内容级检索 |
@@ -167,10 +179,10 @@
 | `/v2/files/multipart/part-urls` | 1 | partial | `src/app/api/uploads/init/route.ts POST`<br>`src/app/api/uploads/[id]/parts/[n]/route.ts PUT` | init 给 uploadId/partSize/partCount，分片直接 PUT；无预签名 part URL |
 | `/v2/files/project-uploads` | 1 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/datasets/route.ts GET` | 上传件在 files、外部数据在 datasets，无统一 project-uploads 列表 |
 | `/v2/files/results` | 1 | partial | `src/app/api/projects/route.ts GET` | 结果列表并入 /api/projects 的 files 数组；无独立结果集合端点 |
-| `/v2/files/results/bulk-delete` | 1 | partial | `src/app/api/files/[id]/route.ts DELETE` | 只能逐文件删除，无批量删除 |
+| `/v2/files/results/bulk-delete` | 1 | covered | `src/app/api/files/bulk-delete/route.ts POST` | 批量删除已补（W8；本表此前漏同步，2026-11-27 订正）：上限 100、整批原子（任一不可写则一条不删）、viewer 403 `project_read_only` |
 | `/v2/files/results/bulk-download/prepare` | 1 | partial | `src/app/api/files/archive/route.ts POST` | 无 prepare 阶段（直接同步打包） |
-| `/v2/files/results/copy-to-uploads/stream` | 1 | absent | — | 无「结果复制到 uploads」概念与端点 |
-| `/v2/files/tree` | 1 | partial | `src/app/api/projects/route.ts GET`<br>`src/app/api/files/folder/route.ts POST` | 无 tree 端点；前端用扁平 files + relPath 自建层级 |
+| `/v2/files/results/copy-to-uploads/stream` | 1 | partial | `src/app/api/files/results/copy-to-uploads/route.ts POST` | 已实现同步端点 `POST /api/files/results/copy-to-uploads`（`src/app/api/files/results/copy-to-uploads/route.ts:37`）；上游是 SSE 进度流、我方无流式进度面，故记 partial。把一次 run 的 AgentArtifact 复制进目标项目 `in/`，原件保留；同名同字节 skipped（幂等），同名异字节 `dest_conflict` 进 `failed[]` |
+| `/v2/files/tree` | 1 | covered | `src/app/api/projects/[id]/files/tree/route.ts GET` | 目录树已补（W8；本表此前漏同步，2026-11-27 订正）：`?path=` 前缀、逐条任务可见性、`depth<=8` 与单层 500 上限；隐藏产物（`execution_trace*.ipynb`）仍过滤 |
 | `/v2/files/upload/batch` | 1 | partial | `src/app/api/files/route.ts POST`<br>`src/app/api/uploads/init/route.ts POST` | 单文件直传 + 分片会话；无 batch 预登记/idempotency_key 多文件信封 |
 | `/v2/files/upload/complete` | 1 | covered | `src/app/api/uploads/[id]/complete/route.ts POST` | 分片汇总完成，缺片返回已收清单 |
 
@@ -276,6 +288,10 @@ ours entries verified: 131 problems: none
 ③ no absent with ours non-empty    : PASS
 ④ every ours file+method exists    : PASS
 ```
+
+> 以上是 2026-11-25 当轮（131 条 ours）的输出，保留原文备查。2026-11-27 第七波复核后为
+> `covered=40 partial=40 absent=11 internal=37`、133 条 ours；当前以
+> `node scripts/check-route-coverage.mjs` 为准（退出码 0/1）。
 
 ## 五、下一波建议（按用户可见性排序，最多 8 条）
 
