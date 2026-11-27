@@ -10,6 +10,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { MESSAGES, LOCALES } from "../src/lib/i18n/messages";
 import { parseSwarmPlan } from "../src/lib/agent/swarm/plan";
 import {
@@ -265,10 +266,16 @@ import {
   planBodyFromFence,
   planFenceOf,
   readSwarmList,
+  readSwarmReport,
   shouldPollSwarm,
   swarmDockMode,
   type SwarmViewLike,
 } from "../src/lib/agent/swarm/client";
+
+/** 读源码做「接线没掉」的合同断言（本项目没有 DOM 基建）。 */
+function readSource(relative: string): string {
+  return readFileSync(new URL(`../${relative}`, import.meta.url), "utf8");
+}
 
 function swarmRow(over: Partial<SwarmViewLike>): SwarmViewLike {
   return {
@@ -365,4 +372,51 @@ test("readSwarmList：形状不对就当没有，不让半份数据进渲染", (
   assert.equal(good?.caps.maxAgents, 6);
   assert.equal(good?.latestRun?.id, "run1");
   assert.equal(good?.swarms.length, 1);
+});
+
+/* ----------------------------------------------------------------
+ * 侧栏读报告（终态之后那份「结论」）
+ * ---------------------------------------------------------------- */
+
+test("readSwarmReport：空文本当没拿到，summaryFileId 缺失不影响显示", () => {
+  assert.equal(readSwarmReport(null), null);
+  assert.equal(readSwarmReport({ reportText: "   " }), null, "空报告不能被当成成功结果");
+  assert.equal(readSwarmReport({ reportText: 42 }), null);
+  const ok = readSwarmReport({ reportText: "# 结论", summaryFileId: "file-1", coverage: "覆盖 3/4" });
+  assert.equal(ok?.reportText, "# 结论");
+  assert.equal(ok?.summaryFileId, "file-1");
+  assert.equal(ok?.coverage, "覆盖 3/4");
+  const noFile = readSwarmReport({ reportText: "正文" });
+  assert.equal(noFile?.summaryFileId, null, "发布失败时文本仍要能看");
+  assert.equal(noFile?.coverage, "");
+});
+
+test("侧栏真的在读报告：409 单独处理、有重试、结果区有落点", () => {
+  const dock = readSource("src/components/swarm/swarm-dock.tsx");
+  assert.match(dock, /\/report`/, "终态要取 S4 的报告");
+  assert.match(dock, /readSwarmReport\(/, "响应必须过读侧校验，不能直接把 body 塞进渲染");
+  assert.match(dock, /409/, "report_pending 要单独处理，不能当失败");
+  assert.match(dock, /reportAttempt/, "报告失败/未完成要能重试");
+  assert.match(dock, /reportErrorCode=\{swarm\.errorCode\}/, "没有报告时要能看出是不是跑挂了");
+
+  const results = readSource("src/components/swarm/swarm-results.tsx");
+  assert.match(results, /data-testid="swarm-report"/);
+  assert.match(results, /data-swarm-report-state=\{state\}/);
+});
+
+test("报告区的文案在两种语言里都存在", () => {
+  const keys = [
+    "swarm.report.title",
+    "swarm.report.loading",
+    "swarm.report.pending",
+    "swarm.report.failed",
+    "swarm.report.retry",
+  ] as const;
+  for (const locale of LOCALES) {
+    for (const key of keys) {
+      const text = MESSAGES[locale.value][key];
+      assert.equal(typeof text, "string", `${locale.value} 缺 ${key}`);
+      assert.ok(text.trim().length > 0, `${locale.value} 的 ${key} 是空的`);
+    }
+  }
 });

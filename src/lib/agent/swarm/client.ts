@@ -233,3 +233,28 @@ export function nextPollDelay(currentMs: number, progressed: boolean): number {
   if (!Number.isFinite(currentMs) || currentMs < POLL_BASE_MS) return POLL_BASE_MS;
   return Math.min(Math.round(currentMs * POLL_GROWTH), POLL_MAX_MS);
 }
+
+/** 报告响应（`GET /api/agent-runs/[id]/swarm/[swarmId]/report`）。 */
+export interface SwarmReport {
+  reportText: string;
+  /** 发布出来的文件 id；`null` 表示文本有、发布失败（pump 另行记录）。 */
+  summaryFileId: string | null;
+  coverage: string;
+}
+
+/**
+ * 报告的读侧校验：`reportText` 为空就当没拿到。
+ *
+ * 服务端「还没生成」是 409 `report_pending` 而不是空 200，正是为了让这里能区分
+ * 「没写完」和「写完但是空的」——后者是 bug，渲染成空白结果区会被当成成功。
+ */
+export function readSwarmReport(body: unknown): SwarmReport | null {
+  if (!body || typeof body !== "object") return null;
+  const record = body as Record<string, unknown>;
+  if (typeof record.reportText !== "string" || record.reportText.trim() === "") return null;
+  return {
+    reportText: record.reportText,
+    summaryFileId: typeof record.summaryFileId === "string" ? record.summaryFileId : null,
+    coverage: typeof record.coverage === "string" ? record.coverage : "",
+  };
+}
