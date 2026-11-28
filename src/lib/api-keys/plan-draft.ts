@@ -8,9 +8,14 @@
  * `GET /messages/{id}` — the same shape upstream uses for every other agent
  * output — and the gate records its id (`apiPlanGate.plan_message_id`).
  *
- * The engine has no plan-only turn today (`scientific-dialogue.ts` states "There
- * is no plan draft"), so this module does not pretend a model wrote one. It
- * builds a deterministic, inspectable draft from two real inputs:
+ * The default path is now a model-authored plan (`src/lib/agent/plan-turn.ts`,
+ * one tool-free completion); `draftPlanForPrompt` below is the *explicit
+ * fallback* used only when no usable model answer exists, and the message is
+ * labelled `确定性派生` so a caller can always tell the two apart. The engine
+ * still has no tool-free plan turn primitive of its own: the model call here is
+ * a bounded helper call, not a `runZhisheng` turn, and it never executes tools.
+ *
+ * The deterministic fallback builds an inspectable draft from two real inputs:
  *
  *   1. the catalog pipeline the existing lexical/regex retrieval selects for
  *      the instruction (`selectPipelineFromQuery`), including the parameters it
@@ -19,16 +24,21 @@
  *      labelled as such in the message so a caller is never told a fabricated
  *      tool sequence is an engine plan.
  *
- * Every draft carries acceptance criteria through the same `criteriaFor`
- * contract the plan→run bridge uses (`src/lib/agent/plan-steps.ts`), so the
- * steps are checkable rather than decorative.
+ * Every draft (model or fallback) carries acceptance criteria through the same
+ * `criteriaFor` contract the plan→run bridge uses
+ * (`src/lib/agent/plan-steps.ts`) where a step list exists, so the steps are
+ * checkable rather than decorative.
  */
 
 import { criteriaFor } from "@/lib/agent/plan-steps";
+import { MAX_PLAN_CHARS } from "@/lib/agent/plan-turn";
 import { selectPipelineFromQuery } from "@/lib/agent/retrieve";
 import { getPipeline, requiredOutputsFor } from "@/lib/pipelines/catalog";
 
-export type PlanDraftProvenance = "catalog_pipeline" | "instruction_breakdown";
+export type PlanDraftProvenance = "model" | "catalog_pipeline" | "instruction_breakdown";
+
+/** Gate-level provenance: whether the model wrote the plan or we degraded. */
+export type PlanProvenance = "model" | "deterministic_fallback";
 
 export type PlanDraftStep = {
   label: string;
@@ -69,9 +79,10 @@ function objectiveOf(prompt: string): string {
 }
 
 function provenanceLabel(provenance: PlanDraftProvenance): string {
+  if (provenance === "model") return "草案由模型生成，批准后按其执行。";
   return provenance === "catalog_pipeline"
-    ? "目录流程事实（检索到的既有流程 + 其交付契约）"
-    : "指令结构化（未匹配到目录流程；步骤是通用拆解，不是引擎排出的工具序列）";
+    ? "确定性派生：目录流程事实（检索到的既有流程 + 其交付契约）"
+    : "确定性派生：指令结构化（未匹配到目录流程；步骤是通用拆解，不是引擎排出的工具序列）";
 }
 
 function pipelineSteps(
@@ -231,5 +242,29 @@ export function draftPlanForPrompt(prompt: string): PlanDraft {
     steps,
     risks,
     markdown: buildMarkdown({ title, objective, provenance, pipeline, steps, risks }),
+  };
+}
+
+/**
+ * Wrap a model-written plan in the same `PlanDraft` shape as the fallback.
+ *
+ * The body is the model's text verbatim (plus the status/provenance header the
+ * caller needs to see). `steps`/`risks`/`pipeline` stay empty on purpose: this
+ * module must not decorate a model plan with deterministic steps it did not
+ * write, and the message body is the only plan the caller approves.
+ */
+export function assemblePlanDraft(input: { markdown: string; provenance: PlanDraftProvenance }): PlanDraft {
+  const header = [
+    "> 状态：等待批准；尚未执行任何步骤，也未冻结额度。",
+    `> 生成方式：${provenanceLabel(input.provenance)}`,
+  ].join("\n");
+  return {
+    title: input.provenance === "model" ? "模型撰写计划草案" : "分析计划草案",
+    objective: "",
+    provenance: input.provenance,
+    pipeline: null,
+    steps: [],
+    risks: [],
+    markdown: `${header}\n\n${input.markdown.trim()}`.slice(0, MAX_PLAN_CHARS),
   };
 }

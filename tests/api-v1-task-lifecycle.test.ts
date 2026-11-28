@@ -125,7 +125,7 @@ type TaskContext = {
   model?: string;
   apiTurn?: { status: string; error?: string };
   apiPolicy?: { planMode: boolean; autoMode: boolean; disableFallbacks: boolean };
-  apiPlanGate?: { status: string; approved_at?: string; plan_message_id: string | null };
+  apiPlanGate?: { status: string; approved_at?: string; plan_message_id: string | null; plan_provenance?: string };
 };
 
 async function contextOf(id: string): Promise<TaskContext> {
@@ -603,6 +603,8 @@ describe("5. plan_mode / auto_mode / disable_fallbacks", () => {
     const gate = await waitForGate(task.id);
     assert.equal(gate?.status, "pending");
     assert.equal(typeof gate?.plan_message_id, "string");
+    // 本套测试清空了模型凭据：草案走显式降级，闸门与正文都必须标注来源。
+    assert.equal(gate?.plan_provenance, "deterministic_fallback");
     // 计划轮本身就是一条持久化助手消息，能被 GET /messages/{id} 读回。
     assert.equal(await prisma.message.count({ where: { conversationId: task.id, role: "assistant" } }), 1);
     const planMessage = await prisma.message.findFirstOrThrow({ where: { id: gate!.plan_message_id! } });
@@ -613,8 +615,10 @@ describe("5. plan_mode / auto_mode / disable_fallbacks", () => {
         params({ id: task.id, messageId: planMessage.id }),
       ),
     );
-    assert.match(planRead.content[0].text ?? "", /计划草案/);
-    assert.match(planRead.content[0].text ?? "", /批准后才会运行/);
+    const planText = planRead.content[0].text ?? "";
+    assert.ok(planText.length > 0, "草案正文不能为空");
+    assert.match(planText, /尚未执行/);
+    assert.match(planText, /确定性派生/);
 
     const parked = await json<TaskBody>(
       await taskRoute.GET(request(`/api/v1/experimental/tasks/${task.id}`), params({ id: task.id })),
@@ -634,6 +638,7 @@ describe("5. plan_mode / auto_mode / disable_fallbacks", () => {
     const context = await contextOf(task.id);
     assert.equal(context.apiPlanGate.status, "approved");
     assert.equal(typeof context.apiPlanGate.approved_at, "string");
+    assert.equal(context.apiPlanGate.plan_provenance, "deterministic_fallback");
     // 计划消息 + 批准后的执行消息。
     assert.equal(await prisma.message.count({ where: { conversationId: task.id, role: "assistant" } }), 2);
   });

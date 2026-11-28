@@ -27,6 +27,15 @@ import { messageView, taskStatusFromContext, taskTurnFromContext } from "../src/
 const CONV = "conv-policy";
 const USER = "user-policy";
 
+// No plan test here may reach a real provider: this suite pins the labelled
+// deterministic fallback. A model-written draft is covered by
+// tests/api-v1-plan-draft-model.test.ts.
+for (const key of Object.keys(process.env)) {
+  if (/^(BIOMNI_LLM|BIOMNI_SOURCE|BIOMNI_CUSTOM_|LLM_|DEEPSEEK_|OPENAI_|ANTHROPIC_|BIOAGENT_MODEL_)/.test(key)) {
+    delete process.env[key];
+  }
+}
+
 const OFF: PublicTaskPolicy = { planMode: false, autoMode: false, disableFallbacks: false };
 
 type FakeMessage = { id: string; conversationId: string; role: string; content: string; payload: string };
@@ -167,6 +176,8 @@ test("plan_mode drafts a plan and parks: the gate points at a persisted plan mes
   const gate = planGateFromContext(harness.context());
   assert.equal(gate?.status, "pending");
   assert.equal(typeof gate?.plan_message_id, "string");
+  // 没有可用模型 → 显式降级，闸门必须标注来源。
+  assert.equal(gate?.plan_provenance, "deterministic_fallback");
   assert.equal(harness.messages().length, 1);
   const plan = harness.messages()[0];
   assert.equal(plan.role, "assistant");
@@ -174,6 +185,7 @@ test("plan_mode drafts a plan and parks: the gate points at a persisted plan mes
   assert.match(plan.content, /计划草案/);
   assert.match(plan.content, /尚未执行/);
   assert.match(plan.content, /步骤/);
+  assert.match(plan.content, /确定性派生/);
   // Nothing executed, so the task keeps reporting idle rather than a fake turn.
   assert.equal(taskStatusFromContext(harness.context()), "idle");
   // The plan is readable through the same projection GET /messages/{id} uses.
@@ -235,12 +247,14 @@ test("the approval turn receives the drafted plan as its input", async () => {
   const planText = harness.messages()[0].content;
 
   const prompts: string[] = [];
+  const provenances: Array<string | undefined> = [];
   await executePublicTaskTurn(
     { ...base, prompt: "Looks good, proceed.", planApproved: true },
     {
       db: harness.db,
       run: async (turn) => {
         prompts.push(turn.prompt);
+        provenances.push(turn.planProvenance);
         return { assistantMessageId: "msg-assistant-approved" };
       },
     },
@@ -249,6 +263,8 @@ test("the approval turn receives the drafted plan as its input", async () => {
   assert.ok(prompts[0].includes(planText), "批准轮必须拿到计划正文");
   assert.ok(prompts[0].includes("Looks good, proceed."), "批准消息本身仍保留在输入里");
   assert.match(prompts[0], /approved the plan below/i);
+  // 降级草案的来源一路带到批准轮。
+  assert.deepEqual(provenances, ["deterministic_fallback"]);
   assert.equal(taskTurnFromContext(harness.context())?.status, "completed");
 });
 
