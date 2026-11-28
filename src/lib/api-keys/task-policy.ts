@@ -16,9 +16,14 @@
  * - `plan_mode` — an approval gate. The first dispatch runs a plan-only pass:
  *   it drafts a plan, persists it as an assistant message and records the gate
  *   (`apiPlanGate.plan_message_id`); nothing executes until the caller's next
- *   message approves it. That approval turn reads the draft back and passes it
- *   as the task input, so the caller approves a written plan rather than a bare
- *   instruction (`src/lib/api-keys/plan-draft.ts`).
+ *   message approves it. The draft is model-written by default
+ *   (`src/lib/agent/plan-turn.ts`, one tool-free completion); when no usable
+ *   model answer exists it degrades to the deterministic draft and the gate
+ *   says so (`plan_provenance: "deterministic_fallback"`), unless
+ *   `disable_fallbacks` is on, in which case the turn fails closed. That
+ *   approval turn reads the draft back and passes it as the task input, so the
+ *   caller approves a written plan rather than a bare instruction
+ *   (`src/lib/api-keys/plan-draft.ts`).
  * - `auto_mode` — the auto-continue policy: the plan gate is approved up front
  *   instead of waiting for the caller. Auto mode is what upstream's composer
  *   toggle means ("run end to end instead of stopping for intermediate
@@ -27,6 +32,7 @@
 
 import { normalizeModelTier, resolveTierModel, type ModelTier } from "@/lib/agent/biomni/model-tier";
 import { resolveLlmConfig } from "@/lib/agent/llm-client";
+import type { PlanProvenance } from "./plan-draft";
 
 export type PublicTaskPolicy = {
   planMode: boolean;
@@ -79,6 +85,13 @@ export type PlanGate = {
   status: "pending" | "approved";
   created_at: string;
   plan_message_id: string | null;
+  /**
+   * Whether the draft was model-written or the deterministic fallback. Optional
+   * on disk: gates written before `plan_provenance` existed have no field, and
+   * those drafts were all deterministic, so they read back as
+   * `"deterministic_fallback"`.
+   */
+  plan_provenance: PlanProvenance;
   approved_at?: string;
 };
 
@@ -92,6 +105,7 @@ export function planGateFromContext(context: string | null | undefined): PlanGat
     status: row.status,
     created_at: row.created_at,
     plan_message_id: typeof row.plan_message_id === "string" ? row.plan_message_id : null,
+    plan_provenance: row.plan_provenance === "model" ? "model" : "deterministic_fallback",
     ...(typeof row.approved_at === "string" ? { approved_at: row.approved_at } : {}),
   };
 }

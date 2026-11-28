@@ -34,7 +34,9 @@ import {
   type PlanGate,
   type PublicTaskPolicy,
 } from "./task-policy";
-import { draftPlanForPrompt, type PlanDraft } from "./plan-draft";
+import { assemblePlanDraft, draftPlanForPrompt, type PlanDraft, type PlanProvenance } from "./plan-draft";
+import { draftPlanWithModel } from "@/lib/agent/plan-turn";
+import { FALLBACK_DISABLED, FallbackDisabledError } from "@/lib/agent/fail-closed";
 
 export type PublicTaskTurnDb = Pick<PrismaClient, "conversation" | "message">;
 
@@ -62,6 +64,12 @@ export type PublicTaskTurnInput = {
   policy?: PublicTaskPolicy;
   /** True when this message is the caller's approval of a pending plan gate. */
   planApproved?: boolean;
+  /**
+   * Provenance of the plan this turn executes (set by the turn itself on an
+   * approval; omitted by callers). Stamped onto the assistant message so the
+   * approved input's origin survives into the execution trace.
+   */
+  planProvenance?: PlanProvenance;
 };
 
 export type PublicTaskTurnRunner = (input: PublicTaskTurnInput) => Promise<{ assistantMessageId: string | null }>;
@@ -297,9 +305,12 @@ export function willParkPlanGate(input: {
  * failure belongs to the task record, not to an HTTP response nobody reads.
  *
  * `plan_mode` parks the dispatch, but not empty-handed: the first dispatch
- * drafts a plan and persists it as an assistant message, then records the gate
- * with `plan_message_id`. Nothing executes until the caller's approval message
- * releases it; that turn reads the draft back and passes it as the turn input.
+ * drafts a plan — model-written when a model is configured, otherwise the
+ * labelled deterministic fallback — persists it as an assistant message, then
+ * records the gate with `plan_message_id` and `plan_provenance`. Nothing
+ * executes until the caller's approval message releases it; that turn reads the
+ * draft back and passes it as the turn input. With `disable_fallbacks` a
+ * missing model answer is refused instead of degraded.
  */
 export async function executePublicTaskTurn(
   input: PublicTaskTurnInput,
@@ -317,13 +328,51 @@ export async function executePublicTaskTurn(
   if (willParkPlanGate({ policy, context, planApproved: input.planApproved })) {
     // Plan-only pass: draft and persist the plan, execute nothing, and record
     // the message id so the approval turn has an object to approve.
-    const draft = draftPlanForPrompt(input.prompt);
+    const drafted = await draftPlanWithModel({
+      prompt: input.prompt,
+      userId: input.userId,
+      disableFallbacks: policy.disableFallbacks,
+    });
+    if (!drafted) {
+      // Whether a missing model answer degrades is a policy decision, so it is
+      // made here and not inside the model helper. With `disable_fallbacks`
+      // the turn must refuse rather than silently ship a derived draft.
+      if (policy.disableFallbacks) {
+        await finishPublicTaskTurn(db, {
+          conversationId: input.conversationId,
+          userId: input.userId,
+          status: "failed",
+          startedAt,
+          error: FALLBACK_DISABLED,
+        }).catch(() => undefined);
+        throw new FallbackDisabledError();
+      }
+      const fallback = draftPlanForPrompt(input.prompt);
+      const planMessageId = await persistPlanDraft(
+        db,
+        { conversationId: input.conversationId, userMessageId: input.userMessageId },
+        fallback,
+      );
+      await writePlanGate(db, input, {
+        status: "pending",
+        created_at: startedAt,
+        plan_message_id: planMessageId,
+        plan_provenance: "deterministic_fallback",
+      });
+      return;
+    }
+    const draft = assemblePlanDraft({ markdown: drafted.markdown, provenance: drafted.provenance });
     const planMessageId = await persistPlanDraft(
       db,
       { conversationId: input.conversationId, userMessageId: input.userMessageId },
       draft,
     );
-    await writePlanGate(db, input, { status: "pending", created_at: startedAt, plan_message_id: planMessageId });
+    await writePlanGate(db, input, {
+      status: "pending",
+      created_at: startedAt,
+      plan_message_id: planMessageId,
+      plan_provenance: "model",
+    });
     return;
   }
   // auto_mode: approve the gate up front and continue in this same dispatch.
@@ -332,6 +381,9 @@ export async function executePublicTaskTurn(
       status: "approved",
       created_at: startedAt,
       plan_message_id: null,
+      // No draft exists on this path; the field is written so old and new
+      // gates have the same shape.
+      plan_provenance: "deterministic_fallback",
       approved_at: startedAt,
     });
   }
@@ -351,13 +403,16 @@ export async function executePublicTaskTurn(
 
     // The approval turn is the plan's execution: the draft is the input, not a
     // decorative reference. Without a draft the message remains the input, as
-    // before this feature.
+    // before this feature. The gate's provenance rides along so the execution
+    // trace can say whether a model or the fallback wrote the approved plan.
     const planText = input.planApproved ? await approvedPlanText(db, input, gate) : "";
+    const planProvenance = input.planApproved ? (gate?.plan_provenance ?? "deterministic_fallback") : undefined;
     // Hand the resolved policy to the runner as well: on a follow-up message
     // the caller omits `policy`, and the runner still needs `disableFallbacks`.
     const result = await run({
       ...input,
       policy,
+      ...(planProvenance ? { planProvenance } : {}),
       prompt: planText ? promptWithApprovedPlan(input.prompt, planText) : input.prompt,
       mode: input.mode ?? "orchestrate",
     });
@@ -392,7 +447,10 @@ export function schedulePublicTaskTurn(
   try {
     after(() => work);
   } catch {
-    void work;
+    // Detached: nobody awaits `work`, so an explicit refusal (e.g.
+    // `FallbackDisabledError` on a plan turn) must not become an unhandled
+    // rejection. Callers that await the returned promise still see it.
+    void work.catch(() => undefined);
   }
   return work;
 }
@@ -442,6 +500,10 @@ export const runPublicTaskTurn: PublicTaskTurnRunner = async (input) => {
               started_at: startedAt.toISOString(),
               completed_at: new Date().toISOString(),
             },
+            // Provenance of the plan this turn executed. Absent on ordinary
+            // turns; present on an approval so the trace records whether the
+            // input was model-written or the labelled fallback.
+            ...(input.planProvenance ? { planExecution: { provenance: input.planProvenance } } : {}),
           }),
         },
       })

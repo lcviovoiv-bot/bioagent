@@ -11,7 +11,7 @@
 
 | # | 页面（en） | 页面（zh） | 当前提示原文的关键句 | 删除条件 |
 |---|---|---|---|---|
-| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `The draft is *derived*, not authored by the model` / `草案是**派生**而非模型撰写` | 引擎提供「只出计划、不执行」的轮次后，`plan_mode` 的提示删除。**当前状态（2026-11-27 `wave/planmode-20261127`）**：草案已产出（`src/lib/api-keys/plan-draft.ts`，目录流水线命中或标注为指令分解），批准轮以草案正文为输入，但**草案不是模型撰写的**，故提示保留并改写了原文。`disable_fallbacks` / `auto_mode` 已落地（见下方「已删除」） |
+| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `Divergence from the kernel` / `与内核的差异` | 内核（`upstream/biomni/biomni/agent/a1.py` 的「make a plan first … checklist」）是「先写计划、再在同一次自主运行里逐步勾选执行」；本平台把计划**停下等批准**，这是刻意的产品差异，不是待修项。**当前状态（2026-11-28 `wave/planmodel-20261128`）**：草案已由模型在一次只写计划、不调工具的轮次里撰写（`src/lib/agent/plan-turn.ts`），步骤格式与内核提示一致（编号 `[ ]` 复选清单）；无模型时降级为目录派生草案并标注，`disable_fallbacks` 下拒答。提示保留的原因是**批准停顿**这一差异仍在，不再是「草案不是模型写的」 |
 
 ## 已删除（2026-11-27）
 
@@ -22,7 +22,7 @@
 | 3 | 复核写后读回 | `src/app/api/v1/experimental/tasks/[id]/review/route.ts`（台账 running→done/failed）、`src/lib/api-keys/public-view.ts`（`appendReviewContext` / `settleReviewContext` / `scienceReviewText`） | 同文件「running 中的复核：再调一次返回 running…」「复核完成后：任务 reviews 与消息正文都读得回同一条结果」 |
 | 4 | 消息块类型化 | `src/lib/api-keys/public-view.ts`（`toolBlocksFromPayload` / `publicMessageStatus` / `publicMessageInput`）、`src/lib/api-keys/task-turn.ts`（`publicInput` / `publicTurn` 落库） | 同文件「每条消息都有 status；助手消息还带 started_at / completed_at 与 input」「助手 run 事件流的 tool_call / tool_result 投影成 tool_use / tool_result 块」 |
 
-第 5 项只删除了其中两个开关：`disable_fallbacks`（模型链路 fail-closed）与 `auto_mode`（计划门自动继续）已生效并在 `tests/api-v1-task-execution.test.ts` 中固定。`plan_mode` 的「计划草案」在 2026-11-27 补上了草案产出（`wave/planmode-20261127`）：闸门不再空手拦截，草案以助手消息持久化并成为批准轮的输入；但草案由目录检索派生而非模型撰写，与上游「代理先想再报」仍有差别，故提示保留、只订正措辞。
+第 5 项的措辞在 2026-11-27 订正过一次（草案产出、批准轮以正文为输入），2026-11-28 再次订正：草案改由**模型撰写**（`src/lib/agent/plan-turn.ts`，一次调用、不传工具、忽略 tool_calls，提示词照 `upstream/biomni/biomni/agent/a1.py:1108-1127` 的编号复选清单格式），模型不可用时降级为目录派生并标注 provenance，`disable_fallbacks` 下抛 `FallbackDisabledError` 而不是静默降级（`tests/api-v1-plan-draft-model.test.ts` 四次反向验证转红）。提示之所以仍保留，只剩一条差异：内核在同一轮里继续执行并勾选步骤，本平台停在批准。
 
 ## 不作为临时提示的内容（无需删除）
 
