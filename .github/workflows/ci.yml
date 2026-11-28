@@ -69,6 +69,9 @@ jobs:
         run: npx tsx --import ./scripts/test-env.ts --test tests/a1-native-tool-call.test.ts
       - name: A1 artifact filename contract (CJK names admitted, ambiguous encodings refused)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/artifact-name.test.ts
+      # 20261128 连接器 OAuth：授权码 + PKCE + 动态注册，全程 loopback 假 AS。
+      - name: Connector OAuth (authorization code + PKCE)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-oauth.test.ts
       - name: Parity control evidence (ui.control rows need a runtime capture, not a string; consent banner keeps the reference control names)
         run: npx tsx --import ./scripts/test-env.ts --test tests/parity-control-evidence.test.ts tests/cookie-consent.test.tsx
       - name: Payment coverage (checkout gates, live notify verification, reconciliation)
@@ -94,6 +97,9 @@ jobs:
       # 20261127 disable_fallbacks：工具能力被拒时必须失败，不能"成功但零工具调用"。
       - name: disable_fallbacks refuses silent tool degradation
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/fallback-disabled-tools.test.ts
+      # 20261128 连接器基础件：凭据密封（不允许明文）、MCP 握手与工具调用（含 401 与 URL 策略）。
+      - name: Connector foundation (sealed credentials + MCP client)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-foundation.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:

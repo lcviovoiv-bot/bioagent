@@ -35,6 +35,8 @@ export const WORKFLOWS = [
 
 export const REVIEWED_TESTS = [
   { file: "tests/artifact-name.test.ts", packages: ["a1-artifact-name"], status: "merged" },
+  // 20261128 连接器 OAuth：授权码 + PKCE + 动态注册（loopback 假 AS）。
+  { file: "tests/connector-oauth.test.ts", packages: ["connector-oauth"], status: "merged" },
   { file: "tests/a1-registration-receipt-prisma-races.test.ts", packages: ["batch2-receipt"], status: "merged" },
   { file: "tests/a1-registration-receipt-store.test.ts", packages: ["batch2-receipt"], status: "merged" },
   { file: "tests/nextflow-approval-integration.test.ts", packages: ["batch2-nextflow"], status: "merged" },
@@ -104,6 +106,8 @@ export const REVIEWED_TESTS = [
   { file: "tests/acceptance-molecule-roundtrip.test.ts", packages: ["acceptance-20261127"], status: "merged" },
   { file: "tests/acceptance-directory-upload-stats.test.ts", packages: ["acceptance-20261127"], status: "merged" },
   { file: "tests/acceptance-project-scope.test.ts", packages: ["acceptance-20261127"], status: "merged" },
+  // 20261128 连接器：凭据密封与 MCP 客户端是三条连接器线共用的底座。
+  { file: "tests/connector-foundation.test.ts", packages: ["connector-foundation"], status: "merged" },
   // 20261128 plan_mode：草案由模型撰写，降级必须带 provenance 标注。
   { file: "tests/api-v1-plan-draft-model.test.ts", packages: ["plan-draft-model"], status: "merged" },
 ];
