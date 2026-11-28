@@ -1,0 +1,21 @@
+-- 20261128 交接后的历史 AgentRun 读权（可加列迁移）。
+-- 只做 additive：不建表、不删列、不重建表。由
+-- `deploy/tencent-cloud/ensure-sqlite-additive.sh` 逐行解析执行（幂等），
+-- 该脚本自动收集 prisma/sql/*_additive.sql，deploy.sh 在 prepare_release
+-- 阶段、应用启动之前跑完。索引在同名 `_index_create.sql`（执行器先跑
+-- 全部 column 文件、再跑全部 create 文件，所以列一定先存在）。
+--
+-- 背景：
+--  * 交接（`src/lib/conversations/handoff.ts`）把 `Conversation.userId` 改到
+--    目标用户，但历史 `AgentRun.userId` 仍是原执行人——那一列同时是执行人、
+--    计费对象与 `SubscriptionUsage` 的归属，改写它等于伪造「谁跑的、谁付的钱」。
+--  * 所有读路径此前用 `where: { id, userId }` 过滤，于是交接完成后新归属人
+--    打开任务看到「从没跑过」，而执行记录、工具调用、产物都还在。
+--  * 这一列只承载**读权**：交接时同事务写在会话内全部 run 上。写路径
+--    （取消 / 重新发布 / 派生子任务 / swarm）仍按执行人过滤，不受影响。
+--
+-- 形态与 Prisma 的 `String?` 映射一致：可空 TEXT，没有常量默认值——老 run
+-- 保持 NULL，语义就是「从没被交接」，读权只归执行人。
+
+-- column AgentRun.handoffToUserId
+ALTER TABLE "AgentRun" ADD COLUMN "handoffToUserId" TEXT;

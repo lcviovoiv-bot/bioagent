@@ -77,6 +77,9 @@ jobs:
         run: node --test tests/control-subject-orders.offline.test.cjs tests/payment-control-cross-module.offline.test.cjs tests/payment-v2-client.offline.test.cjs
       - name: Public API v1 acceptance (task lifecycle + execution policy + collaboration surfaces)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/api-v1-task-lifecycle.test.ts tests/api-v1-task-execution.test.ts tests/collab-file-share.test.ts
+      # 20261128 交接读权：交接后新归属人可读历史 run，执行人与计费归属不变。
+      - name: Historical AgentRun reads follow the handoff
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/agentrun-handoff-read.test.ts tests/collab-handoff.test.ts
       # 20261127 验收：三条「报告声称已完成」的路径第一次有了可重跑的证据。
       # 分子往返需要 RDKit WASM；目录上传/项目归属走真实 Route Handler + 临时 SQLite。
       - name: Acceptance 20261127 (molecule roundtrip, directory upload + stats, project scope)
@@ -94,6 +97,9 @@ jobs:
       # 20261127 disable_fallbacks：工具能力被拒时必须失败，不能"成功但零工具调用"。
       - name: disable_fallbacks refuses silent tool degradation
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/fallback-disabled-tools.test.ts
+      # 20261128 连接器基础件：凭据密封（不允许明文）、MCP 握手与工具调用（含 401 与 URL 策略）。
+      - name: Connector foundation (sealed credentials + MCP client)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-foundation.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:
