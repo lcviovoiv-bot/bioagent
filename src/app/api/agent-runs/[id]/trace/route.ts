@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { runReadWhere } from "@/lib/agent/runtime/run-access";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 
@@ -21,7 +22,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
 
   const run = await prisma.agentRun.findFirst({
-    where: { id, userId },
+    where: { id, ...runReadWhere(userId) },
     select: { id: true, status: true, startedAt: true, endedAt: true, manifestJson: true },
   });
   if (!run) return NextResponse.json({ error: "run_not_found" }, { status: 404 });

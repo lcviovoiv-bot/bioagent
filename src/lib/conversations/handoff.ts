@@ -10,6 +10,11 @@
  * 代价是显式的：同事务把 `sharedWithProjectId` 置为 `projectId`，原 owner
  * 以项目成员身份保留只读，项目内其他成员也因此可读。
  *
+ * 读权：`AgentRun.userId` 是执行人与计费对象，交接**不改**它。历史 run 的读权
+ * 靠 `handoffToUserId`（同事务写在会话内全部 run 上，只授予读、不授予写），
+ * 判读的唯一实现在 `src/lib/agent/runtime/run-access.ts`。否则交接完成后新
+ * 归属人打开任务会看到「从没跑过」，而执行记录与产物都还在。
+ *
  * 审计：一条 `role="system"` 的 Message，payload.handoff 记录 from/to/actor。
  * 复用 `Message.payload`（同 `science-review/task-review.ts` 写
  * `payload.scienceReview`），不新造表。`loadConversationHistory` 只回放
@@ -38,6 +43,8 @@ export type HandoffResult = {
   /** 交接后任务对哪个项目可见。 */
   sharedWithProjectId: string;
   /** 本次写入的审计消息；幂等命中时为 null。 */
+  /** 本次把读权一并交接掉的历史 run 条数；幂等命中时为 0。 */
+  runsTransferred: number;
   auditMessageId: string | null;
 };
 
@@ -104,6 +111,7 @@ export async function handoffConversation(input: {
       ownerUserId: conversation.userId,
       sharedWithProjectId: conversation.sharedWithProjectId ?? conversation.projectId,
       auditMessageId: null,
+      runsTransferred: 0,
     };
   }
 
@@ -136,10 +144,19 @@ export async function handoffConversation(input: {
       if (current?.userId === targetUserId) {
         // `projectId` (narrowed above) rather than `conversation.projectId`: the
         // guard's narrowing does not survive into this transaction callback.
-        return { changed: false, ownerUserId: targetUserId, sharedWithProjectId: current.sharedWithProjectId ?? projectId, auditMessageId: null };
+        return { changed: false, ownerUserId: targetUserId, sharedWithProjectId: current.sharedWithProjectId ?? projectId, auditMessageId: null, runsTransferred: 0 };
       }
       throw new ConversationHandoffError("handoff_conflict", 409);
     }
+
+    // 读权随交接走：会话内每一段历史 run 都记下新归属人。`userId` 不动，
+    // 所以「谁跑的、谁付的钱」仍是真的；只放开读。
+    // 再次交接会覆盖同一个字段：新归属人读全量历史，上一个归属人（已不是
+    // 任务归属人）失去读权。审计消息里记下这一次转了多少条。
+    const transferred = await tx.agentRun.updateMany({
+      where: { conversationId: conversation.id },
+      data: { handoffToUserId: targetUserId },
+    });
 
     const label = nickname.get(targetUserId) || "另一位成员";
     const message = await tx.message.create({
@@ -154,12 +171,13 @@ export async function handoffConversation(input: {
             actorUserId: input.actorUserId,
             projectId: conversation.projectId,
             at: at.toISOString(),
+            runsTransferred: transferred.count,
           },
         }),
       },
       select: { id: true },
     });
-    return { changed: true, ownerUserId: targetUserId, sharedWithProjectId: projectId, auditMessageId: message.id };
+    return { changed: true, ownerUserId: targetUserId, sharedWithProjectId: projectId, auditMessageId: message.id, runsTransferred: transferred.count };
   });
 
   return {
@@ -170,5 +188,6 @@ export async function handoffConversation(input: {
     ownerUserId: outcome.ownerUserId,
     sharedWithProjectId: outcome.sharedWithProjectId,
     auditMessageId: outcome.auditMessageId,
+    runsTransferred: outcome.runsTransferred,
   };
 }

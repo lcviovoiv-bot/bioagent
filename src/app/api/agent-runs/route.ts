@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { runReadWhere } from "@/lib/agent/runtime/run-access";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { prisma } from "@/lib/db";
 import { submitRunRequest } from "@/lib/agent/runtime/submit-and-dispatch";
@@ -22,7 +23,8 @@ export async function GET(req: Request) {
   const takeParam = Number(url.searchParams.get("take") ?? 30);
   const take = Number.isSafeInteger(takeParam) ? Math.max(1, Math.min(100, takeParam)) : 30;
   const cursorId = url.searchParams.get("cursor") || undefined;
-  const where = { userId, ...(projectId ? { projectId } : {}) };
+  // 自己跑的 + 交接给自己的，缺一段都会让交接后的任务显示「没跑过」。
+  const where = { ...runReadWhere(userId), ...(projectId ? { projectId } : {}) };
   if (cursorId && !(await prisma.agentRun.findFirst({ where: { ...where, id: cursorId }, select: { id: true } }))) {
     return NextResponse.json({ error: "cursor_not_found" }, { status: 400 });
   }

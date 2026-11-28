@@ -92,6 +92,8 @@ export const REVIEWED_TESTS = [
   { file: "tests/safe-storage.test.ts", packages: ["storage-safety"], status: "merged" },
   { file: "tests/collab-file-share.test.ts", packages: ["api-v1-acceptance"], status: "merged" },
   { file: "tests/collab-handoff.test.ts", packages: ["collab-handoff"], status: "merged" },
+  // 20261128 交接读权：历史 AgentRun 的读跟随交接，写仍归执行人。
+  { file: "tests/agentrun-handoff-read.test.ts", packages: ["agentrun-handoff-read"], status: "merged" },
   { file: "tests/collab-result-copy.test.ts", packages: ["collab-result-copy"], status: "merged" },
   { file: "tests/item9-skills.test.ts", packages: ["item9-verification"], status: "merged" },
   { file: "tests/item9-pricing.test.ts", packages: ["item9-verification"], status: "merged" },

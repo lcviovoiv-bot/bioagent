@@ -714,6 +714,11 @@ model AgentRun {
   userId                String
   projectId             String
   conversationId        String?
+  /// Set when the task is handed over (`src/lib/conversations/handoff.ts`): the user who
+  /// received the conversation and may now READ this run. `userId` stays the executor and
+  /// the billed account and is never rewritten, so attribution and settled billing keep
+  /// naming whoever actually ran it.
+  handoffToUserId       String?
   status                String    @default("queued")
   engineVersion         String
   idempotencyKey        String
@@ -744,6 +749,7 @@ model AgentRun {
   @@index([projectId, createdAt])
   @@index([status, workerLeaseUntil])
   @@index([status, billingSettledAt])
+  @@index([handoffToUserId, createdAt])
 }
 
 model AgentRunEvent {
