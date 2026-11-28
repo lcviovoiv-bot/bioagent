@@ -87,6 +87,9 @@ jobs:
       # 分子往返需要 RDKit WASM；目录上传/项目归属走真实 Route Handler + 临时 SQLite。
       - name: Acceptance 20261127 (molecule roundtrip, directory upload + stats, project scope)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/acceptance-molecule-roundtrip.test.ts tests/acceptance-directory-upload-stats.test.ts tests/acceptance-project-scope.test.ts
+      # 20261128 连接器 agent 侧消费：已连接连接器的工具进入聊天轮次并能真调用。
+      - name: Connector tools in chat turns
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-agent-tools.test.ts
       - name: Collaboration handoff and result copy (chat-access, results/copy-to-uploads)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/collab-handoff.test.ts tests/collab-result-copy.test.ts
       # 20261128 plan_mode：草案由模型撰写（内核 a1.py 的编号复选清单格式），模型不可用时降级并标注。
