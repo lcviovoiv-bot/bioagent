@@ -59,6 +59,11 @@ const SETTINGS_ERROR_TEXT: Record<string, string> = {
   connector_exists: "已有同名连接器。",
   connector_not_found: "连接器不存在或已被删除。",
   builtin_connector: "内置连接器不能删除。",
+  connector_oauth_required: "这个连接器还没有凭据，请先授权或保存令牌。",
+  connector_probe_unsupported: "云存储连接器暂不支持服务端连通性探测。",
+  connector_probe_failed: "服务端没有确认这个连接可用。",
+  connector_auth_mode: "只有「令牌授权」的自定义连接器可以直接保存令牌。",
+  invalid_credential: "令牌格式无效（需 8–4096 个字符）。",
   invalid_integration: "API 密钥格式无效（需 8–512 个字符）。",
   unknown_integration: "未知的集成。",
   integration_not_configured: "请先保存 API 密钥。",
@@ -68,6 +73,27 @@ const SETTINGS_ERROR_TEXT: Record<string, string> = {
 
 function settingsErrorText(code: string): string {
   return SETTINGS_ERROR_TEXT[code] ?? `请求失败（${code}）。`;
+}
+
+/**
+ * Reasons the connector probe reports (`POST .../probe`). Kept next to the
+ * settings error table because both end up in the same alert line; the
+ * distinction that matters to a user is "fix your credential" vs "their server
+ * is down" vs "we could not even try".
+ */
+const PROBE_REASON_TEXT: Record<string, string> = {
+  connector_oauth_required: "这个连接器还没有凭据，请先授权或保存令牌。",
+  connector_probe_unsupported: "云存储连接器暂不支持服务端连通性探测。",
+  mcp_unauthorized: "对方拒绝了凭据（HTTP 401/403），请重新授权。",
+  mcp_unreachable: "连不上对方服务器，请检查地址与网络。",
+  mcp_timeout: "连接对方服务器超时（8 秒）。",
+  mcp_url_rejected: "服务器地址没有通过安全策略。",
+  mcp_bad_response: "对方返回了无法解析的响应。",
+  mcp_rpc_error: "对方在 JSON-RPC 层返回了错误。",
+};
+
+function probeReasonText(reason: string): string {
+  return PROBE_REASON_TEXT[reason] ?? `服务端未能确认这个连接（${reason}）。`;
 }
 
 async function responseError(response: Response): Promise<string> {
@@ -672,12 +698,34 @@ export function ConnectorsPanel({
         headers: mutationHeaders(),
         body: JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(await responseError(response));
+      if (!response.ok) {
+        const message = await responseError(response);
+        // A refused connect only says "probe failed"; ask once more for the
+        // named reason so the panel can say *why* instead of "unknown error".
+        if (body.connected === true) throw new Error(await probeErrorText(key, message));
+        throw new Error(message);
+      }
       await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "连接器更新失败。");
     } finally {
       setBusy("");
+    }
+  }
+
+  /** Last resort only: the PATCH already recorded the failure. */
+  async function probeErrorText(key: string, fallback: string): Promise<string> {
+    try {
+      const response = await fetch(`/api/settings/connectors/${encodeURIComponent(key)}/probe`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      if (!response.ok) return fallback;
+      const body = (await response.json()) as { ok?: boolean; reason?: string };
+      if (body.ok || typeof body.reason !== "string") return fallback;
+      return probeReasonText(body.reason);
+    } catch {
+      return fallback;
     }
   }
 

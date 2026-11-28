@@ -91,9 +91,15 @@ jobs:
       # （逐项判定与未取证清单见 docs/biomni-parity/PARITY-ITEM9-VERIFICATION-20261127.md）。
       - name: Parity item 9 verification (skills, pricing, connectors, privacy, resume)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/item9-skills.test.ts tests/item9-pricing.test.ts tests/item9-connectors.test.ts tests/item9-privacy.test.ts tests/item9-resume.test.ts
+      # 20261128 连接器凭据校验：connected 必须由服务端握手证明，不接受前端自述。
+      - name: Connector credential verification (server-truth connect)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-verify.test.ts tests/item9-connectors.test.ts
       # 20261127 disable_fallbacks：工具能力被拒时必须失败，不能"成功但零工具调用"。
       - name: disable_fallbacks refuses silent tool degradation
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/fallback-disabled-tools.test.ts
+      # 20261128 连接器基础件：凭据密封（不允许明文）、MCP 握手与工具调用（含 401 与 URL 策略）。
+      - name: Connector foundation (sealed credentials + MCP client)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-foundation.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:

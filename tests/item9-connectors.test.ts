@@ -1,14 +1,16 @@
 /**
- * 对齐报告第 ⑨ 项 · 连接器补验（2026-11-27）。
+ * 对齐报告第 ⑨ 项 · 连接器补验（2026-11-27，口径于 2026-11-28 修订）。
  *
- * 结论口径：连接器是「设置页注册表」，不是可用的外部连接。
+ * 结论口径：连接器是「设置页注册表 + 服务端探测过的连接」。
  *   - 有：内置目录（Google Drive/Dropbox/Box 云存储 + GitHub/Linear MCP）、
- *     自定义 MCP connector 的增删改查、URL 安全策略、按用户的 enabled/connected 状态落库。
- *   - 没有：OAuth 握手、凭证校验、连通性预检；agent 侧不消费这些连接器
- *     （全仓 grep `connectorState`/`customConnector` 只命中 src/lib/settings 自身）。
+ *     自定义 MCP connector 的增删改查、URL 安全策略、按用户的 enabled/connected 状态落库；
+ *     并且 `connected:true` 现在必须由服务端 `initialize`+`tools/list` 握手证明
+ *     （见 tests/connector-verify.test.ts）。
+ *   - 没有：OAuth 授权码流程；云存储（无 MCP 端点）无法探测，只能保持未连接。
  *
- * 所以本测试钉两件真实能力（URL 策略、状态持久化与行级隔离），
- * 再用「fetch 被置为抛错仍能 connected=true」证明「连接」是自述状态。
+ * 所以本测试钉三件真实能力：URL 策略、状态持久化与行级隔离、以及
+ * 「没有凭据/探测失败时 connected 落不下去」——2026-11-27 那版曾用
+ * 「fetch 抛错仍能 connected=true」证明连接是自述状态，那条论断已被推翻。
  */
 import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
@@ -147,30 +149,46 @@ describe("连接器：URL 安全策略（真实拒绝）", () => {
   });
 });
 
-describe("连接器：connected 是自述状态（没有真实握手）", () => {
-  it("把 fetch 置为抛错，仍能 PATCH connected=true 并读回", async () => {
+describe("连接器：connected 必须由服务端握手证明，不接受前端自述", () => {
+  it("没有凭据时 PATCH connected=true → 409 connector_oauth_required，state 仍是未连接", async () => {
+    const response = await connectorPatch("github", { connected: true, accountLabel: "item9-octocat" });
+    assert.equal(response.status, 409, await response.clone().text());
+    assert.equal(((await response.json()) as Json).error, "connector_oauth_required");
+    const view = (await (await connectorsGet()).json()) as { mcpServers: Array<{ key: string; connected: boolean; accountLabel: string }> };
+    const github = view.mcpServers.find((s) => s.key === "github")!;
+    assert.equal(github.connected, false);
+    assert.equal(github.accountLabel, "", "客户端自填的账号名不得落库");
+  });
+
+  it("有凭据但对方不可达 → 409 connector_probe_failed，且确实发起过外连", async () => {
+    const { saveConnectorCredential } = await import("../src/lib/settings/connector-credentials");
+    await saveConnectorCredential(UA, "github", { accessToken: "item9-github-token-value" });
     const realFetch = globalThis.fetch;
     let called = 0;
-    // 若服务端真的去连 GitHub/Linear，这一步会抛；能通过即说明没有任何外连。
-    globalThis.fetch = (async () => { called += 1; throw new Error("item9: outbound network is not expected"); }) as typeof fetch;
+    globalThis.fetch = (async () => { called += 1; throw new Error("item9: probe target is not expected to answer"); }) as typeof fetch;
     try {
       const response = await connectorPatch("github", { connected: true, accountLabel: "item9-octocat" });
-      assert.equal(response.status, 200, await response.clone().text());
-      const state = (await response.json()) as { enabled: boolean; connected: boolean; accountLabel: string };
-      assert.equal(state.connected, true);
-      assert.equal(state.enabled, true, "connected 必须同时把 enabled 置真");
-      assert.equal(state.accountLabel, "item9-octocat");
-      assert.equal(called, 0, "连接器状态更新不得发起任何出站请求");
+      assert.equal(response.status, 409, await response.clone().text());
+      assert.equal(((await response.json()) as Json).error, "connector_probe_failed");
+      assert.ok(called > 0, "connected:true 必须先真的连一次对方服务器");
     } finally {
       globalThis.fetch = realFetch;
     }
     const view = (await (await connectorsGet()).json()) as { mcpServers: Array<{ key: string; connected: boolean; accountLabel: string }> };
     const github = view.mcpServers.find((s) => s.key === "github")!;
-    assert.equal(github.connected, true);
-    assert.equal(github.accountLabel, "item9-octocat");
+    assert.equal(github.connected, false);
+    assert.equal(github.accountLabel, "");
+    // 凭据保留：删凭据是另一条路由，探测失败不该悄悄清掉。
+    const { readConnectorCredential } = await import("../src/lib/settings/connector-credentials");
+    assert.ok(await readConnectorCredential(UA, "github"));
   });
 
-  it("断开连接只清 connected，不回头关 enabled（现状：断开后仍 enabled=true）", async () => {
+  it("断开连接只清 connected，不回头关 enabled；enabled=false 连带清 connected", async () => {
+    const enabled = await connectorPatch("github", { enabled: true });
+    const enabledState = (await enabled.json()) as { enabled: boolean; connected: boolean };
+    assert.equal(enabledState.enabled, true);
+    assert.equal(enabledState.connected, false, "只启用不等于已连接");
+
     const response = await connectorPatch("github", { connected: false });
     const state = (await response.json()) as { enabled: boolean; connected: boolean };
     assert.equal(state.connected, false);

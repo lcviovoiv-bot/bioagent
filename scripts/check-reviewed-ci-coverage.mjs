@@ -94,6 +94,8 @@ export const REVIEWED_TESTS = [
   { file: "tests/item9-skills.test.ts", packages: ["item9-verification"], status: "merged" },
   { file: "tests/item9-pricing.test.ts", packages: ["item9-verification"], status: "merged" },
   { file: "tests/item9-connectors.test.ts", packages: ["item9-verification"], status: "merged" },
+  // 20261128 连接器凭据校验：connected 由服务端握手证明。
+  { file: "tests/connector-verify.test.ts", packages: ["connector-verify"], status: "merged" },
   { file: "tests/item9-privacy.test.ts", packages: ["item9-verification"], status: "merged" },
   { file: "tests/item9-resume.test.ts", packages: ["item9-verification"], status: "merged" },
   { file: "tests/fallback-disabled-tools.test.ts", packages: ["fallback-disabled-tools"], status: "merged" },
@@ -104,6 +106,8 @@ export const REVIEWED_TESTS = [
   { file: "tests/acceptance-molecule-roundtrip.test.ts", packages: ["acceptance-20261127"], status: "merged" },
   { file: "tests/acceptance-directory-upload-stats.test.ts", packages: ["acceptance-20261127"], status: "merged" },
   { file: "tests/acceptance-project-scope.test.ts", packages: ["acceptance-20261127"], status: "merged" },
+  // 20261128 连接器：凭据密封与 MCP 客户端是三条连接器线共用的底座。
+  { file: "tests/connector-foundation.test.ts", packages: ["connector-foundation"], status: "merged" },
   // 20261128 plan_mode：草案由模型撰写，降级必须带 provenance 标注。
   { file: "tests/api-v1-plan-draft-model.test.ts", packages: ["plan-draft-model"], status: "merged" },
 ];
