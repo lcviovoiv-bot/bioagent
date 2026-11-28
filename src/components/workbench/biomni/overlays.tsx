@@ -1288,6 +1288,9 @@ export function LayoutMenu({
  * WP7-a：菜单对齐上游三档 standard/fast/max（CreateTaskRequest.model 的
  * 同一枚举）；档位只是请求体里的 `modelTier`，实际模型由服务端按部署 env
  * 解析，前端不再自带两档假设。
+ * 20261128：上游枚举加了第 4 档 `adaptive`（按任务复杂度挑模型）。我们只在
+ * API 侧接收它 —— `resolveTierModel()` 会把它解析成部署 env 里的一个固定模型，
+ * 不做逐消息重选，所以菜单仍只给三档，理由见 MODEL_TIER_HINTS 的 `adaptive`。
  * ------------------------------------------------------------------ */
 
 export type { ModelTier };
@@ -1301,7 +1304,14 @@ const MODEL_TIER_HINTS: Readonly<Record<ModelTier, string>> = {
   standard: "日常任务，消耗额度最低",
   fast: "低延迟轻量模型，响应更快",
   max: "最强模型，额度最高",
+  // `adaptive` 只进 API 白名单。我们不做逐消息挑模型，`resolveTierModel()` 只把它
+  // 解析成部署 env 指定的一个固定模型 —— 摆进菜单就是「选了但行为不变」的假选项。
+  // 这里保留占位文案是为了让 Record 保持全覆盖：以后再加档位，编译期就必须显式决定。
+  adaptive: "按部署配置选择模型，本机不做逐消息挑选",
 };
+
+/** Composer 只提供三档；`adaptive` 的取舍见 MODEL_TIER_HINTS。 */
+const COMPOSER_TIER_KEYS = TIER_KEYS.filter((tier) => tier !== "adaptive");
 
 export function ModelPicker({
   anchor,
@@ -1318,7 +1328,13 @@ export function ModelPicker({
 }) {
   const { t } = useI18n();
   const label = (tier: ModelTier): string =>
-    tier === "standard" ? t("composer.modelStandard") : tier === "max" ? t("composer.modelMax") : "Fast";
+    tier === "standard"
+      ? t("composer.modelStandard")
+      : tier === "max"
+        ? t("composer.modelMax")
+        : tier === "adaptive"
+          ? "Adaptive"
+          : "Fast";
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -1333,7 +1349,7 @@ export function ModelPicker({
         }}
       >
         <div role="group">
-          {TIER_KEYS.map((key) => {
+          {COMPOSER_TIER_KEYS.map((key) => {
             const checked = key === value;
             return (
               <div
