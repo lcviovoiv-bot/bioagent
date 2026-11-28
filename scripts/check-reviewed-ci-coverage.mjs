@@ -37,6 +37,8 @@ export const REVIEWED_TESTS = [
   { file: "tests/artifact-name.test.ts", packages: ["a1-artifact-name"], status: "merged" },
   // 20261128 连接器 OAuth：授权码 + PKCE + 动态注册（loopback 假 AS）。
   { file: "tests/connector-oauth.test.ts", packages: ["connector-oauth"], status: "merged" },
+  // 20261128 连接器 agent 侧消费：工具发现/调用/凭据边界。
+  { file: "tests/connector-agent-tools.test.ts", packages: ["connector-agent"], status: "merged" },
   { file: "tests/a1-registration-receipt-prisma-races.test.ts", packages: ["batch2-receipt"], status: "merged" },
   { file: "tests/a1-registration-receipt-store.test.ts", packages: ["batch2-receipt"], status: "merged" },
   { file: "tests/nextflow-approval-integration.test.ts", packages: ["batch2-nextflow"], status: "merged" },

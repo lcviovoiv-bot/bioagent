@@ -113,6 +113,7 @@ import {
   type ClarificationState,
 } from "@/lib/agent/clarification-contract";
 import { DATA_TOOL_NAMES, dataToolSchemas, runDataTool, type DataToolContext, type DataToolName } from "@/lib/agent/data-tools";
+import { connectorToolSchemas, isConnectorToolName, runConnectorTool, type ConnectorToolSchema } from "@/lib/agent/connector-tools";
 import { biomniCatalogDigest, biomniTool, biomniToolSchemas, runBiomniTool } from "@/lib/agent/biomni/registry";
 import {
   LEAD_DECOMPOSE_TOOL_NAME,
@@ -1852,12 +1853,25 @@ async function callDeepseek(
     { role: "user", content: query },
   ];
 
+  // 连接器（设置 → 连接器）要握手才发现工具，所以一轮只解析一次，而不是每次
+  // `post()` 都去连。失败（无凭据、坏服务器、未登录）一律退化成空列表：
+  // 零连接器时工具清单与接入前逐字节相同。
+  let connectorSchemas: ConnectorToolSchema[] = [];
+  if (ctx?.userId) {
+    try {
+      connectorSchemas = await connectorToolSchemas(ctx.userId);
+    } catch {
+      connectorSchemas = [];
+    }
+  }
+
   // One flat tool namespace for the model: read-only access to the user's own
   // uploads, plus the Biomni bridge. Dispatch is by name below.
   const toolSchemas = () => [
     ...dataToolSchemas(),
     ...biomniToolSchemas({ includeRouted: Boolean(ctx?.mayDraft) }),
     ...(ctx?.mayDraft ? [leadDecomposeToolSchema()] : []),
+    ...connectorSchemas,
   ];
 
   async function post(withTools: boolean, msgs: LlmMessage[]) {
@@ -1940,6 +1954,22 @@ export async function dispatchAgentTool(
   if ((DATA_TOOL_NAMES as readonly string[]).includes(name)) {
     if (!ctx) return `错误：工具「${name}」需要项目上下文，当前不可用。`;
     return runDataTool(name as DataToolName, argsJson, ctx);
+  }
+  // 用户连接的 MCP 工具（`connector__<key>__<tool>`）。身份只从本轮 ctx 取，
+  // 模型无法指名别的用户的连接器。结果折成与 data-tools 一致的纯文本。
+  if (isConnectorToolName(name)) {
+    if (!ctx?.userId) return `错误：工具「${name}」需要已登录的用户上下文，当前不可用。`;
+    let args: Record<string, unknown> = {};
+    if (argsJson) {
+      try {
+        args = JSON.parse(argsJson) as Record<string, unknown>;
+      } catch {
+        args = {};
+      }
+    }
+    const result = await runConnectorTool(ctx.userId, name, args);
+    if (result.ok) return result.text;
+    return `工具执行出错：${result.error}${result.text ? `\n${result.text}` : ""}`;
   }
   // `lead.decompose`：身份（用户、会话、开关）只从当前轮上下文取。它的入参里
   // 没有任何 run/conversation 字段，模型因此无法指名别人的 run；计划本身不落库。
