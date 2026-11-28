@@ -5,14 +5,19 @@ import { normalizePublicRole } from "./public-view";
  *
  * Contract: `CreateTaskRequest` — `project_id` required; optional `title`,
  * up to 20 `initial_messages` that must be `user` messages, a `model` tier of
- * standard/fast/max, and the `disable_fallbacks` / `plan_mode` / `auto_mode`
- * flags. Unknown keys are rejected (`additionalProperties: false` upstream).
+ * standard/fast/max/adaptive, and the `disable_fallbacks` / `plan_mode` /
+ * `auto_mode` flags. Unknown keys are rejected (`additionalProperties: false`
+ * upstream).
+ *
+ * `adaptive` joined the upstream enum on 2026-11-28 (the published
+ * `CreateTaskRequest.model` schema now lists four values); accepting it here
+ * keeps a legal upstream request from being answered `400 invalid_model`.
  */
 
 export const MAX_INITIAL_MESSAGES = 20;
 export const MAX_INITIAL_MESSAGE_CHARS = 20_000;
 export const MAX_TITLE_CHARS = 200;
-export const MODEL_TIERS = ["standard", "fast", "max"] as const;
+export const MODEL_TIERS = ["standard", "fast", "max", "adaptive"] as const;
 export type ModelTier = (typeof MODEL_TIERS)[number];
 
 export type CreateTaskInput = {

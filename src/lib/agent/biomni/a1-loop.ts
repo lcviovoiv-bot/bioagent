@@ -1,5 +1,6 @@
 import {
   A1_PARSE_CORRECTION,
+  A1_PROTOCOL_CONFLICT_CORRECTION,
   formatObservation,
   parseA1Response,
   type A1Action,
@@ -30,6 +31,14 @@ export type A1Message = { role: "system" | "user" | "assistant"; content: string
 // stops at its 500-step recursion ceiling. Two rounds was a product cap that
 // truncated legitimate long reasoning; keep the upstream ceiling instead.
 const MAX_THINK_ONLY_ROUNDS = 500;
+
+/**
+ * How many "your response had several action blocks" corrections one turn may
+ * send before it stops. A conflicting response executes nothing, so a model
+ * stuck on this pattern would burn a paid round per correction forever; two
+ * corrections is upstream's budget (`_MAX_PROTOCOL_CONFLICT_CORRECTIONS`).
+ */
+const MAX_PROTOCOL_CONFLICT_CORRECTIONS = 2;
 
 export type A1ExecOutcome = {
   ok: boolean;
@@ -157,6 +166,8 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
   let parseErrors = 0;
   /** Consecutive rounds that produced only a thinking block and no action. */
   let thinkOnlyRounds = 0;
+  /** Correction prompts already sent for multi-action responses this turn. */
+  let conflictCorrections = 0;
   let totalTokens = 0;
 
   for (let round = 0; ; round++) {
@@ -193,6 +204,31 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
     }
 
     parseErrors = 0;
+
+    if (action.kind === "conflict") {
+      // Several action blocks in one response: run none of them and accept
+      // none of the prose as an answer, because a <solution> in the same
+      // response may claim work the unexecuted <execute> never did.
+      messages.push({ role: "assistant", content: raw });
+      emit(events, input.onEvent, { type: "parse_error", round, text: "protocol_conflict" });
+      if (conflictCorrections >= MAX_PROTOCOL_CONFLICT_CORRECTIONS) {
+        // Same terminal condition as upstream's
+        // `ValueError("Repeated conflicting action blocks after two correction
+        // requests")`; this loop reports it through the result's `error` field
+        // instead of throwing.
+        return {
+          answer:
+            "Execution terminated: repeated conflicting action blocks after two correction requests. " +
+            "No code from those responses was executed.",
+          events, totalTokens, rounds: round + 1,
+          error: "a1_protocol_conflict:multiple_actions",
+        };
+      }
+      conflictCorrections += 1;
+      thinkOnlyRounds = 0;
+      messages.push({ role: "user", content: A1_PROTOCOL_CONFLICT_CORRECTION });
+      continue;
+    }
 
     if (action.kind === "think_only") {
       // Upstream regenerates without executing anything. Keep the assistant

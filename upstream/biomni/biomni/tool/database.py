@@ -2496,6 +2496,7 @@ def query_monarch(
             return llm_result
         query_info = llm_result["data"]
         endpoint = query_info.get("url", "")  # Changed from "full_url" to "url"
+        params = query_info.get("params") or {}
         description = f"Monarch API query: {query_info.get('endpoint', 'unknown endpoint')}"
         if not endpoint:
             return {
@@ -2509,16 +2510,18 @@ def query_monarch(
                 endpoint = f"{base_url}{endpoint}"
             elif not endpoint.startswith("http"):
                 endpoint = f"{base_url}/{endpoint.lstrip('/')}"
+        params = {}
         description = "Direct query to Monarch API"
 
     # Add max_results as a query parameter if not already present
-    if "?" in endpoint:
-        if "rows=" not in endpoint and "limit=" not in endpoint:
-            endpoint += f"&limit={max_results}"
-    else:
-        endpoint += f"?limit={max_results}"
+    if "limit" not in params:
+        if "?" in endpoint:
+            if "rows=" not in endpoint and "limit=" not in endpoint:
+                endpoint += f"&limit={max_results}"
+        else:
+            endpoint += f"?limit={max_results}"
 
-    api_result = _query_rest_api(endpoint=endpoint, method="GET", description=description)
+    api_result = _query_rest_api(endpoint=endpoint, method="GET", params=params, description=description)
 
     if not verbose and "success" in api_result and api_result["success"] and "result" in api_result:
         return _format_query_results(api_result["result"])
@@ -2780,13 +2783,13 @@ def query_gnomad(
     if prompt is None and gene_symbol is None:
         return {"error": "Either a prompt or a gene_symbol must be provided"}
 
+    # Load the gnomAD query template; both paths below use it
+    schema_path = os.path.join(os.path.dirname(__file__), "schema_db", "gnomad.pkl")
+    with open(schema_path, "rb") as f:
+        gnomad_schema = pickle.load(f)
+
     # If using prompt, parse with Claude
     if prompt and not gene_symbol:
-        # Load gnomAD schema
-        schema_path = os.path.join(os.path.dirname(__file__), "schema_db", "gnomad.pkl")
-        with open(schema_path, "rb") as f:
-            gnomad_schema = pickle.load(f)
-
         # Create system prompt template
         system_template = """
         You are a genomics expert specialized in using the gnomAD GraphQL API.
@@ -2830,6 +2833,7 @@ def query_gnomad(
                 "error": "Failed to extract a valid query from the prompt",
                 "llm_response": llm_result.get("raw_response", "No response"),
             }
+        description = f"Query gnomAD: {prompt}"
     else:
         description = f"Query gnomAD for variants in {gene_symbol}"
         # replace BRCA1 with gene_symbol

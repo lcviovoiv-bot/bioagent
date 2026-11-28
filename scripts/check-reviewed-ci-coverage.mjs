@@ -34,6 +34,8 @@ export const WORKFLOWS = [
 ];
 
 export const REVIEWED_TESTS = [
+  // 20261128 上游 #383 回填：多动作块必须判 conflict —— 不执行、也不算答案。
+  { file: "tests/a1-protocol-conflict.test.ts", packages: ["upstream-backports-20261128"], status: "merged" },
   { file: "tests/artifact-name.test.ts", packages: ["a1-artifact-name"], status: "merged" },
   // 20261128 连接器 OAuth：授权码 + PKCE + 动态注册（loopback 假 AS）。
   { file: "tests/connector-oauth.test.ts", packages: ["connector-oauth"], status: "merged" },

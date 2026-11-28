@@ -48,7 +48,9 @@ test("only user initial messages are accepted, capped at 20", () => {
 });
 
 test("model tiers and boolean flags follow the contract", () => {
-  for (const model of ["standard", "fast", "max"]) {
+  // `adaptive` was added to the published CreateTaskRequest.model enum on 2026-11-28;
+  // accepting it is what keeps a legal upstream request from being answered 400.
+  for (const model of ["standard", "fast", "max", "adaptive"]) {
     assert.equal(validateCreateTaskInput({ project_id: "p", model }).ok, true);
   }
   assert.deepEqual(validateCreateTaskInput({ project_id: "p", model: "turbo" }), { ok: false, error: "invalid_model" });
