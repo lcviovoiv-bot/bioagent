@@ -23,13 +23,15 @@ const ENGINE_ENV = {
   DEEPSEEK_API_KEY: "test-key-not-a-real-secret",
 };
 
-test("the contract exposes exactly the three upstream tiers and defaults to standard", () => {
-  assert.deepEqual([...MODEL_TIERS], ["standard", "fast", "max"]);
+test("the contract exposes exactly the four upstream tiers and defaults to standard", () => {
+  // `adaptive` joined the published CreateTaskRequest.model enum on 2026-11-28.
+  assert.deepEqual([...MODEL_TIERS], ["standard", "fast", "max", "adaptive"]);
   assert.equal(DEFAULT_MODEL_TIER, "standard");
   assert.deepEqual(MODEL_TIER_ENV, {
     standard: "BIOAGENT_MODEL_STANDARD",
     fast: "BIOAGENT_MODEL_FAST",
     max: "BIOAGENT_MODEL_MAX",
+    adaptive: "BIOAGENT_MODEL_ADAPTIVE",
   });
 });
 
@@ -65,10 +67,12 @@ test("each tier reads its own deployment override and reports source env", () =>
     BIOAGENT_MODEL_STANDARD: "model-standard",
     BIOAGENT_MODEL_FAST: "model-fast",
     BIOAGENT_MODEL_MAX: "model-max",
+    BIOAGENT_MODEL_ADAPTIVE: "model-adaptive",
   };
   assert.deepEqual(resolveTierModel("standard", env), { tier: "standard", model: "model-standard", source: "env" });
   assert.deepEqual(resolveTierModel("fast", env), { tier: "fast", model: "model-fast", source: "env" });
   assert.deepEqual(resolveTierModel("max", env), { tier: "max", model: "model-max", source: "env" });
+  assert.deepEqual(resolveTierModel("adaptive", env), { tier: "adaptive", model: "model-adaptive", source: "env" });
 });
 
 test("a tier without an override falls back to the engine default model", () => {

@@ -69,6 +69,14 @@ jobs:
         run: npx tsx --import ./scripts/test-env.ts --test tests/a1-native-tool-call.test.ts
       - name: A1 artifact filename contract (CJK names admitted, ambiguous encodings refused)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/artifact-name.test.ts
+      # 上游 #383：一条响应里出现两个以上顶层动作块时，上游取 solution 直接 end —— 代码一行
+      # 没跑，答案却可以声称已完成。这里断言解析器返回 conflict、循环既不执行也不采信答案。
+      - name: A1 protocol conflicts (multiple action blocks must not run or pass as an answer)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/a1-protocol-conflict.test.ts tests/a1-loop.test.ts
+      # 上游 #379/#385 回填：gnomAD 两条路径都要先加载 schema，Monarch 必须透传模型给的 params。
+      # 纯标准库（AST 取函数 + 注入 stub），不依赖 requests/Bio。
+      - name: Upstream backports (gnomAD schema load, Monarch params forwarding)
+        run: python -m unittest discover -s services/biomni-worker -p "test_database_backports.py" -v
       # 20261128 连接器 OAuth：授权码 + PKCE + 动态注册，全程 loopback 假 AS。
       - name: Connector OAuth (authorization code + PKCE)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-oauth.test.ts
