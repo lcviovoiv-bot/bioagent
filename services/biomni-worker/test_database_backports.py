@@ -20,12 +20,15 @@ Because ``requests`` is absent from the namespace, a function that tried to go
 online itself would raise ``NameError``; a green direct-path test therefore also
 proves the graph/REST helper is the only egress.
 
-Assertions target the two backports:
+Assertions target the three backports:
   * snap-stanford/Biomni#379 -- ``query_gnomad`` loads ``gnomad.pkl`` before
     both branches and sets ``description`` on the prompt path.
   * snap-stanford/Biomni#385 -- ``query_monarch`` forwards the model's
     ``params`` to ``_query_rest_api`` and does not append ``limit`` when the
     model already supplied one.
+  * snap-stanford/Biomni#381 -- ``query_paleobiology`` opens the bundled
+    ``paleobiology.pkl`` (``pbdb.pkl`` never existed) and the documented
+    direct endpoint no longer doubles the ``data1.2`` prefix.
 
 Plus a provenance guard: the ``SOURCE.lock.json`` sha256 must match the
 LF-normalised upstream file, so a future hand edit cannot drift silently.
@@ -47,8 +50,9 @@ LOCK = REPO / "services" / "biomni-worker" / "SOURCE.lock.json"
 LOCK_KEY = "biomni/tool/database.py"
 GNOMAD_BASE = "https://gnomad.broadinstitute.org/api"
 MONARCH_BASE = "https://api.monarchinitiative.org/v3/api"
+PBDB_BASE = "https://paleobiodb.org/data1.2"
 
-EXTRACTED = ("query_gnomad", "query_monarch")
+EXTRACTED = ("query_gnomad", "query_monarch", "query_paleobiology")
 
 
 def _lf_bytes(path: Path) -> bytes:
@@ -212,6 +216,59 @@ class MonarchBackportTests(_ToolTestCase):
         self.assertEqual(call["description"], "Direct query to Monarch API")
 
 
+class PaleobiologyBackportTests(_ToolTestCase):
+    def test_prompt_path_loads_the_bundled_schema(self):
+        seen = {}
+
+        def fake(**kwargs):
+            seen.update(kwargs)
+            return {
+                "success": True,
+                "data": {
+                    "full_url": f"{PBDB_BASE}/taxa/list.json?name=Tyrannosaurus",
+                    "description": "Tyrannosaurus taxa",
+                },
+                "raw_response": "{}",
+            }
+
+        self.ns["_query_llm_for_api"] = fake
+
+        result = self.ns["query_paleobiology"](
+            prompt="Find fossil records of Tyrannosaurus rex"
+        )
+
+        self.assertTrue(result["success"], result)
+        self.assertEqual(
+            seen["schema"]["base_url"],
+            PBDB_BASE,
+            "the prompt path must load the bundled paleobiology schema",
+        )
+        call = self.rest.last
+        self.assertEqual(call["endpoint"], f"{PBDB_BASE}/taxa/list.json?name=Tyrannosaurus")
+        self.assertEqual(call["method"], "GET")
+        self.assertEqual(call["description"], "Tyrannosaurus taxa")
+
+    def test_documented_direct_endpoint_is_not_doubled(self):
+        result = self.ns["query_paleobiology"](
+            endpoint="taxa/list.json?name=Tyrannosaurus"
+        )
+
+        self.assertTrue(result["success"], result)
+        call = self.rest.last
+        self.assertEqual(call["endpoint"], f"{PBDB_BASE}/taxa/list.json?name=Tyrannosaurus")
+        self.assertNotIn("data1.2/data1.2", call["endpoint"])
+        self.assertEqual(call["description"], "Direct query to PBDB API")
+
+    def test_only_the_real_schema_file_exists(self):
+        schema_dir = SOURCE.parent / "schema_db"
+
+        self.assertTrue((schema_dir / "paleobiology.pkl").is_file())
+        self.assertFalse(
+            (schema_dir / "pbdb.pkl").exists(),
+            "pbdb.pkl never shipped; a schema_path pointing at it fails at runtime",
+        )
+
+
 class SourceLockProvenanceTests(unittest.TestCase):
     def test_locked_sha256_matches_the_lf_normalised_source(self):
         lock = json.loads(LOCK.read_text(encoding="utf-8"))
@@ -222,7 +279,11 @@ class SourceLockProvenanceTests(unittest.TestCase):
         patches = [p for p in lock["localPatches"] if p["file"] == LOCK_KEY]
         self.assertEqual(
             {p["backport"] for p in patches},
-            {"snap-stanford/Biomni#379", "snap-stanford/Biomni#385"},
+            {
+                "snap-stanford/Biomni#379",
+                "snap-stanford/Biomni#381",
+                "snap-stanford/Biomni#385",
+            },
         )
         for patch in patches:
             self.assertEqual(patch["sha256"], actual)

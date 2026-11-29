@@ -40,7 +40,7 @@
     "biomni/tool/biophysics.py": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127",
     "biomni/tool/cancer_biology.py": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36",
     "biomni/tool/cell_biology.py": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
-    "biomni/tool/database.py": "4a05812c37f92df3beb30a2c4c892e70b7f206a18e96fafd7c3a13332128cbbc",
+    "biomni/tool/database.py": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
     "biomni/tool/example_mcp_tools/pubmed_mcp.py": "8468f76c812da89f793758732f3e5182ca00b74740a4b99f5485659677bdf5f7",
     "biomni/tool/genetics.py": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
     "biomni/tool/genomics.py": "74714f05594d4655e946107628114339452cab8eecbb4005feccea49be2906c5",
@@ -205,15 +205,22 @@
       "file": "biomni/tool/database.py",
       "upstream": "snap-stanford/Biomni@400c1f36",
       "backport": "snap-stanford/Biomni#379",
-      "sha256": "4a05812c37f92df3beb30a2c4c892e70b7f206a18e96fafd7c3a13332128cbbc",
+      "sha256": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
       "summary": "query_gnomad: load gnomad.pkl before both branches; set description on the prompt path"
     },
     {
       "file": "biomni/tool/database.py",
       "upstream": "snap-stanford/Biomni@400c1f36",
       "backport": "snap-stanford/Biomni#385",
-      "sha256": "4a05812c37f92df3beb30a2c4c892e70b7f206a18e96fafd7c3a13332128cbbc",
+      "sha256": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
       "summary": "query_monarch: forward the model's params to _query_rest_api; do not add limit when the model already sent one"
+    },
+    {
+      "file": "biomni/tool/database.py",
+      "upstream": "snap-stanford/Biomni@400c1f36",
+      "backport": "snap-stanford/Biomni#381",
+      "sha256": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
+      "summary": "query_paleobiology: load the bundled paleobiology.pkl (pbdb.pkl never shipped); fix the documented direct endpoint so data1.2 is not doubled"
     }
   ],
   "treeSha256Scope": "upstream snap-stanford/Biomni@400c1f36 unpatched tree; local backports listed in localPatches"
