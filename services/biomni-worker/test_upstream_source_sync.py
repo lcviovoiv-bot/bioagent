@@ -259,13 +259,17 @@ class UpstreamSyncProvenanceTests(unittest.TestCase):
             "pharmacology.py must never carry a local patch; re-sync it instead",
         )
 
-    def test_database_keeps_only_the_two_open_backports(self):
+    def test_database_keeps_only_the_open_backports(self):
         actual = hashlib.sha256(_lf_bytes(DB_SOURCE)).hexdigest()
 
         self.assertEqual(self.lock["files"]["biomni/tool/database.py"], actual)
         self.assertEqual(
             {p["backport"] for p in self.lock["localPatches"] if p["file"] == "biomni/tool/database.py"},
-            {"snap-stanford/Biomni#379", "snap-stanford/Biomni#385"},
+            {
+                "snap-stanford/Biomni#379",
+                "snap-stanford/Biomni#381",
+                "snap-stanford/Biomni#385",
+            },
         )
 
     def test_upstream_tests_are_vendored_with_the_snapshot(self):
