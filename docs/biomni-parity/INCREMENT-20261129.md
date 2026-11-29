@@ -43,7 +43,7 @@ tag / PyPI 未动：`v0.0.8` 仍指向 `b5d1f34`，PyPI 仍 `0.0.8`。所以这�
 | 文件 | 做法 | 结果 |
 |---|---|---|
 | `upstream/biomni/biomni/tool/pharmacology.py` | 直接取 `77488682` 的 blob，LF 归一后写入 | 与上游**逐字节一致**；`localPatches` 里**没有**它的条目 |
-| `upstream/biomni/biomni/tool/database.py` | 先取 `77488682` 的 blob，再把本仓既有的 #379/#385 回填补丁原样重放（4 个 hunk，`git apply` 全部命中，偏移 +18 行） | 相对上游 = 恰好那 4 个 hunk；相对旧 vendored 文件 = 恰好上游这次 +19/−1 |
+| `upstream/biomni/biomni/tool/database.py` | 先取 `77488682` 的 blob，再把本仓既有的 #379/#385 回填补丁原样重放（4 个 hunk，`git apply` 全部命中，偏移 +18 行）；随后 #381（并行线 PR #764 带回、原基于 400c1f36）也按同样方式重放到新基线 | 相对上游 = 恰好 3 条回补（#379/#385/#381）；相对旧 vendored 文件 = 恰好上游这次 +19/−1 |
 | `upstream/biomni/tests/`（新增目录） | 两个上游测试文件原样放入 | 快照与上游仓库结构一致 |
 
 覆盖面对账（逐文件比，2026-11-29）：上游 `77488682` 共 233 个文件，快照含 230 个上游文件
@@ -55,7 +55,7 @@ tag / PyPI 未动：`v0.0.8` 仍指向 `b5d1f34`，PyPI 仍 `0.0.8`。所以这�
 重建后的三方校验（可复跑）：
 
 ```bash
-# 与上游 77488682 的差 = 只剩 4 个回填 hunk
+# 与上游 77488682 的差 = 只剩 3 条回补的 hunk（#379/#385/#381）
 diff -u upstream-77488682/biomni/tool/database.py upstream/biomni/biomni/tool/database.py
 # 与旧 vendored 文件的差 = 只剩上游这次的 openfda 改动
 git diff HEAD -- upstream/biomni/biomni/tool/database.py   # 20+/1-
@@ -71,9 +71,9 @@ git diff HEAD -- upstream/biomni/biomni/tool/database.py   # 20+/1-
 | 位置 | 字段 | 旧 | 新 |
 |---|---|---|---|
 | `services/biomni-worker/SOURCE.lock.json` | `treeSha256` | `7cddddea…`（@400c1f36） | `77d041f2b936e550b4c515945dd3a18cca2093cd76a4f11fd9165377b6c6d0d8`（@77488682） |
-| 同上 | `files["biomni/tool/database.py"]` | `4a05812c…` | `effbf5bdd4e788faf50dbdb155282e63423a643c2b6dd66a903117f3675e96b5` |
+| 同上 | `files["biomni/tool/database.py"]` | `4a05812c…` | `cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee`（含 #381） |
 | 同上 | `files["biomni/tool/pharmacology.py"]` | `2fcbb502…` | `ebae8fc3dad79aa35e902938592f51eace2bb96a4fb7d038bc3461103b6fe437` |
-| 同上 | `localPatches` | 2 条（#379/#385，`upstream` 指向 400c1f36） | 3 条：新增 `biomni/agent/a1.py` 的凭据脱敏补丁，另两条 `upstream` 改指 77488682 |
+| 同上 | `localPatches` | 2 条（#379/#385，`upstream` 指向 400c1f36） | 4 条：`a1.py` 凭据脱敏补丁 + 三条回补（#379/#385/#381），`upstream` 全部改指 77488682 |
 | `services/biomni-worker/UPSTREAM.lock.json` | `gitlinkCommit` | `400c1f36…` | `77488682…`（note 同步改写） |
 | `upstream/biomni/UPSTREAM-SOURCE.txt` | Commit SHA / date | 400c1f36 / 2026-01-15 | 77488682 / 2026-11-16，并追加 `Re-synced on: 2026-11-29` 段 |
 | `data/biomni-runtime/official-source.json` | `lockSha256` | — | 重算（`python scripts/sync-official-biomni-source.py`） |
@@ -132,8 +132,10 @@ git diff HEAD -- upstream/biomni/biomni/tool/database.py   # 20+/1-
 
 ## 六、边界与未做
 
-- **#379 / #385 仍是开放 PR**，`database.py` 因此继续带这两条回填；上游一旦合并，按
-  `BACKPORTS-20261128.md` §六逐条移除，本次不预先删。
+- **`database.py` 现在带三条未合并上游 PR 的回填**：#379（gnomAD schema 先加载）、#385（Monarch params 透传）、
+  #381（`query_paleobiology` 打开真实存在的 `paleobiology.pkl`、文档里的直连 endpoint 不再重复 `data1.2`）。
+  #381 是并行线（PR #764，2026-11-29 合入 main）先落在 `400c1f36` 基线上的，本次合并时**重放到 77488682 基线**，
+  不是文本合并。三条上游一旦各自合并，按 `BACKPORTS-20261128.md` §六逐条移除。
 - **#383（`execute` + `solution` 并存静默终止）** 属 A1 协议层，已在 TS 侧（`a1-protocol.ts` / `a1-loop.ts`）落地，
   与本次 Python 增量无关，不动。
 - **`melting_temperature` 简并碱基**等既有静默错**上游未修**，本次不发明补丁；记在
