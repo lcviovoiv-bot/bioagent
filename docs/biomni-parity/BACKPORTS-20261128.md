@@ -1,5 +1,9 @@
 # Biomni 上游补丁回填记录（2026-11-28）
 
+> **2026-11-29 更新**：上游 `main` 已前进到 `77488682`，vendored 快照随之重同步，本文的 `treeSha256`
+> 锚点（`7cddddea…` @400c1f36）与 §四 的哈希值已被 `INCREMENT-20261129.md` 取代；**两条回填本身仍在**
+> （`localPatches` 仍记 #379/#385，只是 `upstream` 指向改成了 77488682），§六 的移除条件不变。
+
 状态：**生效**。范围仅限 `upstream/biomni/biomni/tool/database.py` 的两个函数。
 本文行号均为**当前 vendored 文件**行号；重新同步上游后会漂移，以函数名 + `localPatches` 为准。
 

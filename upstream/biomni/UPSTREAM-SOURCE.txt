@@ -3,8 +3,8 @@ This file is added by lcviovoiv-bot/BioMaster for provenance; it is not part of 
 
 Canonical repository: https://github.com/snap-stanford/Biomni
 Default branch (copied): main
-Commit SHA (copied): 400c1f366b96a35ca253e13c9b06c5076af41d65
-Commit date: 2026-01-15T04:23:42Z
+Commit SHA (copied): 77488682d7f687486742a19f5177a1ea37cfb698
+Commit date: 2026-11-16T15:20:25Z
 Homepage: https://biomni.stanford.edu
 
 License files found in this snapshot (kept in place):
@@ -15,3 +15,9 @@ License files found in this snapshot (kept in place):
   - NO NOTICE / COPYING / COPYRIGHT files at repo root
 
 Copied on: 2026-09-14
+Re-synced on: 2026-11-29 (upstream main advanced 400c1f36 -> 77488682: FDA report-level
+  outcome flags in biomni/tool/pharmacology.py, direct OpenFDA search/sort/count/skip
+  parameters in biomni/tool/database.py, and upstream tests/ added). After re-sync,
+  biomni/tool/database.py still carries the two open upstream backports recorded in
+  services/biomni-worker/SOURCE.lock.json localPatches; biomni/agent/a1.py carries the
+  local credential-masking patch recorded there too.
