@@ -46,6 +46,12 @@ tag / PyPI 未动：`v0.0.8` 仍指向 `b5d1f34`，PyPI 仍 `0.0.8`。所以这�
 | `upstream/biomni/biomni/tool/database.py` | 先取 `77488682` 的 blob，再把本仓既有的 #379/#385 回填补丁原样重放（4 个 hunk，`git apply` 全部命中，偏移 +18 行） | 相对上游 = 恰好那 4 个 hunk；相对旧 vendored 文件 = 恰好上游这次 +19/−1 |
 | `upstream/biomni/tests/`（新增目录） | 两个上游测试文件原样放入 | 快照与上游仓库结构一致 |
 
+覆盖面对账（逐文件比，2026-11-29）：上游 `77488682` 共 233 个文件，快照含 230 个上游文件
+（+ 本仓自己的 `UPSTREAM-SOURCE.txt`）。**故意不取**的只有 3 个 dotfile：`.env.example`、
+`.gitignore`、`.pre-commit-config.yaml`——把上游 `.gitignore` 放进 `upstream/biomni/` 会让 vendored 目录
+按上游规则忽略文件（`*.pkl`、`data/` 一类），那是副作用而不是对齐。除此之外零缺口，`inventory.json`
+的 `inventoryInputs` 也仍是 49（工具源码 + schema 数没变）。
+
 重建后的三方校验（可复跑）：
 
 ```bash
@@ -92,11 +98,17 @@ git diff HEAD -- upstream/biomni/biomni/tool/database.py   # 20+/1-
 ## 四、对运行时的影响面
 
 - A1 worker 以 `BIOMNI_SOURCE_ROOT`（默认 `upstream/biomni`）加载源码（`services/biomni-worker/a1_chat_server.py:78`），
-  所以这两处修复**直接进 A1 的工具执行路径**，无需改 worker 代码。
-- Web/TS 侧**没有**这两个函数的镜像实现（`src/` 内检索 `total_reports` / `Life-threatening` / `hospitalization` 零命中），
-  `src/lib/pipelines/upstream-map.ts` 只是工具 id 登记表。因此这次不需要动 TS，动了反而不对齐。
-- 对外表现：`query_fda_adverse_events` 的摘要开始出现 Deaths / Life-threatening / Hospitalizations 三行；
-  `query_openfda` 的 `search_params` 等参数开始真正作用于请求（此前静默无效）。
+  这两处修复落在工具实现本身上，worker 代码一行不用改。
+- **能不能真发出去，取决于出口**：`services/biomni-worker/biomni_egress_policy.py` 的 `ALLOWED_HOSTS` 里有
+  `api.fda.gov`，走 GCP 出口代理的部署可以真调；`--unshare-net` 的沙箱里则必然失败。
+  这与 #379/#385 的处境相同——**源码正确性是确定的，线上能否观测到是部署侧的变量**，不要拿"线上没变化"当没修。
+- Web/TS 侧**没有**这两个函数的镜像实现：`src/lib/pipelines/real/runners/batch-i.ts` 的
+  `pharmacologyQueryUrl` 只拼 `search=patient.drug.medicinalproduct:"名"` + `count=…exact` + `limit`，
+  不产出结局统计，且编码形式（精确短语加引号、`count` 走 request 参数）**本来就与修复后的口径一致**；
+  `src/lib/pipelines/upstream-map.ts` 只是工具 id 登记表。所以这次不动 TS，动了反而不对齐。
+- 修复生效后的对外表现：`query_fda_adverse_events` 的摘要开始出现 Deaths / Life-threatening /
+  Hospitalizations 三行（此前这三行恒为 0、因而根本不打印）；`query_openfda` 的 `search_params` 等参数
+  开始真正作用于请求（此前解析完即被丢弃）。
 
 ---
 
