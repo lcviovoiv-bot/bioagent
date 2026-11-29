@@ -138,7 +138,19 @@ git diff HEAD -- upstream/biomni/biomni/tool/database.py   # 20+/1-
   与本次 Python 增量无关，不动。
 - **`melting_temperature` 简并碱基**等既有静默错**上游未修**，本次不发明补丁；记在
   `docs/biomni-parity/UPSTREAM-GA-FOLLOWUPS-20261128.md` 一类的跟进清单里。
-- 7 个开放 PR 的其余 5 个同样未合并，本轮不碰。
+- 开放 PR 共 **78 个**（2026-11-29 用 `state=open&per_page=100` 全量核对；此前文档里的「7 个」是
+  `per_page=8` 的取样偏差），除 #379/#385 外本轮一个都不碰。
+- **两份"跑过"的证据文件故意不改**，手改就等于伪造：
+  - `config/biomni/controller-probe/source-files.json` + `wheel-manifest.json` 仍描述 `400c1f36` 的
+    controller probe（`scripts/a1_run_controller_probe.py` 会拿 `files.json` 与它逐字节比对）。重抓需要
+    docker + 对应 wheel，属发布侧动作。
+  - `data/biomni-tools/tool-oracle-receipts.json` 的 `upstreamModuleSha256` 仍记旧值 → 按现行判定，
+    55 条 receipt 全部变 stale（生成器的 `oracleReceiptsStale` 会从 0 变 55）。需要在 oracle 运行时上
+    重录，本次不动。
+- 因此 `data/biomni-tools/tool-matrix.json` **只同步了 `inventoryVersionHash`**（`tests/biomni-tool-matrix.test.ts:209`
+  锁定的那一项），没有整份重生成：本机重生成会把 `runnable 55→0`、`validated 28→0`、
+  `oracleReceiptsStale 0→55`、`testReferenced 6→10` 一起写进去，那是"本机没有 receipt 环境"的生成漂移，
+  不是上游变化。矩阵里的 `validated` 到重录 receipt 之前属于**过期声明**，别拿它当执行证据。
 
 ---
 
