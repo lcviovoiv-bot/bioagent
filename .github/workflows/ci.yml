@@ -77,6 +77,10 @@ jobs:
       # 纯标准库（AST 取函数 + 注入 stub），不依赖 requests/Bio。
       - name: Upstream backports (gnomAD schema load, Monarch params forwarding)
         run: python -m unittest discover -s services/biomni-worker -p "test_database_backports.py" -v
+      # 上游 400c1f36 -> 77488682 的两处行为修复：FDA 结局数读报告级 seriousness* 标志，
+      # query_openfda 把 search/sort/count/skip 真发进请求。同样是纯标准库（AST 取函数 + 记录式 stub）。
+      - name: Upstream source sync (FDA outcome flags, OpenFDA direct params)
+        run: python -m unittest discover -s services/biomni-worker -p "test_upstream_source_sync.py" -v
       # 20261128 连接器 OAuth：授权码 + PKCE + 动态注册，全程 loopback 假 AS。
       - name: Connector OAuth (authorization code + PKCE)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-oauth.test.ts

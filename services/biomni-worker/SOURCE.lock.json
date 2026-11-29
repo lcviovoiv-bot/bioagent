@@ -3,7 +3,7 @@
   "license": "Apache-2.0",
   "publicEntryPoint": "biomni.agent.A1",
   "normalization": "UTF-8 source text CRLF to LF; binary bytes unchanged",
-  "treeSha256": "7cddddea7dda7f7284dfdcfd58e8592bedaeb4fc9f2809c0589b6459ea7d9f7d",
+  "treeSha256": "77d041f2b936e550b4c515945dd3a18cca2093cd76a4f11fd9165377b6c6d0d8",
   "files": {
     "biomni/__init__.py": "bf7c79a01931c0a24464bbfad90a9298fde2a8d28bb5982b5997c7f1e1739508",
     "biomni/agent/__init__.py": "68858e830e5b46b3cd33d35461659490da5b584c9743df955d51f01bdf248139",
@@ -40,7 +40,7 @@
     "biomni/tool/biophysics.py": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127",
     "biomni/tool/cancer_biology.py": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36",
     "biomni/tool/cell_biology.py": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
-    "biomni/tool/database.py": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
+    "biomni/tool/database.py": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
     "biomni/tool/example_mcp_tools/pubmed_mcp.py": "8468f76c812da89f793758732f3e5182ca00b74740a4b99f5485659677bdf5f7",
     "biomni/tool/genetics.py": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
     "biomni/tool/genomics.py": "74714f05594d4655e946107628114339452cab8eecbb4005feccea49be2906c5",
@@ -51,7 +51,7 @@
     "biomni/tool/microbiology.py": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3",
     "biomni/tool/molecular_biology.py": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
     "biomni/tool/pathology.py": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
-    "biomni/tool/pharmacology.py": "2fcbb502dbcb62f03fb0e70877836abe48645c8439cf89af7131b6c684fe6993",
+    "biomni/tool/pharmacology.py": "ebae8fc3dad79aa35e902938592f51eace2bb96a4fb7d038bc3461103b6fe437",
     "biomni/tool/physiology.py": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
     "biomni/tool/protocols/addgene/Addgene_ AAV ddPCR Titration.txt": "724e4b1be7d779bfee0e2b834a32226be19b4ba14001168d94b24dff61500773",
     "biomni/tool/protocols/addgene/Addgene_ AAV Production.txt": "4fe0e1d3f11b9015b092c9955759a2b751af96cbc8d3f7e437f40a83eda88323",
@@ -202,26 +202,33 @@
   },
   "localPatches": [
     {
+      "file": "biomni/agent/a1.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "patch": "local:credential-masking",
+      "sha256": "b8c13ffb1f73060cf2a8726e0ae8c112c4fce8f2759cead4a202abd420dac5c0",
+      "summary": "A1 environment dump masks api_key (and any key-bearing base_url) so live credentials are never printed"
+    },
+    {
       "file": "biomni/tool/database.py",
-      "upstream": "snap-stanford/Biomni@400c1f36",
+      "upstream": "snap-stanford/Biomni@77488682",
       "backport": "snap-stanford/Biomni#379",
-      "sha256": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
+      "sha256": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
       "summary": "query_gnomad: load gnomad.pkl before both branches; set description on the prompt path"
     },
     {
       "file": "biomni/tool/database.py",
-      "upstream": "snap-stanford/Biomni@400c1f36",
+      "upstream": "snap-stanford/Biomni@77488682",
       "backport": "snap-stanford/Biomni#385",
-      "sha256": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
+      "sha256": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
       "summary": "query_monarch: forward the model's params to _query_rest_api; do not add limit when the model already sent one"
     },
     {
       "file": "biomni/tool/database.py",
-      "upstream": "snap-stanford/Biomni@400c1f36",
+      "upstream": "snap-stanford/Biomni@77488682",
       "backport": "snap-stanford/Biomni#381",
-      "sha256": "12ce827077f6f6f0062b946af5fa3a8e9df87c89b7b8d76543ad0c102bd817c0",
+      "sha256": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
       "summary": "query_paleobiology: load the bundled paleobiology.pkl (pbdb.pkl never shipped); fix the documented direct endpoint so data1.2 is not doubled"
     }
   ],
-  "treeSha256Scope": "upstream snap-stanford/Biomni@400c1f36 unpatched tree; local backports listed in localPatches"
+  "treeSha256Scope": "upstream snap-stanford/Biomni@77488682 unpatched tree; treeSha256 = sha256 of canonical JSON {path: sha256} over files (LF-normalized); local deviations listed in localPatches"
 }

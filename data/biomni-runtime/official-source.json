@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/sync-official-biomni-source.py",
   "license": "Apache-2.0",
-  "lockSha256": "36b8e190f21c4632a83f8a06920390c0ff21e569cc0f062704384a715dfa5d01",
+  "lockSha256": "eba5092fcef060f0de58a5b9dd2059b07d74a2e7c9b73c4cd76ea23d894c77a9",
   "sourceFiles": {
     "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
     "biomni/tool/molecular_biology.py": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",

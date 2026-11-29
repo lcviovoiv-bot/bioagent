@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/snap-stanford/Biomni",
   "path": "upstream/biomni",
-  "gitlinkCommit": "400c1f366b96a35ca253e13c9b06c5076af41d65",
-  "gitlinkCommitNote": "snap-stanford/Biomni default-branch HEAD (2026-01-15, PR #259), 20 commits ahead of the v0.0.8 release tag. upstream/biomni is checked in as a plain directory, not a git submodule, so this commit is a provenance reference; the content-hash lock in data/biomni-tools/inventory.json is the authoritative identity check.",
+  "gitlinkCommit": "77488682d7f687486742a19f5177a1ea37cfb698",
+  "gitlinkCommitNote": "snap-stanford/Biomni default-branch HEAD (2026-11-16, merges #372/#373). upstream/biomni is checked in as a plain directory, not a git submodule, so this commit is a provenance reference; the content-hash lock in data/biomni-tools/inventory.json and services/biomni-worker/SOURCE.lock.json is the authoritative identity check.",
   "publicEntryPoint": "biomni.agent.A1",
   "invocation": "A1.go(prompt)",
   "automaticDataLakeDownload": false,
