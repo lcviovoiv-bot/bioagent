@@ -280,6 +280,8 @@ class SourceLockProvenanceTests(unittest.TestCase):
         self.assertEqual(
             {p["backport"] for p in patches},
             {
+                "snap-stanford/Biomni#322",
+                "snap-stanford/Biomni#328",
                 "snap-stanford/Biomni#378",
                 "snap-stanford/Biomni#379",
                 "snap-stanford/Biomni#381",
