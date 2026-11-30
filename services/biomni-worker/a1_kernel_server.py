@@ -49,9 +49,16 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import a1_kernel_adapter as kernel
 import a1_kernel_contract as contract
+import a1_kernel_sandbox as kernel_sandbox
 import kernel_extensions
 import kernel_skills
 import mcp_config
+
+# `BIOMNI_A1_KERNEL_EXECUTOR` 取这两个值都走 bwrap 硬化沙箱（`bwrap` 是可读的
+# 明确写法，`sandbox` 是它的同义词）。两者都**不会**回退到进程内 exec。
+_SANDBOX_EXECUTOR_KINDS = frozenset({"bwrap", "sandbox"})
+# 共享数据湖（宿主只读数据湖）的环境变量；kernel 只读它，不写。
+_SHARED_LAKE_ENV = "BIOMNI_A1_KERNEL_SHARED_DATA_LAKE"
 
 _MAX_BODY = 1_000_000
 
@@ -124,7 +131,10 @@ class KernelServerConfig:
     token: str
     host: str = "127.0.0.1"
     port: int = 18793
-    max_turns: int = 64
+    # `max_turns` 是**保留的 turn 记录条数**上限（内存里留多少条历史记录），
+    # 不是单轮的步数上限。单轮步数由 `kernel.run_turn(recursion_limit=500)`
+    # 控制，两者恰好都是 500，但语义不同、不要混用。
+    max_turns: int = 500
     max_active: int = 4
     default_timeout_seconds: int = 600
     upstream_defaults: kernel.UpstreamConfigDefaults | None = None
@@ -166,7 +176,7 @@ class KernelServerConfig:
             token=token,
             host=source.get("BIOMNI_A1_KERNEL_HOST", "127.0.0.1"),
             port=int(source.get("BIOMNI_A1_KERNEL_PORT", "18793")),
-            max_turns=int(source.get("BIOMNI_A1_KERNEL_MAX_TURNS", "64")),
+            max_turns=int(source.get("BIOMNI_A1_KERNEL_MAX_TURNS", "500")),
             max_active=int(source.get("BIOMNI_A1_KERNEL_MAX_ACTIVE", "4")),
             default_timeout_seconds=timeout_seconds,
             upstream_root=upstream_root,
@@ -191,7 +201,8 @@ class KernelServerConfig:
 class TurnStore:
     """Thread-safe bounded in-memory store. Replace with a DB in production."""
 
-    def __init__(self, max_turns: int = 64):
+    def __init__(self, max_turns: int = 500):
+        # 保留的 turn 记录条数（内存上限），与单轮 recursion_limit 无关。
         if isinstance(max_turns, bool) or not isinstance(max_turns, int) or not 1 <= max_turns <= 2048:
             raise ValueError("kernel_max_turns_invalid")
         self._max_turns = max_turns
@@ -374,10 +385,18 @@ class ProviderKernelRunner:
                 input_files=input_files,
             )
         finally:
-            if isinstance(executor, kernel.PersistentPythonExecutor):
-                executor.close()
-            elif isinstance(executor, kernel.HttpChatSandboxExecutor) and not executor.close():
-                print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
+            # 任何带 close() 的执行器都要显式关：bwrap 会话不关会一直占着
+            # cgroup 子树与 bwrap 进程，靠"子进程退出会带走"是不够干净的。
+            closer = getattr(executor, "close", None)
+            if callable(closer):
+                if isinstance(executor, kernel.HttpChatSandboxExecutor):
+                    if not closer():
+                        print("a1_kernel_worker_session_close_unconfirmed", file=sys.stderr)
+                else:
+                    try:
+                        closer()
+                    except Exception as error:
+                        print("a1_kernel_executor_close_failed:%s" % type(error).__name__, file=sys.stderr)
 
 
 @dataclass(frozen=True)
@@ -496,8 +515,13 @@ def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
                 input_files=request["inputFiles"], on_event=lambda event: _send_turn_frame(channel, "event", event),
             )
         finally:
-            if isinstance(executor, kernel.PersistentPythonExecutor):
-                executor.close()
+            # 同上：有 close() 就一定调，bwrap 会话不显式关会泄漏到子进程退出。
+            closer = getattr(executor, "close", None)
+            if callable(closer):
+                try:
+                    closer()
+                except Exception as error:
+                    print("a1_kernel_executor_close_failed:%s" % type(error).__name__, file=sys.stderr)
         _send_turn_frame(channel, "result", {"answer": result.answer, "rounds": result.rounds})
     except Exception as error:
         # The parent owns the public envelope; only this fixed classifier may
@@ -709,8 +733,30 @@ def _provider_model_settings(
         "temperature": temperature,
         "max_tokens": int(env.get("BIOMNI_A1_KERNEL_MAX_TOKENS", "8192")),
         "timeout": float(env.get("BIOMNI_A1_KERNEL_LLM_TIMEOUT_SECONDS", "540")),
-        "max_retries": 1,
+        "max_retries": _max_retries_from_env(env),
     }
+
+
+_MAX_RETRIES_DEFAULT = 2
+
+
+def _max_retries_from_env(env: Mapping[str, str]) -> int:
+    """``BIOMNI_A1_KERNEL_MAX_RETRIES``，默认 2（与 langchain 默认一致），clamp 0..5。
+
+    旧值硬编码 1：一次 429/连接抖动就让整轮分析失败。2 次重试在"别把限额
+    耗光"和"别因为一次抖动丢掉一轮 20 分钟的分析"之间取得平衡；上限 5 防止
+    运维把它配成无限重试。
+    """
+    raw = env.get("BIOMNI_A1_KERNEL_MAX_RETRIES")
+    if raw is None or raw.strip() == "":
+        return _MAX_RETRIES_DEFAULT
+    try:
+        value = int(raw.strip(), 10)
+    except (TypeError, ValueError):
+        raise KernelServerDisabled("a1_kernel_max_retries_invalid") from None
+    if not 0 <= value <= 5:
+        raise KernelServerDisabled("a1_kernel_max_retries_invalid")
+    return value
 
 
 def _provider_model_type() -> Any:
@@ -828,6 +874,61 @@ def conversation_data_lake(conversation_id: str) -> Path | None:
     return None if root is None else root / "biomni_data" / "data_lake"
 
 
+def shared_data_lake_root(env: Mapping[str, str] | None = None) -> Path | None:
+    """共享（只读）数据湖根；未配置返回 ``None``。
+
+    生产用 ``BIOMNI_A1_KERNEL_SHARED_DATA_LAKE`` 指向宿主整份数据湖
+    （例如 ``/opt/biomni/data-lake``）。沙箱只读挂载同一个绝对路径，kernel 这边
+    用符号链接把它暴露进本会话的 ``biomni_data/data_lake``，因此：
+      * 数据湖不进每一轮的 upload/prune 逻辑（不会被复制、不会被删）；
+      * 用户上传的同名真实文件永远优先（链接时跳过已存在的名字）。
+    """
+    source = env if env is not None else os.environ
+    raw = (source.get(_SHARED_LAKE_ENV) or "").strip()
+    if not raw:
+        return None
+    return Path(raw).absolute()
+
+
+def _inside(path: Path, root: Path) -> bool:
+    """``path`` 解析后是否落在 ``root`` 里（用于识别共享湖符号链接）。"""
+    try:
+        Path(os.path.realpath(path)).relative_to(Path(os.path.realpath(root)))
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def link_shared_data_lake(data_lake: Path, shared_root: Path | None) -> dict[str, Any]:
+    """把共享湖的每个文件以符号链接暴露到 ``data_lake``；绝不覆盖真实文件。"""
+    if shared_root is None:
+        return {"root": None, "linked": 0}
+    summary: dict[str, Any] = {"root": str(shared_root), "linked": 0}
+    try:
+        if not shared_root.is_dir():
+            # 与 executor 侧一致：配置了就必须存在，这里只记录（executor 会
+            # fail-closed 抛 a1_kernel_shared_data_lake_missing）。
+            summary["error"] = "a1_kernel_shared_data_lake_missing"
+            return summary
+        entries = sorted(shared_root.iterdir(), key=lambda item: item.name)
+    except OSError:
+        summary["error"] = "a1_kernel_shared_data_lake_unreadable"
+        return summary
+    for item in entries:
+        try:
+            if item.is_symlink() or not item.is_file():
+                continue
+            target = data_lake / item.name
+            if target.exists() or target.is_symlink():
+                # 用户上传的同名文件优先，绝覆盖。
+                continue
+            target.symlink_to(item)
+            summary["linked"] += 1
+        except OSError:
+            continue
+    return summary
+
+
 def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str]) -> dict[str, Any]:
     """Make the conversation work dir hold exactly this turn's inputs (A5-b).
 
@@ -841,10 +942,15 @@ def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str
     if data_lake is None:
         raise contract.KernelRequestError("kernel_conversation_id_invalid")
     data_lake.mkdir(parents=True, exist_ok=True)
+    shared_root = shared_data_lake_root()
     keep = list(dict.fromkeys(input_files))
     pruned: list[str] = []
     for item in sorted(data_lake.iterdir(), key=lambda path: path.name):
         if item.name in keep:
+            continue
+        # 指向共享数据湖的符号链接是本会话的"基础设施"，不是上一轮的上传：
+        # 清理循环必须放过它们（否则每轮都要重建一次链接）。
+        if item.is_symlink() and shared_root is not None and _inside(item, shared_root):
             continue
         try:
             if item.is_symlink() or item.is_file():
@@ -860,6 +966,7 @@ def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str
         "inputs": existing,
         "pruned": pruned,
         "missing": [name for name in keep if name not in existing],
+        "sharedLake": link_shared_data_lake(data_lake, shared_root),
     }
 
 
@@ -1367,6 +1474,41 @@ def _responses_from_env(env: Mapping[str, str]) -> list[str]:
     return payload
 
 
+def _sandbox_session_dir(env: Mapping[str, str], work_dir: str | None = None) -> str:
+    """bwrap 执行器要的会话目录：``<work_root>/conversations/<session>``。
+
+    provider 路径已经由 ``prepare_conversation_workdir`` 造好了
+    ``<work_root>/conversations/<conversationId>``，直接用它；scripted/dev 路径
+    没有会话，就在 work dir 下用一个固定的本地会话名（同样受
+    ``KernelSandboxConfig`` 的"直接子目录"校验约束）。
+    """
+    if work_dir:
+        return str(work_dir)
+    root = Path(env.get("BIOMNI_A1_KERNEL_WORK_DIR") or "/var/lib/biomni-kernel")
+    name = (env.get("BIOMNI_A1_KERNEL_SESSION_ID") or "kernel-local").strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", name):
+        name = "kernel-local"
+    local = root / "conversations" / name
+    try:
+        # 只有这条 dev/scripted 路径没有经过 prepare_conversation_workdir，
+        # 因此这里自己把目录建出来（权限交给 executor 的 _ensure_workdir）。
+        local.mkdir(mode=0o700, parents=True, exist_ok=True)
+    except OSError:
+        pass
+    return str(local)
+
+
+def _sandbox_config_from_env(env: Mapping[str, str], work_dir: str | None = None):
+    """构造 ``KernelSandboxConfig``；不可用时抛 ``KernelServerDisabled``。
+
+    绝不回退到 persistent：沙箱起不来就必须让 turn 明确失败（fail-closed）。
+    """
+    try:
+        return kernel_sandbox.KernelSandboxConfig.from_env(env, _sandbox_session_dir(env, work_dir))
+    except kernel_sandbox.KernelSandboxError as error:
+        raise KernelServerDisabled(error.code) from None
+
+
 def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
     kind = env.get("BIOMNI_A1_KERNEL_EXECUTOR", "subprocess")
     if kind == "http":
@@ -1378,6 +1520,9 @@ def _executor_from_env(env: Mapping[str, str]) -> kernel.SandboxExecutor:
         return kernel.SubprocessPythonExecutor(cwd=env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
     if kind == "persistent":
         return kernel.PersistentPythonExecutor(cwd=env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
+    if kind in _SANDBOX_EXECUTOR_KINDS:
+        config = _sandbox_config_from_env(env)
+        return kernel_sandbox.KernelSandboxExecutor(config)
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
@@ -1393,6 +1538,12 @@ def _provider_executor_factory(
     if kind == "subprocess":
         executor = kernel.SubprocessPythonExecutor(cwd=work_dir or env.get("BIOMNI_A1_KERNEL_WORK_DIR") or None)
         return lambda: executor
+    if kind in _SANDBOX_EXECUTOR_KINDS:
+        # 每个 turn 一个 bwrap 会话；构造失败（bwrap/cgroup/egress 缺失）在
+        # 子进程里抛 KernelServerDisabled，turn 直接失败，绝不回退 persistent。
+        def _build_sandbox() -> kernel.SandboxExecutor:
+            return kernel_sandbox.KernelSandboxExecutor(_sandbox_config_from_env(env, work_dir))
+        return _build_sandbox
     raise KernelServerDisabled("a1_kernel_executor_invalid")
 
 
