@@ -3532,18 +3532,19 @@ class OpenFDAClient:
         """Build FDA API search parameters from input parameters."""
         fda_params = {}
 
-        # Handle drug name searches
+        # Handle drug name searches. The name is quoted so a multi-word name
+        # ("valproic acid") is matched as a phrase, not as separate words.
         if "drug_name" in params:
             drug_name = params["drug_name"]
             if endpoint == "drug/event":
                 # For adverse events, search in medicinalproduct field
-                fda_params["search"] = f"patient.drug.medicinalproduct:{drug_name}"
+                fda_params["search"] = f'patient.drug.medicinalproduct:"{drug_name}"'
             elif endpoint == "drug/label":
                 # For drug labels, search in brand name
-                fda_params["search"] = f"openfda.brand_name:{drug_name}"
+                fda_params["search"] = f'openfda.brand_name:"{drug_name}"'
             elif endpoint == "drug/enforcement":
                 # For enforcement/recalls, search in brand name
-                fda_params["search"] = f"openfda.brand_name:{drug_name}"
+                fda_params["search"] = f'openfda.brand_name:"{drug_name}"'
 
         # Handle other parameters
         for key, value in params.items():
@@ -3641,7 +3642,10 @@ class OpenFDAClient:
         endpoint = "drug/enforcement"
         params = {"drug_name": drug_name, "limit": 100}
 
-        return self._make_request(endpoint, params)
+        response = self._make_request(endpoint, params)
+        if classification:
+            response = _apply_fda_filters(response, {"classification": classification})
+        return response
 
 
 # Helper Functions for OpenFDA Data Processing
@@ -3666,6 +3670,13 @@ def _standardize_drug_name_fda(drug_name: str) -> str:
     return name
 
 
+_FDA_OUTCOME_FIELDS = {
+    "life_threatening": "seriousnesslifethreatening",
+    "hospitalization": "seriousnesshospitalization",
+    "death": "seriousnessdeath",
+}
+
+
 def _apply_fda_filters(response_data: dict, filters: dict) -> dict:
     """Apply post-query filtering to FDA responses."""
     if not response_data.get("results"):
@@ -3676,33 +3687,24 @@ def _apply_fda_filters(response_data: dict, filters: dict) -> dict:
     for result in response_data["results"]:
         include = True
 
-        # Apply severity filter
+        # Apply severity filter; listing both levels keeps every report
         if filters.get("severity_filter") or filters.get("severity"):
             severity_list = filters.get("severity_filter", filters.get("severity", []))
-            if "serious" in severity_list:
+            if "serious" in severity_list and "non_serious" not in severity_list:
                 # For serious filter, only include if serious == '1'
                 if result.get("serious") != "1":
                     include = False
-            elif "non_serious" in severity_list:
+            elif "non_serious" in severity_list and "serious" not in severity_list:
                 # For non-serious filter, only include if serious != '1'
                 if result.get("serious") == "1":
                     include = False
 
-        # Apply outcome filter
+        # Apply outcome filter; keep the report if it has any of the listed outcomes
         if (filters.get("outcome_filter") or filters.get("outcome")) and include:
             outcome_list = filters.get("outcome_filter", filters.get("outcome", []))
-            if "life_threatening" in outcome_list:
-                # Check if the result has life threatening outcome
-                if result.get("seriousnesslifethreatening") != "1":
-                    include = False
-            elif "hospitalization" in outcome_list:
-                # Check if the result has hospitalization outcome
-                if result.get("seriousnesshospitalization") != "1":
-                    include = False
-            elif "death" in outcome_list:
-                # Check if the result has death outcome
-                if result.get("seriousnessdeath") != "1":
-                    include = False
+            outcome_fields = [field for outcome, field in _FDA_OUTCOME_FIELDS.items() if outcome in outcome_list]
+            if outcome_fields and not any(result.get(field) == "1" for field in outcome_fields):
+                include = False
 
         # Apply classification filter (for recalls)
         if filters.get("classification") and include:
@@ -4092,6 +4094,8 @@ def query_fda_adverse_events(
 
         # Query adverse events
         response = client.query_adverse_events(standardized_name, limit=limit)
+        if response.get("error"):
+            return f"Error querying FDA adverse events for {drug_name}: {response['error']}"
 
         # Apply filters if specified
         if severity_filter or outcome_filter:

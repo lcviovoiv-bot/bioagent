@@ -7,7 +7,7 @@
   "files": {
     "biomni/__init__.py": "bf7c79a01931c0a24464bbfad90a9298fde2a8d28bb5982b5997c7f1e1739508",
     "biomni/agent/__init__.py": "68858e830e5b46b3cd33d35461659490da5b584c9743df955d51f01bdf248139",
-    "biomni/agent/a1.py": "b8c13ffb1f73060cf2a8726e0ae8c112c4fce8f2759cead4a202abd420dac5c0",
+    "biomni/agent/a1.py": "4a39c9359790947b12e7beb90cf20b1e6690cf05890ce22d9ad017b48be02088",
     "biomni/agent/env_collection.py": "2c02fca7b8c0f18f752aebab547e5138877792aa96a67b2f6355f089156f7d73",
     "biomni/agent/function_generator.py": "0968026f58848d2510ceb587c0f1522612eaed927f22c689570bfff37779c5d9",
     "biomni/agent/qa_llm.py": "d127ffc4ce5e013df31d165aa2a3a22549bca5fec0179a39077854594a1accfd",
@@ -40,10 +40,10 @@
     "biomni/tool/biophysics.py": "7eb57d570d516ab22c089f0ff22141d3bb4f0fa73875208f32bcf375a0cb4127",
     "biomni/tool/cancer_biology.py": "f0b7551bf8dccbe0310558a960c724c0ffaf39ea54785664089a7d3b43d69a36",
     "biomni/tool/cell_biology.py": "45f8edb43c079cab4727211ae6cecbf603577b4d886cd05295fabdd561a763af",
-    "biomni/tool/database.py": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
+    "biomni/tool/database.py": "8e7d582851371a967bde4523c29fbcbbf6a37b8cecb84117f69b8a5a00a34c8a",
     "biomni/tool/example_mcp_tools/pubmed_mcp.py": "8468f76c812da89f793758732f3e5182ca00b74740a4b99f5485659677bdf5f7",
     "biomni/tool/genetics.py": "e8afb4cd575c54b6277cc5a704fc060e9cdf8d0e6a6d72ea9c28d15267ec1e44",
-    "biomni/tool/genomics.py": "74714f05594d4655e946107628114339452cab8eecbb4005feccea49be2906c5",
+    "biomni/tool/genomics.py": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
     "biomni/tool/glycoengineering.py": "ed3726d318f239e98183a359f18bcd341f4159ef2e400322c6141f77dcd2aff2",
     "biomni/tool/immunology.py": "ef97b6bfdd52a935078e0ea4cdd8641edb2d4c1ff7f77f206b551a293fb6bdb4",
     "biomni/tool/lab_automation.py": "cd93f22b8227d22438109a522881a7b0ae3d7fe14844819afecfb4fc8a4ecc7c",
@@ -51,7 +51,7 @@
     "biomni/tool/microbiology.py": "97ee7972ad15a54aa5f5960797069bfb698e4127269bf091c513ce0cc8a814c3",
     "biomni/tool/molecular_biology.py": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
     "biomni/tool/pathology.py": "311595e67205a2f7d6e9a5b49c3eca7c33f028c5d6205b91170d3c0e5b2131c8",
-    "biomni/tool/pharmacology.py": "ebae8fc3dad79aa35e902938592f51eace2bb96a4fb7d038bc3461103b6fe437",
+    "biomni/tool/pharmacology.py": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
     "biomni/tool/physiology.py": "18a864d4b3c68e3290b105ac686cf2536d890c5d122779926c62dcce1ff30d55",
     "biomni/tool/protocols/addgene/Addgene_ AAV ddPCR Titration.txt": "724e4b1be7d779bfee0e2b834a32226be19b4ba14001168d94b24dff61500773",
     "biomni/tool/protocols/addgene/Addgene_ AAV Production.txt": "4fe0e1d3f11b9015b092c9955759a2b751af96cbc8d3f7e437f40a83eda88323",
@@ -205,29 +205,106 @@
       "file": "biomni/agent/a1.py",
       "upstream": "snap-stanford/Biomni@77488682",
       "patch": "local:credential-masking",
-      "sha256": "b8c13ffb1f73060cf2a8726e0ae8c112c4fce8f2759cead4a202abd420dac5c0",
+      "sha256": "4a39c9359790947b12e7beb90cf20b1e6690cf05890ce22d9ad017b48be02088",
       "summary": "A1 environment dump masks api_key (and any key-bearing base_url) so live credentials are never printed"
     },
     {
       "file": "biomni/tool/database.py",
       "upstream": "snap-stanford/Biomni@77488682",
       "backport": "snap-stanford/Biomni#379",
-      "sha256": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
+      "sha256": "8e7d582851371a967bde4523c29fbcbbf6a37b8cecb84117f69b8a5a00a34c8a",
       "summary": "query_gnomad: load gnomad.pkl before both branches; set description on the prompt path"
     },
     {
       "file": "biomni/tool/database.py",
       "upstream": "snap-stanford/Biomni@77488682",
       "backport": "snap-stanford/Biomni#385",
-      "sha256": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
+      "sha256": "8e7d582851371a967bde4523c29fbcbbf6a37b8cecb84117f69b8a5a00a34c8a",
       "summary": "query_monarch: forward the model's params to _query_rest_api; do not add limit when the model already sent one"
     },
     {
       "file": "biomni/tool/database.py",
       "upstream": "snap-stanford/Biomni@77488682",
       "backport": "snap-stanford/Biomni#381",
-      "sha256": "cd6794a71bfaf35d545ea625c5c555465d3400c9568c338cde7035498a7687ee",
+      "sha256": "8e7d582851371a967bde4523c29fbcbbf6a37b8cecb84117f69b8a5a00a34c8a",
       "summary": "query_paleobiology: load the bundled paleobiology.pkl (pbdb.pkl never shipped); fix the documented direct endpoint so data1.2 is not doubled"
+    },
+    {
+      "file": "biomni/agent/a1.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#329",
+      "sha256": "4a39c9359790947b12e7beb90cf20b1e6690cf05890ce22d9ad017b48be02088",
+      "summary": "A1: configurable recursion_limit, fresh thread per call (no checkpointer leak), GraphRecursionError summarised into a user-facing message"
+    },
+    {
+      "file": "biomni/agent/a1.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#333",
+      "sha256": "4a39c9359790947b12e7beb90cf20b1e6690cf05890ce22d9ad017b48be02088",
+      "summary": "A1 execute node: loop guard blocks a code block that already failed identically twice and asks the model to change strategy"
+    },
+    {
+      "file": "biomni/agent/a1.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#357",
+      "sha256": "4a39c9359790947b12e7beb90cf20b1e6690cf05890ce22d9ad017b48be02088",
+      "summary": "A1 add_mcp: one long-lived MCP session per server (stdio or Streamable HTTP) via biomni.mcp_client; tool results normalised to text"
+    },
+    {
+      "file": "biomni/tool/database.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#378",
+      "sha256": "8e7d582851371a967bde4523c29fbcbbf6a37b8cecb84117f69b8a5a00a34c8a",
+      "summary": "_query_rest_api: every REST call has a (5, 30) timeout; GETs retry 429/5xx/connection errors up to 3 attempts and honour Retry-After <= 10s"
+    },
+    {
+      "file": "biomni/tool/pharmacology.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#376",
+      "sha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
+      "summary": "query_drug_recalls: apply the classification filter the signature already advertises"
+    },
+    {
+      "file": "biomni/tool/pharmacology.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#377",
+      "sha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
+      "summary": "query_fda_adverse_events: surface a request error instead of reporting an empty, successful search"
+    },
+    {
+      "file": "biomni/tool/pharmacology.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#384",
+      "sha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
+      "summary": "OpenFDA search terms quote the drug name so a multi-word name matches as a phrase"
+    },
+    {
+      "file": "biomni/tool/pharmacology.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#386",
+      "sha256": "6e48103d40bd1e3d160729d1f0e99a23d3e7bc7f5c74af51e4dd48a641b19c9d",
+      "summary": "_apply_fda_filters: outcome and severity lists are OR-matched instead of only the first entry being honoured"
+    },
+    {
+      "file": "biomni/tool/genomics.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "backport": "snap-stanford/Biomni#276",
+      "sha256": "ad08ef6c55e7b1bd902865fbb947e4f467d48e4a1e71ff9d855e9e2b18b65cc2",
+      "summary": "genomics: esm/gseapy/pybiomart/tqdm imported inside the functions that use them so the module imports without the heavy stack"
+    },
+    {
+      "file": "biomni/agent/execution_guard.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "patch": "local:new-file",
+      "sha256": "b80fea48ef51d60519e83e50a17bc3132cef2bed0b135e4a6820627772ca3ae2",
+      "summary": "New module for #333: signature-based tracker of consecutive identical execution failures (stdlib only)"
+    },
+    {
+      "file": "biomni/mcp_client.py",
+      "upstream": "snap-stanford/Biomni@77488682",
+      "patch": "local:new-file",
+      "sha256": "05e6a33927c034075158b12dec5e8c3d4dfd6e5fd5d461e7056dcbce3a0f1394",
+      "summary": "New module for #357: process-wide MCP client manager holding one live session per server on a background event loop"
     }
   ],
   "treeSha256Scope": "upstream snap-stanford/Biomni@77488682 unpatched tree; treeSha256 = sha256 of canonical JSON {path: sha256} over files (LF-normalized); local deviations listed in localPatches"

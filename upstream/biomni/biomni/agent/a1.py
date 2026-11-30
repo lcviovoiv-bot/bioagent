@@ -2,18 +2,27 @@ import glob
 import inspect
 import os
 import re
+import uuid
 from collections.abc import Generator
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 import pandas as pd
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 
+from biomni.agent.execution_guard import (
+    ExecutionFailureState,
+    blocked_execution_message,
+    record_execution_result,
+    repeated_failure_guidance,
+    should_block_execution,
+)
 from biomni.config import default_config
 from biomni.know_how import KnowHowLoader
 from biomni.llm import SourceType, get_llm
@@ -51,6 +60,7 @@ if os.path.exists(".env"):
 class AgentState(TypedDict):
     messages: list[BaseMessage]
     next_step: str | None
+    execution_failure: NotRequired[ExecutionFailureState | None]
 
 
 class A1:
@@ -65,6 +75,7 @@ class A1:
         api_key: str | None = None,
         commercial_mode: bool | None = None,
         expected_data_lake_files: list | None = None,
+        recursion_limit: int | None = None,
     ):
         """Initialize the biomni agent.
 
@@ -77,6 +88,7 @@ class A1:
             base_url: Base URL for custom model serving (e.g., "http://localhost:8000/v1")
             api_key: API key for the custom LLM
             commercial_mode: If True, excludes datasets that require commercial licenses or are non-commercial only
+            recursion_limit: Maximum number of graph steps per execution (default: 500)
 
         """
         # Use default_config values for unspecified parameters
@@ -96,6 +108,8 @@ class A1:
             api_key = default_config.api_key if default_config.api_key else "EMPTY"
         if commercial_mode is None:
             commercial_mode = default_config.commercial_mode
+        if recursion_limit is None:
+            recursion_limit = 500
 
         # Import appropriate env_desc based on commercial_mode
         if commercial_mode:
@@ -111,6 +125,7 @@ class A1:
         self.data_lake_dict = data_lake_dict
         self.library_content_dict = library_content_dict
         self.commercial_mode = commercial_mode
+        self.recursion_limit = recursion_limit
 
         # Display configuration in a nice, readable format
         print("\n" + "=" * 50)
@@ -364,6 +379,8 @@ class A1:
         with its tools exposed as synchronous wrapper functions.
 
         Supports both manual tool definitions and automatic tool discovery from MCP servers.
+        A server is either a local `command` (stdio) or a `url` (Streamable HTTP); each
+        server keeps one session open for the life of the process.
 
         Args:
             config_path: Path to the MCP configuration YAML file containing server
@@ -374,78 +391,32 @@ class A1:
             yaml.YAMLError: If the config file is malformed
             RuntimeError: If MCP server initialization fails
         """
-        import asyncio
         import os
         import sys
         import types
         from pathlib import Path
 
-        import nest_asyncio
         import yaml
-        from mcp import ClientSession
-        from mcp.client.stdio import StdioServerParameters, stdio_client
 
-        nest_asyncio.apply()
+        from biomni.mcp_client import DEFAULT_TIMEOUT_S, MCPServerConfig, get_manager
 
-        def discover_mcp_tools_sync(server_params: StdioServerParameters) -> list[dict]:
-            """Discover available tools from MCP server synchronously."""
-            try:
+        manager = get_manager()
 
-                async def _discover_async():
-                    async with stdio_client(server_params) as (reader, writer):
-                        async with ClientSession(reader, writer) as session:
-                            await session.initialize()
+        def expand_env(values: dict) -> dict:
+            """Replace "${VAR}" values with os.getenv("VAR", "")."""
+            expanded = {}
+            for key, value in (values or {}).items():
+                if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
+                    expanded[key] = os.getenv(value[2:-1], "")
+                else:
+                    expanded[key] = value
+            return expanded
 
-                            # Get available tools
-                            tools_result = await session.list_tools()
-                            tools = tools_result.tools if hasattr(tools_result, "tools") else tools_result
-
-                            discovered_tools = []
-                            for tool in tools:
-                                if hasattr(tool, "name"):
-                                    discovered_tools.append(
-                                        {
-                                            "name": tool.name,
-                                            "description": tool.description,
-                                            "inputSchema": tool.inputSchema,
-                                        }
-                                    )
-                                else:
-                                    print(f"Warning: Skipping tool with no name attribute: {tool}")
-
-                            return discovered_tools
-
-                return asyncio.run(_discover_async())
-            except Exception as e:
-                print(f"Failed to discover tools: {e}")
-                return []
-
-        def make_mcp_wrapper(cmd: str, args: list[str], tool_name: str, doc: str, env_vars: dict = None):
-            """Create a synchronous wrapper for an async MCP tool call."""
+        def make_mcp_wrapper(server_name: str, tool_name: str, doc: str):
+            """Create a synchronous wrapper that calls the tool over the server's shared session."""
 
             def sync_tool_wrapper(**kwargs):
-                """Synchronous wrapper for MCP tool execution."""
-                try:
-                    server_params = StdioServerParameters(command=cmd, args=args, env=env_vars)
-
-                    async def async_tool_call():
-                        async with stdio_client(server_params) as (reader, writer):
-                            async with ClientSession(reader, writer) as session:
-                                await session.initialize()
-                                result = await session.call_tool(tool_name, kwargs)
-                                content = result.content[0]
-                                if hasattr(content, "json"):
-                                    return content.json()
-                                return content.text
-
-                    try:
-                        loop = asyncio.get_running_loop()
-                        return loop.create_task(async_tool_call())
-                    except RuntimeError:
-                        return asyncio.run(async_tool_call())
-
-                except Exception as e:
-                    raise RuntimeError(f"MCP tool execution failed for '{tool_name}': {e}") from e
+                return manager.call_tool(server_name, tool_name, kwargs)
 
             sync_tool_wrapper.__name__ = tool_name
             sync_tool_wrapper.__doc__ = doc
@@ -474,25 +445,25 @@ class A1:
             if not server_meta.get("enabled", True):
                 continue
 
-            # Validate command configuration
-            cmd_list = server_meta.get("command", [])
-            if not cmd_list or not isinstance(cmd_list, list):
+            # A server is either a local command (stdio) or a URL (Streamable HTTP)
+            cmd_list = server_meta.get("command")
+            url = server_meta.get("url")
+            if cmd_list is not None and (not cmd_list or not isinstance(cmd_list, list)):
                 print(f"Warning: Invalid command configuration for server '{server_name}'")
                 continue
-
-            cmd, *args = cmd_list
-
-            # Process environment variables
-            env_vars = server_meta.get("env", {})
-            if env_vars:
-                processed_env = {}
-                for key, value in env_vars.items():
-                    if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
-                        var_name = value[2:-1]
-                        processed_env[key] = os.getenv(var_name, "")
-                    else:
-                        processed_env[key] = value
-                env_vars = processed_env
+            try:
+                server_config = MCPServerConfig(
+                    name=server_name,
+                    command=cmd_list,
+                    env=expand_env(server_meta.get("env", {})),
+                    url=url,
+                    headers=expand_env(server_meta.get("headers", {})),
+                    timeout=float(server_meta.get("timeout", DEFAULT_TIMEOUT_S)),
+                )
+            except ValueError as e:
+                print(f"Warning: {e}")
+                continue
+            manager.register(server_config)
 
             # Create module namespace for this MCP server
             mcp_module_name = f"mcp_servers.{server_name}"
@@ -504,8 +475,7 @@ class A1:
 
             if not tools_config:
                 try:
-                    server_params = StdioServerParameters(command=cmd, args=args, env=env_vars)
-                    tools_config = discover_mcp_tools_sync(server_params)
+                    tools_config = manager.list_tools(server_name)
 
                     if tools_config:
                         print(f"Discovered {len(tools_config)} tools from {server_name} MCP server")
@@ -543,7 +513,7 @@ class A1:
                     continue
 
                 # Create wrapper function
-                wrapper_function = make_mcp_wrapper(cmd, args, tool_name, description, env_vars)
+                wrapper_function = make_mcp_wrapper(server_name, tool_name, description)
 
                 # Add to module namespace
                 setattr(server_module, tool_name, wrapper_function)
@@ -1486,6 +1456,12 @@ Each library is listed with its description to help you understand its functiona
             if execute_match:
                 code = execute_match.group(1)
 
+                if should_block_execution(state.get("execution_failure"), code):
+                    observation = f"\n<observation>{blocked_execution_message()}</observation>"
+                    state["messages"].append(AIMessage(content=observation.strip()))
+                    state["next_step"] = "generate"
+                    return state
+
                 # Set timeout duration (10 minutes = 600 seconds)
                 timeout = self.timeout_seconds
 
@@ -1525,6 +1501,14 @@ Each library is listed with its description to help you understand its functiona
                     result = run_with_timeout(run_python_repl, [code], timeout=timeout)
 
                     # Plots are now captured directly in the execution entry above
+
+                state["execution_failure"] = record_execution_result(
+                    state.get("execution_failure"),
+                    code,
+                    result,
+                )
+                if state["execution_failure"] is not None and state["execution_failure"]["count"] >= 2:
+                    result += "\n\n" + repeated_failure_guidance(state["execution_failure"]["count"])
 
                 if len(result) > 10000:
                     result = (
@@ -1645,10 +1629,16 @@ Each library is listed with its description to help you understand its functiona
         workflow.add_edge("execute", "generate")
         workflow.add_edge(START, "generate")
 
-        # Compile the workflow
+        # Compile the workflow without a checkpointer by default.
+        # A checkpointer enables cross-call state persistence keyed by
+        # thread_id. The common path (go()/go_stream() with no thread_id)
+        # uses a fresh random thread per call, so attaching a checkpointer
+        # here would accumulate an in-memory checkpoint per thread forever
+        # (memory leak -- the "state buildup" reported in issue #237).
+        # When a caller explicitly passes a thread_id, go()/go_stream()
+        # attach the checkpointer on demand to enable multi-turn memory.
         self.app = workflow.compile()
         self.checkpointer = MemorySaver()
-        self.app.checkpointer = self.checkpointer
         # display(Image(self.app.get_graph().draw_mermaid_png()))
 
     def _prepare_resources_for_retrieval(self, prompt):
@@ -1764,11 +1754,14 @@ Each library is listed with its description to help you understand its functiona
 
         return selected_resources_names
 
-    def go(self, prompt):
+    def go(self, prompt, thread_id=None):
         """Execute the agent with the given prompt.
 
         Args:
             prompt: The user's query
+            thread_id: Optional conversation thread ID. If None, a fresh
+                thread is created for each call so state does not accumulate
+                across independent executions.
 
         """
         self.critic_count = 0
@@ -1778,25 +1771,56 @@ Each library is listed with its description to help you understand its functiona
             selected_resources_names = self._prepare_resources_for_retrieval(prompt)
             self.update_system_prompt_with_selected_resources(selected_resources_names)
 
-        inputs = {"messages": [HumanMessage(content=prompt)], "next_step": None}
-        config = {"recursion_limit": 500, "configurable": {"thread_id": 42}}
+        inputs = {
+            "messages": [HumanMessage(content=prompt)],
+            "next_step": None,
+            "execution_failure": None,
+        }
+        # Default: fresh thread per call, no checkpointer attached (no state
+        # accumulation across independent executions). When a caller passes an
+        # explicit thread_id, attach the checkpointer to enable multi-turn
+        # memory for that conversation.
+        if thread_id is None:
+            config = {
+                "recursion_limit": self.recursion_limit,
+                "configurable": {"thread_id": uuid.uuid4().hex},
+            }
+            self.app.checkpointer = None
+        else:
+            config = {
+                "recursion_limit": self.recursion_limit,
+                "configurable": {"thread_id": thread_id},
+            }
+            self.app.checkpointer = self.checkpointer
         self.log = []
 
         # Store the final conversation state for markdown generation
         final_state = None
 
-        for s in self.app.stream(inputs, stream_mode="values", config=config):
-            message = s["messages"][-1]
-            out = pretty_print(message)
-            self.log.append(out)
-            final_state = s  # Store the latest state
+        try:
+            for s in self.app.stream(inputs, stream_mode="values", config=config):
+                message = s["messages"][-1]
+                out = pretty_print(message)
+                self.log.append(out)
+                final_state = s  # Store the latest state
+        except GraphRecursionError:
+            # The execution hit the recursion limit before finishing.
+            # Summarize what was accomplished instead of surfacing a raw error.
+            summary = self._summarize_interrupted_execution()
+            self.log.append(summary)
+            final_state = None
 
         # Store the conversation state for markdown generation
         self._conversation_state = final_state
 
+        # If the graph raised before producing any message (e.g. recursion
+        # limit hit on the very first step), fall back to the summary.
+        if final_state is None:
+            return self.log, self.log[-1]
+
         return self.log, message.content
 
-    def go_stream(self, prompt) -> Generator[dict, None, None]:
+    def go_stream(self, prompt, thread_id=None) -> Generator[dict, None, None]:
         """Execute the agent with the given prompt and return a generator that yields each step.
 
         This function returns a generator that yields each step of the agent's execution,
@@ -1804,6 +1828,9 @@ Each library is listed with its description to help you understand its functiona
 
         Args:
             prompt: The user's query
+            thread_id: Optional conversation thread ID. If None, a fresh
+                thread is created for each call so state does not accumulate
+                across independent executions.
 
         Yields:
             dict: Each step of the agent's execution containing the current message and state
@@ -1815,24 +1842,74 @@ Each library is listed with its description to help you understand its functiona
             selected_resources_names = self._prepare_resources_for_retrieval(prompt)
             self.update_system_prompt_with_selected_resources(selected_resources_names)
 
-        inputs = {"messages": [HumanMessage(content=prompt)], "next_step": None}
-        config = {"recursion_limit": 500, "configurable": {"thread_id": 42}}
+        inputs = {
+            "messages": [HumanMessage(content=prompt)],
+            "next_step": None,
+            "execution_failure": None,
+        }
+        # Default: fresh thread per call, no checkpointer attached (no state
+        # accumulation across independent executions). When a caller passes an
+        # explicit thread_id, attach the checkpointer to enable multi-turn
+        # memory for that conversation.
+        if thread_id is None:
+            config = {
+                "recursion_limit": self.recursion_limit,
+                "configurable": {"thread_id": uuid.uuid4().hex},
+            }
+            self.app.checkpointer = None
+        else:
+            config = {
+                "recursion_limit": self.recursion_limit,
+                "configurable": {"thread_id": thread_id},
+            }
+            self.app.checkpointer = self.checkpointer
         self.log = []
 
         # Store the final conversation state for markdown generation
         final_state = None
 
-        for s in self.app.stream(inputs, stream_mode="values", config=config):
-            message = s["messages"][-1]
-            out = pretty_print(message)
-            self.log.append(out)
-            final_state = s  # Store the latest state
+        try:
+            for s in self.app.stream(inputs, stream_mode="values", config=config):
+                message = s["messages"][-1]
+                out = pretty_print(message)
+                self.log.append(out)
+                final_state = s  # Store the latest state
 
-            # Yield the current step
-            yield {"output": out}
+                # Yield the current step
+                yield {"output": out}
+        except GraphRecursionError:
+            # Summarize what was accomplished instead of surfacing a raw error.
+            summary = self._summarize_interrupted_execution()
+            self.log.append(summary)
+            final_state = None
+            yield {"output": summary}
 
         # Store the conversation state for markdown generation
         self._conversation_state = final_state
+
+    def _summarize_interrupted_execution(self) -> str:
+        """Build a user-facing summary when the graph hits the recursion limit.
+
+        The raw LangGraph exception is a technical English message that does not
+        tell the user what the agent managed to do. This method produces a
+        concise summary from the execution log so the user sees progress and a
+        clear reason for stopping, instead of a bare error.
+        """
+        steps = len(self.log)
+        last_step = self.log[-1] if self.log else "(no steps completed)"
+        # Trim very long log lines to keep the summary readable.
+        if len(last_step) > 500:
+            last_step = last_step[:500] + "..."
+
+        return (
+            "⚠️ The task was not completed because the execution reached the "
+            "maximum number of steps.\n\n"
+            f"Task: {self.user_task}\n"
+            f"Steps executed: {steps}\n"
+            f"Last step: {last_step}\n\n"
+            "You can try simplifying the request, or provide a more specific "
+            "instruction so the agent can finish within the step budget."
+        )
 
     def update_system_prompt_with_selected_resources(self, selected_resources):
         """Update the system prompt with the selected resources."""
@@ -2636,7 +2713,8 @@ Each library is listed with its description to help you understand its functiona
         """Launch a full-featured Gradio UI for the A1 agent (adapted from codeact_copilot).
 
         Args:
-            thread_id: Thread ID for the conversation
+            thread_id: Deprecated. Each conversation window now uses an
+                automatically generated thread ID to avoid state accumulation.
             share: Whether to create a public shareable link
             server_name: Server name/IP to bind to (default: "0.0.0.0")
             require_verification: If True, requires access code verification
@@ -2680,6 +2758,7 @@ Each library is listed with its description to help you understand its functiona
                 inner_history = []
             text_input = prompt_input.get("text", "")
             files = prompt_input.get("files", [])
+            self.user_task = text_input
 
             self.main_history_copy += [{"role": "user", "content": text_input}]
             main_history.append(ChatMessage(role="user", content=text_input if text_input else "[Uploaded file]"))
@@ -2704,8 +2783,19 @@ Each library is listed with its description to help you understand its functiona
             agent_messages.append(HumanMessage(content=text_input))
 
             # Prepare inputs for the agent
-            inputs = {"messages": agent_messages, "next_step": None}
-            config = {"recursion_limit": 500, "configurable": {"thread_id": thread_id}}
+            # Gradio maintains conversation history itself (main_history_copy),
+            # so each request runs as a fresh thread without a checkpointer
+            # (no cross-request state accumulation).
+            inputs = {
+                "messages": agent_messages,
+                "next_step": None,
+                "execution_failure": None,
+            }
+            self.app.checkpointer = None
+            config = {
+                "recursion_limit": self.recursion_limit,
+                "configurable": {"thread_id": uuid.uuid4().hex},
+            }
 
             # Stream the agent's responses
             t = time()
@@ -2741,7 +2831,22 @@ Each library is listed with its description to help you understand its functiona
             code_execution_messages = []
 
             # Stream the agent's responses
-            for s in self.app.stream(inputs, stream_mode="values", config=config):
+            # Wrap the graph stream so a recursion-limit hit is turned into a
+            # user-facing summary instead of crashing the UI with a raw error.
+            self.log = []
+
+            def _stream_with_summary():
+                try:
+                    for s in self.app.stream(inputs, stream_mode="values", config=config):
+                        self.log.append(pretty_print(s["messages"][-1], printout=False))
+                        yield s
+                except GraphRecursionError:
+                    summary = self._summarize_interrupted_execution()
+                    # Yield a fake state whose last message is the summary, so
+                    # the existing rendering loop shows it like a normal answer.
+                    yield {"messages": [AIMessage(content=summary)]}
+
+            for s in _stream_with_summary():
                 t_step = time() - t
                 message = s["messages"][-1]
 

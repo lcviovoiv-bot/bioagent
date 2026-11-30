@@ -4,7 +4,7 @@
 #
 #   docker build -f services/biomni-worker/docker/worker-tools/Dockerfile \
 #     --build-arg STACK=min \
-#     -t biomni/biomni-tools:20261110-400c1f36-oracle .
+#     -t biomni/biomni-tools:20261130-77488682-oracle .
 #
 # `STACK=min` installs the exact pins the A-batch oracle suites need
 # (requirements-oracle-min.txt). `STACK=a-batch` installs the declared full
@@ -25,8 +25,11 @@ ARG STACK=min
 FROM python:3.11.13-slim-bookworm
 
 ARG STACK=min
-ARG UPSTREAM_COMMIT=400c1f366b96a35ca253e13c9b06c5076af41d65
-ARG IMAGE_DATE=20261110
+# Baseline history: the 20261110 image was built against 400c1f366b96a35ca253e13c9b06c5076af41d65.
+# The vendored tree moved to 77488682 on 2026-11-29 (see docs/biomni-parity/INCREMENT-20261129.md);
+# this build arg follows it so the image label records the source actually vendored.
+ARG UPSTREAM_COMMIT=77488682d7f687486742a19f5177a1ea37cfb698
+ARG IMAGE_DATE=20261130
 # Tag suffix. Historical min/a-batch builds used "oracle"; a chem build must
 # pass --build-arg IMAGE_LAYER=chem, otherwise the build fails below so a chem
 # image can never be recorded under the oracle tag.
@@ -94,7 +97,7 @@ PY
 WORKDIR /repo
 
 # Default command: run the A-batch oracle suites from a mounted checkout.
-#   docker run --rm -v "$PWD:/repo" biomni/biomni-tools:20261110-400c1f36-oracle
+#   docker run --rm -v "$PWD:/repo" biomni/biomni-tools:20261130-77488682-oracle
 # The chem layer additionally runs test_chem_rdkit_oracle.py, which asserts the
 # rdkit-dependent tool really executes (it is not part of the test_oracle_*
 # glob on purpose: the min layer has no rdkit and must not skip it silently).
