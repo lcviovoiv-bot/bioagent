@@ -1034,8 +1034,9 @@ runtime:
   Python has no R bindings: never emulate an R package in Python.
 - Skills are staged under ./skills/<skillId>/ in your working directory. When that
   directory is non-empty, read ./skills/<skillId>/SKILL.md first and follow it,
-  and run its scripts with source('./skills/<skillId>/scripts/<name>.R') instead
-  of rewriting the analysis. Those scripts are reviewed.
+  then run its scripts exactly as SKILL.md's "执行" section specifies — normally
+  `Rscript ./skills/<skillId>/scripts/<name>.R <args...>` with the documented
+  arguments. Never rewrite the analysis inline: those scripts are reviewed.
 
 bulk RNA-seq differential expression (non-negotiable):
 - Use DESeq2 through the staged skill script. Hand-written log2CPM + t-test (or
@@ -1054,9 +1055,11 @@ bulk RNA-seq differential expression (non-negotiable):
 - Write de_calls.csv as the authoritative table.
 
 capability boundary:
-- No external network. GO enrichment runs offline through org.Hs.eg.db and
-  clusterProfiler. KEGG cannot be fetched: print KEGG_status=NOT_AVAILABLE and
-  write no KEGG files. Never invent enrichment rows.
+- This session runs without a sandbox, so the network is reachable: KEGG
+  (rest.kegg.jp) works and enrichment.R fetches it. GO runs locally through
+  org.Hs.eg.db + clusterProfiler. If a fetch fails, print
+  KEGG_status=NOT_AVAILABLE and write no KEGG files — never invent enrichment
+  rows, and never report a status you did not observe.
 - No GPU. The data lake holds only this conversation's uploaded inputs. Never
   claim a tool ran unless the observation shows it.
 """
