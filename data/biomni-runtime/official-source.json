@@ -2,24 +2,24 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/sync-official-biomni-source.py",
   "license": "Apache-2.0",
-  "lockSha256": "eba5092fcef060f0de58a5b9dd2059b07d74a2e7c9b73c4cd76ea23d894c77a9",
+  "lockSha256": "1834e9816b6e0510e63ba5e82411634689cc9cca8f15e34925f798a2c226f008",
   "sourceFiles": {
     "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
-    "biomni/tool/molecular_biology.py": "de47e1dc0013cd6e8d2941d8945835d585f938e486a69bb2ba3333403a3efba4",
+    "biomni/tool/molecular_biology.py": "9679bdfa3eaf11f29c1ee9cf86e91a4fc09e6003994e5565390a74bb031d133f",
     "biomni/tool/tool_description/biochemistry.py": "5271e41b31dc7082b110a895ff2b5d3ecfabf12e1dcb543a9d72e9c462af55ac",
     "biomni/tool/tool_description/bioengineering.py": "cec0897cbd7fd600f8e244c248558306ee44173750a97f5a4baf3edfc3b8fa4e",
     "biomni/tool/tool_description/bioimaging.py": "c1537b55e719f7f67814fb164a235cc3be13273ec9c9569fe969aac2e64be884",
     "biomni/tool/tool_description/biophysics.py": "ef84502c6c50aa89d073a8995faa96647e17dd28a359b55ebad1fd981342977b",
     "biomni/tool/tool_description/cancer_biology.py": "77346ff5c19b6257c20b01c35c2e5c0d431f26779e9a0d800d68a74bbf6de08a",
     "biomni/tool/tool_description/cell_biology.py": "3936a386890f821f9627072c3854311eaefd07143463fb6c53e02d3b328ec38b",
-    "biomni/tool/tool_description/database.py": "875473dc5473cf4f7615c2b4fd886f543ca8a295f7c58eca00fdceb22d2883b6",
+    "biomni/tool/tool_description/database.py": "1d510bb1160380fcc9e5cb787b32f20e05f4cc507ca77c5d4b5d1a58ca28e050",
     "biomni/tool/tool_description/genetics.py": "b865016784981732dae8540d23f541ac2de78192bdd739a94a2b2117bb143a42",
     "biomni/tool/tool_description/genomics.py": "f8c615b4dc338a0bd16abf80cbd0bed55e566d33aa26c1b48e55bf3fbed230a6",
     "biomni/tool/tool_description/glycoengineering.py": "3ef917e046a233a63204f40fb437d276a24c92fb1160f558d980e0eae533761d",
     "biomni/tool/tool_description/immunology.py": "a69580b2aac1585e8efede1ddd51639007cb84bca38ba141edc10f5198b157b4",
     "biomni/tool/tool_description/lab_automation.py": "68877e35d4dbf18fb61e0251efdcf9460690e756fb4aa8a961cc38fad6541537",
-    "biomni/tool/tool_description/literature.py": "6cbd22da18b1e7ff71083c3125da9ecaed63607d4023d7b36844eb1065c90962",
-    "biomni/tool/tool_description/microbiology.py": "3cb3d8705a4fee0140173af21d1824e3479920aba523e09f8e7dad77b3a4bbaf",
+    "biomni/tool/tool_description/literature.py": "a96f74a73e589c0d26f4aab2d3277a2082ba70190a9cd87ca812fc69c7510200",
+    "biomni/tool/tool_description/microbiology.py": "1f9895f471bfe66bec9521efcb4d156b61d9f326e33dc4eabb7356be5e8864c9",
     "biomni/tool/tool_description/molecular_biology.py": "ded767b440df8efa8777e824f74263c072a921835bf1023c147b21211ea0ddc4",
     "biomni/tool/tool_description/pathology.py": "f3ada0bb1688071ff5cb1710cc298ff5f64e0259ea6876d0a4af887853472809",
     "biomni/tool/tool_description/pharmacology.py": "9beb6b7e6abfb776dadf6311759850bfb3bf6fb8c760aebde64d12bd2f44fec1",
@@ -2284,13 +2284,13 @@
         {
           "name": "search_params",
           "type": "dict",
-          "description": "Search parameters mapping",
+          "description": "Search mapping {\"field\": \"term\"} or {\"field\": [\"t1\", \"t2\"]}; terms are double-quoted (exact phrase), lists OR-ed, fields AND-ed; requires endpoint",
           "default": null
         },
         {
           "name": "sort_params",
           "type": "dict",
-          "description": "Sort parameters mapping",
+          "description": "Sort mapping {\"field\": \"asc\"|\"desc\"}",
           "default": null
         },
         {
@@ -4639,7 +4639,7 @@
         },
         {
           "default": 3,
-          "description": "Maximum number of retry attempts with modified queries.",
+          "description": "Maximum number of retries if no papers are found. Each retry drops one more trailing word, broadening the query, and results from a broadened query are labelled with the query used. Use 0 to search the exact query only.",
           "name": "max_retries",
           "type": "int"
         }
@@ -5016,18 +5016,18 @@
     {
       "module": "microbiology",
       "source": "biomni/tool/tool_description/microbiology.py",
-      "description": "Perform cell segmentation on fluorescence microscopy images using deep learning with pre-trained models from the Cellpose/Omnipose library.",
+      "description": "Segment 2D grayscale or multichannel microscopy images with Cellpose 4 and report cell morphology statistics.",
       "name": "segment_cells_with_deep_learning",
       "optional_parameters": [
         {
-          "default": "bact_fluor_omni",
-          "description": "Name of the pre-trained model to use (Options include: 'bact_fluor_omni', 'cyto', 'nuclei', etc.)",
+          "default": "cpsam",
+          "description": "Cellpose 4 pre-trained model name or path to a model file",
           "name": "model_type",
           "type": "str"
         },
         {
           "default": null,
-          "description": "Expected diameter of cells in pixels. If None, diameter is automatically estimated",
+          "description": "Cell diameter in pixels for image rescaling. None keeps the native image scale",
           "name": "diameter",
           "type": "float"
         },
@@ -5036,6 +5036,36 @@
           "description": "Directory to save segmentation results",
           "name": "save_dir",
           "type": "str"
+        },
+        {
+          "default": false,
+          "description": "Request a CUDA or MPS device through Cellpose",
+          "name": "use_gpu",
+          "type": "bool"
+        },
+        {
+          "default": null,
+          "description": "Channel axis for multichannel input; inferred for common HWC and CHW images",
+          "name": "channel_axis",
+          "type": "int"
+        },
+        {
+          "default": 0.4,
+          "description": "Maximum flow error for retaining masks",
+          "name": "flow_threshold",
+          "type": "float"
+        },
+        {
+          "default": 0.0,
+          "description": "Cell-probability threshold used to create masks",
+          "name": "cellprob_threshold",
+          "type": "float"
+        },
+        {
+          "default": 15,
+          "description": "Minimum mask size in pixels",
+          "name": "min_size",
+          "type": "int"
         }
       ],
       "required_parameters": [
