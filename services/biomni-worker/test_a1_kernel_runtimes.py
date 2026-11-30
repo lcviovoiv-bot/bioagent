@@ -11,6 +11,7 @@ test_tianhe_r_session). A real yhbatch R session is operator evidence, not CI.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -238,6 +239,98 @@ class RuntimesThroughTheChatWorkerTest(unittest.TestCase):
         result = run_kernel([execute_block("#!R\ncat(1)"), solution()], worker.executor())
         self.assertEqual(observations(result), ["[exec] tianhe_r_session_start_timeout"])
         self.assertFalse(result.executions[0]["ok"])
+
+
+class RscriptResolutionTest(unittest.TestCase):
+    """The R interpreter must come from BIOMNI_SANDBOX_RSCRIPT, not PATH.
+
+    PATH's Rscript on the production host is R 4.1.2 without clusterProfiler,
+    so a #!R block would die before the skill script started.
+    """
+
+    def test_configured_executable_wins_over_path(self):
+        with tempfile.TemporaryDirectory() as work:
+            rscript = Path(work) / "Rscript"
+            rscript.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            rscript.chmod(0o755)
+            with mock.patch.dict(os.environ, {adapter.RSCRIPT_ENV: str(rscript)}):
+                executor = adapter.PersistentPythonExecutor(cwd=work)
+        self.assertEqual(executor._command("x <- 1", "r")[0], str(rscript))
+        self.assertEqual(executor._command("x <- 1", "r")[1:], ["-e", "x <- 1"])
+
+    def test_missing_configured_path_falls_back_to_path_lookup(self):
+        missing = os.path.join(tempfile.gettempdir(), "biomni-no-such-Rscript")
+        with mock.patch.dict(os.environ, {adapter.RSCRIPT_ENV: missing}):
+            with mock.patch.object(adapter.shutil, "which", return_value="/opt/other/bin/Rscript"):
+                executor = adapter.PersistentPythonExecutor()
+        self.assertEqual(executor._command("x <- 1", "r")[0], "/opt/other/bin/Rscript")
+
+    def test_no_configured_path_and_no_r_on_path_keeps_a_plain_name(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(adapter.RSCRIPT_ENV, None)
+            with mock.patch.object(adapter.shutil, "which", return_value=None):
+                executor = adapter.PersistentPythonExecutor()
+        self.assertEqual(executor._command("x <- 1", "r")[0], "Rscript")
+        self.assertEqual(executor._command("echo hi", "bash")[0], "bash")
+        self.assertIsNone(executor._command("print(1)", "python"))
+
+
+class _FakeAgent:
+    """Only the attribute _apply_kernel_contract is allowed to touch."""
+
+    def __init__(self, system_prompt: str):
+        self.system_prompt = system_prompt
+
+
+class KernelContractTest(unittest.TestCase):
+    """The contract is appended verbatim, once, and never fails a turn."""
+
+    RSCRIPT = "/opt/biomni/r-runtime/bin/Rscript"
+
+    def test_contract_is_appended_once_and_is_idempotent(self):
+        agent = _FakeAgent("You are a helpful biomedical AI agent.")
+        first = adapter._apply_kernel_contract(agent, self.RSCRIPT)
+        self.assertTrue(first["appended"])
+        self.assertGreater(first["chars"], 1000)
+        self.assertIn(adapter.A1_KERNEL_CONTRACT_OPEN, agent.system_prompt)
+        self.assertIn(adapter.A1_KERNEL_CONTRACT_CLOSE, agent.system_prompt)
+        self.assertIn(self.RSCRIPT, agent.system_prompt)
+        self.assertTrue(agent.system_prompt.startswith("You are a helpful biomedical AI agent."))
+
+        second = adapter._apply_kernel_contract(agent, self.RSCRIPT)
+        self.assertFalse(second["appended"])
+        self.assertEqual(second["chars"], 0)
+        self.assertEqual(agent.system_prompt.count(adapter.A1_KERNEL_CONTRACT_OPEN), 1)
+
+    def test_contract_defaults_to_the_resolved_rscript(self):
+        agent = _FakeAgent("prompt")
+        with mock.patch.object(adapter, "_resolve_rscript", return_value=self.RSCRIPT):
+            self.assertTrue(adapter._apply_kernel_contract(agent)["appended"])
+        self.assertIn(f"R is installed at {self.RSCRIPT}", agent.system_prompt)
+
+    def test_missing_prompt_attribute_is_reported_not_raised(self):
+        class NoPrompt:
+            pass
+
+        state = adapter._apply_kernel_contract(NoPrompt(), self.RSCRIPT)
+        self.assertFalse(state["appended"])
+        self.assertEqual(state["error"], "system_prompt_unavailable")
+
+    def test_contract_keeps_the_verified_scientific_rules(self):
+        block = adapter._kernel_contract_block(self.RSCRIPT)
+        for expected in (
+            "resultsNames(dds)[2]",
+            "alpha = 0.10",
+            "apeglm",
+            "KEGG_status=NOT_AVAILABLE",
+            "org.Hs.eg.db",
+            "de_calls.csv",
+            "~ cell + condition",
+            "source('./skills/<skillId>/scripts/<name>.R')",
+        ):
+            self.assertIn(expected, block)
+        self.assertNotIn("{rscript}", block)
+        self.assertNotIn("aeqglm", block)
 
 
 if __name__ == "__main__":
