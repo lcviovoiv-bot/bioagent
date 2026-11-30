@@ -1,6 +1,0 @@
-V2 frozen 2026-11-02 Asia/Shanghai. Base launcher SHA256 4828575cfe2abf162ad516e0cf3a2e921b0e153cc0f716c0bc3b1cea5408dce5.
-V1 source/hash preserved in evidence/v1; historical results exist in chat tool output, not recreated as a log: lifecycle 15 (9 new + 6 legacy duplicate), launcher_fence 3, exec_frame 13, service 5, launcher_cli 5 passed.
-V2 corrects: receipt commit revalidates epoch before accepted/thread publication; bootstrap in flight remains sticky unresolved; exact sender-object+denial-epoch validated ACK cached without overriding failed current fence commit; late constructor denial uses current closing epoch; renewal rechecks old deadline after control returns.
-V2 tests.log is an actual new combined run: 44 PASS (includes inherited/imported repeats; 12 new lifecycle methods). Runtime C:/Users/LC/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe; Python 3.12 via py launcher stalled importing ssl on this machine, diagnostic traceback observed; no dependency install or code weakening. Only local stdlib fixtures, no daemon/network/cloud/credential use.
-The ACK only gates EXEC writes. Bootstrap/creation/create/start unresolved at stop remains cancel_requested; no drained/cleanup/refund proof. No production publication. Main source untouched.
-2026-11-02T23:12:10.3245486+08:00

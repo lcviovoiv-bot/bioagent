@@ -1,7 +1,0 @@
-Captured while job 7282350 was RUNNING (scontrol show job fields observed directly in tool output):
-JobId=7282350 JobName=pr420-auth-preflight
-JobState=RUNNING Reason=None Dependency=(null)
-RunTime=00:00:10 TimeLimit=00:02:00 TimeMin=N/A
-NumNodes=1 NumCPUs=64 NumTasks=1 CPUs/Task=2 ReqB:S:C:T=0:0:*:*
-Command=/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102/probe-pr420-auth-c663eb4b-cn6169.sh
-WorkDir=/vol8/home/hnyy_lc/pr420-auth-c663eb4b-verify-20261102

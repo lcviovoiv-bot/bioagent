@@ -1,6 +1,0 @@
-{
-  "approvedForDraftPush": true,
-  "manifestSha256": "f3e66d74608262addc0863c1b78d2e5e5086d17797232baea11fdd9a83b84b0e",
-  "reviewer": "/root/started_close_security_plan",
-  "scope": "Narrow synthetic transport fixtures; digest/unknown/fetch/event assertions preserved. No production authority or settlement acceptance. Two prior file failures remain."
-}

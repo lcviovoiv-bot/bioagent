@@ -1,3 +1,0 @@
-{"initialDeadline": 20, "unchangedLeaseAfterRefresh": 20, "extendedWithoutNewLease": false}
-{"bound": "policy", "afterForwardWall": 22, "expectedAtMost": 22, "stateAtMonotonicExpiry": "CLOSING"}
-{"bound": "fixed_wall", "afterForwardWall": 22, "expectedAtMost": 22, "stateAtMonotonicExpiry": "CLOSING"}
