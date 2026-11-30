@@ -1,0 +1,87 @@
+{
+  "agent": "A12",
+  "generatedAt": "2026-12-01",
+  "purpose": "A12 白名单外的热点文件登记：这些文件必须由 INT（或对应 owner）统一改，A12 只登记不改，避免并行工作树互相覆盖。",
+  "packageJson": {
+    "file": "package.json",
+    "field": "name",
+    "from": "zhisheng-yun-suan",
+    "to": "bioagent",
+    "reason": "旧命名残留（拼音包名）。包名不参与运行时，但会出现在构建产物、npm 元数据与部分日志里，属于品牌卫生范围。A12 禁改 package.json，故登记。",
+    "risk": "low",
+    "verify": "npm run build 后 grep -r 'zhisheng-yun-suan' 应无命中（tools/vendor 除外）"
+  },
+  "ciWorkflow": {
+    "file": ".github/workflows/ci.yml",
+    "reason": "A12 新增单测位于 tests/billing-projects/，而现有 job 是按文件白名单逐个列出的（不支持目录 glob）。未登记 = 新测试不会在 CI 跑。",
+    "addSteps": [
+      "npx tsx --import ./scripts/test-env.ts --test tests/billing-projects/quota.test.ts tests/billing-projects/price.test.ts",
+      "npx tsx --import ./scripts/test-env.ts --test tests/billing-projects/endpoints.test.ts tests/billing-projects/nps.test.ts",
+      "npx tsx --import ./scripts/test-env.ts --test tests/billing-projects/brand.test.ts"
+    ],
+    "registry": "scripts/check-reviewed-ci-coverage.mjs 的 REVIEWED_TESTS 需追加这 5 个文件（status: merged）"
+  },
+  "brandLiterals": [
+    {
+      "file": "src/app/pricing/page.tsx",
+      "line": 75,
+      "literal": "年付：¥83.34/席位/月，¥1,000/席位/年（省 2 个月）",
+      "action": "改为 annualSeatPriceLine(TEAM_SEAT_PRICE, \"zh\")（src/lib/billing/price.ts）。数值当前与算式一致，改法只为消除「文案里写死数字」这一漂移来源。",
+      "reason": "A12 白名单外（src/app/pricing/**）"
+    },
+    {
+      "file": "src/app/pricing/page.tsx",
+      "line": 122,
+      "literal": "Annual: ¥83.34/seat/month, ¥1,000/seat/year (2 months free)",
+      "action": "改为 annualSeatPriceLine(TEAM_SEAT_PRICE, \"en\")",
+      "reason": "同上"
+    },
+    {
+      "file": "src/app/pricing/page.tsx",
+      "line": 16,
+      "literal": "智生云算（${PRODUCT_NAME_EN}）Free 可注册使用 …",
+      "action": "改用 PRODUCT_NAME_ZH 常量（当前是硬编码中文名，与 brand.ts 会漂）",
+      "reason": "同上"
+    },
+    {
+      "file": "src/lib/i18n/text-en.ts",
+      "line": 254,
+      "literal": "年付：¥83.34/席位/月，¥1,000/席位/年（省 2 个月）",
+      "action": "键值改为由 annualSeatPriceLine 生成（或在键表里只保留句式，数字插值）",
+      "reason": "A12 白名单外（src/lib/i18n/**）"
+    },
+    {
+      "file": "src/components/workbench/biomni/pro-upgrade-dialog.tsx",
+      "line": 127,
+      "literal": "¥83.34",
+      "action": "改为 formatFen(PRO_SEAT_PRICE.annualMonthlyPerSeatFen)；同时把弹窗的 entryPoint 换成 UpgradeEntryPoint",
+      "reason": "A12 白名单外（src/components/workbench/**）"
+    },
+    {
+      "file": "src/components/workbench/biomni/plan-cards.tsx",
+      "line": 32,
+      "literal": "const annualMonthly = \"¥83.34\"",
+      "action": "改为 formatFen(PRO_SEAT_PRICE.annualMonthlyPerSeatFen)",
+      "reason": "同上"
+    },
+    {
+      "file": "src/components/workbench/biomni/task/NpsSurvey.tsx",
+      "line": 58,
+      "literal": "fetch(\"/api/feedback\", { ... })",
+      "action": "改为 POST /api/feedback/nps { score, conversationId }，GET /api/feedback/nps 拿 enabled/answered；旧路径仍兼容（服务端认 NPS x/10 标题），但结构化字段才能回传 conversationId",
+      "reason": "A12 白名单外（src/components/workbench/**）"
+    },
+    {
+      "file": "src/app/api/v1/experimental/skills/route.ts",
+      "line": 1,
+      "literal": "experimental skills 相关的过期注释",
+      "action": "注释里若仍称「对齐上游 /v2/agent/...」且指向已下线的实验端点，改成当前真实路径",
+      "reason": "A12 白名单外（src/app/api/v1/**）",
+      "note": "A12 只核对了本文件外的引用；本文件本身的过期说法留给 API 面 owner"
+    }
+  ],
+  "notes": [
+    "以上 brandLiterals 的数值当前都与 src/lib/billing/price.ts 的结果一致（¥83.34 = ceil(100000/12) 分），所以是「结构漂移」而非「显示错误」。A12 已把唯一算式收进 price.ts 并加了回归测试；把这些文件改成调用函数是收尾，不是修 bug。",
+    "package.json 的 name 改动会触发 lockfile 里 name 的同步，属发布链动作，交给 INT 统一做。"
+  ]
+}
