@@ -326,11 +326,26 @@ class KernelContractTest(unittest.TestCase):
             "org.Hs.eg.db",
             "de_calls.csv",
             "~ cell + condition",
-            "source('./skills/<skillId>/scripts/<name>.R')",
+            "Rscript ./skills/",
         ):
             self.assertIn(expected, block)
         self.assertNotIn("{rscript}", block)
         self.assertNotIn("aeqglm", block)
+
+    def test_contract_never_tells_the_model_to_source_a_skill_script(self):
+        """Regression guard: source() cannot pass arguments to a skill script.
+
+        skills/bulk-rnaseq-counts-to-de-deseq2/scripts/basic_workflow.R reads its
+        three positional arguments with commandArgs(trailingOnly = TRUE). Under
+        source() commandArgs() is empty, so the script falls back to the defaults
+        counts.tsv / metadata.tsv and stop()s on a file that is not there. The
+        contract must point the model at SKILL.md's "执行" invocation instead.
+        """
+        block = adapter._kernel_contract_block(self.RSCRIPT)
+        self.assertIn("Rscript ./skills/<skillId>/scripts/<name>.R <args...>", block)
+        self.assertIn('SKILL.md\'s "执行" section', block)
+        self.assertNotIn("source('./skills/", block)
+        self.assertNotIn('source("./skills/', block)
 
 
 if __name__ == "__main__":

@@ -1034,8 +1034,9 @@ runtime:
   Python has no R bindings: never emulate an R package in Python.
 - Skills are staged under ./skills/<skillId>/ in your working directory. When that
   directory is non-empty, read ./skills/<skillId>/SKILL.md first and follow it,
-  and run its scripts with source('./skills/<skillId>/scripts/<name>.R') instead
-  of rewriting the analysis. Those scripts are reviewed.
+  then run its scripts exactly as SKILL.md's "执行" section specifies — normally
+  `Rscript ./skills/<skillId>/scripts/<name>.R <args...>` with the documented
+  arguments. Never rewrite the analysis inline: those scripts are reviewed.
 
 bulk RNA-seq differential expression (non-negotiable):
 - Use DESeq2 through the staged skill script. Hand-written log2CPM + t-test (or
