@@ -327,6 +327,8 @@ class KernelContractTest(unittest.TestCase):
             "de_calls.csv",
             "~ cell + condition",
             "Rscript ./skills/",
+            "network is reachable",
+            "rest.kegg.jp",
         ):
             self.assertIn(expected, block)
         self.assertNotIn("{rscript}", block)
@@ -346,6 +348,25 @@ class KernelContractTest(unittest.TestCase):
         self.assertIn('SKILL.md\'s "执行" section', block)
         self.assertNotIn("source('./skills/", block)
         self.assertNotIn('source("./skills/', block)
+
+    def test_contract_never_claims_the_network_is_unavailable(self):
+        """Regression guard: this session CAN reach KEGG.
+
+        PersistentPythonExecutor is a bare subprocess (subprocess.run, no bwrap,
+        no --unshare-net), so the executor has working egress: rest.kegg.jp
+        answers 200 from inside it, and a real airway run of enrichment.R came
+        back with KEGG_up=3 / KEGG_down=25 / KEGG_status=OK - the same numbers
+        SKILL.md records for a networked run. Telling the model "No external
+        network" makes it pre-declare KEGG_status=NOT_AVAILABLE without running
+        anything, which breaks the contract's own last rule (never report a
+        status you did not observe). The unavailable wording may only appear as
+        the failure branch.
+        """
+        block = adapter._kernel_contract_block(self.RSCRIPT)
+        self.assertIn("network is reachable", block)
+        self.assertIn("KEGG_status=NOT_AVAILABLE", block)
+        self.assertNotIn("No external network", block)
+        self.assertNotIn("KEGG cannot be fetched", block)
 
 
 if __name__ == "__main__":

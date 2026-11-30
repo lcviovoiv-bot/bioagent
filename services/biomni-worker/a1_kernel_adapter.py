@@ -1055,9 +1055,11 @@ bulk RNA-seq differential expression (non-negotiable):
 - Write de_calls.csv as the authoritative table.
 
 capability boundary:
-- No external network. GO enrichment runs offline through org.Hs.eg.db and
-  clusterProfiler. KEGG cannot be fetched: print KEGG_status=NOT_AVAILABLE and
-  write no KEGG files. Never invent enrichment rows.
+- This session runs without a sandbox, so the network is reachable: KEGG
+  (rest.kegg.jp) works and enrichment.R fetches it. GO runs locally through
+  org.Hs.eg.db + clusterProfiler. If a fetch fails, print
+  KEGG_status=NOT_AVAILABLE and write no KEGG files — never invent enrichment
+  rows, and never report a status you did not observe.
 - No GPU. The data lake holds only this conversation's uploaded inputs. Never
   claim a tool ran unless the observation shows it.
 """
