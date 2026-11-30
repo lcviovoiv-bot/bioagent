@@ -1,4 +1,0 @@
-JobID           JobName  Partition    Account      State ExitCode    Elapsed  Timelimit        NodeList  ReqCPUS     ReqMem  AllocCPUS 
------------- ---------- ---------- ---------- ---------- -------- ---------- ---------- --------------- -------- ---------- ---------- 
-7282406      cnyrefund+    ft_test      trial     FAILED      1:0   00:01:24   00:20:00          cn6177        2         4G         64 
-7282406.bat+      batch                 trial     FAILED      1:0   00:01:24                     cn6177       64                    64 

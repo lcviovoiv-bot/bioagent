@@ -1,5 +1,0 @@
-Looking in links: d:\BioAgent-deps-20261103\wheels
-Processing d:\bioagent-deps-20261103\wheels\cffi-2.1.1-cp312-cp312-win_amd64.whl (from -r D:\BioAgent-deps-20261103\evidence\requirements-windows-py312-hashed.txt (line 1))
-Processing d:\bioagent-deps-20261103\wheels\cryptography-45.0.5-cp311-abi3-win_amd64.whl (from -r D:\BioAgent-deps-20261103\evidence\requirements-windows-py312-hashed.txt (line 2))
-Processing d:\bioagent-deps-20261103\wheels\pycparser-3.12-py3-none-any.whl (from -r D:\BioAgent-deps-20261103\evidence\requirements-windows-py312-hashed.txt (line 3))
-Would install cffi-2.1.1 cryptography-45.0.5 pycparser-3.12

@@ -1,8 +1,0 @@
-Working directory: D:\BioAgent-authorized-execution-20261102-evidence\model-prepared-ledger-20261102-09\source
-Snapshot is not a Git worktree; exact tested content is source-manifest.json SHA256 3036954592b690e044804eff5e04dfe6d50ea5fa957eeee8818bbe415f4b96b6 plus its per-file SHA256 entries.
-Preflight: PowerShell Get-FileHash source-manifest.json and all listed files; verify exact inventory.
-Guardian: python -B tests/test_model_guardian_storage.py -v
-Regression pytest discovery attempt: python -B -m pytest -v tests/test_model_prepared_wire.py tests/test_a1_model_registration_contract.py tests/test_model_ledger.py tests/test_model_ledger_content_digest.py tests/test_model_ledger_ddl_recovery.py tests/test_ledgered_model_broker.py tests/test_model_broker.py tests/test_model_broker_http_ledger.py tests/test_llm_profile.py (exit 1: pytest module unavailable)
-Regression fallback: for each of the nine listed files, python -B tests/<filename> -v, sequentially; all exited 0.
-Syntax: python -B -c "ast.parse every source .py file"
-Postflight: repeat manifest SHA256, every listed per-file SHA256, and exact inventory check.

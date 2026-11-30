@@ -1,7 +1,0 @@
-{
-  "base": "c82eb8b21a94e99a0ca41bbb50808192d89e7caf",
-  "path": ".github/workflows/biomni-integration.yml",
-  "baseSha256": "6214fb513fd3aec49960b97c0f5b654569969360a6bdd379f4df351dc18e8a29",
-  "sha256": "b99c67e7fcf064f59850640d9714aff8f9e6bc9dd41d771b78c669b0b366fc70",
-  "change": "Only add tests/a1-closing-seal.test.ts to existing grant suite command; preserve all other bytes"
-}

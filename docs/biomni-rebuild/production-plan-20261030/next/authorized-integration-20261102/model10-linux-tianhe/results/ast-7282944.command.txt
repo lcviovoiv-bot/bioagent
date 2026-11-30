@@ -1,2 +1,0 @@
-AST_COMMAND=python -B -c ast.parse all source .py files
-AST_EXIT=0

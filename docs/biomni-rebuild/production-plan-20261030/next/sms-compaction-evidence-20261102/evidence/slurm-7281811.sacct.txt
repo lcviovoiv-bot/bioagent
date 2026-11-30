@@ -1,3 +1,0 @@
-JobID|JobName|Partition|State|ExitCode|Elapsed
-7281811|sms-comp-1102|ft_test|FAILED|1:0|00:00:06
-7281811.batch|batch||FAILED|1:0|00:00:06

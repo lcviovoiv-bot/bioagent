@@ -1,8 +1,0 @@
-{
-  "source": "A1 owner message 2026-11-02; independent review completed without remaining P0-P2",
-  "reviewedSha256": "d05e38b71a658d492f0f4d398c6b8a74114c56f5cf998d20239bb2b1a377c30c",
-  "correction": "highWaterMark 0 prevents eager stream pull from masquerading as actual body read",
-  "scope": "fixture only; synthetic authority envelope and TimeoutError; no production runtime repair claimed",
-  "productionAccepted": false,
-  "fullCI": "pending"
-}
