@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "incremental": false
+  },
+  "include": [
+    "../../src/lib/mcp/**/*.ts",
+    "../../src/app/api/mcp/**/*.ts",
+    "../../services/mcp-server/**/*.ts",
+    "../../tests/mcp/**/*.ts"
+  ]
+}
