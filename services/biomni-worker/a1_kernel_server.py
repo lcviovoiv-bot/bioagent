@@ -50,6 +50,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import a1_kernel_adapter as kernel
 import a1_kernel_contract as contract
 import kernel_extensions
+import kernel_skills
 import mcp_config
 
 _MAX_BODY = 1_000_000
@@ -862,6 +863,34 @@ def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str
     }
 
 
+def stage_skill_files(work_dir: str) -> None:
+    """Stage the enabled skill packages into the conversation work dir.
+
+    The model's ``source('./skills/<skillId>/...')`` only works when the
+    package files exist on disk; the prompt alone cannot carry them. Staging
+    happens after ``prepare_conversation_workdir`` because that call prunes the
+    data lake to this turn's inputs -- packages live in ``<workDir>/skills``
+    instead, which the pruning never touches. Failures are logged by id only
+    (never file contents) and never abort the turn.
+    """
+    try:
+        state = kernel_skills.materialize(work_dir)
+    except Exception as cause:  # materialize is fail-closed; belt and braces
+        print(f"[a1-kernel] skill_staging_failed kind={type(cause).__name__}", file=sys.stderr)
+        return
+    for skill_id, entry in state["skills"].items():
+        if entry["missing"]:
+            print(f"[a1-kernel] skill_missing id={skill_id}", file=sys.stderr)
+        elif entry["error"]:
+            print(f"[a1-kernel] skill_error id={skill_id} reason={entry['error']}", file=sys.stderr)
+        else:
+            print(
+                f"[a1-kernel] skill_staged id={skill_id}"
+                f" staged={len(entry['staged'])} skipped={len(entry['skipped'])}",
+                file=sys.stderr,
+            )
+
+
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -1215,6 +1244,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     self._send(error.status, {"code": error.code})
                     return
                 prepared = prepare_conversation_workdir(request["conversationId"], request["inputFiles"])
+                stage_skill_files(prepared["workDir"])
                 streaming = True
                 if isinstance(runner, IsolatedProviderKernelRunner):
                     self.connection.settimeout(min(5, request["timeoutSeconds"]))
