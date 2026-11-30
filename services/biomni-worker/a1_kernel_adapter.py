@@ -39,6 +39,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -466,6 +467,28 @@ class SubprocessPythonExecutor:
             }
 
 
+RSCRIPT_ENV = "BIOMNI_SANDBOX_RSCRIPT"
+
+
+def _resolve_rscript() -> str:
+    """Pick the R interpreter that ``#!R`` blocks run with.
+
+    ``Rscript`` on PATH is the wrong interpreter on the production host:
+    /usr/bin/Rscript is R 4.1.2 and has no clusterProfiler, so every GO
+    enrichment script dies with "there is no package called 'clusterProfiler'".
+    The verified runtime is the standalone R 4.4.3 build that
+    BIOMNI_SANDBOX_RSCRIPT names (DESeq2, apeglm, clusterProfiler, org.Hs.eg.db,
+    ggplot2), so the configured path wins when it really is an executable.
+
+    Fall back to PATH instead of raising: a host without R must still be able to
+    run Python and Bash blocks, and the executor reports the R failure per turn.
+    """
+    configured = os.environ.get(RSCRIPT_ENV, "").strip()
+    if configured and os.path.isfile(configured) and os.access(configured, os.X_OK):
+        return configured
+    return shutil.which("Rscript") or "Rscript"
+
+
 class PersistentPythonExecutor:
     """Biomni-faithful Python REPL + cwd commands for R/Bash.
 
@@ -478,6 +501,9 @@ class PersistentPythonExecutor:
     def __init__(self, cwd: str | None = None):
         self.cwd = str(cwd) if cwd else None
         self.namespace: dict[str, Any] = {}
+        # Resolved once per executor: the R path must not depend on the PATH of
+        # whatever process the kernel happened to inherit.
+        self.rscript = _resolve_rscript()
 
     def close(self) -> None:
         self.namespace.clear()
@@ -486,7 +512,7 @@ class PersistentPythonExecutor:
         if runtime == "bash":
             return ["bash", "-lc", code]
         if runtime == "r":
-            return ["Rscript", "-e", code]
+            return [self.rscript, "-e", code]
         return None
 
     def execute(self, code: str, runtime: str = "python", timeout_seconds: int = 600) -> Mapping[str, Any]:
@@ -992,6 +1018,86 @@ def _register_turn_inputs(agent: Any, work_dir: str, input_files: Sequence[str] 
     return state
 
 
+A1_KERNEL_CONTRACT_OPEN = "[A1_KERNEL_CONTRACT]"
+A1_KERNEL_CONTRACT_CLOSE = "[/A1_KERNEL_CONTRACT]"
+
+# Upstream builds the whole system prompt in _generate_system_prompt() and it is
+# a software blurb (today: one DESeq2 paragraph). It names no interpreter, no
+# statistical ground rule and no capability boundary, so the model freely writes
+# a log2CPM + t-test and calls the result DESeq2. The block below is the
+# operator-agreed contract; it is inserted verbatim, only {rscript} is
+# substituted. Do not reword it: every bullet there is a checked failure mode.
+_KERNEL_CONTRACT_BODY = """\
+runtime:
+- R is installed at {rscript} (R 4.4.3). Run R with the #!R marker.
+  Verified R packages: DESeq2, apeglm, clusterProfiler, org.Hs.eg.db, ggplot2.
+  Python has no R bindings: never emulate an R package in Python.
+- Skills are staged under ./skills/<skillId>/ in your working directory. When that
+  directory is non-empty, read ./skills/<skillId>/SKILL.md first and follow it,
+  and run its scripts with source('./skills/<skillId>/scripts/<name>.R') instead
+  of rewriting the analysis. Those scripts are reviewed.
+
+bulk RNA-seq differential expression (non-negotiable):
+- Use DESeq2 through the staged skill script. Hand-written log2CPM + t-test (or
+  limma-style) code is a different statistical model, does not shrink LFCs, and
+  will not reproduce the published numbers.
+- The design formula MUST include the pairing/donor covariate when the metadata
+  has one, e.g. ~ cell + condition, never ~ condition alone.
+- Resolve the coefficient by NAME (e.g. "conditiontrt_vs_untrt"). Never index
+  resultsNames(dds)[2]: in a paired design that position is a covariate contrast,
+  so the "treatment effect" silently becomes a donor/sex contrast.
+- Pin alpha explicitly. DESeq2 results() defaults to alpha = 0.10 and the
+  independent-filtering optimum moves with it.
+- Call significance on the apeglm-shrunk LFC and keep the MLE LFC only as a
+  cross-check column. Do not gate on |shrunk LFC| >= 1: true positives shrink
+  below it (SGK1 reaches padj ~9.5e-05 with shrunk LFC ~0.52).
+- Write de_calls.csv as the authoritative table.
+
+capability boundary:
+- No external network. GO enrichment runs offline through org.Hs.eg.db and
+  clusterProfiler. KEGG cannot be fetched: print KEGG_status=NOT_AVAILABLE and
+  write no KEGG files. Never invent enrichment rows.
+- No GPU. The data lake holds only this conversation's uploaded inputs. Never
+  claim a tool ran unless the observation shows it.
+"""
+
+
+def _kernel_contract_block(rscript: str) -> str:
+    """The contract block with the resolved R interpreter substituted in."""
+    body = _KERNEL_CONTRACT_BODY.replace("{rscript}", rscript)
+    return A1_KERNEL_CONTRACT_OPEN + "\n" + body + A1_KERNEL_CONTRACT_CLOSE
+
+
+def _apply_kernel_contract(agent: Any, rscript: str | None = None) -> dict[str, Any]:
+    """Append the A1 scientific contract to the agent's system prompt.
+
+    Called after _register_turn_inputs() and before the graph streams: run_turn()
+    drives agent.app.stream() directly (it never calls upstream go()/go_stream()),
+    so A1.__init__ -> _generate_system_prompt() is the only writer of
+    system_prompt for the turn and this append is the last prompt mutation the
+    model reads.
+
+    Idempotent and fail-open: a missing or already-contracted prompt never raises,
+    because the contract is guidance, not turn control (same style as
+    _register_turn_inputs / _apply_mcp_to_agent).
+    """
+    state: dict[str, Any] = {"appended": False, "chars": 0}
+    try:
+        prompt = getattr(agent, "system_prompt", None)
+        if not isinstance(prompt, str):
+            state["error"] = "system_prompt_unavailable"
+            return state
+        if A1_KERNEL_CONTRACT_OPEN in prompt:
+            return state
+        block = _kernel_contract_block(rscript if rscript is not None else _resolve_rscript())
+        agent.system_prompt = prompt.rstrip() + "\n\n" + block
+        state["appended"] = True
+        state["chars"] = len(block)
+    except Exception as error:  # noqa: BLE001 - the contract must not fail a turn
+        state["error"] = f"{type(error).__name__}: {error}"
+    return state
+
+
 def _runtime_for(func: Any) -> str:
     name = getattr(func, "__name__", "")
     if name == "run_r_code":
@@ -1159,6 +1265,9 @@ def run_turn(
         # A5-b: this turn's staged data-lake files, registered with upstream
         # add_data. The work dir was prepared/pruned by the caller.
         turn_inputs_state = _register_turn_inputs(agent, work, input_files)
+        # Last prompt mutation of the turn: the contract names the R path, the
+        # staged skill scripts and the DESeq2/GO rules the model must follow.
+        _apply_kernel_contract(agent)
         # Operator-only MCP stdio servers (WP7-c). Validation happens before any
         # process can be spawned; a rejected document only disables MCP here.
         mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
