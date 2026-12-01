@@ -17,9 +17,10 @@
  * 本模块只做四件事：
  *   1. 懒加载：第一次 `ensureStructureRenderer()` 才 `import()` WASM，首屏不背 7 MB；
  *   2. 幂等 + 串行：模块级 promise 链保证并发调用只初始化一次，单例不被重复创建；
- *   3. 失败降级：`*`（Markush/R 基连接点）由 `render.ts` 归为 `unsupported`，
- *      本模块保留兜底；解析失败、非法、空 SVG、抛错一律返回 null，让单元格
- *      退回原文 + 原因；
+ *   3. 失败降级：含 `*`（Markush/R 基连接点）的 SMILES 现在照常交给 RDKit
+ *      画（上游不拦，INV-01 §8 决策）；只有真的画不出来时才由 `render.ts`
+ *      记为 `unsupported`。解析失败、非法、空 SVG、抛错一律返回 null，让
+ *      单元格退回原文 + 原因；
  *   4. 诊断：`getStructureRendererStats()` 暴露失败计数与**实测渲染耗时**
  *      （last / max / slow）。同步 WASM 调用无法被抢占，所以这里**不假装**
  *      有超时中断；慢渲染只计数，是否切换「后台预热 + 只读缓存」由实测 p95
@@ -30,8 +31,9 @@
  * 最大的 paclitaxel 中位 6.342 ms。远低于 50 ms 判据，所以保留同步直渲，
  * 不做后台预热。`*` 与非法输入在契约层短路，不计入这张耗时分布。
  *
- * 这里**不改变** `render.ts` 的对外契约（函数名、缓存 key、cap 500）；
- * 也不改变渲染器缺失时的退化行为。
+ * 这里**不改变** `render.ts` 的对外契约（函数名、缓存 key；容量已按上游
+ * 对齐为 2000，见 `STRUCTURE_RENDER_CACHE_LIMIT`）；也不改变渲染器缺失时的
+ * 退化行为。
  *
  * CSP：本仓库没有全局 Content-Security-Policy（只有 artifact / share 预览的
  * 单路由 CSP），WASM 从同源 `/_next/static` 拉取，因此本次**不需要**放宽任何
@@ -45,6 +47,19 @@ import { setStructureRenderer, type StructureRenderer } from "./render";
 
 /** 慢渲染诊断阈值；与 PR 里 p95 < 50 ms 的判据一致。 */
 export const STRUCTURE_RENDER_SLOW_MS = 50;
+
+/**
+ * 键长（像素）。上游把 `fixedBondLength` 钉死成 25（INV-01 E3：
+ * `get_svg_with_highlights(JSON.stringify({width,height,fixedBondLength:25}))`），
+ * 好处是同一分子的不同瓦片尺寸下键长观感一致，不随 viewBox 缩放漂移。
+ */
+export const STRUCTURE_FIXED_BOND_LENGTH = 25;
+
+/**
+ * `get_mol` 的解析选项。上游是 `JSON.stringify({removeHs:true})`（INV-01 §2.3a），
+ * 显式去掉隐式氢，否则立体化学与键角会被氢原子挤变形。
+ */
+export const RDKIT_MOL_OPTIONS = JSON.stringify({ removeHs: true });
 
 /** 渲染器诊断快照。 */
 export type StructureRendererStats = {
@@ -70,6 +85,10 @@ export interface StructureMoleculeHandle {
   has2dCoords(): boolean;
   ensure2dCoords(): void;
   toSvg(width: number, height: number): string;
+  /** 规范化 SMILES（编辑闭环里用于「保留 SMILES 展示」）。 */
+  toSmiles?(): string;
+  /** V2000 molblock（`.mol` 往返的落盘格式）。 */
+  toMolblock?(): string;
   dispose(): void;
 }
 
@@ -123,10 +142,9 @@ export function createStructureRenderer(
     const source = typeof smiles === "string" ? smiles.trim() : "";
     if (!source) return null;
 
-    // 防御性兜底：正常路径上 `render.ts` 已把 `*` 归类为 unsupported，不会
-    // 走到这里；直接使用 createStructureRenderer 时也不能把 R 基画成悬空键。
-    if (source.includes("*")) return null;
-
+    // 含 `*`（Markush / R 基 / 聚合物连接点）的 SMILES **不再在这里短路**：
+    // RDKit 把 `*` 当合法 dummy atom 照画，上游也没有这层拦截（INV-01 E4）。
+    // 画不出来时由 `render.ts` 统一降级为 `unsupported`。
     const started = now();
     let mol: StructureMoleculeHandle | null = null;
     try {
@@ -166,24 +184,27 @@ export function createStructureRenderer(
   };
 }
 
-type RdkitMol = {
+/** RDKit MinimalLib 里本模块用到的子集。 */
+export type RdkitMol = {
   is_valid(): boolean;
   get_num_atoms(): number;
   has_coords(): number;
   set_new_coords(): void;
   get_svg_with_highlights(details: string): string;
+  get_smiles(): string;
+  get_molblock(): string;
   delete(): void;
 };
 
-type RdkitModule = {
-  get_mol(input: string): RdkitMol | null;
+export type RdkitModule = {
+  get_mol(input: string, details?: string): RdkitMol | null;
 };
 
 /** 把 RDKit 的 Mol 适配成可测试的句柄。 */
 export function rdkitEngine(rdkit: RdkitModule): StructureRenderEngine {
   return {
     load(smiles) {
-      const mol = rdkit.get_mol(smiles);
+      const mol = rdkit.get_mol(smiles, RDKIT_MOL_OPTIONS);
       if (!mol) return null;
       return {
         isValid: () => mol.is_valid(),
@@ -191,11 +212,52 @@ export function rdkitEngine(rdkit: RdkitModule): StructureRenderEngine {
         has2dCoords: () => mol.has_coords() === 2,
         ensure2dCoords: () => mol.set_new_coords(),
         toSvg: (width, height) =>
-          mol.get_svg_with_highlights(JSON.stringify({ width, height })),
+          mol.get_svg_with_highlights(
+            JSON.stringify({ width, height, fixedBondLength: STRUCTURE_FIXED_BOND_LENGTH }),
+          ),
+        toSmiles: () => mol.get_smiles(),
+        toMolblock: () => mol.get_molblock(),
         dispose: () => mol.delete(),
       };
     },
   };
+}
+
+/**
+ * 把 molfile（Ketcher `getMolfile("v2000")` 的产物）归一化成
+ * `{ smiles, molblock }`，对齐上游 `module-72607.normalize`：
+ *
+ *   get_mol(input, {removeHs:true}) → is_valid / atoms>0
+ *   → has_coords()!==2 ? set_new_coords() → get_smiles() / get_molblock()
+ *
+ * 解析不了返回 null（上游此时给用户 "Draw a valid structure first."）。
+ * 入参既可以是 molfile 也可以是 SMILES —— RDKit 两种都收，这正是「打开附件」
+ * 与「保存草稿」走同一个归一化入口的原因。
+ */
+export function normalizeStructure(
+  rdkit: RdkitModule,
+  input: string,
+): { smiles: string; molblock: string } | null {
+  const source = typeof input === "string" ? input.trim() : "";
+  if (!source) return null;
+  const mol = rdkit.get_mol(source, RDKIT_MOL_OPTIONS);
+  if (!mol) return null;
+  try {
+    if (!mol.is_valid() || mol.get_num_atoms() <= 0) return null;
+    if (mol.has_coords() !== 2) mol.set_new_coords();
+    const smiles = mol.get_smiles();
+    const molblock = mol.get_molblock();
+    if (!smiles || !molblock) return null;
+    return { smiles, molblock };
+  } catch {
+    return null;
+  } finally {
+    try {
+      mol.delete();
+    } catch {
+      /* 释放失败不影响归一化结果 */
+    }
+  }
 }
 
 type RdkitFactory = (options?: unknown) => Promise<unknown>;
@@ -214,6 +276,8 @@ async function defaultRdkitFactory(): Promise<unknown> {
 let initPromise: Promise<boolean> | null = null;
 let stats: MutableStats = createStats();
 let chain: Promise<unknown> = Promise.resolve();
+/** 初始化成功后的模块实例；编辑闭环（`normalizeStructure`）要复用它，不再建第二份 WASM。 */
+let instance: RdkitModule | null = null;
 
 /** 简单的 promise 链：所有初始化任务排队执行，不允许并发建单例。 */
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -239,8 +303,9 @@ export function ensureStructureRenderer(
   stats.initAttempts += 1;
   initPromise = enqueue(async () => {
     try {
-      const instance = (await factory()) as RdkitModule;
-      setStructureRenderer(createStructureRenderer(rdkitEngine(instance), { stats }));
+      const loaded = (await factory()) as RdkitModule;
+      instance = loaded;
+      setStructureRenderer(createStructureRenderer(rdkitEngine(loaded), { stats }));
       stats.ready = true;
       return true;
     } catch (error) {
@@ -259,10 +324,30 @@ export function getStructureRendererStats(): StructureRendererStats {
   return { ...stats };
 }
 
+/**
+ * 取已初始化的 RDKit 实例（编辑闭环复用同一个 WASM 实例）。
+ *
+ * 与 `ensureStructureRenderer()` 共用同一条初始化链：调用它不会建第二份实例，
+ * 失败时抛错由调用方决定降级文案。
+ */
+export async function ensureRdkit(
+  factory: () => Promise<unknown> = defaultRdkitFactory,
+): Promise<RdkitModule> {
+  const ok = await ensureStructureRenderer(factory);
+  if (!ok || !instance) throw new Error("rdkit_unavailable");
+  return instance;
+}
+
+/** 已初始化的实例；未初始化返回 null（不触发加载）。 */
+export function getLoadedRdkit(): RdkitModule | null {
+  return instance;
+}
+
 /** 关闭能力或测试隔离：清空初始化状态并移除已注入的渲染器（同时清 LRU）。 */
 export function resetStructureRenderer(): void {
   initPromise = null;
   chain = Promise.resolve();
   stats = createStats();
+  instance = null;
   setStructureRenderer(null);
 }
