@@ -27,6 +27,7 @@ import { countJobs, sortJobs, toJobDto, type HpcJobDto } from "@/lib/hpc/job-vie
 import { checkQuota, hpcLimitsPayload, type QuotaDemand } from "@/lib/hpc/quota";
 import { harvestResultPaths, tailLines } from "@/lib/hpc/results-path";
 import { resultsPathFor } from "@/lib/hpc/paths";
+import { checkHpcToolAccess, resolveHpcEnvironment, type HpcTool } from "@/lib/hpc/tool-catalog";
 
 /**
  * `GET /api/agent/[id]/hpc-jobs`
@@ -169,7 +170,12 @@ export async function hpcLimits(ctx: HpcRouteContext): Promise<Response> {
   return json(hpcLimitsPayload({ entitlement, running }));
 }
 
-export type HpcJobAdmission = { ok: true } | { ok: false; response: Response };
+export type HpcJobAdmission = { ok: true; tool?: HpcTool } | { ok: false; response: Response };
+
+export type HpcJobAdmissionDemand = QuotaDemand & {
+  /** Optional canonical `hpcToolId` or input alias (e.g. `open-germinal`). */
+  toolId?: string;
+};
 
 /**
  * Admission gate used by the submission path (seed prompt → scheduler). Exposed
@@ -178,10 +184,37 @@ export type HpcJobAdmission = { ok: true } | { ok: false; response: Response };
  */
 export async function admitHpcJob(
   ctx: HpcRouteContext,
-  demand: QuotaDemand,
+  demand: HpcJobAdmissionDemand,
 ): Promise<HpcJobAdmission> {
   const entitlement = entitlementFor(ctx);
-  if (demand.accelerator === "gpu" && !entitlement.gpuAccess) {
+  let resolvedTool: HpcTool | undefined;
+  let effectiveDemand: QuotaDemand = demand;
+
+  if (demand.toolId !== undefined) {
+    const access = checkHpcToolAccess(demand.toolId, {
+      environment: resolveHpcEnvironment(ctx.env),
+      gpuAccess: entitlement.gpuAccess,
+    });
+    if (!access.ok) {
+      return {
+        ok: false,
+        response:
+          access.httpStatus === 400
+            ? badRequest(access.code, access.message, access.hint)
+            : forbidden(access.code, access.message, access.hint),
+      };
+    }
+    resolvedTool = access.tool;
+    effectiveDemand = {
+      ...demand,
+      accelerator:
+        resolvedTool.accelerator === "gpu"
+          ? "gpu"
+          : (demand.accelerator ?? resolvedTool.accelerator),
+    };
+  }
+
+  if (effectiveDemand.accelerator === "gpu" && !entitlement.gpuAccess) {
     return {
       ok: false,
       response: forbidden(
@@ -196,14 +229,14 @@ export async function admitHpcJob(
   const running: QuotaDemand[] = records
     .filter((r) => r.status === "running" || r.status === "queued" || r.status === "paused")
     .map((r) => ({ cpus: r.cpus, memMb: r.memMb, accelerator: r.accelerator }));
-  const check = checkQuota({ demand, running, quota: entitlement.quota });
+  const check = checkQuota({ demand: effectiveDemand, running, quota: entitlement.quota });
   if (!check.ok) {
     return {
       ok: false,
       response: conflict(check.refusal.code, check.refusal.message, "降低资源申请或等待当前作业结束。"),
     };
   }
-  return { ok: true };
+  return resolvedTool ? { ok: true, tool: resolvedTool } : { ok: true };
 }
 
 /** Session counter payload; the SSE bridge consumes `backgroundActivity()` directly. */

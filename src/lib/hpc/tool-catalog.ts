@@ -1,13 +1,13 @@
 /**
- * Canonical HPC tool catalog — the 68 `hpcToolId` values of the upstream
- * Biomni/phylo frontend bundle (updated with the 2026-12-01 daily patrol delta).
+ * Canonical HPC tool catalog — the 68 `hpcToolId` values supported by the
+ * BioAgent HPC control plane (updated with the 2026-12-01 daily patrol delta).
  *
  * Evidence (do not edit without re-running the capture):
  *   E:/bioagent-gap-20261130/investigations/INV-05.md §1.1
  *     - `chunks__7100` holds the catalog as a *compiled constant*:
  *       `{name, description, category, url, isHpcAccelerated, toolType, hpcToolId, availability}`
  *     - Baseline 2026-11-30 had 66 `hpcToolId` entries (`ga=59, dev=2, dev_and_prod=5`).
- *   E:/biomni-patrol/snapshots/2026-12-01/ui.json → detail.hpc_tools
+ *   2026-12-01 frozen snapshot (`tests/hpc/fixtures/ui-hpc-tools-20261201.json`):
  *     - 2026-12-01 patrol delta: +2 dev tools (`gnina`, `opengerminal`), GROMACS
  *       (`gromacs-gpu`, `gromacs-cpu`) promoted `dev` → `ga` (total 68: `ga=61,
  *       dev=2, dev_and_prod=5`).
@@ -286,6 +286,12 @@ export type HpcToolReachability = {
   gpuAccess: boolean;
 };
 
+export function resolveHpcEnvironment(
+  env: NodeJS.ProcessEnv = process.env,
+): HpcToolReachability["environment"] {
+  return (env.NODE_ENV || "").trim() === "production" ? "production" : "development";
+}
+
 export function isHpcToolReachable(tool: HpcTool, reach: HpcToolReachability): boolean {
   if (tool.availability === "dev" && reach.environment === "production") return false;
   if (tool.accelerator === "gpu" && !reach.gpuAccess) return false;
@@ -294,6 +300,97 @@ export function isHpcToolReachable(tool: HpcTool, reach: HpcToolReachability): b
 
 export function reachableHpcTools(reach: HpcToolReachability): HpcTool[] {
   return HPC_TOOL_CATALOG.filter((tool) => isHpcToolReachable(tool, reach));
+}
+
+export type HpcToolAccessDenialCode =
+  | "unknown_hpc_tool_id"
+  | "hpc_tool_dev_only"
+  | "gpu_access_denied";
+
+export type HpcToolAccessResult =
+  | { ok: true; tool: HpcTool }
+  | {
+      ok: false;
+      code: HpcToolAccessDenialCode;
+      httpStatus: 400 | 403;
+      message: string;
+      hint: string;
+      tool?: HpcTool;
+    };
+
+/**
+ * Authoritative access check for a requested `hpcToolId` (resolving input aliases
+ * such as `open-germinal` -> `opengerminal`). Enforces:
+ *   1. Canonical catalog membership (400 on unknown tool)
+ *   2. `dev` availability gate in production (403 `hpc_tool_dev_only`)
+ *   3. `gpu` accelerator gate when `gpuAccess` is false (403 `gpu_access_denied`)
+ *
+ * GA tools (`gromacs-gpu`, `gromacs-cpu`, etc.) pass the availability gate in
+ * production without any dev flag; `gromacs-cpu` also requires no GPU entitlement.
+ */
+export function checkHpcToolAccess(
+  rawToolId: unknown,
+  reach: HpcToolReachability,
+): HpcToolAccessResult {
+  const tool = getHpcTool(rawToolId);
+  if (!tool) {
+    return {
+      ok: false,
+      code: "unknown_hpc_tool_id",
+      httpStatus: 400,
+      message: `未知的 HPC 工具 ID：${String(rawToolId ?? "")}`,
+      hint: "请使用规范的 hpcToolId（如 gromacs-gpu、gromacs-cpu、gnina、opengerminal）。",
+    };
+  }
+  if (tool.availability === "dev" && reach.environment === "production") {
+    return {
+      ok: false,
+      code: "hpc_tool_dev_only",
+      httpStatus: 403,
+      message: `工具 ${tool.displayName}（${tool.id}）仅在开发环境（dev）开放，生产环境不可提交`,
+      hint: "该工具处于 dev 阶段；生产环境请使用 GA 工具（例如 gromacs-gpu、gromacs-cpu）。",
+      tool,
+    };
+  }
+  if (tool.accelerator === "gpu" && !reach.gpuAccess) {
+    return {
+      ok: false,
+      code: "gpu_access_denied",
+      httpStatus: 403,
+      message: `工具 ${tool.displayName}（${tool.id}）需要 GPU 权限，当前账号未开通 gpu_access`,
+      hint: "hpc-limits 的 gpu_access 为 false；开通后即可提交，或改用 CPU 版本工具（如 gromacs-cpu）。",
+      tool,
+    };
+  }
+  return { ok: true, tool };
+}
+
+/**
+ * Filter reachable HPC tools by optional `category` and search query `q`.
+ * Resolves input aliases (e.g. `open-germinal` -> `opengerminal`) while strictly
+ * respecting the caller's reachability envelope (dev + gpu_access).
+ */
+export function searchReachableHpcTools(
+  reach: HpcToolReachability,
+  filter: { category?: string | null; q?: string | null } = {},
+): HpcTool[] {
+  let tools = reachableHpcTools(reach);
+  const category = (filter.category ?? "").trim().toLowerCase();
+  const q = (filter.q ?? "").trim().toLowerCase();
+  if (category) {
+    tools = tools.filter((tool) => tool.category.toLowerCase() === category);
+  }
+  if (q) {
+    const canonical = canonicalHpcToolId(q);
+    tools = tools.filter(
+      (tool) =>
+        (canonical !== null && tool.id === canonical) ||
+        tool.id.toLowerCase().includes(q) ||
+        tool.displayName.toLowerCase().includes(q) ||
+        tool.category.toLowerCase().includes(q),
+    );
+  }
+  return tools;
 }
 
 /**
