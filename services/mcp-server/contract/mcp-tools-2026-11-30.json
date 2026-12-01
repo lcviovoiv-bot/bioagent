@@ -1,0 +1,3113 @@
+{
+  "$comment": "Verbatim tools/list contract captured from https://mcp.phylo.bio (RFC 9728 protected resource, OAuth 2.1 + DCR + PKCE). Regenerate with services/mcp-server/scripts/vendor-contract.mjs; do not hand-edit.",
+  "captured_at": "2026-11-30T01:10:09+00:00",
+  "source": "https://mcp.phylo.bio",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "biomni",
+    "version": "0.1.0+83f0592",
+    "websiteUrl": "https://mcp.phylo.bio",
+    "icons": [
+      {
+        "src": "https://mcp.phylo.bio/icon.png",
+        "mimeType": "image/png",
+        "sizes": [
+          "512x512"
+        ]
+      }
+    ]
+  },
+  "capabilities": {
+    "experimental": {},
+    "prompts": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "tools": {
+      "listChanged": false
+    }
+  },
+  "tool_names": [
+    "send_message",
+    "upload_file",
+    "list_tasks",
+    "list_files",
+    "start_new_task",
+    "create_project",
+    "list_projects",
+    "list_workspaces",
+    "switch_workspace",
+    "list_result_files",
+    "request_review",
+    "wait_for_next_update"
+  ],
+  "tools": [
+    {
+      "name": "send_message",
+      "description": "Send a user message to a task and start the agent.\n\n    Use this tool for queries like:\n     * \"ask the agent to summarize the trends in this dataset\"\n     * \"tell the agent to also pull recent ClinVar submissions for BRCA1\"\n     * \"follow up on the running task: add a literature search on the target gene\"\n\n    If the user is starting fresh (no task yet), use ``start_new_task``\n    instead — it creates the task and sends the first message together.\n    To stream the agent's output, call ``wait_for_next_update`` a few times\n    (at most ~3); if the task is still running, let the user know it may take a\n    while and point them to ``url`` instead of polling indefinitely.\n\n    Side effect: triggers AI agent execution. May take seconds to minutes\n    depending on the request, consumes the customer's Biomni compute credits,\n    and may launch sub-tasks (web search, HPC jobs, ClinVar queries). Prefer\n    surfacing the cost/duration to the user before calling for expensive prompts.\n\n    The send returns as soon as the agent starts; the reply is followed with\n    ``wait_for_next_update``. The server resolves the project from the task, so\n    ``project_id`` is optional and only used to build the ``url`` deep\n    link in the response.\n\n    Args:\n        task_id: Target task id — get one from ``start_new_task``.\n            Values look like ``tsk_…``; treat them as opaque ids.\n        project_id: Optional project id — used to build the returned\n            ``url`` deep link if the adapter response doesn't already\n            carry one. Omit if you don't need a clickable link; the API call\n            itself does not need it.\n        message: User message text.\n        file_ids: Optional list of input file ids to attach.\n\n    Returns a trimmed dict: ``task`` (id / status / url), ``task_id``\n    (this conversation — reuse it for more send_message / list_result_files /\n    wait_for_next_update), ``message_id`` (the agent's reply you just\n    triggered), overall ``status``, and a short ``latest`` progress preview.\n    To stream the reply, pass ``task_id`` to\n    ``wait_for_next_update(task_id=...)`` a few times (at most ~3); if it's\n    still running, tell the user it may take a while and point them to\n    ``url`` rather than polling indefinitely.\n    ",
+      "inputSchema": {
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project Id"
+          },
+          "file_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "File Ids"
+          }
+        },
+        "required": [
+          "task_id",
+          "message"
+        ],
+        "title": "send_messageArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "task": {
+            "$ref": "#/$defs/TaskSummary"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "latest": {
+            "title": "Latest",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "raw": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "ai_disclosure": {
+            "$ref": "#/$defs/AiDisclosure"
+          }
+        },
+        "title": "Output[ConversationResult]",
+        "type": "object",
+        "$defs": {
+          "AiDisclosure": {
+            "additionalProperties": true,
+            "description": "EU AI Act Art. 50(2) marker, passed through from the backend when enabled.",
+            "properties": {
+              "is_ai_generated": {
+                "title": "Is Ai Generated",
+                "type": "boolean"
+              },
+              "generator": {
+                "title": "Generator",
+                "type": "string"
+              },
+              "model_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Model Ids",
+                "type": "array"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              }
+            },
+            "title": "AiDisclosure",
+            "type": "object"
+          },
+          "ConversationResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "task": {
+                "$ref": "#/$defs/TaskSummary"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "message_id": {
+                "title": "Message Id",
+                "type": "string"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Status"
+              },
+              "latest": {
+                "title": "Latest",
+                "type": "string"
+              },
+              "error": {
+                "title": "Error",
+                "type": "string"
+              },
+              "raw": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "ai_disclosure": {
+                "$ref": "#/$defs/AiDisclosure"
+              }
+            },
+            "title": "ConversationResult",
+            "type": "object"
+          },
+          "JsonValue": {},
+          "TaskSummary": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Id"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Status"
+              },
+              "project_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Project Id"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Title"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              }
+            },
+            "title": "TaskSummary",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Send Message",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a small TEXT file to a project's drive (CSV / TSV / JSON / code / VCF).\n\n    Use this tool for queries like:\n     * \"save this CSV of experimental results to project X\"\n     * \"add this script to the project drive for the agent to use\"\n     * \"upload these variants as variants.vcf to the BRCA1 project\"\n\n    **Text only, inline.** The ``content`` is passed as a UTF-8 string in the\n    tool-call argument, so **binary files (BAM, FASTQ, .vcf.gz, spreadsheets,\n    images) cannot go through this tool** — they would be corrupted by string\n    encoding. There is also a hard 25 MB cap on the inline content; larger\n    files raise an error.\n\n    For binary or large files, upload through the Biomni web UI instead — open\n    the returned project web URL (``project_url`` / ``url``) and\n    drag the file into the project drive there. (There is no separate\n    presigned-URL / by-path upload tool over MCP; this is the only upload tool.)\n\n    **Making the agent see the file:** after upload you get a ``file_id``. The\n    agent does NOT pick the file up automatically — you MUST pass that\n    ``file_id`` in the ``file_ids`` argument of ``start_new_task`` (or\n    ``send_message``). Full programmatic flow:\n    ``list_projects`` / ``create_project`` → ``upload_file`` →\n    ``start_new_task(file_ids=[...])`` → ``wait_for_next_update``.\n\n    Args:\n        project_id: target project (use list_projects to find).\n        filename: name the file will appear under in the drive (e.g. ``variants.vcf``).\n        content: file content as a UTF-8 string. Multi-line is fine.\n        mime_type: optional MIME type (default ``text/plain``). Common values:\n            ``text/csv``, ``application/json``, ``text/tab-separated-values``,\n            ``application/x-vcard`` (loose convention for VCF).\n\n    Returns: a small dict with ``file_id``, ``filename``, and ``project_id``.\n        Pass the ``file_id`` in the ``file_ids`` argument of\n        ``start_new_task`` or ``send_message`` so the agent treats the file\n        as an explicit input for that task.\n    ",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "mime_type": {
+            "default": "text/plain",
+            "title": "Mime Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "filename",
+          "content"
+        ],
+        "title": "upload_fileArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "file_id": {
+            "title": "File Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "mime_type": {
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "project_url": {
+            "title": "Project Url",
+            "type": "string"
+          },
+          "size_warning": {
+            "title": "Size Warning",
+            "type": "string"
+          }
+        },
+        "title": "Output[UploadedFileResult]",
+        "type": "object",
+        "$defs": {
+          "UploadedFileResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "file_id": {
+                "title": "File Id",
+                "type": "string"
+              },
+              "project_id": {
+                "title": "Project Id",
+                "type": "string"
+              },
+              "filename": {
+                "title": "Filename",
+                "type": "string"
+              },
+              "size_bytes": {
+                "title": "Size Bytes",
+                "type": "integer"
+              },
+              "mime_type": {
+                "title": "Mime Type",
+                "type": "string"
+              },
+              "project_url": {
+                "title": "Project Url",
+                "type": "string"
+              },
+              "size_warning": {
+                "title": "Size Warning",
+                "type": "string"
+              }
+            },
+            "title": "UploadedFileResult",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Upload File",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks in a project, newest first (or threads for ideal variant).\n\n    Use this tool for queries like:\n     * \"what tasks do I have in the BRCA1 project?\"\n     * \"show me my recent Biomni work\"\n     * \"list tasks so I can pick one to continue\"\n\n    V0/V1: GET /experimental/tasks?project_id=…\n\n    Args:\n        project_id: The project to list tasks from.  Required.\n            (Accepted but ignored when BIOMNI_VARIANT=ideal, which uses a\n            flat namespace.)\n        limit: Max tasks to return (1–100, default 20).\n        before_id: Return the page before this task ID.\n        after_id: Return the page after this task ID. Pass only one cursor.\n\n    Returns a paged list object with a ``data`` array of tasks, ``has_more``,\n    ``first_id`` and ``last_id``. ``has_more`` means more tasks remain in the\n    direction you paged: paging forward (no cursor or ``after_id``), pass\n    ``last_id`` as ``after_id`` for the next page; paging back with\n    ``before_id``, pass ``first_id`` as ``before_id``.\n    ",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "before_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before Id"
+          },
+          "after_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After Id"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "title": "list_tasksArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "first_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Id"
+          },
+          "last_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Id"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/$defs/TaskSummary"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Output[TaskListResult]",
+        "type": "object",
+        "$defs": {
+          "TaskListResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "has_more": {
+                "title": "Has More",
+                "type": "boolean"
+              },
+              "first_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "First Id"
+              },
+              "last_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Id"
+              },
+              "total": {
+                "title": "Total",
+                "type": "integer"
+              },
+              "data": {
+                "items": {
+                  "$ref": "#/$defs/TaskSummary"
+                },
+                "title": "Data",
+                "type": "array"
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "title": "TaskListResult",
+            "type": "object"
+          },
+          "TaskSummary": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Id"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Status"
+              },
+              "project_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Project Id"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Title"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              }
+            },
+            "title": "TaskSummary",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "List Tasks",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_files",
+      "description": "List the input files already uploaded to a project.\n\n    Use this tool for queries like:\n     * \"what files are in the BRCA1 project?\"\n     * \"the PowerPoints I added to the project — start a task for each\"\n     * \"list the project files so I can attach one to a task\"\n\n    Returns the files a user added through the Biomni web app's project files\n    panel (or earlier via ``upload_file``) — the same files the agent can read\n    during any task in that project. This is how you discover the ``file_id``\n    of an already-uploaded file: files are NOT attached to a task\n    automatically, so pass the returned ``file_id`` values in the ``file_ids``\n    argument of ``start_new_task`` or ``send_message`` to attach them.\n\n    Only input files are listed here. Result files the agent produced are\n    listed by ``list_result_files(task_id)`` instead.\n\n    Args:\n        project_id: The project whose files to list. Required.\n        limit: Max files to return (1–100, default 50).\n        before_id: Return the page before this file ID.\n        after_id: Return the page after this file ID. Pass only one cursor.\n\n    Returns a dict with ``files`` — each entry has ``file_id`` (pass to\n    ``file_ids``), ``filename``, ``mime_type``, and ``size_bytes`` — plus\n    ``url`` (the project files page), ``has_more``, ``first_id`` and\n    ``last_id``. Page forward with ``after_id=last_id`` and back with\n    ``before_id=first_id``.\n    ",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "before_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before Id"
+          },
+          "after_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After Id"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "title": "list_filesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "first_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Id"
+          },
+          "last_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Id"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/$defs/InputFile"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Output[FileListResult]",
+        "type": "object",
+        "$defs": {
+          "FileListResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "has_more": {
+                "title": "Has More",
+                "type": "boolean"
+              },
+              "first_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "First Id"
+              },
+              "last_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Id"
+              },
+              "total": {
+                "title": "Total",
+                "type": "integer"
+              },
+              "files": {
+                "items": {
+                  "$ref": "#/$defs/InputFile"
+                },
+                "title": "Files",
+                "type": "array"
+              }
+            },
+            "required": [
+              "files"
+            ],
+            "title": "FileListResult",
+            "type": "object"
+          },
+          "InputFile": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "file_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "File Id"
+              },
+              "filename": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Filename"
+              },
+              "mime_type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Mime Type"
+              },
+              "size_bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Size Bytes"
+              }
+            },
+            "title": "InputFile",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "List Files",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "start_new_task",
+      "description": "Start a new conversation in a project: auto-create a task and send the first message in one call.\n\n    Use this tool for queries like:\n     * \"analyze the CSV I uploaded and report the key findings\" (no existing task)\n     * \"review these files in the project and flag anything unusual\"\n     * \"ask Biomni to classify this VCF in the BRCA1 project\"\n\n    The single entry point for starting work — it creates the task and sends\n    the first message together.\n\n    **Attaching uploaded files (IMPORTANT):** if the user uploaded files first\n    with ``upload_file``, you MUST pass the returned ``file_id`` values in the\n    ``file_ids`` argument here. Files are NOT auto-attached — if you omit\n    ``file_ids``, the agent will not see the uploaded files at all.\n\n    Side effect: triggers AI agent execution. May take seconds to minutes,\n    consumes the customer's Biomni compute credits. Use this only when the\n    user has clearly asked to start work; for status/lookup use list_tasks\n    or the waiting tools instead.\n\n    Creates the task with ``POST /tasks``, then sends the first message to it.\n    The call returns as soon as the agent starts; the reply is followed with\n    ``wait_for_next_update``.\n\n    Not available on the ideal variant.\n\n    Args:\n        project_id: The project to start the conversation in.  Required.\n        message: User message text.\n        file_ids: Optional list of input file ids to attach. Pass the\n            ``file_id`` values returned by ``upload_file`` here so the agent\n            can see those files — they are not attached automatically.\n        auto_mode: Run the task in Auto mode (default False). In Auto mode the\n            agent never pauses to ask the user mid-run: the interaction gates it\n            would normally block on — clarifying questions, plan approval, and\n            Skill-load confirmations — resolve automatically so the task goes\n            from start to finish unattended.\n            Set True when the user wants a hands-off / autonomous run, or is not\n            available to answer follow-ups (e.g. \"just run it\", \"do the whole\n            thing\", overnight/batch work). Leave False (default) for\n            interactive sessions where the user is present and wants to be asked\n            before the agent makes assumptions. Auto mode only skips these\n            user-input gates — it does not change auth, billing, or safety.\n        task_name: Optional human-readable name for the new task. When set,\n            it is used verbatim as the task title and bypasses the automatic\n            naming from the first message. Omit to let Biomni auto-generate a\n            title from ``message``.\n        model: Optional model tier for the new task — ``'standard'``,\n            ``'fast'``, ``'max'`` (Max mode, the highest-capability model), or\n            ``'adaptive'`` (chooses a model based on task complexity).\n            Omit to use the account default (standard). Pass ``'max'`` only\n            when the user asked for the strongest model / Max mode, and\n            ``'adaptive'`` only when the user asked Biomni to pick the model.\n\n    Returns a trimmed dict with TWO distinct handles (don't conflate them):\n    ``task_id`` — this conversation (a Biomni Task); reuse it for\n    ``send_message`` (follow up), ``list_result_files``, and\n    ``wait_for_next_update``. ``message_id`` — the agent's reply for this\n    turn. Plus ``task`` (id / status / url), overall ``status``, and\n    a short ``latest`` preview. Internal trace is stripped.\n\n    After this returns, show the link and stream the reply with\n    ``wait_for_next_update(task_id=...)`` a few times (at most ~3), not an\n    open-ended loop. If it finishes within those, show the result; if it's\n    still running, tell the user it may take a while and they can watch live in\n    Biomni (``url``) or ask you to check progress later.\n    ",
+      "inputSchema": {
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "file_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "File Ids"
+          },
+          "auto_mode": {
+            "default": false,
+            "title": "Auto Mode",
+            "type": "boolean"
+          },
+          "task_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Task Name"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "enum": [
+                  "standard",
+                  "fast",
+                  "max",
+                  "adaptive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          }
+        },
+        "required": [
+          "project_id",
+          "message"
+        ],
+        "title": "start_new_taskArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "task": {
+            "$ref": "#/$defs/TaskSummary"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "latest": {
+            "title": "Latest",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "raw": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "ai_disclosure": {
+            "$ref": "#/$defs/AiDisclosure"
+          }
+        },
+        "title": "Output[ConversationResult]",
+        "type": "object",
+        "$defs": {
+          "AiDisclosure": {
+            "additionalProperties": true,
+            "description": "EU AI Act Art. 50(2) marker, passed through from the backend when enabled.",
+            "properties": {
+              "is_ai_generated": {
+                "title": "Is Ai Generated",
+                "type": "boolean"
+              },
+              "generator": {
+                "title": "Generator",
+                "type": "string"
+              },
+              "model_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Model Ids",
+                "type": "array"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              }
+            },
+            "title": "AiDisclosure",
+            "type": "object"
+          },
+          "ConversationResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "task": {
+                "$ref": "#/$defs/TaskSummary"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "message_id": {
+                "title": "Message Id",
+                "type": "string"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Status"
+              },
+              "latest": {
+                "title": "Latest",
+                "type": "string"
+              },
+              "error": {
+                "title": "Error",
+                "type": "string"
+              },
+              "raw": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "ai_disclosure": {
+                "$ref": "#/$defs/AiDisclosure"
+              }
+            },
+            "title": "ConversationResult",
+            "type": "object"
+          },
+          "JsonValue": {},
+          "TaskSummary": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Id"
+              },
+              "status": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Status"
+              },
+              "project_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Project Id"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Title"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              }
+            },
+            "title": "TaskSummary",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Start New Task",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project.\n\n    Use this tool for queries like:\n     * \"make a new Biomni project called 'BRCA cohort 2026'\"\n     * \"start a new project for the TP53 study\"\n\n    Only create a project when the user explicitly asks for a *new* one;\n    otherwise call ``list_projects`` first to see if a suitable one exists.\n\n    A project is a persistent container with its own file drive — tasks and\n    uploaded files live under it. Each project belongs to a workspace (the\n    backend calls a workspace an \"org\" — they are the SAME thing); the new\n    project lands in the caller's current workspace automatically (you don't\n    pass a workspace/org id). Users pick a project, not a workspace.\n\n    Args:\n        name: Human-readable project name.  Required.\n        description: Optional free-text description.\n        metadata: Optional arbitrary key-value pairs (dict) stored alongside\n            the project for your own use (e.g. external system IDs).\n\n    Returns the created project object including its ``project_id``.\n    ",
+      "inputSchema": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Metadata"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "create_projectArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "running_tasks_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Tasks Count"
+          },
+          "total_tasks_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Tasks Count"
+          },
+          "tasks_count_truncated": {
+            "title": "Tasks Count Truncated",
+            "type": "boolean"
+          }
+        },
+        "title": "Output[ProjectResult]",
+        "type": "object",
+        "$defs": {
+          "ProjectResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Description"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Updated At"
+              },
+              "running_tasks_count": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Running Tasks Count"
+              },
+              "total_tasks_count": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Total Tasks Count"
+              },
+              "tasks_count_truncated": {
+                "title": "Tasks Count Truncated",
+                "type": "boolean"
+              }
+            },
+            "title": "ProjectResult",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Create Project",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_projects",
+      "description": "List the caller's projects in their active workspace.\n\n    Use this tool for queries like:\n     * \"what Biomni projects do I have?\"\n     * \"find my project about BRCA1\"\n     * \"which project should I add this to?\" (discover by name)\n     * \"show me my most-recently-used projects with active tasks\"\n       (set include_activity=True)\n\n    Always call this *before* asking the user to pick a project, instead of\n    asking them to type the project_id from memory.\n\n    Scope: this lists projects in the ACTIVE workspace only. If a project the\n    user expects isn't here, it's in another workspace — call\n    ``list_workspaces`` to see them and ``switch_workspace`` to change the\n    active one, then list again. (Workspace switching takes effect over a\n    signed-in/OAuth connection; a static API-key connection is bound to a\n    single workspace.)\n\n    Each project also includes ``updated_at`` (an RFC 3339 UTC datetime)\n    when available — sort by it client-side to put \"most recent\" on top.\n\n    Args:\n        limit: Maximum number of projects to return (1–100, default 50).\n        include_activity: If True, fetch per-project task counts and add\n            ``running_tasks_count`` + ``total_tasks_count`` fields. Counts\n            cover each project's newest 100 tasks; ``tasks_count_truncated``\n            is true when a project has more. Costs N extra list_tasks calls\n            (one per project), so defaults to False. Use when the user\n            explicitly asks about activity / in-flight work.\n        before_id: Return the page before this project ID.\n        after_id: Return the page after this project ID. Pass only one cursor.\n\n    Returns a paged list object with a ``data`` array of project objects,\n    ``has_more``, ``first_id`` and ``last_id``. ``has_more`` means more\n    projects remain in the direction you paged: paging forward (no cursor or\n    ``after_id``), pass ``last_id`` as ``after_id`` for the next page; paging\n    back with ``before_id``, pass ``first_id`` as ``before_id``.\n    ",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "default": 50,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "include_activity": {
+            "default": false,
+            "title": "Include Activity",
+            "type": "boolean"
+          },
+          "before_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before Id"
+          },
+          "after_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After Id"
+          }
+        },
+        "title": "list_projectsArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "first_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Id"
+          },
+          "last_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Id"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/$defs/ProjectResult"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Output[ProjectListResult]",
+        "type": "object",
+        "$defs": {
+          "ProjectListResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "has_more": {
+                "title": "Has More",
+                "type": "boolean"
+              },
+              "first_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "First Id"
+              },
+              "last_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Id"
+              },
+              "total": {
+                "title": "Total",
+                "type": "integer"
+              },
+              "data": {
+                "items": {
+                  "$ref": "#/$defs/ProjectResult"
+                },
+                "title": "Data",
+                "type": "array"
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "title": "ProjectListResult",
+            "type": "object"
+          },
+          "ProjectResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Description"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Updated At"
+              },
+              "running_tasks_count": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Running Tasks Count"
+              },
+              "total_tasks_count": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Total Tasks Count"
+              },
+              "tasks_count_truncated": {
+                "title": "Tasks Count Truncated",
+                "type": "boolean"
+              }
+            },
+            "title": "ProjectResult",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "List Projects",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List the workspaces you belong to and show which one is active.\n\n    Use this tool for queries like:\n     * \"what workspaces / teams do I have on Biomni?\"\n     * \"which workspace am I in right now?\"\n     * \"I can't find my project — is it in another workspace?\"\n\n    A workspace is the same thing as an \"org\". Projects, tasks and files are\n    scoped to the *active* workspace, so ``list_projects`` only shows the\n    active workspace's projects. If the user is looking for a project that\n    isn't listed, call this to see their other workspaces, then\n    ``switch_workspace`` into the right one.\n\n    Returns a list of ``{id, name, type, is_active}`` plus\n    ``active_workspace_id``.\n    ",
+      "inputSchema": {
+        "properties": {},
+        "title": "list_workspacesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/$defs/Workspace"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "active_workspace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Workspace Id"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Output[WorkspaceListResult]",
+        "type": "object",
+        "$defs": {
+          "Workspace": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Id"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Name"
+              },
+              "is_active": {
+                "title": "Is Active",
+                "type": "boolean"
+              }
+            },
+            "title": "Workspace",
+            "type": "object"
+          },
+          "WorkspaceListResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "data": {
+                "items": {
+                  "$ref": "#/$defs/Workspace"
+                },
+                "title": "Data",
+                "type": "array"
+              },
+              "active_workspace_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Active Workspace Id"
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "title": "WorkspaceListResult",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "List Workspaces",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "switch_workspace",
+      "description": "Switch your active workspace so later calls act in it.\n\n    Use this tool for queries like:\n     * \"switch to my Datasum Team workspace\"\n     * \"work in the <team> workspace instead\"\n     * (after list_workspaces shows the project is elsewhere) move into it\n\n    After switching, ``list_projects`` / ``create_project`` / tasks all act in\n    the new workspace. Get workspace ids from ``list_workspaces``. A workspace\n    is the same thing as an \"org\".\n\n    Note: switching changes your account's active workspace (the same setting\n    the web app uses). It takes effect when you're connected via sign-in\n    (OAuth); a static API-key connection is bound to a single workspace and\n    cannot switch.\n\n    Args:\n        workspace_id: the workspace (org) id to switch to — from list_workspaces.\n\n    Returns ``{active_workspace_id, switched}``.\n    ",
+      "inputSchema": {
+        "properties": {
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id"
+        ],
+        "title": "switch_workspaceArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "active_workspace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Workspace Id"
+          },
+          "switched": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Switched"
+          }
+        },
+        "title": "Output[WorkspaceSwitchResult]",
+        "type": "object",
+        "$defs": {
+          "WorkspaceSwitchResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "active_workspace_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Active Workspace Id"
+              },
+              "switched": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Switched"
+              }
+            },
+            "title": "WorkspaceSwitchResult",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Switch Workspace",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_result_files",
+      "description": "List the names and count of files an agent task produced.\n\n    Refreshes stored result-file metadata from existing task outputs before\n    listing them; this can create or update metadata records.\n\n    Use this tool for queries like:\n     * \"what output files did this task produce?\"\n     * \"the agent said the result is at /mnt/results/X.md — does that file exist?\"\n     * \"how many result files are there?\"\n\n    The agent writes outputs to its sandbox (e.g. /mnt/results/report.md).\n    This tool reports which files exist (name + size + mime_type), but does\n    NOT return direct download links — to download a file, the user opens the\n    Biomni web app. Tell the user the file names and steer them to the web app\n    for the actual download.\n\n    Note: a terminal ``wait_for_next_update`` result already auto-attaches a\n    ``result_files`` array (names only) — call this tool only when you need to\n    (re)list files outside that flow.\n\n    Args:\n        task_id: the task (session) whose outputs to list.\n\n    Returns:\n        { \"data\": [ {result_id, name, size_bytes, mime_type} ], \"total\": N }\n    ",
+      "inputSchema": {
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "list_result_filesArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "first_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Id"
+          },
+          "last_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Id"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/$defs/ResultFile"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Output[ResultFileListResult]",
+        "type": "object",
+        "$defs": {
+          "AiDisclosure": {
+            "additionalProperties": true,
+            "description": "EU AI Act Art. 50(2) marker, passed through from the backend when enabled.",
+            "properties": {
+              "is_ai_generated": {
+                "title": "Is Ai Generated",
+                "type": "boolean"
+              },
+              "generator": {
+                "title": "Generator",
+                "type": "string"
+              },
+              "model_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Model Ids",
+                "type": "array"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              }
+            },
+            "title": "AiDisclosure",
+            "type": "object"
+          },
+          "ResultFile": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "result_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Result Id"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Name"
+              },
+              "size_bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Size Bytes"
+              },
+              "mime_type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Mime Type"
+              },
+              "message_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Message Id"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Created At"
+              },
+              "ai_disclosure": {
+                "$ref": "#/$defs/AiDisclosure"
+              }
+            },
+            "title": "ResultFile",
+            "type": "object"
+          },
+          "ResultFileListResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "has_more": {
+                "title": "Has More",
+                "type": "boolean"
+              },
+              "first_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "First Id"
+              },
+              "last_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Last Id"
+              },
+              "total": {
+                "title": "Total",
+                "type": "integer"
+              },
+              "data": {
+                "items": {
+                  "$ref": "#/$defs/ResultFile"
+                },
+                "title": "Data",
+                "type": "array"
+              }
+            },
+            "required": [
+              "data"
+            ],
+            "title": "ResultFileListResult",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "List Result Files",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "request_review",
+      "description": "Run a Scientific Review of a completed task.\n\n    Use this tool for queries like:\n     * \"review this analysis for scientific accuracy\"\n     * \"double-check the agent's work for mistakes or hallucinations\"\n     * \"is this result sound? flag any unsupported claims or limitations\"\n\n    Same as the \"Review\" button in the Biomni web app: a reviewer agent re-reads\n    the finished task and checks it for scientific accuracy, correct use of the\n    data/materials, unsupported claims (hallucinations), and stated limitations.\n    Only worth running on a task the agent has already **completed** — a review\n    of an idle or still-running task has nothing to look at yet.\n\n    The review runs as a **background job** (an agent loop's worth of LLM turns +\n    lookups), so this returns immediately with ``status: \"running\"`` — it\n    does NOT return the review itself. When it finishes, the review is shown on\n    the task's page in the Biomni web app; point the user to the returned\n    ``url`` to read it there. (Unlike a normal reply, the review lands as\n    its own conversation turn rather than the agent's latest assistant message,\n    so ``wait_for_next_update`` is not the way to fetch it — the web link is.)\n\n    Re-running: calling this while a review is already running is a no-op;\n    calling it again after one finished starts a fresh review that replaces the\n    previous one.\n\n    Args:\n        task_id: the task (session) to review — the conversation handle from\n            ``start_new_task`` / ``send_message``.\n\n    Returns ``{task_id, status, url}``.\n    ",
+      "inputSchema": {
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "request_reviewArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status"
+        ],
+        "title": "Output[ReviewResult]",
+        "type": "object",
+        "$defs": {
+          "ReviewResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "status": {
+                "title": "Status",
+                "type": "string"
+              }
+            },
+            "required": [
+              "task_id",
+              "status"
+            ],
+            "title": "ReviewResult",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Request Scientific Review",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "wait_for_next_update",
+      "description": "Long-poll for the next batch of progress on the agent's current reply.\n\n    On a terminal reply, refreshes stored result-file metadata before attaching\n    file names; this can create or update metadata records.\n\n    **This is the only waiting tool.** Call it a few times to stream agent\n    output to the user with incremental UI updates — but keep it bounded:\n    **at most ~3 calls per turn**. If the task is still running after that,\n    don't keep polling — tell the user it may take a while and point them to\n    the task's Biomni link, or call this again later when they ask for an\n    update. (`wait_until_complete`-style infinite loops are intentionally not\n    the default — long runs belong on the web.)\n\n    Use this tool for queries like:\n     * \"show me what the agent produced since I last checked\"\n     * \"any updates on the running task?\"\n     * \"give me the next bit of progress\"\n\n    How it works: server-side long-poll that returns the moment new content\n    blocks arrive (sub-second latency to event) or the message reaches a\n    terminal status (completed / failed / cancelled). Because **each call is\n    its own tool result**, it surfaces as a separate visible message in\n    Claude Desktop / Code / Cursor — ideal for keeping the user informed on\n    long tasks without burning context on empty polls.\n\n    Each call returns ONLY new blocks (sliced from ``since_block_index``), so\n    token cost stays bounded regardless of total message length.\n\n    Pass the ``task_id`` (the conversation handle from ``start_new_task`` /\n    ``send_message``). Internally the server resolves it to the task's latest\n    assistant reply and streams that. On each call, resolution picks the\n    current turn — so after a ``send_message`` follow-up, you automatically\n    stream the new reply. Block indices are per-reply and a follow-up starts\n    again at 0, so ``since_block_index`` from an earlier turn is treated as 0\n    rather than reading past the new reply's end.\n\n    Typical bounded pattern (at most ~3 updates, then hand off)::\n\n        cursor = 0\n        for _ in range(3):\n            res = wait_for_next_update(task_id, since_block_index=cursor)\n            # ↑ each call surfaces as one visible tool result in the UI\n            if res[\"status\"] != \"running\":\n                break          # terminal — show the result\n            cursor = res[\"cursor\"]\n        else:\n            # still running — don't loop forever; tell the user it may take a\n            # while and point them to res[\"url\"], or check back later.\n            ...\n\n    The server blocks up to ``max_wait_seconds`` (capped to 30) waiting for\n    new content; it returns immediately if new blocks arrive or status is\n    terminal.\n\n    Args:\n        task_id: the ``task_id`` returned by ``start_new_task`` /\n            ``send_message`` — the conversation to stream. The server resolves\n            it to the latest assistant reply automatically.\n        since_block_index: index of the first block to return.  Pass 0 (default)\n            on the first call; on subsequent calls pass ``res[\"cursor\"]`` from\n            the previous response to receive only newly-added blocks.\n        max_wait_seconds: how long the server should hold the connection open\n            waiting for new blocks.  Default 15.  Clamped to [0, 30].\n\n    Returns:\n        JSON object with fields: ``blocks`` (new content blocks\n        since ``since_block_index``), ``cursor`` (next value to pass as\n        ``since_block_index``), ``status`` (current status),\n        ``has_more`` (True if more blocks may still arrive), ``total_blocks``\n        (full count of blocks on the message), ``returned_from`` (echoes\n        ``since_block_index``).\n    ",
+      "inputSchema": {
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "since_block_index": {
+            "default": 0,
+            "title": "Since Block Index",
+            "type": "integer"
+          },
+          "max_wait_seconds": {
+            "default": 15,
+            "title": "Max Wait Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "wait_for_next_updateArguments",
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "url_md": {
+            "title": "Url Md",
+            "type": "string"
+          },
+          "display_instruction": {
+            "title": "Display Instruction",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/$defs/ProgressBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "content": {
+            "items": {
+              "$ref": "#/$defs/ProgressBlock"
+            },
+            "title": "Content",
+            "type": "array"
+          },
+          "cursor": {
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "total_blocks": {
+            "title": "Total Blocks",
+            "type": "integer"
+          },
+          "returned_from": {
+            "title": "Returned From",
+            "type": "integer"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "final_text": {
+            "title": "Final Text",
+            "type": "string"
+          },
+          "result_files": {
+            "items": {
+              "$ref": "#/$defs/ResultFile"
+            },
+            "title": "Result Files",
+            "type": "array"
+          },
+          "ai_disclosure": {
+            "$ref": "#/$defs/AiDisclosure"
+          }
+        },
+        "title": "Output[ProgressResult]",
+        "type": "object",
+        "$defs": {
+          "AiDisclosure": {
+            "additionalProperties": true,
+            "description": "EU AI Act Art. 50(2) marker, passed through from the backend when enabled.",
+            "properties": {
+              "is_ai_generated": {
+                "title": "Is Ai Generated",
+                "type": "boolean"
+              },
+              "generator": {
+                "title": "Generator",
+                "type": "string"
+              },
+              "model_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Model Ids",
+                "type": "array"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "created_at": {
+                "title": "Created At",
+                "type": "string"
+              }
+            },
+            "title": "AiDisclosure",
+            "type": "object"
+          },
+          "ProgressBlock": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "text": {
+                "title": "Text",
+                "type": "string"
+              },
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "description": {
+                "title": "Description",
+                "type": "string"
+              },
+              "status": {
+                "title": "Status",
+                "type": "string"
+              }
+            },
+            "title": "ProgressBlock",
+            "type": "object"
+          },
+          "ProgressResult": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "status": {
+                "title": "Status",
+                "type": "string"
+              },
+              "message_id": {
+                "title": "Message Id",
+                "type": "string"
+              },
+              "task_id": {
+                "title": "Task Id",
+                "type": "string"
+              },
+              "blocks": {
+                "items": {
+                  "$ref": "#/$defs/ProgressBlock"
+                },
+                "title": "Blocks",
+                "type": "array"
+              },
+              "content": {
+                "items": {
+                  "$ref": "#/$defs/ProgressBlock"
+                },
+                "title": "Content",
+                "type": "array"
+              },
+              "cursor": {
+                "title": "Cursor",
+                "type": "integer"
+              },
+              "total_blocks": {
+                "title": "Total Blocks",
+                "type": "integer"
+              },
+              "returned_from": {
+                "title": "Returned From",
+                "type": "integer"
+              },
+              "has_more": {
+                "title": "Has More",
+                "type": "boolean"
+              },
+              "final_text": {
+                "title": "Final Text",
+                "type": "string"
+              },
+              "result_files": {
+                "items": {
+                  "$ref": "#/$defs/ResultFile"
+                },
+                "title": "Result Files",
+                "type": "array"
+              },
+              "ai_disclosure": {
+                "$ref": "#/$defs/AiDisclosure"
+              }
+            },
+            "title": "ProgressResult",
+            "type": "object"
+          },
+          "ResultFile": {
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Type"
+              },
+              "note": {
+                "title": "Note",
+                "type": "string"
+              },
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "url_md": {
+                "title": "Url Md",
+                "type": "string"
+              },
+              "display_instruction": {
+                "title": "Display Instruction",
+                "type": "string"
+              },
+              "result_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Result Id"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Name"
+              },
+              "size_bytes": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Size Bytes"
+              },
+              "mime_type": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Mime Type"
+              },
+              "message_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Message Id"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Created At"
+              },
+              "ai_disclosure": {
+                "$ref": "#/$defs/AiDisclosure"
+              }
+            },
+            "title": "ResultFile",
+            "type": "object"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Wait for Next Update",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

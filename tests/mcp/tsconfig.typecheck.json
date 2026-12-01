@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "incremental": false
+  },
+  "include": [
+    "../../src/lib/mcp/**/*.ts",
+    "../../src/app/api/mcp/**/*.ts",
+    "../../src/components/settings/ConnectorsMcpClient.ts",
+    "../../src/components/settings/ConnectorsMcpPanel.tsx",
+    "../../services/mcp-server/**/*.ts",
+    "../../tests/mcp/**/*.ts"
+  ]
+}
