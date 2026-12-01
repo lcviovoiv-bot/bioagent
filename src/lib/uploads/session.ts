@@ -11,6 +11,7 @@ import { ensureProject } from "@/lib/hpc/jobs";
 import {
   ABSOLUTE_MAX_BYTES,
   chooseUploadStrategy,
+  DIRECT_MAX_BYTES,
   OK_UPLOAD_EXTS,
   type UploadMethod,
 } from "@/lib/uploads/strategy";
@@ -36,6 +37,33 @@ export function uploadMaxBytes(): number {
 }
 export function enforceUploadCap(size: number | bigint): void {
   if (BigInt(size) > BigInt(uploadMaxBytes())) throw new UploadError("文件超过上传限额", 413);
+}
+
+/**
+ * 分片通道的单文件上限。
+ *
+ * 默认继承 `uploadMaxBytes()`（50MB，fail-closed）：公开部署在不显式放开
+ * 分片限额时，不能因为走分片通道而绕过 50MB 落盘红线（`tests/uploads.test.ts`
+ * 与 `tests/public-upload-cap.test.ts` 共同钉死）。具备大盘或对象存储的部署
+ * 可显式设置 `BIOMNI_MAX_MULTIPART_BYTES`（范围 `[uploadMaxBytes(), 50GB]`，
+ * `INV-03` §4.6：比上游 100GiB 更保守，符合本项目磁盘现实），同时直传通道
+ * 仍受 `uploadMaxBytes()`（≤50MB）约束。
+ *
+ * 两者都 fail closed：环境变量非法直接 500，不静默放宽。
+ */
+export function multipartMaxBytes(): number {
+  const base = uploadMaxBytes();
+  const raw = process.env.BIOMNI_MAX_MULTIPART_BYTES;
+  if (raw === undefined) return base;
+  if (!/^[1-9]\d*$/.test(raw)) throw new UploadError("分片限额配置无效", 500);
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < base || value > ABSOLUTE_MAX_BYTES) {
+    throw new UploadError("分片限额配置无效", 500);
+  }
+  return value;
+}
+export function enforceMultipartCap(size: number | bigint): void {
+  if (BigInt(size) > BigInt(multipartMaxBytes())) throw new UploadError("文件超过分片上传限额", 413);
 }
 
 export type DirectUploadProfile = {
@@ -165,23 +193,33 @@ export async function initUploadSession(input: {
   mime?: string;
   /** 显式写入目标。缺省沿用旧行为（最早创建的项目）。 */
   projectId?: string | null;
+  /**
+   * 显式会话 id。批量上传用它承载 `idempotency_key`（见 `uploads/batch.ts`
+   * 的 `deterministicUploadId`）：同一个 key 重发必得同一个会话，已传分片
+   * 不会变成孤儿。缺省仍是随机 id，旧调用方行为不变。
+   */
+  id?: string;
 }) {
   uploadDisplayName(input.name);
   const sizeBytes = input.sizeBytes;
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
     throw new UploadError("请提供有效的文件大小");
   }
-  enforceUploadCap(sizeBytes);
+  // 通道决定上限：直传受公开 50MB 限额；分片受 `multipartMaxBytes()`（默认
+  // 继承 `uploadMaxBytes()`，仅在显式配置 `BIOMNI_MAX_MULTIPART_BYTES` 时放宽
+  // 到 ≤50GB）。先判上限再选通道，确保超限统一回 413。
+  if (sizeBytes <= DIRECT_MAX_BYTES) enforceUploadCap(sizeBytes);
+  else enforceMultipartCap(sizeBytes);
   if (sizeBytes > ABSOLUTE_MAX_BYTES) {
-    throw new UploadError(`单文件不能超过 ${ABSOLUTE_MAX_BYTES} 字节`);
+    throw new UploadError(`单文件不能超过 ${ABSOLUTE_MAX_BYTES} 字节`, 413);
   }
+  const strategy = chooseUploadStrategy(sizeBytes);
   if (!extAllowed(input.name)) {
     throw new UploadError("暂不支持该扩展名");
   }
 
-  const strategy = chooseUploadStrategy(sizeBytes);
   const project = await ensureProject(input.userId, { projectId: input.projectId });
-  const id = newId("upl");
+  const id = input.id || newId("upl");
   const stagingRel = `${input.userId}/${project.id}/staging/${id}`;
 
   if (strategy.method !== "direct") {
@@ -211,7 +249,8 @@ export function validateUploadPartSession(
   session: UploadSession | null, userId: string, partNumber: number,
 ): asserts session is UploadSession {
   if (!session || session.userId !== userId) throw new UploadError("上传会话不存在", 404);
-  enforceUploadCap(session.sizeBytes);
+  // 分片通道的上限是 `multipartMaxBytes()`（50GB），不是公开直传的 50MB。
+  enforceMultipartCap(session.sizeBytes);
   if (session.status === "completed") throw new UploadError("上传已完成");
   if (session.method !== "chunked" && session.method !== "object_store") {
     throw new UploadError("直传会话请走 /api/files");
@@ -375,7 +414,7 @@ export async function completeUploadSession(input: { userId: string; uploadId: s
   }
   const replay = await completedUploadResult(session);
   if (replay) return replay;
-  enforceUploadCap(session.sizeBytes);
+  enforceMultipartCap(session.sizeBytes);
   if (session.method === "direct") {
     throw new UploadError("直传请使用 /api/files");
   }
