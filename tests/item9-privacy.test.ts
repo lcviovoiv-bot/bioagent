@@ -112,16 +112,18 @@ describe("注销申请 API", () => {
     await prisma.$disconnect();
   });
 
-  it("成功申请落一条 pending 工单，重复提交幂等返回同一 requestId", async () => {
+  it("成功申请落一条带冷静期的 queued 注销作业，重复提交幂等返回同一 requestId（A08 升级）", async () => {
     const { POST } = await import("../src/app/api/account/deletion-request/route");
     const first = await POST(request("/api/account/deletion-request", { method: "POST", body: { confirmation: "注销", reason: "item9" } }));
-    assert.equal(first.status, 200, await first.clone().text());
-    const one = (await first.json()) as { requestId: string; status: string; duplicate: boolean };
-    assert.match(one.requestId, /^[a-z0-9]+$/i);
-    assert.equal(one.status, "pending");
+    assert.equal(first.status, 202, await first.clone().text());
+    const one = (await first.json()) as { requestId: string; status: string; duplicate: boolean; cooling_off_days: number };
+    assert.match(one.requestId, /^del_[a-z0-9]+$/i);
+    assert.equal(one.status, "queued");
     assert.equal(one.duplicate, false);
+    assert.ok(one.cooling_off_days >= 1);
 
     const second = await POST(request("/api/account/deletion-request", { method: "POST", body: { confirmation: "注销" } }));
+    assert.equal(second.status, 200, await second.clone().text());
     const two = (await second.json()) as { requestId: string; duplicate: boolean };
     assert.equal(two.requestId, one.requestId);
     assert.equal(two.duplicate, true);
@@ -156,17 +158,17 @@ describe("隐私偏好与导出", () => {
     assert.equal(bad.status, 400);
   });
 
-  it("记下来的缺口：improveExperience 没有服务端消费方（开关不改变任何数据流程）", () => {
+  it("A08 已补齐：improveExperience 已接入服务端合规消费方", () => {
     const consumers = sourceFiles()
       .filter((file) => file !== "src/lib/settings/privacy.ts")
       .filter((file) => !file.startsWith("src/app/api/settings/privacy/"))
       .filter((file) => !file.startsWith("src/components/"))
       .filter((file) => readSource(file).includes("improveExperience"));
-    assert.deepEqual(consumers, [], "若出现消费方，说明偏好已接入数据流程，请更新本结论");
+    assert.ok(consumers.includes("src/app/api/account/_lib/consent.ts"), `expected consent.ts consumer, got ${JSON.stringify(consumers)}`);
   });
 
-  it("记下来的缺口：没有数据导出（PIPL 可携带/复制权）路由", () => {
+  it("A08 已补齐：提供数据导出（PIPL 可携带/复制权）路由", () => {
     const routes = sourceFiles("src/app/api").map((file) => file.replaceAll("\\", "/"));
-    assert.equal(routes.some((file) => /export|download-my-data/i.test(file)), false);
+    assert.equal(routes.some((file) => /export|download-my-data/i.test(file)), true);
   });
 });
