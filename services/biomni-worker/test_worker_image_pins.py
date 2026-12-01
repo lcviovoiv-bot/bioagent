@@ -7,7 +7,7 @@ upstream snapshot:
 
 * base Python is the ``fixed_env.yml`` pin (3.11.13), not an unpinned tag;
 * every package pin in the oracle layer appears verbatim in ``fixed_env.yml``;
-* the image labels carry the date + upstream commit ``400c1f36``;
+* the image labels carry the date + upstream commit ``77488682``;
 * no ``latest`` tag is used anywhere;
 * the documentation keeps the honest "full layer not built" statement and the
   landed CI wiring (``ci-linux`` installs the pins and runs the oracle suites).
@@ -34,9 +34,9 @@ WORKER_ENV_DOC = REPO / "docs" / "biomni-tools" / "WORKER-ENV-20261109.md"
 IMAGE_DOC = REPO / "docs" / "biomni-tools" / "WORKER-IMAGE-20261110.md"
 CI_LINUX = REPO / ".github" / "workflows" / "ci-linux.yml"
 
-UPSTREAM_COMMIT = "400c1f366b96a35ca253e13c9b06c5076af41d65"
+UPSTREAM_COMMIT = "77488682d7f687486742a19f5177a1ea37cfb698"
 PINNED_PYTHON = "3.11.13"
-IMAGE_TAG = "biomni/biomni-tools:20261110-400c1f36-oracle"
+IMAGE_TAG = "biomni/biomni-tools:20261130-77488682-oracle"
 
 
 def read(path: Path) -> str:
@@ -155,7 +155,7 @@ class WorkerImagePinsTests(unittest.TestCase):
         text = read(DOCKERFILE)
         self.assertIn(f"ARG UPSTREAM_COMMIT={UPSTREAM_COMMIT}", text)
         self.assertIn('LABEL biomni.upstream.biomni.commit="${UPSTREAM_COMMIT}"', text)
-        self.assertIn("ARG IMAGE_DATE=20261110", text)
+        self.assertIn("ARG IMAGE_DATE=20261130", text)
         # Tag is assembled from the three pinned build args; check the expansion form
         # and that every component (date, commit, layer) is present.
         self.assertIn(
@@ -163,7 +163,7 @@ class WorkerImagePinsTests(unittest.TestCase):
             text,
         )
         tag_parts = IMAGE_TAG.split(":", 1)[1].split("-")
-        self.assertEqual(tag_parts, ["20261110", "400c1f36", "oracle"])
+        self.assertEqual(tag_parts, ["20261130", "77488682", "oracle"])
 
     def test_no_floating_latest_tag(self):
         for path in (DOCKERFILE, IMAGE_DOC):

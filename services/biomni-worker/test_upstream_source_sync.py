@@ -25,9 +25,11 @@ by name with ``ast``, compile them, and execute them against a minimal namespace
 whose only egress is a recorder stub. Because ``requests`` is absent, a function
 that tried to reach the network itself would raise ``NameError``.
 
-The last class is a provenance guard: ``pharmacology.py`` must stay byte-identical
-to upstream (no ``localPatches`` entry), while ``database.py`` must keep exactly
-the two open upstream backports (#379, #385) recorded in ``SOURCE.lock.json``.
+The last class is a provenance guard: every local deviation must be declared in
+``SOURCE.lock.json`` -- the four Layer A pharmacology backports (#376/#377/#384/#386),
+the database backports (#378/#379/#381/#385 plus the Layer-A P1 #322/#328) and the
+credential-masking patch in ``a1.py`` -- and each registered ``sha256`` must match the
+vendored file.
 """
 
 from __future__ import annotations
@@ -249,28 +251,43 @@ class UpstreamSyncProvenanceTests(unittest.TestCase):
     def setUp(self) -> None:
         self.lock = json.loads(LOCK.read_text(encoding="utf-8"))
 
-    def test_pharmacology_is_upstream_verbatim(self):
+    def test_pharmacology_patches_are_declared(self):
+        """pharmacology.py carries the four Layer A backports and nothing undeclared."""
         actual = hashlib.sha256(_lf_bytes(PHARM_SOURCE)).hexdigest()
 
         self.assertEqual(self.lock["files"]["biomni/tool/pharmacology.py"], actual)
+        patches = [p for p in self.lock["localPatches"] if p["file"] == "biomni/tool/pharmacology.py"]
         self.assertEqual(
-            [p for p in self.lock["localPatches"] if p["file"] == "biomni/tool/pharmacology.py"],
-            [],
-            "pharmacology.py must never carry a local patch; re-sync it instead",
+            {p["backport"] for p in patches},
+            {
+                "snap-stanford/Biomni#376",
+                "snap-stanford/Biomni#377",
+                "snap-stanford/Biomni#384",
+                "snap-stanford/Biomni#386",
+            },
+            "every local deviation must name the PR that introduced it",
         )
+        for patch in patches:
+            self.assertEqual(patch["sha256"], actual)
 
     def test_database_keeps_only_the_open_backports(self):
         actual = hashlib.sha256(_lf_bytes(DB_SOURCE)).hexdigest()
 
         self.assertEqual(self.lock["files"]["biomni/tool/database.py"], actual)
+        patches = [p for p in self.lock["localPatches"] if p["file"] == "biomni/tool/database.py"]
         self.assertEqual(
-            {p["backport"] for p in self.lock["localPatches"] if p["file"] == "biomni/tool/database.py"},
+            {p["backport"] for p in patches},
             {
+                "snap-stanford/Biomni#322",
+                "snap-stanford/Biomni#328",
+                "snap-stanford/Biomni#378",
                 "snap-stanford/Biomni#379",
                 "snap-stanford/Biomni#381",
                 "snap-stanford/Biomni#385",
             },
         )
+        for patch in patches:
+            self.assertEqual(patch["sha256"], actual)
 
     def test_upstream_tests_are_vendored_with_the_snapshot(self):
         expected = {

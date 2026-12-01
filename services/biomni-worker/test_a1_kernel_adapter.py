@@ -399,12 +399,33 @@ class A1KernelAdapterTest(unittest.TestCase):
 
     def test_final_extraction_does_not_emit_a_legacy_fragment_as_solution(self):
         fragment = LEGACY_PROTOCOL_TAIL + "</execute>"
+        # Upstream PR #383 rejects multiple top-level <solution> blocks as a
+        # protocol conflict before reaching next_step == "end". Leading prose
+        # before a single <solution> block still bypasses the pre-parse echo
+        # guard and exercises the final-extraction guard directly.
         result = self.run_turn(
-            ["<solution>42</solution>\n<solution>" + fragment + "</solution>"],
+            ["Final response:\n<solution>" + fragment + "</solution>"],
             executor=ConstantExecutor(""),
         )
         self.assertEqual([event["type"] for event in result.events], ["parse_error"])
+        self.assertEqual(len(result.llm_trace), 1)
         self.assertEqual(result.answer, "模型返回了上一轮的错误提示，本轮未完成。请重试。")
+        self.assertEqual(result.executions, [])
+
+    def test_multiple_solution_blocks_trigger_upstream_conflict_correction(self):
+        fragment = LEGACY_PROTOCOL_TAIL + "</execute>"
+        result = self.run_turn(
+            [
+                "<solution>42</solution>\n<solution>" + fragment + "</solution>",
+                "<solution>42</solution>",
+            ],
+            executor=ConstantExecutor(""),
+        )
+        self.assertEqual([event["type"] for event in result.events], ["parse_error", "solution"])
+        self.assertEqual(len(result.llm_trace), 2)
+        self.assertEqual(result.llm_trace[1]["lastType"], "human")
+        self.assertIn("Protocol conflict", result.llm_trace[1]["lastMessage"])
+        self.assertEqual(result.answer, "42")
         self.assertEqual(result.executions, [])
 
     def test_current_protocol_notices_are_not_accepted_as_solutions(self):

@@ -349,3 +349,22 @@ docker run --rm -e B2_WORKER_IMAGE=biomni/biomni-tools:20261125-400c1f36-chem \
 - **回执未重录**：`data/biomni-tools/tool-oracle-receipts.json` 与
   `data/biomni-tools/tool-matrix.json` 仍是 `parityModes=["raises"] / executed=false`。
   必须在 chem 镜像里跑 §12.4 的录制命令后才会翻转，禁止手工改。
+
+## 13. 2026-11-30 更新：构建参数跟随 vendored 源码
+
+上文 §1–§12 是 **2026-11-10 的历史记录**，其中的 `20261110-400c1f36-oracle`
+标签对应当时实际构建的镜像，不回改。
+
+2026-11-29 的源码对齐（`docs/biomni-parity/INCREMENT-20261129.md`）已把
+`upstream/biomni` 与 `UPSTREAM.lock.json` 推进到 `77488682`，但
+`docker/worker-tools/Dockerfile` 的 `ARG UPSTREAM_COMMIT` 仍停在 `400c1f36`，
+镜像标签会记录错误的源码版本。本次修正：
+
+- `ARG UPSTREAM_COMMIT=77488682d7f687486742a19f5177a1ea37cfb698`；
+- `ARG IMAGE_DATE=20261130`；
+- 新标签 **`biomni/biomni-tools:20261130-77488682-oracle`**（`test_worker_image_pins.py` 同步）；
+- Dockerfile 内保留一行注释记录旧基线 `400c1f36`，便于回溯。
+
+**未做**：没有真正构建 `20261130-77488682-oracle` 镜像（本机不具备构建条件），
+该标签目前只是**定义**；`data/biomni-tools/tool-oracle-receipts.json` 里的
+`20261110-400c1f36-oracle` 回执仍是已发生的真实记录，未改动。
