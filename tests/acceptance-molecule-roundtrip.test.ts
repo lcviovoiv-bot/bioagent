@@ -290,13 +290,14 @@ describe("附件字节往返（真实上传/下载路由）", () => {
     assert.equal(await readBack(cco.file.relPath), "CCO\n");
   });
 
-  it("缺口记录：产品保存的是 .smi，不是 molfile（MoleculeDialog.tsx:52-53）", async () => {
-    // 报告若声称「保存为 molfile」，那与实现不符：编辑器把结构转成 SMILES，
-    // 附件名是 molecule-<uuid8>.smi。`.mol` 也不在上传白名单里。
+  it("A03 闭环：上传白名单已放行 .mol，molfile 附件可逐字节往返", async () => {
+    const molBody = saveAsMolfile("CCO");
     const response = await uploadRoute.POST(
-      uploadRequest(form({ file: new File([saveAsMolfile("CCO")], "molecule.mol", { type: "chemical/x-mdl-molfile" }) })),
+      uploadRequest(form({ file: new File([molBody], "molecule.mol", { type: "chemical/x-mdl-molfile" }) })),
     );
-    assert.equal(response.status, 400);
-    assert.match(await response.text(), /首期扩展名受限/);
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.file.name, "molecule.mol");
+    assert.equal(await readBack(data.file.relPath), molBody);
   });
 });
