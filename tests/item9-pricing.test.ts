@@ -64,11 +64,8 @@ test("关键语义：日额度用完不自动转为预付扣款（中英都披�
   );
 });
 
-test("记录一处口径差：年付月均价页面写 ¥83.34，助手函数算出 ¥83.33（未修，只记录）", () => {
-  // 页面与 pro-checkout/plan-cards 都是硬编码字符串，不走助手函数。
+test("年付月均价口径已统一：页面 ¥83.34 与助手函数 ceil(100000/12)=8334 分一致（A12 修复 1 分漂移）", () => {
   assert.ok(page.includes("¥83.34/席位/月"));
-  // annualMonthlyEquivalentFen 用四舍五入：100000/12 = 8333.33 → 8333 分 = ¥83.33。
-  assert.equal(annualMonthlyEquivalentFen(100_000), 8_333);
-  // 两者差 1 分：页面按"向上取整到分"展示，助手函数按"四舍五入"。
-  assert.notEqual(annualMonthlyEquivalentFen(100_000), 8_334);
+  // A12 将 annualMonthlyEquivalentFen 统一为向上取整到分：ceil(100000/12) = 8334 分 = ¥83.34。
+  assert.equal(annualMonthlyEquivalentFen(100_000), 8_334);
 });

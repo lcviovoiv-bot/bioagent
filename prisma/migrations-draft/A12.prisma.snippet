@@ -1,0 +1,76 @@
+// A12 · 会话生命周期 / 反馈关联 / NPS 的 Prisma 形状（交 INT 合并）
+//
+// 这些表已经由 `prisma/sql/20261201_*_create.sql` 在库上建好（additive，
+// 生产走 ensure-sqlite-additive.sh）。这里给出等价的 Prisma model，供 INT 合并进
+// `prisma/schema.prisma` 后 `prisma generate` —— 之后再把这些表的读写从 raw SQL
+// 换成类型化调用即可，`src/app/api/**/_lib/*.ts` 的函数签名不用改。
+//
+// 时间列保持 `*Ms Int`（epoch 毫秒）而不是 DateTime：库里的列类型是 INTEGER，
+// 换成 DateTime 会让 Prisma 按 DATETIME 读写，与既有 raw 写入的毫秒整数打架。
+// 真要统一成 DateTime，需要一条数据迁移把毫秒转成 DATETIME 文本，属于另一件事。
+
+/// 会话的生命周期附加状态。一行对应一个会话，不存在的行 = 全部取默认值。
+model AgentSessionState {
+  conversationId String    @id
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// 归档时间（epoch 毫秒）。NULL = 未归档；归档只影响列表可见性，不取消 run。
+  archivedAtMs   Int?
+  /// ""（继承项目）| "private" | "project"
+  visibility     String    @default("")
+  /// fork 血缘：本会话是从哪个会话复制来的。
+  forkedFromId   String?
+  /// 最后一次心跳（epoch 毫秒）。
+  pingedAtMs     Int?
+  /// sessions/create 的透传参数（model_profile / auto_mode / agent_swarm …），
+  /// 在对应列落地之前不丢字段。
+  optionsJson    String    @default("{}")
+  updatedAtMs    Int
+
+  @@index([archivedAtMs])
+  @@index([forkedFromId])
+}
+
+/// 一条反馈来自哪个会话。会话删除时级联删除（关联没有独立价值）。
+model FeedbackConversation {
+  feedbackId     String       @id
+  feedback       Feedback     @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  createdAtMs    Int
+
+  @@index([conversationId])
+}
+
+/// NPS 评分样本。唯一键 (userId, periodKey) 是去重的**唯一**保证：
+/// periodKey 是 Asia/Shanghai 的自然季度（2026-Q4）。
+model NpsResponse {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?
+  /// 0–10 的整数
+  score          Int
+  periodKey      String
+  createdAtMs    Int
+
+  @@unique([userId, periodKey])
+}
+
+// 需要在既有 model 上补的反向关系（Prisma 要求关系两端都声明）：
+//
+// model Conversation {
+//   ...
+//   sessionState         AgentSessionState?
+//   feedbackLinks        FeedbackConversation[]
+// }
+//
+// model Feedback {
+//   ...
+//   conversationLink FeedbackConversation?
+// }
+//
+// model User {
+//   ...
+//   npsResponses NpsResponse[]
+// }
