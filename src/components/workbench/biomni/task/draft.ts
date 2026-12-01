@@ -17,13 +17,16 @@ const DRAFT_KEY = `bioagent:draft:${DRAFT_CONVERSATION_ID}`;
 /** 草稿超过这个时间就不重放了：刷新页面时宁可变回空态，也不要偷偷重跑一轮。 */
 const DRAFT_TTL_MS = 10 * 60 * 1000;
 
+import type { ModelProfileId } from "@/lib/models";
+
 export type DraftAttachment = { id: string; name: string };
 
 export type DraftTurn = {
   query: string;
   attachments: DraftAttachment[];
   skills?: string[];
-  modelTier?: "standard" | "max";
+  modelTier?: "standard" | "max" | "fast" | "adaptive";
+  modelProfile?: ModelProfileId;
   createdAt: number;
 };
 
@@ -72,7 +75,12 @@ export function takeDraftTurn(): DraftTurn | null {
           )
         : [],
       ...(Array.isArray(parsed.skills) && parsed.skills.length ? { skills: parsed.skills.filter((s) => typeof s === "string") } : {}),
-      ...(parsed.modelTier === "max" || parsed.modelTier === "standard" ? { modelTier: parsed.modelTier } : {}),
+      ...(parsed.modelTier === "max" || parsed.modelTier === "standard" || parsed.modelTier === "fast" || parsed.modelTier === "adaptive"
+        ? { modelTier: parsed.modelTier }
+        : {}),
+      ...(parsed.modelProfile === "standard" || parsed.modelProfile === "fast" || parsed.modelProfile === "premium" || parsed.modelProfile === "adaptive"
+        ? { modelProfile: parsed.modelProfile }
+        : {}),
       createdAt: Number(parsed.createdAt) || 0,
     };
   } catch {

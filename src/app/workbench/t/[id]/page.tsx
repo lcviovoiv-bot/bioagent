@@ -6,6 +6,7 @@ import { ChatView } from "@/components/workbench/biomni/BiomniWorkbench";
 import { getCapturedSession, getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { readCapabilities } from "@/lib/runtime/capabilities";
+import { buildFeatures, evaluateRuntimeFlags, flagEnabled } from "@/lib/flags";
 import { SESSION_COOKIE, resolveUserIdFromToken } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { resolveConversationAccess } from "@/lib/workbench/conversation-access";
@@ -97,12 +98,15 @@ export default async function TaskPage({
   // 真实会话既没有捕获夹具也没有 URL 里的 `?skill=`，标签只能来自会话记录。
   // 共享读也要读归属人的那一行（这里只是展示用的技能标签，不是写权限）。
   const persistedSkill = await readPersistedSkill(conversationId, ownerUserId);
+  const features = buildFeatures();
+  const agentSwarmEnabled = flagEnabled(evaluateRuntimeFlags().flags, "agent-swarm");
   return (
     <BioAgentShell
       activeRail="projects"
       compactSidebarOnMobile
       selectedProjectId={selectedProjectId}
       activeOwnedTask={activeOwnedTask}
+      agentSwarmEnabled={agentSwarmEnabled}
       capturedProjectName={capturedSidebar?.projectName}
       capturedTasks={capturedSidebar?.tasks}
       capturedFiles={capturedSidebar?.files}
@@ -120,6 +124,8 @@ export default async function TaskPage({
         sessionDetailSource={readCapabilities().sessionDetailSource}
         drawMolecule={readCapabilities().drawMolecule}
         showSubagentTrace={readCapabilities().subagentTrace}
+        showModelSelector={features.showModelSelector}
+        agentSwarmEnabled={agentSwarmEnabled}
         // 成员（editor / viewer）只读：能看全部对话，不能发消息、改名或删除。
         readOnly={role !== "owner"}
       />

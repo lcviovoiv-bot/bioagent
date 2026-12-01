@@ -46,6 +46,12 @@ import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { SwarmToggle } from "@/components/swarm/swarm-toggle";
+import { OrgChangelogBell } from "@/components/settings/OrgChangelogBell";
+import {
+  shouldPromptSwarmUpgrade,
+  upgradeIntent,
+  type UpgradeEntryPoint,
+} from "@/components/billing/upgrade-entry";
 import {
   ComposerTypeahead,
   getComposerFieldCaret,
@@ -706,7 +712,8 @@ export function ChatTopbar({
         </div>
       </div>
 
-      <div className="ml-auto flex flex-shrink-0 items-center pl-3">
+      <div className="ml-auto flex flex-shrink-0 items-center gap-2 pl-3">
+        <OrgChangelogBell />
         <span
           data-testid="task-runtime-readout"
           data-state="idle"
@@ -748,6 +755,15 @@ export function Composer({
   selectedSkill,
   onRemoveSkill,
   drawMolecule = false,
+  dictationSlot,
+  modelSelectorSlot,
+  hideLegacyModelButton = false,
+  onCaretChange,
+  pendingCaret,
+  onPendingCaretApplied,
+  pricingTier = null,
+  swarmTask = false,
+  onRequestUpgrade,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -775,6 +791,18 @@ export function Composer({
   onRemoveSkill?: () => void;
   /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
   drawMolecule?: boolean;
+  /** Mounted inside the relative composer container so DictationOverlay covers the card. */
+  dictationSlot?: ReactNode;
+  /** Mounted in the right toolbar when ModelSelector is enabled by feature flag. */
+  modelSelectorSlot?: ReactNode;
+  /** Hides legacy static model button when the flag-gated ModelSelector is active. */
+  hideLegacyModelButton?: boolean;
+  onCaretChange?: (caret: number) => void;
+  pendingCaret?: number | null;
+  onPendingCaretApplied?: () => void;
+  pricingTier?: string | null;
+  swarmTask?: boolean;
+  onRequestUpgrade?: (entryPoint: UpgradeEntryPoint) => void;
 }) {
   const projectId = useWorkbenchProjectId();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -801,13 +829,27 @@ export function Composer({
     if (current !== value) {
       // Empty→value (mount / clear→restore) puts the caret at the end so
       // typeahead can see the active token; otherwise preserve the live caret.
-      const caret = current.length === 0 && value.length > 0 ? value.length : getComposerFieldCaret(el);
+      const fallback = current.length === 0 && value.length > 0 ? value.length : getComposerFieldCaret(el);
+      const caret = typeof pendingCaret === "number" ? pendingCaret : fallback;
       el.textContent = value;
-      setComposerFieldCaret(el, Math.min(caret, value.length));
+      const clamped = Math.min(Math.max(0, caret), value.length);
+      setComposerFieldCaret(el, clamped);
+      onCaretChange?.(clamped);
+      if (typeof pendingCaret === "number") onPendingCaretApplied?.();
+    } else if (typeof pendingCaret === "number") {
+      const clamped = Math.min(Math.max(0, pendingCaret), value.length);
+      setComposerFieldCaret(el, clamped);
+      onCaretChange?.(clamped);
+      onPendingCaretApplied?.();
     }
     el.style.height = "auto";
     el.style.height = `${Math.min(240, Math.max(44, el.scrollHeight))}px`;
-  }, [value]);
+  }, [value, pendingCaret, onCaretChange, onPendingCaretApplied]);
+
+  const reportCaret = useCallback(() => {
+    syncCaret();
+    if (ref.current) onCaretChange?.(getComposerFieldCaret(ref.current));
+  }, [onCaretChange, syncCaret]);
 
   const pasteImages = useCallback(
     async (clipboardData: DataTransfer | null) => {
@@ -935,7 +977,7 @@ export function Composer({
                     onInput={(e) => {
                       const text = (e.currentTarget.innerText ?? "").replace(/\n$/, "");
                       onChange(text);
-                      syncCaret();
+                      reportCaret();
                     }}
                     onPaste={(e) => {
                       const images = extractClipboardImageFiles(e.clipboardData);
@@ -950,8 +992,8 @@ export function Composer({
                       if (!plain) return;
                       document.execCommand("insertText", false, plain);
                     }}
-                    onClick={() => syncCaret()}
-                    onKeyUp={() => syncCaret()}
+                    onClick={() => reportCaret()}
+                    onKeyUp={() => reportCaret()}
                     onKeyDown={(e) => {
                       if (onTextareaKeyDown(e)) return;
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
@@ -980,22 +1022,45 @@ export function Composer({
                       onComposerTrigger={focusComposerTrigger}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
-                    <SwarmToggle />
+                    <SwarmToggle
+                      swarmTask={swarmTask}
+                      pricingTier={pricingTier}
+                      onRequestUpgrade={({ entryPoint }) => {
+                        const plan: "free" | "pro" | "team" =
+                          pricingTier === "pro" || pricingTier === "team" ? pricingTier : "free";
+                        if (shouldPromptSwarmUpgrade({ plan, enterpriseDeployment: false, swarmTask })) {
+                          const intent = upgradeIntent(entryPoint);
+                          if (onRequestUpgrade) {
+                            onRequestUpgrade(intent.entryPoint);
+                          } else if (typeof window !== "undefined") {
+                            window.dispatchEvent(
+                              new CustomEvent("bioagent:open-upgrade", {
+                                detail: { entryPoint: intent.entryPoint },
+                              }),
+                            );
+                          }
+                        }
+                      }}
+                    />
+                    {dictationSlot}
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      data-testid="model-profile-selector"
-                      onClick={(e) => {
-                        const r = e.currentTarget.getBoundingClientRect();
-                        onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
-                      }}
-                      className="flex h-7 min-w-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted sm:px-2.5"
-                    >
-                      <span className="truncate whitespace-nowrap">{model}</span>
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                    </button>
+                    {modelSelectorSlot}
+                    {!hideLegacyModelButton && (
+                      <button
+                        type="button"
+                        data-testid="model-profile-selector"
+                        onClick={(e) => {
+                          const r = e.currentTarget.getBoundingClientRect();
+                          onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
+                        }}
+                        className="flex h-7 min-w-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted sm:px-2.5"
+                      >
+                        <span className="truncate whitespace-nowrap">{model}</span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}

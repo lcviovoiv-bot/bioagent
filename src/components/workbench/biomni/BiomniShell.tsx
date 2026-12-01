@@ -48,6 +48,14 @@ import {
 import { useI18n, T } from "@/lib/i18n";
 import { cleanDisplayName } from "@/lib/display-name";
 import { ProjectSharePopover } from "./ProjectSharePopover";
+import { OrgChangelogBell } from "@/components/settings/OrgChangelogBell";
+import { useSwarmPolling } from "@/components/swarm/use-swarm-polling";
+import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
+import { ProUpgradeDialog } from "@/components/workbench/biomni/pro-upgrade-dialog";
+import { QuotaBanner } from "@/components/workbench/biomni/task/QuotaBanner";
+import { upgradeIntent, type UpgradeEntryPoint } from "@/components/billing/upgrade-entry";
+import { childTasksProgress } from "@/lib/agent/swarm/child-counts";
+import { refetchIntervalFor, type SwarmSessionView } from "@/lib/agent/swarm/polling";
 
 /* ---------------------------------------------------------------- *
  * 侧栏数据（任务 / 云盘）—— 所有页面共用，放这里只拉一次
@@ -73,6 +81,11 @@ export type SidebarTask = {
   role?: "owner" | "editor" | "viewer";
   /** 来自项目共享（成员或工作区可见）。 */
   shared?: boolean;
+  /** Swarm 子任务树统计（由 `/api/conversations` 或 `child-tree` 轮询回填）。 */
+  descendant_count?: number | null;
+  child_count?: number | null;
+  active_descendant_count?: number | null;
+  active_child_count?: number | null;
 };
 
 export type ListedFile = {
@@ -133,6 +146,7 @@ export function BioAgentShell({
   capturedFlatTasks = false,
   selectedProjectId,
   activeOwnedTask,
+  agentSwarmEnabled,
 }: {
   activeRail: RailKey;
   children: ReactNode;
@@ -153,6 +167,7 @@ export function BioAgentShell({
   capturedFlatTasks?: boolean;
   selectedProjectId?: string;
   activeOwnedTask?: { id: string; title: string };
+  agentSwarmEnabled?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -202,6 +217,80 @@ export function BioAgentShell({
   const [reportOpen, setReportOpen] = useState(false);
   /** 「最新动态」是就地弹窗：没有 /workbench/whats-new 路由，跳过去只会落空。 */
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [upgradeDialog, setUpgradeDialog] = useState<{ open: boolean; entryPoint: UpgradeEntryPoint }>({
+    open: false,
+    entryPoint: "settings",
+  });
+  const openUpgrade = useCallback((entryPoint: UpgradeEntryPoint) => {
+    const intent = upgradeIntent(entryPoint);
+    setUpgradeDialog({ open: true, entryPoint: intent.entryPoint });
+  }, []);
+
+  useEffect(() => {
+    const onOpenUpgrade = (event: Event) => {
+      const detail = (event as CustomEvent<{ entryPoint?: UpgradeEntryPoint }>).detail;
+      openUpgrade(detail?.entryPoint ?? "settings");
+    };
+    window.addEventListener("bioagent:open-upgrade", onOpenUpgrade);
+    return () => window.removeEventListener("bioagent:open-upgrade", onOpenUpgrade);
+  }, [openUpgrade]);
+
+  const runtimeFlags = useClientRuntimeFlags(
+    agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : undefined,
+  );
+  const isCapturedShell = Boolean(capturedTasks || capturedFiles || capturedProjectName);
+  const activeConversationId = /^\/workbench\/t\/([^/?#]+)/.exec(pathname || "")?.[1] ?? "";
+  const swarmTreePollEnabled =
+    (agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm) &&
+    !isCapturedShell &&
+    Boolean(activeConversationId) &&
+    activeConversationId !== "draft";
+  const [sidebarTreeInterval, setSidebarTreeInterval] = useState<number | false>(false);
+  const sidebarTreePoll = useSwarmPolling<{
+    root?: SwarmSessionView | null;
+    nodes?: SwarmSessionView[];
+    descendant_count?: number;
+    active_child_count?: number;
+  }>({
+    url: swarmTreePollEnabled
+      ? `/api/agent/${encodeURIComponent(activeConversationId)}/child-tree`
+      : null,
+    interval: sidebarTreeInterval,
+    enabled: swarmTreePollEnabled,
+    fetcher: async (url, signal) => {
+      const res = await fetch(url, { signal, headers: { Accept: "application/json", ...authHeaders() } });
+      if (!res.ok) throw new Error(`http_${res.status}`);
+      return (await res.json()) as unknown;
+    },
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as {
+        tree?: {
+          root?: SwarmSessionView | null;
+          nodes?: SwarmSessionView[];
+          descendant_count?: number;
+          active_child_count?: number;
+        };
+        root?: SwarmSessionView | null;
+        nodes?: SwarmSessionView[];
+        descendant_count?: number;
+        active_child_count?: number;
+      };
+      const tree = body.tree && typeof body.tree === "object" ? body.tree : body;
+      return {
+        root: tree.root ?? null,
+        nodes: Array.isArray(tree.nodes) ? tree.nodes : [],
+        descendant_count: typeof tree.descendant_count === "number" ? tree.descendant_count : 0,
+        active_child_count: typeof tree.active_child_count === "number" ? tree.active_child_count : 0,
+      };
+    },
+  });
+
+  useEffect(() => {
+    setSidebarTreeInterval(
+      sidebarTreePoll.data ? refetchIntervalFor("child-tree", sidebarTreePoll.data) : false,
+    );
+  }, [sidebarTreePoll.data]);
 
   const sidebar = useDragWidth(initialSidebarWidth, BIOMNI_LAYOUT.sidebarMinPx, BIOMNI_LAYOUT.sidebarMaxPx);
   /** 任务/云盘竖向对半：与存档 `height: 50%` + `height: 50%` 一致；拖拽改百分比。 */
@@ -222,7 +311,6 @@ export function BioAgentShell({
     });
   }, []);
 
-  const activeConversationId = /^\/workbench\/t\/([^/?#]+)/.exec(pathname || "")?.[1] ?? "";
   const latestLoad = useRef(0);
   const load = useCallback(async () => {
     const request = ++latestLoad.current;
@@ -319,6 +407,18 @@ export function BioAgentShell({
 
   const renderTask = (task: SidebarTask) => {
     const active = task.conversationId === activeConversationId;
+    const counts = childTasksProgress(
+      active && sidebarTreePoll.data
+        ? {
+            descendant_count:
+              sidebarTreePoll.data.descendant_count ?? task.descendant_count,
+            child_count: task.child_count,
+            active_descendant_count:
+              sidebarTreePoll.data.active_child_count ?? task.active_descendant_count,
+            active_child_count: task.active_child_count,
+          }
+        : task,
+    );
     return (
       <div
         key={task.id}
@@ -363,6 +463,15 @@ export function BioAgentShell({
         {/* 13.3px beats Tailwind text-sm (14px) under Arimo/Noto vs Windows Segoe capture. */}
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13.3px] leading-5">
           <span className="min-w-0 flex-1 truncate">{task.title}</span>
+          {counts.visible ? (
+            <span
+              data-testid="project-sidebar-task-children-count"
+              data-descendant-count={counts.total}
+              className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-primary"
+            >
+              {counts.done}/{counts.total}
+            </span>
+          ) : null}
         </span>
         <button
           type="button"
@@ -650,6 +759,7 @@ export function BioAgentShell({
             <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
           </button>
           <div className="flex items-center gap-1">
+            {!isCapturedShell ? <OrgChangelogBell /> : null}
             {variant === "project" && project && project.id !== "captured" &&
               <ProjectSharePopover key={project.id} projectId={project.id} task={shareTask} />}
             {(canUsePersonalActions || canManageProject) && (
@@ -948,6 +1058,13 @@ export function BioAgentShell({
       </div>
 
       <div className={cn("flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background", compactSidebarOnMobile && "pt-14 md:pt-0")}>
+        {!isCapturedShell ? (
+          <QuotaBanner
+            locale={locale}
+            className="mx-4 mt-2 shrink-0"
+            onUpgrade={openUpgrade}
+          />
+        ) : null}
         <WorkbenchProjectId.Provider value={selectedProjectId}>
           <ProjectNameContext.Provider value={project?.role && project.id !== "captured" ? projectLabel : undefined}>
             {children}
@@ -1014,6 +1131,7 @@ export function BioAgentShell({
             void signOut();
           }}
           onWhatsNew={() => setWhatsNewOpen(true)}
+          onUpgrade={() => openUpgrade("settings")}
         />
       )}
 
@@ -1104,16 +1222,30 @@ export function BioAgentShell({
 
       <WhatsNewDialog open={whatsNewOpen} onClose={() => setWhatsNewOpen(false)} />
 
+      {upgradeDialog.open ? (
+        <ProUpgradeDialog
+          open={upgradeDialog.open}
+          onOpenChange={(open) => setUpgradeDialog((prev) => ({ ...prev, open }))}
+          entryPoint={upgradeDialog.entryPoint}
+        />
+      ) : null}
+
       {(sidebarCollapsed || tasksCollapsed) && !hideSidebar ? (
-        <button
-          type="button"
-          aria-label="通知"
-          title="通知"
-          className="fixed right-12 top-9 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          <Bell className="h-[18px] w-[18px]" />
-          <span className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-[#b7c94a]" />
-        </button>
+        isCapturedShell ? (
+          <button
+            type="button"
+            aria-label="通知"
+            title="通知"
+            className="fixed right-12 top-9 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Bell className="h-[18px] w-[18px]" />
+            <span className="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full bg-[#b7c94a]" />
+          </button>
+        ) : (
+          <div className="fixed right-12 top-9 z-30">
+            <OrgChangelogBell />
+          </div>
+        )
       ) : null}
 
       {reportOpen && <ReportBugPanel open onClose={() => setReportOpen(false)} />}

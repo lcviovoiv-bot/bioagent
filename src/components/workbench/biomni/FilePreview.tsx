@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Maximize2, Minimize2, Pencil, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,12 @@ import {
   type SvgFigureEditorHandle,
 } from "@/components/workbench/biomni/SvgFigureEditor";
 import { StructureTable } from "@/components/workbench/biomni/StructureTable";
+import { MoleculePreview } from "@/components/workbench/MoleculePreview";
+import type { MoleculeEditProps } from "@/components/workbench/MoleculeDialog";
+import { isMolecularFileName, molecularFormatOf } from "@/lib/chem/mol-format";
+import { firstMolrecord, type MoleculeCommit, type MoleculeSnapshot } from "@/lib/chem/mol-roundtrip";
+import { ensureRdkit, normalizeStructure } from "@/lib/chem/rdkit-renderer";
+import { viewer3dSourceFormatOf } from "@/lib/chem/viewer3d";
 import {
   exportFileName,
   isSvgFileName,
@@ -18,11 +25,33 @@ import {
   triggerBlobDownload,
 } from "@/lib/biomni/svg-figure-edit";
 
+/** Lazy-loaded Ketcher modal so SSR / Node tests never import ketcher-react CSS or browser workers. */
+const LazyMoleculeDialog = dynamic<MoleculeEditProps>(
+  () => import("@/components/workbench/MoleculeDialog").then((mod) => mod.MoleculeDialog),
+  { ssr: false },
+);
+
 /** 结果区可预览的文件形状（与 ResultsColumns / ResultsList 一致） */
 export type PreviewFile = { id: string; name: string; relPath: string; time?: string; href?: string };
 
 const IMAGE_EXT = [".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif"];
 const TEXT_EXT = [".txt", ".md", ".json", ".log", ".yaml", ".yml", ".tsv", ".csv", ".html", ".xml"];
+const MOLECULE_EXT = [".mol", ".sdf", ".smi", ".smiles", ".pdb", ".cif", ".mmcif", ".mol2", ".pdbqt"];
+const EDITABLE_MOLECULE_EXT = [".mol", ".sdf", ".smi", ".smiles"];
+
+export function isMoleculePreviewFileName(name: string): boolean {
+  return isMolecularFileName(name) || MOLECULE_EXT.includes(extOf(name));
+}
+
+export function extractSmilesFromText(raw: string): string | null {
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const token = trimmed.split(/[\s,\t]+/)[0]?.trim();
+    if (token) return token;
+  }
+  return null;
+}
 
 function extOf(name: string): string {
   const i = name.lastIndexOf(".");
@@ -76,7 +105,7 @@ export function FilePreview({
   userId: string;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [annotating, setAnnotating] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [headerRow, setHeaderRow] = useState(true);
@@ -85,18 +114,39 @@ export function FilePreview({
   const [svgDirty, setSvgDirty] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [molSmiles, setMolSmiles] = useState<string | null>(null);
+  const [molDialogOpen, setMolDialogOpen] = useState(false);
   const svgEditorRef = useRef<SvgFigureEditorHandle>(null);
 
   const path = file.relPath || file.name;
   const ext = extOf(file.name);
   const isSvg = isSvgFileName(file.name);
   const isImage = IMAGE_EXT.includes(ext);
-  const isText = !isImage && TEXT_EXT.includes(ext);
+  const isMolecule = isMoleculePreviewFileName(file.name);
+  const isEditableMolecule = EDITABLE_MOLECULE_EXT.includes(ext);
+  const isText = !isImage && !isMolecule && TEXT_EXT.includes(ext);
   const isTabular = isText && (ext === ".csv" || ext === ".tsv");
   const table = useMemo(
     () => (isTabular && text ? parseTable(text, ext === ".tsv" ? "\t" : ",") : []),
     [ext, isTabular, text],
   );
+  const molFormat = useMemo(() => molecularFormatOf(file.name), [file.name]);
+  const mol3dFormat = useMemo(() => viewer3dSourceFormatOf(file.name), [file.name]);
+  const molSource3d = useMemo(() => {
+    if (!isMolecule || !mol3dFormat || !text) return null;
+    return { format: mol3dFormat, data: text, filename: file.name };
+  }, [file.name, isMolecule, mol3dFormat, text]);
+  const molSnapshot = useMemo<MoleculeSnapshot>(() => {
+    const raw = text ?? "";
+    const molblock = molFormat === "mol" || molFormat === "sdf" ? firstMolrecord(raw) || raw : "";
+    return {
+      rowIndex: 0,
+      column: "structure",
+      fieldName: file.name,
+      molblock,
+      record: [],
+    };
+  }, [file.name, molFormat, text]);
 
   // href is already canonical for result rows; the fallback builds the same
   // canonical relPath URL instead of prepending a second userId.
@@ -111,11 +161,13 @@ export function FilePreview({
     setDownloadOpen(false);
     setSvgMarkup(null);
     setText(null);
+    setMolSmiles(null);
+    setMolDialogOpen(false);
     setFailed(false);
   }, [file.id, file.name, fileUrl]);
 
   useEffect(() => {
-    if ((!isText && !isSvg) || !fileUrl) return;
+    if ((!isText && !isSvg && !isMolecule) || !fileUrl) return;
     let alive = true;
     setFailed(false);
     void (async () => {
@@ -125,7 +177,7 @@ export function FilePreview({
         const body = await res.text();
         if (!alive) return;
         if (isSvg) setSvgMarkup(body.slice(0, 2_000_000));
-        else setText(body.slice(0, 200_000));
+        else setText(body.slice(0, isMolecule ? 2_000_000 : 200_000));
       } catch {
         if (alive) setFailed(true);
       }
@@ -133,7 +185,45 @@ export function FilePreview({
     return () => {
       alive = false;
     };
-  }, [fileUrl, isText, isSvg]);
+  }, [fileUrl, isMolecule, isText, isSvg]);
+
+  useEffect(() => {
+    if (!isMolecule || !text) {
+      setMolSmiles(null);
+      return;
+    }
+    if (ext === ".smi" || ext === ".smiles") {
+      setMolSmiles(extractSmilesFromText(text));
+      return;
+    }
+    if (ext === ".mol" || ext === ".sdf") {
+      let alive = true;
+      const record = firstMolrecord(text) || text;
+      void (async () => {
+        try {
+          const rdkit = await ensureRdkit();
+          const normalized = normalizeStructure(rdkit, record);
+          if (alive) setMolSmiles(normalized?.smiles ?? null);
+        } catch {
+          if (alive) setMolSmiles(null);
+        }
+      })();
+      return () => {
+        alive = false;
+      };
+    }
+    setMolSmiles(null);
+  }, [ext, isMolecule, text]);
+
+  function handleMoleculeCommit(commit: MoleculeCommit) {
+    setMolSmiles(commit.structure.smiles);
+    if (ext === ".smi" || ext === ".smiles") {
+      setText(commit.structure.smiles);
+    } else if (commit.structure.molblock) {
+      setText(commit.structure.molblock);
+    }
+    setMolDialogOpen(false);
+  }
 
   // Esc 关闭（标注态先退出标注）
   useEffect(() => {
@@ -340,6 +430,37 @@ export function FilePreview({
               onError={() => setFailed(true)}
               className="max-h-full max-w-full rounded-md border border-border bg-background object-contain shadow-sm"
             />
+          ) : isMolecule ? (
+            failed ? (
+              <p className="mt-16 text-sm text-muted-foreground">{t("panel.previewFailed")}</p>
+            ) : text == null ? (
+              <p className="mt-16 text-sm text-muted-foreground">…</p>
+            ) : (
+              <div className="w-full space-y-3" data-testid="file-preview-molecule">
+                <MoleculePreview
+                  smiles={molSmiles}
+                  source3d={molSource3d}
+                  onEdit={isEditableMolecule ? () => setMolDialogOpen(true) : undefined}
+                  editDisabledReason={
+                    isEditableMolecule
+                      ? null
+                      : locale === "en"
+                        ? "3D protein/crystal structures are view-only"
+                        : "3D 蛋白/晶体结构暂仅支持只读预览"
+                  }
+                />
+                {molDialogOpen && isEditableMolecule ? (
+                  <LazyMoleculeDialog
+                    open={molDialogOpen}
+                    snapshot={molSnapshot}
+                    initialSmiles={molSmiles}
+                    onClose={() => setMolDialogOpen(false)}
+                    onSubmit={handleMoleculeCommit}
+                    english={locale === "en"}
+                  />
+                ) : null}
+              </div>
+            )
           ) : isText ? (
             failed ? (
               <p className="mt-16 text-sm text-muted-foreground">{t("panel.previewFailed")}</p>

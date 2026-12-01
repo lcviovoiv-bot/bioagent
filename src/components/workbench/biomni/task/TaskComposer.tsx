@@ -1,7 +1,12 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { Composer } from "@/components/workbench/biomni/shell";
 import type { ModelTier } from "@/components/workbench/biomni/overlays";
+import { ModelSelector, loadStoredProfile, storeProfile } from "@/components/workbench/ModelSelector";
+import { DictationComposerLayer } from "@/components/workbench/DictationComposerLayer";
+import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
+import type { ModelProfileId } from "@/lib/models";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -9,12 +14,23 @@ const TIPS: MessageKey[] = ["chat.tip1", "chat.tip2", "chat.tip3"];
 
 type ComposerProps = Parameters<typeof Composer>[0];
 
+export function modelTierToProfile(tier: ModelTier): ModelProfileId {
+  return tier === "max" ? "premium" : tier;
+}
+
+export function modelProfileToTier(profile: ModelProfileId): ModelTier {
+  return profile === "premium" ? "max" : profile;
+}
+
 /**
  * Composer region of the task page: the composer frame and its derived labels.
- * Chat state stays in the shell, exactly as it was inline.
+ * Mounts flag-gated ModelSelector and DictationComposerLayer cleanly alongside Composer.
  */
 export function TaskComposer({
   modelTier,
+  modelProfile,
+  onModelProfileChange,
+  showModelSelector,
   tipIndex,
   value,
   onChange,
@@ -35,6 +51,9 @@ export function TaskComposer({
   onRemoveSkill,
   drawMolecule,
   tipOverride,
+  pricingTier,
+  swarmTask,
+  onRequestUpgrade,
 }: Pick<
   ComposerProps,
   | "value"
@@ -55,8 +74,52 @@ export function TaskComposer({
   | "selectedSkill"
   | "onRemoveSkill"
   | "drawMolecule"
-> & { modelTier: ModelTier; tipIndex: number; tipOverride?: string }) {
+  | "pricingTier"
+  | "swarmTask"
+  | "onRequestUpgrade"
+> & {
+  modelTier: ModelTier;
+  modelProfile?: ModelProfileId | null;
+  onModelProfileChange?: (profile: ModelProfileId) => void;
+  /** Tri-state from buildFeatures().showModelSelector; falls back to /api/flags when omitted. */
+  showModelSelector?: boolean | null;
+  tipIndex: number;
+  tipOverride?: string;
+}) {
   const { t } = useI18n();
+  const runtimeFlags = useClientRuntimeFlags(
+    showModelSelector !== undefined ? { showModelSelector } : undefined,
+  );
+  const resolvedShowModelSelector =
+    showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
+
+  const [caret, setCaret] = useState(0);
+  const [pendingCaret, setPendingCaret] = useState<number | null>(null);
+
+  const effectiveProfile: ModelProfileId =
+    modelProfile ?? modelTierToProfile(modelTier) ?? loadStoredProfile() ?? "standard";
+
+  const handleProfileChange = useCallback(
+    (next: ModelProfileId) => {
+      storeProfile(next);
+      onModelProfileChange?.(next);
+    },
+    [onModelProfileChange],
+  );
+
+  const handleDictationCommit = useCallback(
+    (nextText: string, nextCaret: number) => {
+      onChange(nextText);
+      setCaret(nextCaret);
+      setPendingCaret(nextCaret);
+    },
+    [onChange],
+  );
+
+  const clearPendingCaret = useCallback(() => {
+    setPendingCaret(null);
+  }, []);
+
   return (
     <Composer
       value={value}
@@ -70,7 +133,9 @@ export function TaskComposer({
           ? t("composer.modelMax")
           : modelTier === "fast"
             ? "Fast"
-            : t("composer.modelStandard")
+            : modelTier === "adaptive"
+              ? "Adaptive"
+              : t("composer.modelStandard")
       }
       onModelChange={onModelChange}
       tip={tipOverride ?? t(TIPS[tipIndex])}
@@ -85,6 +150,29 @@ export function TaskComposer({
       selectedSkill={selectedSkill}
       onRemoveSkill={onRemoveSkill}
       drawMolecule={drawMolecule}
+      pricingTier={pricingTier}
+      swarmTask={swarmTask}
+      onRequestUpgrade={onRequestUpgrade}
+      onCaretChange={setCaret}
+      pendingCaret={pendingCaret}
+      onPendingCaretApplied={clearPendingCaret}
+      hideLegacyModelButton={resolvedShowModelSelector === true}
+      dictationSlot={
+        <DictationComposerLayer
+          draft={value}
+          caret={caret}
+          onCommit={handleDictationCommit}
+          disabled={sending}
+        />
+      }
+      modelSelectorSlot={
+        <ModelSelector
+          showModelSelector={resolvedShowModelSelector}
+          value={effectiveProfile}
+          onProfileChange={handleProfileChange}
+          disabled={sending}
+        />
+      }
     />
   );
 }

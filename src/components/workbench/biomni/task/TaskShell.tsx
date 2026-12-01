@@ -48,7 +48,23 @@ import { apiFilesHref } from "@/lib/workbench/run-results";
 import { isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { BiomniExecutorPanel, normalizeTraceMessage } from "./TaskTrace";
 import { SwarmDock } from "@/components/swarm/swarm-dock";
+import { useSwarmPolling } from "@/components/swarm/use-swarm-polling";
+import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
+import { ProUpgradeDialog } from "@/components/workbench/biomni/pro-upgrade-dialog";
+import type { UpgradeEntryPoint } from "@/components/billing/upgrade-entry";
 import { planFenceOf, readSwarmList, shouldPollSwarm, pickSwarm } from "@/lib/agent/swarm/client";
+import {
+  refetchIntervalFor,
+  TASK_CHANNEL_POLL_INTERVAL_MS,
+  type SwarmSessionView,
+} from "@/lib/agent/swarm/polling";
+import {
+  closeTab,
+  openTab,
+  readStoredTabs,
+  writeStoredTabs,
+  type TaskTab,
+} from "@/lib/agent/swarm/task-tabs";
 import {
   DockPanel,
   PANEL_EMPTY,
@@ -58,9 +74,11 @@ import {
   projectFileHref,
   type ComputeJob,
   type PanelLoadState,
+  type SwarmDockTelemetry,
 } from "./TaskDock";
 import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
-import { TIPS, TaskComposer } from "./TaskComposer";
+import { TIPS, TaskComposer, modelProfileToTier, modelTierToProfile } from "./TaskComposer";
+import { QuotaBanner } from "./QuotaBanner";
 import { NpsSurvey } from "./NpsSurvey";
 import { DRAFT_CONVERSATION_ID, takeDraftTurn } from "./draft";
 
@@ -76,6 +94,33 @@ type SendOverride = {
 const WHAT_CAN_CAPTURED_COMPOSER_TIP =
   "Type @ in the chat to mention databases, files, tools, or skill";
 
+type SwarmChildTreePayload = {
+  root?: SwarmSessionView | null;
+  nodes?: SwarmSessionView[];
+  active_child_count?: number;
+  descendant_count?: number;
+};
+
+type SwarmChannelPayload = {
+  tree_monitor?: boolean | object | null;
+  monitors?: unknown[];
+  events?: unknown[];
+};
+
+type SwarmWorkspacePayload = {
+  path: string;
+  entries: Array<{ key: string; name: string; kind: "file" | "dir"; size?: number }>;
+};
+
+async function swarmAuthedFetch(url: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(url, {
+    signal,
+    headers: { Accept: "application/json", ...authHeaders() },
+  });
+  if (!response.ok) throw new Error(`http_${response.status}`);
+  return (await response.json()) as unknown;
+}
+
 export function ChatView({
   conversationId,
   taskTitle,
@@ -86,6 +131,8 @@ export function ChatView({
   drawMolecule = false,
   showSubagentTrace = false,
   readOnly = false,
+  showModelSelector,
+  agentSwarmEnabled,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -108,6 +155,10 @@ export function ChatView({
    * 在 `/api/chat`、`/api/conversations/[id]` 的服务端 403 —— 前端隐藏不算权限。
    */
   readOnly?: boolean;
+  /** Tri-state from buildFeatures().showModelSelector; falls back to /api/flags when omitted. */
+  showModelSelector?: boolean | null;
+  /** Server-evaluated `agent-swarm` flag; falls back to /api/flags when omitted. */
+  agentSwarmEnabled?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -122,6 +173,8 @@ export function ChatView({
         sessionDetailSource={sessionDetailSource}
         drawMolecule={drawMolecule}
         readOnly={readOnly}
+        showModelSelector={showModelSelector}
+        agentSwarmEnabled={agentSwarmEnabled}
       />
     </TraceDisplayProvider>
   );
@@ -136,6 +189,8 @@ function ChatSession({
   sessionDetailSource = "trace",
   drawMolecule = false,
   readOnly = false,
+  showModelSelector,
+  agentSwarmEnabled,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -147,9 +202,19 @@ function ChatSession({
   drawMolecule?: boolean;
   /** 共享只读：不渲染 composer，卡片按只读历史展示。 */
   readOnly?: boolean;
+  showModelSelector?: boolean | null;
+  agentSwarmEnabled?: boolean;
 }) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const runtimeFlags = useClientRuntimeFlags({
+    ...(showModelSelector !== undefined ? { showModelSelector } : {}),
+    ...(agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : {}),
+  });
+  const resolvedShowModelSelector =
+    showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
+  const resolvedAgentSwarm =
+    agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm;
   const captured = capturedSession;
   /** 草稿页：还没有 conversationId，首轮由本页发起并在 done 帧换 URL。 */
   const projectId = useWorkbenchProjectId();
@@ -255,6 +320,154 @@ function ChatSession({
   const [modelTier, setModelTier] = useState<ModelTier>("standard");
   const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
   const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
+  const [upgradeDialog, setUpgradeDialog] = useState<{ open: boolean; entryPoint: UpgradeEntryPoint }>({
+    open: false,
+    entryPoint: "daily_quota",
+  });
+  const openUpgradeDialog = useCallback((entryPoint: UpgradeEntryPoint) => {
+    setUpgradeDialog({ open: true, entryPoint });
+  }, []);
+
+  // Swarm polling (child-tree / task-channel / swarm-workspace) gated by `agent-swarm` feature flag.
+  const swarmPollEnabled = resolvedAgentSwarm && !captured && !isDraft && Boolean(conversationId);
+  const [childTreeInterval, setChildTreeInterval] = useState<number | false>(false);
+  const [channelInterval, setChannelInterval] = useState<number | false>(false);
+
+  const childTreePoll = useSwarmPolling<SwarmChildTreePayload>({
+    url: swarmPollEnabled ? `/api/agent/${encodeURIComponent(conversationId)}/child-tree` : null,
+    interval: childTreeInterval,
+    enabled: swarmPollEnabled,
+    fetcher: swarmAuthedFetch,
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as { tree?: SwarmChildTreePayload } & SwarmChildTreePayload;
+      const tree = body.tree && typeof body.tree === "object" ? body.tree : body;
+      return {
+        root: tree.root ?? null,
+        nodes: Array.isArray(tree.nodes) ? tree.nodes : [],
+        active_child_count: typeof tree.active_child_count === "number" ? tree.active_child_count : 0,
+        descendant_count: typeof tree.descendant_count === "number" ? tree.descendant_count : 0,
+      };
+    },
+  });
+
+  const taskChannelPoll = useSwarmPolling<SwarmChannelPayload>({
+    url: swarmPollEnabled ? `/api/agent/${encodeURIComponent(conversationId)}/task-channel` : null,
+    interval: channelInterval,
+    enabled: swarmPollEnabled,
+    fetcher: swarmAuthedFetch,
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as SwarmChannelPayload;
+      return {
+        tree_monitor: body.tree_monitor ?? null,
+        monitors: Array.isArray(body.monitors) ? body.monitors : [],
+        events: Array.isArray(body.events) ? body.events : [],
+      };
+    },
+  });
+
+  const swarmWorkspacePoll = useSwarmPolling<SwarmWorkspacePayload>({
+    url: swarmPollEnabled ? `/api/agent/${encodeURIComponent(conversationId)}/swarm-workspace?path=` : null,
+    interval: childTreeInterval !== false || channelInterval !== false ? TASK_CHANNEL_POLL_INTERVAL_MS : false,
+    enabled: swarmPollEnabled,
+    fetcher: swarmAuthedFetch,
+    parse: (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const body = raw as Partial<SwarmWorkspacePayload>;
+      if (!Array.isArray(body.entries)) return null;
+      return {
+        path: typeof body.path === "string" ? body.path : "",
+        entries: body.entries.filter(
+          (entry): entry is SwarmWorkspacePayload["entries"][number] =>
+            Boolean(entry) && typeof entry.key === "string" && typeof entry.name === "string",
+        ),
+      };
+    },
+  });
+
+  useEffect(() => {
+    setChildTreeInterval(
+      childTreePoll.data ? refetchIntervalFor("child-tree", childTreePoll.data) : false,
+    );
+  }, [childTreePoll.data]);
+
+  useEffect(() => {
+    setChannelInterval(
+      taskChannelPoll.data ? refetchIntervalFor("task-channel", taskChannelPoll.data) : false,
+    );
+  }, [taskChannelPoll.data]);
+
+  const [swarmTabs, setSwarmTabs] = useState<TaskTab[]>(() =>
+    !captured && conversationId ? readStoredTabs(conversationId) : [],
+  );
+  const [activeSwarmTabId, setActiveSwarmTabId] = useState<string | null>(null);
+
+  const openSwarmWorkspaceFile = useCallback(
+    async (entry: { key: string; name: string }) => {
+      if (!conversationId) return;
+      let signedUrl: string | undefined;
+      try {
+        const res = await fetch(
+          `/api/agent/${encodeURIComponent(conversationId)}/swarm-workspace/url?key=${encodeURIComponent(entry.key)}&inline=true`,
+          { headers: authHeaders() },
+        );
+        if (res.ok) {
+          const payload = (await res.json()) as { url?: unknown };
+          if (typeof payload?.url === "string") signedUrl = payload.url;
+        }
+      } catch {
+        /* keep tab openable even if signed url fetch fails */
+      }
+      setSwarmTabs((prev) => {
+        const result = openTab(prev, {
+          type: "swarm-file",
+          contentProps: { swarmFile: { key: entry.key, name: entry.name, url: signedUrl } },
+        });
+        if (!result.ok) return prev;
+        writeStoredTabs(conversationId, result.tabs);
+        setActiveSwarmTabId(result.tab.id);
+        return result.tabs;
+      });
+    },
+    [conversationId],
+  );
+
+  const closeSwarmWorkspaceTab = useCallback(
+    (tabId: string) => {
+      setSwarmTabs((prev) => {
+        const next = closeTab(prev, tabId);
+        writeStoredTabs(conversationId, next);
+        return next;
+      });
+      setActiveSwarmTabId((current) => (current === tabId ? null : current));
+    },
+    [conversationId],
+  );
+
+  const swarmTelemetry = useMemo<SwarmDockTelemetry>(
+    () => ({
+      descendantCount: childTreePoll.data?.descendant_count ?? 0,
+      activeChildCount: childTreePoll.data?.active_child_count ?? 0,
+      channelEventsCount: taskChannelPoll.data?.events?.length ?? 0,
+      workspaceEntries: swarmWorkspacePoll.data?.entries ?? [],
+      swarmFileTabs: swarmTabs.filter((tab) => tab.type === "swarm-file"),
+      activeSwarmTabId,
+      onSelectSwarmTab: setActiveSwarmTabId,
+      onOpenSwarmFile: (entry) => void openSwarmWorkspaceFile(entry),
+      onCloseSwarmTab: closeSwarmWorkspaceTab,
+    }),
+    [
+      activeSwarmTabId,
+      childTreePoll.data?.active_child_count,
+      childTreePoll.data?.descendant_count,
+      closeSwarmWorkspaceTab,
+      openSwarmWorkspaceFile,
+      swarmTabs,
+      swarmWorkspacePoll.data?.entries,
+      taskChannelPoll.data?.events?.length,
+    ],
+  );
   // 默认四个分区全开（与 Biomni 的右侧面板默认一致）：用户不需要先去找「布局」才能看到计算与笔记。
   // 用户改过显隐后写回 localStorage —— 刷新不再复位（`notes-layout-persist`）。
   const {
@@ -990,6 +1203,11 @@ function ChatSession({
               </div>
             ) : (
               <div className="pb-0.5">
+                <QuotaBanner
+                  locale={locale}
+                  className="mx-8 mb-2"
+                  onUpgrade={openUpgradeDialog}
+                />
                 <TaskComposer
                   value={input}
                   onChange={setInput}
@@ -998,6 +1216,9 @@ function ChatSession({
                   sending={sending}
                   disabled={!sending && !input.trim() && pendingAttachments.length === 0}
                   modelTier={modelTier}
+                  modelProfile={modelTierToProfile(modelTier)}
+                  onModelProfileChange={(profile) => setModelTier(modelProfileToTier(profile))}
+                  showModelSelector={resolvedShowModelSelector}
                   onModelChange={setModelAnchor}
                   tipIndex={tipIndex}
                   tipOverride={captured ? WHAT_CAN_CAPTURED_COMPOSER_TIP : undefined}
@@ -1012,6 +1233,8 @@ function ChatSession({
                   selectedSkill={selectedSkill}
                   onRemoveSkill={() => setSelectedSkill(null)}
                   drawMolecule={drawMolecule}
+                  swarmTask={swarmTelemetry.descendantCount > 0}
+                  onRequestUpgrade={openUpgradeDialog}
                 />
               </div>
             )}
@@ -1096,11 +1319,20 @@ function ChatSession({
                     />
                   ) : undefined
                 }
+                swarmTelemetry={p.key === "swarm" ? swarmTelemetry : undefined}
               />
             ))}
           </div>
         )}
       </div>
+
+      {upgradeDialog.open ? (
+        <ProUpgradeDialog
+          open={upgradeDialog.open}
+          onOpenChange={(open) => setUpgradeDialog((prev) => ({ ...prev, open }))}
+          entryPoint={upgradeDialog.entryPoint}
+        />
+      ) : null}
 
       <ShareDialog open={shareOpen && !readOnly} onClose={() => setShareOpen(false)} title={title || t("chat.task")} conversationId={conversationId} onSharedChange={onSharedChange} />
 
