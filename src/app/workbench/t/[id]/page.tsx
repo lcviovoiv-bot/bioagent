@@ -126,6 +126,8 @@ export default async function TaskPage({
         showSubagentTrace={readCapabilities().subagentTrace}
         showModelSelector={features.showModelSelector}
         agentSwarmEnabled={agentSwarmEnabled}
+        enableKetcherPreviews={features.enableKetcherPreviews === true}
+        autoModeAvailable={features.enableAutoMode !== false}
         // 成员（editor / viewer）只读：能看全部对话，不能发消息、改名或删除。
         readOnly={role !== "owner"}
       />

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
 import { detectStructureColumns } from "@/lib/chem/structure-columns";
 import {
   getStructureRendererServerSnapshot,
@@ -119,6 +120,7 @@ export function StructureTable({
   headerRow,
   onEditMolecule,
   editDisabledReason = null,
+  enableKetcherPreviews,
 }: {
   table: string[][];
   headerRow: boolean;
@@ -126,8 +128,23 @@ export function StructureTable({
   onEditMolecule?: (request: StructureEditRequest) => void;
   /** 上游 `moleculeEditing.disabledReason`：非空则按钮置灰。 */
   editDisabledReason?: string | null;
+  /**
+   * Build feature #21 `enableKetcherPreviews` (gates `offerStructureView`).
+   * Falls back to runtime flags once loaded; preserves backward-compatible
+   * structure rendering in SSR / unit tests when omitted.
+   */
+  enableKetcherPreviews?: boolean;
 }) {
   const { t } = useI18n();
+  const runtimeFlags = useRuntimeFlags(
+    enableKetcherPreviews !== undefined ? { enableKetcherPreviews } : undefined,
+  );
+  const offerStructureView =
+    enableKetcherPreviews !== undefined
+      ? enableKetcherPreviews
+      : runtimeFlags.loaded
+        ? runtimeFlags.enableKetcherPreviews
+        : true;
 
   const width = useMemo(() => table.reduce((max, row) => Math.max(max, row.length), 0), [table]);
 
@@ -144,7 +161,7 @@ export function StructureTable({
 
   const detection = useMemo(() => detectStructureColumns(columns, rows), [columns, rows]);
 
-  // 只有真的检测到结构列时才懒加载渲染器：普通 CSV 不背 RDKit WASM。
+  // 只有真的检测到结构列且启用了结构预览时才懒加载渲染器：普通 CSV 不背 RDKit WASM。
   // 初始化是异步的；`useSyncExternalStore` 订阅注入信号，渲染器就绪后
   // 自动重渲一次，用户不必刷新页面才能从原文切成结构图。
   const rendererReady = useSyncExternalStore(
@@ -154,9 +171,9 @@ export function StructureTable({
   );
 
   useEffect(() => {
-    if (rendererReady || !detection.primary) return;
+    if (!offerStructureView || rendererReady || !detection.primary) return;
     void ensureStructureRenderer();
-  }, [detection.primary, rendererReady]);
+  }, [detection.primary, offerStructureView, rendererReady]);
 
   const [view, setView] = useState<TabularView>("table");
   // 首屏就用嗅探结果初始化，避免第一帧控件缺席、单元格先按文本渲染再闪成图。
@@ -174,9 +191,9 @@ export function StructureTable({
   );
 
   const activeColumns = useMemo(() => {
-    if (!structureField) return new Set<string>();
+    if (!offerStructureView || !structureField) return new Set<string>();
     return new Set([structureField, ...structureExtras]);
-  }, [structureField, structureExtras]);
+  }, [offerStructureView, structureField, structureExtras]);
 
   const extraChoices = detectedColumns.filter((column) => column !== structureField);
 
@@ -194,71 +211,77 @@ export function StructureTable({
   const controlBtn =
     "inline-flex h-6 items-center rounded-md px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
   const controlActive = "bg-primary/10 text-primary";
+  const effectiveView: TabularView = offerStructureView ? view : "table";
 
   return (
-    <div className="flex min-h-0 w-full flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center gap-0.5 rounded-md border border-border p-0.5">
-          <button
-            type="button"
-            aria-pressed={view === "table"}
-            onClick={() => setView("table")}
-            className={cn(controlBtn, view === "table" && controlActive)}
-          >
-            {t("panel.view2dTable")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === "grid"}
-            onClick={() => setView("grid")}
-            className={cn(controlBtn, view === "grid" && controlActive)}
-          >
-            {t("panel.view2dGrid")}
-          </button>
-        </div>
-
-        {structureField ? (
-          <div
-            data-testid="structure-columns"
-            className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground"
-          >
-            <label className="inline-flex items-center gap-1">
-              <span>{t("panel.structurePrimary")}</span>
-              <select
-                value={structureField}
-                onChange={(event) => choosePrimary(event.target.value)}
-                className="h-6 rounded-md border border-border bg-background px-1 text-[11px] text-foreground"
-              >
-                {detectedColumns.map((column) => (
-                  <option key={column} value={column}>
-                    {column}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {extraChoices.length > 0 ? (
-              <fieldset className="inline-flex flex-wrap items-center gap-2 border-0 p-0">
-                <legend className="sr-only">{t("panel.structureExtras")}</legend>
-                <span>{t("panel.structureExtras")}</span>
-                {extraChoices.map((column) => (
-                  <label key={column} className="inline-flex items-center gap-1 text-foreground">
-                    <input
-                      type="checkbox"
-                      checked={structureExtras.includes(column)}
-                      onChange={() => toggleExtra(column)}
-                      className="h-3 w-3"
-                    />
-                    {column}
-                  </label>
-                ))}
-              </fieldset>
-            ) : null}
+    <div
+      className="flex min-h-0 w-full flex-col gap-2"
+      data-structure-view={offerStructureView ? "enabled" : "disabled"}
+    >
+      {offerStructureView ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-0.5 rounded-md border border-border p-0.5">
+            <button
+              type="button"
+              aria-pressed={view === "table"}
+              onClick={() => setView("table")}
+              className={cn(controlBtn, view === "table" && controlActive)}
+            >
+              {t("panel.view2dTable")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "grid"}
+              onClick={() => setView("grid")}
+              className={cn(controlBtn, view === "grid" && controlActive)}
+            >
+              {t("panel.view2dGrid")}
+            </button>
           </div>
-        ) : null}
-      </div>
 
-      {view === "table" ? (
+          {structureField ? (
+            <div
+              data-testid="structure-columns"
+              className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground"
+            >
+              <label className="inline-flex items-center gap-1">
+                <span>{t("panel.structurePrimary")}</span>
+                <select
+                  value={structureField}
+                  onChange={(event) => choosePrimary(event.target.value)}
+                  className="h-6 rounded-md border border-border bg-background px-1 text-[11px] text-foreground"
+                >
+                  {detectedColumns.map((column) => (
+                    <option key={column} value={column}>
+                      {column}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {extraChoices.length > 0 ? (
+                <fieldset className="inline-flex flex-wrap items-center gap-2 border-0 p-0">
+                  <legend className="sr-only">{t("panel.structureExtras")}</legend>
+                  <span>{t("panel.structureExtras")}</span>
+                  {extraChoices.map((column) => (
+                    <label key={column} className="inline-flex items-center gap-1 text-foreground">
+                      <input
+                        type="checkbox"
+                        checked={structureExtras.includes(column)}
+                        onChange={() => toggleExtra(column)}
+                        className="h-3 w-3"
+                      />
+                      {column}
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {effectiveView === "table" ? (
         <div className="w-full overflow-auto rounded-md border border-border bg-background">
           <table className="w-max min-w-full border-collapse text-left text-xs">
             <thead className="sticky top-0 bg-muted/80">

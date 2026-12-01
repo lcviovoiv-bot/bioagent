@@ -101,6 +101,12 @@ export type ChatTurnBody = {
    * `Conversation.projectId` 决定。缺省时服务端沿用旧行为（最早创建的项目）。
    */
   projectId?: string;
+  /** Optional Auto mode preference from composer run options. */
+  autoMode?: boolean;
+  auto_mode?: boolean;
+  /** Optional Swarm mode toggle from composer run options. */
+  agentSwarm?: boolean;
+  agent_swarm?: boolean;
 };
 
 /** Retryability per contract: only `processing` and `failed` may be retried. */

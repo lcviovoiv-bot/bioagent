@@ -78,6 +78,7 @@ import {
 } from "./TaskDock";
 import { getCapturedSidebar } from "@/lib/biomni/captured-sessions";
 import { TIPS, TaskComposer, modelProfileToTier, modelTierToProfile } from "./TaskComposer";
+import { readStoredAutoMode } from "@/components/workbench/ComposerRunOptionsMenu";
 import { QuotaBanner } from "./QuotaBanner";
 import { NpsSurvey } from "./NpsSurvey";
 import { DRAFT_CONVERSATION_ID, takeDraftTurn } from "./draft";
@@ -88,6 +89,8 @@ type SendOverride = {
   attachments?: Array<{ id?: string; name: string; previewUrl?: string; href?: string; relPath?: string }>;
   skills?: string[];
   modelTier?: ModelTier;
+  autoMode?: boolean;
+  agentSwarm?: boolean;
 };
 
 /** Composer tip text pinned for what-can capture replay (archive English). */
@@ -133,6 +136,8 @@ export function ChatView({
   readOnly = false,
   showModelSelector,
   agentSwarmEnabled,
+  enableKetcherPreviews,
+  autoModeAvailable,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -159,6 +164,10 @@ export function ChatView({
   showModelSelector?: boolean | null;
   /** Server-evaluated `agent-swarm` flag; falls back to /api/flags when omitted. */
   agentSwarmEnabled?: boolean;
+  /** Build feature #21 `enableKetcherPreviews`; falls back to /api/flags when omitted. */
+  enableKetcherPreviews?: boolean;
+  /** Build feature `enableAutoMode`; falls back to /api/flags when omitted. */
+  autoModeAvailable?: boolean;
 }) {
   // Conversation-local drafts, requests and errors must not survive a switch.
   return (
@@ -175,6 +184,8 @@ export function ChatView({
         readOnly={readOnly}
         showModelSelector={showModelSelector}
         agentSwarmEnabled={agentSwarmEnabled}
+        enableKetcherPreviews={enableKetcherPreviews}
+        autoModeAvailable={autoModeAvailable}
       />
     </TraceDisplayProvider>
   );
@@ -191,6 +202,8 @@ function ChatSession({
   readOnly = false,
   showModelSelector,
   agentSwarmEnabled,
+  enableKetcherPreviews,
+  autoModeAvailable,
 }: {
   conversationId: string;
   taskTitle: string;
@@ -204,17 +217,25 @@ function ChatSession({
   readOnly?: boolean;
   showModelSelector?: boolean | null;
   agentSwarmEnabled?: boolean;
+  enableKetcherPreviews?: boolean;
+  autoModeAvailable?: boolean;
 }) {
   const router = useRouter();
   const { t, locale } = useI18n();
   const runtimeFlags = useClientRuntimeFlags({
     ...(showModelSelector !== undefined ? { showModelSelector } : {}),
     ...(agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : {}),
+    ...(enableKetcherPreviews !== undefined ? { enableKetcherPreviews } : {}),
+    ...(autoModeAvailable !== undefined ? { enableAutoMode: autoModeAvailable } : {}),
   });
   const resolvedShowModelSelector =
     showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
   const resolvedAgentSwarm =
     agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm;
+  const resolvedEnableKetcherPreviews =
+    enableKetcherPreviews !== undefined ? enableKetcherPreviews : runtimeFlags.enableKetcherPreviews;
+  const resolvedAutoModeAvailable =
+    autoModeAvailable !== undefined ? autoModeAvailable : runtimeFlags.enableAutoMode;
   const captured = capturedSession;
   /** 草稿页：还没有 conversationId，首轮由本页发起并在 done 帧换 URL。 */
   const projectId = useWorkbenchProjectId();
@@ -316,8 +337,10 @@ function ChatSession({
   const filesSeq = useRef(0);
   const computeSeq = useRef(0);
 
-  // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「标准」）
+  // 模型档位 + 布局面板显隐（对应顶栏「布局」与输入卡「Standard」）
   const [modelTier, setModelTier] = useState<ModelTier>("standard");
+  const [autoMode, setAutoMode] = useState<boolean>(() => readStoredAutoMode());
+  const [swarmEnabled, setSwarmEnabled] = useState(false);
   const [modelAnchor, setModelAnchor] = useState<AnchorBox | null>(null);
   const [layoutAnchor, setLayoutAnchor] = useState<AnchorBox | null>(null);
   const [upgradeDialog, setUpgradeDialog] = useState<{ open: boolean; entryPoint: UpgradeEntryPoint }>({
@@ -957,6 +980,8 @@ function ChatSession({
     const skillsForTurn = override?.skills ?? (selectedSkill ? [selectedSkill.id] : []);
     // 草稿页没有会话记录，先把本轮技能记在本地，顶栏标签才能立刻显示。
     if (isDraft && skillsForTurn.length) setDraftSkill(skillsForTurn[0]);
+    const effectiveAutoMode = override?.autoMode ?? (resolvedAutoModeAvailable && autoMode);
+    const effectiveSwarm = override?.agentSwarm ?? (resolvedAgentSwarm && swarmEnabled);
     streamRef.current = streamZhisheng(
       {
         query,
@@ -964,6 +989,8 @@ function ChatSession({
         modelTier: override?.modelTier ?? modelTier,
         ...(attachmentIds.length ? { attachmentIds } : {}),
         ...(skillsForTurn.length ? { skills: skillsForTurn } : {}),
+        ...(effectiveAutoMode ? { autoMode: true, auto_mode: true } : {}),
+        ...(effectiveSwarm ? { agentSwarm: true, agent_swarm: true } : {}),
       },
       {
         onThinking: (step: ThinkingStep) => {
@@ -997,7 +1024,7 @@ function ChatSession({
         onAbort: () => finish(),
       } as unknown as Parameters<typeof streamZhisheng>[1],
     );
-  }, [conversationId, projectId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, router, selectedSkill, sending, t, userId]);
+  }, [autoMode, conversationId, projectId, isDraft, loadCompute, loadFiles, loadMessages, modelTier, pendingAttachments, projectFiles, resolvedAgentSwarm, resolvedAutoModeAvailable, router, selectedSkill, sending, swarmEnabled, t, userId]);
 
   /**
    * 草稿页的首轮：新建页把这一轮放进 sessionStorage 后跳过来，这里取出并立刻发送。
@@ -1014,6 +1041,8 @@ function ChatSession({
       attachments: turn.attachments,
       ...(turn.skills ? { skills: turn.skills } : {}),
       ...(turn.modelTier ? { modelTier: turn.modelTier } : {}),
+      ...(typeof turn.autoMode === "boolean" ? { autoMode: turn.autoMode } : {}),
+      ...(turn.agentSwarm === true ? { agentSwarm: true } : {}),
     });
   }, [captured, isDraft, send]);
 
@@ -1234,6 +1263,12 @@ function ChatSession({
                   onRemoveSkill={() => setSelectedSkill(null)}
                   drawMolecule={drawMolecule}
                   swarmTask={swarmTelemetry.descendantCount > 0}
+                  agentSwarmEnabled={resolvedAgentSwarm}
+                  swarmEnabled={swarmEnabled}
+                  onSwarmChange={setSwarmEnabled}
+                  autoMode={autoMode}
+                  onAutoModeChange={setAutoMode}
+                  autoModeAvailable={resolvedAutoModeAvailable}
                   onRequestUpgrade={openUpgradeDialog}
                 />
               </div>
@@ -1259,6 +1294,8 @@ function ChatSession({
             <FilePreview
               file={previewFile}
               userId={userId}
+              enableKetcherPreviews={resolvedEnableKetcherPreviews}
+              viewOnly={readOnly}
               onClose={() => setPreviewFile(null)}
             />
           )}

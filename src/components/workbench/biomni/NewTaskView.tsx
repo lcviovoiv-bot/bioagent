@@ -15,12 +15,12 @@ import {
   Search,
   Send,
   Shuffle,
-  Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { ComposerRunOptionsMenu, readStoredAutoMode } from "@/components/workbench/ComposerRunOptionsMenu";
 import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
 import { DictationComposerLayer } from "@/components/workbench/DictationComposerLayer";
 import { ModelSelector, loadStoredProfile, storeProfile } from "@/components/workbench/ModelSelector";
@@ -336,21 +336,35 @@ export function NewTaskView({
   appsCollapsed = false,
   showCapabilities = true,
   showModelSelector,
+  agentSwarmEnabled,
+  enableAutoMode,
+  pricingTier = null,
 }: {
   nickname?: string;
   appsCollapsed?: boolean;
   showCapabilities?: boolean;
   /** Tri-state from buildFeatures().showModelSelector; falls back to /api/flags when omitted. */
   showModelSelector?: boolean | null;
+  /** Runtime `agent-swarm` entitlement flag; falls back to /api/flags when omitted. */
+  agentSwarmEnabled?: boolean;
+  /** Build feature `enableAutoMode`; falls back to /api/flags when omitted. */
+  enableAutoMode?: boolean;
+  pricingTier?: string | null;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale } = useI18n();
-  const runtimeFlags = useClientRuntimeFlags(
-    showModelSelector !== undefined ? { showModelSelector } : undefined,
-  );
+  const runtimeFlags = useClientRuntimeFlags({
+    ...(showModelSelector !== undefined ? { showModelSelector } : {}),
+    ...(agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : {}),
+    ...(enableAutoMode !== undefined ? { enableAutoMode } : {}),
+  });
   const resolvedShowModelSelector =
     showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
+  const resolvedAgentSwarm =
+    agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm;
+  const resolvedEnableAutoMode =
+    enableAutoMode !== undefined ? enableAutoMode : runtimeFlags.enableAutoMode;
   const [value, setValue] = useState("");
   const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
@@ -367,6 +381,7 @@ export function NewTaskView({
   const [capSeed, setCapSeed] = useState(0);
   const [nick, setNick] = useState(nickname || "");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
+  const modelMenuRef = useRef<HTMLDivElement | null>(null);
   /** 附件清单（「+」菜单与文件选择器由 ComposerAddMenu 提供） */
   const projectId = useWorkbenchProjectId();
   const projectName = useContext(ProjectNameContext);
@@ -376,6 +391,26 @@ export function NewTaskView({
   const [model, setModel] = useState<"standard" | "max" | "fast" | "adaptive">("standard");
   const [modelProfile, setModelProfile] = useState<ModelProfileId>(() => loadStoredProfile() ?? "standard");
   const [modelOpen, setModelOpen] = useState(false);
+  const [autoMode, setAutoMode] = useState<boolean>(() => readStoredAutoMode());
+  const [swarmEnabled, setSwarmEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!modelOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!modelMenuRef.current?.contains(event.target as Node)) {
+        setModelOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setModelOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [modelOpen]);
 
   const handleModelProfileChange = useCallback((next: ModelProfileId) => {
     setModelProfile(next);
@@ -516,12 +551,14 @@ export function NewTaskView({
       ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
       modelTier: model,
       modelProfile,
+      ...(autoMode ? { autoMode: true } : {}),
+      ...(swarmEnabled ? { agentSwarm: true } : {}),
     });
     setSending(true);
     setAttachedFiles([]);
     setSelectedSkill(null);
     router.push(draftHref);
-  }, [attachedFiles, draftHref, model, modelProfile, router, selectedSkill, sending, value]);
+  }, [attachedFiles, autoMode, draftHref, model, modelProfile, router, selectedSkill, sending, swarmEnabled, value]);
 
   const searching = Boolean(query.trim());
   const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>
@@ -662,7 +699,7 @@ export function NewTaskView({
               </div>
 
               <div className="flex items-center justify-between gap-3 px-3 pb-3">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5" data-testid="composer-left-cluster">
                   <ComposerAddMenu
                     onAttachFileRecords={addAttachedFiles}
                     onUploadingChange={onUploadingChange}
@@ -672,16 +709,22 @@ export function NewTaskView({
                     size="sm"
                     disabled={sending}
                   />
-                  <DictationComposerLayer
-                    draft={value}
-                    caret={caret}
-                    onCommit={handleDictationCommit}
+                  <ComposerRunOptionsMenu
+                    side="down"
+                    enableAutoMode={resolvedEnableAutoMode}
+                    autoMode={autoMode}
+                    onAutoModeChange={setAutoMode}
+                    agentSwarmEnabled={resolvedAgentSwarm}
+                    swarmEnabled={swarmEnabled}
+                    onSwarmChange={setSwarmEnabled}
+                    pricingTier={pricingTier}
                     disabled={sending}
+                    onNavigate={goTo}
                   />
                   {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" data-testid="composer-right-cluster">
                   <ModelSelector
                     showModelSelector={resolvedShowModelSelector}
                     value={modelProfile}
@@ -689,50 +732,95 @@ export function NewTaskView({
                     disabled={sending}
                   />
                   {resolvedShowModelSelector !== true ? (
-                    <div className="relative">
+                    <div ref={modelMenuRef} className="relative">
                       <button
                         type="button"
+                        data-testid="model-profile-selector"
                         aria-haspopup="menu"
                         aria-expanded={modelOpen}
                         onClick={() => setModelOpen((open) => !open)}
-                        className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        className="flex h-8 items-center gap-1 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
-                        <span className="truncate">{model === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
+                        <span className="truncate">
+                          {model === "max"
+                            ? "Max"
+                            : model === "adaptive"
+                              ? "Adaptive"
+                              : model === "fast"
+                                ? "Fast"
+                                : "Standard"}
+                        </span>
                         <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                       </button>
                       {modelOpen ? (
-                        <div role="menu" className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                          {(["standard", "max"] as const).map((tier) => (
+                        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                          {(
+                            [
+                              {
+                                tier: "standard",
+                                profile: "standard",
+                                label: "Standard",
+                                descZh: "日常任务，消耗额度最低",
+                                descEn: "Everyday tasks, least quota",
+                              },
+                              {
+                                tier: "max",
+                                profile: "premium",
+                                label: "Max",
+                                descZh: "最强模型，额度最高",
+                                descEn: "Most capable model, highest quota",
+                              },
+                              {
+                                tier: "adaptive",
+                                profile: "adaptive",
+                                label: "Adaptive",
+                                descZh: "按任务复杂度自动选择模型",
+                                descEn: "Picks a model for each task automatically",
+                              },
+                            ] as const
+                          ).map((item) => (
                             <button
-                              key={tier}
+                              key={item.tier}
                               type="button"
                               role="menuitemradio"
-                              aria-checked={model === tier}
+                              aria-checked={model === item.tier}
+                              data-model-tier={item.tier}
                               onClick={() => {
-                                setModel(tier);
-                                const prof: ModelProfileId = tier === "max" ? "premium" : "standard";
-                                setModelProfile(prof);
-                                storeProfile(prof);
+                                setModel(item.tier);
+                                setModelProfile(item.profile);
+                                storeProfile(item.profile);
                                 setModelOpen(false);
                               }}
-                              className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
+                              className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent"
                             >
-                              <span>{tier === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
-                              {model === tier ? <Check className="h-4 w-4" /> : null}
+                              <span className="min-w-0">
+                                <span className="block font-medium text-foreground">{item.label}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {locale === "en" ? item.descEn : item.descZh}
+                                </span>
+                              </span>
+                              {model === item.tier ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" /> : null}
                             </button>
                           ))}
                         </div>
                       ) : null}
                     </div>
                   ) : null}
+                  <DictationComposerLayer
+                    draft={value}
+                    caret={caret}
+                    onCommit={handleDictationCommit}
+                    disabled={sending}
+                    variant="icon"
+                  />
                   <button
                     type="button"
                     aria-label="发送"
                     disabled={sending || uploading || (!value.trim() && attachedFiles.length === 0)}
                     onClick={() => void send()}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <Send className="h-4 w-4 stroke-[3]" />
+                    <Send className="h-4 w-4 stroke-[2]" />
                   </button>
                 </div>
               </div>
