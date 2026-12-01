@@ -623,7 +623,7 @@ describe("5. plan_mode / auto_mode / disable_fallbacks", () => {
     const parked = await json<TaskBody>(
       await taskRoute.GET(request(`/api/v1/experimental/tasks/${task.id}`), params({ id: task.id })),
     );
-    assert.equal(parked.status, "idle", "停车期间不执行，也不谎报 running");
+    assert.equal(parked.status, "awaiting_approval", "停车期间不执行，如实报 awaiting_approval 而不是 running");
 
     const approval = await messagesRoute.POST(
       request(`/api/v1/experimental/tasks/${task.id}/messages`, {
