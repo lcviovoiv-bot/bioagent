@@ -247,12 +247,12 @@ describe("plan_mode 草案：模型撰写", () => {
     );
     assert.equal(read.content[0].text, expected.markdown);
 
-    // 计划轮不执行：仍然只有这一条助手消息，任务保持 idle。
+    // 计划轮不执行：仍然只有这一条助手消息，任务处于 awaiting_approval（A05 读模型）。
     assert.equal(await prisma.message.count({ where: { conversationId: task.id, role: "assistant" } }), 1);
     const parked = await json<{ status: string }>(
       await taskRoute.GET(request(`/api/v1/experimental/tasks/${task.id}`), params({ id: task.id })),
     );
-    assert.equal(parked.status, "idle");
+    assert.equal(parked.status, "awaiting_approval");
   });
 
   it("模型 500 → 降级为确定性草案并标注 deterministic_fallback", async () => {
