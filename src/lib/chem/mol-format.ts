@@ -1,11 +1,12 @@
 /**
- * 分子文件格式登记表（对齐上游 `module-63059` 的 `formatOf` / `labelOf`）。
+ * 分子与化学结构文件格式登记表（对齐上游 `module-63059` + 2026-12-01 `chunks__9310`）。
  *
- * 上游证据（INV-01 §2.3b）：
+ * 上游证据（INV-01 §2.3b + 2026-12-01 巡检）：
  *
- *   formatOf(name): .pdbqt .pdb .mmcif .cif .sdf .mol .mmtf .mol2 → 8 种，其它 null
+ *   molstar       : .pdbqt .pdb .mmcif .cif .sdf .mol .mmtf .mol2 .xyz → 9 种
+ *   ketcher       : .ket .rxn .cdxml .cml → 4 种（受 `enableKetcherPreviews` 门控）
  *   load()        : mmtf 走 `res.arrayBuffer()`，其余走 `res.text()`
- *   labelOf()     : PDB / PDBQT / mmCIF / SDF / MOL / MMTF / MOL2 的人读名称
+ *   labelOf()     : PDB / PDBQT / mmCIF / SDF / MOL / MMTF / MOL2 / XYZ / KET / RXN / CDXML / CML
  *
  * 我方额外把 `.smi` / `.smiles` 纳入「可编辑分子文件」集合：上游把绘制结果落盘
  * 成 `.smi`（`molecule-<uuid8>.smi`，INV-01 §2.3c E8），所以这两个后缀必须能被
@@ -14,7 +15,17 @@
  * 这里只做**文件名 → 格式**的判定，不读字节、不解析结构。
  */
 
-/** 上游 8 种 + SMILES 两种。 */
+/** 2026-12-01 新增 Ketcher 原生化学结构与反应式格式（`chunks__9310` 集合 `M`）。 */
+export const KETCHER_STRUCTURE_FORMATS = [
+  "ket",
+  "rxn",
+  "cdxml",
+  "cml",
+] as const;
+
+export type KetcherStructureFormat = (typeof KETCHER_STRUCTURE_FORMATS)[number];
+
+/** 上游 molstar 9 种 + Ketcher 4 种 + SMILES 2 种。 */
 export const MOLECULAR_FORMATS = [
   "pdbqt",
   "pdb",
@@ -24,6 +35,11 @@ export const MOLECULAR_FORMATS = [
   "mol",
   "mmtf",
   "mol2",
+  "xyz",
+  "ket",
+  "rxn",
+  "cdxml",
+  "cml",
   "smi",
   "smiles",
 ] as const;
@@ -33,7 +49,7 @@ export type MolecularFormat = (typeof MOLECULAR_FORMATS)[number];
 /** 二进制（只能按 arrayBuffer 读）的格式；上游只有 mmtf。 */
 const BINARY_FORMATS: ReadonlySet<MolecularFormat> = new Set(["mmtf"]);
 
-/** 人读名称，逐字对齐上游 `labelOf()`。 */
+/** 人读名称，逐字对齐上游 `labelOf()` 并补齐 Ketcher/XYZ 格式。 */
 const FORMAT_LABELS: Record<MolecularFormat, string> = {
   pdbqt: "PDBQT",
   pdb: "PDB",
@@ -43,6 +59,11 @@ const FORMAT_LABELS: Record<MolecularFormat, string> = {
   mol: "MOL",
   mmtf: "MMTF",
   mol2: "MOL2",
+  xyz: "XYZ",
+  ket: "KET",
+  rxn: "RXN",
+  cdxml: "CDXML",
+  cml: "CML",
   smi: "SMILES",
   smiles: "SMILES",
 };
@@ -63,6 +84,12 @@ export function molecularFormatOf(name: string): MolecularFormat | null {
 
 export function isMolecularFileName(name: string): boolean {
   return molecularFormatOf(name) !== null;
+}
+
+/** 是否是 2026-12-01 新增的 Ketcher 原生化学结构/反应文件（.ket/.rxn/.cdxml/.cml）。 */
+export function isKetcherStructureFormat(name: string): boolean {
+  const ext = fileExtension(name);
+  return (KETCHER_STRUCTURE_FORMATS as readonly string[]).includes(ext);
 }
 
 export function molecularFormatLabel(format: MolecularFormat): string {

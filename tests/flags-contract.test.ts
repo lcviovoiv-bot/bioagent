@@ -20,7 +20,7 @@ import {
  * 键名也不能互相替代（`enableGeneralSubagents` ≠ `enable-general-subagents`）。
  */
 
-/** `[E1] config.json → detail.features` 的键序（20 项）。 */
+/** `[E1] config.json → detail.features` 的键序（21 项，含 2026-12-01 新增的 enableKetcherPreviews）。 */
 const EXPECTED_FEATURES = [
   "enableProductAnalytics",
   "enableApps",
@@ -31,6 +31,7 @@ const EXPECTED_FEATURES = [
   "enableCronJobs",
   "enableCustomerBucketsUi",
   "enableDrawMoleculeWithoutUploads",
+  "enableKetcherPreviews",
   "enableCustomerBucketUploads",
   "enableDevRawTokenUsage",
   "enableOrgSwitcher",
@@ -63,22 +64,23 @@ const EXPECTED_RUNTIME = [
   "session-search",
 ];
 
-describe("编译期 features（20 项）", () => {
+describe("编译期 features（21 项）", () => {
   it("键集与 config.json 逐字同序，且不与运行时 key 合并", () => {
     assert.deepEqual([...BUILD_FEATURE_KEYS], EXPECTED_FEATURES);
-    assert.equal(BUILD_FEATURE_KEYS.length, 20);
+    assert.equal(BUILD_FEATURE_KEYS.length, 21);
     // 两套命名空间没有交集：合表就会读错键。
     assert.equal(BUILD_FEATURE_KEYS.filter((key) => (EXPECTED_RUNTIME as string[]).includes(key)).length, 0);
   });
 
-  it("默认值与实测租户一致：on=9 / off=10 / null=1", () => {
+  it("默认值与实测租户一致：on=9 / off=11 / null=1", () => {
     const values = BUILD_FEATURE_KEYS.map((key) => BUILD_FEATURE_DEFAULTS[key]);
     assert.equal(values.filter((value) => value === true).length, 9);
-    assert.equal(values.filter((value) => value === false).length, 10);
+    assert.equal(values.filter((value) => value === false).length, 11);
     assert.equal(values.filter((value) => value === null).length, 1);
     assert.equal(BUILD_FEATURE_DEFAULTS.showModelSelector, null);
     assert.equal(BUILD_FEATURE_DEFAULTS.enableCustomModelProfiles, true);
     assert.equal(BUILD_FEATURE_DEFAULTS.enableGeneralSubagents, false);
+    assert.equal(BUILD_FEATURE_DEFAULTS.enableKetcherPreviews, false);
   });
 
   it("showModelSelector 是三态：未配置 null、配 \"true\" 才 true", () => {
@@ -108,9 +110,9 @@ describe("编译期 features（20 项）", () => {
     assert.equal(buildFeatureValue("enableCloudStorage", { FEATURE_ENABLE_CLOUD_STORAGE: "true" }), true);
   });
 
-  it("buildFeatures 返回 20 个键，且缺省时等于默认表", () => {
+  it("buildFeatures 返回 21 个键，且缺省时等于默认表", () => {
     const features = buildFeatures({});
-    assert.equal(Object.keys(features).length, 20);
+    assert.equal(Object.keys(features).length, 21);
     assert.deepEqual(features, BUILD_FEATURE_DEFAULTS);
   });
 });

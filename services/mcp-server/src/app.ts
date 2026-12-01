@@ -281,7 +281,9 @@ with scope <code>${escapeHtml(scope || "openid profile email")}</code>.</p>
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
     if (req.method === "GET" && (path === "/healthz" || path === "/")) {
-      return json({ status: "ok", service: "bioagent-mcp", protocol: "2025-06-18" });
+      const commit = (process.env.BIOAGENT_MCP_BUILD_COMMIT ?? "").trim();
+      const version = commit ? `0.1.0+${commit}` : "0.1.0";
+      return json({ status: "ok", service: "bioagent-mcp", protocol: "2025-06-18", version });
     }
 
     if (req.method === "GET" && (path === "/.well-known/oauth-protected-resource/mcp" || path === "/.well-known/oauth-protected-resource")) {

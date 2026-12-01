@@ -1,19 +1,20 @@
 /**
- * Canonical HPC tool catalog — the 66 `hpcToolId` values of the upstream
- * Biomni/phylo frontend bundle.
+ * Canonical HPC tool catalog — the 68 `hpcToolId` values of the upstream
+ * Biomni/phylo frontend bundle (updated with the 2026-12-01 daily patrol delta).
  *
  * Evidence (do not edit without re-running the capture):
  *   E:/bioagent-gap-20261130/investigations/INV-05.md §1.1
- *     - `chunks__7100` @13748 holds the catalog as a *compiled constant*:
+ *     - `chunks__7100` holds the catalog as a *compiled constant*:
  *       `{name, description, category, url, isHpcAccelerated, toolType, hpcToolId, availability}`
- *     - `hpcToolId:"..."` occurs 66×, 66 distinct; `toolType:"hpc"` also 66 (33 further
- *       entries are `toolType:"biomni_package"` and are NOT part of this catalog).
- *   E:/biomni-patrol/snapshots/2026-11-30/ui.json → detail.hpc_tools
- *     - independent enumeration of the same 66 ids plus their `availability`.
+ *     - Baseline 2026-11-30 had 66 `hpcToolId` entries (`ga=59, dev=2, dev_and_prod=5`).
+ *   E:/biomni-patrol/snapshots/2026-12-01/ui.json → detail.hpc_tools
+ *     - 2026-12-01 patrol delta: +2 dev tools (`gnina`, `opengerminal`), GROMACS
+ *       (`gromacs-gpu`, `gromacs-cpu`) promoted `dev` → `ga` (total 68: `ga=61,
+ *       dev=2, dev_and_prod=5`).
  *
  * Symmetric difference between this table and the snapshot must be 0
  * (`tests/hpc/hpc-tool-catalog.test.ts`). The tests read a frozen copy of the
- * snapshot from `tests/hpc/fixtures/ui-hpc-tools-20261130.json`.
+ * snapshot from `tests/hpc/fixtures/ui-hpc-tools-20261201.json`.
  *
  * Two ids in the task brief differ from the evidence — the evidence wins:
  *   brief `openfold-3`  → canonical `openfold3`
@@ -46,9 +47,11 @@ export type HpcToolCategory = (typeof HPC_TOOL_CATEGORIES)[number];
 
 /**
  * `availability` is the only non-canonical field upstream marks explicitly.
- * INV-05 §1.1: the key is omitted for GA tools, so "ga" is the default; 5 tools
- * are `dev_and_prod` and 2 are `dev` (gromacs-gpu / gromacs-cpu). ui.json states
- * `"ga"` for the 59 omitted ones, which is the cross-check for that default.
+ * INV-05 §1.1 + 2026-12-01 patrol: the key is omitted for GA tools, so "ga" is
+ * the default; 5 tools are `dev_and_prod` and 2 are `dev` (`gnina` /
+ * `opengerminal`, after `gromacs-gpu` & `gromacs-cpu` graduated to `ga`).
+ * ui.json states `"ga"` for the 61 omitted ones, which is the cross-check for
+ * that default.
  */
 export type HpcToolAvailability = "ga" | "dev" | "dev_and_prod";
 
@@ -84,7 +87,7 @@ const T = (
 ): HpcTool => ({ id, displayName, category, availability, isHpcAccelerated: true, toolType: "hpc", accelerator });
 
 /**
- * The 66 rows, grouped in upstream category order. Order inside a category is
+ * The 68 rows, grouped in upstream category order. Order inside a category is
  * the upstream order so a diff against a future capture is readable.
  */
 export const HPC_TOOL_CATALOG: readonly HpcTool[] = Object.freeze([
@@ -93,7 +96,7 @@ export const HPC_TOOL_CATALOG: readonly HpcTool[] = Object.freeze([
   T("gigapath-flash", "GigaPath-Flash", "Image Analysis", "dev_and_prod", "gpu"),
   T("gigatime-flash", "GigaTIME-Flash", "Image Analysis", "dev_and_prod", "gpu"),
 
-  // Structure Prediction [18]
+  // Structure Prediction [19]
   T("bioemu2", "BioEmu2", "Structure Prediction", "dev_and_prod", "gpu"),
   T("alphafold-v2", "AlphaFold", "Structure Prediction", "ga", "gpu"),
   T("boltz-2", "Boltz-2", "Structure Prediction", "ga", "gpu"),
@@ -109,16 +112,18 @@ export const HPC_TOOL_CATALOG: readonly HpcTool[] = Object.freeze([
   T("opendde", "OpenDDE", "Structure Prediction", "ga", "gpu"),
   T("rfd4-proteina", "RFD4-Proteina", "Structure Prediction", "ga", "gpu"),
   T("freebindcraft", "FreeBindCraft", "Structure Prediction", "ga", "gpu"),
+  T("opengerminal", "OpenGerminal", "Structure Prediction", "dev", "gpu"),
   T("esmc", "ESMC", "Structure Prediction", "ga", "gpu"),
   T("esmcfold2", "ESMCFold2", "Structure Prediction", "ga", "gpu"),
   T("esmcfold2-fast", "ESMCFold2-Fast", "Structure Prediction", "ga", "gpu"),
 
-  // Drug Discovery [10]
+  // Drug Discovery [11]
   T("psi4", "Psi4", "Drug Discovery", "ga", "cpu"),
+  T("gnina", "GNINA", "Drug Discovery", "dev", "gpu"),
   T("openfe-plan", "OpenFE Plan", "Drug Discovery", "ga", "cpu"),
   T("openfe-run", "OpenFE Run", "Drug Discovery", "ga", "gpu"),
-  T("gromacs-gpu", "GROMACS (GPU)", "Drug Discovery", "dev", "gpu"),
-  T("gromacs-cpu", "GROMACS (CPU)", "Drug Discovery", "dev", "cpu"),
+  T("gromacs-gpu", "GROMACS (GPU)", "Drug Discovery", "ga", "gpu"),
+  T("gromacs-cpu", "GROMACS (CPU)", "Drug Discovery", "ga", "cpu"),
   T("openmm-gpu", "OpenMM (GPU)", "Drug Discovery", "ga", "gpu"),
   T("openmm-cpu", "OpenMM (CPU)", "Drug Discovery", "ga", "cpu"),
   T("reinvent4", "REINVENT4", "Drug Discovery", "ga", "gpu"),
@@ -200,6 +205,7 @@ const ID_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   "pepperdv": "pepper-deepvariant",
   "openfeplan": "openfe-plan",
   "openferun": "openfe-run",
+  "open-germinal": "opengerminal",
 });
 
 /**

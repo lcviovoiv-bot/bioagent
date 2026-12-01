@@ -2,22 +2,22 @@
 > Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# Models & Compute
+# Models and compute
 
 > Choose a model profile and understand how BioAgent runs computational work
 
 BioAgent separates the model that plans and reasons from the compute that runs
 code, scientific tools, and larger pipelines.
 
-## Model profiles
+## Choose a model profile
 
 When the model selector is available, choose a profile from the composer:
 
 | Profile | Best for | Usage |
 | - | - | - |
 | **Standard** | Everyday research and analysis | Lowest quota use |
-| **Fast** | Lower-latency work on a lighter model | Intermediate quota use |
 | **Max** | The most demanding reasoning and multimodal work | Highest quota use |
+| **Adaptive** | Letting BioAgent pick a model per task based on complexity | Depends on the model selected |
 
 The profiles and models available to you can vary by plan and workspace.
 Some workspaces also expose a **Custom** submenu with direct model choices.
@@ -27,8 +27,9 @@ task keeps its current profile until that run finishes.
 
 > [!TIP]
 >
-> Start with Standard. Move to Fast when latency matters more than depth, or Max
-> when the task needs stronger reasoning, image/PDF input, or a difficult review.
+> Start with Standard or Adaptive. Put your core question and key context in
+> your first message so Adaptive can pick well, or switch to Max when the task
+> requires deep reasoning, image/PDF input, or a demanding scientific review.
 
 ## Computational work
 
