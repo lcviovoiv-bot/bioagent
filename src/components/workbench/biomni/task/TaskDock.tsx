@@ -38,6 +38,8 @@ import type { LayoutPanelKey } from "@/components/workbench/biomni/overlays";
 import { PanelStateView, panelViewState } from "@/components/workbench/biomni/PanelState";
 import { AppFrame } from "@/components/workbench/biomni/atlas/AppFrame";
 import { APP_META } from "@/components/workbench/biomni/atlas/app-meta";
+import type { TaskTab } from "@/lib/agent/swarm/task-tabs";
+import { childTasksProgress } from "@/lib/agent/swarm/child-counts";
 import { useI18n, T } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { isCapturedResultFile, mdComponents, type CapturedSessionTodo, type ResultFile } from "./ChatColumn";
@@ -1180,6 +1182,19 @@ function subscribeMuted(notify: () => void): () => void {
  * 右侧单个分区 —— 除首个外都可上下拖拽调高（高度记在 localStorage）。
  * 首个分区 flex-1，自动吃掉剩余空间。
  */
+/** Live swarm polling telemetry injected into the swarm right-pane panel by TaskShell. */
+export type SwarmDockTelemetry = {
+  descendantCount: number;
+  activeChildCount: number;
+  channelEventsCount: number;
+  workspaceEntries: Array<{ key: string; name: string; kind: "file" | "dir"; size?: number }>;
+  swarmFileTabs: TaskTab[];
+  activeSwarmTabId: string | null;
+  onSelectSwarmTab?: (tabId: string | null) => void;
+  onOpenSwarmFile?: (entry: { key: string; name: string }) => void;
+  onCloseSwarmTab?: (tabId: string) => void;
+};
+
 export function DockPanel({
   index,
   panelKey,
@@ -1204,6 +1219,7 @@ export function DockPanel({
   traceAvailable = false,
   readOnly = false,
   swarmContent,
+  swarmTelemetry,
 }: {
   index: number;
   panelKey: LayoutPanelKey;
@@ -1237,6 +1253,8 @@ export function DockPanel({
    * 所以由 TaskShell 注入；本组件只提供与其它分区完全一致的外壳（拖高、折叠、关闭）。
    */
   swarmContent?: ReactNode;
+  /** Polled child-tree / task-channel / swarm-workspace state & `swarm-file` right-pane tabs. */
+  swarmTelemetry?: SwarmDockTelemetry;
 }) {
   const { t } = useI18n();
   const label = t(PANEL_LABEL[panelKey]);
@@ -1293,6 +1311,17 @@ export function DockPanel({
    * 一串永远为空的入参。闭包里的 hooks 都在上面无条件执行过，这里早返回不影响 hook 顺序。
    */
   if (panelKey === "swarm") {
+    const swarmProgress = childTasksProgress(
+      swarmTelemetry
+        ? {
+            descendant_count: swarmTelemetry.descendantCount,
+            active_descendant_count: swarmTelemetry.activeChildCount,
+          }
+        : null,
+    );
+    const activeSwarmTab =
+      swarmTelemetry?.swarmFileTabs.find((tab) => tab.id === swarmTelemetry.activeSwarmTabId) ?? null;
+
     return (
       <>
         {!first && !collapsed && (
@@ -1324,6 +1353,17 @@ export function DockPanel({
             title={label}
             collapsed={collapsed}
             onToggle={() => setCollapsed((v) => !v)}
+            titleExtra={
+              swarmProgress.visible ? (
+                <span
+                  data-testid="swarm-descendant-count"
+                  data-descendant-count={swarmProgress.total}
+                  className="inline-flex items-center rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-primary"
+                >
+                  {swarmProgress.done}/{swarmProgress.total}
+                </span>
+              ) : undefined
+            }
             right={
               <button
                 type="button"
@@ -1338,7 +1378,131 @@ export function DockPanel({
           {!collapsed ? (
             // 必须是 flex 容器：SwarmDock 根节点靠 flex-1 吃满高度，里面的正文才有滚动区。
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-panel-swarm-body="true">
-              {swarmContent}
+              {swarmTelemetry && swarmTelemetry.swarmFileTabs.length > 0 ? (
+                <div
+                  role="tablist"
+                  data-testid="swarm-file-tabs"
+                  className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-muted/30 px-2 py-1 text-xs"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!activeSwarmTab}
+                    onClick={() => swarmTelemetry.onSelectSwarmTab?.(null)}
+                    className={cn(
+                      "rounded px-2 py-0.5 transition-colors",
+                      !activeSwarmTab
+                        ? "bg-background font-medium text-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-accent",
+                    )}
+                  >
+                    {label}
+                  </button>
+                  {swarmTelemetry.swarmFileTabs.map((tab) => {
+                    const sf = tab.contentProps.swarmFile;
+                    const selected = activeSwarmTab?.id === tab.id;
+                    return (
+                      <span
+                        key={tab.id}
+                        data-task-tab-type="swarm-file"
+                        data-swarm-file-key={sf?.key ?? ""}
+                        className={cn(
+                          "inline-flex max-w-[160px] items-center gap-1 rounded px-2 py-0.5",
+                          selected
+                            ? "bg-background font-medium text-foreground shadow-sm"
+                            : "text-muted-foreground hover:bg-accent",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => swarmTelemetry.onSelectSwarmTab?.(tab.id)}
+                          className="truncate"
+                        >
+                          {sf?.name || sf?.key || tab.id}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Close ${sf?.name || sf?.key || "tab"}`}
+                          onClick={() => swarmTelemetry.onCloseSwarmTab?.(tab.id)}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {activeSwarmTab ? (
+                <div
+                  data-testid="swarm-file-tab-panel"
+                  data-task-tab-type="swarm-file"
+                  className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-3 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                    <span className="truncate font-medium">
+                      {activeSwarmTab.contentProps.swarmFile?.name ||
+                        activeSwarmTab.contentProps.swarmFile?.key}
+                    </span>
+                    {activeSwarmTab.contentProps.swarmFile?.url ? (
+                      <a
+                        href={activeSwarmTab.contentProps.swarmFile.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 text-primary underline underline-offset-2"
+                      >
+                        {t("common.download")}
+                      </a>
+                    ) : null}
+                  </div>
+                  <p className="text-muted-foreground">
+                    {activeSwarmTab.contentProps.swarmFile?.key}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {swarmContent}
+                  {swarmTelemetry && swarmTelemetry.workspaceEntries.length > 0 ? (
+                    <div
+                      data-testid="swarm-workspace-files"
+                      className="shrink-0 border-t border-border bg-muted/20 px-2.5 py-2 text-xs"
+                    >
+                      <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                        <span>Swarm Workspace ({swarmTelemetry.workspaceEntries.length})</span>
+                        {swarmTelemetry.channelEventsCount > 0 ? (
+                          <span data-testid="swarm-channel-events-count" className="tabular-nums">
+                            {swarmTelemetry.channelEventsCount} events
+                          </span>
+                        ) : null}
+                      </div>
+                      <ul className="max-h-28 space-y-0.5 overflow-y-auto">
+                        {swarmTelemetry.workspaceEntries
+                          .filter((entry) => entry.kind === "file")
+                          .slice(0, 12)
+                          .map((entry) => (
+                            <li key={entry.key}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  swarmTelemetry.onOpenSwarmFile?.({
+                                    key: entry.key,
+                                    name: entry.name,
+                                  })
+                                }
+                                className="flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-accent"
+                              >
+                                <FileText className="h-3 w-3 shrink-0 text-muted-foreground" />
+                                <span className="truncate">{entry.name}</span>
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </>
+              )}
             </div>
           ) : null}
         </div>

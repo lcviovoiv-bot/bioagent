@@ -22,7 +22,11 @@ import { toast } from "sonner";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
 import { ComposerTypeahead, useComposerTypeahead } from "@/components/workbench/ComposerTypeahead";
+import { DictationComposerLayer } from "@/components/workbench/DictationComposerLayer";
+import { ModelSelector, loadStoredProfile, storeProfile } from "@/components/workbench/ModelSelector";
+import { useClientRuntimeFlags } from "@/components/workbench/biomni/runtime-flags";
 import { DRAFT_CONVERSATION_ID, stashDraftTurn } from "@/components/workbench/biomni/task/draft";
+import type { ModelProfileId } from "@/lib/models";
 import { authHeaders } from "@/lib/client-auth";
 import { cleanDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
@@ -327,11 +331,28 @@ function highlightMatch(text: string, query: string) {
   return parts;
 }
 
-export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities = true }: { nickname?: string; appsCollapsed?: boolean; showCapabilities?: boolean }) {
+export function NewTaskView({
+  nickname,
+  appsCollapsed = false,
+  showCapabilities = true,
+  showModelSelector,
+}: {
+  nickname?: string;
+  appsCollapsed?: boolean;
+  showCapabilities?: boolean;
+  /** Tri-state from buildFeatures().showModelSelector; falls back to /api/flags when omitted. */
+  showModelSelector?: boolean | null;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale } = useI18n();
+  const runtimeFlags = useClientRuntimeFlags(
+    showModelSelector !== undefined ? { showModelSelector } : undefined,
+  );
+  const resolvedShowModelSelector =
+    showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
   const [value, setValue] = useState("");
+  const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const uploadInFlight = useRef(false);
@@ -352,8 +373,27 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
   const draftHref = "/workbench/t/" + DRAFT_CONVERSATION_ID + (projectId ? "?projectId=" + encodeURIComponent(projectId) : "");
   const [attachedFiles, setAttachedFiles] = useState<Pick<ListedFile, "id" | "name">[]>([]);
   const [selectedSkill, setSelectedSkill] = useState<{ id: string; name: string } | null>(null);
-  const [model, setModel] = useState<"standard" | "max">("standard");
+  const [model, setModel] = useState<"standard" | "max" | "fast" | "adaptive">("standard");
+  const [modelProfile, setModelProfile] = useState<ModelProfileId>(() => loadStoredProfile() ?? "standard");
   const [modelOpen, setModelOpen] = useState(false);
+
+  const handleModelProfileChange = useCallback((next: ModelProfileId) => {
+    setModelProfile(next);
+    storeProfile(next);
+    setModel(next === "premium" ? "max" : next);
+  }, []);
+
+  const handleDictationCommit = useCallback((nextText: string, nextCaret: number) => {
+    setValue(nextText);
+    setCaret(nextCaret);
+    requestAnimationFrame(() => {
+      const el = areaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(nextCaret, nextCaret);
+      }
+    });
+  }, []);
   // 首轮要跳到草稿路由跑流式：提前取回它的 chunk，点发送后几乎是瞬时切页。
   useEffect(() => {
     router.prefetch(draftHref);
@@ -475,12 +515,13 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
       attachments: attachedFiles.map(({ id, name }) => ({ id, name })),
       ...(selectedSkill ? { skills: [selectedSkill.id] } : {}),
       modelTier: model,
+      modelProfile,
     });
     setSending(true);
     setAttachedFiles([]);
     setSelectedSkill(null);
     router.push(draftHref);
-  }, [attachedFiles, draftHref, model, router, selectedSkill, sending, value]);
+  }, [attachedFiles, draftHref, model, modelProfile, router, selectedSkill, sending, value]);
 
   const searching = Boolean(query.trim());
   const defaultCapabilities = DEFAULT_CAPABILITY_IDS.map((id) =>
@@ -585,8 +626,10 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                   ref={areaRef}
                   value={value}
                   onChange={(e) => {
+                    const pos = e.target.selectionStart ?? e.target.value.length;
                     setValue(e.target.value);
-                    syncCaret(e.target.selectionStart ?? e.target.value.length);
+                    setCaret(pos);
+                    syncCaret(pos);
                   }}
                   onPaste={(e) => {
                     const images = extractClipboardImageFiles(e.clipboardData);
@@ -594,9 +637,18 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     e.preventDefault();
                     void pasteImages(e.clipboardData);
                   }}
-                  onClick={() => syncCaret()}
-                  onKeyUp={() => syncCaret()}
-                  onSelect={() => syncCaret()}
+                  onClick={(e) => {
+                    setCaret(e.currentTarget.selectionStart ?? value.length);
+                    syncCaret();
+                  }}
+                  onKeyUp={(e) => {
+                    setCaret(e.currentTarget.selectionStart ?? value.length);
+                    syncCaret();
+                  }}
+                  onSelect={(e) => {
+                    setCaret(e.currentTarget.selectionStart ?? value.length);
+                    syncCaret();
+                  }}
                   onKeyDown={(e) => {
                     if (onTextareaKeyDown(e)) return;
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -620,39 +672,59 @@ export function NewTaskView({ nickname, appsCollapsed = false, showCapabilities 
                     size="sm"
                     disabled={sending}
                   />
+                  <DictationComposerLayer
+                    draft={value}
+                    caret={caret}
+                    onCommit={handleDictationCommit}
+                    disabled={sending}
+                  />
                   {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                  <div className="relative">
-                    <button
-                      type="button"
-                      aria-haspopup="menu"
-                      aria-expanded={modelOpen}
-                      onClick={() => setModelOpen((open) => !open)}
-                      className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <span className="truncate">{model === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                    </button>
-                    {modelOpen ? (
-                      <div role="menu" className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                        {(["standard", "max"] as const).map((tier) => (
-                          <button
-                            key={tier}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={model === tier}
-                            onClick={() => { setModel(tier); setModelOpen(false); }}
-                            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
-                          >
-                            <span>{tier === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
-                            {model === tier ? <Check className="h-4 w-4" /> : null}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
+                  <ModelSelector
+                    showModelSelector={resolvedShowModelSelector}
+                    value={modelProfile}
+                    onProfileChange={handleModelProfileChange}
+                    disabled={sending}
+                  />
+                  {resolvedShowModelSelector !== true ? (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={modelOpen}
+                        onClick={() => setModelOpen((open) => !open)}
+                        className="flex h-7 items-center gap-1 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        <span className="truncate">{model === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                      </button>
+                      {modelOpen ? (
+                        <div role="menu" className="absolute bottom-full right-0 z-50 mb-2 w-56 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                          {(["standard", "max"] as const).map((tier) => (
+                            <button
+                              key={tier}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={model === tier}
+                              onClick={() => {
+                                setModel(tier);
+                                const prof: ModelProfileId = tier === "max" ? "premium" : "standard";
+                                setModelProfile(prof);
+                                storeProfile(prof);
+                                setModelOpen(false);
+                              }}
+                              className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm hover:bg-accent"
+                            >
+                              <span>{tier === "max" ? "Max" : locale === "en" ? "Standard" : "标准"}</span>
+                              {model === tier ? <Check className="h-4 w-4" /> : null}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     aria-label="发送"

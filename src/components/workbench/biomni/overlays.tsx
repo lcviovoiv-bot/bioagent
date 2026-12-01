@@ -185,7 +185,7 @@ export function CommandPalette({
   useEffect(() => {
     const term = q.trim();
     if (!open || !term || (kind !== "all" && kind !== "files")) {
-      setServerFiles([]);
+      setServerFiles((prev) => (prev.length ? [] : prev));
       return;
     }
     const controller = new AbortController();
@@ -1115,6 +1115,7 @@ export function AccountMenu({
   onSettings,
   onSignOut,
   onWhatsNew,
+  onUpgrade,
 }: {
   anchor: AnchorRect;
   initials: string;
@@ -1125,6 +1126,8 @@ export function AccountMenu({
   onSignOut: () => void;
   /** 「功能介绍」就地开弹窗（原来跳 /workbench/whats-new 是死链）。 */
   onWhatsNew?: () => void;
+  /** 升级到 Pro 入口（路由经由 upgrade-entry.ts）。 */
+  onUpgrade?: () => void;
 }) {
   const { t, locale } = useI18n();
   return (
@@ -1171,6 +1174,21 @@ export function AccountMenu({
           <BookOpen className="h-4 w-4 text-muted-foreground" />
           {locale === "en" ? "What's New" : "功能介绍"}
         </button>
+        {onUpgrade ? (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="account-menu-upgrade"
+            onClick={() => {
+              onClose();
+              onUpgrade();
+            }}
+            className="flex w-full cursor-pointer select-none items-center gap-2.5 rounded-sm px-2 py-2 text-sm font-medium text-primary outline-none transition-colors hover:bg-accent"
+          >
+            <Sparkles className="h-4 w-4 text-primary" />
+            {locale === "en" ? "Upgrade to Pro" : "升级到 Pro"}
+          </button>
+        ) : null}
         <div role="separator" className="-mx-1 my-1 h-px bg-muted" />
         <button
           type="button"

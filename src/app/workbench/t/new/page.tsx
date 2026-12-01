@@ -4,6 +4,7 @@ import { ChatView } from "@/components/workbench/biomni/BiomniWorkbench";
 import { DRAFT_CONVERSATION_ID } from "@/components/workbench/biomni/task/draft";
 import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import { readCapabilities } from "@/lib/runtime/capabilities";
+import { buildFeatures, evaluateRuntimeFlags, flagEnabled } from "@/lib/flags";
 import { readLocale } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
@@ -25,8 +26,15 @@ export default async function TaskDraftPage({ searchParams }: { searchParams: Pr
   const { projectId } = await searchParams;
   const locale = await readLocale();
   const capabilities = readCapabilities();
+  const features = buildFeatures();
+  const agentSwarmEnabled = flagEnabled(evaluateRuntimeFlags().flags, "agent-swarm");
   return (
-    <BioAgentShell activeRail="projects" selectedProjectId={projectId} compactSidebarOnMobile>
+    <BioAgentShell
+      activeRail="projects"
+      selectedProjectId={projectId}
+      agentSwarmEnabled={agentSwarmEnabled}
+      compactSidebarOnMobile
+    >
       <ChatView
         conversationId={DRAFT_CONVERSATION_ID}
         taskTitle={locale === "en" ? "New task" : "新建任务"}
@@ -34,6 +42,8 @@ export default async function TaskDraftPage({ searchParams }: { searchParams: Pr
         sessionDetailSource={capabilities.sessionDetailSource}
         drawMolecule={capabilities.drawMolecule}
         showSubagentTrace={capabilities.subagentTrace}
+        showModelSelector={features.showModelSelector}
+        agentSwarmEnabled={agentSwarmEnabled}
       />
     </BioAgentShell>
   );

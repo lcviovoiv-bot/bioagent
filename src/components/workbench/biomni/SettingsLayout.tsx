@@ -61,7 +61,13 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
   const searchParams = useSearchParams();
   const { t } = useI18n();
-  const querySection = searchParams.get("section") || (pathname === "/settings" ? "billing" : "");
+  const rawSection = searchParams.get("section") || (pathname === "/settings" ? "billing" : "");
+  const querySection =
+    rawSection === "preferences"
+      ? "personalization"
+      : rawSection === "organization"
+        ? "team"
+        : rawSection;
   const isActive = (item: NavItem) => {
     if (item.section) {
       if (pathname === "/settings") return querySection === item.section;

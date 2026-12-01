@@ -12,6 +12,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { ProCycle } from "@/lib/billing/pro-plans";
+import {
+  upgradeCopyKeys,
+  upgradeHref,
+  upgradeTrackEvent,
+  type UpgradeEntryPoint,
+} from "@/components/billing/upgrade-entry";
 
 const PRO_FEATURES = {
   zh: [
@@ -39,21 +45,36 @@ export function ProUpgradeDialog({
   open,
   onOpenChange,
   activeUntil,
+  entryPoint = "settings",
+  onTrack,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** ISO date when an active Pro term ends; null for Free. */
   activeUntil?: string | null;
+  /** Unified upgrade entry point (drives analytics event + `/upgrade?entry=...`). */
+  entryPoint?: UpgradeEntryPoint;
+  onTrack?: (event: string) => void;
 }) {
   const router = useRouter();
   const { locale } = useI18n();
   const en = locale === "en";
   const [cycle, setCycle] = useState<ProCycle>("monthly");
   const active = Boolean(activeUntil);
+  const trackEvent = upgradeTrackEvent(entryPoint);
+  const copyKeys = upgradeCopyKeys(entryPoint);
 
   function goToCheckout() {
+    onTrack?.(trackEvent);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("bioagent:upgrade-track", {
+          detail: { entryPoint, event: trackEvent, cycle },
+        }),
+      );
+    }
     onOpenChange(false);
-    router.push(`/upgrade?cycle=${cycle}`);
+    router.push(upgradeHref(entryPoint, { cycle }));
   }
 
   return (
@@ -185,6 +206,10 @@ export function ProUpgradeDialog({
           </button>
           <button
             type="button"
+            data-testid="pro-upgrade-checkout"
+            data-upgrade-entry={entryPoint}
+            data-upgrade-event={trackEvent}
+            data-upgrade-copy-key={copyKeys.action}
             onClick={goToCheckout}
             className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/70 sm:col-span-2"
           >

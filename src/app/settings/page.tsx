@@ -28,8 +28,8 @@ export default async function SettingsPage({
   const capabilities = readCapabilities();
   const panel =
     section === "scheduled" ? <ScheduledTasksPanel enabled={capabilities.cronJobs} /> :
-    section === "personalization" ? <PersonalizationPanel /> :
-    section === "team" ? <OrganizationTeamPanel /> :
+    section === "personalization" || section === "preferences" ? <PersonalizationPanel /> :
+    section === "team" || section === "organization" ? <OrganizationTeamPanel /> :
     section === "connectors" ? (
       <ConnectorsPanel enterpriseExternalIntegrations={capabilities.enterpriseExternalIntegrations} />
     ) :

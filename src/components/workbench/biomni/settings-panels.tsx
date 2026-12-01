@@ -20,6 +20,9 @@ import { useI18n, T } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
 import { ProUpgradeDialog } from "@/components/workbench/biomni/pro-upgrade-dialog";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
+import { ConnectorsMcpPanel } from "@/components/settings/ConnectorsMcpPanel";
+import { OrgPreferencesPanel } from "@/components/settings/OrgPreferencesPanel";
+import { OrgPrivacyPanel } from "@/components/settings/OrgPrivacyPanel";
 import { DEFAULT_RESEARCH_AREA, RESEARCH_AREAS, RESEARCH_AREA_LABELS } from "@/lib/settings/research-areas";
 import {
   Dialog,
@@ -454,7 +457,8 @@ export function PersonalizationPanel() {
   }, [loaded, payload]);
 
   return (
-    <SettingsCard title={t("settings.personalizationTitle")}>
+    <div className="space-y-6">
+      <SettingsCard title={t("settings.personalizationTitle")}>
       <p className="mb-3 text-xs text-muted-foreground">
         {locale === "en"
           ? "These preferences apply only to newly created tasks; running and finished conversations keep their own settings."
@@ -629,6 +633,14 @@ export function PersonalizationPanel() {
         />
       </div>
     </SettingsCard>
+
+    <SettingsCard
+      title="偏好与通知"
+      description="头像、外观主题、通知渠道与账户邮箱管理。"
+    >
+      <OrgPreferencesPanel />
+    </SettingsCard>
+    </div>
   );
 }
 
@@ -868,6 +880,8 @@ export function ConnectorsPanel({
           </div>
         )}
       </SettingsCard>
+
+      <ConnectorsMcpPanel enabled />
 
       {enterpriseExternalIntegrations && (
         <SettingsCard
@@ -1258,24 +1272,33 @@ export function PrivacyPanel() {
   }
 
   return (
-    <SettingsCard title="隐私">
-      <div className="space-y-3">
-        <SwitchRow
-          title="帮助改善智生云算"
-          desc="允许使用您的任务会话来训练和改进智生云算（BioAgent）AI 模型。"
-          checked={optIn}
-          onChange={(value) => void update(value)}
-          bordered={false}
-        />
-        {loading && <p role="status" className="text-xs text-muted-foreground"><T>{"加载隐私设置…"}</T></p>}
-        {saving && <p role="status" className="text-xs text-muted-foreground"><T>{"保存中…"}</T></p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {/* 说清作用范围：用户会合理地以为这个开关会影响团队/组织里的其他成员。 */}
-        <p className="text-xs text-muted-foreground">
-          <T>{"该设置仅适用于此个人工作区中新建的任务；已共享到团队或组织的内容不受影响。"}</T>
-        </p>
-      </div>
-    </SettingsCard>
+    <div className="space-y-6">
+      <SettingsCard title="隐私">
+        <div className="space-y-3">
+          <SwitchRow
+            title="帮助改善智生云算"
+            desc="允许使用您的任务会话来训练和改进智生云算（BioAgent）AI 模型。"
+            checked={optIn}
+            onChange={(value) => void update(value)}
+            bordered={false}
+          />
+          {loading && <p role="status" className="text-xs text-muted-foreground"><T>{"加载隐私设置…"}</T></p>}
+          {saving && <p role="status" className="text-xs text-muted-foreground"><T>{"保存中…"}</T></p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {/* 说清作用范围：用户会合理地以为这个开关会影响团队/组织里的其他成员。 */}
+          <p className="text-xs text-muted-foreground">
+            <T>{"该设置仅适用于此个人工作区中新建的任务；已共享到团队或组织的内容不受影响。"}</T>
+          </p>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard
+        title="数据导出与账户隐私"
+        description="导出您的 BioAgent（智生云算）个人数据副本，或按 7 天冷静期自助申请账户注销。"
+      >
+        <OrgPrivacyPanel />
+      </SettingsCard>
+    </div>
   );
 }
 
@@ -1473,6 +1496,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
         activeUntil={pro?.subscription?.endsAt ?? null}
+        entryPoint="settings"
       />
     </>
   );
