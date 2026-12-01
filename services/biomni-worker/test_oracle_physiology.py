@@ -77,5 +77,64 @@ CASES = [
     },
 ]
 
+UPSTREAM_CASES = [
+    {
+        "id": "physiology-endolysosomal-calcium-dynamics",
+        "module": "physiology",
+        "function": "analyze_endolysosomal_calcium_dynamics",
+        "parity": "exact",
+        "kwargs": {
+            "time_points": list(range(20)),
+            "luminescence_values": [10.0, 10.2, 10.1, 10.0, 15.0, 28.0, 42.0, 35.0, 25.0, 18.0] + [11.0] * 10,
+            "treatment_time": 4.0,
+            "cell_type": "HEK293",
+            "treatment_name": "ML-SA1",
+        },
+        "assert_fn": lambda val, _d: (
+            isinstance(val, str) and ("calcium" in val.lower() or "HEK293" in val)
+        ) or (_ for _ in ()).throw(AssertionError(f"unexpected calcium log: {str(val)[:200]}")),
+    },
+    {
+        "id": "physiology-hemodynamic-data",
+        "module": "physiology",
+        "function": "analyze_hemodynamic_data",
+        "parity": "exact",
+        "kwargs": {
+            "pressure_data": [100.0 + 20.0 * float(np.sin(2 * np.pi * i / 50.0)) for i in range(250)],
+            "sampling_rate": 50.0,
+        },
+        "assert_fn": lambda val, _d: (
+            isinstance(val, str) and ("pressure" in val.lower() or "hemodynamic" in val.lower())
+        ) or (_ for _ in ()).throw(AssertionError(f"unexpected hemodynamic log: {str(val)[:200]}")),
+    },
+    {
+        "id": "physiology-protein-colocalization-matplotlib-fail-closed",
+        "module": "physiology",
+        "function": "analyze_protein_colocalization",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "matplotlib",
+        "kwargs": {"channel1_path": "c1.tif", "channel2_path": "c2.tif"},
+    },
+    {
+        "id": "physiology-reconstruct-3d-face-nibabel-fail-closed",
+        "module": "physiology",
+        "function": "reconstruct_3d_face_from_mri",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "nibabel",
+        "kwargs": {"mri_file_path": "brain.nii.gz"},
+    },
+    {
+        "id": "physiology-amyloid-plaques-skimage-fail-closed",
+        "module": "physiology",
+        "function": "quantify_amyloid_beta_plaques",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "skimage",
+        "kwargs": {"image_path": "plaque.tif"},
+    },
+]
+
 if __name__ == "__main__":
     oracle.main(CASES, "PhysiologyOracleTests")

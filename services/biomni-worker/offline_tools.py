@@ -6623,3 +6623,270 @@ def bind_upstream(mode: str | None = None) -> dict[str, str]:
     return dict(UPSTREAM_BINDINGS)
 
 
+# --------------------------------------------------------------------------- #
+# Backward-compatible 17-tool parameter alignment adapters (A11)
+# --------------------------------------------------------------------------- #
+# Aligns BioAgent's simplified TypeScript/routed parameter contracts with the
+# full upstream Biomni Python signatures without breaking existing callers:
+# callers may pass BioAgent's simplified names, upstream Python names, or any
+# mix of both (optional upstream knobs pass through verbatim).
+PARAM_ALIGNMENT_SCHEMA = "bioagent.param-alignment/v1"
+
+PARAM_ALIGNMENT_ADAPTERS: dict[str, dict[str, Any]] = {
+    "database.query_alphafold": {
+        "ts_to_python": {"protein_id": "uniprot_id"},
+        "python_passthrough": (
+            "uniprot_id",
+            "endpoint",
+            "residue_range",
+            "download",
+            "output_dir",
+            "file_format",
+            "model_version",
+            "model_number",
+        ),
+        "defaults": {"endpoint": "prediction"},
+    },
+    "database.query_clinvar": {
+        "ts_to_python": {"gene_symbol": "search_term", "limit": "max_results"},
+        "python_passthrough": ("prompt", "search_term", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_dbsnp": {
+        "ts_to_python": {"rsid": "search_term"},
+        "python_passthrough": ("prompt", "search_term", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_geo": {
+        "ts_to_python": {"gse_id": "search_term"},
+        "python_passthrough": ("prompt", "search_term", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_interpro": {
+        "ts_to_python": {"protein_id": "endpoint"},
+        "python_passthrough": ("prompt", "endpoint", "max_results"),
+        "defaults": {"max_results": 10},
+        "endpoint_template": "/protein/uniprot/{value}",
+    },
+    "database.query_kegg": {
+        "ts_to_python": {"query": "prompt"},
+        "python_passthrough": ("prompt", "endpoint", "verbose"),
+        "ts_auxiliary": ("database",),
+        "defaults": {"verbose": False},
+    },
+    "database.query_pdb": {
+        "ts_to_python": {"pdb_id": "query"},
+        "python_passthrough": ("prompt", "query", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_stringdb": {
+        "ts_to_python": {"protein_id": "prompt"},
+        "python_passthrough": ("prompt", "endpoint", "download_image", "output_dir", "verbose"),
+        "ts_auxiliary": ("species", "limit"),
+        "defaults": {"download_image": False, "verbose": False},
+    },
+    "database.query_uniprot": {
+        "ts_to_python": {"protein_id": "endpoint"},
+        "python_passthrough": ("prompt", "endpoint", "max_results"),
+        "defaults": {"max_results": 10},
+        "endpoint_template": "https://rest.uniprot.org/uniprotkb/{value}",
+    },
+    "genomics.analyze_chromatin_interactions": {
+        "ts_to_python": {},
+        "python_passthrough": ("hic_file_path", "regulatory_elements_bed", "output_dir"),
+        "defaults": {"output_dir": "./output"},
+    },
+    "genomics.annotate_celltype_scRNA": {
+        "ts_to_python": {"cluster_key": "cluster"},
+        "python_passthrough": (
+            "adata_filename",
+            "data_dir",
+            "data_info",
+            "data_lake_path",
+            "cluster",
+            "llm",
+            "composition",
+        ),
+        "defaults": {"composition": None},
+    },
+    "genomics.create_scvi_embeddings_scRNA": {
+        "ts_to_python": {},
+        "python_passthrough": ("adata_filename", "batch_key", "label_key", "data_dir"),
+        "defaults": {"data_dir": "./data"},
+    },
+    "genomics.generate_gene_embeddings_with_ESM_models": {
+        "ts_to_python": {"sequence": "ensembl_gene_ids"},
+        "python_passthrough": (
+            "ensembl_gene_ids",
+            "model_name",
+            "layer",
+            "save_path",
+            "batch_size",
+            "max_sequence_length",
+        ),
+        "defaults": {"batch_size": 8, "max_sequence_length": 1024},
+    },
+    "genomics.perform_chipseq_peak_calling_with_macs2": {
+        "ts_to_python": {
+            "sample_files": "chip_seq_file",
+            "control_files": "control_file",
+            "output_dir": "output_name",
+        },
+        "python_passthrough": (
+            "chip_seq_file",
+            "control_file",
+            "output_name",
+            "genome_size",
+            "q_value",
+        ),
+        "defaults": {"genome_size": "hs", "q_value": 0.05},
+    },
+    "literature.extract_pdf_content": {
+        "ts_to_python": {},
+        "python_passthrough": ("url",),
+        "ts_auxiliary": ("max_chars",),
+        "defaults": {},
+    },
+    "literature.query_pubmed": {
+        "ts_to_python": {},
+        "python_passthrough": ("query", "max_papers", "max_retries"),
+        "defaults": {"max_retries": 3},
+    },
+    "molecular_biology.design_knockout_sgrna": {
+        "ts_to_python": {},
+        "python_passthrough": ("gene_name", "data_lake_path", "species", "num_guides"),
+        "defaults": {"species": "human", "num_guides": 1},
+        "env_defaults": {"data_lake_path": "BIOMNI_DATA_LAKE_PATH"},
+    },
+}
+
+
+def normalize_tool_params(
+    tool_key: str,
+    params: dict[str, Any],
+    *,
+    defaults: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Translate BioAgent simplified params to upstream Python kwargs.
+
+    Backward-compatible: upstream parameter names always take precedence if
+    explicitly supplied, while BioAgent simplified aliases are mapped onto
+    their upstream equivalents and optional upstream knobs pass through.
+    """
+    import os
+
+    if not isinstance(params, dict):
+        raise TypeError("params must be a dict")
+
+    adapter = PARAM_ALIGNMENT_ADAPTERS.get(tool_key)
+    if adapter is None:
+        merged = dict(defaults or {})
+        merged.update(params)
+        return merged
+
+    out: dict[str, Any] = {}
+    for key, value in (adapter.get("defaults") or {}).items():
+        out[key] = value
+    for key, env_var in (adapter.get("env_defaults") or {}).items():
+        env_val = os.environ.get(env_var)
+        if env_val:
+            out[key] = env_val
+    if defaults:
+        for key, value in defaults.items():
+            if value is not None:
+                out[key] = value
+
+    ts_to_python: dict[str, str] = adapter.get("ts_to_python") or {}
+    endpoint_template: str | None = adapter.get("endpoint_template")
+    ts_auxiliary: tuple[str, ...] = adapter.get("ts_auxiliary") or ()
+
+    # First apply TS-simplified aliases when the canonical upstream key is absent.
+    for ts_key, py_key in ts_to_python.items():
+        if ts_key in params and params[ts_key] is not None and py_key not in params:
+            val = params[ts_key]
+            if endpoint_template and py_key == "endpoint" and isinstance(val, str) and "/" not in val:
+                out[py_key] = endpoint_template.format(value=val)
+            else:
+                out[py_key] = val
+
+    # Special handling for KEGG database+query -> endpoint when endpoint not explicitly set.
+    if tool_key == "database.query_kegg" and "endpoint" not in params:
+        db = params.get("database")
+        q = params.get("query")
+        if isinstance(db, str) and db.strip() and isinstance(q, str) and q.strip():
+            out["endpoint"] = f"/find/{db.strip()}/{q.strip()}"
+
+    # Pass through explicit upstream keys and any extra optional kwargs.
+    mapped_ts_keys = set(ts_to_python.keys())
+    for key, value in params.items():
+        if key in mapped_ts_keys:
+            continue
+        if key in ts_auxiliary:
+            out[f"_bioagent_{key}"] = value
+            continue
+        out[key] = value
+
+    return out
+
+
+def list_param_alignment_adapters() -> list[dict[str, Any]]:
+    """Return deterministic metadata for all 17 parameter-alignment adapters."""
+    rows: list[dict[str, Any]] = []
+    for tool_key in sorted(PARAM_ALIGNMENT_ADAPTERS):
+        spec = PARAM_ALIGNMENT_ADAPTERS[tool_key]
+        module_name, func_name = tool_key.split(".", 1)
+        rows.append(
+            {
+                "tool": tool_key,
+                "module": module_name,
+                "name": func_name,
+                "tsToPython": dict(spec.get("ts_to_python") or {}),
+                "pythonPassthrough": list(spec.get("python_passthrough") or ()),
+                "defaults": dict(spec.get("defaults") or {}),
+            }
+        )
+    return rows
+
+
+# --------------------------------------------------------------------------- #
+# Registered upstream function-only public tools (A11)
+# --------------------------------------------------------------------------- #
+# Three public upstream functions defined in `upstream/biomni/biomni/tool/` that
+# lacked static `tool_description/*.py` schemas (found in `inventory.json` under
+# `functionOnly`), all three mirrored in this module.
+REGISTERED_UPSTREAM_FUNCTION_ONLY: tuple[dict[str, Any], ...] = (
+    {
+        "tool": "database.get_hpo_names",
+        "module": "database",
+        "name": "get_hpo_names",
+        "upstream_module": "biomni.tool.database",
+        "required_parameters": [
+            {"name": "hpo_ids", "type": "list[str]", "hasDefault": False},
+        ],
+        "optional_parameters": [
+            {"name": "data_lake_path", "type": "str", "hasDefault": True},
+        ],
+        "description": "Resolve Human Phenotype Ontology (HPO) identifiers to phenotype names using hp.obo.",
+    },
+    {
+        "tool": "support_tools.get_captured_plots",
+        "module": "support_tools",
+        "name": "get_captured_plots",
+        "upstream_module": "biomni.tool.support_tools",
+        "required_parameters": [],
+        "optional_parameters": [],
+        "description": "Return a copy of the list of plots captured by the Python REPL matplotlib hook.",
+    },
+    {
+        "tool": "support_tools.clear_captured_plots",
+        "module": "support_tools",
+        "name": "clear_captured_plots",
+        "upstream_module": "biomni.tool.support_tools",
+        "required_parameters": [],
+        "optional_parameters": [],
+        "description": "Clear the list of plots captured by the Python REPL matplotlib hook.",
+    },
+)
+
+
+

@@ -118,5 +118,34 @@ CASES = [
     },
 ]
 
+UPSTREAM_CASES = [
+    {
+        "id": "microbiology-model-bacterial-growth-dynamics",
+        "module": "microbiology",
+        "function": "model_bacterial_growth_dynamics",
+        "parity": "exact",
+        "kwargs": {
+            "initial_population": 1e5,
+            "growth_rate": 0.6,
+            "clearance_rate": 0.1,
+            "niche_size": 1e8,
+            "simulation_time": 12,
+            "time_step": 0.5,
+        },
+        "assert_fn": lambda val, _d: (
+            isinstance(val, str) and ("population" in val.lower() or "growth" in val.lower())
+        ) or (_ for _ in ()).throw(AssertionError(f"unexpected growth log: {str(val)[:200]}")),
+    },
+    {
+        "id": "microbiology-segment-cells-skimage-fail-closed",
+        "module": "microbiology",
+        "function": "segment_and_analyze_microbial_cells",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "skimage",
+        "kwargs": {"image_path": "cells.tif"},
+    },
+]
+
 if __name__ == "__main__":
     oracle.main(CASES, "MicrobiologyOracleTests")
