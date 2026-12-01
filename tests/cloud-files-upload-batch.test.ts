@@ -16,7 +16,8 @@ import {
   retryDelayMs,
 } from "../src/lib/uploads/retry";
 import { planParts, runMultipartUpload, type UploadTransport } from "../src/lib/uploads/transfer";
-import { DIRECT_MAX_BYTES } from "../src/lib/uploads/strategy";
+import { ABSOLUTE_MAX_BYTES, DIRECT_MAX_BYTES } from "../src/lib/uploads/strategy";
+import { enforceMultipartCap, multipartMaxBytes, uploadMaxBytes } from "../src/lib/uploads/session";
 import { signPartToken, verifyPartToken } from "../src/lib/uploads/tokens";
 
 /**
@@ -272,4 +273,39 @@ test("A06-UP14: 用户取消 → 调 abort 并抛 AbortError", async () => {
   );
   assert.equal(calls.aborted, 1);
   assert.equal(calls.completed, 0);
+});
+
+test("A06-UP15: 分片限额默认继承公开 50MB 限额（fail-closed），仅显式配置 BIOMNI_MAX_MULTIPART_BYTES 时放宽", () => {
+  const prevUpload = process.env.BIOMNI_MAX_UPLOAD_BYTES;
+  const prevMultipart = process.env.BIOMNI_MAX_MULTIPART_BYTES;
+  try {
+    delete process.env.BIOMNI_MAX_UPLOAD_BYTES;
+    delete process.env.BIOMNI_MAX_MULTIPART_BYTES;
+    assert.equal(multipartMaxBytes(), 50 * MB);
+    assert.throws(() => enforceMultipartCap(80 * MB), { status: 413 });
+
+    // 收紧公开上限且未配分片上限时，分片也必须跟着收紧，绝不能绕过。
+    process.env.BIOMNI_MAX_UPLOAD_BYTES = String(10 * MB);
+    assert.equal(multipartMaxBytes(), 10 * MB);
+    assert.throws(() => enforceMultipartCap(11 * MB), { status: 413 });
+
+    // 显式开启大文件分片：放宽分片上限，但不放松公开直传上限。
+    delete process.env.BIOMNI_MAX_UPLOAD_BYTES;
+    process.env.BIOMNI_MAX_MULTIPART_BYTES = String(1024 * MB);
+    assert.equal(uploadMaxBytes(), 50 * MB);
+    assert.equal(multipartMaxBytes(), 1024 * MB);
+    enforceMultipartCap(80 * MB);
+    assert.throws(() => enforceMultipartCap(2048 * MB), { status: 413 });
+
+    // 非法配置一律 fail-closed 500。
+    for (const bad of ["", "0", "-1", "1.5", String(10 * MB), String(ABSOLUTE_MAX_BYTES + 1)]) {
+      process.env.BIOMNI_MAX_MULTIPART_BYTES = bad;
+      assert.throws(() => multipartMaxBytes(), { status: 500 }, `bad: ${bad}`);
+    }
+  } finally {
+    if (prevUpload === undefined) delete process.env.BIOMNI_MAX_UPLOAD_BYTES;
+    else process.env.BIOMNI_MAX_UPLOAD_BYTES = prevUpload;
+    if (prevMultipart === undefined) delete process.env.BIOMNI_MAX_MULTIPART_BYTES;
+    else process.env.BIOMNI_MAX_MULTIPART_BYTES = prevMultipart;
+  }
 });

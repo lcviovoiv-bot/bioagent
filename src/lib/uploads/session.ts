@@ -11,6 +11,7 @@ import { ensureProject } from "@/lib/hpc/jobs";
 import {
   ABSOLUTE_MAX_BYTES,
   chooseUploadStrategy,
+  DIRECT_MAX_BYTES,
   OK_UPLOAD_EXTS,
   type UploadMethod,
 } from "@/lib/uploads/strategy";
@@ -41,21 +42,22 @@ export function enforceUploadCap(size: number | bigint): void {
 /**
  * 分片通道的单文件上限。
  *
- * 为什么与 `uploadMaxBytes()` 分开：50MB 是**公开直传**的上限（一个请求
- * 把整个文件读进内存，配置被 `tests/public-upload-cap.test.ts` 钉死在
- * ≤50MB 且非法值必须 500）。分片通道每片只有 `partSize` 那么大，不受
- * 这个内存约束支配，所以给独立的、可配置的上限，默认取
- * `strategy.ts` 的 50GB 绝对上限（`INV-03` §4.6：比上游 100GiB 更保守，
- * 符合本项目磁盘现实）。
+ * 默认继承 `uploadMaxBytes()`（50MB，fail-closed）：公开部署在不显式放开
+ * 分片限额时，不能因为走分片通道而绕过 50MB 落盘红线（`tests/uploads.test.ts`
+ * 与 `tests/public-upload-cap.test.ts` 共同钉死）。具备大盘或对象存储的部署
+ * 可显式设置 `BIOMNI_MAX_MULTIPART_BYTES`（范围 `[uploadMaxBytes(), 50GB]`，
+ * `INV-03` §4.6：比上游 100GiB 更保守，符合本项目磁盘现实），同时直传通道
+ * 仍受 `uploadMaxBytes()`（≤50MB）约束。
  *
  * 两者都 fail closed：环境变量非法直接 500，不静默放宽。
  */
 export function multipartMaxBytes(): number {
+  const base = uploadMaxBytes();
   const raw = process.env.BIOMNI_MAX_MULTIPART_BYTES;
-  if (raw === undefined) return ABSOLUTE_MAX_BYTES;
+  if (raw === undefined) return base;
   if (!/^[1-9]\d*$/.test(raw)) throw new UploadError("分片限额配置无效", 500);
   const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value < 50 * 1024 * 1024 || value > ABSOLUTE_MAX_BYTES) {
+  if (!Number.isSafeInteger(value) || value < base || value > ABSOLUTE_MAX_BYTES) {
     throw new UploadError("分片限额配置无效", 500);
   }
   return value;
@@ -203,14 +205,15 @@ export async function initUploadSession(input: {
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) {
     throw new UploadError("请提供有效的文件大小");
   }
-  if (sizeBytes > ABSOLUTE_MAX_BYTES) {
-    throw new UploadError(`单文件不能超过 ${ABSOLUTE_MAX_BYTES} 字节`);
-  }
-  // 通道决定上限：直传受公开 50MB 限额，分片受 50GB 绝对上限。
-  // 先判通道再判上限，否则 1GB 的文件会先撞上直传限额，永远走不到分片。
-  const strategy = chooseUploadStrategy(sizeBytes);
-  if (strategy.method === "direct") enforceUploadCap(sizeBytes);
+  // 通道决定上限：直传受公开 50MB 限额；分片受 `multipartMaxBytes()`（默认
+  // 继承 `uploadMaxBytes()`，仅在显式配置 `BIOMNI_MAX_MULTIPART_BYTES` 时放宽
+  // 到 ≤50GB）。先判上限再选通道，确保超限统一回 413。
+  if (sizeBytes <= DIRECT_MAX_BYTES) enforceUploadCap(sizeBytes);
   else enforceMultipartCap(sizeBytes);
+  if (sizeBytes > ABSOLUTE_MAX_BYTES) {
+    throw new UploadError(`单文件不能超过 ${ABSOLUTE_MAX_BYTES} 字节`, 413);
+  }
+  const strategy = chooseUploadStrategy(sizeBytes);
   if (!extAllowed(input.name)) {
     throw new UploadError("暂不支持该扩展名");
   }

@@ -25,6 +25,7 @@ import {
   multipartMaxBytes,
   ownedUploadProject,
   UploadError,
+  uploadMaxBytes,
 } from "@/lib/uploads/session";
 import { DIRECT_MAX_BYTES } from "@/lib/uploads/strategy";
 
@@ -178,9 +179,11 @@ export async function createUploadBatch(input: CreateBatchInput): Promise<BatchR
   const base = (input.basePath ?? "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
   if (base && base !== "in") throw new UploadError("unsupported_base_path", 400);
 
-  const limit = multipartMaxBytes();
+  const directLimit = uploadMaxBytes();
+  const multipartLimit = multipartMaxBytes();
   for (const file of input.files) {
     // 提前判一遍，避免「建了 100 个会话之后在第 100 个文件上 413」。
+    const limit = file.size <= DIRECT_MAX_BYTES ? directLimit : multipartLimit;
     if (file.size > limit) throw new UploadError("file_too_large", 413);
   }
 
