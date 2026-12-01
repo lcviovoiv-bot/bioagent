@@ -49,5 +49,68 @@ CASES = [
     },
 ]
 
+UPSTREAM_CASES = [
+    {
+        "id": "biochemistry-enzyme-kinetics-assay",
+        "module": "biochemistry",
+        "function": "analyze_enzyme_kinetics_assay",
+        "parity": "exact",
+        "kwargs": {
+            "enzyme_name": "Hexokinase",
+            "substrate_concentrations": [1.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0],
+            "enzyme_concentration": 10.0,
+            "time_points": [0, 5, 10, 15, 20],
+        },
+        "seed_numpy": 20261109,
+        "assert_fn": lambda val, _d: (
+            isinstance(val, str) and "Hexokinase" in val and "Km" in val
+        ) or (_ for _ in ()).throw(AssertionError(f"unexpected enzyme kinetics output: {str(val)[:200]}")),
+    },
+    {
+        "id": "biochemistry-itc-binding-thermodynamics",
+        "module": "biochemistry",
+        "function": "analyze_itc_binding_thermodynamics",
+        "parity": "exact",
+        "kwargs": {
+            "itc_data": np.array(
+                [
+                    [1, 2.0, -12.0],
+                    [2, 2.0, -11.5],
+                    [3, 2.0, -10.2],
+                    [4, 2.0, -8.4],
+                    [5, 2.0, -6.1],
+                    [6, 2.0, -3.8],
+                    [7, 2.0, -2.0],
+                    [8, 2.0, -0.9],
+                    [9, 2.0, -0.4],
+                    [10, 2.0, -0.2],
+                ],
+                dtype=float,
+            ),
+            "temperature": 298.15,
+            "protein_concentration": 5e-5,
+            "ligand_concentration": 5e-4,
+        },
+        "freeze_datetime": "2026-11-09 12:00:00",
+        "assert_fn": lambda val, _d: (
+            isinstance(val, str) and "ITC" in val
+        ) or (_ for _ in ()).throw(AssertionError(f"unexpected ITC output: {str(val)[:200]}")),
+    },
+    {
+        "id": "biochemistry-protease-kinetics-matplotlib-fail-closed",
+        "module": "biochemistry",
+        "function": "analyze_protease_kinetics",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "matplotlib",
+        "kwargs": {
+            "time_points": [0, 5, 10],
+            "fluorescence_data": [[0, 10, 20]],
+            "substrate_concentrations": [10.0],
+            "enzyme_concentration": 1.0,
+        },
+    },
+]
+
 if __name__ == "__main__":
     oracle.main(CASES, "BiochemistryOracleTests")

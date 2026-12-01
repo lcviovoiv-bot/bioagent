@@ -111,5 +111,95 @@ CASES = [
     },
 ]
 
+UPSTREAM_CASES = [
+    {
+        "id": "pharmacology-radiolabeled-biodistribution",
+        "module": "pharmacology",
+        "function": "analyze_radiolabeled_antibody_biodistribution",
+        "parity": "exact",
+        "kwargs": {
+            "time_points": [1.0, 4.0, 24.0, 48.0, 72.0],
+            "tissue_data": {
+                "blood": [25.0, 18.0, 9.0, 4.5, 2.2],
+                "tumor": [4.0, 8.5, 14.0, 12.0, 9.5],
+            },
+        },
+        "assert_fn": lambda val, _d: (
+            isinstance(val, str) and ("biodistribution" in val.lower() or "blood" in val.lower())
+        ) or (_ for _ in ()).throw(AssertionError(f"unexpected biodistribution log: {str(val)[:200]}")),
+    },
+    {
+        "id": "pharmacology-physicochemical-rdkit-fail-closed",
+        "module": "pharmacology",
+        "function": "calculate_physicochemical_properties",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "rdkit",
+        "kwargs": {"smiles_string": "CC(=O)OC1=CC=CC=C1C(=O)O"},
+    },
+    {
+        "id": "pharmacology-xenograft-matplotlib-fail-closed",
+        "module": "pharmacology",
+        "function": "analyze_xenograft_tumor_growth_inhibition",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "matplotlib",
+        "fixtures": {"xenograft.csv": "xenograft"},
+        "kwargs": {
+            "data_path": "xenograft.csv",
+            "time_column": "Day",
+            "volume_column": "Volume",
+            "group_column": "Group",
+            "subject_column": "Subject",
+        },
+    },
+    {
+        "id": "pharmacology-pixel-distribution-cv2-fail-closed",
+        "module": "pharmacology",
+        "function": "analyze_pixel_distribution",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "cv2",
+        "kwargs": {"image_path": "blot.png"},
+    },
+    {
+        "id": "pharmacology-find-roi-cv2-fail-closed",
+        "module": "pharmacology",
+        "function": "find_roi_from_image",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "cv2",
+        "kwargs": {
+            "image_path": "blot.png",
+            "lower_threshold": 50,
+            "upper_threshold": 200,
+            "number_of_bands": 3,
+        },
+    },
+    {
+        "id": "pharmacology-western-blot-skimage-fail-closed",
+        "module": "pharmacology",
+        "function": "analyze_western_blot",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "skimage",
+        "kwargs": {
+            "blot_image_path": "blot.tif",
+            "target_bands": ["TP53"],
+            "loading_control_band": "ACTB",
+            "antibody_info": {"TP53": "1:1000"},
+        },
+    },
+    {
+        "id": "pharmacology-mwas-cyp2c19-statsmodels-fail-closed",
+        "module": "pharmacology",
+        "function": "perform_mwas_cyp2c19_metabolizer_status",
+        "parity": "raises",
+        "expected_exception_type": "ModuleNotFoundError",
+        "expected_error_contains": "statsmodels",
+        "kwargs": {"methylation_data_path": "m.csv", "metabolizer_status_path": "s.csv"},
+    },
+]
+
 if __name__ == "__main__":
     oracle.main(CASES, "PharmacologyOracleTests")

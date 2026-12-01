@@ -49,5 +49,26 @@ CASES = [
     },
 ]
 
+# Newly registered upstream public functions (`support_tools.get_captured_plots`
+# and `support_tools.clear_captured_plots`) verified directly against upstream.
+UPSTREAM_CASES = [
+    {
+        "id": "support-tools-get-captured-plots-empty",
+        "module": "support_tools",
+        "function": "get_captured_plots",
+        "parity": "exact",
+        "kwargs": {},
+        "assert_fn": lambda val, _d: isinstance(val, list) or (_ for _ in ()).throw(AssertionError(f"expected list: {val!r}")),
+    },
+    {
+        "id": "support-tools-clear-captured-plots",
+        "module": "support_tools",
+        "function": "clear_captured_plots",
+        "parity": "exact",
+        "kwargs": {},
+        "assert_fn": lambda val, _d: val is None or (_ for _ in ()).throw(AssertionError(f"expected None: {val!r}")),
+    },
+]
+
 if __name__ == "__main__":
     oracle.main(CASES, "SupportToolsOracleTests")
