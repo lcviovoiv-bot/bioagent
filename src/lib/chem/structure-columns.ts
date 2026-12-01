@@ -23,8 +23,15 @@ export const STRUCTURE_VALUE_MIN_HIT_RATE = 0.6;
 
 const STRUCTURE_COLUMN_NAME = /^(?:smiles|canonical_smiles|isomeric_smiles|molblock|structure|scaffold|r\d+)$/;
 
-/** SMILES 允许出现的字符集（含括号、环闭合数字、键符号、电荷、手性标记）。 */
-const STRUCTURE_VALUE_CHARS = /^[A-Za-z0-9@+\-\[\]()=#$:\/\\.%]+$/;
+/**
+ * SMILES 允许出现的字符集（含括号、环闭合数字、键符号、电荷、手性标记，
+ * 以及 `*` —— Markush / R 基 / 聚合物的连接点）。
+ *
+ * `*` 必须放行：上游的结构列嗅探只看列名后缀、不看值（INV-01 E7），含 `*`
+ * 的结构在商业版照常进渲染器。这里的字符集若不含 `*`，按值嗅探会先把整列
+ * 判成普通文本，根本走不到渲染器。
+ */
+const STRUCTURE_VALUE_CHARS = /^[A-Za-z0-9@+\-\[\]()=#$:\/\\.%*]+$/;
 
 /** 原子字母：有机子集常见元素，大小写都认（芳香族小写）。 */
 const ATOM_LETTER = /[BCNOPSFIbcnops]/g;

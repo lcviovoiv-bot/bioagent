@@ -40,10 +40,30 @@ export type StructureRenderResult =
   | { svg: string }
   | { svg: null; reason: StructureRenderFailureReason };
 
-/** 渲染结果缓存容量；与上游的滚动体验对齐（滚动 200 行不重算）。 */
-export const STRUCTURE_RENDER_CACHE_LIMIT = 500;
+/**
+ * 渲染结果缓存容量；与上游滚动体验对齐（滚动 200 行不重算）。
+ *
+ * 数值取自上游 Biomni E1 的静态证据：`chunks/9114` 的渲染函数在
+ * `cache.size >= 2e3` 时淘汰最早一条（INV-01 E3，`...a.size>=2e3`）。
+ * 我方早期取 500，是「滚动 200 行」的本地估算，不是上游值 —— 这里改成 2000。
+ */
+export const STRUCTURE_RENDER_CACHE_LIMIT = 2000;
 
-type CacheEntry = string | null;
+/**
+ * 2D 瓦片的默认尺寸，逐字对齐上游：`renderSvg(smiles, 150, 110)`
+ * （INV-01 E5：单元格组件固定 150×110）。
+ */
+export const STRUCTURE_TILE_WIDTH = 150;
+export const STRUCTURE_TILE_HEIGHT = 110;
+
+export const STRUCTURE_TILE_SIZE = {
+  width: STRUCTURE_TILE_WIDTH,
+  height: STRUCTURE_TILE_HEIGHT,
+} as const;
+
+type CacheEntry =
+  | { svg: string }
+  | { svg: null; reason: "invalid" | "unsupported" };
 
 const cache = new Map<string, CacheEntry>();
 let renderer: StructureRenderer | null = null;
@@ -105,6 +125,21 @@ function remember(key: string, value: CacheEntry): void {
 }
 
 /**
+ * 画不出来时给哪个原因。
+ *
+ * `*` 是 Markush / R 基 / 聚合物的连接点，RDKit 把它当合法 dummy atom 照画。
+ * 上游不拦（`chunks/9114` 的 `includes("*")` 只用于「Add molecule」按钮态），
+ * 所以我方也**不再前置拦截**：先交给渲染器，画得出来就给 SVG。只有当渲染器
+ * 确实返回空/抛错时才区分原因 —— 含 `*` 的记为 `unsupported`（让用户知道
+ * 不是数据坏了），其余记为 `invalid`。
+ *
+ * 见 `docs/biomni-parity`：INV-01 §8 决策「R 基照画」。
+ */
+function failureReason(source: string): "invalid" | "unsupported" {
+  return source.includes("*") ? "unsupported" : "invalid";
+}
+
+/**
  * 渲染一个结构。同步函数：上游 RDKit 的 `get_svg_with_highlights` 也是同步的，
  * 懒加载应在注入渲染器那一侧完成，不要把 Promise 泄进表格渲染路径。
  */
@@ -115,32 +150,26 @@ export function renderStructureSvg(
   const source = typeof smiles === "string" ? smiles.trim() : "";
   if (!source) return { svg: null, reason: "invalid" };
 
-  // `*` 是 Markush/R 基与聚合物的连接点。它不是坏数据，只是本渲染器刻意
-  // 不画的合法特征，所以单独给 `unsupported`，不能报成 `invalid` 让用户
-  // 以为源数据损坏。放在渲染器判定之前，保证任何未来渲染器口径一致。
-  if (source.includes("*")) return { svg: null, reason: "unsupported" };
-
   // 没有渲染器时不进缓存：后续注入渲染器应立刻生效。
   if (!renderer) return { svg: null, reason: "no_renderer" };
 
   const key = cacheKey(source, opts);
-  if (cache.has(key)) {
-    const hit = cache.get(key) ?? null;
-    return hit == null ? { svg: null, reason: "invalid" } : { svg: hit };
-  }
+  const cached = cache.get(key);
+  if (cached) return cached;
 
-  let rendered: string | null = null;
+  let entry: CacheEntry;
   try {
     const value = renderer(source, opts);
-    rendered = typeof value === "string" && value.trim().length > 0 ? value : null;
+    const svg = typeof value === "string" && value.trim().length > 0 ? value : null;
+    entry = svg === null ? { svg: null, reason: failureReason(source) } : { svg };
   } catch {
     // 渲染器抛错 = 这个结构画不出来，交给单元格退化为文本；
     // 不能把异常继续抛到 React 渲染树里。
-    rendered = null;
+    entry = { svg: null, reason: failureReason(source) };
   }
 
-  remember(key, rendered);
-  return rendered == null ? { svg: null, reason: "invalid" } : { svg: rendered };
+  remember(key, entry);
+  return entry;
 }
 
 export type StructureCellView =

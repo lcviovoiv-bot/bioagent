@@ -8,6 +8,7 @@ import {
   getStructureRendererServerSnapshot,
   getStructureRendererSnapshot,
   resolveStructureCell,
+  STRUCTURE_TILE_SIZE,
   subscribeStructureRenderer,
 } from "@/lib/chem/render";
 import { ensureStructureRenderer } from "@/lib/chem/rdkit-renderer";
@@ -15,43 +16,79 @@ import { ensureStructureRenderer } from "@/lib/chem/rdkit-renderer";
 /**
  * CSV/TSV 预览的表格与网格视图（对齐上游 `2D table` / `2D grid`）。
  *
- * 只做两态：上游的 `3D structure` 依赖坐标数据与 3D 渲染库，本轮不暴露该
- * 选项（缺数据时上游也只会给 `unavailable3dReason`）。
- *
  * 结构渲染走 `resolveStructureCell`：有渲染器出图；没有或画不出来时退化为
  * 原文文本 + 一行原因，不允许出现空白单元格。
+ *
+ * 尺寸对齐上游：单元格瓦片固定 **150×110**（INV-01 E5 `renderSvg(smiles,150,110)`）。
+ * 网格视图放大到 240×180 只是本地可读性，不影响瓦片参数本身。
+ *
+ * 「编辑分子」入口：本组件不持有文件/行主键，所以编辑动作由调用方注入
+ * （`onEditMolecule`）。没注入就不出按钮 —— 与上游「`moleculeEditing` 不存在
+ * 时无 Edit」的形态一致。
  */
 
 export type TabularView = "table" | "grid";
 
-const CELL_WIDTH = 160;
-const CELL_HEIGHT = 120;
+const CELL_WIDTH = STRUCTURE_TILE_SIZE.width;
+const CELL_HEIGHT = STRUCTURE_TILE_SIZE.height;
 const GRID_CELL_WIDTH = 240;
 const GRID_CELL_HEIGHT = 180;
+
+export type StructureEditRequest = {
+  rowIndex: number;
+  column: string;
+  value: string;
+};
 
 function StructureCell({
   value,
   width,
   height,
+  rowIndex,
+  column,
+  onEdit,
+  editDisabledReason,
 }: {
   value: string | number | null | undefined;
   width: number;
   height: number;
+  rowIndex: number;
+  column: string;
+  onEdit?: (request: StructureEditRequest) => void;
+  editDisabledReason?: string | null;
 }) {
   const { t } = useI18n();
   const view = resolveStructureCell(value, { width, height });
 
+  const editButton = onEdit ? (
+    <button
+      type="button"
+      aria-label="Edit molecule"
+      disabled={editDisabledReason != null}
+      title={editDisabledReason ?? undefined}
+      onClick={() =>
+        onEdit({ rowIndex, column, value: value == null ? "" : String(value) })
+      }
+      className="mt-0.5 inline-flex h-5 items-center rounded border border-border px-1.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+    >
+      Edit molecule
+    </button>
+  ) : null;
+
   if (view.kind === "svg") {
     const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(view.svg)}`;
     return (
-      <img
-        data-testid="cell-structure"
-        src={src}
-        width={width}
-        height={height}
-        alt={String(value ?? "")}
-        className="block max-w-full object-contain"
-      />
+      <span className="inline-flex flex-col items-start">
+        <img
+          data-testid="cell-structure"
+          src={src}
+          width={width}
+          height={height}
+          alt={String(value ?? "")}
+          className="block max-w-full object-contain"
+        />
+        {editButton}
+      </span>
     );
   }
 
@@ -72,11 +109,24 @@ function StructureCell({
     >
       <span className="break-all font-mono text-xs">{view.text}</span>
       <span className="text-[10px] leading-tight text-muted-foreground">{reason}</span>
+      {editButton}
     </span>
   );
 }
 
-export function StructureTable({ table, headerRow }: { table: string[][]; headerRow: boolean }) {
+export function StructureTable({
+  table,
+  headerRow,
+  onEditMolecule,
+  editDisabledReason = null,
+}: {
+  table: string[][];
+  headerRow: boolean;
+  /** 注入后每个结构单元格出现 `Edit molecule` 按钮（对齐上游行内 Edit）。 */
+  onEditMolecule?: (request: StructureEditRequest) => void;
+  /** 上游 `moleculeEditing.disabledReason`：非空则按钮置灰。 */
+  editDisabledReason?: string | null;
+}) {
   const { t } = useI18n();
 
   const width = useMemo(() => table.reduce((max, row) => Math.max(max, row.length), 0), [table]);
@@ -234,7 +284,15 @@ export function StructureTable({ table, headerRow }: { table: string[][]; header
                       className="whitespace-nowrap border-b border-border/50 px-2 py-1 align-top"
                     >
                       {activeColumns.has(column) ? (
-                        <StructureCell value={row[cellIndex]} width={CELL_WIDTH} height={CELL_HEIGHT} />
+                        <StructureCell
+                          value={row[cellIndex]}
+                          width={CELL_WIDTH}
+                          height={CELL_HEIGHT}
+                          rowIndex={rowIndex}
+                          column={column}
+                          onEdit={onEditMolecule}
+                          editDisabledReason={editDisabledReason}
+                        />
                       ) : (
                         row[cellIndex] || "\u00a0"
                       )}
@@ -268,6 +326,10 @@ export function StructureTable({ table, headerRow }: { table: string[][]; header
                             value={cell}
                             width={GRID_CELL_WIDTH}
                             height={GRID_CELL_HEIGHT}
+                            rowIndex={rowIndex}
+                            column={column}
+                            onEdit={onEditMolecule}
+                            editDisabledReason={editDisabledReason}
                           />
                         ) : (
                           cell
