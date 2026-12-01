@@ -8,8 +8,8 @@ import {
   formatModelId,
   parseModelId,
   variantsOf,
-} from "../../src/lib/models/catalog";
-import { MODEL_REDIRECTS, resolveModelId } from "../../src/lib/models/variants";
+} from "../src/lib/models/catalog";
+import { MODEL_REDIRECTS, resolveModelId } from "../src/lib/models/variants";
 import {
   MODEL_PROFILE_IDS,
   MODEL_PROFILE_LABELS,
@@ -17,8 +17,8 @@ import {
   normalizeModelProfile,
   profilesForSelector,
   shouldRenderModelSelector,
-} from "../../src/lib/models/profiles";
-import { resolveProfileRoute, selectModelForTurn } from "../../src/lib/models/router";
+} from "../src/lib/models/profiles";
+import { resolveProfileRoute, selectModelForTurn } from "../src/lib/models/router";
 
 /**
  * 模型目录 / 档位 / 变体 / 路由的契约测试（INV-06 §1.4–§1.7、§4.1、§4.4–§4.7）。

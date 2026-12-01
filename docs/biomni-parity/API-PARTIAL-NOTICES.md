@@ -13,7 +13,7 @@
 
 `/api/v1` 的契约缺口在 2026-11-30 清零：`plan_mode` 停在 `awaiting_approval`
 （`src/lib/api-keys/public-view.ts#planAwaitingApproval`，
-`tests/flags-models/v1-plan-mode.test.ts`）、`model_profile` 与 `llm` 互斥回
+`tests/v1-plan-mode.test.ts`）、`model_profile` 与 `llm` 互斥回
 `422 model_profile_llm_conflict`（`src/lib/api-keys/task-input.ts`）、
 `auto_mode` / `disable_fallbacks` 均已由 `task-turn.ts` 真实消费。
 `start-task` 页面剩下的那条提示**不是缺口**，见下一节。

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { createTaskErrorStatus, validateCreateTaskInput } from "../../src/lib/api-keys/task-input";
+import { createTaskErrorStatus, validateCreateTaskInput } from "../src/lib/api-keys/task-input";
 import {
   approvePlanGate,
   executePublicTaskTurn,
   willParkPlanGate,
   type PublicTaskTurnDb,
-} from "../../src/lib/api-keys/task-turn";
-import { planAwaitingApproval, taskStatusFromContext } from "../../src/lib/api-keys/public-view";
-import { apiModelFromContext, apiSessionFromContext, planGateFromContext, taskPolicyFromContext } from "../../src/lib/api-keys/task-policy";
+} from "../src/lib/api-keys/task-turn";
+import { planAwaitingApproval, taskStatusFromContext } from "../src/lib/api-keys/public-view";
+import { apiModelFromContext, apiSessionFromContext, planGateFromContext, taskPolicyFromContext } from "../src/lib/api-keys/task-policy";
 
 /**
  * `/api/v1` 收口测试：创建请求的字段契约（互斥 422 / max→premium / 会话级字段）

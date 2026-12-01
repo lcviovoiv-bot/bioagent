@@ -10,7 +10,7 @@ import {
   featureFlags,
   flagEnabled,
   readFlagOverrides,
-} from "../../src/lib/flags";
+} from "../src/lib/flags";
 
 /**
  * 双层开关的契约测试（INV-06 §1.1–§1.3、§4.2、§4.3）。
