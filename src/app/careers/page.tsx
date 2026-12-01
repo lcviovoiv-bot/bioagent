@@ -93,7 +93,7 @@ export default async function CareersPage() {
           </p>
           <a
             href={SUPPORT_MAILTO}
-            className="mt-5 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+            className="mt-5 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1]"
           >
             {en ? "Send your resume" : "投递简历"}
           </a>

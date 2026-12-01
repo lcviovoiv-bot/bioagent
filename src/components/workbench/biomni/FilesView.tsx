@@ -453,7 +453,7 @@ export function FilesView() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1] disabled:opacity-60"
             >
               <Upload className="mr-2 h-4 w-4" />
               {uploading ? (locale === "en" ? "Uploading..." : "上传中…") : locale === "en" ? "Upload" : "上传"}
