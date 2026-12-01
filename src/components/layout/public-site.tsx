@@ -3,9 +3,8 @@ import { BrandLogo } from "@/components/brand/brand-mark";
 import { AuthNav } from "@/components/layout/auth-nav";
 import { PublicMenu } from "@/components/layout/public-menu";
 import { CookieConsent } from "@/components/consent/cookie-consent";
-import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH, SUPPORT_MAILTO } from "@/lib/brand";
 import { COMPANY_NAME, ICP_BEIAN, ICP_BEIAN_URL } from "@/lib/geo/facts";
-import { SUPPORT_MAILTO } from "@/lib/brand";
 import { T } from "@/lib/i18n";
 
 const LINKS = [
@@ -31,7 +30,7 @@ export function PublicSite({
   children,
 }: {
   current: PublicPageId;
-  /** Homepage uses a wider frame so marketing and the auth panel sit side by side. */
+  /** Homepage and gallery/pricing pages use a wider frame. */
   wide?: boolean;
   children: React.ReactNode;
 }) {
@@ -44,8 +43,6 @@ export function PublicSite({
           <Link href="/" className="inline-flex items-center" aria-label={`${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN}`}>
             <BrandLogo size={32} wordmarkClassName="text-xl" />
           </Link>
-          {/* 小屏收进汉堡面板：这一排链接在 390px 会折成三行，挤在 logo 下面。
-              桌面端仍是一行，由 lg 断点切换，两边的链接来自同一份 LINKS。 */}
           <div className="flex items-center gap-2 lg:hidden">
             <AuthNav home={current === "home"} />
             <PublicMenu links={MOBILE_LINKS} current={current} />
@@ -69,51 +66,70 @@ export function PublicSite({
               );
             })}
             <Link href="/new" className="text-muted-foreground hover:text-foreground">
-              <T>{"工作台"}</T></Link>
-            {/* 登录态由客户端组件读取 localStorage 决定：已登录显示「进入工作台」，
-                未登录显示「登录 / 注册试用」，避免已登录用户仍在营销页看到注册入口。 */}
+              <T>{"工作台"}</T>
+            </Link>
             <AuthNav home={current === "home"} />
           </nav>
         </div>
       </header>
       <main className={`mx-auto w-full flex-1 px-5 ${mainWidth}`}>{children}</main>
-      <footer className="border-t border-border">
-        <div className={`mx-auto flex w-full ${frame} flex-col gap-3 px-5 py-8 text-sm leading-relaxed text-muted-foreground`}>
-          <nav aria-label="页脚" className="flex flex-wrap gap-x-4 gap-y-2">
-            <Link href="/" className="hover:text-foreground">
-              <T>{"首页"}</T></Link>
-            {LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className="hover:text-foreground">
-                <T>{link.label}</T>
-              </Link>
-            ))}
-            <Link href="/blog" className="hover:text-foreground">
-              <T>{"博客"}</T></Link>
-            <Link href="/lab" className="hover:text-foreground">
-              <T>{"实验室"}</T></Link>
-            <Link href="/privacy" className="hover:text-foreground">
-              <T>{"隐私政策"}</T></Link>
-            <Link href="/terms" className="hover:text-foreground">
-              <T>{"服务条款"}</T></Link>
-            <a href={SUPPORT_MAILTO} className="hover:text-foreground">
-              <T>{"邮件"}</T></a>
+
+      {/* 1:1 Biomni 4-column editorial footer */}
+      <footer className="mt-16 border-t border-border bg-[#F9FAFB]/80">
+        <div className={`mx-auto grid w-full ${frame} gap-10 px-5 py-12 text-sm text-muted-foreground md:grid-cols-[1.5fr_1fr_1fr_1fr]`}>
+          <div className="space-y-3">
+            <Link href="/" className="inline-flex items-center">
+              <BrandLogo size={26} wordmarkClassName="text-base" />
+            </Link>
+            <p className="max-w-xs text-xs leading-relaxed">
+              <T>{"面向生物学家的协作式 AI 智能体，让每一次科研发现更可靠、更高效。"}</T>
+            </p>
+            <div className="space-y-1 pt-2 text-xs">
+              <p>© {COMPANY_NAME}</p>
+              <p>
+                <a href={ICP_BEIAN_URL} target="_blank" rel="noreferrer" className="hover:text-foreground">
+                  {ICP_BEIAN}
+                </a>
+              </p>
+            </div>
+          </div>
+
+          <nav aria-label="页脚产品" className="space-y-2.5 text-xs">
+            <p className="font-semibold text-foreground"><T>{"产品"}</T></p>
+            <ul className="space-y-2">
+              <li><Link href="/" className="hover:text-foreground"><T>{"首页"}</T></Link></li>
+              <li><Link href="/new" className="hover:text-foreground"><T>{"工作台"}</T></Link></li>
+              <li><Link href="/use-cases" className="hover:text-foreground"><T>{"用例"}</T></Link></li>
+              <li><Link href="/enterprise" className="hover:text-foreground"><T>{"企业"}</T></Link></li>
+              <li><Link href="/capabilities" className="hover:text-foreground"><T>{"能力目录"}</T></Link></li>
+              <li><Link href="/pricing" className="hover:text-foreground"><T>{"定价"}</T></Link></li>
+              <li><Link href="/lab" className="hover:text-foreground"><T>{"实验室"}</T></Link></li>
+            </ul>
           </nav>
-          <p>© {COMPANY_NAME}</p>
-          <p>
-            <a
-              href={ICP_BEIAN_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-foreground"
-            >
-              {ICP_BEIAN}
-            </a>
-          </p>
+
+          <nav aria-label="页脚资源" className="space-y-2.5 text-xs">
+            <p className="font-semibold text-foreground"><T>{"资源"}</T></p>
+            <ul className="space-y-2">
+              <li><Link href="/docs" className="hover:text-foreground"><T>{"文档"}</T></Link></li>
+              <li><Link href="/docs/whats-new" className="hover:text-foreground"><T>{"更新日志"}</T></Link></li>
+              <li><Link href="/docs/introduction" className="hover:text-foreground"><T>{"关于"}</T></Link></li>
+              <li><Link href="/research" className="hover:text-foreground"><T>{"科研"}</T></Link></li>
+              <li><Link href="/blog" className="hover:text-foreground"><T>{"博客"}</T></Link></li>
+              <li><Link href="/careers" className="hover:text-foreground"><T>{"招聘"}</T></Link></li>
+              <li><Link href="https://bioagent.cloud/docs/faq" className="hover:text-foreground"><T>{"常见问题"}</T></Link></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="页脚合规" className="space-y-2.5 text-xs">
+            <p className="font-semibold text-foreground"><T>{"合规与联系"}</T></p>
+            <ul className="space-y-2">
+              <li><Link href="/terms" className="hover:text-foreground"><T>{"服务条款"}</T></Link></li>
+              <li><Link href="/privacy" className="hover:text-foreground"><T>{"隐私政策"}</T></Link></li>
+              <li><a href={SUPPORT_MAILTO} className="hover:text-foreground"><T>{"邮件"}</T></a></li>
+            </ul>
+          </nav>
         </div>
       </footer>
-      {/* Cookie 告知只挂在公开页面：工作台的输入区在底部，常驻横幅会压住它。
-          文案走 LocaleProvider，英文界面得到的是英文控件名（Accept All / Decline …），
-          否则运行时核对会把中文按钮名当成「缺控件」。 */}
       <CookieConsent />
     </div>
   );

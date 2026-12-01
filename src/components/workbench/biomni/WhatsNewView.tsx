@@ -1,18 +1,34 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 type Slide = {
   title: string;
-  image: string | string[];
+  image?: string | string[];
   body: ReactNode;
 };
 
 const SLIDES: Slide[] = [
   {
-    title: "Edit and refine slides directly in Phylo",
+    title: "Chemistry workflows and Adaptive model mode",
+    body: (
+      <>
+        <p>
+          BioAgent now supports interactive chemical structure previews inside tables and grids, plus an inline
+          molecule editor so you can draw or edit compounds and send them directly to your task.
+        </p>
+        <p>
+          Choose <strong>Adaptive</strong> in the model selector to let BioAgent automatically match a faster model to
+          quick questions and edits while reserving high-reasoning models for complex multi-step analyses.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Edit and refine slides directly in BioAgent",
     image: "/images/whats-new/slide1.png",
     body: (
       <>
@@ -40,14 +56,14 @@ const SLIDES: Slide[] = [
         <p>
           Click <strong>Comment</strong> (the speech bubble), select an element and describe the change. Try selecting
           a finding and asking, &quot;Add the replicate count to this finding.&quot; Your request goes to the chat with
-          the selected element attached, so Phylo knows exactly which part of the slide to update.
+          the selected element attached, so BioAgent knows exactly which part of the slide to update.
         </p>
         <p>
           Prepare your talk with speaker notes, then click <strong>Present</strong> for full-screen slides.
         </p>
         <p>
-          To share your deck outside Phylo, open <strong>Export</strong> in the task&apos;s <strong>Deck</strong> tab
-          and choose <strong>PowerPoint (.pptx)</strong> or <strong>PDF (print dialog)</strong>.
+          To share your deck outside BioAgent, open <strong>Export</strong> in the task&apos;s <strong>Deck</strong>{" "}
+          tab and choose <strong>PowerPoint (.pptx)</strong> or <strong>PDF (print dialog)</strong>.
         </p>
       </>
     ),
@@ -75,6 +91,7 @@ const SLIDES: Slide[] = [
 export function WhatsNewView({ onClose }: { onClose?: () => void } = {}) {
   const [page, setPage] = useState(0);
   const slide = SLIDES[page];
+  const images = slide.image ? (Array.isArray(slide.image) ? slide.image : [slide.image]) : [];
 
   return (
     <div className="flex min-h-full items-center justify-center bg-black/40 p-4 sm:p-8">
@@ -88,7 +105,14 @@ export function WhatsNewView({ onClose }: { onClose?: () => void } = {}) {
           <div>
             <h1 className="font-serif text-2xl leading-tight text-foreground">What&apos;s New</h1>
             <p className="mt-3 text-xs text-muted-foreground">
-              October 28, 2026 <span className="mx-1">·</span> View all updates
+              November 23, 2026 <span className="mx-1">·</span>{" "}
+              <Link
+                href="/docs/whats-new"
+                onClick={onClose}
+                className="underline decoration-dotted underline-offset-4 hover:text-foreground"
+              >
+                View all updates
+              </Link>
             </p>
           </div>
           <button
@@ -129,7 +153,7 @@ export function WhatsNewView({ onClose }: { onClose?: () => void } = {}) {
           <div className="mt-3 space-y-3 text-sm leading-6 text-foreground [&_strong]:font-semibold">
             {slide.body}
           </div>
-          {(Array.isArray(slide.image) ? slide.image : [slide.image]).map((src) => (
+          {images.map((src) => (
             <button
               key={src}
               type="button"

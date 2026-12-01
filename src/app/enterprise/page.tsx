@@ -1,6 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { ArrowRight, CheckCircle2, Cpu, FileCheck2, Lock, ShieldCheck, Users } from "lucide-react";
 import { PublicSite } from "@/components/layout/public-site";
+import { EditorialCtaBanner } from "@/components/marketing/editorial-cta-banner";
+import {
+  EnterpriseDecisionApps,
+  EnterpriseValueChain,
+  type EnterpriseStage,
+} from "@/components/marketing/enterprise-showcase";
 import { PRODUCT_NAME_EN, SUPPORT_MAILTO } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { readLocale } from "@/lib/i18n/server";
@@ -16,14 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-type Stage = {
-  index: string;
-  label: string;
-  group: string;
-  bullets: string[];
-};
-
-const STAGES: Stage[] = [
+const STAGES: EnterpriseStage[] = [
   {
     index: "01",
     label: "早期发现",
@@ -76,7 +76,7 @@ const STAGES: Stage[] = [
   },
 ];
 
-const STAGES_EN: Stage[] = [
+const STAGES_EN: EnterpriseStage[] = [
   {
     index: "01",
     label: "Early discovery",
@@ -129,47 +129,53 @@ const STAGES_EN: Stage[] = [
   },
 ];
 
-type Trust = { title: string; body: string };
-
-const TRUST: Trust[] = [
+const TRUST = [
   {
+    icon: CheckCircle2,
     title: "目标即执行",
     body: "你用一句话说清目标，A1 自主规划并在自己的沙箱里执行；任务提交时按预算冻结积分，不会跑到一半再问你要不要付费。",
   },
   {
+    icon: Cpu,
     title: "算力与结算可追溯",
     body: "提交后的作业调度到国家超算长沙（天河）执行，按核时或用量结算，差额多退少补。",
   },
   {
-    title: "团队协作",
+    icon: Users,
+    title: "团队协作与治理",
     body: "团队席位支持集中管理与管理员控制，共享项目、云盘与权限，成员在同一个工作区里接续工作。",
   },
   {
-    title: "结果可导出",
-    body: "图表默认不带产品水印；投稿前请按期刊要求自行核对格式与版权。",
+    icon: FileCheck2,
+    title: "结果可复现可导出",
+    body: "保留分析代码、工具与引文轨迹，图表默认不带产品水印；投稿前请按期刊要求自行核对格式与版权。",
   },
 ];
 
-const TRUST_EN: Trust[] = [
+const TRUST_EN = [
   {
+    icon: CheckCircle2,
     title: "Goal in, execution out",
     body: "State the goal in one sentence and A1 plans the steps and runs them in its own sandbox. The budget is frozen when the task is submitted, not halfway through asking whether to pay.",
   },
   {
+    icon: Cpu,
     title: "Traceable compute and billing",
     body: "Submitted jobs are dispatched to the National Supercomputing Center in Changsha (Tianhe) and settled by core-hours or usage, with any difference refunded or charged.",
   },
   {
-    title: "Team collaboration",
+    icon: Users,
+    title: "Team collaboration and governance",
     body: "Team seats support centralized administration and admin controls, with shared projects, drive and permissions in one workspace.",
   },
   {
-    title: "Exportable results",
-    body: "Figures carry no product watermark by default; check formatting and copyright against journal requirements before submission.",
+    icon: FileCheck2,
+    title: "Reproducible, exportable results",
+    body: "Code, tools, and citations remain auditable and figures carry no product watermark by default; verify journal formatting requirements before submission.",
   },
 ];
 
-const STEPS: { title: string; body: string }[] = [
+const STEPS = [
   {
     title: "描述目标",
     body: "团队在对话里写清分析目标、数据与约束，不需要先搭环境或写脚本。",
@@ -184,7 +190,7 @@ const STEPS: { title: string; body: string }[] = [
   },
 ];
 
-const STEPS_EN: { title: string; body: string }[] = [
+const STEPS_EN = [
   {
     title: "Describe the goal",
     body: "The team states the analysis goal, data and constraints in conversation, with no environment setup or scripting up front.",
@@ -207,111 +213,160 @@ export default async function EnterprisePage() {
 
   return (
     <PublicSite current="enterprise" wide>
-      <p className="text-xs font-medium uppercase tracking-wider text-primary">
-        {en ? "BioAgent for enterprises" : "BioAgent 企业版"}
-      </p>
-      <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight lg:text-4xl">
-        {en ? "A new way for life-science teams to work" : "生命科学团队的新工作方式"}
-      </h1>
-      <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">
-        {en
-          ? "From early biology to the clinic, one platform covers the analysis chain. Teams describe the goal, A1 plans and executes it, and the compute is dispatched and settled in the same place — so the handoff between data, scripts, queues and bills stops being the bottleneck."
-          : "从早期发现到临床，一条平台覆盖整段分析链路。团队把目标讲清楚，A1 自己规划并执行，计算与结算都在同一个地方完成——数据、脚本、排队与账单之间的交接不再成为瓶颈。"}
-      </p>
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <a
-          href={SUPPORT_MAILTO}
-          className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
-        >
-          {en ? "Talk to us" : "联系我们"}
-        </a>
-        <Link
-          href="/capabilities"
-          className="inline-flex items-center justify-center rounded-lg border border-input bg-background px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
-          {en ? "See the capability catalog" : "查看能力目录"}
-        </Link>
-      </div>
-      <p className="mt-4 text-sm text-muted-foreground">
-        {en
-          ? "For pharmaceutical companies, biotech teams, research institutes and university labs. Pricing for team seats is on the pricing page."
-          : "面向药企、生物技术团队、科研院所与高校实验室。团队席位价格见定价页。"}
-      </p>
-
-      <section className="mt-14">
-        <h2 className="text-xl font-semibold">
-          {en ? "How teams use BioAgent" : "团队如何使用 BioAgent"}
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+      {/* 1:1 Biomni Centered Editorial Hero */}
+      <section className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-[#F9FAFB] to-background px-6 py-14 text-center sm:px-12 sm:py-18">
+        <span className="inline-flex items-center rounded-full bg-[#EDF3FE] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#2F4C8F]">
+          {en ? "BIOAGENT FOR ENTERPRISES" : "BIOAGENT 企业版"}
+        </span>
+        <h1 className="mx-auto mt-5 max-w-3xl font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          {en ? "The New Way Life Sciences Teams Work" : "生命科学团队的新工作方式"}
+        </h1>
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {en
-            ? "Five stages along the value chain, each backed by analyses that are wired up in the catalog. Nothing here is a roadmap item presented as a shipped capability."
-            : "沿价值链的五个阶段，每一段都对应能力目录里已经接通的分析，而不是把路线图当成已交付能力来写。"}
+            ? "From early biology to the clinic, one platform covers the analysis chain. Teams describe the goal, A1 plans and executes it, and compute is dispatched and settled in the same place."
+            : "从早期发现到临床，一条平台覆盖整段分析链路。团队把目标讲清楚，A1 自己规划并执行，计算与结算都在同一个地方完成——数据、脚本、排队与账单之间的交接不再成为瓶颈。"}
         </p>
-        <ol className="mt-8 space-y-4">
-          {stages.map((stage) => (
-            <li
-              key={stage.index}
-              className="grid gap-4 rounded-xl border border-border bg-card p-6 md:grid-cols-[200px_1fr] md:gap-8"
-            >
-              <div>
-                <span className="font-mono text-xs text-muted-foreground">{stage.index}</span>
-                <h3 className="mt-1 text-lg font-semibold">{stage.label}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{stage.group}</p>
-              </div>
-              <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-                {stage.bullets.map((bullet) => (
-                  <li key={bullet} className="flex gap-2">
-                    <span aria-hidden className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary" />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
-        <Link
-          href="/use-cases"
-          className="mt-5 inline-flex text-sm font-medium underline underline-offset-4 hover:text-foreground"
-        >
-          {en ? "Browse use cases →" : "浏览用例 →"}
-        </Link>
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href={SUPPORT_MAILTO}
+            className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-6 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+          >
+            {en ? "Talk to us" : "联系我们"}
+            <ArrowRight className="h-4 w-4" />
+          </a>
+          <Link
+            href="/capabilities"
+            className="inline-flex items-center justify-center rounded-full border border-input bg-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
+          >
+            {en ? "See the capability catalog" : "查看能力目录"}
+          </Link>
+        </div>
+        <p className="mt-4 text-xs text-muted-foreground">
+          {en
+            ? "Built for pharmaceutical companies, biotech teams, research institutes, and university labs."
+            : "面向药企、生物技术团队、科研院所与高校实验室。团队席位价格见定价页。"}
+        </p>
       </section>
 
-      <section className="mt-14">
-        <h2 className="text-xl font-semibold">{en ? "Built for enterprise trust" : "企业级信任"}</h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {trust.map((item) => (
-            <div key={item.title} className="rounded-xl border border-border bg-card p-6">
-              <h3 className="text-base font-semibold">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
-            </div>
-          ))}
+      {/* Platform Architecture Highlights Showcase Card (factual BioAgent specs) */}
+      <section className="mt-12 rounded-2xl border border-border bg-[#F9FAFB] px-6 py-10 text-center sm:px-10">
+        <h2 className="font-display text-2xl font-semibold">
+          {en ? "Built for reproducible biomedical R&D" : "为高可靠生命科学研发打造"}
+        </h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <div className="rounded-xl border border-border/60 bg-background p-5">
+            <p className="font-display text-3xl font-semibold text-foreground">5</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {en
+                ? "End-to-end R&D stages from early discovery through clinical bioinformatics"
+                : "覆盖早期发现、靶点验证、先导发现、先导优化至临床的 5 大阶段"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border/60 bg-background p-5">
+            <p className="font-display text-3xl font-semibold text-foreground">100+</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {en
+                ? "Reusable bioinformatics skills, HPC tools, and standard Nextflow pipelines"
+                : "内置可复用生信技能、超算工具目录与标准 Nextflow 流水线"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border/60 bg-background p-5">
+            <p className="font-display text-3xl font-semibold text-foreground">
+              {en ? "Tianhe HPC" : "天河超算"}
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {en
+                ? "Jobs dispatched to National Supercomputing Center in Changsha with transparent core-hour settlement"
+                : "国家超算长沙（天河）弹性调度，按核时与用量透明结算，多退少补"}
+            </p>
+          </div>
         </div>
       </section>
 
-      <section className="mt-14">
-        <h2 className="text-xl font-semibold">{en ? "How it starts" : "如何开始"}</h2>
+      {/* Interactive Value Chain Section */}
+      <section className="mt-16">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="font-display text-3xl font-semibold tracking-tight">
+            {en ? "How teams use BioAgent" : "团队如何使用 BioAgent"}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {en
+              ? "From early biology to the clinic, one platform every team can use — each stage backed by wired capabilities in our catalog."
+              : "沿价值链的五个阶段，每一段都对应能力目录里已经接通的分析，而不是把路线图当成已交付能力来写。"}
+          </p>
+        </div>
+        <EnterpriseValueChain stages={stages} en={en} />
+      </section>
+
+      {/* 1:1 Biomni Agentic Decision Apps Section */}
+      <section className="mt-20">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="font-display text-3xl font-semibold tracking-tight">
+            {en ? "Agentic Decision Apps for R&D Leaders" : "面向研发负责人的智能决策应用"}
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {en
+              ? "Interactive decision applications built directly on BioAgent for high-stakes R&D prioritization, with every score traceable to evidence."
+              : "基于 BioAgent 构建的新一代交互式决策应用，将多源组学、遗传与临床证据汇总为可追溯、可对话的团队视图。"}
+          </p>
+        </div>
+        <EnterpriseDecisionApps en={en} />
+      </section>
+
+      {/* Designed for Enterprise Trust 2x2 Grid */}
+      <section className="mt-20">
+        <h2 className="text-center font-display text-3xl font-semibold italic tracking-tight">
+          {en ? "Designed for Enterprise Trust" : "为企业级信任而设计"}
+        </h2>
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          {trust.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.title} className="rounded-xl border border-border bg-card p-6">
+                <div className="flex items-center gap-2.5">
+                  <Icon className="h-5 w-5 text-primary" />
+                  <h3 className="font-sans text-base font-semibold">{item.title}</h3>
+                </div>
+                <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5">
+            <Lock className="h-3.5 w-3.5 text-primary" />
+            {en ? "Isolated sandbox execution" : "沙箱隔离执行"}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+            {en ? "Zero training on customer data" : "客户数据不用于训练模型"}
+          </span>
+        </div>
+      </section>
+
+      {/* How it starts 3-step cards */}
+      <section className="mt-16">
+        <h2 className="text-center font-display text-2xl font-semibold">
+          {en ? "How it starts" : "如何开始"}
+        </h2>
         <ol className="mt-6 grid gap-4 md:grid-cols-3">
           {steps.map((step, index) => (
             <li key={step.title} className="rounded-xl border border-border bg-card p-6">
-              <span className="font-mono text-xs text-muted-foreground">0{index + 1}</span>
-              <h3 className="mt-1 text-base font-semibold">{step.title}</h3>
+              <span className="font-mono text-xs text-primary">0{index + 1}</span>
+              <h3 className="mt-1 font-sans text-base font-semibold">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
             </li>
           ))}
         </ol>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-          <a
-            href={SUPPORT_MAILTO}
-            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
-          >
-            {en ? "Discuss a team plan" : "咨询团队方案"}
-          </a>
-          <Link href="/pricing" className="font-medium underline underline-offset-4 hover:text-foreground">
-            {en ? "See pricing" : "查看定价"}
-          </Link>
-        </div>
       </section>
+
+      <EditorialCtaBanner
+        headline={en ? "Ready to make discoveries faster?" : "准备好让研发发现更进一步了吗？"}
+        ctaLabel={en ? "Discuss a team plan" : "咨询团队方案"}
+        ctaHref={SUPPORT_MAILTO}
+        secondaryLabel={en ? "See pricing" : "查看定价"}
+        secondaryHref="/pricing"
+      />
     </PublicSite>
   );
 }
