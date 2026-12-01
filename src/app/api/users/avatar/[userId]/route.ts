@@ -21,7 +21,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ userId: string
     if (!meta) return new NextResponse(null, { status: 404 });
     const bytes = await readStateBytes(["avatars", `${hashedKey(userId)}.${meta.format === "png" ? "png" : "jpg"}`]);
     if (!bytes) return new NextResponse(null, { status: 404 });
-    return new NextResponse(bytes, {
+    return new NextResponse(Buffer.from(bytes), {
       status: 200,
       headers: {
         "Content-Type": meta.format === "png" ? "image/png" : "image/jpeg",

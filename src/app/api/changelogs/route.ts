@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { settingsJson } from "@/lib/settings/http";
-import { sortedChangelogs } from "../_lib/catalog";
+import { sortedChangelogs } from "./_lib/catalog";
 
 export const dynamic = "force-dynamic";
 

@@ -10,7 +10,7 @@ import {
   parseCrop,
   verifyCroppedAvatar,
   type AvatarFormat,
-} from "../_lib/avatar";
+} from "../../_lib/avatar";
 
 export const dynamic = "force-dynamic";
 
