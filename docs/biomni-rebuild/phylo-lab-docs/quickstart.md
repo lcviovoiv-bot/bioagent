@@ -1,122 +1,205 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# Get started
 
-# Quickstart
+> Go from your first sign-in to a result you have checked
 
-> Create a task, add your data, and work with BioAgent's results
+This guide takes you from your first sign-in to a result you can check and
+refine, in one pass through the basics. Each step links to the page with the
+details.
 
-This guide takes you from a blank task to a result you can inspect and refine.
+## 1. Set up your account
 
-## 1. Choose where the work belongs
+The first time you sign in, BioAgent asks a few short questions and then
+starts your first tasks for you.
 
-Use **Quick Tasks** for a one-off question. For an ongoing experiment or dataset,
-create a project so its tasks can share files and project context.
+1. On **Tell us about yourself**, enter your **First Name** and **Last
+   Name** and fill in the other required fields. Select **Continue**.
+2. Answer the questions about your research or work, so BioAgent can suggest
+   tasks that fit it. Select **Continue** after each step. You may also be
+   asked which coding language and image format you prefer.
+3. On **Let's get started**, check the suggested tasks. **Your first
+   conversation** is the task you land in. Tasks under **Running in the
+   background** are all selected; select one to clear it.
+4. Select **Enter BioAgent**. Your tasks start in the **Quick Tasks**
+   project.
 
-To create a project, open the project selector in the sidebar and select
-**Create a new project**. Give it a clear name; you can add context,
-instructions, and auto attached Skills later under **Settings → Projects**.
+> [!NOTE]
+>
+> The questions depend on how your organization runs BioAgent. Some
+> workspaces skip them, and not every workspace gets background tasks.
 
-## 2. Create a task
+## 2. Find your way around
 
-Open the project and create a new task. A task is one conversation with BioAgent.
-Keep a task focused on one analysis thread so its files, decisions, and follow-up
-requests remain easy to understand.
+A task page has the project sidebar on the left, the chat beside it, and
+panels for the plan and files on the right. Files you open appear as tabs
+in the middle.
 
-If the model selector is available, **Standard** is the default for everyday
-work. See [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute) before choosing Fast,
-Max, or a custom model.
+| Where | What it's for |
+| - | - |
+| **Projects** (left rail) | Shows or hides the project sidebar with your tasks. Tasks waiting for you are pinned under **Awaiting input**. |
+| **Search** (**⌘K** / **Ctrl+K**) | Finds past tasks, messages and files. Also at the top of the project sidebar. See [Organize your tasks](/docs/tasks/organize-tasks#find-a-past-task). |
+| **Skills** (left rail) | Opens the Skill Hub. See [Skills](/docs/features/skills-and-capabilities). |
+| **Help** (left rail) | **Documentation**, **Watch Tutorial**, **What's New** and ways to [contact support](/docs/support/customer-support). |
+| Profile picture (left rail) | **Settings** and **Log out**. |
+| **To-dos** | The steps BioAgent plans for the task, ticked off as it works. |
+| **Results** | The files the task produced. Select one to open it as a tab. |
+| **Compute** | The machines, background processes and jobs the task runs on. |
+| **Notes** | Your notes for the task, plus BioAgent's own notes when it writes some. |
 
-## 3. Add files, resources, and Skills
+To hide panels you don't need, select **Layout** at the top of the task
+and turn off their switches under **Layout Configuration**. Drag the
+border between areas to change their width. Your layout applies to every
+task.
 
-Select **+ Add** beside the composer to open the current attachment menu:
+## 3. See what BioAgent can do
 
-* **Upload files** or **Upload folder** adds local data.
-* **Select from uploaded files** attaches an existing project file.
-* **Import from cloud storage** copies supported external files into the
-  project when that feature is enabled.
-* **Resources** opens databases, scientific tools, and software. You can also
-  type `@` to search resources and files.
-* **Skills** opens reusable workflows. You can also type `+` to search Skills.
-* **Connectors** exposes connected external services when your organization has
-  enabled them.
+* **Explore BioAgent Capabilities**, under the message box on a new task,
+  shows featured analyses. Search it, or select **Browse all
+  capabilities →** to see every one. Select a card marked **Start** to put
+  its starter prompt in the message box. Nothing runs until you send it.
+  Cards marked **Soon** can't be started yet.
+* The **Resources** page lists the databases, tools and packages BioAgent
+  can use. Add `/resources` to the end of your BioAgent web address to
+  open it. See [Resources](/docs/features/resources).
 
-Selected files, Skills, and resources appear directly in the message so you can
-confirm the task has the right context before sending.
+## 4. Choose where the work belongs
+
+Use **Quick Tasks** for a one-off question. For an ongoing experiment or
+dataset, create a project so its tasks can share files and project context.
+
+1. Open the project selector in the sidebar.
+2. Select **Create a new project**.
+3. Give it a clear name.
+
+You can add context, instructions and auto-attached skills later under
+**Settings → Projects**. See [Projects and Drive](/docs/features/projects-and-drive).
+
+## 5. Start a task and add your data
+
+In the project sidebar, select **+ Task**. A task is one conversation with
+BioAgent. Keep each task to one line of analysis, so its files, decisions and
+follow-ups stay easy to follow.
+
+Select **+** beside the message box to attach what the task needs:
+
+| Option | What it does |
+| - | - |
+| **Upload files** or **Upload folder** | Adds data from your computer. |
+| **My files in BioAgent** | Attaches a file already in the project, or a file another of your tasks produced. |
+| **Import from cloud storage** | Imports files from Google Drive, Dropbox, Box or a link, when that feature is turned on. |
+| **Draw molecule** | Attaches a structure you draw as a SMILES file. See [Work with molecules](/docs/features/chemical-structures). |
+| **Resources** | Adds databases, scientific tools and software. You can also type `@`. |
+| **Skills** | Adds reusable workflows. You can also type `+`. |
+| **Connectors** | Shows connected outside services, when your organization has turned them on. |
+
+For more ways to add data, see [Bring in your data](/docs/data/bring-in-your-data).
 
 > [!TIP]
 >
-> For a folder with many related files, upload the folder or a ZIP instead of
-> attaching files one by one. A single message can attach up to 100 files.
+> A single message can attach up to 100 files, folder contents included.
+> For more, zip them and attach the ZIP.
 
-## 4. Write the request
+## 6. Write the request
 
 Include four things:
 
-1. **Goal** — the decision, analysis, or artifact you need.
-2. **Inputs** — filenames, cohorts, organisms, conditions, or sources.
-3. **Constraints** — required method, reference build, thresholds, or exclusions.
-4. **Output** — the files, figures, tables, or explanation you expect.
+| Part | What to say |
+| - | - |
+| **Goal** | The decision, analysis or file you need. |
+| **Inputs** | File names, cohorts, organisms, conditions or sources. |
+| **Constraints** | A required method, reference build, thresholds or exclusions. |
+| **Output** | The files, figures, tables or explanation you expect. |
 
-```text theme={null}
+```text
 Compare treatment and control in @counts.csv using the sample labels in
 @metadata.csv. Run differential expression with an adjusted p-value cutoff of
 0.05. Return a CSV of all results, a labeled volcano plot, and a short methods
 summary that states every filtering decision.
 ```
 
-See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt) for more patterns.
+Press Enter to send. For more patterns, see [How to prompt](/docs/how-to-prompt).
 
-## 5. Follow the work
+## 7. Follow the work
 
-After you send the message, the task shows the agent's progress and tool
-activity. Expand trace sections when you need to inspect commands, tool inputs,
-or outputs.
+The task shows BioAgent's progress and tool activity. Expand a step to see
+its commands, tool inputs or outputs. **To-dos**, **Results** and
+**Compute** open on their own when something new arrives.
 
-Depending on the work, the task can also show:
+You can leave a long task and work elsewhere. In the project sidebar, a
+spinner means a task is still working, a filled blue circle means it's
+waiting for you, and a circle with an **×** means it failed. To get an
+email when it ends, select **+** in the message box, point to **Alerts**
+and turn on **Email me when this task ends**.
 
-* a **Plan** for multi-step execution;
-* **Results** generated during the task;
-* **Compute** or HPC activity that continues in the background; and
-* **Notes** associated with the task.
+To answer BioAgent's questions, approve a plan or change direction mid-run,
+see [Run a task](/docs/tasks/run-a-task).
 
-You can leave a long-running task and work elsewhere. Return from the project
-sidebar to check its current status.
+## 8. Check the result
 
-## 6. Inspect the result
+Files BioAgent makes appear in the conversation and in **Results**. Open a
+file to preview it, or download it to check it on your computer. To change
+a result, ask in the same task:
 
-Generated files appear as artifacts in the conversation and in **Results**.
-Open a supported file to preview it, or download it for local inspection. Keep
-the analysis in the same task when asking BioAgent to revise an existing result:
-
-```text theme={null}
+```text
 Regenerate the volcano plot with larger labels and annotate the ten genes with
 the smallest adjusted p-values. Keep the underlying result table unchanged.
 ```
 
-## 7. Verify important work
+Before you rely on important work:
 
-* Open citations and confirm that they support the nearby claim.
-* Inspect generated tables, notebooks, plots, and reports.
-* Ask BioAgent to state assumptions, exclusions, software versions, and parameters.
-* Run [Scientific Review](https://bioagent.cloud/docs/features/scientific-review) on a completed answer.
-* Independently validate results used for clinical, regulatory, or publication
-  decisions.
+* Open citations and confirm they support the claim next to them.
+* Ask BioAgent to state its assumptions, exclusions, software versions and
+  parameters.
+* Run a [Scientific review](/docs/features/scientific-review) on a finished
+  answer.
+* Check results yourself before you use them for clinical, regulatory or
+  publication decisions.
 
-## Next steps
+See [Review and check results](/docs/tasks/review-results).
 
-> [card] [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive)
+## FAQs
+
+> [accordion] What happens to the tasks BioAgent started for me?
 >
-> Organize tasks, files, and project settings.
+> They're ordinary tasks in your **Quick Tasks** project. Open one from the
+> project sidebar to see its progress and results, or keep working in it like
+> any other task.
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities)
+> [accordion] Can I change my coding language or figure format later?
 >
-> Attach a reusable scientific workflow.
+> Yes. Select your profile picture at the bottom of the left rail, then
+> **Settings**. Under **Personalization**, change **Preferred Coding
+> Language** or **Image Output Format**.
 
-> [card] [Cloud Storage](https://bioagent.cloud/docs/features/cloud-storage)
+> [accordion] Should I use Quick Tasks or make a project?
 >
-> Import external files from a connected source or public link.
+> Use **Quick Tasks** for a one-off question. Make a project for an ongoing
+> experiment or dataset, so its tasks can share files and project context.
 
-> [card] [Get support](https://bioagent.cloud/docs/support/customer-support)
+> [accordion] Do I have to keep the page open while a task runs?
 >
-> Contact the team or open the in-product help menu.
+> No. You can leave a long task and work elsewhere. Come back from the project
+> sidebar to check on it, or turn on an email alert for when it ends.
+
+> [accordion] A panel disappeared from my task. How do I get it back?
+>
+> You may have removed it with the **×** on its header. Select **Layout** at
+> the top of the task and turn the panel's switch back on under **Layout
+> Configuration**.
+
+## Related guides
+
+> [card] [Run a task](/docs/tasks/run-a-task)
+>
+> Answer BioAgent's questions, approve its plan and steer the run.
+
+> [card] [Review and check results](/docs/tasks/review-results)
+>
+> Open, check and download what BioAgent produced.
+
+> [card] [Bring in your data](/docs/data/bring-in-your-data)
+>
+> Upload files to a project and attach them to a task.
+
+> [card] [Resources](/docs/features/resources)
+>
+> Add databases, tools and packages to a message.

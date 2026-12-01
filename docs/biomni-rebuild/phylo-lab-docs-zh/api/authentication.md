@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 认证
 
 > 创建 API 密钥，并为发往 BioAgent API 的请求完成认证
@@ -37,12 +33,12 @@ https://bioagent.cloud/api/v1
 
 在 `Authorization` 头中以 **bearer token** 的形式发送密钥：
 
-```bash curl theme={null}
+```bash curl
 curl https://bioagent.cloud/api/v1/projects \
   -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
-```python Python theme={null}
+```python Python
 import os, requests
 
 BASE = "https://bioagent.cloud/api/v1"

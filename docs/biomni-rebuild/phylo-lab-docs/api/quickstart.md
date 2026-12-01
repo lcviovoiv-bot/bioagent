@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Quickstart
 
 > From an API key to running an agent task and downloading its results
@@ -10,25 +6,24 @@
 
 * [A BioAgent account](https://bioagent.cloud) on a Pro or Team plan, with a
   prepaid balance. API usage draws only on the prepaid balance, not on your
-  daily credit allowance. See [Plan and billing](https://bioagent.cloud/docs/api/authentication#plan-and-billing).
-* [An API key](https://bioagent.cloud/docs/api/authentication)
+  daily credit allowance. See [Plan and billing](/docs/api/authentication#plan-and-billing).
+* [An API key](/docs/api/authentication)
 
 The steps below assume your key is set as `BIOAGENT_API_KEY`:
 
-```bash theme={null}
+```bash
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
 To test your API key, try listing projects:
 
-```bash theme={null}
-curl https://bioagent.cloud/api/v1/projects \
+```bash
+curl https://api.bioagent.cloud/v1/projects \
   -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
-Note that `https://bioagent.cloud/api/v1` is the public API base URL. Enterprise and
-self-hosted deployments may expose a different base URL; use the one issued
-with your account.
+Note that `https://api.bioagent.cloud/v1` is the self-serve base URL. If you're an
+Enterprise customer, contact your BioAgent representative for your API base URL.
 
 ## Using a BioAgent agent
 
@@ -37,8 +32,8 @@ with your account.
 To get started, let's create a project. Projects group related tasks and
 files:
 
-```bash theme={null}
-PROJECT_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/projects \
+```bash
+PROJECT_ID=$(curl -s -X POST https://api.bioagent.cloud/v1/projects \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"title": "BRCA1 variant workup"}' | jq -r '.id')
@@ -46,7 +41,7 @@ PROJECT_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/projects \
 
 This returns something like:
 
-```json theme={null}
+```json
 {
   "id": "prj_014OwAG97UY0UfcHlLHQRnKO",
   "type": "project",
@@ -62,8 +57,8 @@ This returns something like:
 Now that we have a project, let's start a task. A task is one conversation
 with the agent:
 
-```bash theme={null}
-TASK_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks \
+```bash
+TASK_ID=$(curl -s -X POST https://api.bioagent.cloud/v1/experimental/tasks \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -78,7 +73,7 @@ TASK_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks \
 
 This returns something like:
 
-```json theme={null}
+```json
 {
   "id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
   "type": "task",
@@ -95,14 +90,14 @@ This returns something like:
 Now that the agent is working, let's check on it. `status` moves from
 `running` to `completed`, `failed`, or `cancelled`:
 
-```bash theme={null}
-curl -s https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID \
+```bash
+curl -s https://api.bioagent.cloud/v1/experimental/tasks/$TASK_ID \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" | jq -r '.status'
 ```
 
 The full record returns something like:
 
-```json theme={null}
+```json
 {
   "id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
   "type": "task",
@@ -123,8 +118,8 @@ blocking a single request on the result.
 Now that the task is done, let's collect its output. Save the files the
 agent wrote:
 
-```bash theme={null}
-curl -s "https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
+```bash
+curl -s "https://api.bioagent.cloud/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   | jq -r '.data[] | .download_url + " -o " + .name' \
   | xargs -L1 curl -s
@@ -132,7 +127,7 @@ curl -s "https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/results?with_
 
 The results list returns something like:
 
-```json theme={null}
+```json
 {
   "type": "list",
   "data": [
@@ -160,29 +155,18 @@ The results list returns something like:
 Now that we have results, let's keep the conversation going. Ask a
 follow-up in the same task:
 
-```bash theme={null}
-curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/messages \
+```bash
+curl -s -X POST https://api.bioagent.cloud/v1/experimental/tasks/$TASK_ID/messages \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"content": "Which of those three variants has the strongest PARP inhibitor evidence?"}'
 ```
 
-This returns the updated task and the message you just sent. The reply is not in this
-response: poll `GET /tasks/{id}` until `status` leaves `running`, then read it from
-`GET /tasks/{id}/messages`.
+This returns your message and the agent's reply so far:
 
-```json theme={null}
+```json
 {
   "type": "message_result",
-  "task": {
-    "id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
-    "type": "task",
-    "created_at": "2026-08-12T21:26:51.413000Z",
-    "status": "running",
-    "project_id": "prj_014OwAG97UY0UfcHlLHQRnKO",
-    "title": "BRCA1 variant workup",
-    "platform": "api"
-  },
   "user_message": {
     "id": "msg_f6872d1e0fb242fd",
     "type": "message",
@@ -192,10 +176,29 @@ response: poll `GET /tasks/{id}` until `status` leaves `running`, then read it f
     "content": [
       {"type": "text", "text": "Which of those three variants has the strongest PARP inhibitor evidence?"}
     ],
-    "ai_disclosure": null
+    "platform": "api"
   },
-  "assistant_message": null,
-  "raw": null
+  "assistant_message": {
+    "id": "msg_0e9eb143c44838c4",
+    "type": "message",
+    "task_id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
+    "created_at": "2026-08-12T21:26:28.611000Z",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "Searching PubMed and CIViC for PARP inhibitor and functional HDR evidence for each of the three BRCA1 variants."
+      },
+      {
+        "type": "tool_result",
+        "tool_use_id": "toolu_01BmvmDbqJwohi5WxdBoWk17",
+        "content": "{\"delivered\": true}"
+      }
+    ],
+    "status": "running",
+    "platform": "api",
+    "input": {"user_message_id": "msg_f6872d1e0fb242fd", "file_ids": []}
+  }
 }
 ```
 
@@ -204,10 +207,10 @@ response: poll `GET /tasks/{id}` until `status` leaves `running`, then read it f
 Congratulations, you just ran a BioAgent agent! That loop is the foundation, and
 there is a lot more the agent can do:
 
-* [Upload a file](https://bioagent.cloud/docs/api-reference/pages/upload-file), then reference it in the
-  same task's conversation, so the agent works on your own data.
-* [Run a scientific review](https://bioagent.cloud/docs/api-reference/pages/review-task) to have a reviewer
+* [Upload a file](/docs/api-reference/pages/upload-file) and attach it to a message
+  with `file_ids`, so the agent works on your own data.
+* [Run a scientific review](/docs/api-reference/pages/review-task) to have a reviewer
   agent check a finished task's analysis for scientific accuracy.
-* [Start a task](https://bioagent.cloud/docs/api-reference/pages/start-task) with a goal; the agent runs
-  it end-to-end and reports back.
-* [Errors](https://bioagent.cloud/docs/api/errors) covers status codes, retries, and backoff.
+* [Start a task](/docs/api-reference/pages/start-task) with `plan_mode`, and the
+  agent writes a plan for you to approve before it starts work.
+* [Errors](/docs/api/errors) covers status codes, retries, and backoff.

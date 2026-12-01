@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Building a Python client
 
 Until we have an official Python SDK, if you'd like to use a Python library
@@ -10,12 +6,12 @@ basic Python SDK for the BioAgent API.
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication)
+* [An API key](/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
 
 Install `requests`, then set your API key:
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
@@ -40,7 +36,7 @@ To use another API base URL, set the `BIOAGENT_BASE_URL` environment variable.
 
 Copy this file and save it as `bioagent_client.py`:
 
-```python bioagent_client.py theme={null}
+```python bioagent_client.py
 import json
 import mimetypes
 import os
@@ -49,15 +45,13 @@ from pathlib import Path, PurePosixPath
 
 import requests
 
-
-BIOAGENT_BASE_URL = os.getenv("BIOAGENT_BASE_URL", "https://bioagent.cloud/api/v1")
+BIOAGENT_BASE_URL = os.getenv("BIOAGENT_BASE_URL", "https://api.bioagent.cloud/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
 TASK_TIMEOUT_SECONDS = 24 * 60 * 60
 TERMINAL_TASK_STATUSES = {"completed", "failed", "cancelled"}
 MESSAGE_PAGE_LIMIT = 500
 MAX_MESSAGE_PAGES = 1000
-
 
 class BioAgentClient:
     def __init__(self, api_key=None, api_base=None):
@@ -247,20 +241,19 @@ class BioAgentClient:
 
         return output_directory
 
-
 if __name__ == "__main__":
     print(json.dumps(BioAgentClient().list_projects(), indent=2))
 ```
 
 Run it to verify your API key by listing your projects:
 
-```bash theme={null}
+```bash
 python bioagent_client.py
 ```
 
 To import it, place `bioagent_client.py` beside your script:
 
-```python theme={null}
+```python
 # some-directory/
 # ├── bioagent_client.py
 # └── analysis.py  # The file where you're importing bioagent_client

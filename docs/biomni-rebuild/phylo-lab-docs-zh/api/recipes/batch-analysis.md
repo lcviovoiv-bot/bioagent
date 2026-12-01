@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 并行运行批量分析
 
 > 在多个数据集上并行运行同一分析，再在第二个任务中为每个结果评分
@@ -10,7 +6,8 @@
 
 该分析在 cBioPortal 的五个公开 TCGA PanCancer Atlas 研究（肺癌、结直肠癌、乳腺癌、黑色素瘤与胃癌）中检验 TP53 突变是否预测总生存期。每个分析写出 `report.md` 与 `result.json`。每个评分任务只读取这两个文件，并按 100 分评分标准打分。
 
-![API 演示项目中的任务列表，包含五个 TP53 生存分析任务与一个基因列表复核任务，全部正在运行](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-batch-tasks.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=5c3cf9254524b86b94b00382ff69cace)
+> [!NOTE]
+> **界面说明：** API 演示项目中的任务列表，包含五个 TP53 生存分析任务与一个基因列表复核任务，全部正在运行
 
 项目中的全部六个任务都通过 API 创建并并行运行：五个 TP53 生存分析与一个基因列表复核。
 
@@ -22,7 +19,7 @@
 
 安装 `requests`，然后设置 API 密钥：
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
@@ -37,7 +34,7 @@ export BIOAGENT_API_KEY="<your-api-key>"
 
 `run_analysis()` 为一个研究创建带有分析提示词的任务，等待其完成，并下载结果文件。它通过 `model="max"` 与 `disable_fallbacks=True` 固定模型，确保每个数据集由同一模型分析。`auto_mode=True` 让任务运行到完成，而不停下来等人回答问题或批准计划。
 
-```python theme={null}
+```python
 def run_analysis(bioagent, project_id, study):
     task = bioagent.create_task(
         project_id=project_id,
@@ -58,7 +55,7 @@ def run_analysis(bioagent, project_id, study):
 
 `grade_analysis()` 上传分析输出到项目，并启动评分任务。文件以研究专属名称上传，因此共享项目中的每个评分任务只读取自己研究的文件。评分任务写出 `score.json`，脚本会下载它。
 
-```python theme={null}
+```python
 def grade_analysis(bioagent, project_id, study, results_dir):
     # Upload the analysis output under study-specific names so every grading
     # task in the shared project reads only its own files.
@@ -91,14 +88,13 @@ def grade_analysis(bioagent, project_id, study, results_dir):
 
 `main()` 在各自线程中运行每个研究。某个研究的分析一完成，它的评分任务就开始，而不必等待其他研究。所有研究完成后，脚本打印汇总表。
 
-```python theme={null}
+```python
 def run_study(project_id, study):
     bioagent = BioAgentClient()  # one HTTP session per thread
     results_dir = run_analysis(bioagent, project_id, study)
     score = grade_analysis(bioagent, project_id, study, results_dir)
     result = json.loads((results_dir / "result.json").read_text())
     return study, result, score
-
 
 def main():
     bioagent = BioAgentClient()
@@ -126,7 +122,7 @@ def main():
 
 把[完整脚本](#完整脚本)保存为 `batch_analysis.py`，与 `bioagent_client.py` 放在同一目录，然后运行：
 
-```bash theme={null}
+```bash
 python batch_analysis.py
 ```
 
@@ -146,11 +142,13 @@ python batch_analysis.py
 
 每个任务都保留在项目中，因此你可以在 BioAgent 中打开任意运行，阅读智能体的工作或提出后续问题。
 
-![BRCA TP53 生存分析的智能体总结，结果面板中列出结果文件](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-batch-result.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=c19e869ac740cbb9d23ba5b3bd80db6f)
+> [!NOTE]
+> **界面说明：** BRCA TP53 生存分析的智能体总结，结果面板中列出结果文件
 
 一个已完成的分析（BRCA）：智能体总结，以及结果面板中的 report.md 与 result.json。
 
-![BRCA 分析的评分表，满分 100 分，并为每项标准给出理由](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-batch-grade.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=0e06bac9b010b18abe0ef6fb65917f9e)
+> [!NOTE]
+> **界面说明：** BRCA 分析的评分表，满分 100 分，并为每项标准给出理由
 
 BRCA 评分任务：得分与每项评分标准的理由。
 
@@ -162,7 +160,7 @@ BRCA 评分任务：得分与每项评分标准的理由。
 
 ## 完整脚本
 
-```python batch_analysis.py theme={null}
+```python batch_analysis.py
 """Batch analysis: run one analysis across many datasets, then grade each
 result in a second task."""
 
@@ -222,7 +220,6 @@ Save raw JSON (no code fence) at /mnt/results/score.json:
   "summary": "..."}}
 """.strip()
 
-
 def run_analysis(bioagent, project_id, study):
     task = bioagent.create_task(
         project_id=project_id,
@@ -237,7 +234,6 @@ def run_analysis(bioagent, project_id, study):
     print(f"[{study}] analysis task {task['id']}")
     bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
     return bioagent.download_results(task["id"], Path("analysis-results") / study)
-
 
 def grade_analysis(bioagent, project_id, study, results_dir):
     # Upload the analysis output under study-specific names so every grading
@@ -266,14 +262,12 @@ def grade_analysis(bioagent, project_id, study, results_dir):
     grade_dir = bioagent.download_results(task["id"], results_dir / "grade")
     return json.loads((grade_dir / "score.json").read_text())
 
-
 def run_study(project_id, study):
     bioagent = BioAgentClient()  # one HTTP session per thread
     results_dir = run_analysis(bioagent, project_id, study)
     score = grade_analysis(bioagent, project_id, study, results_dir)
     result = json.loads((results_dir / "result.json").read_text())
     return study, result, score
-
 
 def main():
     bioagent = BioAgentClient()
@@ -293,7 +287,6 @@ def main():
             f"({result['cox_hr_ci_low']:.2f}-{result['cox_hr_ci_high']:.2f})"
         )
         print(f"{study:34} {ci:22} {result['cox_p']:>8.3g} {score['total_score']:>6}")
-
 
 if __name__ == "__main__":
     main()

@@ -1,12 +1,8 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Running batch analyses in parallel
 
 > Run one analysis on many datasets in parallel, then grade each result in a second task
 
-[Running and grading an analysis](https://bioagent.cloud/docs/api/recipes/running-an-analysis) runs one
+[Running and grading an analysis](/docs/api/recipes/running-an-analysis) runs one
 analysis task and grades it. This recipe scales that pattern out: it starts the same analysis
 on five datasets at once, and grades each result in its own task as soon as the
 analysis finishes.
@@ -17,26 +13,28 @@ and stomach cancer). Each analysis writes `report.md` and `result.json`. Each
 grading task reads only those two files and scores them against a 100-point
 rubric.
 
-![Task list in the API demo project with five TP53 survival tasks and a gene list review task, all running](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-batch-tasks.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=5c3cf9254524b86b94b00382ff69cace)
+> [!NOTE]
+> **Interface overview:** Task list in the API demo project with five TP53 survival tasks and a gene list review task, all running
 
 All six tasks in a project, created through the API and running in parallel: five TP53 survival analyses and a gene list review.
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication)
+* [An API key](/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
-* `bioagent_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python),
+* `bioagent_client.py` from [Building a Python client](/docs/api/recipes/wrapping-the-api-in-python),
   saved beside your script
 
 Install `requests`, then set your API key:
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://bioagent.cloud/api/v1`. To target another deployment, set the
-`BIOAGENT_BASE_URL` environment variable to that deployment's API base URL.
+The script uses `https://api.bioagent.cloud/v1`. If you're an Enterprise customer,
+set the `BIOAGENT_BASE_URL` environment variable to the API base URL shared by your
+BioAgent representative.
 
 By default, the script creates a project called "API demo". To use an existing
 project instead, set `BIOAGENT_PROJECT_ID` to its ID.
@@ -51,7 +49,7 @@ for it to finish, and downloads its result files. It pins the model with
 same model. `auto_mode=True` lets the task run to completion without stopping
 for a person to answer questions or approve its plan.
 
-```python theme={null}
+```python
 def run_analysis(bioagent, project_id, study):
     task = bioagent.create_task(
         project_id=project_id,
@@ -75,7 +73,7 @@ grading task. The files are uploaded under study-specific names, so every
 grading task in the shared project reads only its own study's files. The
 grading task writes `score.json`, which the script downloads.
 
-```python theme={null}
+```python
 def grade_analysis(bioagent, project_id, study, results_dir):
     # Upload the analysis output under study-specific names so every grading
     # task in the shared project reads only its own files.
@@ -110,14 +108,13 @@ def grade_analysis(bioagent, project_id, study, results_dir):
 soon as its analysis finishes, without waiting for the other studies. When all
 studies are done, the script prints a summary table.
 
-```python theme={null}
+```python
 def run_study(project_id, study):
     bioagent = BioAgentClient()  # one HTTP session per thread
     results_dir = run_analysis(bioagent, project_id, study)
     score = grade_analysis(bioagent, project_id, study, results_dir)
     result = json.loads((results_dir / "result.json").read_text())
     return study, result, score
-
 
 def main():
     bioagent = BioAgentClient()
@@ -139,7 +136,7 @@ def main():
         print(f"{study:34} {ci:22} {result['cox_p']:>8.3g} {score['total_score']:>6}")
 ```
 
-At most 10 tasks can run at once (see [Rate limits](https://bioagent.cloud/docs/api/rate-limits)). Each
+At most 10 tasks can run at once (see [Rate limits](/docs/api/rate-limits)). Each
 study runs one task at a time, so this script never runs more than five tasks.
 If you add more datasets, lower `max_workers` or handle `429` responses.
 
@@ -148,7 +145,7 @@ If you add more datasets, lower `max_workers` or handle `429` responses.
 Save the [full script](#full-script) as `batch_analysis.py` beside
 `bioagent_client.py`, then run:
 
-```bash theme={null}
+```bash
 python batch_analysis.py
 ```
 
@@ -170,11 +167,13 @@ All five analyses scored 100/100.
 Every task stays in the project, so you can open any run in BioAgent to read
 the agent's work or ask follow-up questions.
 
-![Agent summary of the BRCA TP53 survival analysis with result files listed in the Results panel](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-batch-result.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=c19e869ac740cbb9d23ba5b3bd80db6f)
+> [!NOTE]
+> **Interface overview:** Agent summary of the BRCA TP53 survival analysis with result files listed in the Results panel
 
 A finished analysis (BRCA): the agent's summary, with report.md and result.json in the Results panel.
 
-![Grading table for the BRCA analysis with a score of 100 out of 100 and a rationale per criterion](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-batch-grade.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=0e06bac9b010b18abe0ef6fb65917f9e)
+> [!NOTE]
+> **Interface overview:** Grading table for the BRCA analysis with a score of 100 out of 100 and a rationale per criterion
 
 The BRCA grading task: a score and a reason for each rubric criterion.
 
@@ -189,7 +188,7 @@ The BRCA grading task: a score and a reason for each rubric criterion.
 
 ## Full script
 
-```python batch_analysis.py theme={null}
+```python batch_analysis.py
 """Batch analysis: run one analysis across many datasets, then grade each
 result in a second task."""
 
@@ -249,7 +248,6 @@ Save raw JSON (no code fence) at /mnt/results/score.json:
   "summary": "..."}}
 """.strip()
 
-
 def run_analysis(bioagent, project_id, study):
     task = bioagent.create_task(
         project_id=project_id,
@@ -264,7 +262,6 @@ def run_analysis(bioagent, project_id, study):
     print(f"[{study}] analysis task {task['id']}")
     bioagent.wait_for_task(task["id"], poll_interval_seconds=60)
     return bioagent.download_results(task["id"], Path("analysis-results") / study)
-
 
 def grade_analysis(bioagent, project_id, study, results_dir):
     # Upload the analysis output under study-specific names so every grading
@@ -293,14 +290,12 @@ def grade_analysis(bioagent, project_id, study, results_dir):
     grade_dir = bioagent.download_results(task["id"], results_dir / "grade")
     return json.loads((grade_dir / "score.json").read_text())
 
-
 def run_study(project_id, study):
     bioagent = BioAgentClient()  # one HTTP session per thread
     results_dir = run_analysis(bioagent, project_id, study)
     score = grade_analysis(bioagent, project_id, study, results_dir)
     result = json.loads((results_dir / "result.json").read_text())
     return study, result, score
-
 
 def main():
     bioagent = BioAgentClient()
@@ -320,7 +315,6 @@ def main():
             f"({result['cox_hr_ci_low']:.2f}-{result['cox_hr_ci_high']:.2f})"
         )
         print(f"{study:34} {ci:22} {result['cox_p']:>8.3g} {score['total_score']:>6}")
-
 
 if __name__ == "__main__":
     main()

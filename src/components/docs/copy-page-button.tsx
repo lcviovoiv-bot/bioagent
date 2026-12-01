@@ -1,13 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Copy } from "lucide-react";
 
-export function CopyPageButton({ markdown, lang = "en" }: { markdown: string; lang?: "zh" | "en" }) {
+export function CopyPageButton({
+  markdown,
+  lang = "en",
+}: {
+  markdown: string;
+  lang?: "zh" | "en";
+}) {
   const labels =
     lang === "zh"
       ? { copy: "复制本页", copied: "已复制" }
       : { copy: "Copy page", copied: "Copied" };
   const [copied, setCopied] = useState(false);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(markdown);
@@ -17,17 +25,19 @@ export function CopyPageButton({ markdown, lang = "en" }: { markdown: string; la
       setCopied(false);
     }
   }
+
   return (
     <button
       type="button"
       onClick={() => void copy()}
-      className="float-right ml-4 inline-flex h-9 items-center gap-2 rounded-lg border border-[#E1E5EE] bg-[#FFFFFF] px-3 text-[13px] text-[#61666B] hover:bg-[#F1F3F5]"
+      className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[var(--docs-border)] bg-[var(--docs-surface)] px-3 text-[13px] font-medium text-[var(--docs-ink-muted)] transition-colors hover:border-[var(--docs-accent-border)] hover:bg-[var(--docs-muted)] hover:text-[var(--docs-ink)]"
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-        <rect x="8" y="8" width="12" height="12" rx="2" />
-        <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-      </svg>
-      {copied ? labels.copied : labels.copy}
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-[var(--docs-check-icon)]" strokeWidth={2} aria-hidden="true" />
+      ) : (
+        <Copy className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+      )}
+      <span>{copied ? labels.copied : labels.copy}</span>
     </button>
   );
 }

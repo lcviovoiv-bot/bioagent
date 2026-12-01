@@ -1,27 +1,22 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Finalize an upload
 
 > Finish an upload so the file becomes available to the agent.
 
 Call this after sending the bytes to the `upload_url` from `POST /experimental/files`. Until then, the file is stored but not visible to tasks in the project.
 
-
 ## OpenAPI
 
-````yaml api-reference/openapi.json POST /experimental/files/{file_id}/finalize
+````yaml
 openapi: 3.1.0
 info:
   title: BioAgent API — V1
   description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/api/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      BioAgent public API base URL. Every endpoint on this page is served from
-      this host.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/files/{file_id}/finalize:

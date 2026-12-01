@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Refund Policy
 
 > When paid BioAgent plans qualify for a refund and how to request one
@@ -36,7 +32,7 @@ We may refund or correct charges caused by **billing mistakes**, including:
 * You were charged for the wrong plan or billing interval;
 * You were charged under the wrong academic/non-academic price when you were eligible for the academic discount at the time of purchase.
 
-If the issue is an academic discount or institution eligibility problem, please contact [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com) with the email address and institution that should be associated with the account.
+If the issue is an academic discount or institution eligibility problem, please contact [support@bioagent.cloud](mailto:support@bioagent.cloud) with the email address and institution that should be associated with the account.
 
 ## Service Issues
 
@@ -75,7 +71,7 @@ Unless the agreement says otherwise:
 
 ## How to Request a Refund
 
-To request a refund, contact BioAgent Support ([bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com)) with:
+To request a refund, contact BioAgent Support ([support@bioagent.cloud](mailto:support@bioagent.cloud)) with:
 
 * The email address associated with the account, or the admin email for a Team plan;
 * The charge date and amount;

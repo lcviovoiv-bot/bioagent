@@ -1,27 +1,22 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Get a message
 
 > Look up a single message by id.
 
 Works for a message you sent, an agent reply, or the `message_id` returned by a completed scientific review. A reply in progress has `status: "running"`; read it again for the content written since.
 
-
 ## OpenAPI
 
-````yaml api-reference/openapi.json GET /experimental/tasks/{task_id}/messages/{message_id}
+````yaml
 openapi: 3.1.0
 info:
   title: BioAgent API — V1
   description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/api/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      BioAgent public API base URL. Every endpoint on this page is served from
-      this host.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages/{message_id}:
@@ -100,9 +95,7 @@ paths:
                         content: >-
                           # Skill: genetic-variant-annotation
 
-
                           **Category**: genomics_genetics
-
 
                           **Description**: Annotate genomic variants in VCF
                           files with functional effects, clinical significance,

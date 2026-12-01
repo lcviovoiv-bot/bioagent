@@ -1,37 +1,39 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Start a task
 
 > Create an idle task inside a project, or start it immediately with initial messages.
 
-> **Partially available on BioAgent:** `disable_fallbacks` and `auto_mode` are applied. `plan_mode` drafts a plan before anything runs: the draft is written by the model in a single plan-only pass (no tools, nothing executed) and uses the same numbered `[ ]` checklist the Biomni kernel asks for (`make a plan first … Format your plan as a checklist with empty checkboxes`), persisted as a normal assistant message that `GET /messages/{id}` returns — no extra contract field. The gate records its id, and no turn executes until a follow-up message approves it; that approval turn receives the draft as its input. **Divergence from the kernel:** the kernel plans and then continues in the same autonomous run, checking steps off as it goes; here the plan parks until approved, and if no model is configured the draft falls back to a catalog-derived plan the message labels as derived. With `disable_fallbacks` set, a missing model answer is refused instead of degraded.
-
 The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
 
-A task created with `plan_mode` (and without `auto_mode`) reports `awaiting_approval` after its plan is drafted: the plan is waiting on your next message, and nothing has executed yet. Send the message to approve it.
+### Model tier
 
-`model` picks the tier the agent runs on. It is fixed when the task is created and cannot be changed afterwards, so start a new task to work on a different tier. Omit it to take the default.
+`model` picks the tier the agent runs on:
 
-`model_profile` (`standard` / `fast` / `premium` / `adaptive`) and `llm` (a concrete model id) are two ways to pick the model and are **mutually exclusive** — sending both answers `422 model_profile_llm_conflict`. `premium` is the tier the UI labels "Max"; the legacy `max` value is accepted and mapped to `premium`.
+* `standard`: the default balance of speed and capability
+* `fast`: lower latency on a lighter model
+* `max`: the highest-capability model
+* `adaptive`: BioAgent picks the model from the first message, and can pick again when a long task compacts its conversation
 
-Pass `initial_messages` to skip that second call: the messages are delivered to the task in the order you list them and the agent starts on the last one, reading the ones before it as the conversation so far. The task comes back as `running`.
+Omit it to take the default. An unknown tier returns `422`. The tier is fixed when the task is created, and [Send a message](/docs/api-reference/pages/send-message) does not accept `model`, so start a new task to work on a different tier.
 
+`disable_fallbacks: true` makes the task fail instead of switching to a fallback model or provider.
+
+### Starting work
+
+Pass `initial_messages` to skip the separate `POST /tasks/{id}/messages` call: the messages are delivered to the task in the order you list them and the agent starts on the last one, reading the ones before it as the conversation so far. The task comes back as `running`.
 
 ## OpenAPI
 
-````yaml api-reference/openapi.json POST /experimental/tasks
+````yaml
 openapi: 3.1.0
 info:
   title: BioAgent API — V1
   description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/api/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      BioAgent public API base URL. Every endpoint on this page is served from
-      this host.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks:
@@ -119,12 +121,14 @@ components:
                 - standard
                 - fast
                 - max
+                - adaptive
             - type: 'null'
           title: Model
           description: >-
             Model tier for this task: `standard` (the default balance of speed
-            and capability), `fast` (lower latency on a lighter model), or `max`
-            (the highest-capability model).
+            and capability), `fast` (lower latency on a lighter model), `max`
+            (the highest-capability model), or `adaptive` (chooses a model based
+            on task complexity).
         disable_fallbacks:
           type: boolean
           title: Disable Fallbacks

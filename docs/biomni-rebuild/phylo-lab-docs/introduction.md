@@ -1,77 +1,103 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
+# Welcome to BioAgent
 
-# Introduction
+> See what BioAgent can do and pick where to start
 
-> A research workspace where an AI agent can analyze data, run tools, and produce verifiable results
+BioAgent is an AI research workspace for biomedical and life-science work.
+You describe a goal in plain language, and BioAgent can inspect your files,
+search scientific sources, write and run code, and use specialized tools,
+then return results you can check in the same task.
 
-BioAgent is an AI research workspace for biomedical and life-science work. You
-describe a goal in natural language; BioAgent can inspect your files, search
-scientific sources, write and run code, use specialized tools, and return
-results in the same task.
+## Choose a path
+
+> [card] [Get started](/docs/quickstart)
+>
+> Go from your first sign-in to a result you can check.
+
+> [card] [Bring in your data](/docs/data/bring-in-your-data)
+>
+> Upload your files and attach them to a task.
+
+> [card] [Review and check results](/docs/tasks/review-results)
+>
+> Open what BioAgent produced and check its sources and code.
 
 ## What you can do
 
-BioAgent supports work such as:
+* Literature and database research with linked sources
+* Statistical analysis and publication-ready figures
+* Genomics, transcriptomics, single-cell and multi-omics workflows
+* Protein structure prediction and molecular design
+* Custom analysis in Python, R or the shell
+* Larger CPU, high-memory, GPU or [pipeline](/docs/features/pipelines) workloads
 
-* literature and database research with linked sources;
-* statistical analysis and publication-ready visualization;
-* genomics, transcriptomics, single-cell, and multi-omics workflows;
-* protein structure prediction and molecular design;
-* custom Python, R, and shell-based analysis; and
-* larger CPU, high-memory, GPU, or pipeline workloads.
+The resources, models and integrations you can use depend on your plan and
+workspace setup.
 
-The exact resources, models, and integrations available depend on your plan and
-workspace configuration.
+## Browse by topic
 
-## How work is organized
-
-> [card] [Projects](https://bioagent.cloud/docs/features/projects-and-drive)
+> [card] [Run a task](/docs/tasks/run-a-task)
 >
-> Group related tasks and files around a research question or dataset.
+> Run tasks and check results: start, steer and review a task.
 
-> [card] Tasks
+> [card] [Bring in your data](/docs/data/bring-in-your-data)
 >
-> Keep one analysis or research thread in a focused conversation.
+> Data and files: upload files or import them from cloud storage.
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities)
+> [card] [Work with molecules](/docs/features/chemical-structures)
 >
-> Attach reusable, domain-specific workflows to a request.
+> View scientific data: molecules, genomics and imaging files.
 
-> [card] Results
+> [card] [Skills](/docs/features/skills-and-capabilities)
 >
-> Preview, download, and continue working with generated files.
+> Skills, tools and resources: reusable workflows, databases and connectors.
 
-Every account starts with a **Quick Tasks** project for one-off work. Create
-additional projects when tasks should share files, context, instructions, or
-collaborators.
-
-## What happens after you send a request
-
-BioAgent can plan the work, start an isolated cloud workspace when computation is
-needed, and show its tool activity as the task progresses. Generated artifacts
-appear in the conversation and Results panel. Long-running compute can continue
-as background work and report back to the same task.
-
-BioAgent is an assistant, not an authority. Inspect source material, parameters,
-generated files, and important conclusions. For high-stakes work, use
-[Scientific Review](https://bioagent.cloud/docs/features/scientific-review) and independent expert review.
-
-## Start here
-
-> [card] [Quickstart](https://bioagent.cloud/docs/quickstart)
+> [card] [Pipelines](/docs/features/pipelines)
 >
-> Run a first task and work with its output.
+> Pipelines and compute: run Nextflow workflows and choose models and compute.
 
-> [card] [How to prompt](https://bioagent.cloud/docs/how-to-prompt)
+> [card] [Projects and Drive](/docs/features/projects-and-drive)
+>
+> Projects and teamwork: organize work and share it with colleagues.
+
+> [card] [Manage your account and usage](/docs/account/manage-account)
+>
+> Your account: settings, usage, memory and billing.
+
+> [card] [FAQ](/docs/faq)
+>
+> Support: common questions, bug reports and how to reach the team.
+
+## Deployment options
+
+BioAgent runs in three ways. See [Deployment options](/docs/deployment-options)
+to compare them.
+
+> [card] [BioAgent Cloud](/docs/deployment-options#bioagent-cloud)
+>
+> Shared platform for individuals and small teams.
+
+> [card] [BioAgent Hosted](/docs/deployment-options#bioagent-hosted)
+>
+> Your organization's own environment, run by BioAgent.
+
+> [card] [Enterprise Hosted](/docs/deployment-options#enterprise-hosted)
+>
+> Inside your own AWS account and private network.
+
+## Related guides
+
+> [card] [How to prompt](/docs/how-to-prompt)
 >
 > Give BioAgent the context and constraints it needs.
 
-> [card] [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities)
+> [card] [Models and compute](/docs/features/models-and-compute)
 >
-> Start from a reusable scientific workflow.
+> Choose a model profile and understand how work runs.
 
-> [card] [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute)
+> [card] [Resources](/docs/features/resources)
 >
-> Choose a model profile and understand execution.
+> Browse the databases, tools and packages BioAgent can use.
+
+> [card] [Scientific review](/docs/features/scientific-review)
+>
+> Ask a second agent to critique a finished answer.

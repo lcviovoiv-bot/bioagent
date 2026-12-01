@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 快速开始
 
 > 从 API 密钥到运行智能体任务并下载结果
@@ -13,13 +9,13 @@
 
 下面的步骤假设你的密钥已设置为 `BIOAGENT_API_KEY`：
 
-```bash theme={null}
+```bash
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
 要测试 API 密钥，可以尝试列出项目：
 
-```bash theme={null}
+```bash
 curl https://bioagent.cloud/api/v1/projects \
   -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
@@ -32,7 +28,7 @@ curl https://bioagent.cloud/api/v1/projects \
 
 开始之前，我们先创建一个项目。项目用于把相关任务与文件归在一起：
 
-```bash theme={null}
+```bash
 PROJECT_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/projects \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
@@ -41,7 +37,7 @@ PROJECT_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/projects \
 
 返回内容类似：
 
-```json theme={null}
+```json
 {
   "id": "prj_014OwAG97UY0UfcHlLHQRnKO",
   "type": "project",
@@ -56,7 +52,7 @@ PROJECT_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/projects \
 
 现在有了项目，我们来启动一个任务。任务是与智能体的一次对话：
 
-```bash theme={null}
+```bash
 TASK_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
@@ -72,7 +68,7 @@ TASK_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks \
 
 返回内容类似：
 
-```json theme={null}
+```json
 {
   "id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
   "type": "task",
@@ -88,14 +84,14 @@ TASK_ID=$(curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks \
 
 智能体开始工作后，我们来检查它。`status` 会从 `running` 变为 `completed`、`failed` 或 `cancelled`：
 
-```bash theme={null}
+```bash
 curl -s https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" | jq -r '.status'
 ```
 
 完整记录返回内容类似：
 
-```json theme={null}
+```json
 {
   "id": "tsk_017ilCeuDpMWTSH9Ah1syUGJ",
   "type": "task",
@@ -114,7 +110,7 @@ curl -s https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID \
 
 任务完成后，我们来收集输出。保存智能体写出的文件：
 
-```bash theme={null}
+```bash
 curl -s "https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/results?with_urls=true" \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   | jq -r '.data[] | .download_url + " -o " + .name' \
@@ -123,7 +119,7 @@ curl -s "https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/results?with_
 
 结果列表返回内容类似：
 
-```json theme={null}
+```json
 {
   "type": "list",
   "data": [
@@ -150,7 +146,7 @@ curl -s "https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/results?with_
 
 现在有了结果，我们继续对话。在同一个任务中提出后续问题：
 
-```bash theme={null}
+```bash
 curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/messages \
   -H "Authorization: Bearer $BIOAGENT_API_KEY" \
   -H "Content-Type: application/json" \
@@ -160,7 +156,7 @@ curl -s -X POST https://bioagent.cloud/api/v1/experimental/tasks/$TASK_ID/messag
 这会返回更新后的任务和你刚发送的消息。回复不在本次响应里：轮询 `GET /tasks/{id}` 直到
 `status` 离开 `running`，再从 `GET /tasks/{id}/messages` 读取。
 
-```json theme={null}
+```json
 {
   "type": "message_result",
   "task": {

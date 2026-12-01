@@ -1,8 +1,7 @@
-# BioAgent Lab docs snapshot
+# BioAgent Help Center Documentation Corpus
 
-- **Source:** https://bioagent.cloud/docs/
-- **Scraped:** 2026-11-03 (Asia/Shanghai)
-- **Method:** upstream `.md` URLs + `llms.txt` / `llms-full.txt` via curl/WebFetch (Firecrawl not used)
-- **Purpose:** Reference snapshot for BioAgent / A1 rebuild work under `docs/biomni-rebuild/`. Prefer the live site when they disagree.
+- **Pages:** 69 canonical bilingual (EN / ZH) pages
+- **Updated:** 2026-12-01
+- **Machine-readable endpoints:** `/docs/llms.txt` and `/docs/llms-full.txt`
 
-See `INDEX.md` for the full page inventory (50 pages).
+See `INDEX.md` for the complete 69-page inventory.

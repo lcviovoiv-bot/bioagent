@@ -1,61 +1,77 @@
-# Biomni Lab
+# BioAgent Help Center
 
-- [Introduction](https://bioagent.cloud/docs/introduction): A research workspace where an AI agent can analyze data, run tools, and produce verifiable results
-- [Quickstart](https://bioagent.cloud/docs/quickstart): Create a task, add your data, and work with Biomni's results
-- [How to Prompt](https://bioagent.cloud/docs/how-to-prompt): Give Biomni a clear scientific goal, the right inputs, and useful constraints
-- [FAQ](https://bioagent.cloud/docs/faq): Frequently asked questions about Biomni Lab
-- [Projects & Drive](https://bioagent.cloud/docs/features/projects-and-drive): Organize related tasks, files, results, and project-wide instructions
-- [Skills](https://bioagent.cloud/docs/features/skills-and-capabilities): Start from a proven scientific workflow
-- [Pipelines](https://bioagent.cloud/docs/features/pipelines): Prepare, run, and review scientific workflows with Nextflow
-- [Resources](https://bioagent.cloud/docs/features/resources): Point Biomni at scientific databases, tools, and packages
-- [Scientific Review](https://bioagent.cloud/docs/features/scientific-review): Ask a second agent to critique a completed Biomni response
-- [Models & Compute](https://bioagent.cloud/docs/features/models-and-compute): Choose a model profile and understand how Biomni runs computational work
-- [Cloud Storage](https://bioagent.cloud/docs/features/cloud-storage): Bring files into a project from connected drives or public links
-- [Collaboration](https://bioagent.cloud/docs/features/collaboration): Share projects with members of your Team workspace
-- [MCP Connectors](https://bioagent.cloud/docs/features/connectors): Connect external tools and services so the agent can use them in your tasks
-- [Personalization & Memory](https://bioagent.cloud/docs/features/memory): Set persistent preferences and project-specific instructions
-- [Structure Editing](https://bioagent.cloud/docs/features/structure-editing): Edit structures through text instructions, and see what is not supported yet
-- [Deployment Options](https://bioagent.cloud/docs/features/deployment-options): How BioAgent is delivered as a hosted service, and what is not offered today
-- [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq): Frequently asked questions about Biomni Lab pricing, plans, and billing
-- [Report a Bug](https://bioagent.cloud/docs/support/bug-reporting): Send the details the Biomni team needs to investigate a product issue
-- [Customer Support](https://bioagent.cloud/docs/support/customer-support): Get product, account, billing, or technical help
-- [Refund Policy](https://bioagent.cloud/docs/support/refund-policy): When paid Biomni Lab plans qualify for a refund and how to request one
-- [Verifying AI-Generated Content](https://bioagent.cloud/docs/support/verifying-ai-generated-content): How to check whether content came from Biomni, using free tools
-- [Quickstart](https://bioagent.cloud/docs/api/quickstart): From an API key to running an agent task and downloading its results
-- [Authentication](https://bioagent.cloud/docs/api/authentication): Create an API key and authenticate your requests to the BioAgent API
-- [Errors](https://bioagent.cloud/docs/api/errors): Status codes and error responses for the BioAgent API
-- [Rate limits](https://bioagent.cloud/docs/api/rate-limits): Request limits for each BioAgent API endpoint
-- [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python)
-- [Running a benchmark](https://bioagent.cloud/docs/api/recipes/running-a-benchmark): A pattern for benchmarking Biomni through the BioAgent API
-- [Create a project](https://bioagent.cloud/docs/api-reference/pages/create-project): Create a project to group related tasks and files.
-- [List projects](https://bioagent.cloud/docs/api-reference/pages/list-projects): List your projects, newest first.
-- [Get a project](https://bioagent.cloud/docs/api-reference/pages/get-project): Get a project by id.
-- [Update a project](https://bioagent.cloud/docs/api-reference/pages/update-project): Rename a project or edit its description.
-- [Delete a project](https://bioagent.cloud/docs/api-reference/pages/delete-project): Delete a project and everything in it.
-- [Start a task](https://bioagent.cloud/docs/api-reference/pages/start-task): Create an idle task inside a project, or start it immediately with initial messages.
-- [List tasks](https://bioagent.cloud/docs/api-reference/pages/list-tasks): List a project's tasks, newest first.
-- [Get a task](https://bioagent.cloud/docs/api-reference/pages/get-task): Get a task, its status, and any scientific reviews of it.
-- [Delete a task](https://bioagent.cloud/docs/api-reference/pages/delete-task): Delete a task and its messages.
-- [Cancel a task](https://bioagent.cloud/docs/api-reference/pages/cancel-task): Stop a running task.
-- [Run a scientific review](https://bioagent.cloud/docs/api-reference/pages/review-task): Check a completed task's analysis for scientific accuracy.
-- [List task results](https://bioagent.cloud/docs/api-reference/pages/list-results): List the files the agent produced under a task, each with a download link.
-- [Download a result](https://bioagent.cloud/docs/api-reference/pages/download-result): Get a fresh download link for one of a task's result files.
-- [Send a message](https://bioagent.cloud/docs/api-reference/pages/send-message): Send a message to the agent and get its reply.
-- [List messages](https://bioagent.cloud/docs/api-reference/pages/list-messages): List a task's messages in order, oldest first.
-- [Get a message](https://bioagent.cloud/docs/api-reference/pages/get-message): Look up a single message by id.
-- [Cancel a reply](https://bioagent.cloud/docs/api-reference/pages/cancel-reply): Stop the agent while it is writing this reply.
-- [List skills](https://bioagent.cloud/docs/api-reference/pages/list-skills): List the skills you can run in a task.
-- [Upload a file](https://bioagent.cloud/docs/api-reference/pages/upload-file): Start an upload so the agent can use the file in a task.
-- [Get multipart part URLs](https://bioagent.cloud/docs/api-reference/pages/get-part-urls): Get upload URLs for a multipart upload's parts.
-- [Finalize an upload](https://bioagent.cloud/docs/api-reference/pages/finalize-upload): Finish an upload so the file becomes available to the agent.
-- [List files](https://bioagent.cloud/docs/api-reference/pages/list-files): List the files uploaded to a project.
-- [Get a file](https://bioagent.cloud/docs/api-reference/pages/get-file): Get metadata for one uploaded file.
-- [Download a file](https://bioagent.cloud/docs/api-reference/pages/download-file): Download an input or result file.
+> Complete documentation index for BioAgent — the AI research workspace for biomedical science.
 
-## OpenAPI Specs
+- [Welcome to BioAgent](en/docs/introduction): See what BioAgent can do and pick where to start
+- [Get started](en/docs/quickstart): Go from your first sign-in to a result you have checked
+- [How to prompt](en/docs/how-to-prompt): Give BioAgent a clear scientific goal, the right inputs, and useful constraints
+- [Run a task](en/docs/tasks/run-a-task): Start a task, answer BioAgent's questions, approve its plan, steer the run and pick up the result
+- [Review and check results](en/docs/tasks/review-results): Find a task's files, check the sources and code behind an answer, get a scientific review, and record what you learned
+- [Organize your tasks](en/docs/tasks/organize-tasks): Group, rename, move, archive and find tasks in a project, and branch a conversation into a new task
+- [Scientific review](en/docs/features/scientific-review): Ask a second agent to critique a completed BioAgent response
+- [Bring in your data](en/docs/data/bring-in-your-data): Upload files to a project, find and preview them, and attach them to a task
+- [Import from cloud storage](en/docs/features/cloud-storage): Bring files into a project from connected drives or public links
+- [Work with molecules](en/docs/features/chemical-structures): View, draw and edit small molecules, and inspect protein and ligand structures in 3D
+- [View genomics and imaging files](en/docs/viewers/genomics-and-imaging): Open variant calls, read alignments, plasmid maps and whole-slide images from a task's results without downloading them
+- [Skills](en/docs/features/skills-and-capabilities): Start from a proven scientific workflow
+- [Resources](en/docs/features/resources): Point BioAgent at scientific databases, tools, and packages
+- [Connectors](en/docs/features/connectors): Connect external tools and services so the agent can use them in your tasks
+- [Pipelines](en/docs/features/pipelines): Prepare, run, and review scientific workflows with Nextflow
+- [Models and compute](en/docs/features/models-and-compute): Choose a model profile and understand how BioAgent runs computational work
+- [Projects and Drive](en/docs/features/projects-and-drive): Organize related tasks, files, results, and project-wide instructions
+- [Share results with colleagues](en/docs/teams/share-results): Send a read-only replay of a task to the people you choose, and open one that was shared with you
+- [Collaboration](en/docs/features/collaboration): Share a project with members of your workspace and choose what each person can do
+- [Manage your account and usage](en/docs/account/manage-account): Set your preferences, pick a model for each task, keep an eye on your usage, upgrade to Pro, and manage your profile and privacy
+- [Connect data sources with API keys](en/docs/account/integrations): Add your API key for an external data service so BioAgent can use it in your tasks, and remove it when you're done
+- [Personalization and memory](en/docs/features/memory): Set persistent preferences and project-specific instructions
+- [Pricing FAQ](en/docs/pricing-faq): Frequently asked questions about BioAgent pricing, plans, and billing
+- [Refund Policy](en/docs/support/refund-policy): When paid BioAgent plans qualify for a refund and how to request one
+- [Deployment options](en/docs/deployment-options): Run BioAgent on BioAgent Cloud, in a dedicated hosted environment of your own, or Enterprise Hosted in your own VPC
+- [Set up your team](en/docs/admin/set-up-your-team): Create a Team workspace for your group, invite colleagues, keep track of seats and switch between your personal and team workspaces
+- [Manage people and usage](en/docs/admin/people-and-usage): Change who has access and what role they hold, follow credit use across your organization and set limits on how much people can use
+- [Set data and tool policies](en/docs/admin/data-and-tool-policies): Decide which websites analyses can reach, which connectors people can use, who can upload data and how proprietary data is protected
+- [Chemist: profile and rank a compound series](en/docs/workflows/chemist-hit-triage): Turn a short SMILES list into a ranked table of physicochemical properties that you have checked, corrected and exported for your team
+- [Safety scientist: build a sourced safety assessment](en/docs/workflows/safety-assessment): Turn a question about a drug target into a literature-grounded safety assessment that you have checked against its sources, reviewed and exported
+- [DMPK scientist: run a PK analysis you can defend](en/docs/workflows/pk-analysis): Take a concentration-time file to a non-compartmental parameter table and plots whose method and code you have checked, then export the report
+- [Find and fix a problem](en/docs/support/troubleshooting): Match what you see in BioAgent to its cause, try the fix, and know when to ask for help
+- [FAQ](en/docs/faq): Find a quick answer to a common question and the guide that covers it in full
+- [Report a bug](en/docs/support/bug-reporting): Send the BioAgent team the details it needs to investigate a product issue
+- [Contact support](en/docs/support/customer-support): Get help with the product, your account, billing or a technical problem
+- [Verifying AI-Generated Content](en/docs/support/verifying-ai-generated-content): How to check whether content came from BioAgent, using free tools
+- [What's new](en/docs/whats-new): See the latest BioAgent product updates, newest first.
+- [Quickstart](en/docs/api/quickstart): From an API key to running an agent task and downloading its results
+- [Authentication](en/docs/api/authentication): Create an API key and authenticate your requests to the BioAgent API
+- [Errors](en/docs/api/errors): Status codes and error responses for the BioAgent API
+- [Rate limits](en/docs/api/rate-limits): Request limits for each BioAgent API endpoint
+- [Building a Python client](en/docs/api/recipes/wrapping-the-api-in-python): Wrap the BioAgent API in a small reusable Python helper module
+- [Running and grading an analysis](en/docs/api/recipes/running-an-analysis): Run an analysis task through the BioAgent API, then grade its result in a second task
+- [Running batch analyses in parallel](en/docs/api/recipes/batch-analysis): Run one analysis on many datasets in parallel, then grade each result in a second task
+- [Reviewing a gene list](en/docs/api/recipes/gene-list-review): Send a gene list for a first-pass review, then hand what it flags to a scientist to check
+- [Create a project](en/docs/api-reference/pages/create-project): Create a project to group related tasks and files.
+- [List projects](en/docs/api-reference/pages/list-projects): List your projects, newest first.
+- [Get a project](en/docs/api-reference/pages/get-project): Get a project by id.
+- [Update a project](en/docs/api-reference/pages/update-project): Rename a project or edit its description.
+- [Delete a project](en/docs/api-reference/pages/delete-project): Delete a project and everything in it.
+- [Start a task](en/docs/api-reference/pages/start-task): Create an idle task inside a project, or start it immediately with initial messages.
+- [List tasks](en/docs/api-reference/pages/list-tasks): List a project's tasks, newest first.
+- [Get a task](en/docs/api-reference/pages/get-task): Get a task, its status, and any scientific reviews of it.
+- [Delete a task](en/docs/api-reference/pages/delete-task): Delete a task and its messages.
+- [Cancel a task](en/docs/api-reference/pages/cancel-task): Stop a running task.
+- [Run a scientific review](en/docs/api-reference/pages/review-task): Check a completed task's analysis for scientific accuracy.
+- [List task results](en/docs/api-reference/pages/list-results): List the files the agent produced under a task, each with a download link.
+- [Download a result](en/docs/api-reference/pages/download-result): Get a fresh download link for one of a task's result files.
+- [Send a message](en/docs/api-reference/pages/send-message): Send a message to the agent and get its reply.
+- [List messages](en/docs/api-reference/pages/list-messages): List a task's messages in order, oldest first.
+- [Get a message](en/docs/api-reference/pages/get-message): Look up a single message by id.
+- [Cancel a reply](en/docs/api-reference/pages/cancel-reply): Stop the agent while it is writing this reply.
+- [List skills](en/docs/api-reference/pages/list-skills): List the skills you can run in a task.
+- [Upload a file](en/docs/api-reference/pages/upload-file): Start an upload so the agent can use the file in a task.
+- [Get multipart part URLs](en/docs/api-reference/pages/get-part-urls): Get upload URLs for a multipart upload's parts.
+- [Finalize an upload](en/docs/api-reference/pages/finalize-upload): Finish an upload so the file becomes available to the agent.
+- [List files](en/docs/api-reference/pages/list-files): List the files uploaded to a project.
+- [Get a file](en/docs/api-reference/pages/get-file): Get metadata for one uploaded file.
+- [Download a file](en/docs/api-reference/pages/download-file): Download an input or result file.
 
-- [openapi](/api-reference/openapi.json)
+## Full text
 
-## Optional
-
-- [Slack Community](https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA)
+- [Full documentation corpus](en/docs/llms-full.txt)

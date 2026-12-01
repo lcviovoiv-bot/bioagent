@@ -1,14 +1,10 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 错误
 
 > BioAgent API 的状态码与错误响应
 
 所有错误都返回相同的响应体：
 
-```json theme={null}
+```json
 {
   "type": "error",
   "error": {

@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 运行并评分一次分析
 
 > 通过 BioAgent API 运行一次分析任务，再在第二个任务中为其结果评分
@@ -26,7 +22,7 @@ BioAgent API 让你可以用程序运行分析，并自动检查其结果。本�
 
 安装 `requests`，然后设置 API 密钥：
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
@@ -43,7 +39,7 @@ export BIOAGENT_API_KEY="<your-api-key>"
 
 把这个脚本（包含分析与评分提示词）保存为 `analysis.py`，与 `bioagent_client.py` 放在同一目录：
 
-```python analysis.py theme={null}
+```python analysis.py
 import json
 import tarfile
 from pathlib import Path
@@ -162,7 +158,6 @@ Include all seven criteria. Set total_score to the point sum clamped to the
 0-100 range. Do not wrap the JSON in a Markdown code fence.
 """.strip()
 
-
 def stage_input_files():
     archive_url = (
         "https://datahub.assets.cbioportal.org/breast_msk_2018.tar.gz"
@@ -188,7 +183,6 @@ def stage_input_files():
             paths.append(path)
             print(f"Staged: {path}")
     return paths
-
 
 def run_analysis_task(bioagent, input_paths):
     # Call the BioAgent API to create a project for the analysis.
@@ -232,7 +226,6 @@ def run_analysis_task(bioagent, input_paths):
     print(f"Analysis trace: {trace_path}")
     return task_id, output_directory
 
-
 def score_results_with_llm_judge(bioagent, analysis_task_id, output_directory):
     # Call the BioAgent API to create an isolated project for the judge.
     judge_project = bioagent.create_project(
@@ -270,13 +263,11 @@ def score_results_with_llm_judge(bioagent, analysis_task_id, output_directory):
     print(f"Judge score: {score['total_score']}/100")
     print(f"Judge details: {score_path}")
 
-
 def main():
     bioagent = BioAgentClient()
     input_paths = stage_input_files()
     task_id, output_directory = run_analysis_task(bioagent, input_paths)
     score_results_with_llm_judge(bioagent, task_id, output_directory)
-
 
 if __name__ == "__main__":
     main()
@@ -297,6 +288,6 @@ if __name__ == "__main__":
 
 如果选择同时启动多个任务，可能会触达账户限制。这些限制会以 `429` 错误的形式从 BioAgent API 或 BioAgent 智能体使用的内部工具（例如在 HPC 上派生的任务）返回。如果遇到这些错误，请限制通过 BioAgent API 启动的任务数量。
 
-```bash theme={null}
+```bash
 python analysis.py
 ```

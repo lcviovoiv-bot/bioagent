@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 构建 Python 客户端
 
 在官方 Python SDK 推出之前，如果你想用 Python 库而不是直接与 API 交互，可以使用本配方获得 BioAgent API 的基础 Python SDK。
@@ -13,7 +9,7 @@
 
 安装 `requests`，然后设置 API 密钥：
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
@@ -36,7 +32,7 @@ export BIOAGENT_API_KEY="<your-api-key>"
 
 复制此文件并保存为 `bioagent_client.py`：
 
-```python bioagent_client.py theme={null}
+```python bioagent_client.py
 import json
 import mimetypes
 import os
@@ -45,7 +41,6 @@ from pathlib import Path, PurePosixPath
 
 import requests
 
-
 BIOAGENT_BASE_URL = os.getenv("BIOAGENT_BASE_URL", "https://bioagent.cloud/api/v1")
 REQUEST_TIMEOUT_SECONDS = 60
 POLL_INTERVAL_SECONDS = 15
@@ -53,7 +48,6 @@ TASK_TIMEOUT_SECONDS = 24 * 60 * 60
 TERMINAL_TASK_STATUSES = {"completed", "failed", "cancelled"}
 MESSAGE_PAGE_LIMIT = 500
 MAX_MESSAGE_PAGES = 1000
-
 
 class BioAgentClient:
     def __init__(self, api_key=None, api_base=None):
@@ -243,20 +237,19 @@ class BioAgentClient:
 
         return output_directory
 
-
 if __name__ == "__main__":
     print(json.dumps(BioAgentClient().list_projects(), indent=2))
 ```
 
 运行它，通过列出你的项目来验证 API 密钥：
 
-```bash theme={null}
+```bash
 python bioagent_client.py
 ```
 
 要导入它，请把 `bioagent_client.py` 放在脚本旁边：
 
-```python theme={null}
+```python
 # some-directory/
 # ├── bioagent_client.py
 # └── analysis.py  # The file where you're importing bioagent_client

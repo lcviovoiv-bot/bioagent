@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Authentication
 
 > Create an API key and authenticate your requests to the BioAgent API
@@ -32,28 +28,28 @@ that workspace.
 
 ## Base URL
 
-Use this base URL for every request:
+For the self-serve platform, use:
 
 ```
-https://bioagent.cloud/api/v1
+https://api.bioagent.cloud/v1
 ```
 
-Enterprise and self-hosted deployments may expose a different base URL; use the
-one issued with your account.
+If you're an Enterprise customer, contact your BioAgent representative for your
+API base URL.
 
 ## Authenticate a request
 
 Send the key as a **bearer token** in the `Authorization` header:
 
-```bash curl theme={null}
-curl https://bioagent.cloud/api/v1/projects \
+```bash curl
+curl https://api.bioagent.cloud/v1/projects \
   -H "Authorization: Bearer $BIOAGENT_API_KEY"
 ```
 
-```python Python theme={null}
+```python Python
 import os, requests
 
-BASE = "https://bioagent.cloud/api/v1"
+BASE = "https://api.bioagent.cloud/v1"
 headers = {"Authorization": f"Bearer {os.environ['BIOAGENT_API_KEY']}"}
 
 resp = requests.get(f"{BASE}/projects", headers=headers)
@@ -70,10 +66,10 @@ Keys can carry an expiration. An expired key stops working automatically.
 
 ## Next steps
 
-> [card] [Quickstart](https://bioagent.cloud/docs/api/quickstart)
+> [card] [Quickstart](/docs/api/quickstart)
 >
 > Key → project → task → results, end to end.
 
-> [card] [Errors](https://bioagent.cloud/docs/api/errors)
+> [card] [Errors](/docs/api/errors)
 >
 > Status codes, error handling, and retries.
