@@ -22,6 +22,7 @@
  * 测试可以用真实临时目录，也可以完全不过磁盘。
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import type { Dirent } from "node:fs";
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 
@@ -159,9 +160,9 @@ export async function listWorkspace(input: {
   const real = await assertRealPathInside(base, resolved.absolute);
   if (!real.ok) return real;
 
-  let dirents: Awaited<ReturnType<typeof readdir>>;
+  let dirents: Dirent[];
   try {
-    dirents = await readdir(real.real, { withFileTypes: true });
+    dirents = await readdir(real.real, { withFileTypes: true, encoding: "utf8" });
   } catch (error) {
     console.error("swarm_workspace_readdir_failed", { key: resolved.key, error: String(error).slice(0, 200) });
     return { ok: false, code: "not_found" };

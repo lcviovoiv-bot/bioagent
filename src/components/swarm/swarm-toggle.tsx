@@ -21,7 +21,7 @@
  * 这个组件**不做权限判定**：真正的闸在服务端（`gate.ts` 的 403 `swarm_disabled`）。
  * 这里锁死/弹窗只是让用户别白点。
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Network } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
@@ -29,9 +29,9 @@ import { recordSwarmModeTried, readSwarmModeTried } from "@/lib/agent/swarm/pref
 import { SWARM_TRACK_EVENT, SWARM_UPGRADE_ENTRY_POINT, swarmCopy } from "@/lib/agent/swarm/swarm-copy";
 
 export interface SwarmToggleProps {
-  /** 当前是否开启（受控）。 */
-  swarm: boolean;
-  onSwarmChange: (next: boolean) => void;
+  /** 当前是否开启；传入时受控，省略时回落到组件内部状态（默认关闭）。 */
+  swarm?: boolean;
+  onSwarmChange?: (next: boolean) => void;
   /** 本任务已经是 swarm（运行中/已批准）。此时开关锁死，E1-9。 */
   swarmTask?: boolean;
   /** 套餐档位；`"free"` 时走升级闸门（E1-9）。 */
@@ -57,8 +57,11 @@ export function SwarmToggle({
   onTrack,
   onRequestUpgrade,
   className,
-}: SwarmToggleProps) {
+}: SwarmToggleProps = {}) {
   const { locale } = useI18n();
+  const [internalSwarm, setInternalSwarm] = useState(false);
+  const isControlled = swarm !== undefined;
+  const enabled = isControlled ? swarm : internalSwarm;
   const locked = swarmTask === true || disabled;
   const gated = pricingTier === "free" && !enterpriseDeployment;
 
@@ -79,13 +82,15 @@ export function SwarmToggle({
     if (locked) return;
     // 免费档闸门只在"想打开"时生效：一个已经开着的开关（老会话/企业转个人）
     // 必须还能关掉，否则用户被永久困在一个会花钱的模式里。
-    if (gated && !swarm) {
+    if (gated && !enabled) {
       onTrack?.(SWARM_TRACK_EVENT);
       onRequestUpgrade?.({ entryPoint: SWARM_UPGRADE_ENTRY_POINT });
       void recordSwarmModeTried();
       return;
     }
-    onSwarmChange(!swarm);
+    const next = !enabled;
+    if (!isControlled) setInternalSwarm(next);
+    onSwarmChange?.(next);
   };
 
   const tooltip = locked && swarmTask ? swarmCopy("swarmModeActiveTooltip", locale) : swarmCopy("swarmModeDescription", locale);
@@ -94,21 +99,21 @@ export function SwarmToggle({
     <button
       type="button"
       role="switch"
-      aria-checked={swarm}
+      aria-checked={enabled}
       aria-disabled={locked}
       aria-label={swarmCopy("swarmMode", locale)}
       title={tooltip}
       data-testid="run-options-swarm"
-      data-enabled={swarm}
+      data-enabled={enabled}
       data-locked={locked}
-      data-gated={gated && !swarm}
+      data-gated={gated && !enabled}
       data-pricing-tier={pricingTier ?? ""}
       disabled={locked}
       onClick={handleClick}
       className={cn(
         "inline-flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] transition-colors",
         locked ? "cursor-not-allowed opacity-60" : "hover:bg-accent",
-        swarm ? "text-foreground" : "text-muted-foreground",
+        enabled ? "text-foreground" : "text-muted-foreground",
         className,
       )}
     >
@@ -118,13 +123,13 @@ export function SwarmToggle({
         {swarmCopy("swarmModeBeta", locale)}
       </span>
       <span className="ml-auto flex items-center gap-1.5">
-        {gated && !swarm ? (
+        {gated && !enabled ? (
           <span className="text-[10px] text-muted-foreground">{swarmCopy("swarmModeUnlock", locale)}</span>
         ) : null}
         <span
           className={cn(
             "h-1.5 w-1.5 shrink-0 rounded-full",
-            swarm ? "bg-primary" : "bg-muted-foreground/40",
+            enabled ? "bg-primary" : "bg-muted-foreground/40",
           )}
           aria-hidden="true"
         />
