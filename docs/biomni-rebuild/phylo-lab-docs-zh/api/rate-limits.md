@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 速率限制
 
 > 每个 BioAgent API 端点的请求限制

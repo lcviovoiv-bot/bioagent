@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 发送消息
 
 > 向智能体发送消息并获取其回复。
@@ -126,9 +122,7 @@ paths:
                       content: >-
                         # Skill: genetic-variant-annotation
 
-
                         **Category**: genomics_genetics
-
 
                         **Description**: Annotate genomic variants in VCF files
                         with functional effects, clinical significance, and

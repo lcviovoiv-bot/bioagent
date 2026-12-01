@@ -452,3 +452,113 @@
     animation: none;
   }
 }
+
+/* ── BioAgent Help Center (/docs) scoped theme & editorial typography ─────── */
+.bioagent-docs {
+  --docs-bg: #ffffff;
+  --docs-surface: #ffffff;
+  --docs-card: #f9fafb;
+  --docs-secondary: #f5f6f7;
+  --docs-muted: #f1f3f5;
+  --docs-hover: #ebeef2;
+  --docs-border: #e1e5ee;
+  --docs-guide: #d0d7e5;
+  --docs-ink: #0f1115;
+  --docs-ink-muted: #61666b;
+  --docs-ink-subtle: #7a8088;
+  --docs-accent: #4176e6;
+  --docs-accent-hover: #3565d1;
+  --docs-accent-ink: #2e4780;
+  --docs-accent-soft: #edf3fe;
+  --docs-accent-border: #c7d7ff;
+  --docs-toc-glow: linear-gradient(90deg, rgba(65, 118, 230, 0.12), transparent 85%);
+
+  --docs-note-bg: #f5f6f7;
+  --docs-note-border: #e1e5ee;
+  --docs-note-icon: #61666b;
+  --docs-tip-bg: #edf3fe;
+  --docs-tip-border: #c7d7ff;
+  --docs-tip-icon: #4176e6;
+  --docs-warning-bg: #f8fbff;
+  --docs-warning-border: #b5c7fe;
+  --docs-warning-icon: #466cc1;
+  --docs-danger-bg: #fef2f2;
+  --docs-danger-border: #fecaca;
+  --docs-danger-icon: #dc2626;
+  --docs-check-bg: #ecfdf5;
+  --docs-check-border: #a7f3d0;
+  --docs-check-icon: #059669;
+
+  background-color: var(--docs-bg);
+  color: var(--docs-ink);
+  color-scheme: light;
+}
+
+.bioagent-docs[data-docs-theme="dark"] {
+  --docs-bg: #0f1115;
+  --docs-surface: #181c25;
+  --docs-card: #181c25;
+  --docs-secondary: #151820;
+  --docs-muted: #222734;
+  --docs-hover: #2a3040;
+  --docs-border: rgba(255, 255, 255, 0.1);
+  --docs-guide: rgba(255, 255, 255, 0.18);
+  --docs-ink: #f3f5f8;
+  --docs-ink-muted: #a1a8b3;
+  --docs-ink-subtle: #7d8594;
+  --docs-accent: #5b8bfe;
+  --docs-accent-hover: #7aaaff;
+  --docs-accent-ink: #b7c8fe;
+  --docs-accent-soft: rgba(65, 118, 230, 0.2);
+  --docs-accent-border: rgba(91, 139, 254, 0.38);
+  --docs-toc-glow: linear-gradient(90deg, rgba(91, 139, 254, 0.2), transparent 85%);
+
+  --docs-note-bg: #181c25;
+  --docs-note-border: rgba(255, 255, 255, 0.12);
+  --docs-note-icon: #a1a8b3;
+  --docs-tip-bg: rgba(65, 118, 230, 0.16);
+  --docs-tip-border: rgba(91, 139, 254, 0.35);
+  --docs-tip-icon: #7aaaff;
+  --docs-warning-bg: rgba(70, 108, 193, 0.18);
+  --docs-warning-border: rgba(136, 177, 255, 0.36);
+  --docs-warning-icon: #88b1ff;
+  --docs-danger-bg: rgba(220, 38, 38, 0.15);
+  --docs-danger-border: rgba(248, 113, 113, 0.35);
+  --docs-danger-icon: #f87171;
+  --docs-check-bg: rgba(5, 150, 105, 0.15);
+  --docs-check-border: rgba(52, 211, 153, 0.35);
+  --docs-check-icon: #34d399;
+
+  color-scheme: dark;
+}
+
+.bioagent-docs .docs-serif {
+  font-family: Signifier, Georgia, "Noto Serif SC", "Times New Roman", serif;
+  font-weight: 400;
+}
+
+.bioagent-docs .docs-mono-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--docs-ink-subtle);
+}
+
+.bioagent-docs .docs-prose a.docs-inline-link {
+  color: var(--docs-accent-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(65, 118, 230, 0.55);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  border-radius: 3px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.bioagent-docs .docs-prose a.docs-inline-link:hover {
+  background-color: var(--docs-accent-soft);
+  color: var(--docs-accent);
+}
+

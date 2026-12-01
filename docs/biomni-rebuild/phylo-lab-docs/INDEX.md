@@ -1,82 +1,71 @@
-# BioAgent Lab Docs — Scrape Index
+# BioAgent Help Center Index (69 pages)
 
-Source root: https://bioagent.cloud/docs/
-Local root: `/workspace/scrapes/biomni-docs/`
-
-**Summary:** attempted=50, succeeded=50, failed=0
-
-## Sidebar sections covered
-
-- Introduction / Quickstart / How to Prompt / FAQ
-- Features (Projects & Drive, Skills, Pipelines, Resources, Scientific Review, Models & Compute, Cloud Storage, Collaboration, MCP Connectors, Personalization & Memory)
-- Pricing FAQ
-- Support (Bug Reporting, Customer Support, Refund Policy, Verifying AI-Generated Content)
-- API (Quickstart, Authentication, Errors, Rate limits, Recipes)
-- API Reference (Projects, Tasks, Messages, Skills, Files) + OpenAPI spec
-- Skipped: Slack Community invite (external)
-
-## Index files
-
-| Title | Source URL | Local path | HTTP | Bytes |
-| --- | --- | --- | ---: | ---: |
-| Doc index (llms.txt) | /docs/llms.txt | `llms.txt` | 200 | 6876 |
-| Full docs dump (llms-full.txt) | /docs/llms-full.txt | `llms-full.txt` | 200 | 131971 |
-
-## Pages
-
-| Title | Source URL | Local path | HTTP | Bytes | Status |
-| --- | --- | --- | ---: | ---: | --- |
-| Introduction | /docs/introduction | `introduction.md` | 200 | 2971 | ok |
-| Quickstart | /docs/quickstart | `quickstart.md` | 200 | 4967 | ok |
-| How to Prompt | /docs/how-to-prompt | `how-to-prompt.md` | 200 | 3875 | ok |
-| FAQ | /docs/faq | `faq.md` | 200 | 10513 | ok |
-| Projects & Drive | /docs/features/projects-and-drive | `features/projects-and-drive.md` | 200 | 3526 | ok |
-| Skills | /docs/features/skills-and-capabilities | `features/skills-and-capabilities.md` | 200 | 16661 | ok |
-| Pipelines | /docs/features/pipelines | `features/pipelines.md` | 200 | 2948 | ok |
-| Resources | /docs/features/resources | `features/resources.md` | 200 | 4410 | ok |
-| Scientific Review | /docs/features/scientific-review | `features/scientific-review.md` | 200 | 2343 | ok |
-| Models & Compute | /docs/features/models-and-compute | `features/models-and-compute.md` | 200 | 2700 | ok |
-| Cloud Storage | /docs/features/cloud-storage | `features/cloud-storage.md` | 200 | 1702 | ok |
-| Collaboration | /docs/features/collaboration | `features/collaboration.md` | 200 | 3206 | ok |
-| MCP Connectors | /docs/features/connectors | `features/connectors.md` | 200 | 6538 | ok |
-| Personalization & Memory | /docs/features/memory | `features/memory.md` | 200 | 2184 | ok |
-| Pricing FAQ | /docs/pricing-faq | `pricing-faq.md` | 200 | 12084 | ok |
-| Report a Bug | /docs/support/bug-reporting | `support/bug-reporting.md` | 200 | 1704 | ok |
-| Customer Support | /docs/support/customer-support | `support/customer-support.md` | 200 | 1703 | ok |
-| Refund Policy | /docs/support/refund-policy | `support/refund-policy.md` | 200 | 5826 | ok |
-| Verifying AI-Generated Content | /docs/support/verifying-ai-generated-content | `support/verifying-ai-generated-content.md` | 200 | 3574 | ok |
-| Quickstart | /docs/api/quickstart | `api/quickstart.md` | 200 | 6769 | ok |
-| Authentication | /docs/api/authentication | `api/authentication.md` | 200 | 2282 | ok |
-| Errors | /docs/api/errors | `api/errors.md` | 200 | 1781 | ok |
-| Rate limits | /docs/api/rate-limits | `api/rate-limits.md` | 200 | 1626 | ok |
-| Building a Python client | /docs/api/recipes/wrapping-the-api-in-python | `api/recipes/wrapping-the-api-in-python.md` | 200 | 9087 | ok |
-| Running a benchmark | /docs/api/recipes/running-a-benchmark | `api/recipes/running-a-benchmark.md` | 200 | 12231 | ok |
-| Create a project | /docs/api-reference/pages/create-project | `api-reference/pages/create-project.md` | 200 | 4306 | ok |
-| List projects | /docs/api-reference/pages/list-projects | `api-reference/pages/list-projects.md` | 200 | 4464 | ok |
-| Get a project | /docs/api-reference/pages/get-project | `api-reference/pages/get-project.md` | 200 | 2687 | ok |
-| Update a project | /docs/api-reference/pages/update-project | `api-reference/pages/update-project.md` | 200 | 3909 | ok |
-| Delete a project | /docs/api-reference/pages/delete-project | `api-reference/pages/delete-project.md` | 200 | 2119 | ok |
-| Start a task | /docs/api-reference/pages/start-task | `api-reference/pages/start-task.md` | 200 | 8452 | ok |
-| List tasks | /docs/api-reference/pages/list-tasks | `api-reference/pages/list-tasks.md` | 200 | 6576 | ok |
-| Get a task | /docs/api-reference/pages/get-task | `api-reference/pages/get-task.md` | 200 | 7035 | ok |
-| Delete a task | /docs/api-reference/pages/delete-task | `api-reference/pages/delete-task.md` | 200 | 2122 | ok |
-| Cancel a task | /docs/api-reference/pages/cancel-task | `api-reference/pages/cancel-task.md` | 200 | 2986 | ok |
-| Run a scientific review | /docs/api-reference/pages/review-task | `api-reference/pages/review-task.md` | 200 | 2999 | ok |
-| List task results | /docs/api-reference/pages/list-results | `api-reference/pages/list-results.md` | 200 | 6707 | ok |
-| Download a result | /docs/api-reference/pages/download-result | `api-reference/pages/download-result.md` | 200 | 2924 | ok |
-| Send a message | /docs/api-reference/pages/send-message | `api-reference/pages/send-message.md` | 200 | 8069 | ok |
-| List messages | /docs/api-reference/pages/list-messages | `api-reference/pages/list-messages.md` | 200 | 10119 | ok |
-| Get a message | /docs/api-reference/pages/get-message | `api-reference/pages/get-message.md` | 200 | 9741 | ok |
-| Cancel a reply | /docs/api-reference/pages/cancel-reply | `api-reference/pages/cancel-reply.md` | 200 | 3774 | ok |
-| List skills | /docs/api-reference/pages/list-skills | `api-reference/pages/list-skills.md` | 200 | 4608 | ok |
-| Upload a file | /docs/api-reference/pages/upload-file | `api-reference/pages/upload-file.md` | 200 | 8024 | ok |
-| Get multipart part URLs | /docs/api-reference/pages/get-part-urls | `api-reference/pages/get-part-urls.md` | 200 | 4345 | ok |
-| Finalize an upload | /docs/api-reference/pages/finalize-upload | `api-reference/pages/finalize-upload.md` | 200 | 3601 | ok |
-| List files | /docs/api-reference/pages/list-files | `api-reference/pages/list-files.md` | 200 | 5439 | ok |
-| Get a file | /docs/api-reference/pages/get-file | `api-reference/pages/get-file.md` | 200 | 3311 | ok |
-| Download a file | /docs/api-reference/pages/download-file | `api-reference/pages/download-file.md` | 200 | 1774 | ok |
-| openapi | /docs/api-reference/openapi.json | `api-reference/openapi.json` | 200 | 107496 | ok |
-
-## Failures
-
-None.
+- [`introduction`](introduction.md) — Welcome to BioAgent
+- [`quickstart`](quickstart.md) — Get started
+- [`how-to-prompt`](how-to-prompt.md) — How to prompt
+- [`tasks/run-a-task`](tasks/run-a-task.md) — Run a task
+- [`tasks/review-results`](tasks/review-results.md) — Review and check results
+- [`tasks/organize-tasks`](tasks/organize-tasks.md) — Organize your tasks
+- [`features/scientific-review`](features/scientific-review.md) — Scientific review
+- [`data/bring-in-your-data`](data/bring-in-your-data.md) — Bring in your data
+- [`features/cloud-storage`](features/cloud-storage.md) — Import from cloud storage
+- [`features/chemical-structures`](features/chemical-structures.md) — Work with molecules
+- [`viewers/genomics-and-imaging`](viewers/genomics-and-imaging.md) — View genomics and imaging files
+- [`features/skills-and-capabilities`](features/skills-and-capabilities.md) — Skills
+- [`features/resources`](features/resources.md) — Resources
+- [`features/connectors`](features/connectors.md) — Connectors
+- [`features/pipelines`](features/pipelines.md) — Pipelines
+- [`features/models-and-compute`](features/models-and-compute.md) — Models and compute
+- [`features/projects-and-drive`](features/projects-and-drive.md) — Projects and Drive
+- [`teams/share-results`](teams/share-results.md) — Share results with colleagues
+- [`features/collaboration`](features/collaboration.md) — Collaboration
+- [`account/manage-account`](account/manage-account.md) — Manage your account and usage
+- [`account/integrations`](account/integrations.md) — Connect data sources with API keys
+- [`features/memory`](features/memory.md) — Personalization and memory
+- [`pricing-faq`](pricing-faq.md) — Pricing FAQ
+- [`support/refund-policy`](support/refund-policy.md) — Refund Policy
+- [`deployment-options`](deployment-options.md) — Deployment options
+- [`admin/set-up-your-team`](admin/set-up-your-team.md) — Set up your team
+- [`admin/people-and-usage`](admin/people-and-usage.md) — Manage people and usage
+- [`admin/data-and-tool-policies`](admin/data-and-tool-policies.md) — Set data and tool policies
+- [`workflows/chemist-hit-triage`](workflows/chemist-hit-triage.md) — Chemist: profile and rank a compound series
+- [`workflows/safety-assessment`](workflows/safety-assessment.md) — Safety scientist: build a sourced safety assessment
+- [`workflows/pk-analysis`](workflows/pk-analysis.md) — DMPK scientist: run a PK analysis you can defend
+- [`support/troubleshooting`](support/troubleshooting.md) — Find and fix a problem
+- [`faq`](faq.md) — FAQ
+- [`support/bug-reporting`](support/bug-reporting.md) — Report a bug
+- [`support/customer-support`](support/customer-support.md) — Contact support
+- [`support/verifying-ai-generated-content`](support/verifying-ai-generated-content.md) — Verifying AI-Generated Content
+- [`whats-new`](whats-new.md) — What's new
+- [`api/quickstart`](api/quickstart.md) — Quickstart
+- [`api/authentication`](api/authentication.md) — Authentication
+- [`api/errors`](api/errors.md) — Errors
+- [`api/rate-limits`](api/rate-limits.md) — Rate limits
+- [`api/recipes/wrapping-the-api-in-python`](api/recipes/wrapping-the-api-in-python.md) — Building a Python client
+- [`api/recipes/running-an-analysis`](api/recipes/running-an-analysis.md) — Running and grading an analysis
+- [`api/recipes/batch-analysis`](api/recipes/batch-analysis.md) — Running batch analyses in parallel
+- [`api/recipes/gene-list-review`](api/recipes/gene-list-review.md) — Reviewing a gene list
+- [`api-reference/pages/create-project`](api-reference/pages/create-project.md) — Create a project
+- [`api-reference/pages/list-projects`](api-reference/pages/list-projects.md) — List projects
+- [`api-reference/pages/get-project`](api-reference/pages/get-project.md) — Get a project
+- [`api-reference/pages/update-project`](api-reference/pages/update-project.md) — Update a project
+- [`api-reference/pages/delete-project`](api-reference/pages/delete-project.md) — Delete a project
+- [`api-reference/pages/start-task`](api-reference/pages/start-task.md) — Start a task
+- [`api-reference/pages/list-tasks`](api-reference/pages/list-tasks.md) — List tasks
+- [`api-reference/pages/get-task`](api-reference/pages/get-task.md) — Get a task
+- [`api-reference/pages/delete-task`](api-reference/pages/delete-task.md) — Delete a task
+- [`api-reference/pages/cancel-task`](api-reference/pages/cancel-task.md) — Cancel a task
+- [`api-reference/pages/review-task`](api-reference/pages/review-task.md) — Run a scientific review
+- [`api-reference/pages/list-results`](api-reference/pages/list-results.md) — List task results
+- [`api-reference/pages/download-result`](api-reference/pages/download-result.md) — Download a result
+- [`api-reference/pages/send-message`](api-reference/pages/send-message.md) — Send a message
+- [`api-reference/pages/list-messages`](api-reference/pages/list-messages.md) — List messages
+- [`api-reference/pages/get-message`](api-reference/pages/get-message.md) — Get a message
+- [`api-reference/pages/cancel-reply`](api-reference/pages/cancel-reply.md) — Cancel a reply
+- [`api-reference/pages/list-skills`](api-reference/pages/list-skills.md) — List skills
+- [`api-reference/pages/upload-file`](api-reference/pages/upload-file.md) — Upload a file
+- [`api-reference/pages/get-part-urls`](api-reference/pages/get-part-urls.md) — Get multipart part URLs
+- [`api-reference/pages/finalize-upload`](api-reference/pages/finalize-upload.md) — Finalize an upload
+- [`api-reference/pages/list-files`](api-reference/pages/list-files.md) — List files
+- [`api-reference/pages/get-file`](api-reference/pages/get-file.md) — Get a file
+- [`api-reference/pages/download-file`](api-reference/pages/download-file.md) — Download a file

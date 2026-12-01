@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Send a message
 
 > Send a message to the agent and get its reply.
@@ -10,36 +6,29 @@ Sends to an existing task. Create one with `POST /tasks` first. If the agent is 
 
 ### Model tier
 
-`model` sets the tier for a new task:
-
-* `standard`: the default balance of speed and capability
-* `fast`: lower latency on a lighter model
-* `max`: the highest-capability model
-
-An unknown value returns `422`. The tier is fixed when the task is created, so it is ignored when you pass `task_id`. `POST /tasks` does not accept a tier.
+This request has no `model` field, and sending one returns `422`. You choose the tier when you create the task with [Start a task](/docs/api-reference/pages/start-task). It stays the same for every message in that task, so start a new task to use a different tier.
 
 ### Skills
 
-`skill` runs a skill on your message. Pass an id or name from [List skills](https://bioagent.cloud/docs/api-reference/pages/list-skills); your `content` is the input. An unknown skill returns `404`. Ignored when you pass `task_id`.
+`skill` runs a skill on your message. Pass an id or name from [List skills](/docs/api-reference/pages/list-skills); your `content` is the input. An unknown skill returns `404`.
 
 ### Attached files
 
 `file_ids` must reference files already finalized in the task's project. A file that cannot be read is skipped: the message still sends, without that attachment.
 
-
 ## OpenAPI
 
-````yaml api-reference/openapi.json POST /experimental/tasks/{task_id}/messages
+````yaml
 openapi: 3.1.0
 info:
   title: BioAgent API — V1
   description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://bioagent.cloud/api/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      BioAgent public API base URL. Every endpoint on this page is served from
-      this host.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:
@@ -127,9 +116,7 @@ paths:
                       content: >-
                         # Skill: genetic-variant-annotation
 
-
                         **Category**: genomics_genetics
-
 
                         **Description**: Annotate genomic variants in VCF files
                         with functional effects, clinical significance, and

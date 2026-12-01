@@ -1,232 +1,208 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # FAQ
 
-> Frequently asked questions about BioAgent
+> Find a quick answer to a common question and the guide that covers it in full
 
-Find answers to common questions about using BioAgent.
+Quick answers to common questions about BioAgent. Each answer links to the
+guide that covers the topic in full.
 
 ## General
 
 > [accordion] What is BioAgent?
 >
-> BioAgent is an AI-powered research assistant designed for biomedical and life sciences research. It combines large language models with specialized bioinformatics tools, databases, and computational resources to help you analyze data and accelerate your research.
+> An AI research assistant for biomedical and life sciences research. It
+> combines language models with bioinformatics tools, databases and compute to
+> help you analyze data. To try it, follow the [Get started](/docs/quickstart).
 
 > [accordion] Do I need bioinformatics experience to use BioAgent?
 >
-> No. BioAgent is designed to be accessible to researchers at all skill levels. You can describe what you want to accomplish in plain language, and BioAgent will handle the technical details. However, having domain knowledge about your research area helps you ask better questions and interpret results.
+> No. Describe what you want in plain language and BioAgent handles the
+> technical steps. Knowing your research area still helps you ask better
+> questions and judge the results. See [How to prompt](/docs/how-to-prompt).
 
 > [accordion] What types of research does BioAgent support?
 >
-> BioAgent specializes in biomedical and life sciences research, including:
->
-> * Genomics and transcriptomics
-> * Proteomics and structural biology
-> * Single-cell analysis
-> * Pathway and network analysis
-> * Biostatistics and machine learning
-> * Literature and database searches
+> Biomedical and life sciences research, including genomics and
+> transcriptomics, proteomics and structural biology, single-cell analysis,
+> pathway and network analysis, biostatistics and machine learning, and
+> literature and database searches. See [Resources](/docs/features/resources) for
+> the tools and databases.
 
-## Trust & Accuracy
+## Trust and accuracy
 
 > [accordion] Is my data secure?
 >
-> Yes. We do not share your data with other users. See our privacy policy for details.
+> Yes. We don't share your data with other users. See our privacy policy for
+> details. To choose whether your tasks help train models, see
+> [Manage your account and usage](/docs/account/manage-account#choose-whether-your-tasks-help-train-models).
 
 > [accordion] Can I trust BioAgent's results? How do you prevent AI hallucinations?
 >
-> BioAgent is built with multiple safeguards to ensure accurate, reliable results:
->
-> **Citations & References**
->
-> * All database queries link directly to source records (UniProt, NCBI, PDB, etc.)
-> * Literature references include DOIs and links to published papers
-> * Tool parameters and methods are documented with official references
->
-> **Review Mode**
->
-> * Click the **Review** button at the top of any session to verify results
-> * See all claims with their supporting evidence
-> * Check data sources and identify assumptions
->
-> **Hallucination Guardrails**
->
-> * Claims are cross-referenced against authoritative databases
-> * Uncertain results are flagged with confidence indicators
-> * Input/output data is validated against expected formats
-> * All steps are logged for reproducibility
->
-> While these measures significantly reduce errors, we recommend verifying critical findings through independent sources—especially for clinical applications or publication-ready research.
+> BioAgent links answers to their sources and shows the code it ran, and a
+> scientific review checks an answer for unsupported claims. Still verify
+> critical findings yourself, especially for clinical use or publication. See
+> [Review and check results](/docs/tasks/review-results) and
+> [Verifying AI-generated content](/docs/support/verifying-ai-generated-content).
 
 > [accordion] How do I verify BioAgent's results?
 >
-> Use the **Review** button at the top of any session to enter review mode. This shows:
->
-> * All claims and statements with supporting evidence
-> * Direct links to database records and literature
-> * Data sources used in the analysis
-> * Any assumptions or caveats
->
-> You can also ask BioAgent to explain its reasoning or provide additional citations for any claim.
+> Under the latest answer, select **Review** to run a scientific review. You
+> can also check the sources and code behind any answer, or ask BioAgent to
+> explain its reasoning. See [Review and check results](/docs/tasks/review-results).
 
-## Files & Data
+## Files and data
 
 > [accordion] What file formats does BioAgent support?
 >
-> BioAgent supports common bioinformatics formats including:
+> You can upload any type of file. BioAgent works with the common
+> bioinformatics formats:
 >
-> * **Sequences**: FASTA, FASTQ, FASTQ.GZ
-> * **Alignments**: SAM, BAM, CRAM
-> * **Variants**: VCF, BCF, GVCF
-> * **Tabular**: CSV, TSV, XLSX, TXT
-> * **Annotations**: GFF, GTF, BED
-> * **Images**: PNG, JPG, SVG, PDF
+> | Type | Formats |
+> | - | - |
+> | Sequences | FASTA, FASTQ, FASTQ.GZ |
+> | Alignments | SAM, BAM, CRAM |
+> | Variants | VCF, BCF, GVCF |
+> | Tables | CSV, TSV, XLSX, TXT |
+> | Annotations | GFF, GTF, BED |
+> | Images and documents | PNG, JPG, SVG, PDF |
+>
+> See [Bring in your data](/docs/data/bring-in-your-data).
 
 > [accordion] What is the maximum file size I can upload?
 >
-> The maximum file size is 10 GB per file. Contact support if you need to process larger files.
+> The machine details next to the message box show the limit for your workspace (for example, **25GB file limit**). Enterprise deployments may differ. For larger files, contact support.
 
 > [accordion] How long are my files stored?
 >
-> Files are stored for the duration of your account and can be downloaded or deleted at any time.
+> For as long as you have your account. You can download or delete them at any
+> time. See [Bring in your data](/docs/data/bring-in-your-data).
 
 > [accordion] Can I upload compressed files?
 >
-> Yes. BioAgent supports gzip-compressed files (.gz) for sequences and other large files. This is recommended for FASTQ files to save upload time and storage space.
+> Yes. BioAgent supports gzip-compressed files (.gz). Compress FASTQ files to
+> save upload time and storage space.
 
-## Analysis & Tools
+## Analysis and tools
 
 > [accordion] What bioinformatics tools are available?
 >
-> BioAgent has access to many popular tools including:
->
-> * **Alignment**: Bowtie2, BWA, STAR, HISAT2
-> * **Variant calling**: GATK, BCFtools, FreeBayes
-> * **RNA-seq**: DESeq2, edgeR, featureCounts
-> * **Single-cell**: Seurat, Scanpy
-> * **Structure**: AlphaFold
-> * **Visualization**: ggplot2, matplotlib, seaborn
->
-> See the [Resources](https://bioagent.cloud/docs/features/resources) page for a complete list.
+> Many common tools, such as Bowtie2, BWA, STAR, GATK, DESeq2, Seurat, Scanpy,
+> AlphaFold and ggplot2. See [Resources](/docs/features/resources) for the full
+> list.
 
 > [accordion] How long do analyses take?
 >
-> Analysis time varies depending on:
->
-> * Data size and complexity
-> * Tools being used
-> * Current system load
->
-> Simple queries complete in seconds. Alignment of a typical RNA-seq sample takes 10-30 minutes. Large genome analyses may take several hours. BioAgent shows progress updates during long-running tasks.
+> It depends on your data size, the tools used and system load. Simple
+> questions finish in seconds. Large genome analyses can take several hours.
+> You can follow progress while a task runs. See [Run a task](/docs/tasks/run-a-task).
 
 > [accordion] Can I run custom scripts?
 >
-> BioAgent can write and execute Python and R code for your analyses. If you have specific requirements, you can ask BioAgent to implement custom analysis pipelines. However, you cannot upload and run arbitrary executable files for security reasons.
+> BioAgent writes and runs Python and R code for you, and you can ask it to
+> build a custom pipeline. You can't upload and run your own executable files,
+> for security reasons. See [Models and compute](/docs/features/models-and-compute).
 
-## Compute & Limits
+## Compute and limits
 
-> [accordion] What are the compute resources available?
+> [accordion] What compute resources are available?
 >
-> Each analysis session has access to:
->
-> * **CPU**: Multi-core processing for parallel computations
-> * **Memory**: Sufficient RAM for most bioinformatics workflows
-> * **GPU**: Available for specific tools (marked with HPC badge) like AlphaFold and deep learning models
-> * **Storage**: Temporary workspace for intermediate files during analysis
->
-> Pro users get higher resource limits across the board. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq) for details.
+> Each task runs code in an isolated cloud workspace. GPUs are available for
+> specific tools marked with an HPC badge, such as AlphaFold. Pro gets higher
+> resource limits. See [Models and compute](/docs/features/models-and-compute) and
+> the [Pricing FAQ](/docs/pricing-faq).
 
 > [accordion] Are there limits on how many analyses I can run?
 >
-> Yes. Usage is tracked based on the underlying LLM and compute resources consumed — not a simple message count. Each plan has a daily usage allowance that resets every day, and Pro users get 10x the daily allowance of Free users. You can also run multiple sessions concurrently (Free: up to 5, Pro: up to 10). You can check your current usage on the [Settings](https://bioagent.cloud/settings) page.
+> Yes. Usage depends on the models and compute your tasks use, not on how many
+> messages you send. Each plan has a daily allowance that resets every day,
+> and Pro gets 10× the Free allowance. You can run up to 5 tasks at the same
+> time on Free and up to 10 on Pro. See
+> [Manage your account and usage](/docs/account/manage-account#check-your-usage).
 
 > [accordion] What happens if I hit a limit?
 >
-> * **Daily usage limit**: Your tasks are queued until your usage resets the next day. See the [Pricing FAQ](https://bioagent.cloud/docs/pricing-faq) for more details.
-> * **File size limit**: Upload will fail with an error message. Try compressing the file or contact support.
-> * **Storage limit**: You'll need to delete files before uploading more. Download important results first.
+> Once you pass your daily allowance, new messages can wait in a queue until
+> your usage resets. A file over the size limit fails to upload with an error.
+> See [Manage your account and usage](/docs/account/manage-account#when-you-reach-your-limit).
 
-## Projects & Organization
+## Projects and organization
 
-> [accordion] What's the difference between a Quick Task and a Project?
+> [accordion] What's the difference between Quick Tasks and a project?
 >
-> * **Quick Task**: A standalone analysis session for one-off questions or explorations. Good for trying things out.
-> * **Project**: An organized workspace for related analyses. Projects help you keep files, tasks, and results organized for ongoing research.
+> **Quick Tasks** is the default project for one-off work. Create a named
+> project for work with a lasting research question, dataset or team. See
+> [Projects and Drive](/docs/features/projects-and-drive).
 
 > [accordion] Can I give a project its own context, instructions, or skills?
 >
-> Yes. Go to [Settings](https://bioagent.cloud/settings) → Projects and pick a project. You can set:
->
-> * **Project context** — what the agent should know before starting any task here, such as the organism, assay, or dataset you work with
-> * **Custom instructions** — how the agent should respond in this project, for example always showing the code it ran
-> * **Auto attached skills** — skills added to the first message of every new task in the project
->
-> These apply to tasks created from then on. Anyone can still attach other skills task by task.
+> Yes. Open **Settings**, select **Projects** and pick a project. Set
+> **Project context**, **Custom instructions** and **Auto attached skills**.
+> They apply to tasks you create from then on. See
+> [Projects and Drive](/docs/features/projects-and-drive#project-settings).
 
 > [accordion] How many skills should I attach to a project?
 >
-> As few as you genuinely need every time. Every auto attached skill is read at the start of every task in the project, even when that task does not use it — taking up context and increasing the odds the agent follows the wrong instruction. Attach the rest task by task instead.
+> Only the ones every task needs. Each auto attached skill is read at the
+> start of every task in the project, so extra skills take up context. Attach
+> the rest task by task. See [Skills](/docs/features/skills-and-capabilities).
 
 > [accordion] Can I collaborate with my team?
 >
-> Yes. You can invite team members to your organization and share projects with them. Team members can view and contribute to shared projects while keeping personal work private.
+> Yes. Share a project with team members, or share one task as a replay link.
+> Your personal work stays private. See [Collaboration](/docs/features/collaboration)
+> and [Share results with colleagues](/docs/teams/share-results).
 
 > [accordion] Can I export my results?
 >
-> Yes. All results can be downloaded including:
->
-> * Generated files (BAM, VCF, CSV, etc.)
-> * Figures and visualizations
-> * Analysis reports
-> * Chat transcripts
+> Yes. Download files and figures from **Results**, and export reports to
+> Word, PDF or HTML. See [Review and check results](/docs/tasks/review-results).
 
-## Account & Billing
+## Account and billing
 
-For detailed pricing, plan comparisons, academic discounts, and billing questions, see the **[Pricing FAQ](https://bioagent.cloud/docs/pricing-faq)**.
+For prices, plans, the academic discount and billing, see the
+[Pricing FAQ](/docs/pricing-faq).
 
 > [accordion] How do I delete my account?
 >
-> Contact [bioagent@mail.grokbot.com](mailto:bioagent@mail.grokbot.com) to manage your account. Your data will be retained for 30 days after cancellation.
+> Settings doesn't have a delete option. Email [support@bioagent.cloud](mailto:support@bioagent.cloud) and we'll
+> help. Your data is kept for 30 days after cancellation. See
+> [Contact support](/docs/support/customer-support).
 
 ## Troubleshooting
 
 > [accordion] My analysis is taking too long. What should I do?
 >
-> * Check that your input files are in the correct format
-> * For large files, ensure they're compressed (.gz)
-> * Consider breaking the analysis into smaller batches
-> * Contact support if an analysis seems stuck
+> Check your input files are in the right format, compress large files
+> (.gz), or split the work into smaller batches. If a task seems stuck,
+> [contact support](/docs/support/customer-support).
 
 > [accordion] BioAgent doesn't understand my request. How can I improve it?
 >
-> * Be more specific about what you want to accomplish
-> * Mention your input files using @ references
-> * Specify the tools or methods you want to use
-> * Break complex requests into smaller steps
-> * See [How to Prompt](https://bioagent.cloud/docs/how-to-prompt) for detailed tips
+> Say exactly what you want, mention your input files with **@**, name the
+> tools or methods to use, and break big requests into steps. See
+> [How to prompt](/docs/how-to-prompt).
 
 > [accordion] I got an error. What should I do?
 >
-> * Check the error message for specific issues (wrong file format, missing data, etc.)
-> * Try rephrasing your request with more details
-> * If the error persists, report it using the bug icon in the top-right corner
-> * Check the [Bug Reporting](https://bioagent.cloud/docs/support/bug-reporting) page for more information
+> Read the error message, then try rephrasing your request with more detail.
+> If the error keeps happening, select **Help** in the sidebar, then
+> **Report a bug**. See [Report a bug](/docs/support/bug-reporting).
 
 > [accordion] My file upload failed. What went wrong?
 >
-> Common causes:
->
-> * File exceeds size limit
-> * Unsupported file format
-> * Network interruption
-> * File is corrupted
->
-> Try compressing large files, checking the format, and ensuring a stable connection.
+> The file may be over the size limit or corrupted, or your connection may
+> have dropped. Compress large files and check your connection, then try
+> again. See [Bring in your data](/docs/data/bring-in-your-data).
 
-## Still Have Questions?
+## Still have questions?
 
-* **[Join our Slack](https://bioagent.cloud)** - Chat with the community and BioAgent team
-* **[Contact Support](https://bioagent.cloud/docs/support/customer-support)** - Get help from our support team
-* **[Report a Bug](https://bioagent.cloud/docs/support/bug-reporting)** - Let us know if something isn't working
+> [card] [Contact support](/docs/support/customer-support)
+>
+> Get help from the support team.
+
+> [card] [Report a bug](/docs/support/bug-reporting)
+>
+> Tell us when something isn't working.
+
+> [card] [BioAgent community](/docs/support/customer-support)
+>
+> Chat with other researchers and the BioAgent team.

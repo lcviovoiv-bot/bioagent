@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Reviewing a gene list
 
 > Send a gene list for a first-pass review, then hand what it flags to a scientist to check
@@ -20,20 +16,21 @@ resistance, and whether it could be a screen artifact. It returns a verdict of
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication)
+* [An API key](/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
-* `bioagent_client.py` from [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python),
+* `bioagent_client.py` from [Building a Python client](/docs/api/recipes/wrapping-the-api-in-python),
   saved beside your script
 
 Install `requests`, then set your API key:
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://bioagent.cloud/api/v1`. To target another deployment, set the
-`BIOAGENT_BASE_URL` environment variable to that deployment's API base URL.
+The script uses `https://api.bioagent.cloud/v1`. If you're an Enterprise customer,
+set the `BIOAGENT_BASE_URL` environment variable to the API base URL shared by your
+BioAgent representative.
 
 By default, the script creates a project called "API demo". To use an existing
 project instead, set `BIOAGENT_PROJECT_ID` to its ID.
@@ -44,7 +41,7 @@ project instead, set `BIOAGENT_PROJECT_ID` to its ID.
 finish, and downloads `review.json`. It then writes every flagged gene, with
 the agent's reasons and sources, to `scientist_checklist.md`.
 
-```python theme={null}
+```python
 def main():
     bioagent = BioAgentClient()
     project_id = (
@@ -78,7 +75,7 @@ def main():
 `write_checklist()` turns the flagged genes into a Markdown checklist with a
 link to the task:
 
-```python theme={null}
+```python
 def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
@@ -93,14 +90,15 @@ def write_checklist(path, task_url, flagged):
     path.write_text("\n".join(lines) + "\n")
 ```
 
-The link uses `https://bioagent.cloud`. To point at another deployment, set
-`WEB_BASE` to that deployment's URL.
+The link uses `https://bioagent.cloud`. If you're an Enterprise customer,
+set `WEB_BASE` to your BioAgent URL.
 
 With Auto mode on, the task does not stop to wait for a person. BioAgent answers
 its own clarification questions and approves its own plan, and marks both in
 the task.
 
-![Gene list review task showing an auto-answered clarification and an auto-approved first-pass review plan](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-auto-mode.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=361defb4c1ec1a746d6007e9d74ed399)
+> [!NOTE]
+> **Interface overview:** Gene list review task showing an auto-answered clarification and an auto-approved first-pass review plan
 
 Auto mode in the review task: the clarification question was answered automatically and the plan was approved automatically.
 
@@ -109,7 +107,7 @@ Auto mode in the review task: the clarification question was answered automatica
 Save the [full script](#full-script) as `gene_list_review.py` beside
 `bioagent_client.py`, then run:
 
-```bash theme={null}
+```bash
 python gene_list_review.py
 ```
 
@@ -129,13 +127,14 @@ KEAP1, PTEN, DUSP4) and flagged 5:
 | TTN | Only trace expression in A375, and below 1 TPM in every melanoma line measured. |
 | LINC00473 | Noncoding RNA: there is no protein-coding frame to knock out. |
 
-![Summary of the gene list review with 10 plausible genes and 5 flagged genes](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-summary.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=493a99cd59a184f0fef32829098c5430)
+> [!NOTE]
+> **Interface overview:** Summary of the gene list review with 10 plausible genes and 5 flagged genes
 
 The finished review: 10 genes plausible and 5 flagged, saved as review\.json.
 
 Each checklist entry includes the agent's full reasoning and sources:
 
-```markdown scientist_checklist.md theme={null}
+```markdown scientist_checklist.md
 # Gene list review: genes to check
 
 BioAgent's first-pass review: https://bioagent.cloud/projects/<project-id>/tasks/<task-id>
@@ -153,7 +152,7 @@ Reply in that task to ask BioAgent follow-up questions about any gene.
 
 ## Full script
 
-```python gene_list_review.py theme={null}
+```python gene_list_review.py
 """Gene list review: send a gene list for a first-pass review, then hand what
 it flags to a scientist to check."""
 
@@ -192,7 +191,6 @@ Save raw JSON (no code fence) at /mnt/results/review.json, one entry per gene:
    "evidence": ["PMID or source", "..."]}}]
 """.strip()
 
-
 def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
@@ -205,7 +203,6 @@ def write_checklist(path, task_url, flagged):
         lines.append(f"- [ ] **{entry['gene']}**: {entry['reason']}")
         lines.extend(f"  - {source}" for source in entry["evidence"])
     path.write_text("\n".join(lines) + "\n")
-
 
 def main():
     bioagent = BioAgentClient()
@@ -235,7 +232,6 @@ def main():
     print(f"{len(flagged)} of {len(review)} genes flagged for a scientist to check.")
     print(f"Checklist: {checklist}")
     print(f"Task: {task_url}")
-
 
 if __name__ == "__main__":
     main()

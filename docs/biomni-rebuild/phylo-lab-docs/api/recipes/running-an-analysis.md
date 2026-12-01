@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Running and grading an analysis
 
 > Run an analysis task through the BioAgent API, then grade its result in a second task
@@ -17,7 +13,7 @@ To make sure every task uses the model you chose, this recipe sets `disable_fall
 > [!NOTE]
 >
 > `custom:` models must be enabled for your workspace. If creating a task
-> returns `403`, ask BioAgent support to enable them, or set
+> returns `403`, ask your BioAgent representative to enable them, or set
 > `model="max"` to run on the Max tier instead.
 
 This recipe launches two BioAgent tasks:
@@ -27,25 +23,26 @@ This recipe launches two BioAgent tasks:
 
 ## Prerequisites
 
-* [An API key](https://bioagent.cloud/docs/api/authentication)
+* [An API key](/docs/api/authentication)
 * Python 3.10 or later with the `requests` package
 
 Install `requests`, then set your API key:
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
 
-The script uses `https://bioagent.cloud/api/v1`. To target another deployment, set the
-`BIOAGENT_BASE_URL` environment variable to that deployment's API base URL.
+The script uses `https://api.bioagent.cloud/v1`. If you're an Enterprise customer,
+set `BIOAGENT_BASE_URL` environment variable to the API base URL shared by your
+BioAgent representative.
 
 ## Run the analysis
 
 **1. Set up a Python client**
 
 For the purposes of this recipe, we'll use the Python client recipe.
-Open [Building a Python client](https://bioagent.cloud/docs/api/recipes/wrapping-the-api-in-python),
+Open [Building a Python client](/docs/api/recipes/wrapping-the-api-in-python),
 save the client as `bioagent_client.py`, and place it in the directory where
 you will run the analysis. The analysis script imports `BioAgentClient` from
 that file.
@@ -54,7 +51,7 @@ that file.
 
 Save this script – which includes prompts for the analysis and grading – as `analysis.py` beside `bioagent_client.py`:
 
-```python analysis.py theme={null}
+```python analysis.py
 import json
 import tarfile
 from pathlib import Path
@@ -173,7 +170,6 @@ Include all seven criteria. Set total_score to the point sum clamped to the
 0-100 range. Do not wrap the JSON in a Markdown code fence.
 """.strip()
 
-
 def stage_input_files():
     archive_url = (
         "https://datahub.assets.cbioportal.org/breast_msk_2018.tar.gz"
@@ -199,7 +195,6 @@ def stage_input_files():
             paths.append(path)
             print(f"Staged: {path}")
     return paths
-
 
 def run_analysis_task(bioagent, input_paths):
     # Call the BioAgent API to create a project for the analysis.
@@ -243,7 +238,6 @@ def run_analysis_task(bioagent, input_paths):
     print(f"Analysis trace: {trace_path}")
     return task_id, output_directory
 
-
 def score_results_with_llm_judge(bioagent, analysis_task_id, output_directory):
     # Call the BioAgent API to create an isolated project for the judge.
     judge_project = bioagent.create_project(
@@ -281,13 +275,11 @@ def score_results_with_llm_judge(bioagent, analysis_task_id, output_directory):
     print(f"Judge score: {score['total_score']}/100")
     print(f"Judge details: {score_path}")
 
-
 def main():
     bioagent = BioAgentClient()
     input_paths = stage_input_files()
     task_id, output_directory = run_analysis_task(bioagent, input_paths)
     score_results_with_llm_judge(bioagent, task_id, output_directory)
-
 
 if __name__ == "__main__":
     main()
@@ -297,7 +289,7 @@ if __name__ == "__main__":
 
 Run the analysis from the directory containing both Python files:
 
-```bash theme={null}
+```bash
 python analysis.py
 ```
 
@@ -313,7 +305,7 @@ subdirectory.
 To adapt this to your analysis, you can either:
 
 1. Replace `PROMPT` and `JUDGE_PROMPT` with your analysis prompt and rubric.
-2. Use this as a base for a [batch analysis across many datasets](https://bioagent.cloud/docs/api/recipes/batch-analysis).
+2. Use this as a base for a [batch analysis across many datasets](/docs/api/recipes/batch-analysis).
 
 If you choose to launch multiple tasks at once, you may hit the limits
 for your account. These will be reflected as `429` errors from either the BioAgent

@@ -1,26 +1,38 @@
 import Link from "next/link";
-import { BookOpen, Code2, Sparkles } from "lucide-react";
+import { BookOpen, Code2, Globe, Mail, MessageCircle, Sparkles } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH, SUPPORT_MAILTO } from "@/lib/brand";
-import { DOC_SECTIONS, type DocLang } from "@/lib/docs/manifest";
+import { DocsLocaleToggle } from "@/components/docs/docs-locale-toggle";
+import { DocsSearchModal } from "@/components/docs/docs-search-modal";
+import { DocsSidebar } from "@/components/docs/docs-sidebar";
+import {
+  DocsThemeHeaderButton,
+  DocsThemeProvider,
+  DocsThemeSegmentedControl,
+} from "@/components/docs/docs-theme-provider";
+import { DocsToc, type TocItem } from "@/components/docs/docs-toc";
+import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
+import { getDocsSearchIndex } from "@/lib/docs/content";
+import { tabForSlug, type DocLang, type DocsTab } from "@/lib/docs/manifest";
 import { docsHref } from "@/lib/runtime/docs-href";
 import { cn } from "@/lib/utils";
+
+export type { TocItem, DocsTab };
 
 const COPY: Record<
   DocLang,
   {
-    search: string;
     support: string;
     open: string;
-    toc: string;
     helpCenter: string;
     whatsNew: string;
     api: string;
+    mobileNav: string;
     footerTagline: string;
+    footerCredit: string;
     footerCols: {
       product: string;
       help: string;
-      company: string;
+      bioagent: string;
       trust: string;
     };
     links: {
@@ -35,49 +47,57 @@ const COPY: Record<
       about: string;
       blog: string;
       careers: string;
+      trustCenter: string;
       privacy: string;
-      terms: string;
-      enterprise: string;
     };
   }
 > = {
   zh: {
-    search: "搜索文档...",
     support: "联系支持",
     open: "打开 BioAgent",
-    toc: "本页内容",
     helpCenter: "帮助中心",
     whatsNew: "更新日志",
     api: "API",
-    footerTagline: `面向生命科学研究的 AI 智能体工作台，由${PRODUCT_NAME_ZH}构建。`,
-    footerCols: { product: "产品", help: "帮助", company: "关于", trust: "合规与信任" },
+    mobileNav: "文档导航",
+    footerTagline: `由 ${PRODUCT_NAME_ZH} ${PRODUCT_NAME_EN} 打造的生物医学 AI 研究工作台。`,
+    footerCredit: "BioAgent 帮助中心",
+    footerCols: {
+      product: "PRODUCT",
+      help: "HELP",
+      bioagent: "BIOAGENT",
+      trust: "TRUST",
+    },
     links: {
-      openApp: "打开工作台",
-      pricing: "定价与方案",
+      openApp: "打开 BioAgent",
+      pricing: "方案与定价",
       deployment: "部署选项",
       apiRef: "API 参考",
       quickstart: "快速开始",
       faq: "常见问题",
       bug: "报告问题",
       contact: "联系支持",
-      about: "产品介绍",
+      about: "关于 BioAgent",
       blog: "博客",
-      careers: "招聘",
+      careers: "加入我们",
+      trustCenter: "信任与安全",
       privacy: "隐私政策",
-      terms: "服务条款",
-      enterprise: "企业版",
     },
   },
   en: {
-    search: "Search...",
     support: "Contact support",
     open: "Open BioAgent",
-    toc: "On this page",
     helpCenter: "Help center",
     whatsNew: "What's new",
     api: "API",
+    mobileNav: "Documentation",
     footerTagline: `The AI research workspace for biomedical science, built by ${PRODUCT_NAME_EN}.`,
-    footerCols: { product: "Product", help: "Help", company: "Company", trust: "Trust" },
+    footerCredit: "BioAgent Help Center",
+    footerCols: {
+      product: "PRODUCT",
+      help: "HELP",
+      bioagent: "BIOAGENT",
+      trust: "TRUST",
+    },
     links: {
       openApp: "Open BioAgent",
       pricing: "Plans and pricing",
@@ -90,15 +110,11 @@ const COPY: Record<
       about: "About BioAgent",
       blog: "Blog",
       careers: "Careers",
+      trustCenter: "Trust center",
       privacy: "Privacy",
-      terms: "Terms of service",
-      enterprise: "Enterprise",
     },
   },
 };
-
-export type TocItem = { id: string; text: string };
-export type DocsTab = "help" | "whats-new" | "api";
 
 export function DocsShell({
   lang,
@@ -118,254 +134,296 @@ export function DocsShell({
 }) {
   const copy = COPY[lang];
   const base = docsBase || "/docs";
-  const resolvedTab: DocsTab =
-    activeTab ??
-    (activeSlug === "whats-new"
-      ? "whats-new"
-      : activeSlug?.startsWith("api")
-        ? "api"
-        : "help");
-
-  const sidebarSections =
-    resolvedTab === "whats-new"
-      ? []
-      : resolvedTab === "api"
-        ? DOC_SECTIONS.filter((s) => s.id === "api" || s.id === "api-reference")
-        : DOC_SECTIONS;
+  const resolvedTab: DocsTab = activeTab ?? tabForSlug(activeSlug);
+  const searchIndex = getDocsSearchIndex(lang);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F9FAFB] text-[#0F1115]" data-ui-lang={lang}>
-      <header className="sticky top-0 z-30 border-b border-[#E1E5EE] bg-[#F9FAFB]/95 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-6 px-6">
+    <DocsThemeProvider lang={lang}>
+      {/* Sticky two-row header: 64px utility + 48px tab bar = 112px */}
+      <header className="sticky top-0 z-30 border-b border-[var(--docs-border)] bg-[var(--docs-bg)]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-4 px-5 sm:px-6">
           <Link
-            href={docsHref(base)}
+            href={docsHref(base, "introduction")}
             aria-label={lang === "zh" ? "BioAgent 帮助中心" : "BioAgent Help Center"}
-            className="inline-flex shrink-0 items-center"
+            className="inline-flex shrink-0 items-center gap-2.5 text-[var(--docs-ink)] transition-opacity hover:opacity-85"
           >
             <BrandMark size={28} />
-            <span className="ml-2 text-[17px] font-semibold tracking-tight">BioAgent</span>
+            <span className="hidden text-[16px] font-semibold tracking-tight sm:inline">
+              BioAgent
+            </span>
           </Link>
-          <div className="mx-auto hidden w-full max-w-[420px] md:block">
-            <Link
-              href={docsHref(base)}
-              className="flex h-9 items-center gap-2 rounded-lg border border-[#E1E5EE] bg-[#FFFFFF] px-3 text-sm text-[#61666B] transition-colors hover:border-[#4176E6]/40"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <span className="flex-1">{copy.search}</span>
-              <kbd className="rounded border border-[#E1E5EE] px-1.5 py-0.5 text-[11px]">Ctrl K</kbd>
-            </Link>
+
+          {/* Centered interactive Search trigger + Ctrl+K modal */}
+          <div className="mx-auto flex flex-1 justify-center px-2">
+            <DocsSearchModal index={searchIndex} lang={lang} docsBase={base} />
           </div>
-          <nav className="ml-auto flex items-center gap-5 text-sm text-[#61666B]">
-            <a href={SUPPORT_MAILTO} className="hidden hover:text-[#0F1115] sm:inline">
+
+          <nav
+            aria-label={lang === "zh" ? "顶部操作" : "Utility links"}
+            className="flex shrink-0 items-center gap-2.5 sm:gap-3.5"
+          >
+            <Link
+              href={docsHref(base, "support/customer-support")}
+              className="hidden text-sm text-[var(--docs-ink-muted)] transition-colors hover:text-[var(--docs-ink)] md:inline"
+            >
               {copy.support}
-            </a>
+            </Link>
             <Link
               href="/new"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#4176E6] px-4 text-sm font-medium text-white transition-colors hover:bg-[#2F4C8F]"
+              className="inline-flex h-9 items-center gap-1 rounded-full bg-[var(--docs-accent)] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[var(--docs-accent-hover)]"
             >
-              {copy.open}
+              <span>{copy.open}</span>
               <span aria-hidden="true">›</span>
             </Link>
+            <DocsLocaleToggle lang={lang} />
+            <DocsThemeHeaderButton lang={lang} />
           </nav>
         </div>
 
-        {/* 1:1 Biomni Help Center 3-tab horizontal bar */}
-        <div className="mx-auto flex w-full max-w-[1440px] items-center gap-6 px-6">
+        {/* Second row: 48px 3-tab horizontal bar */}
+        <div className="mx-auto flex h-12 w-full max-w-[1440px] items-end gap-6 px-5 sm:px-6">
           <Link
-            href={docsHref(base)}
+            href={docsHref(base, "introduction")}
             className={cn(
-              "inline-flex items-center gap-1.5 border-b-2 py-2.5 text-[13px] font-medium transition-colors",
+              "inline-flex h-full items-center gap-1.5 border-b-2 text-[13.5px] font-medium transition-colors",
               resolvedTab === "help"
-                ? "border-[#4176E6] text-[#0F1115]"
-                : "border-transparent text-[#61666B] hover:text-[#0F1115]",
+                ? "border-[var(--docs-accent)] text-[var(--docs-ink)]"
+                : "border-transparent text-[var(--docs-ink-subtle)] hover:text-[var(--docs-ink)]",
             )}
           >
-            <BookOpen className="h-3.5 w-3.5" />
-            {copy.helpCenter}
+            <BookOpen className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            <span>{copy.helpCenter}</span>
           </Link>
           <Link
             href={docsHref(base, "whats-new")}
             className={cn(
-              "inline-flex items-center gap-1.5 border-b-2 py-2.5 text-[13px] font-medium transition-colors",
+              "inline-flex h-full items-center gap-1.5 border-b-2 text-[13.5px] font-medium transition-colors",
               resolvedTab === "whats-new"
-                ? "border-[#4176E6] text-[#0F1115]"
-                : "border-transparent text-[#61666B] hover:text-[#0F1115]",
+                ? "border-[var(--docs-accent)] text-[var(--docs-ink)]"
+                : "border-transparent text-[var(--docs-ink-subtle)] hover:text-[var(--docs-ink)]",
             )}
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            {copy.whatsNew}
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            <span>{copy.whatsNew}</span>
           </Link>
           <Link
             href={docsHref(base, "api/quickstart")}
             className={cn(
-              "inline-flex items-center gap-1.5 border-b-2 py-2.5 text-[13px] font-medium transition-colors",
+              "inline-flex h-full items-center gap-1.5 border-b-2 text-[13.5px] font-medium transition-colors",
               resolvedTab === "api"
-                ? "border-[#4176E6] text-[#0F1115]"
-                : "border-transparent text-[#61666B] hover:text-[#0F1115]",
+                ? "border-[var(--docs-accent)] text-[var(--docs-ink)]"
+                : "border-transparent text-[var(--docs-ink-subtle)] hover:text-[var(--docs-ink)]",
             )}
           >
-            <Code2 className="h-3.5 w-3.5" />
-            {copy.api}
+            <Code2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            <span>{copy.api}</span>
           </Link>
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-10 px-6 py-10 lg:grid-cols-[260px_minmax(0,740px)_220px]">
-        <aside className="hidden lg:block">
+      {/* Main 3-column layout: 288px sidebar | 674px content | 264px TOC */}
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 lg:grid-cols-[288px_minmax(0,1fr)_264px]">
+        <aside className="hidden border-r border-[var(--docs-border)] px-4 py-7 lg:block">
           <nav
             aria-label={lang === "zh" ? "文档目录" : "Documentation"}
-            className="sticky top-28 max-h-[calc(100vh-128px)] overflow-y-auto pb-12"
+            className="sticky top-[132px] max-h-[calc(100vh-152px)] overflow-y-auto pb-10 pr-1"
           >
-            {resolvedTab === "whats-new" ? (
-              <div className="space-y-1">
-                <Link
-                  href={docsHref(base, "whats-new")}
-                  aria-current="page"
-                  className="block rounded-lg bg-[#EDF3FE] px-3 py-2 text-[14px] font-semibold text-[#2F4C8F]"
-                >
-                  {copy.whatsNew}
-                </Link>
-                <Link
-                  href={docsHref(base)}
-                  className="block rounded-lg px-3 py-1.5 text-[14px] text-[#61666B] hover:bg-[#F1F3F5] hover:text-[#0F1115]"
-                >
-                  ← {copy.helpCenter}
-                </Link>
-              </div>
-            ) : (
-              sidebarSections.map((section) => (
-                <div key={section.id} className="mb-7">
-                  <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">
-                    {section.title[lang]}
-                  </p>
-                  <ul className="space-y-0.5">
-                    {section.items.map((item) => {
-                      const active = item.slug === activeSlug;
-                      return (
-                        <li key={item.slug}>
-                          <Link
-                            href={docsHref(base, item.slug)}
-                            aria-current={active ? "page" : undefined}
-                            className={cn(
-                              "block rounded-lg px-3 py-1.5 text-[14px] leading-5 transition-colors",
-                              active
-                                ? "bg-[#EDF3FE] font-semibold text-[#2F4C8F]"
-                                : "text-[#4868B2] hover:bg-[#F1F3F5] hover:text-[#0F1115]",
-                            )}
-                          >
-                            {item.title[lang]}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))
-            )}
+            <DocsSidebar
+              lang={lang}
+              docsBase={base}
+              activeTab={resolvedTab}
+              activeSlug={activeSlug}
+            />
           </nav>
         </aside>
 
-        <main className="min-w-0">
-          <details className="mb-5 rounded-lg border border-[#E1E5EE] bg-[#FFFFFF] px-3 py-2 lg:hidden">
-            <summary className="cursor-pointer text-sm font-medium">{copy.helpCenter}</summary>
-            <div className="mt-2 max-h-72 overflow-y-auto">
-              <Link href={docsHref(base, "whats-new")} className="mb-2 block py-1 text-sm font-medium text-[#4176E6]">
-                {copy.whatsNew}
-              </Link>
-              {DOC_SECTIONS.map((section) => (
-                <div key={section.id} className="mb-3">
-                  <p className="mb-1 text-[11px] font-semibold text-[#61666B]">{section.title[lang]}</p>
-                  <ul>
-                    {section.items.map((item) => (
-                      <li key={item.slug}>
-                        <Link href={docsHref(base, item.slug)} className="block py-1 text-sm text-[#4868B2]">
-                          {item.title[lang]}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+        <main className="min-w-0 px-5 py-8 sm:px-10 lg:py-10">
+          {/* Mobile collapsible navigation */}
+          <details className="mb-6 rounded-xl border border-[var(--docs-border)] bg-[var(--docs-card)] px-4 py-2.5 lg:hidden">
+            <summary className="cursor-pointer text-sm font-medium text-[var(--docs-ink)]">
+              {copy.mobileNav}
+            </summary>
+            <div className="mt-3 max-h-80 overflow-y-auto border-t border-[var(--docs-border)] pt-3">
+              <DocsSidebar
+                lang={lang}
+                docsBase={base}
+                activeTab={resolvedTab}
+                activeSlug={activeSlug}
+              />
             </div>
           </details>
-          <article className="min-w-0">{children}</article>
+
+          <article className="mx-auto w-full max-w-[674px] min-w-0">{children}</article>
         </main>
 
-        <aside className="hidden lg:block">
-          <div className="sticky top-28 text-sm">
-            <p className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">
-              <span aria-hidden="true">≡</span>
-              {copy.toc}
-            </p>
-            <ul className="space-y-2 border-l border-[#E1E5EE] pl-3 text-[13px] text-[#61666B]">
-              {toc.map((item) => (
-                <li key={item.id}>
-                  <a href={`#${item.id}`} className="block leading-5 transition-colors hover:text-[#0F1115]">
-                    {item.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <aside className="hidden px-4 py-10 lg:block">
+          <DocsToc items={toc} lang={lang} />
         </aside>
       </div>
 
-      {/* 1:1 Biomni Help Center 4-column editorial footer */}
-      <footer className="mt-16 border-t border-[#E1E5EE] bg-[#F1F3F5]/70">
-        <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-6 py-12 text-sm md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
-          <div>
-            <Link href="/" className="inline-flex items-center gap-2">
-              <BrandMark size={26} />
-              <span className="text-[16px] font-semibold tracking-tight">BioAgent</span>
-            </Link>
-            <p className="mt-3 max-w-xs text-xs leading-relaxed text-[#61666B]">{copy.footerTagline}</p>
+      {/* Full-width 4-column editorial footer */}
+      <footer className="mt-16 border-t border-[var(--docs-border)] bg-[var(--docs-card)]">
+        <div className="mx-auto w-full max-w-[1440px] px-6 py-14">
+          <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+            <div className="flex flex-col justify-between gap-6">
+              <div>
+                <Link
+                  href={docsHref(base, "introduction")}
+                  className="inline-flex items-center gap-2 text-[var(--docs-ink)]"
+                >
+                  <BrandMark size={26} />
+                </Link>
+                <p className="docs-serif mt-4 max-w-[260px] text-[17px] leading-[1.45] text-[var(--docs-ink)]">
+                  {copy.footerTagline}
+                </p>
+              </div>
+              <div className="flex items-center gap-3.5 text-[var(--docs-ink-subtle)]">
+                <Link
+                  href="/"
+                  aria-label="BioAgent website"
+                  className="transition-colors hover:text-[var(--docs-accent)]"
+                >
+                  <Globe className="h-4 w-4" strokeWidth={1.8} />
+                </Link>
+                <Link
+                  href={docsHref(base, "support/customer-support")}
+                  aria-label="Community support"
+                  className="transition-colors hover:text-[var(--docs-accent)]"
+                >
+                  <MessageCircle className="h-4 w-4" strokeWidth={1.8} />
+                </Link>
+                <a
+                  href="mailto:support@bioagent.cloud"
+                  aria-label="Email support"
+                  className="transition-colors hover:text-[var(--docs-accent)]"
+                >
+                  <Mail className="h-4 w-4" strokeWidth={1.8} />
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <p className="docs-mono-label">{copy.footerCols.product}</p>
+              <ul className="mt-4 space-y-2.5 text-[13px] text-[var(--docs-ink-muted)]">
+                <li>
+                  <Link href="/new" className="hover:text-[var(--docs-ink)]">
+                    {copy.links.openApp}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/pricing" className="hover:text-[var(--docs-ink)]">
+                    {copy.links.pricing}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={docsHref(base, "deployment-options")}
+                    className="hover:text-[var(--docs-ink)]"
+                  >
+                    {copy.links.deployment}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={docsHref(base, "api/quickstart")}
+                    className="hover:text-[var(--docs-ink)]"
+                  >
+                    {copy.links.apiRef}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="docs-mono-label">{copy.footerCols.help}</p>
+              <ul className="mt-4 space-y-2.5 text-[13px] text-[var(--docs-ink-muted)]">
+                <li>
+                  <Link
+                    href={docsHref(base, "quickstart")}
+                    className="hover:text-[var(--docs-ink)]"
+                  >
+                    {copy.links.quickstart}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={docsHref(base, "faq")} className="hover:text-[var(--docs-ink)]">
+                    {copy.links.faq}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={docsHref(base, "support/bug-reporting")}
+                    className="hover:text-[var(--docs-ink)]"
+                  >
+                    {copy.links.bug}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={docsHref(base, "support/customer-support")}
+                    className="hover:text-[var(--docs-ink)]"
+                  >
+                    {copy.links.contact}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="docs-mono-label">{copy.footerCols.bioagent}</p>
+              <ul className="mt-4 space-y-2.5 text-[13px] text-[var(--docs-ink-muted)]">
+                <li>
+                  <Link
+                    href={docsHref(base, "introduction")}
+                    className="hover:text-[var(--docs-ink)]"
+                  >
+                    {copy.links.about}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/blog" className="hover:text-[var(--docs-ink)]">
+                    {copy.links.blog}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/careers" className="hover:text-[var(--docs-ink)]">
+                    {copy.links.careers}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="docs-mono-label">{copy.footerCols.trust}</p>
+              <ul className="mt-4 space-y-2.5 text-[13px] text-[var(--docs-ink-muted)]">
+                <li>
+                  <Link href="/enterprise" className="hover:text-[var(--docs-ink)]">
+                    {copy.links.trustCenter}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="hover:text-[var(--docs-ink)]">
+                    {copy.links.privacy}
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">
-              {copy.footerCols.product}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-[#4868B2]">
-              <li><Link href="/new" className="hover:text-[#0F1115]">{copy.links.openApp}</Link></li>
-              <li><Link href="/pricing" className="hover:text-[#0F1115]">{copy.links.pricing}</Link></li>
-              <li><Link href={docsHref(base, "features/deployment-options")} className="hover:text-[#0F1115]">{copy.links.deployment}</Link></li>
-              <li><Link href={docsHref(base, "api/quickstart")} className="hover:text-[#0F1115]">{copy.links.apiRef}</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">
-              {copy.footerCols.help}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-[#4868B2]">
-              <li><Link href={docsHref(base, "quickstart")} className="hover:text-[#0F1115]">{copy.links.quickstart}</Link></li>
-              <li><Link href={docsHref(base, "faq")} className="hover:text-[#0F1115]">{copy.links.faq}</Link></li>
-              <li><Link href={docsHref(base, "support/bug-reporting")} className="hover:text-[#0F1115]">{copy.links.bug}</Link></li>
-              <li><a href={SUPPORT_MAILTO} className="hover:text-[#0F1115]">{copy.links.contact}</a></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">
-              {copy.footerCols.company}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-[#4868B2]">
-              <li><Link href="/enterprise" className="hover:text-[#0F1115]">{copy.links.enterprise}</Link></li>
-              <li><Link href="/blog" className="hover:text-[#0F1115]">{copy.links.blog}</Link></li>
-              <li><Link href="/careers" className="hover:text-[#0F1115]">{copy.links.careers}</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#61666B]">
-              {copy.footerCols.trust}
-            </p>
-            <ul className="mt-3 space-y-2 text-xs text-[#4868B2]">
-              <li><Link href="/privacy" className="hover:text-[#0F1115]">{copy.links.privacy}</Link></li>
-              <li><Link href="/terms" className="hover:text-[#0F1115]">{copy.links.terms}</Link></li>
-            </ul>
+
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--docs-border)] pt-6 text-xs text-[var(--docs-ink-subtle)]">
+            <div className="flex items-center gap-4">
+              <span>© {new Date().getFullYear()} {copy.footerCredit}</span>
+              <Link
+                href={docsHref(base, "llms.txt")}
+                className="font-mono text-[11px] hover:text-[var(--docs-ink)]"
+              >
+                llms.txt
+              </Link>
+            </div>
+            <DocsThemeSegmentedControl lang={lang} />
           </div>
         </div>
       </footer>
-    </div>
+    </DocsThemeProvider>
   );
 }

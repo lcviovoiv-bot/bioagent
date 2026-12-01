@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 核验 AI 生成内容
 
 > 如何用免费工具检查内容是否来自 BioAgent
@@ -27,7 +23,7 @@ BioAgent 是 AI 系统。它的回答、报告、图表与代码由 AI 模型生
 
 这些标记是 HTTP 响应头，因此请在从 BioAgent 下载时检查。对于文件下载链接，下面的命令会发起 GET 下载、打印响应头并丢弃响应体：
 
-```bash theme={null}
+```bash
 # 把 URL 替换为 BioAgent 的下载链接。
 curl -s -D - -o /dev/null "<download-url>" | grep -i -E "x-amz-meta-ai-generated|x-ai-generated|x-amz-meta-generator"
 ```
@@ -36,7 +32,7 @@ curl -s -D - -o /dev/null "<download-url>" | grep -i -E "x-amz-meta-ai-generated
 
 对于图片，可将其上传到 [contentcredentials.org/verify](https://contentcredentials.org/verify)，或运行开源工具 [`c2patool`](https://github.com/contentauth/c2pa-rs/tree/main/cli)：
 
-```bash theme={null}
+```bash
 c2patool figure.png
 ```
 

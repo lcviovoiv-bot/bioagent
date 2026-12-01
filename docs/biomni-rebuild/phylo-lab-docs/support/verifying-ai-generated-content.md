@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Verifying AI-Generated Content
 
 > How to check whether content came from BioAgent, using free tools
@@ -15,7 +11,7 @@ those markers and how anyone can check for them, free of charge.
 >
 > These markers are enabled per deployment. If you are unsure whether your
 > workspace has them, ask your administrator or
-> [contact support](https://bioagent.cloud/docs/support/customer-support).
+> [contact support](/docs/support/customer-support).
 
 ## What BioAgent marks
 
@@ -23,7 +19,7 @@ those markers and how anyone can check for them, free of charge.
 | - | - | - |
 | Results copied to My Drive or a Project Drive, and images BioAgent generates | Object metadata `ai-generated: true` and `generator: bioagent`, plus `task-id` and `model-id` where known | The response headers when downloading the file from BioAgent: `x-amz-meta-ai-generated`, `x-amz-meta-generator` |
 | Results downloaded as a ZIP | Response headers `X-AI-Generated: true` and `X-AI-Generator: bioagent` | Your browser's network inspector while downloading |
-| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "bioagent", ...}` | Read the field in the JSON response. See the [API quickstart](https://bioagent.cloud/docs/api/quickstart). |
+| Messages and result listings from the BioAgent API and MCP server | An `ai_disclosure` object: `{"is_ai_generated": true, "generator": "bioagent", ...}` | Read the field in the JSON response. See the [API quickstart](/docs/api/quickstart). |
 | Shared session links | A top-level `ai_disclosure` object on the replay payload (no task or model identifiers) | Read the field in the JSON response |
 | Generated images | C2PA Content Credentials embedded by the image model provider, which BioAgent stores unchanged | [Content Credentials Verify](https://contentcredentials.org/verify) or `c2patool <file>` |
 | Text written by Claude models | An imperceptible watermark applied by Anthropic | Anthropic has announced a detection tool but has not released it publicly yet |
@@ -34,7 +30,7 @@ The labels are HTTP response headers, so check them while downloading from
 BioAgent. For a file download link, this fetches the file (GET), prints the
 headers, and discards the body:
 
-```bash theme={null}
+```bash
 # Replace the URL with a download link from BioAgent.
 curl -s -D - -o /dev/null "<download-url>" | grep -i -E "x-amz-meta-ai-generated|x-ai-generated|x-amz-meta-generator"
 ```
@@ -45,7 +41,7 @@ look at the download request's response headers.
 For an image, upload it to [contentcredentials.org/verify](https://contentcredentials.org/verify)
 or run the open-source [`c2patool`](https://github.com/contentauth/c2pa-rs/tree/main/cli):
 
-```bash theme={null}
+```bash
 c2patool figure.png
 ```
 

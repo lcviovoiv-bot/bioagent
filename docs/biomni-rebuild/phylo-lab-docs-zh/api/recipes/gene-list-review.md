@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 复核基因列表
 
 > 把基因列表提交做首轮复核，再把被标记的基因交给科学家核查
@@ -18,7 +14,7 @@
 
 安装 `requests`，然后设置 API 密钥：
 
-```bash theme={null}
+```bash
 python -m pip install requests
 export BIOAGENT_API_KEY="<your-api-key>"
 ```
@@ -31,7 +27,7 @@ export BIOAGENT_API_KEY="<your-api-key>"
 
 `main()` 以 `auto_mode=True` 创建复核任务，等待其完成并下载 `review.json`。随后它把每个被标记的基因，连同智能体给出的理由与来源，写入 `scientist_checklist.md`。
 
-```python theme={null}
+```python
 def main():
     bioagent = BioAgentClient()
     project_id = (
@@ -64,7 +60,7 @@ def main():
 
 `write_checklist()` 把被标记的基因转换为一个 Markdown 清单，并附上任务链接：
 
-```python theme={null}
+```python
 def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
@@ -83,11 +79,12 @@ def write_checklist(path, task_url, flagged):
 
 开启 Auto 模式后，任务不会停下来等人。BioAgent 会自行回答自己的澄清问题并批准自己的计划，并在任务中标注这两点。
 
-![基因列表复核任务，显示自动回答的澄清与自动批准的首轮复核计划](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-auto-mode.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=361defb4c1ec1a746d6007e9d74ed399)
+> [!NOTE]
+> **界面说明：** 基因列表复核任务，显示自动回答的澄清与自动批准的首轮复核计划
 
 复核任务中的 Auto 模式：澄清问题被自动回答，计划被自动批准。
 
-```bash theme={null}
+```bash
 python gene_list_review.py
 ```
 
@@ -109,13 +106,14 @@ python gene_list_review.py
 | TTN | 在 A375 中仅痕量表达，且在测过的所有黑色素瘤细胞系中低于 1 TPM。 |
 | LINC00473 | 非编码 RNA：没有可敲除的蛋白编码读框。 |
 
-![基因列表复核总结，10 个基因可信，5 个被标记](https://mintcdn.com/phylo/liKXOE1vbHNl7uvD/images/api-recipe-gene-review-summary.png?fit=max\&auto=format\&n=liKXOE1vbHNl7uvD\&q=85\&s=493a99cd59a184f0fef32829098c5430)
+> [!NOTE]
+> **界面说明：** 基因列表复核总结，10 个基因可信，5 个被标记
 
 完成的复核：10 个基因可信、5 个被标记，保存为 review.json。
 
 每项清单条目都包含智能体的完整推理与来源：
 
-```markdown scientist_checklist.md theme={null}
+```markdown scientist_checklist.md
 # Gene list review: genes to check
 
 BioAgent's first-pass review: https://bioagent.cloud/projects/<project-id>/tasks/<task-id>
@@ -131,7 +129,7 @@ Reply in that task to ask BioAgent follow-up questions about any gene.
 
 ## 完整脚本
 
-```python gene_list_review.py theme={null}
+```python gene_list_review.py
 """Gene list review: send a gene list for a first-pass review, then hand what
 it flags to a scientist to check."""
 
@@ -170,7 +168,6 @@ Save raw JSON (no code fence) at /mnt/results/review.json, one entry per gene:
    "evidence": ["PMID or source", "..."]}}]
 """.strip()
 
-
 def write_checklist(path, task_url, flagged):
     lines = [
         "# Gene list review: genes to check",
@@ -183,7 +180,6 @@ def write_checklist(path, task_url, flagged):
         lines.append(f"- [ ] **{entry['gene']}**: {entry['reason']}")
         lines.extend(f"  - {source}" for source in entry["evidence"])
     path.write_text("\n".join(lines) + "\n")
-
 
 def main():
     bioagent = BioAgentClient()
@@ -213,7 +209,6 @@ def main():
     print(f"{len(flagged)} of {len(review)} genes flagged for a scientist to check.")
     print(f"Checklist: {checklist}")
     print(f"Task: {task_url}")
-
 
 if __name__ == "__main__":
     main()
