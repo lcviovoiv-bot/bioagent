@@ -1,5 +1,5 @@
 {
-  "name": "zhisheng-yun-suan",
+  "name": "bioagent",
   "version": "0.2.5",
   "private": true,
   "scripts": {
@@ -10,6 +10,8 @@
     "lint": "eslint",
     "test": "cross-env NODE_ENV=test BIOMNI_TEST_MODE=1 tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/*.test.ts",
     "test:settle-loop": "tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/control-ledger-loop.test.ts",
+    "test:mcp": "tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/mcp/*.test.ts",
+    "mcp:dev": "tsx services/mcp-server/index.ts",
     "check:catalog-drift": "tsx scripts/check-catalog-drift.ts",
     "check:skills-parity": "tsx scripts/skills-parity.ts --check",
     "check:parity": "tsx scripts/parity-gate.ts",

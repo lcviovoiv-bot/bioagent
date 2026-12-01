@@ -1,7 +1,7 @@
 """Domain oracle suite: genomics (native `get_rna_seq_archs4` + 8 A/routed genomics tools).
 
 - `get_rna_seq_archs4`: deterministic mocked contract test with `network_disabled()`.
-- 8 genomics tools: honest fail-closed dependency checks (`esm` absent at module import).
+- 8 genomics tools: honest fail-closed dependency checks (`gget` absent at module import after A01 moved `esm` to lazy import).
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ UPSTREAM_CASES = [
         "function": fn,
         "parity": "raises",
         "expected_exception_type": "ModuleNotFoundError",
-        "expected_error_contains": "esm",
+        "expected_error_contains": "gget",
         "kwargs": {},
     }
     for fn in _GENOMICS_FAIL_CLOSED_TOOLS

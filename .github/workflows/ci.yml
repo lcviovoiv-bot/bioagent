@@ -81,6 +81,13 @@ jobs:
       # query_openfda 把 search/sort/count/skip 真发进请求。同样是纯标准库（AST 取函数 + 记录式 stub）。
       - name: Upstream source sync (FDA outcome flags, OpenFDA direct params)
         run: python -m unittest discover -s services/biomni-worker -p "test_upstream_source_sync.py" -v
+      # A01 Layer-A P0/P1 上游回填与 worker 离线工具链（纯标准库，无 DB / 无网络）。
+      - name: Layer-A P0 backports (a1 guards, MCP sessions, FDA filters, lazy imports)
+        run: python -m unittest discover -s services/biomni-worker -p "test_layera_p0_*.py" -v
+      - name: Layer-A P1 backports (protocol conflict, clinicaltrials v2, Cellpose 4, Golden Gate, schema retry)
+        run: python -m unittest discover -s services/biomni-worker -p "test_layera_p1_backports.py" -v
+      - name: Worker offline toolchain
+        run: python -m unittest discover -s services/biomni-worker -p "test_offline_tools.py" -v
       # 20261128 连接器 OAuth：授权码 + PKCE + 动态注册，全程 loopback 假 AS。
       - name: Connector OAuth (authorization code + PKCE)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-oauth.test.ts
@@ -121,6 +128,19 @@ jobs:
       # 20261128 连接器基础件：凭据密封（不允许明文）、MCP 握手与工具调用（含 401 与 URL 策略）。
       - name: Connector foundation (sealed credentials + MCP client)
         run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/connector-foundation.test.ts
+      # A07 MCP 双向协议（12 对外工具 + 9 客户端端点）。
+      - name: MCP parity (12 tools + 9 client endpoints)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/mcp/mcp-client-endpoints.test.ts tests/mcp/mcp-client-state.test.ts tests/mcp/mcp-contract.test.ts tests/mcp/mcp-oauth-cookie.test.ts tests/mcp/mcp-server-oauth.test.ts tests/mcp/mcp-server-tools.test.ts
+      # A10 HPC/GPU 66 工具目录 + 15 端点 + 调度契约 + mock 验收。
+      - name: HPC tool catalog + scheduler contracts (66 canonical ids, quota, dual cancel)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/hpc/hpc-tool-catalog.test.ts tests/hpc/hpc-quota.test.ts tests/hpc/hpc-status.test.ts tests/hpc/hpc-results-path.test.ts
+      - name: HPC API surface (hpc-jobs, hpc-pipelines, hpc-limits, queue, catalog, capabilities)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/hpc/hpc-jobs-api.test.ts tests/hpc/hpc-pipelines-api.test.ts tests/hpc/hpc-queue-cancel.test.ts tests/hpc/hpc-route-surface.test.ts tests/hpc/hpc-capabilities.test.ts tests/hpc/hpc-pipeline-catalog.test.ts tests/hpc/hpc-scheduler.test.ts tests/hpc/hpc-prisma-mapping.test.ts
+      - name: HPC scheduler mock acceptance (Batch-1 GPU tools end to end)
+        run: npx tsx services/hpc-scheduler/acceptance/mock-acceptance.ts
+      # A12 计费额度统一 + 项目会话聚合 + 品牌卫生回归。
+      - name: Billing, projects, NPS, and brand hygiene (A12)
+        run: npx tsx --import ./scripts/test-env.ts --test --test-concurrency=1 tests/billing-projects/quota.test.ts tests/billing-projects/price.test.ts tests/billing-projects/endpoints.test.ts tests/billing-projects/nps.test.ts tests/billing-projects/brand.test.ts tests/billing-projects/upgrade.test.ts
       - run: python tests/figure-publication.test.py
 
   go-owned-postgres:

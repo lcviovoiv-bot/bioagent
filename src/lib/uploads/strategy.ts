@@ -118,4 +118,13 @@ export const OK_UPLOAD_EXTS = new Set([
   ".docx",
   ".xlsx",
   ".pptx",
+  // A03 化学结构与小分子文件白名单（见 deps-draft/A03.json 与 src/lib/chem/mol-format.ts）。
+  ".mol",
+  ".sdf",
+  ".mol2",
+  ".pdb",
+  ".cif",
+  ".mmcif",
+  ".pdbqt",
+  ".smiles",
 ]);
