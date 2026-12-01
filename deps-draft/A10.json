@@ -1,0 +1,43 @@
+{
+  "$comment": "A10 (HPC/GPU 调度) 依赖草案。当前实现不需要任何新依赖，本文件记录这一点以及可选项，避免 review 时再去 diff package.json。",
+  "workstream": "A10-hpc-gpu-scheduler",
+  "dependencies": {},
+  "devDependencies": {},
+  "optional": {
+    "dockerode": {
+      "why": "把 docker-gpu 后端从 shell 调用改成 API 调用（现在是注入式 ExecFn 跑 docker CLI）",
+      "notAddedBecause": "CLI 走的是同一条命令，实机验收脚本已经能断言 argv；引入 SDK 只是省一次 fork",
+      "whenNeeded": "当一台机器上并发几十个作业、fork 开销可测时"
+    },
+    "kubernetes-client": {
+      "why": "k8s-gpu 后端现在生成 manifest 并交给 kubectl",
+      "notAddedBecause": "kubectl 已由 HPC_K8S_CONTEXT 指定，manifest 可保存为验收证据",
+      "whenNeeded": "需要 watch 事件而不是轮询 kubectl get 时"
+    }
+  },
+  "envVars": {
+    "HPC_GPU_BACKEND": "强制指定后端：mock | docker-gpu | k8s-gpu | modal | elastic-cloud-gpu",
+    "HPC_DOCKER_HOST": "docker-gpu 的宿主（DOCKER_HOST 形式）",
+    "HPC_K8S_CONTEXT": "k8s-gpu 的 context（或 KUBECONFIG）",
+    "MODAL_TOKEN_ID": "modal 后端凭据",
+    "HPC_CLOUD_GPU_ENDPOINT": "elastic-cloud-gpu 的 HTTP 入口",
+    "HPC_SCHEDULER_STORE": "memory | prisma（默认：生产且有 DATABASE_URL 时为 prisma）",
+    "HPC_QUOTA_MAX_MACHINES": "配额覆盖，默认 1",
+    "HPC_QUOTA_CORES_PER_MACHINE": "配额覆盖，默认 1",
+    "HPC_QUOTA_MEMORY_GB": "配额覆盖，默认 16",
+    "HPC_GPU_ACCESS": "账号级 gpu_access 解析模式：all | allowlist | off（生产默认 allowlist）",
+    "HPC_GPU_ACCESS_USERS": "allowlist 模式的用户 id（逗号或空格分隔）",
+    "HPC_PIPELINE_ACCESS": "账号级 hpc_pipeline_access 解析模式，同上",
+    "HPC_PIPELINE_ACCESS_USERS": "同上",
+    "HPC_GPU_FEN_PER_HOUR": "计量费率（分/GPU·小时）；不设则金额恒为 0，不猜价格",
+    "NEXTFLOW_BIN": "Nextflow 可执行文件；未设置时 capabilities 判定 pipeline 不可用",
+    "HPC_IMAGE_BOLTZ2": "boltz-2 镜像覆盖（ops 钉摘要用）",
+    "HPC_IMAGE_CHAI1": "chai-1 镜像覆盖",
+    "HPC_IMAGE_ALPHAFOLD2": "alphafold-v2 镜像覆盖",
+    "HPC_IMAGE_OPENMM": "openmm-gpu 镜像覆盖"
+  },
+  "ci": {
+    "newStepDraft": "deps-draft/A10-ci-step.yml.snippet",
+    "note": ".github/workflows/ci.yml 不在 A10 写入白名单内，故本工作流只提供步骤草案；测试文件本身可独立运行。"
+  }
+}
