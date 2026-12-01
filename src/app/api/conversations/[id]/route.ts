@@ -50,6 +50,42 @@ const TITLE_MAX = 60;
 const SWARM_TERMINAL = ["done", "error", "cancelled"];
 
 /**
+ * Run statuses that are paused waiting on user input (never actively running
+ * on a worker). When the owner deletes the conversation, these can be
+ * cancelled and settled cleanly as long as no lease or frozen funds are held.
+ */
+const WAITING_INPUT_RUN_STATUSES = new Set(["waiting_for_approval", "waiting_input"]);
+
+/**
+ * Grace period before an unleased, zero-freeze stuck run (`execution_unknown`,
+ * or a terminal `failed`/`cancelled` run whose billing was never finalized) is
+ * treated as abandoned and auto-settled on conversation deletion. Keeps fresh
+ * in-flight reconciliation strictly guarded (409) while preventing historical
+ * stuck threads from becoming permanently undeletable.
+ */
+const STALE_ABANDONED_RUN_MS = 15 * 60 * 1000;
+
+function isStaleAbandonedRun(run: { createdAt: Date; updatedAt: Date }, now: number): boolean {
+  const lastTouched = Math.max(run.updatedAt.getTime(), run.createdAt.getTime());
+  return now - lastTouched >= STALE_ABANDONED_RUN_MS;
+}
+
+function isMissingTableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  if ("code" in error && (error as { code?: unknown }).code === "P2021") return true;
+  if (error instanceof Error && /no such table/i.test(error.message)) return true;
+  return false;
+}
+
+async function ignoreMissingTable(op: () => Promise<unknown>): Promise<void> {
+  try {
+    await op();
+  } catch (error) {
+    if (!isMissingTableError(error)) throw error;
+  }
+}
+
+/**
  * Full persisted transcript for one task thread.
  *
  * The sidebar/task pane needs the same read model as the chat column: cards,
@@ -138,28 +174,96 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
     const jobById = new Map(jobs.map((job) => [job.id, job]));
     const runJobIds = new Set(jobIds);
     const now = Date.now();
+    const nowDate = new Date(now);
+    const autoSettleRuns: Array<{
+      runId: string;
+      finalStatus: string;
+      endedAt: Date;
+      errorCode: string | null;
+      billingJobId: string | null;
+      settleBillId: string | null;
+    }> = [];
 
     for (const run of runs) {
-      if (!RUN_TERMINAL.has(run.status) || !run.endedAt ||
-          hasActiveLease(run.workerLeaseToken, run.workerLeaseUntil, now)) {
-        throw new TaskDeletionConflict("任务仍在运行或执行结果待确认，请先取消或等待任务结束后再删除");
-      }
       const job = run.billingJobId ? jobById.get(run.billingJobId) : undefined;
-      if (run.userId !== userId || run.projectId !== conversation.projectId ||
-          !job || job.userId !== userId || job.projectId !== run.projectId ||
-          job.externalId !== `agent-runtime:${run.id}` ||
-          (job.bill && job.bill.userId !== userId)) {
+      const runLeased = hasActiveLease(run.workerLeaseToken, run.workerLeaseUntil, now);
+      const jobLeased = Boolean(
+        job &&
+        (hasActiveLease(job.workerLeaseToken, job.workerLeaseUntil, now) ||
+          hasActiveLease(job.agentLeaseToken, job.agentLeaseUntil, now)),
+      );
+      const stale = isStaleAbandonedRun(run, now);
+      const waitingInput = WAITING_INPUT_RUN_STATUSES.has(run.status);
+
+      // Ownership and run↔job binding checks always hold, regardless of run age.
+      if (run.userId !== userId) {
         throw new TaskDeletionConflict("任务的执行或账单归属无法确认，暂不能删除");
       }
-      if (!run.billingSettledAt || !job.bill || job.bill.frozenFen !== 0 ||
-          !["settled", "forfeit"].includes(job.bill.status)) {
+      if (job) {
+        if (
+          job.userId !== userId ||
+          job.projectId !== run.projectId ||
+          job.externalId !== `agent-runtime:${run.id}` ||
+          (job.bill && job.bill.userId !== userId)
+        ) {
+          throw new TaskDeletionConflict("任务的执行或账单归属无法确认，暂不能删除");
+        }
+      }
+
+      // Live leases or non-zero frozen wallet funds are always protected.
+      if (runLeased || jobLeased) {
+        throw new TaskDeletionConflict("任务仍在运行或执行结果待确认，请先取消或等待任务结束后再删除");
+      }
+      if (job?.bill && job.bill.frozenFen !== 0) {
+        throw new TaskDeletionConflict("任务账单仍待结算，请稍后再删除");
+      }
+
+      // Safe auto-settlement path for:
+      // 1) Runs paused awaiting user input (waiting_for_approval / waiting_input)
+      //    with no active lease and zero frozen funds;
+      // 2) Stale abandoned runs (>= 15m old) in `execution_unknown` or terminal
+      //    states whose zero-freeze bill was never finalized or that never
+      //    created a billing job.
+      const canAutoFinalizeWaitingInput = waitingInput;
+      const canAutoFinalizeStale =
+        stale && (run.status === "execution_unknown" || RUN_TERMINAL.has(run.status));
+
+      if (canAutoFinalizeWaitingInput || canAutoFinalizeStale) {
+        const finalStatus = RUN_TERMINAL.has(run.status) ? run.status : "cancelled";
+        const needsRunUpdate =
+          run.status !== finalStatus || !run.endedAt || !run.billingSettledAt;
+        const needsBillSettle = Boolean(
+          job?.bill &&
+          job.bill.frozenFen === 0 &&
+          !["settled", "forfeit"].includes(job.bill.status),
+        );
+        if (needsRunUpdate || needsBillSettle) {
+          autoSettleRuns.push({
+            runId: run.id,
+            finalStatus,
+            endedAt: run.endedAt ?? nowDate,
+            errorCode: run.errorCode ?? (finalStatus === "cancelled" ? "cancelled_on_delete" : null),
+            billingJobId: job?.id ?? null,
+            settleBillId: needsBillSettle ? job!.bill!.id : null,
+          });
+        }
+        continue;
+      }
+
+      // Strict path for fresh/in-flight runs.
+      if (!RUN_TERMINAL.has(run.status) || !run.endedAt) {
+        throw new TaskDeletionConflict("任务仍在运行或执行结果待确认，请先取消或等待任务结束后再删除");
+      }
+      if (!job) {
+        throw new TaskDeletionConflict("任务的执行或账单归属无法确认，暂不能删除");
+      }
+      if (!run.billingSettledAt || !job.bill || !["settled", "forfeit"].includes(job.bill.status)) {
         throw new TaskDeletionConflict("任务账单仍待结算，请稍后再删除");
       }
     }
 
     for (const job of jobs) {
-      if (job.userId !== userId || job.projectId !== conversation.projectId ||
-          (job.bill && job.bill.userId !== userId)) {
+      if (job.userId !== userId || (job.bill && job.bill.userId !== userId)) {
         throw new TaskDeletionConflict("任务的执行或账单归属无法确认，暂不能删除");
       }
       if (hasActiveLease(job.workerLeaseToken, job.workerLeaseUntil, now) ||
@@ -179,19 +283,44 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
       throw new TaskDeletionConflict("任务账单仍待结算，请稍后再删除");
     }
 
+    // Reconcile any waiting-input or stale abandoned zero-freeze runs & bills
+    // so the retained ledger rows remain self-consistent after thread deletion.
+    const autoSettleByRunId = new Map(autoSettleRuns.map((entry) => [entry.runId, entry]));
+    for (const entry of autoSettleRuns) {
+      await tx.agentRun.update({
+        where: { id: entry.runId },
+        data: {
+          status: entry.finalStatus,
+          endedAt: entry.endedAt,
+          billingSettledAt: nowDate,
+          errorCode: entry.errorCode,
+        },
+      });
+      if (entry.settleBillId) {
+        await tx.taskBill.update({
+          where: { id: entry.settleBillId },
+          data: { status: "settled" },
+        });
+      }
+    }
+
     // Run-backed jobs stay with their runs as accounting history: they are
     // reconciled to their run's terminal state first, so the retained ledger
     // rows are self-consistent once the thread is gone.
     for (const run of runs) {
       if (!run.billingJobId) continue;
+      const settled = autoSettleByRunId.get(run.id);
+      const finalStatus = settled?.finalStatus ?? run.status;
+      const finalEndedAt = settled?.endedAt ?? run.endedAt;
+      const finalError = settled ? (settled.errorCode ?? "") : (run.errorCode ?? "");
       await tx.job.update({
         where: { id: run.billingJobId },
         data: {
-          status: run.status,
+          status: finalStatus,
           startedAt: run.startedAt,
-          endedAt: run.endedAt,
-          workflowStage: run.status === "completed" ? "completed" : "check",
-          error: run.errorCode ?? "",
+          endedAt: finalEndedAt,
+          workflowStage: finalStatus === "completed" ? "completed" : "check",
+          error: finalError,
         },
       });
     }
@@ -205,6 +334,15 @@ async function attemptTaskDeletion(id: string, userId: string, allowLegacySettle
     // (there is no FK on that self-relation), so they have to go explicitly; the
     // helper also takes the ledger that points at them.
     await deleteMemberSessions(tx, id, userId);
+
+    // Clean up non-FK records referencing this conversation so no orphaned rows
+    // or live public share links outlive a deleted thread.
+    await ignoreMissingTable(() => tx.biomniTask.deleteMany({ where: { legacyConversationId: id, userId } }));
+    await ignoreMissingTable(() => tx.shareLink.deleteMany({ where: { conversationId: id, userId } }));
+    await ignoreMissingTable(() => tx.subagentTask.deleteMany({ where: { conversationId: id, userId } }));
+    await ignoreMissingTable(() =>
+      tx.scheduledTask.updateMany({ where: { conversationId: id, userId }, data: { conversationId: null } }),
+    );
 
     const deleted = await tx.conversation.deleteMany({ where: { id, userId } });
     if (deleted.count !== 1) throw new TaskDeletionConflict("会话已变化，请刷新后再试");
