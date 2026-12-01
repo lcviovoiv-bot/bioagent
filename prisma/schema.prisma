@@ -165,6 +165,12 @@ model User {
   phone        String
   email        String   @default("")
   passwordHash String   @default("")
+  /// `user.gpu_access` —— 门控 GPU 类工具与「GPU available」徽标。
+  /// 默认 false：错发的 GPU 时间比错藏的按钮贵得多。
+  gpuAccess         Boolean  @default(false)
+  /// `user.hpc_pipeline_access` —— 门控 /hpc-pipelines 整个面。
+  /// 与 gpuAccess 独立：只跑 CPU 工具但只给付费账号开 Nextflow 是合法组合。
+  hpcPipelineAccess Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   wallet        UserWallet?
@@ -196,8 +202,16 @@ model User {
   subscriptionUsage SubscriptionUsage[]
   memory           UserMemory?
   tosAcceptances   UserTosAcceptance[]
+  changelogReceipt    ChangelogReceipt?
+  privacyDeletionJobs PrivacyDeletionJob[]
+  privacyExportJobs   PrivacyExportJob[]
+  dictationPreference DictationPreference?
+  hpcJobs             HpcJob[]
+  hpcPipelines        HpcPipeline[]
+  npsResponses        NpsResponse[]
 
   @@index([phone])
+  @@index([gpuAccess])
 }
 
 /// WP7-f: one recurring agent task. Execution is done by the scheduler script;
@@ -634,15 +648,36 @@ model Conversation {
   /// 上游在同名字段之外还有 `child_count` 回退；我方先只落这一个计数，
   /// 由后续 swarm 执行器维护，本轮不做写入（见 SPEC 的「未做」一节）。
   descendantCount Int       @default(0)
+  /// 会话自身状态（上游 `session_status`）：pending | queued | running | pausing |
+  /// paused | completed | error。空串 = 未开始，派生时按 `pending` 处理。
+  sessionStatus          String    @default("")
+  /// 科学评审状态（上游 `review_status`）：running 时显示 "Scientific review running"。
+  reviewStatus           String    @default("")
+  /// 会话在等用户输入（上游 `awaiting_input`）。优先级高于 `sessionStatus`：
+  /// 一个 awaiting 的会话其 session_status 仍是 running，见 `deriveDisplayStatus`。
+  awaitingInput          Boolean   @default(false)
+  /// 后台活动（上游 `background_activity`）：`hpc_jobs / hpc_pipelines / processes /
+  /// subagents / child_task_monitors`。JSON 而不是列，因为它是五类计数的集合，
+  /// 拆成五列会让"再加一类"变成一次迁移。
+  backgroundActivityJson String    @default("{}")
+  /// 直接子会话里仍在动的个数（上游 `active_child_count`）。维护方是执行器，
+  /// 不是读路径；读路径只读不算（算一遍就是一次全树扫描）。
+  activeChildCount       Int       @default(0)
+  /// 是否在等子智能体（上游 `waiting_on_agents`）。与 `activeChildCount` 一起构成
+  /// `hasActiveChildren`（E1-4）。
+  waitingOnAgents        Boolean   @default(false)
   context   String    @default("{}")
   createdAt DateTime  @default(now())
   messages  Message[]
+  sessionState           AgentSessionState?
+  feedbackLinks          FeedbackConversation[]
 
   @@index([userId, jobId])
   /// 子会话列举（child-tree / 树视图）按父会话过滤。
   @@index([parentSessionId])
   /// 从任意后代反查整棵树。
   @@index([rootSessionId])
+  @@index([sessionStatus])
 }
 
 model Message {
@@ -1072,6 +1107,7 @@ model Feedback {
   handledAt   DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+  conversationLink FeedbackConversation?
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -1305,6 +1341,8 @@ model UserPreference {
   reuseLast         Boolean  @default(false)
   autoReview        Boolean  @default(true)
   subAgents         Boolean  @default(true)
+  /// 是否试过 swarm 模式（行为标记，只增不减，用于新手引导只提示一次）。
+  swarmModeTried    Boolean  @default(false)
   updatedAt         DateTime @updatedAt
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -1330,9 +1368,11 @@ model ConnectorState {
   userId       String
   connectorKey String
   enabled      Boolean  @default(false)
-  connected    Boolean  @default(false)
-  accountLabel String   @default("")
-  updatedAt    DateTime @updatedAt
+  connected               Boolean  @default(false)
+  accountLabel            String   @default("")
+  requiresReauthorization Boolean  @default(false)
+  toolsJson               String   @default("[]")
+  updatedAt               DateTime @updatedAt
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, connectorKey])
@@ -1944,4 +1984,265 @@ model SwarmComparison {
   @@index([swarmRunId])
   @@index([swarmRunId, aId])
   @@index([swarmRunId, bId])
+}
+
+// ---------------------------------------------------------------------------
+// A08 — Privacy/compliance state & dictation preferences
+// SQL: prisma/sql/20261201_a08_privacy_state_create.sql
+// ---------------------------------------------------------------------------
+
+model ChangelogReceipt {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 最近一次标记已读的时间（跨设备一致 + 合规留痕；**不是**通知未读计数）。
+  lastReadAt       DateTime?
+  /// JSON 数组，最近 50 个 changelog_id（与 localStorage 集合同语义）。
+  dismissedIdsJson String    @default("[]")
+  syncedAt         DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([userId])
+}
+
+model PrivacyDeletionJob {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// queued | processing | completed | failed | canceled
+  status         String    @default("queued")
+  reason         String    @default("")
+  /// 冷静期到期时间；到期前可取消。
+  scheduledFor   DateTime
+  attempts       Int       @default(0)
+  /// 软删后的匿名化计数 `{sessions,memberships,preferences}`，作为执行证据。
+  anonymizedJson String?
+  error          String?
+  completedAt    DateTime?
+  canceledAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, scheduledFor])
+  @@index([userId])
+}
+
+model PrivacyExportJob {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// queued | processing | completed | failed | canceled
+  status     String    @default("queued")
+  attempts   Int       @default(0)
+  /// 一次性下载 token 的 sha256（token 本身只在创建时返回一次，永不落库）。
+  tokenHash  String?
+  byteSize   Int?
+  sha256     String?
+  /// 对象存储键；字节不进业务库。
+  storageKey String?
+  expiresAt  DateTime?
+  error      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, status])
+  @@index([expiresAt])
+}
+
+model DictationPreference {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// JSON 数组，最多 3 个语言代码；single_only 语言必须独占。
+  languagesJson String   @default("[\"zh-CN\",\"en-US\"]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId])
+}
+
+// ---------------------------------------------------------------------------
+// A09 — Know-How skill packages
+// SQL: prisma/sql/20261201_wave3f_a09_a10_tables_create.sql
+// ---------------------------------------------------------------------------
+
+model KnowHowSkill {
+  /// 技能包 id（= 文件名 `<id>.json`，正则 `^[A-Za-z0-9][A-Za-z0-9._-]*$`）。
+  id            String   @id
+  /// 包内相对路径，必须命中 `KnowHowFile.path`。
+  entrypoint    String
+  /// 三态状态机：private ↔ pending_publication ↔ published。
+  status        String   @default("private")
+  /// `private` / `org` / `public`；与 status 正交（已发布但只开放给组织）。
+  orgVisibility String   @default("private")
+  /// 覆盖层所有者；官方包为空串（只读真值，想改先 fork）。
+  ownerId       String   @default("")
+  /// 汇总口径，便于列表端点不读正文（chars 是 UTF-16 长度，bytes 是 UTF-8）。
+  fileCount     Int      @default(0)
+  chars         Int      @default(0)
+  bytes         Int      @default(0)
+  /// fork 来源；官方包为 null。
+  forkedFrom    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  files  KnowHowFile[]
+  events KnowHowStatusEvent[]
+
+  @@index([status, orgVisibility])
+  @@index([ownerId])
+}
+
+model KnowHowFile {
+  skillId String
+  /// 包内相对路径，`/` 分隔；目录由路径前缀算出，不单独建行。
+  path    String
+  /// 必须等于 text 的 UTF-16 长度（旧包 `chars` 就是这个口径）。
+  chars   Int
+  bytes   Int
+  text    String
+
+  skill KnowHowSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([skillId, path])
+}
+
+/// 状态迁移流水：状态机只有六个动作，每次落一行便于审计「谁在什么时候把它发布了」。
+model KnowHowStatusEvent {
+  id        String   @id @default(cuid())
+  skillId   String
+  fromState String
+  toState   String
+  /// `request_publication` / `cancel_publication_request` / `request_republication`
+  /// / `unpublish` / `make_private` / `approve_publication`
+  action    String
+  actorId   String
+  createdAt DateTime @default(now())
+
+  skill KnowHowSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@index([skillId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// A10 — HPC / GPU jobs & Nextflow pipelines
+// SQL: prisma/sql/20261201_wave3f_a09_a10_tables_create.sql
+// ---------------------------------------------------------------------------
+
+model HpcJob {
+  id        String   @id
+  userId    String
+  sessionId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// canonical hpcToolId（见 src/lib/hpc/tool-catalog.ts），绝不存显示名
+  toolId      String
+  status      String // queued | running | paused | succeeded | failed | cancelled
+  adapter     String // mock | docker-gpu | k8s-gpu | modal | elastic-cloud-gpu
+  externalId  String @default("")
+  cpus        Int
+  memMb       Int
+  timeSec     Int
+  accelerator String // gpu | cpu | either
+
+  /// 产物一律在 /mnt/results/ 下；不用 outputs[] 结构化（INV-05 §1.6）
+  resultsPath String
+  resultsJson String @default("[]")
+  logTail     String @default("")
+  error       String @default("")
+  seedPrompt  String @default("")
+  paramsJson  String @default("{}")
+
+  cancelRequestedAt DateTime?
+  createdAt         DateTime  @default(now())
+  startedAt         DateTime?
+  endedAt           DateTime?
+
+  @@index([sessionId, userId, createdAt])
+  @@index([userId, status])
+}
+
+model HpcPipeline {
+  id        String @id
+  userId    String
+  sessionId String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// nf-core workflow 名，如 rnaseq
+  name        String
+  pipelineUrl String
+  revision    String
+  status      String
+  adapter     String
+  externalId  String  @default("")
+  workDir     String
+  resultsPath String
+  dagJson     String?
+  tasksJson   String  @default("[]")
+  reportsJson String  @default("[]")
+  logTail     String  @default("")
+  error       String  @default("")
+
+  cancelRequestedAt DateTime?
+  createdAt         DateTime  @default(now())
+  startedAt         DateTime?
+  endedAt           DateTime?
+
+  @@index([sessionId, userId, createdAt])
+  @@index([userId, status])
+}
+
+// ---------------------------------------------------------------------------
+// A12 — Session lifecycle state, feedback↔conversation links, NPS responses
+// SQL: prisma/sql/20261201_agent_session_state_create.sql
+//      prisma/sql/20261201_feedback_links_create.sql
+// ---------------------------------------------------------------------------
+
+/// 会话的生命周期附加状态。一行对应一个会话，不存在的行 = 全部取默认值。
+model AgentSessionState {
+  conversationId String       @id
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// 归档时间（epoch 毫秒）。NULL = 未归档；归档只影响列表可见性，不取消 run。
+  archivedAtMs   Int?
+  /// ""（继承项目）| "private" | "project"
+  visibility     String       @default("")
+  /// fork 血缘：本会话是从哪个会话复制来的。
+  forkedFromId   String?
+  /// 最后一次心跳（epoch 毫秒）。
+  pingedAtMs     Int?
+  /// sessions/create 的透传参数（model_profile / auto_mode / agent_swarm …），
+  /// 在对应列落地之前不丢字段。
+  optionsJson    String       @default("{}")
+  updatedAtMs    Int
+
+  @@index([archivedAtMs])
+  @@index([forkedFromId])
+}
+
+/// 一条反馈来自哪个会话。会话删除时级联删除（关联没有独立价值）。
+model FeedbackConversation {
+  feedbackId     String       @id
+  feedback       Feedback     @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  createdAtMs    Int
+
+  @@index([conversationId])
+}
+
+/// NPS 评分样本。唯一键 (userId, periodKey) 是去重的**唯一**保证：
+/// periodKey 是 Asia/Shanghai 的自然季度（2026-Q4）。
+model NpsResponse {
+  id             String  @id @default(uuid())
+  userId         String
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?
+  /// 0–10 的整数
+  score          Int
+  periodKey      String
+  createdAtMs    Int
+
+  @@unique([userId, periodKey])
 }
