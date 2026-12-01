@@ -88,21 +88,40 @@ type ConversationRow = {
 };
 
 /** 首轮用户消息（标题兜底）+ 最后活动时间 + 最后一轮角色。 */
-async function loadActivity(convIds: string[]) {
+async function loadActivity(conversations: readonly ConversationRow[]) {
   const firstByConv = new Map<string, string>();
   const lastByConv = new Map<string, Date>();
   const lastRoleByConv = new Map<string, string>();
+  const convIds = conversations.map((c) => c.id);
   if (!convIds.length) return { firstByConv, lastByConv, lastRoleByConv };
-  const messages = await prisma.message.findMany({
+
+  // Fetch the latest message per conversation without a global ascending `take`
+  // cap: an ascending cap (e.g. `take: 500`) silently drops the newest messages
+  // once total messages across candidate threads exceed 500, misclassifying
+  // answered conversations as "awaiting input" (`done: false`).
+  const latestMessages = await prisma.message.findMany({
     where: { conversationId: { in: convIds } },
-    orderBy: { createdAt: "asc" },
-    select: { conversationId: true, role: true, content: true, createdAt: true },
-    take: 500,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    distinct: ["conversationId"],
+    select: { conversationId: true, role: true, createdAt: true },
   });
-  for (const m of messages) {
-    if (m.role === "user" && !firstByConv.has(m.conversationId)) firstByConv.set(m.conversationId, m.content);
+  for (const m of latestMessages) {
     lastByConv.set(m.conversationId, m.createdAt);
     lastRoleByConv.set(m.conversationId, m.role);
+  }
+
+  // Only untitled conversations need the first user turn as a fallback title.
+  const untitledIds = conversations.filter((c) => !c.title).map((c) => c.id);
+  if (untitledIds.length) {
+    const firstUserMessages = await prisma.message.findMany({
+      where: { conversationId: { in: untitledIds }, role: "user" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      distinct: ["conversationId"],
+      select: { conversationId: true, content: true },
+    });
+    for (const m of firstUserMessages) {
+      firstByConv.set(m.conversationId, m.content);
+    }
   }
   return { firstByConv, lastByConv, lastRoleByConv };
 }
@@ -169,7 +188,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
     select: { id: true, userId: true, title: true, projectId: true, createdAt: true },
     take,
   });
-  const activity = await loadActivity(conversations.map((c) => c.id));
+  const activity = await loadActivity(conversations);
   const runs = await loadRuns(conversations.map((c) => c.id), userId);
   return conversations
     .map((c) => toWorkbenchTask(c, activity, runs))
@@ -217,7 +236,7 @@ export async function listWorkbenchTasksForViewer(userId: string, take = 50, pro
     if (role) visible.push({ conversation, role });
   }
 
-  const activity = await loadActivity(visible.map((row) => row.conversation.id));
+  const activity = await loadActivity(visible.map((row) => row.conversation));
   const ownedIds = visible.filter((row) => row.role === "owner").map((row) => row.conversation.id);
   // 只在 owner 自己的会话上读 run：共享行不能带出归属人的执行/账单细节。
   const runs = await loadRuns(ownedIds, userId);

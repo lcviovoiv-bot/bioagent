@@ -547,6 +547,17 @@ export function TaskMenu({
     { label: t("common.duplicate"), onClick: onDuplicate },
   ];
 
+  const menuWidth = 224;
+  const estimatedHeight = 220;
+  const viewportW = typeof window !== "undefined" && window.innerWidth > 0 ? window.innerWidth : 1280;
+  const viewportH = typeof window !== "undefined" && window.innerHeight > 0 ? window.innerHeight : 800;
+  const rawTop = anchor.top + anchor.height + 2;
+  const top =
+    rawTop + estimatedHeight > viewportH - 8
+      ? Math.max(8, anchor.top - estimatedHeight - 2)
+      : Math.max(8, rawTop);
+  const left = Math.max(8, Math.min(anchor.left, viewportW - menuWidth - 8));
+
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div
@@ -554,7 +565,7 @@ export function TaskMenu({
         data-state="open"
         onClick={(e) => e.stopPropagation()}
         className="z-50 w-56 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
-        style={{ position: "fixed", top: anchor.top + anchor.height + 2, left: anchor.left }}
+        style={{ position: "fixed", top, left }}
       >
         {items.map((it) => (
           <div

@@ -213,6 +213,8 @@ export function BioAgentShell({
   const [projectError, setProjectError] = useState("");
   const [menu, setMenu] = useState<{ task: SidebarTask; anchor: AnchorRect } | null>(null);
   const [renaming, setRenaming] = useState<SidebarTask | null>(null);
+  const [taskActionError, setTaskActionError] = useState("");
+  const deletingTaskIdsRef = useRef<Set<string>>(new Set());
   const [helpAnchor, setHelpAnchor] = useState<AnchorRect | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   /** 「最新动态」是就地弹窗：没有 /workbench/whats-new 路由，跳过去只会落空。 */
@@ -338,9 +340,13 @@ export function BioAgentShell({
         setProfile({ name: cleanDisplayName(nick) || mail.split("@")[0] || "CL", email: mail });
         setInitials(cleanDisplayName(nick).slice(0, 2).toUpperCase() || "CL");
       }
-      const taskRows: SidebarTask[] = tasksRes.ok ? (await tasksRes.json()).tasks ?? [] : [];
+      const rawTaskRows: SidebarTask[] = tasksRes.ok ? (await tasksRes.json()).tasks ?? [] : [];
+      const taskRows = rawTaskRows.filter((row) => !deletingTaskIdsRef.current.has(row.conversationId || row.id));
       const taskProjectId = activeConversationId && taskRows.find(row => row.conversationId === activeConversationId)?.projectId;
       const projectId = selectedProjectId || taskProjectId;
+      if (!projectId && tasksRes.ok) {
+        setTasks(taskRows);
+      }
       const projectsRes = await fetch("/api/projects" + (projectId ? "?projectId=" + encodeURIComponent(projectId) : ""),
         { headers: authHeaders(), cache: "no-store" });
       if (request !== latestLoad.current) return;
@@ -359,7 +365,8 @@ export function BioAgentShell({
         if (data?.project?.id) {
           setProject({ id: data.project.id, name: data.project.name, role: data.role ?? "owner" });
         }
-        setTasks(projectId ? taskRows.filter(row => row.projectId === projectId) : taskRows);
+        const liveTaskRows = taskRows.filter((row) => !deletingTaskIdsRef.current.has(row.conversationId || row.id));
+        setTasks(projectId ? liveTaskRows.filter(row => row.projectId === projectId) : liveTaskRows);
       } else if (projectId) {
         setProject(null);
         setFiles([]);
@@ -480,7 +487,10 @@ export function BioAgentShell({
             e.stopPropagation();
             setMenu({ task: task, anchor: rectOf(e.currentTarget) });
           }}
-          className="rounded p-0.5 opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
+          className={cn(
+            "rounded p-0.5 transition-opacity hover:bg-accent focus-visible:opacity-100 group-hover:opacity-100",
+            menu?.task.id === task.id ? "opacity-100" : "opacity-0",
+          )}
           aria-label={t("sidebar.taskMenu")}
           // 共享任务只读：菜单里的改名 / 删除在服务端会 403，干脆不给半截入口。
           hidden={task.shared === true}
@@ -531,20 +541,51 @@ export function BioAgentShell({
       // 共享任务只读（服务端 403）；前端不发这次请求。
       if (task.shared) return;
       const taskId = task.conversationId || task.id;
+      if (!taskId || deletingTaskIdsRef.current.has(taskId)) return;
+      deletingTaskIdsRef.current.add(taskId);
+      setTaskActionError("");
       const failure = locale === "en" ? "Could not delete the task. Please try again." : "删除任务失败，请重试。";
+      const matchesTarget = (row: SidebarTask) =>
+        row.id === task.id || (Boolean(task.conversationId) && row.conversationId === task.conversationId);
+      // Optimistically remove immediately so rapid deletions don't leave a stale
+      // row in the sidebar while /api/projects reloads (which otherwise causes a
+      // repeat click to hit 404).
+      let removedIndex = -1;
+      setTasks((prev) => {
+        removedIndex = prev.findIndex(matchesTarget);
+        return removedIndex === -1 ? prev : prev.filter((row) => !matchesTarget(row));
+      });
+      const restore = () => {
+        setTasks((prev) => {
+          if (prev.some(matchesTarget)) return prev;
+          const next = [...prev];
+          if (removedIndex >= 0 && removedIndex <= next.length) next.splice(removedIndex, 0, task);
+          else next.unshift(task);
+          return next;
+        });
+      };
       try {
         const response = await fetch(`/api/conversations/${encodeURIComponent(taskId)}`, {
           method: "DELETE",
           headers: authHeaders(),
         });
-        if (!response.ok) {
+        // 404 means the conversation is already gone on the server; keep it
+        // removed and reconcile rather than leaving a ghost row behind.
+        if (!response.ok && response.status !== 404) {
           const data = (await response.json().catch(() => null)) as { error?: unknown } | null;
-          window.alert(typeof data?.error === "string" ? data.error : failure);
+          const message = typeof data?.error === "string" ? data.error : failure;
+          restore();
+          setTaskActionError(message);
+          window.alert(message);
           return;
         }
       } catch {
+        restore();
+        setTaskActionError(failure);
         window.alert(failure);
         return;
+      } finally {
+        deletingTaskIdsRef.current.delete(taskId);
       }
       if (task.conversationId && task.conversationId === activeConversationId) router.push("/new");
       await load();
@@ -672,6 +713,12 @@ export function BioAgentShell({
     const timer = window.setTimeout(() => setHighlightFileId(null), 4000);
     return () => window.clearTimeout(timer);
   }, [highlightFileId]);
+
+  useEffect(() => {
+    if (!taskActionError) return;
+    const timer = window.setTimeout(() => setTaskActionError(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [taskActionError]);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
@@ -851,6 +898,15 @@ export function BioAgentShell({
           {!tasksCollapsed && (
             <div className="min-h-0 flex-1 overflow-y-auto py-1">
               <div className="mx-2 space-y-0.5">
+                {taskActionError && (
+                  <div
+                    role="alert"
+                    data-testid="sidebar-task-error"
+                    className="mx-1 mb-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-600"
+                  >
+                    {taskActionError}
+                  </div>
+                )}
                 <div className="mb-1" data-testid="project-sidebar-awaiting-section">
                   <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
                     <button type="button" className="flex items-center">

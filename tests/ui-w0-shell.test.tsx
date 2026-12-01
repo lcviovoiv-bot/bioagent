@@ -343,6 +343,34 @@ describe("W0 shell: deleting tasks awaiting input", () => {
     await click(container.querySelector('[role="menuitem"][data-danger="true"]'));
     assert.deepEqual(alerts, ["请先取消再删除"]);
     assert.ok(container.querySelector('[data-testid="project-sidebar-task"]'));
+    const inlineAlert = container.querySelector('[data-testid="sidebar-task-error"]');
+    assert.ok(inlineAlert && inlineAlert.textContent?.includes("请先取消再删除"));
     assert.deepEqual(pushed, []);
+  });
+
+  it("removes the task immediately on 404 (already deleted on server) without leaving a ghost row or error alert", async (t) => {
+    const fallback = globalThis.fetch;
+    const alerts: string[] = [];
+    const oldAlert = window.alert;
+    window.alert = (message) => alerts.push(String(message));
+    t.after(() => { window.alert = oldAlert; });
+    let deleted = false;
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      if (init?.method === "DELETE") {
+        deleted = true;
+        return Response.json({ error: "会话不存在" }, { status: 404 });
+      }
+      if (url === "/api/conversations") return Response.json({ tasks: deleted ? [] : [TASK] });
+      return fallback(input, init);
+    };
+    const { container, root } = await mountShell(false);
+    t.after(async () => act(async () => root.unmount()));
+    const row = container.querySelector('[data-testid="project-sidebar-task"]');
+    assert.ok(row);
+    await click(row.querySelector('button[aria-label="任务菜单"]'));
+    await click(container.querySelector('[role="menuitem"][data-danger="true"]'));
+    assert.deepEqual(alerts, []);
+    assert.equal(container.querySelector('[data-testid="project-sidebar-task"]'), null);
   });
 });
