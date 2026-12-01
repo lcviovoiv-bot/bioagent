@@ -126,5 +126,11 @@ export const OK_UPLOAD_EXTS = new Set([
   ".cif",
   ".mmcif",
   ".pdbqt",
+  ".xyz",
   ".smiles",
+  // 2026-12-01 巡检增量：Ketcher 原生化学结构/反应式格式（受 enableKetcherPreviews 门控预览）。
+  ".ket",
+  ".rxn",
+  ".cdxml",
+  ".cml",
 ]);

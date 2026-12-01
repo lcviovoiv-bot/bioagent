@@ -27,6 +27,26 @@ export type ChangelogEntry = {
 /** 最近在前（`published_at` 降序），路由层不依赖该顺序，仍会显式排序。 */
 export const CHANGELOG_CATALOG: readonly ChangelogEntry[] = [
   {
+    changelog_id: "2026-12-01-chemistry-hpc-and-help-center",
+    title: "化学与计算生物学能力升级：GROMACS 转 GA、GNINA/OpenGerminal 入库与帮助中心改版",
+    summary: "HPC 工具目录扩展至 68 项（新增 GNINA、OpenGerminal；GROMACS GPU/CPU 转 GA），新增 enableKetcherPreviews 开关与 .ket/.rxn/.cdxml/.cml 格式支持，并上线 16 篇帮助中心与工作流指南。",
+    content: [
+      "## 算力与 HPC 工具目录（66 → 68）",
+      "- `gromacs-gpu` 与 `gromacs-cpu` 正式从 `dev` 升级为 `ga`，生产租户按 GPU/CPU 权限直接可用。",
+      "- 新增 `gnina`（CNN 打分分子对接，`Drug Discovery`，`dev`）与 `opengerminal`（靶向表位纳米抗体/scFv 设计，`Structure Prediction`，`dev`）。",
+      "",
+      "## 化学结构预览与开关",
+      "- 编译期特性开关新增第 21 项 `enableKetcherPreviews`（默认 `false`），按上游口径门控 `.mol` 与 `.ket/.rxn/.cdxml/.cml` 的 Ketcher 预览及表格 2D 结构视图。",
+      "- 上传与格式识别新增 `.ket`、`.rxn`、`.cdxml`、`.cml` 与 `.xyz`。",
+      "",
+      "## 帮助中心与领域工作流",
+      "- 文档中心同步 Adaptive 模式与化学/算力更新，新增「更新动态」、基因组与病理影像内置查看器说明，以及药物化学化合物排序、DMPK 药代动力学（NCA）与靶点安全性评估三篇完整工作流指南。",
+    ].join("\n"),
+    published_at: "2026-12-01T06:00:00.000Z",
+    tags: ["chemistry", "hpc", "docs"],
+    attachments: [],
+  },
+  {
     changelog_id: "2026-11-30-org-member-write-surface",
     title: "组织成员写面：双向兼容路径 + 服务端「最后一名管理员」守卫",
     summary: "新增 /api/users/{uid}/organizations/{org}/<verb> 兼容面，并把最后管理员保护放进事务内。",

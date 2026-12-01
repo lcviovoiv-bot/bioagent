@@ -1,0 +1,283 @@
+{
+  "_meta": {
+    "source": "E:/biomni-patrol/snapshots/2026-12-01/ui.json",
+    "path": "detail.hpc_tools",
+    "captured_at": "2026-12-01",
+    "count": 68,
+    "note": "Frozen copy of the 2026-12-01 upstream enumeration (68 tools: +gnina/dev, +opengerminal/dev, gromacs-gpu & gromacs-cpu promoted dev->ga). Keys are canonical hpcToolId values; only name/availability are kept."
+  },
+  "tools": {
+    "alphafold-v2": {
+      "name": "AlphaFold",
+      "availability": "ga"
+    },
+    "bakta": {
+      "name": "Bakta",
+      "availability": "ga"
+    },
+    "bcftools": {
+      "name": "BCFtools",
+      "availability": "ga"
+    },
+    "bioemu2": {
+      "name": "BioEmu2",
+      "availability": "dev_and_prod"
+    },
+    "boltz-2": {
+      "name": "Boltz-2",
+      "availability": "ga"
+    },
+    "boltzgen": {
+      "name": "BoltzGen",
+      "availability": "ga"
+    },
+    "bowtie2": {
+      "name": "bowtie2",
+      "availability": "ga"
+    },
+    "canu": {
+      "name": "Canu",
+      "availability": "ga"
+    },
+    "cellbender": {
+      "name": "CellBender",
+      "availability": "ga"
+    },
+    "cellpose": {
+      "name": "Cellpose",
+      "availability": "ga"
+    },
+    "chai-1": {
+      "name": "Chai-1",
+      "availability": "ga"
+    },
+    "checkm2": {
+      "name": "CheckM2",
+      "availability": "ga"
+    },
+    "chemprop": {
+      "name": "Chemprop",
+      "availability": "ga"
+    },
+    "diamond": {
+      "name": "DIAMOND",
+      "availability": "ga"
+    },
+    "esmc": {
+      "name": "ESMC",
+      "availability": "ga"
+    },
+    "esmcfold2": {
+      "name": "ESMCFold2",
+      "availability": "ga"
+    },
+    "esmcfold2-fast": {
+      "name": "ESMCFold2-Fast",
+      "availability": "ga"
+    },
+    "flye": {
+      "name": "Flye",
+      "availability": "ga"
+    },
+    "foldseek": {
+      "name": "Foldseek",
+      "availability": "ga"
+    },
+    "freebayes": {
+      "name": "FreeBayes",
+      "availability": "ga"
+    },
+    "freebindcraft": {
+      "name": "FreeBindCraft",
+      "availability": "ga"
+    },
+    "gigapath-flash": {
+      "name": "GigaPath-Flash",
+      "availability": "dev_and_prod"
+    },
+    "gigatime-flash": {
+      "name": "GigaTIME-Flash",
+      "availability": "dev_and_prod"
+    },
+    "gnina": {
+      "name": "GNINA",
+      "availability": "dev"
+    },
+    "gromacs-cpu": {
+      "name": "GROMACS (CPU)",
+      "availability": "ga"
+    },
+    "gromacs-gpu": {
+      "name": "GROMACS (GPU)",
+      "availability": "ga"
+    },
+    "hifiasm": {
+      "name": "hifiasm",
+      "availability": "ga"
+    },
+    "hisat2": {
+      "name": "HISAT2",
+      "availability": "ga"
+    },
+    "immunebuilder": {
+      "name": "ImmuneBuilder",
+      "availability": "ga"
+    },
+    "kallisto": {
+      "name": "Kallisto",
+      "availability": "ga"
+    },
+    "longshot": {
+      "name": "Longshot",
+      "availability": "ga"
+    },
+    "megahit": {
+      "name": "MEGAHIT",
+      "availability": "ga"
+    },
+    "minimap2": {
+      "name": "minimap2",
+      "availability": "ga"
+    },
+    "mmseqs2": {
+      "name": "MMseqs2",
+      "availability": "ga"
+    },
+    "multiqc": {
+      "name": "MultiQC",
+      "availability": "ga"
+    },
+    "nanocaller": {
+      "name": "NanoCaller",
+      "availability": "ga"
+    },
+    "nextdenovo": {
+      "name": "NextDenovo",
+      "availability": "ga"
+    },
+    "opendde": {
+      "name": "OpenDDE",
+      "availability": "ga"
+    },
+    "openfe-plan": {
+      "name": "OpenFE Plan",
+      "availability": "ga"
+    },
+    "openfe-run": {
+      "name": "OpenFE Run",
+      "availability": "ga"
+    },
+    "openfold3": {
+      "name": "OpenFold3",
+      "availability": "ga"
+    },
+    "opengerminal": {
+      "name": "OpenGerminal",
+      "availability": "dev"
+    },
+    "openmm-cpu": {
+      "name": "OpenMM (CPU)",
+      "availability": "ga"
+    },
+    "openmm-gpu": {
+      "name": "OpenMM (GPU)",
+      "availability": "ga"
+    },
+    "pepper-deepvariant": {
+      "name": "PEPPER-DeepVariant",
+      "availability": "ga"
+    },
+    "prokka": {
+      "name": "Prokka",
+      "availability": "ga"
+    },
+    "proteinmpnn": {
+      "name": "ProteinMPNN",
+      "availability": "ga"
+    },
+    "psi4": {
+      "name": "Psi4",
+      "availability": "ga"
+    },
+    "quast": {
+      "name": "QUAST",
+      "availability": "ga"
+    },
+    "raven": {
+      "name": "Raven",
+      "availability": "ga"
+    },
+    "regvelo": {
+      "name": "RegVelo",
+      "availability": "ga"
+    },
+    "reinvent4": {
+      "name": "REINVENT4",
+      "availability": "ga"
+    },
+    "retrochimera": {
+      "name": "Syntheseus + RetroChimera",
+      "availability": "dev_and_prod"
+    },
+    "rfantibody": {
+      "name": "RFAntibody",
+      "availability": "ga"
+    },
+    "rfd4-proteina": {
+      "name": "RFD4-Proteina",
+      "availability": "ga"
+    },
+    "rfdiffusion": {
+      "name": "RFDiffusion",
+      "availability": "ga"
+    },
+    "salmon": {
+      "name": "Salmon",
+      "availability": "ga"
+    },
+    "sniffles": {
+      "name": "Sniffles",
+      "availability": "ga"
+    },
+    "spades": {
+      "name": "SPAdes",
+      "availability": "ga"
+    },
+    "star": {
+      "name": "STAR",
+      "availability": "ga"
+    },
+    "strelka2": {
+      "name": "Strelka2",
+      "availability": "ga"
+    },
+    "stringtie": {
+      "name": "StringTie",
+      "availability": "ga"
+    },
+    "thermompnn": {
+      "name": "ThermoMPNN",
+      "availability": "ga"
+    },
+    "trinity": {
+      "name": "Trinity",
+      "availability": "ga"
+    },
+    "unicycler": {
+      "name": "Unicycler",
+      "availability": "ga"
+    },
+    "verkko": {
+      "name": "Verkko",
+      "availability": "ga"
+    },
+    "virtues-sp31": {
+      "name": "VirTues sp31",
+      "availability": "dev_and_prod"
+    },
+    "wtdbg2": {
+      "name": "wtdbg2",
+      "availability": "ga"
+    }
+  }
+}

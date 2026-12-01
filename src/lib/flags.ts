@@ -52,10 +52,10 @@ export function featureFlags(env: NodeJS.ProcessEnv = process.env): FeatureFlags
 }
 
 /* ------------------------------------------------------------------ *
- * 第一层：编译期 features（20 项）
+ * 第一层：编译期 features（21 项，含 2026-12-01 新增 enableKetcherPreviews）
  * ------------------------------------------------------------------ */
 
-/** 与 `config.json → detail.features` 逐字同序的 20 个键。 */
+/** 与 `config.json → detail.features`（2026-12-01）逐字同序的 21 个键。 */
 export const BUILD_FEATURE_KEYS = [
   "enableProductAnalytics",
   "enableApps",
@@ -66,6 +66,7 @@ export const BUILD_FEATURE_KEYS = [
   "enableCronJobs",
   "enableCustomerBucketsUi",
   "enableDrawMoleculeWithoutUploads",
+  "enableKetcherPreviews",
   "enableCustomerBucketUploads",
   "enableDevRawTokenUsage",
   "enableOrgSwitcher",
@@ -91,7 +92,7 @@ export type BuildFeatureValue = boolean | null;
 export type BuildFeatures = Record<BuildFeatureKey, BuildFeatureValue>;
 
 /**
- * 未配置时的取值 = `[E1] config.json → detail.features`（on=9 / off=10 / null=1）。
+ * 未配置时的取值 = `[E1] config.json → detail.features`（2026-12-01，on=9 / off=11 / null=1）。
  * 写成显式表而不是"全部 false"：`enableCustomModelProfiles` 这类"默认开"的项
  * 一旦被读反，模型选择器会整块消失。
  */
@@ -105,6 +106,7 @@ export const BUILD_FEATURE_DEFAULTS: BuildFeatures = {
   enableCronJobs: false,
   enableCustomerBucketsUi: false,
   enableDrawMoleculeWithoutUploads: false,
+  enableKetcherPreviews: false,
   enableCustomerBucketUploads: false,
   enableDevRawTokenUsage: false,
   enableOrgSwitcher: true,
@@ -134,6 +136,10 @@ const BUILD_FEATURE_ENV: Record<BuildFeatureKey, readonly string[]> = {
   enableDrawMoleculeWithoutUploads: [
     "NEXT_PUBLIC_ENABLE_DRAW_MOLECULE_WITHOUT_UPLOADS",
     "FEATURE_ENABLE_DRAW_MOLECULE_WITHOUT_UPLOADS",
+  ],
+  enableKetcherPreviews: [
+    "NEXT_PUBLIC_ENABLE_KETCHER_PREVIEWS",
+    "FEATURE_ENABLE_KETCHER_PREVIEWS",
   ],
   enableCustomerBucketUploads: [
     "NEXT_PUBLIC_ENABLE_CUSTOMER_BUCKET_UPLOADS",
@@ -176,7 +182,7 @@ export function buildFeatureValue(key: BuildFeatureKey, env: NodeJS.ProcessEnv =
   return raw === "true";
 }
 
-/** 20 项构建特性快照（`useConfig().features` 的服务端等价物）。 */
+/** 21 项构建特性快照（`useConfig().features` 的服务端等价物）。 */
 export function buildFeatures(env: NodeJS.ProcessEnv = process.env): BuildFeatures {
   const out = {} as BuildFeatures;
   for (const key of BUILD_FEATURE_KEYS) out[key] = buildFeatureValue(key, env);

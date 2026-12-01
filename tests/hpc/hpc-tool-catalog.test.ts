@@ -32,13 +32,13 @@ type Snapshot = {
 };
 
 const snapshot = JSON.parse(
-  readFileSync(fileURLToPath(new URL("./fixtures/ui-hpc-tools-20261130.json", import.meta.url)), "utf8"),
+  readFileSync(fileURLToPath(new URL("./fixtures/ui-hpc-tools-20261201.json", import.meta.url)), "utf8"),
 ) as Snapshot;
 
 describe("hpc tool catalog: canonical identity", () => {
-  it("registers exactly 66 tools", () => {
-    assert.equal(HPC_TOOL_CATALOG.length, 66);
-    assert.equal(snapshot._meta.count, 66);
+  it("registers exactly 68 tools", () => {
+    assert.equal(HPC_TOOL_CATALOG.length, 68);
+    assert.equal(snapshot._meta.count, 68);
   });
 
   it("symmetric difference against the upstream snapshot is 0 (both directions)", () => {
@@ -79,9 +79,9 @@ describe("hpc tool catalog: canonical identity", () => {
 
   it("availability defaults to ga and the two dev tools are the upstream pair", () => {
     const counts = hpcCatalogCounts();
-    assert.deepEqual(counts.byAvailability, { ga: 59, dev: 2, dev_and_prod: 5 });
+    assert.deepEqual(counts.byAvailability, { ga: 61, dev: 2, dev_and_prod: 5 });
     const dev = HPC_TOOL_CATALOG.filter((tool) => tool.availability === "dev").map((tool) => tool.id);
-    assert.deepEqual(dev.sort(), ["gromacs-cpu", "gromacs-gpu"]);
+    assert.deepEqual(dev.sort(), ["gnina", "opengerminal"]);
   });
 
   it("categories cover every row exactly once, in upstream order", () => {
@@ -89,8 +89,8 @@ describe("hpc tool catalog: canonical identity", () => {
     assert.deepEqual(Object.keys(byCategory), [...HPC_TOOL_CATEGORIES]);
     const expected: Record<string, number> = {
       "Image Analysis": 3,
-      "Structure Prediction": 18,
-      "Drug Discovery": 10,
+      "Structure Prediction": 19,
+      "Drug Discovery": 11,
       Assembly: 11,
       Alignment: 4,
       "Variant Calling": 7,
@@ -104,7 +104,7 @@ describe("hpc tool catalog: canonical identity", () => {
       assert.equal(byCategory[category].length, expected[category], `${category} 的数量不对`);
       total += byCategory[category].length;
     }
-    assert.equal(total, 66);
+    assert.equal(total, 68);
   });
 });
 
@@ -153,7 +153,10 @@ describe("hpc tool catalog: id resolution", () => {
 describe("hpc tool catalog: reachability", () => {
   it("hides dev tools in production and GPU tools without gpu_access", () => {
     const productionNoGpu = { environment: "production" as const, gpuAccess: false };
+    assert.equal(isHpcToolReachable(getHpcTool("gnina")!, productionNoGpu), false);
+    assert.equal(isHpcToolReachable(getHpcTool("opengerminal")!, productionNoGpu), false);
     assert.equal(isHpcToolReachable(getHpcTool("gromacs-gpu")!, productionNoGpu), false);
+    assert.equal(isHpcToolReachable(getHpcTool("gromacs-cpu")!, productionNoGpu), true);
     assert.equal(isHpcToolReachable(getHpcTool("alphafold-v2")!, productionNoGpu), false);
     // foldseek is CPU-class, so it survives the missing accelerator.
     assert.equal(isHpcToolReachable(getHpcTool("foldseek")!, productionNoGpu), true);
@@ -162,19 +165,28 @@ describe("hpc tool catalog: reachability", () => {
 
   it("a GPU entitlement does not resurrect a dev tool in production", () => {
     const productionGpu = { environment: "production" as const, gpuAccess: true };
-    assert.equal(isHpcToolReachable(getHpcTool("gromacs-gpu")!, productionGpu), false);
+    assert.equal(isHpcToolReachable(getHpcTool("gnina")!, productionGpu), false);
+    assert.equal(isHpcToolReachable(getHpcTool("opengerminal")!, productionGpu), false);
+    // GROMACS graduated to GA on 2026-12-01, so GPU entitlement makes gromacs-gpu reachable in production.
+    assert.equal(isHpcToolReachable(getHpcTool("gromacs-gpu")!, productionGpu), true);
     assert.equal(isHpcToolReachable(getHpcTool("nanocaller")!, productionGpu), true);
   });
 
   it("development sees everything, and the reachable subsets stay nested", () => {
     const dev = reachableHpcTools({ environment: "development", gpuAccess: true });
+    const prodGpu = reachableHpcTools({ environment: "production", gpuAccess: true });
     const devNoGpu = reachableHpcTools({ environment: "development", gpuAccess: false });
     const prodNoGpu = reachableHpcTools({ environment: "production", gpuAccess: false });
-    assert.equal(dev.length, 66);
+    assert.equal(dev.length, 68);
+    // The 2 dev-only tools (gnina, opengerminal) are GPU-only, so prodGpu < dev and prodNoGpu <= devNoGpu.
+    assert.equal(prodGpu.length, 66);
     assert.ok(devNoGpu.length < dev.length);
-    assert.ok(prodNoGpu.length < devNoGpu.length);
+    assert.ok(prodNoGpu.length <= devNoGpu.length);
     for (const tool of prodNoGpu) {
       assert.ok(devNoGpu.some((other) => other.id === tool.id), `${tool.id} 不在嵌套集合内`);
+    }
+    for (const tool of prodGpu) {
+      assert.ok(dev.some((other) => other.id === tool.id), `${tool.id} 不在嵌套集合内`);
     }
   });
 });

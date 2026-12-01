@@ -143,20 +143,20 @@ describe("capabilities: derived pipeline availability", () => {
 describe("capabilities: tool counts", () => {
   it("reports the whole catalog and the reachable subset", () => {
     const all = probeCapabilities({ env: env({}), reach });
-    assert.equal(all.tools.total, 66);
-    assert.equal(all.tools.reachable, 66);
+    assert.equal(all.tools.total, 68);
+    assert.equal(all.tools.reachable, 68);
     assert.equal(
       all.tools.by_accelerator.gpu + all.tools.by_accelerator.cpu + all.tools.by_accelerator.either,
-      66,
+      68,
     );
-    assert.deepEqual(all.tools.by_availability, { ga: 59, dev: 2, dev_and_prod: 5 });
+    assert.deepEqual(all.tools.by_availability, { ga: 61, dev: 2, dev_and_prod: 5 });
 
     const productionNoGpu = probeCapabilities({
       env: env({}),
       reach: { environment: "production", gpuAccess: false },
     });
-    assert.equal(productionNoGpu.tools.total, 66);
-    assert.ok(productionNoGpu.tools.reachable < 66);
+    assert.equal(productionNoGpu.tools.total, 68);
+    assert.ok(productionNoGpu.tools.reachable < 68);
     assert.equal(productionNoGpu.tools.by_accelerator.gpu, 0);
   });
 
