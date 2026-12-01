@@ -86,7 +86,12 @@ const PlanTask = z
   })
   .strict();
 
-const SwarmPlanSchema = z
+/**
+ * The schema itself is exported so that callers which must *explain* a rejection
+ * (the DSL block parser, the plan editor) can read `error.issues` instead of
+ * re-declaring the shape. Re-declaring it is how two validators drift apart.
+ */
+export const SwarmPlanSchema = z
   .object({
     tasks: z.array(PlanTask).min(1),
     /** Loop condition rendered as "repeats if {condition}". */

@@ -320,24 +320,35 @@ test("with the switch off the pending plan stays hidden, a finished run does not
   );
   const swarmId = (await created.json()).swarm.id as string;
 
-  const off = { authorization: `Bearer ${f.token}`, cookie: "bioagent.agent_swarm=0" };
-  const hidden = await listSwarms(
-    new Request(`http://localhost/api/conversations/${f.conversationId}/swarm`, { headers: off }),
-    params(f.conversationId as string),
-  );
-  const hiddenBody = await hidden.json();
-  assert.equal(hiddenBody.enabled, false);
-  assert.equal(hiddenBody.swarms.length, 0, "an unapproved plan is the approval entry point — keep it dark");
+  // A04 起「打开/关闭」是部署级旗标 `agent-swarm`，不再是 cookie
+  // `bioagent.agent_swarm`（INV-02 E1-1 取证：该 cookie 名在商业版里 0 命中）。
+  // 所以这里改的是 `BIOMNI_FEATURE_FLAGS`，并且必须显式配成 false ——
+  // 测试模式下「没配旗标」是放行的，只带 Bearer 测不到关闭态。
+  const headers = { authorization: `Bearer ${f.token}` };
+  const previousFlags = process.env.BIOMNI_FEATURE_FLAGS;
+  process.env.BIOMNI_FEATURE_FLAGS = JSON.stringify({ "agent-swarm": false });
+  try {
+    const hidden = await listSwarms(
+      new Request(`http://localhost/api/conversations/${f.conversationId}/swarm`, { headers }),
+      params(f.conversationId as string),
+    );
+    const hiddenBody = await hidden.json();
+    assert.equal(hiddenBody.enabled, false);
+    assert.equal(hiddenBody.swarms.length, 0, "an unapproved plan is the approval entry point — keep it dark");
 
-  // Once it has run, the paid-for result stays readable even with the switch off.
-  await prisma.swarmRun.update({ where: { id: swarmId }, data: { status: "done" } });
-  const shown = await listSwarms(
-    new Request(`http://localhost/api/conversations/${f.conversationId}/swarm`, { headers: off }),
-    params(f.conversationId as string),
-  );
-  const shownBody = await shown.json();
-  assert.equal(shownBody.swarms.length, 1);
-  assert.equal(shownBody.swarms[0].status, "done");
+    // Once it has run, the paid-for result stays readable even with the switch off.
+    await prisma.swarmRun.update({ where: { id: swarmId }, data: { status: "done" } });
+    const shown = await listSwarms(
+      new Request(`http://localhost/api/conversations/${f.conversationId}/swarm`, { headers }),
+      params(f.conversationId as string),
+    );
+    const shownBody = await shown.json();
+    assert.equal(shownBody.swarms.length, 1);
+    assert.equal(shownBody.swarms[0].status, "done");
+  } finally {
+    if (previousFlags === undefined) delete process.env.BIOMNI_FEATURE_FLAGS;
+    else process.env.BIOMNI_FEATURE_FLAGS = previousFlags;
+  }
 });
 
 test("a round row left behind by a half-finished approval is reused, not turned into an outage", async () => {

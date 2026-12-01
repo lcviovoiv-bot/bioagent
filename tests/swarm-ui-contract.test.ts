@@ -5,7 +5,7 @@
  *   1. 14 个 i18n 键在**每一种**语言里都存在且非空；
  *   2. ```swarm 解析失败时原样退回文本，绝不渲染半张卡；
  *   3. 计划树按 under / count / builds_on 正确成形（含三层与环）；
- *   4. 开关关闭时判定为 403 `swarm_disabled`，开启放行；
+ *   4. 旗标 `agent-swarm` 关闭时判定为 403 `swarm_disabled`，开启放行；
  *   5. 批准前本地预检（超上限不发请求）与 steering 的 appliedRound 语义。
  */
 import { test } from "node:test";
@@ -21,7 +21,7 @@ import {
   parseSwarmFence,
   summariseSwarm,
 } from "../src/lib/agent/swarm/ui";
-import { parseSwarmEnabled, readSwarmEnabled } from "../src/lib/agent/swarm/pref";
+import { readBooleanFlag, swarmFlagEnabled } from "../src/lib/agent/swarm/flag";
 import { swarmEnabledForRequest, swarmGateVerdict } from "../src/lib/agent/swarm/gate";
 
 const SWARM_KEYS = [
@@ -187,20 +187,27 @@ test("appliedRoundFor：steer 永远落在下一轮", () => {
   assert.equal(appliedRoundFor(3), 4);
 });
 
-test("测试模式只放宽“没有偏好”的情况，显式 0 仍关闭", () => {
-  const request = (cookie?: string) =>
-    new Request("http://localhost/api/x", { headers: cookie ? { cookie } : {} });
-  const previous = process.env.BIOMNI_TEST_MODE;
+test("测试模式只放宽「没配旗标」的情况，显式 false 仍关闭", () => {
+  const request = () => new Request("http://localhost/api/x");
+  const previousMode = process.env.BIOMNI_TEST_MODE;
+  const previousFlags = process.env.BIOMNI_FEATURE_FLAGS;
   try {
     process.env.BIOMNI_TEST_MODE = "1";
-    // 旧路由测试只带 Bearer，不带偏好 cookie。
+    delete process.env.BIOMNI_FEATURE_FLAGS;
+    // 旗标落地之前写成的路由测试只带 Bearer、不配旗标 —— 这一种情况必须放行，
+    // 否则给「新增一道闸」这件事付代价的是整组历史测试。
     assert.equal(swarmEnabledForRequest(request()), true);
-    assert.equal(swarmEnabledForRequest(request("bioagent.agent_swarm=0")), false);
-    process.env.BIOMNI_TEST_MODE = "";
+    // 显式配成 false 时必须仍然关掉：否则 403 分支永远测不到，闸就是摆设。
+    process.env.BIOMNI_FEATURE_FLAGS = JSON.stringify({ "agent-swarm": false });
     assert.equal(swarmEnabledForRequest(request()), false);
+    process.env.BIOMNI_TEST_MODE = "";
+    delete process.env.BIOMNI_FEATURE_FLAGS;
+    assert.equal(swarmEnabledForRequest(request()), false, "生产默认关闭");
   } finally {
-    if (previous === undefined) delete process.env.BIOMNI_TEST_MODE;
-    else process.env.BIOMNI_TEST_MODE = previous;
+    if (previousMode === undefined) delete process.env.BIOMNI_TEST_MODE;
+    else process.env.BIOMNI_TEST_MODE = previousMode;
+    if (previousFlags === undefined) delete process.env.BIOMNI_FEATURE_FLAGS;
+    else process.env.BIOMNI_FEATURE_FLAGS = previousFlags;
   }
 });
 
@@ -209,20 +216,29 @@ test("swarmGateVerdict：关闭 403 swarm_disabled，开启放行", () => {
   assert.deepEqual(swarmGateVerdict({ enabled: true }), { ok: true });
 });
 
-test("开关偏好默认 off，只认显式开启", () => {
-  assert.equal(parseSwarmEnabled(undefined), false);
-  assert.equal(parseSwarmEnabled(""), false);
-  assert.equal(parseSwarmEnabled("garbage"), false);
-  assert.equal(parseSwarmEnabled("0"), false);
-  assert.equal(parseSwarmEnabled("1"), true);
-  assert.equal(parseSwarmEnabled(" TRUE "), true);
+test("旗标默认 off，只认显式 true；旧 cookie 名不再有任何作用", () => {
+  const env = (value?: string): NodeJS.ProcessEnv =>
+    value === undefined ? ({} as NodeJS.ProcessEnv) : ({ BIOMNI_FEATURE_FLAGS: value } as NodeJS.ProcessEnv);
 
+  assert.equal(swarmFlagEnabled(env()), false, "没配置就是关");
+  assert.equal(swarmFlagEnabled(env("")), false);
+  assert.equal(swarmFlagEnabled(env("garbage")), false, "配置写坏按关处理，不能 500");
+  assert.equal(swarmFlagEnabled(env("[]")), false, "数组不是旗标表");
+  assert.equal(swarmFlagEnabled(env(JSON.stringify({ "agent-swarm": false }))), false);
+  assert.equal(swarmFlagEnabled(env(JSON.stringify({ "agent-swarm": "1" }))), false, "字符串 \"1\" 不算开启");
+  assert.equal(swarmFlagEnabled(env(JSON.stringify({ "agent-swarm": true }))), true);
+
+  // 本轮最容易被「顺手加回来」的地方：cookie 名已随 E1-1 的取证结论作废，
+  // 带它必须完全不产生作用。
+  assert.equal(
+    readBooleanFlag("bioagent.agent_swarm", env(JSON.stringify({ "agent-swarm": true }))),
+    false,
+    "旧 cookie 名不是旗标键",
+  );
   const withCookie = new Request("http://localhost/api/x", {
     headers: { cookie: "a=1; bioagent.agent_swarm=1; b=2" },
   });
-  const withoutCookie = new Request("http://localhost/api/x", { headers: { cookie: "a=1" } });
-  assert.equal(readSwarmEnabled(withCookie), true);
-  assert.equal(readSwarmEnabled(withoutCookie), false);
+  assert.equal(swarmEnabledForRequest(withCookie, env()), false, "cookie 不能开启 swarm");
 });
 
 const members = [

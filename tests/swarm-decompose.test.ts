@@ -241,9 +241,20 @@ function call(runId: string, token: string, body: unknown, extraHeaders: Record<
 
 test("开关关闭时 403 swarm_disabled（且先于执行器检查）", async () => {
   const f = await owner();
-  const res = await call(f.run.id, f.token, { goal: "找出可成药靶点" }, { cookie: "bioagent.agent_swarm=0" });
-  assert.equal(res.status, 403);
-  assert.equal((await res.json()).error, "swarm_disabled");
+  // A04 把判定依据从 cookie `bioagent.agent_swarm` 换成部署级旗标 `agent-swarm`
+  // （INV-02 E1-1 全仓取证：那个 cookie 名在商业版里 0 命中）。所以这里配的是
+  // `BIOMNI_FEATURE_FLAGS`，而不是再带一个已经失效的 cookie —— 带 cookie 的写法
+  // 在新口径下是"没配旗标"，会被测试模式放行，测不到 403。
+  const previous = process.env.BIOMNI_FEATURE_FLAGS;
+  process.env.BIOMNI_FEATURE_FLAGS = JSON.stringify({ "agent-swarm": false });
+  try {
+    const res = await call(f.run.id, f.token, { goal: "找出可成药靶点" });
+    assert.equal(res.status, 403);
+    assert.equal((await res.json()).error, "swarm_disabled");
+  } finally {
+    if (previous === undefined) delete process.env.BIOMNI_FEATURE_FLAGS;
+    else process.env.BIOMNI_FEATURE_FLAGS = previous;
+  }
 });
 
 test("goal 为空是 400，不是让模型去猜", async () => {

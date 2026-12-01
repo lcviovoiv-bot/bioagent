@@ -481,21 +481,25 @@ test("路由在没有执行器时 503 fail-closed，且不写入任何提案", a
  */
 test("开关关闭时锦标赛 POST 403，且不写入提案、不报执行器缺失", async () => {
   const { run, token, swarmId } = await swarmFixture();
-  const res = await routePOST(
-    new Request(`http://localhost/api/agent-runs/${run.id}/swarm/${swarmId}/tournament`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-        cookie: "a=1; bioagent.agent_swarm=0",
-      },
-      body: JSON.stringify({ proposals: ["关闭时不该落库的提案"] }),
-    }),
-    { params: Promise.resolve({ id: run.id, swarmId }) },
-  );
-  assert.equal(res.status, 403);
-  assert.equal((await res.json()).error, "swarm_disabled");
-  assert.equal(await prisma.swarmIdea.count({ where: { swarmRunId: swarmId } }), 0);
+  // 关闭态现在是部署级旗标 `agent-swarm`（A04 删掉 cookie `bioagent.agent_swarm`）。
+  const previousFlags = process.env.BIOMNI_FEATURE_FLAGS;
+  process.env.BIOMNI_FEATURE_FLAGS = JSON.stringify({ "agent-swarm": false });
+  try {
+    const res = await routePOST(
+      new Request(`http://localhost/api/agent-runs/${run.id}/swarm/${swarmId}/tournament`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ proposals: ["关闭时不该落库的提案"] }),
+      }),
+      { params: Promise.resolve({ id: run.id, swarmId }) },
+    );
+    assert.equal(res.status, 403);
+    assert.equal((await res.json()).error, "swarm_disabled");
+    assert.equal(await prisma.swarmIdea.count({ where: { swarmRunId: swarmId } }), 0);
+  } finally {
+    if (previousFlags === undefined) delete process.env.BIOMNI_FEATURE_FLAGS;
+    else process.env.BIOMNI_FEATURE_FLAGS = previousFlags;
+  }
 });
 
 test("归属不符的 swarm 在 GET 与 POST 上都是 404", async () => {
