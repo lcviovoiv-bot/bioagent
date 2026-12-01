@@ -52,7 +52,7 @@ export function toJobDto(record: HpcJobRecord): HpcJobDto {
   return {
     job_id: record.id,
     session_id: record.sessionId,
-    hpc_tool_id: record.toolId,
+    hpc_tool_id: tool?.id ?? record.toolId,
     tool_name: tool?.displayName ?? record.toolId,
     status: record.status,
     accelerator: record.accelerator,

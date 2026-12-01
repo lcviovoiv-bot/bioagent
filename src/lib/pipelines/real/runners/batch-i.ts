@@ -37,6 +37,12 @@ export function requestsDocking(params: Record<string, unknown>): boolean {
   return /vina|diffdock|autodock|dock|glide|smina|gnina|autosite|口袋/.test(requested(params));
 }
 
+export function requestsBinderDesign(params: Record<string, unknown>): boolean {
+  return /opengerminal|open-germinal|rfantibody|freebindcraft|boltzgen|nanobody[_ -]?design|binder[_ -]?design|抗体设计|纳米抗体设计/.test(
+    requested(params),
+  );
+}
+
 export function requestsLocalAdmetModel(params: Record<string, unknown>): boolean {
   return /admet|local[_ -]?model|chemprop|deepchem|herg|cyp.?pred|本地模型/.test(requested(params));
 }
@@ -176,7 +182,7 @@ export async function fetchWhitelisted(url: string, timeoutMs: number, allowed: 
     const response = await fetch(url, {
       signal: controller.signal,
       redirect: "manual",
-      headers: { Accept: "application/json", "User-Agent": "biomni-batch-i/1" },
+      headers: { Accept: "application/json", "User-Agent": "bioagent-batch-i/1" },
     });
     return { status: response.status, body: await response.text() };
   } catch (error) {
@@ -251,11 +257,17 @@ export const structureQueryRunner: RealRunner = {
   demoFiles: [{ src: "data/demo/skus/structure-query-v1/query.tsv", dest: "query.tsv" }],
   async run(ctx) {
     if (requestsDocking(ctx.params)) {
-      throw new RunnerUserError("没有对接引擎。Vina / DiffDock / AutoDock / 口袋预测未安装，作业失败，不返回占位姿势。");
+      throw new RunnerUserError("没有对接引擎。Vina / DiffDock / AutoDock / GNINA / 口袋预测未安装在本地只读查询进程，请走 HPC GPU 工具（如 gnina），作业失败，不返回占位姿势。");
+    }
+    if (requestsBinderDesign(ctx.params)) {
+      throw new RunnerUserError("结构查询不包含抗体/结合物设计引擎。OpenGerminal / RFAntibody / FreeBindCraft 需通过 HPC GPU 工具执行，不返回占位序列或结构。");
     }
     const rows = readQueryRows(ctx.inputs, ["query.tsv", "structures.tsv"], "结构查询需要 query.tsv（source、id）。只接受 pdb 与 alphafold。");
-    if (rows.some((row) => /vina|diffdock|autodock|dock|glide/.test(row.source))) {
-      throw new RunnerUserError("查询来源是对接。没有对接引擎，不返回占位姿势。");
+    if (rows.some((row) => /vina|diffdock|autodock|dock|glide|smina|gnina|autosite/.test(row.source))) {
+      throw new RunnerUserError("查询来源是对接。没有对接引擎（Vina / DiffDock / GNINA 需走 HPC GPU），不返回占位姿势。");
+    }
+    if (rows.some((row) => /opengerminal|open-germinal|rfantibody|freebindcraft|boltzgen/.test(row.source))) {
+      throw new RunnerUserError("查询来源是抗体/结合物设计。结构查询进程不运行 OpenGerminal，不返回占位序列或结构。");
     }
     requireExternalDbs("结构查询");
     const hits = await collectPublicHits(rows, structureQueryUrl, parseStructurePayload, (url, timeoutMs) => fetchWhitelisted(url, timeoutMs, STRUCTURE_HOSTS), timeoutOf(ctx.params));
@@ -264,7 +276,7 @@ export const structureQueryRunner: RealRunner = {
       logs: [],
       summary: `取回 ${hits.length} 条公开结构记录：${hits.map((hit) => `${hit.source}:${hit.accession}`).join("、")}。`,
       method: "只请求 data.rcsb.org 的 PDB entry 与 alphafold.ebi.ac.uk 的 prediction API。不跟随重定向。",
-      limitations: "不是分子对接。Vina、DiffDock、AutoDock、Glide 和口袋预测没有引擎，请求即失败。网络关闭、超时、重定向、HTTP 错误或响应缺字段时整次失败，不补占位结构。",
+      limitations: "不是分子对接或抗体设计。Vina、DiffDock、AutoDock、Glide、GNINA、OpenGerminal 和口袋预测不在本地查询进程执行，请求即失败。网络关闭、超时、重定向、HTTP 错误或响应缺字段时整次失败，不补占位结构。",
       outputs: [{ id: "structure.hits", filename: "structures.tsv", kind: "table", contents: hitsTable(hits) }],
     };
   },
