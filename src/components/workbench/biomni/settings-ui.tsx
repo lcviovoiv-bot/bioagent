@@ -9,7 +9,7 @@ export const inputCls =
 export const labelCls = "text-sm font-medium leading-none";
 export const labelSmCls = "text-sm font-medium";
 export const primaryBtnCls =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1]";
 export const outlineBtnCls =
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground";
 export const iconBtnCls =

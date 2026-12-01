@@ -123,7 +123,7 @@ export function CookieConsent({ initial, locale: injectedLocale }: CookieConsent
             <button
               type="button"
               onClick={() => decide("accepted", true)}
-              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1]"
             >
               {copy.acceptAll}
             </button>
@@ -214,7 +214,7 @@ function ConsentDialog({
           <button
             type="button"
             onClick={onSave}
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]"
+            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1]"
           >
             {copy.save}
           </button>

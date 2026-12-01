@@ -26,7 +26,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ exportId: strin
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Content-Disposition": `attachment; filename="biomni-personal-data-${exportId}.json"`,
+        "Content-Disposition": `attachment; filename="bioagent-personal-data-${exportId}.json"`,
         "Content-Length": String(bytes.byteLength),
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",

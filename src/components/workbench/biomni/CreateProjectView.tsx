@@ -108,7 +108,7 @@ export function CreateProjectView() {
                 <button
                   type="submit"
                   disabled={busy || !name.trim()}
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy ? "创建中…" : "创建"}
                 </button>

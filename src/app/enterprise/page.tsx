@@ -133,7 +133,7 @@ const TRUST = [
   {
     icon: CheckCircle2,
     title: "目标即执行",
-    body: "你用一句话说清目标，A1 自主规划并在自己的沙箱里执行；任务提交时按预算冻结积分，不会跑到一半再问你要不要付费。",
+    body: "你用一句话说清目标，BioAgent 自主规划并在自己的沙箱里执行；任务提交时按预算冻结积分，不会跑到一半再问你要不要付费。",
   },
   {
     icon: Cpu,
@@ -156,7 +156,7 @@ const TRUST_EN = [
   {
     icon: CheckCircle2,
     title: "Goal in, execution out",
-    body: "State the goal in one sentence and A1 plans the steps and runs them in its own sandbox. The budget is frozen when the task is submitted, not halfway through asking whether to pay.",
+    body: "State the goal in one sentence and BioAgent plans the steps and runs them in its own sandbox. The budget is frozen when the task is submitted, not halfway through asking whether to pay.",
   },
   {
     icon: Cpu,
@@ -181,8 +181,8 @@ const STEPS = [
     body: "团队在对话里写清分析目标、数据与约束，不需要先搭环境或写脚本。",
   },
   {
-    title: "A1 自主执行",
-    body: "A1 在沙箱里自己拆解步骤、写代码并运行；任务提交时按预算冻结积分，不产生计算就不扣费。",
+    title: "BioAgent 自主执行",
+    body: "BioAgent 在沙箱里自己拆解步骤、写代码并运行；任务提交时按预算冻结积分，不产生计算就不扣费。",
   },
   {
     title: "执行与结算",
@@ -196,8 +196,8 @@ const STEPS_EN = [
     body: "The team states the analysis goal, data and constraints in conversation, with no environment setup or scripting up front.",
   },
   {
-    title: "A1 runs it",
-    body: "A1 breaks the work into steps, writes the code and runs it in its own sandbox. Credits are frozen by budget when the task is submitted; nothing computes, nothing is charged.",
+    title: "BioAgent runs it",
+    body: "BioAgent breaks the work into steps, writes the code and runs it in its own sandbox. Credits are frozen by budget when the task is submitted; nothing computes, nothing is charged.",
   },
   {
     title: "Run and settle",
@@ -223,8 +223,8 @@ export default async function EnterprisePage() {
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {en
-            ? "From early biology to the clinic, one platform covers the analysis chain. Teams describe the goal, A1 plans and executes it, and compute is dispatched and settled in the same place."
-            : "从早期发现到临床，一条平台覆盖整段分析链路。团队把目标讲清楚，A1 自己规划并执行，计算与结算都在同一个地方完成——数据、脚本、排队与账单之间的交接不再成为瓶颈。"}
+            ? "From early biology to the clinic, one platform covers the analysis chain. Teams describe the goal, BioAgent plans and executes it, and compute is dispatched and settled in the same place."
+            : "从早期发现到临床，一条平台覆盖整段分析链路。团队把目标讲清楚，BioAgent 自己规划并执行，计算与结算都在同一个地方完成——数据、脚本、排队与账单之间的交接不再成为瓶颈。"}
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <a
@@ -291,8 +291,8 @@ export default async function EnterprisePage() {
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {en
-              ? "From early biology to the clinic, one platform every team can use — each stage backed by wired capabilities in our catalog."
-              : "沿价值链的五个阶段，每一段都对应能力目录里已经接通的分析，而不是把路线图当成已交付能力来写。"}
+              ? "From early biology to the clinic, one platform every team can use — each stage backed by production-ready capabilities in our catalog."
+              : "沿生命科学研发价值链的五个阶段，每一段都直接接入已上线、可立即运行的分析能力与标准化流程。"}
           </p>
         </div>
         <EnterpriseValueChain stages={stages} en={en} />

@@ -144,7 +144,7 @@ export const ATLAS_ZH: Record<string, string> = {
   "None": "无",
   "not available": "不可用",
   "Unknown/Other": "未知 / 其他",
-  "Biomni Agent": "Biomni 智能体",
+  "Biomni Agent": "BioAgent 智能体",
   "Export": "导出",
   "Parkinson's Disease Therapeutic Target Prioritization": "帕金森病治疗靶点优先级排序",
   "The Michael J. Fox Foundation for Parkinson's Research - Targets to Therapies (T2T)": "迈克尔·J·福克斯帕金森研究基金会 · 靶点到疗法（T2T）",

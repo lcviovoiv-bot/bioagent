@@ -37,7 +37,7 @@ export function AuthNav({ home = false }: { home?: boolean }) {
     return (
       <Link
         href="/new"
-        className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
+        className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[#3565D1]"
       >
         <T>{"进入工作台"}</T>
       </Link>
@@ -54,7 +54,7 @@ export function AuthNav({ home = false }: { home?: boolean }) {
       </Link>
       <Link
         href="/register"
-        className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[var(--accent-hover)]"
+        className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-[#3565D1]"
       >
         <T>{"注册试用"}</T>
       </Link>

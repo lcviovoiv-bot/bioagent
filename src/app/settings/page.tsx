@@ -14,7 +14,7 @@ import { ScheduledTasksPanel } from "@/components/settings/scheduled-tasks-panel
 import { readCapabilities } from "@/lib/runtime/capabilities";
 
 export const metadata: Metadata = {
-  title: { absolute: "设置 · BioAgent Lab" },
+  title: { absolute: "设置 · BioAgent" },
   robots: { index: false, follow: false },
 };
 
