@@ -6,7 +6,8 @@ import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
 import { taskView } from "@/lib/api-keys/public-view";
 import { schedulePublicTaskTurn } from "@/lib/api-keys/task-turn";
-import { validateCreateTaskInput } from "@/lib/api-keys/task-input";
+import { createTaskErrorStatus, validateCreateTaskInput } from "@/lib/api-keys/task-input";
+import { contextWithApiCreate } from "@/lib/api-keys/task-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -116,42 +117,67 @@ export async function POST(req: Request) {
 
   const body: unknown = await req.json().catch(() => null);
   const parsed = validateCreateTaskInput(body);
-  if (!parsed.ok) return apiError(parsed.error, 400);
+  if (!parsed.ok) {
+    // `llm` 与 `model_profile` 同时出现是**契约冲突**（二选一），不是字段非法：422。
+    return apiError(parsed.error, createTaskErrorStatus(parsed.error));
+  }
+  const input = parsed.value;
 
   const project = await prisma.project.findFirst({
-    where: { id: parsed.value.projectId, userId: identity.userId },
+    where: { id: input.projectId, userId: identity.userId },
     select: { id: true },
   });
   if (!project) return apiError("project_not_found", 404);
 
+  // `attached_files` 指向项目里已经 finalize 的文件；读不到的直接跳过（与消息
+  // 路由同一条规则），任务照建——创建请求不该因为一个坏附件整条失败。
+  let attachmentIds: string[] | undefined;
+  if (input.attachedFiles.length) {
+    const files = await prisma.projectFile.findMany({
+      where: { id: { in: input.attachedFiles }, projectId: project.id, project: { userId: identity.userId } },
+      select: { id: true, size: true },
+    });
+    const readable = new Set(files.filter((file) => Number(file.size) > 0).map((file) => file.id));
+    const ordered = input.attachedFiles.filter((id) => readable.has(id));
+    if (ordered.length) attachmentIds = ordered;
+  }
+
   // `plan_mode` without `auto_mode` is an approval gate: the task stays idle
   // after this call (nothing executes) until the caller's next message approves
   // it, so the 201 must not claim a running turn.
-  const gateWillPark = parsed.value.planMode && !parsed.value.autoMode;
+  const gateWillPark = input.planMode && !input.autoMode;
+
+  const context = contextWithApiCreate(null, {
+    policy: { planMode: input.planMode, autoMode: input.autoMode, disableFallbacks: input.disableFallbacks },
+    session: {
+      sessionMode: input.sessionMode,
+      agentRuntime: input.agentRuntime,
+      toolMode: input.toolMode,
+      creationContext: input.creationContext,
+      submitInitialMessage: input.submitInitialMessage,
+      agentSwarm: input.agentSwarm,
+      attachedFiles: input.attachedFiles,
+      attachedSkills: input.attachedSkills,
+      attachedResources: input.attachedResources,
+      referencedTasks: input.referencedTasks,
+    },
+    model: { llm: input.llm, modelProfile: input.modelProfile, tier: input.model },
+  });
 
   const conversation = await prisma.conversation.create({
     data: {
       userId: identity.userId,
       projectId: project.id,
-      title: parsed.value.title || null,
+      title: input.title || null,
       // The task-level tier is fixed at creation; the public contract ignores
       // `model` on later messages, so it is recorded here for every turn.
       context: JSON.stringify({
-        ...(parsed.value.model ? { model: parsed.value.model } : {}),
+        ...JSON.parse(context),
+        ...(input.model ? { model: input.model } : {}),
         // A task created with initial messages starts running immediately, so
         // the 201 already reports the state the poller will see.
-        ...(parsed.value.initialMessages.length && !gateWillPark
+        ...(input.initialMessages.length && !gateWillPark
           ? { apiTurn: { status: "running", startedAt: new Date().toISOString() } }
-          : {}),
-        // Only write the policy when a switch is on: absent means all false.
-        ...(parsed.value.planMode || parsed.value.autoMode || parsed.value.disableFallbacks
-          ? {
-              apiPolicy: {
-                planMode: parsed.value.planMode,
-                autoMode: parsed.value.autoMode,
-                disableFallbacks: parsed.value.disableFallbacks,
-              },
-            }
           : {}),
       }),
     },
@@ -162,7 +188,7 @@ export async function POST(req: Request) {
   // entry `/api/chat` uses; the engine reuses that row instead of appending a
   // duplicate and reads the earlier ones as history.
   let lastMessageId: string | null = null;
-  for (const content of parsed.value.initialMessages) {
+  for (const content of input.initialMessages) {
     const message = await prisma.message.create({
       data: { conversationId: conversation.id, role: "user", content },
       select: { id: true },
@@ -170,18 +196,25 @@ export async function POST(req: Request) {
     lastMessageId = message.id;
   }
   if (lastMessageId) {
-    const last = parsed.value.initialMessages[parsed.value.initialMessages.length - 1];
+    const last = input.initialMessages[input.initialMessages.length - 1];
+    // `adaptive` 不是引擎档位（引擎只有 standard/fast/max）：它要按每轮复杂度
+    // 现算，所以这里不传 tier，让引擎用部署默认模型，档位仍按原值记在
+    // `context.apiModel` 里供后续消息与回执使用。
+    const engineTier = input.model && input.model !== "adaptive" ? input.model : undefined;
     schedulePublicTaskTurn({
       conversationId: conversation.id,
       userId: identity.userId,
       userMessageId: lastMessageId,
       prompt: last,
-      modelTier: parsed.value.model ?? undefined,
+      ...(engineTier ? { modelTier: engineTier } : {}),
+      ...(attachmentIds ? { attachmentIds } : {}),
+      ...(input.attachedSkills.length ? { skills: input.attachedSkills } : {}),
       policy: {
-        planMode: parsed.value.planMode,
-        autoMode: parsed.value.autoMode,
-        disableFallbacks: parsed.value.disableFallbacks,
+        planMode: input.planMode,
+        autoMode: input.autoMode,
+        disableFallbacks: input.disableFallbacks,
       },
+      agentSwarm: input.agentSwarm,
     });
   }
   return apiJson(taskView(conversation), 201);

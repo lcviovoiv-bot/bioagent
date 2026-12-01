@@ -186,8 +186,8 @@ test("plan_mode drafts a plan and parks: the gate points at a persisted plan mes
   assert.match(plan.content, /尚未执行/);
   assert.match(plan.content, /步骤/);
   assert.match(plan.content, /确定性派生/);
-  // Nothing executed, so the task keeps reporting idle rather than a fake turn.
-  assert.equal(taskStatusFromContext(harness.context()), "idle");
+  // Nothing executed; with A05 plan-gate read model, a parked plan reports awaiting_approval.
+  assert.equal(taskStatusFromContext(harness.context()), "awaiting_approval");
   // The plan is readable through the same projection GET /messages/{id} uses.
   const view = messageView({ ...plan, createdAt: new Date() }, CONV);
   assert.equal(view.role, "assistant");

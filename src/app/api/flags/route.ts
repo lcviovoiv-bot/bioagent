@@ -1,20 +1,32 @@
 import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
-import { featureFlags } from "@/lib/flags";
+import { buildFeatures, evaluateRuntimeFlags, featureFlags } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
 
 /**
- * 只读旗标回显（对齐上游 `GET /v2/flags`）。
+ * 只读旗标评估端点（对齐上游 `GET /v2/flags`，INV-06 §1.1）。
  *
- * 上游把旗标随会话下发，前端拿它和 `org.type` 一起算「这个工作区能不能分享」。
- * 我方没有旗标服务，值来自 `src/lib/flags.ts` 的部署级 JSON；这里只**回显**
- * 实际生效的取值，不做任何判定。
+ * 响应体的**契约部分**是两个键，与上游 zod 定义逐字一致：
  *
- * 特别声明：`enable_team_sharing` 不是第二权限源。旗标为 true 时个人工作区
- * 依然不可分享 —— 真正挡分享的是「没有 active 组织行 ⇒ org.type === personal」，
- * 判定实现在 `src/lib/organizations/sharing.ts`。把这句话写进响应，是为了
- * 让前端与排查者不必再猜「旗标开了为什么还 403」。
+ *   `{ flags: Record<string, { key: string, value: boolean | string, reason: string }>,
+ *      evaluated_at: string }`
+ *
+ * 语义要点（照上游实现，不自行发挥）：
+ * - `flags[key].value` 是 OpenFeature 风格的**评估结果**，不是裸布尔；
+ *   消费端判定是 `flags[key].value === true`，字符串 `"false"` 绝不判真。
+ * - 只返回 15 个已知 key；外来 override 键不泄漏到响应里。
+ * - 会话内不刷新（上游 `staleTime: Infinity`），因此响应带 `no-store` 与
+ *   每次评估的 `evaluated_at`，让调用方自己决定何时重取。
+ *
+ * 响应里还带了两个**附加**键，均不属于上游契约，供本仓前端/排查使用：
+ * - `legacy_flags`：旗标服务之前就在用的 `enable_team_sharing` 等扁平布尔
+ *   （消费方 `src/lib/organizations/sharing.ts`），保持原位以免破坏既有调用方；
+ * - `predicates`：声明"旗标不是第二权限源"，把真正的拦截点写在响应里，
+ *   免得有人看到 `true` 就以为可以绕过组织类型判定。
+ *
+ * `features` 是**编译期**的 20 项，不属于这个端点的上游契约（它们随页面下发），
+ * 但运维排查"为什么选择器不渲染"时必须能一眼看到，所以只读回显一份。
  */
 const PREDICATES = {
   canShareWithWorkspace: {
@@ -32,8 +44,15 @@ const PREDICATES = {
 export async function GET(req: Request) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
+  const snapshot = evaluateRuntimeFlags();
   return NextResponse.json(
-    { flags: featureFlags(), predicates: PREDICATES },
+    {
+      flags: snapshot.flags,
+      evaluated_at: snapshot.evaluated_at,
+      legacy_flags: featureFlags(),
+      features: buildFeatures(),
+      predicates: PREDICATES,
+    },
     { headers: { "cache-control": "no-store" } },
   );
 }

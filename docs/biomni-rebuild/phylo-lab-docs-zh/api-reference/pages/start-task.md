@@ -10,7 +10,11 @@
 
 任务共享项目文件，并以 `idle` 开始。它会保持空闲，直到你用 `POST /tasks/{id}/messages` 发送第一条消息，使其变为 `running`。用 `GET /tasks/{id}` 读取状态，用 `POST /tasks/{id}/cancel` 停止。
 
+用 `plan_mode`（且未开 `auto_mode`）创建的任务，在计划草案写出后状态为 `awaiting_approval`：计划在等你的下一条消息，此时还没有执行任何步骤。发出那条消息即视为批准。
+
 `model` 选择智能体运行的档位。它在任务创建时固定，之后无法更改，因此要换档位请新建任务。省略则使用默认值。
+
+`model_profile`（`standard` / `fast` / `premium` / `adaptive`）与 `llm`（具体模型 id）是选模型的两种写法，**互斥**——同时传会返回 `422 model_profile_llm_conflict`。`premium` 就是界面上叫 "Max" 的那一档；历史写法 `max` 会被接受并映射为 `premium`。
 
 传入 `initial_messages` 可跳过第二次调用：消息会按你列出的顺序投递给任务，智能体从最后一条开始工作，并把之前的消息读作此前的对话。任务会以 `running` 状态返回。
 

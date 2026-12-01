@@ -36,7 +36,11 @@ export type PublicTask = {
   id: string;
   type: "task";
   created_at: string;
-  status: "idle" | "running" | "completed" | "cancelled" | "failed";
+  /**
+   * `awaiting_approval` 是 `plan_mode` 的停批状态：计划已写出，等调用方的下一条
+   * 消息批准，此时没有执行任何步骤（见 `planAwaitingApproval`）。
+   */
+  status: "idle" | "running" | "completed" | "cancelled" | "failed" | "awaiting_approval";
   error: PublicTaskError | null;
   project_id: string | null;
   title: string | null;
@@ -92,8 +96,14 @@ export type PublicMessageList = {
  * task's own turn state in `Conversation.context.apiTurn` while it runs the
  * turn in the background. An untouched conversation is still reported as
  * "idle" rather than claiming a run happened.
+ *
+ * `awaiting_approval` is the `plan_mode` gate: a plan was drafted and persisted,
+ * and nothing executes until the caller's next message approves it. It is
+ * derived from `context.apiPlanGate.status === "pending"` and outranks the
+ * last turn's terminal state — otherwise a parked task would report `completed`
+ * or `idle` and the caller would never know it is waiting on them.
  */
-export type PublicTaskStatus = "idle" | "running" | "completed" | "cancelled" | "failed";
+export type PublicTaskStatus = "idle" | "running" | "completed" | "cancelled" | "failed" | "awaiting_approval";
 
 export type PublicTaskTurn = {
   status: "running" | "completed" | "failed";
@@ -143,11 +153,23 @@ export function taskTurnFromContext(context: string | null | undefined): PublicT
 }
 
 /**
+ * True when a `plan_mode` gate is parked and waiting for the caller's approval.
+ * Read straight off the context so this module needs no dependency on the
+ * policy layer.
+ */
+export function planAwaitingApproval(context: string | null | undefined): boolean {
+  const gate = contextRecord(context)?.apiPlanGate;
+  if (!gate || typeof gate !== "object" || Array.isArray(gate)) return false;
+  return (gate as Record<string, unknown>).status === "pending";
+}
+
+/**
  * Task status without the "cancelled wins" rule; callers that already know the
  * conversation was cancelled should pass `{ cancelled: true }` to `taskView`.
  */
 export function taskStatusFromContext(context: string | null | undefined): PublicTaskStatus {
   if (taskCancelledFromContext(context)) return "cancelled";
+  if (planAwaitingApproval(context)) return "awaiting_approval";
   return taskTurnFromContext(context)?.status ?? "idle";
 }
 

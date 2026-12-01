@@ -12,7 +12,7 @@ import {
   taskModelTierFromContext,
   willParkPlanGate,
 } from "@/lib/api-keys/task-turn";
-import { planGateFromContext, taskPolicyFromContext } from "@/lib/api-keys/task-policy";
+import { planGateFromContext, taskPolicyFromContext, apiSessionFromContext } from "@/lib/api-keys/task-policy";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -173,6 +173,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       modelTier,
       ...(attachmentIds ? { attachmentIds } : {}),
       ...(skillSlugs ? { skills: skillSlugs } : {}),
+      // A task created with `agent_swarm` keeps dispatching on that surface for
+      // its whole life; the flag is a session property, not a per-message one.
+      ...(apiSessionFromContext(task.context).agentSwarm ? { agentSwarm: true } : {}),
       policy,
       planApproved,
     },

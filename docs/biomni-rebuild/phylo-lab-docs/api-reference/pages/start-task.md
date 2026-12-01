@@ -10,7 +10,11 @@
 
 The task shares the project's files and starts in `idle`. It stays idle until you send the first message with `POST /tasks/{id}/messages`, which moves it to `running`. Read its status with `GET /tasks/{id}` and stop it with `POST /tasks/{id}/cancel`.
 
+A task created with `plan_mode` (and without `auto_mode`) reports `awaiting_approval` after its plan is drafted: the plan is waiting on your next message, and nothing has executed yet. Send the message to approve it.
+
 `model` picks the tier the agent runs on. It is fixed when the task is created and cannot be changed afterwards, so start a new task to work on a different tier. Omit it to take the default.
+
+`model_profile` (`standard` / `fast` / `premium` / `adaptive`) and `llm` (a concrete model id) are two ways to pick the model and are **mutually exclusive** — sending both answers `422 model_profile_llm_conflict`. `premium` is the tier the UI labels "Max"; the legacy `max` value is accepted and mapped to `premium`.
 
 Pass `initial_messages` to skip that second call: the messages are delivered to the task in the order you list them and the agent starts on the last one, reading the ones before it as the conversation so far. The task comes back as `running`.
 
