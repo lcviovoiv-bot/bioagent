@@ -240,7 +240,7 @@ export const ROUTES: RouteSpec[] = [
   {
     name: "upload_file",
     request: (args) => {
-      const content = str(args, "content");
+      const content = typeof args.content === "string" ? args.content : "";
       return {
         method: "POST",
         path: "/api/v1/experimental/files",
@@ -269,7 +269,7 @@ export const ROUTES: RouteSpec[] = [
         type: "file_uploaded",
         file_id: fileId,
         filename: str(args, "filename"),
-        bytes: Buffer.byteLength(str(args, "content"), "utf8"),
+        bytes: Buffer.byteLength(typeof args.content === "string" ? args.content : "", "utf8"),
         note: `Uploaded ${str(args, "filename")}. Pass this file_id to start_new_task/send_message to attach it.`,
         raw: second ?? first,
       };
