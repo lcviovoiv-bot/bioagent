@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { authHeaders } from "@/lib/client-auth";
 import { useProjects } from "@/lib/hooks/use-projects";
 import { useI18n, T } from "@/lib/i18n";
-import { MODEL_TIERS as TIER_KEYS, type ModelTier } from "@/lib/agent/biomni/model-tier";
+import type { ModelTier } from "@/lib/agent/biomni/model-tier";
 import type { ListedFile, SidebarTask } from "@/components/workbench/biomni/BiomniShell";
 import { WhatsNewView } from "@/components/workbench/biomni/WhatsNewView";
 
@@ -1328,8 +1328,8 @@ const MODEL_TIER_HINTS: Readonly<Record<ModelTier, string>> = {
   adaptive: "按部署配置选择模型，本机不做逐消息挑选",
 };
 
-/** Composer 只提供三档；`adaptive` 的取舍见 MODEL_TIER_HINTS。 */
-const COMPOSER_TIER_KEYS = TIER_KEYS.filter((tier) => tier !== "adaptive");
+/** Composer 提供三档：Standard / Max / Adaptive（剔除历史 fast 档，对齐上游选择器）。 */
+const COMPOSER_TIER_KEYS: readonly ModelTier[] = ["standard", "max", "adaptive"];
 
 export function ModelPicker({
   anchor,
@@ -1344,12 +1344,11 @@ export function ModelPicker({
   onClose: () => void;
   onOpenSettings?: () => void;
 }) {
-  const { t } = useI18n();
   const label = (tier: ModelTier): string =>
     tier === "standard"
-      ? t("composer.modelStandard")
+      ? "Standard"
       : tier === "max"
-        ? t("composer.modelMax")
+        ? "Max"
         : tier === "adaptive"
           ? "Adaptive"
           : "Fast";

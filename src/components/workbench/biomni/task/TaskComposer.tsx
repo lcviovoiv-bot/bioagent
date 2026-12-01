@@ -53,6 +53,12 @@ export function TaskComposer({
   tipOverride,
   pricingTier,
   swarmTask,
+  agentSwarmEnabled,
+  swarmEnabled,
+  onSwarmChange,
+  autoMode,
+  onAutoModeChange,
+  autoModeAvailable,
   onRequestUpgrade,
 }: Pick<
   ComposerProps,
@@ -76,6 +82,12 @@ export function TaskComposer({
   | "drawMolecule"
   | "pricingTier"
   | "swarmTask"
+  | "agentSwarmEnabled"
+  | "swarmEnabled"
+  | "onSwarmChange"
+  | "autoMode"
+  | "onAutoModeChange"
+  | "autoModeAvailable"
   | "onRequestUpgrade"
 > & {
   modelTier: ModelTier;
@@ -87,11 +99,17 @@ export function TaskComposer({
   tipOverride?: string;
 }) {
   const { t } = useI18n();
-  const runtimeFlags = useClientRuntimeFlags(
-    showModelSelector !== undefined ? { showModelSelector } : undefined,
-  );
+  const runtimeFlags = useClientRuntimeFlags({
+    ...(showModelSelector !== undefined ? { showModelSelector } : {}),
+    ...(agentSwarmEnabled !== undefined ? { agentSwarm: agentSwarmEnabled } : {}),
+    ...(autoModeAvailable !== undefined ? { enableAutoMode: autoModeAvailable } : {}),
+  });
   const resolvedShowModelSelector =
     showModelSelector !== undefined ? showModelSelector : runtimeFlags.showModelSelector;
+  const resolvedAgentSwarm =
+    agentSwarmEnabled !== undefined ? agentSwarmEnabled : runtimeFlags.agentSwarm;
+  const resolvedAutoModeAvailable =
+    autoModeAvailable !== undefined ? autoModeAvailable : runtimeFlags.enableAutoMode;
 
   const [caret, setCaret] = useState(0);
   const [pendingCaret, setPendingCaret] = useState<number | null>(null);
@@ -130,12 +148,12 @@ export function TaskComposer({
       disabled={disabled}
       model={
         modelTier === "max"
-          ? t("composer.modelMax")
+          ? "Max"
           : modelTier === "fast"
             ? "Fast"
             : modelTier === "adaptive"
               ? "Adaptive"
-              : t("composer.modelStandard")
+              : "Standard"
       }
       onModelChange={onModelChange}
       tip={tipOverride ?? t(TIPS[tipIndex])}
@@ -152,6 +170,12 @@ export function TaskComposer({
       drawMolecule={drawMolecule}
       pricingTier={pricingTier}
       swarmTask={swarmTask}
+      agentSwarmEnabled={resolvedAgentSwarm}
+      swarmEnabled={swarmEnabled}
+      onSwarmChange={onSwarmChange}
+      autoMode={autoMode}
+      onAutoModeChange={onAutoModeChange}
+      autoModeAvailable={resolvedAutoModeAvailable}
       onRequestUpgrade={onRequestUpgrade}
       onCaretChange={setCaret}
       pendingCaret={pendingCaret}
@@ -163,6 +187,7 @@ export function TaskComposer({
           caret={caret}
           onCommit={handleDictationCommit}
           disabled={sending}
+          variant="icon"
         />
       }
       modelSelectorSlot={

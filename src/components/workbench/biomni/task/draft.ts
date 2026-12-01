@@ -27,6 +27,8 @@ export type DraftTurn = {
   skills?: string[];
   modelTier?: "standard" | "max" | "fast" | "adaptive";
   modelProfile?: ModelProfileId;
+  autoMode?: boolean;
+  agentSwarm?: boolean;
   createdAt: number;
 };
 
@@ -81,6 +83,8 @@ export function takeDraftTurn(): DraftTurn | null {
       ...(parsed.modelProfile === "standard" || parsed.modelProfile === "fast" || parsed.modelProfile === "premium" || parsed.modelProfile === "adaptive"
         ? { modelProfile: parsed.modelProfile }
         : {}),
+      ...(typeof parsed.autoMode === "boolean" ? { autoMode: parsed.autoMode } : {}),
+      ...(parsed.agentSwarm === true ? { agentSwarm: true } : {}),
       createdAt: Number(parsed.createdAt) || 0,
     };
   } catch {

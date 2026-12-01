@@ -126,11 +126,11 @@ export function ModelSelector({
   if (!shouldRenderModelSelector(showModelSelector)) return null;
 
   return (
-    <label className={className ?? "inline-flex items-center gap-2 text-sm"}>
+    <label className={className ?? "inline-flex items-center text-sm"}>
       <span className="sr-only">Model</span>
       <select
         data-testid="model-selector"
-        className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-900 disabled:opacity-50"
+        className="h-8 cursor-pointer rounded-lg border border-transparent bg-transparent px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:border-border focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         value={selected}
         disabled={disabled || options.length === 0}
         onChange={handleChange}

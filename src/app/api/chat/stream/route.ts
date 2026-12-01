@@ -69,6 +69,9 @@ export async function POST(req: Request) {
     agent_swarm?: unknown;
     /** Same switch, repo-style camelCase spelling. */
     agentSwarm?: unknown;
+    /** Optional Auto mode flag from composer run options (backward-compatible). */
+    autoMode?: unknown;
+    auto_mode?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;

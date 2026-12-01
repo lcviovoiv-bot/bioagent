@@ -45,7 +45,7 @@ import type { UploadedFile } from "@/lib/uploads/client";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
-import { SwarmToggle } from "@/components/swarm/swarm-toggle";
+import { ComposerRunOptionsMenu } from "@/components/workbench/ComposerRunOptionsMenu";
 import { OrgChangelogBell } from "@/components/settings/OrgChangelogBell";
 import {
   shouldPromptSwarmUpgrade,
@@ -763,6 +763,12 @@ export function Composer({
   onPendingCaretApplied,
   pricingTier = null,
   swarmTask = false,
+  agentSwarmEnabled = false,
+  swarmEnabled,
+  onSwarmChange,
+  autoMode,
+  onAutoModeChange,
+  autoModeAvailable = true,
   onRequestUpgrade,
 }: {
   value: string;
@@ -802,6 +808,12 @@ export function Composer({
   onPendingCaretApplied?: () => void;
   pricingTier?: string | null;
   swarmTask?: boolean;
+  agentSwarmEnabled?: boolean;
+  swarmEnabled?: boolean;
+  onSwarmChange?: (next: boolean) => void;
+  autoMode?: boolean;
+  onAutoModeChange?: (next: boolean) => void;
+  autoModeAvailable?: boolean;
   onRequestUpgrade?: (entryPoint: UpgradeEntryPoint) => void;
 }) {
   const projectId = useWorkbenchProjectId();
@@ -1009,11 +1021,12 @@ export function Composer({
                   />
                 </div>
 
-                {/* 单行工具栏：左「+ / 自动 / ?」，右「模型 / 发送」 */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                {/* 单行工具栏：左「+ / 🎚️ 运行选项」，右「模型 / 🎤 / 发送」 */}
+                <div className="flex items-center justify-between gap-2 px-1 pt-1">
+                  <div className="flex min-w-0 items-center gap-1.5" data-testid="composer-left-cluster">
                     <ComposerAddMenu
                       side="up"
+                      size="sm"
                       disabled={sending}
                       onAttachFileRecords={onFilesUploaded}
                       onFilesChanged={onFilesChanged}
@@ -1022,16 +1035,27 @@ export function Composer({
                       onComposerTrigger={focusComposerTrigger}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
-                    <SwarmToggle
+                    <ComposerRunOptionsMenu
+                      side="up"
+                      enableAutoMode={autoModeAvailable}
+                      autoMode={autoMode}
+                      onAutoModeChange={onAutoModeChange}
+                      agentSwarmEnabled={agentSwarmEnabled}
+                      swarmEnabled={swarmEnabled}
+                      onSwarmChange={onSwarmChange}
                       swarmTask={swarmTask}
                       pricingTier={pricingTier}
-                      onRequestUpgrade={({ entryPoint }) => {
+                      disabled={sending}
+                      onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
+                      onRequestUpgrade={(entryPoint) => {
                         const plan: "free" | "pro" | "team" =
                           pricingTier === "pro" || pricingTier === "team" ? pricingTier : "free";
-                        if (shouldPromptSwarmUpgrade({ plan, enterpriseDeployment: false, swarmTask })) {
-                          const intent = upgradeIntent(entryPoint);
+                        const intent = upgradeIntent(entryPoint);
+                        if (shouldPromptSwarmUpgrade({ plan, enterpriseDeployment: false, swarmTask }) || !agentSwarmEnabled) {
                           if (onRequestUpgrade) {
                             onRequestUpgrade(intent.entryPoint);
+                          } else if (onNavigate) {
+                            onNavigate("/pricing");
                           } else if (typeof window !== "undefined") {
                             window.dispatchEvent(
                               new CustomEvent("bioagent:open-upgrade", {
@@ -1042,10 +1066,9 @@ export function Composer({
                         }
                       }}
                     />
-                    {dictationSlot}
                     {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" data-testid="composer-right-cluster">
                     {modelSelectorSlot}
                     {!hideLegacyModelButton && (
                       <button
@@ -1055,12 +1078,13 @@ export function Composer({
                           const r = e.currentTarget.getBoundingClientRect();
                           onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
                         }}
-                        className="flex h-7 min-w-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted sm:px-2.5"
+                        className="flex h-8 min-w-0 items-center gap-1 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         <span className="truncate whitespace-nowrap">{model}</span>
                         <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                       </button>
                     )}
+                    {dictationSlot}
                     <button
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
@@ -1075,11 +1099,11 @@ export function Composer({
                             }
                       }
                       className={cn(
-                        "inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-foreground p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                        sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
+                        "inline-flex h-9 w-9 items-center justify-center rounded-full p-0 shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                        sending ? "bg-muted text-foreground hover:bg-muted/80" : "bg-primary text-primary-foreground hover:bg-primary/90",
                       )}
                     >
-                      {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[3]" />}
+                      {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[2]" />}
                     </button>
                   </div>
                 </div>
