@@ -1,73 +1,134 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+/**
+ * Swarm 开关（run-options 菜单项）。对齐 INV-02 §1 E1-9 / §4 第 10 条。
+ *
+ * 四个必须逐条落地的行为：
+ *
+ * 1. `data-testid="run-options-swarm"`（E1-9 的原始属性值，逐字）。
+ * 2. **本任务已在跑 swarm 时锁死**：`swarmTask === true` → `disabled` + 提示文案
+ *    `swarmModeActiveTooltip`。锁死的理由不是"怕用户点错"，而是切换会改变这一轮
+ *    会话的语义（成员会话已经挂在树上了），后端也不接受中途改。
+ * 3. **免费档闸门**：`pricingTier === "free" && !enterpriseDeployment` 时点击
+ *    **不改状态**，只发埋点 `track("swarm_mode")` 并请求打开升级弹窗
+ *    （`entryPoint: "swarm_mode"`）。不改状态是关键——把开关点亮再弹窗，用户会以为
+ *    自己已经开了。
+ * 4. **首次曝光**：打开过一次（或点过被拦的开关）就写
+ *    `localStorage["swarm-mode-tried"] = "true"`，然后尽力
+ *    `PATCH /api/users/me/preferences {swarm_mode_tried: true}`；该路由本轮不存在，
+ *    失败静默（`pref.ts` 里写了为什么不能弹错误）。
+ *
+ * 这个组件**不做权限判定**：真正的闸在服务端（`gate.ts` 的 403 `swarm_disabled`）。
+ * 这里锁死/弹窗只是让用户别白点。
+ */
+import { useEffect, useRef } from "react";
 import { Network } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
-import { readSwarmPreference, writeSwarmPreference } from "@/lib/agent/swarm/pref";
+import { recordSwarmModeTried, readSwarmModeTried } from "@/lib/agent/swarm/pref";
+import { SWARM_TRACK_EVENT, SWARM_UPGRADE_ENTRY_POINT, swarmCopy } from "@/lib/agent/swarm/swarm-copy";
 
-/** cookie 没有 change 事件；同一标签页内用它通知订阅者，跨标签页靠下次读取。 */
-const SWARM_PREF_EVENT = "bioagent-swarm-pref-change";
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(SWARM_PREF_EVENT, onChange);
-  return () => window.removeEventListener(SWARM_PREF_EVENT, onChange);
+export interface SwarmToggleProps {
+  /** 当前是否开启（受控）。 */
+  swarm: boolean;
+  onSwarmChange: (next: boolean) => void;
+  /** 本任务已经是 swarm（运行中/已批准）。此时开关锁死，E1-9。 */
+  swarmTask?: boolean;
+  /** 套餐档位；`"free"` 时走升级闸门（E1-9）。 */
+  pricingTier?: string | null;
+  /** 企业部署（自托管）不受免费档闸门约束（E1-9 的 `!enterpriseDeployment`）。 */
+  enterpriseDeployment?: boolean;
+  /** 外部禁用（例如旗标关闭时整个控件不可用）。 */
+  disabled?: boolean;
+  /** 埋点注入点：`track("swarm_mode")`。 */
+  onTrack?: (event: typeof SWARM_TRACK_EVENT) => void;
+  /** 打开升级弹窗；`entryPoint` 固定为 `swarm_mode`（E1-9）。 */
+  onRequestUpgrade?: (input: { entryPoint: typeof SWARM_UPGRADE_ENTRY_POINT }) => void;
+  className?: string;
 }
 
-/** SSR 一律按关闭渲染，挂载后由 useSyncExternalStore 切到真实 cookie 值。 */
-function serverSnapshot(): boolean {
-  return false;
-}
+export function SwarmToggle({
+  swarm,
+  onSwarmChange,
+  swarmTask = false,
+  pricingTier = null,
+  enterpriseDeployment = false,
+  disabled = false,
+  onTrack,
+  onRequestUpgrade,
+  className,
+}: SwarmToggleProps) {
+  const { locale } = useI18n();
+  const locked = swarmTask === true || disabled;
+  const gated = pricingTier === "free" && !enterpriseDeployment;
 
-/**
- * Swarm 开关。
- *
- * 这是**偏好**，不是权限：真正的闸在服务端（`gate.ts`），关闭时四条写路径都 403。
- * 所以这里即使被绕过、被手工改成开启，也换不来一次未授权的花费。
- *
- * 默认 off（合同 R2/§九：必须用户显式开启，不做自动选择）。读写走独立 cookie
- * `bioagent.agent_swarm`，与 `subAgents` 无关。
- *
- * 挂载位置：本工程没有上游那种 Run options 菜单，开关接在 composer 工具栏左组、
- * `<ComposerAddMenu />` 之后（`shell.tsx` 约 1037 行）；若要挪进设置页，接在
- * PersonalizationPanel 的通用子智能体一行之后即可。
- */
-export function SwarmToggle({ className }: { className?: string }) {
-  const { t } = useI18n();
-  const enabled = useSyncExternalStore(subscribe, readSwarmPreference, serverSnapshot);
+  /**
+   * 首次曝光只记一次。用 ref 而不是 state：它不参与渲染，用 state 会多一次
+   * 无意义的重渲染；`readSwarmModeTried` 在挂载时同步读，SSR 时为 false。
+   */
+  const triedRef = useRef(false);
+  useEffect(() => {
+    if (triedRef.current) return;
+    triedRef.current = true;
+    if (readSwarmModeTried()) return;
+    // 失败只影响"下次换设备再提示一次"，不打扰用户（见 pref.ts）。
+    void recordSwarmModeTried();
+  }, []);
 
-  const toggle = () => {
-    writeSwarmPreference(!enabled);
-    window.dispatchEvent(new Event(SWARM_PREF_EVENT));
+  const handleClick = () => {
+    if (locked) return;
+    // 免费档闸门只在"想打开"时生效：一个已经开着的开关（老会话/企业转个人）
+    // 必须还能关掉，否则用户被永久困在一个会花钱的模式里。
+    if (gated && !swarm) {
+      onTrack?.(SWARM_TRACK_EVENT);
+      onRequestUpgrade?.({ entryPoint: SWARM_UPGRADE_ENTRY_POINT });
+      void recordSwarmModeTried();
+      return;
+    }
+    onSwarmChange(!swarm);
   };
+
+  const tooltip = locked && swarmTask ? swarmCopy("swarmModeActiveTooltip", locale) : swarmCopy("swarmModeDescription", locale);
 
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={enabled}
-      aria-label={t("swarm.toggle")}
-      title={t("swarm.toggle")}
-      data-testid="swarm-toggle"
-      data-enabled={enabled}
-      onClick={toggle}
+      aria-checked={swarm}
+      aria-disabled={locked}
+      aria-label={swarmCopy("swarmMode", locale)}
+      title={tooltip}
+      data-testid="run-options-swarm"
+      data-enabled={swarm}
+      data-locked={locked}
+      data-gated={gated && !swarm}
+      data-pricing-tier={pricingTier ?? ""}
+      disabled={locked}
+      onClick={handleClick}
       className={cn(
-        "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] transition-colors",
-        enabled
-          ? "border-primary/50 bg-accent text-foreground"
-          : "border-border text-muted-foreground hover:text-foreground",
+        "inline-flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] transition-colors",
+        locked ? "cursor-not-allowed opacity-60" : "hover:bg-accent",
+        swarm ? "text-foreground" : "text-muted-foreground",
         className,
       )}
     >
       <Network className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span className="truncate">{t("swarm.toggle")}</span>
-      <span
-        className={cn(
-          "ml-0.5 h-1.5 w-1.5 shrink-0 rounded-full",
-          enabled ? "bg-primary" : "bg-muted-foreground/40",
-        )}
-        aria-hidden="true"
-      />
+      <span className="truncate">{swarmCopy("swarmMode", locale)}</span>
+      <span className="rounded border border-border px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+        {swarmCopy("swarmModeBeta", locale)}
+      </span>
+      <span className="ml-auto flex items-center gap-1.5">
+        {gated && !swarm ? (
+          <span className="text-[10px] text-muted-foreground">{swarmCopy("swarmModeUnlock", locale)}</span>
+        ) : null}
+        <span
+          className={cn(
+            "h-1.5 w-1.5 shrink-0 rounded-full",
+            swarm ? "bg-primary" : "bg-muted-foreground/40",
+          )}
+          aria-hidden="true"
+        />
+      </span>
     </button>
   );
 }
