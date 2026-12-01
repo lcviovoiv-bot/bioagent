@@ -237,8 +237,13 @@ async function search(q: string, token: string | null = ownerToken): Promise<any
 describe("GET /api/flags", () => {
   it("回显 enable_team_sharing 的实际取值，并声明旗标不是第二权限源", async () => {
     const body = await getFlags();
-    assert.equal(body.flags.enable_team_sharing, true);
-    assert.equal(body.flags.enable_team_workspaces, true);
+    // 2026-11-30：`flags` 改为上游的 OpenFeature 评估对象（{key,value,reason}），
+    // 旗标服务之前的扁平布尔移到 `legacy_flags`，键名与语义不变。
+    assert.equal(body.legacy_flags.enable_team_sharing, true);
+    assert.equal(body.legacy_flags.enable_team_workspaces, true);
+    assert.equal(body.flags["agent-swarm"].key, "agent-swarm");
+    assert.equal(typeof body.flags["agent-swarm"].value, "boolean");
+    assert.equal(typeof body.evaluated_at, "string");
     const predicate = body.predicates.canShareWithWorkspace;
     assert.equal(predicate.flagIsNotPermissionSource, true);
     assert.ok(predicate.realBlocker.includes("org.type"));
@@ -251,7 +256,7 @@ describe("GET /api/flags", () => {
     try {
       process.env.BIOMNI_FEATURE_FLAGS = JSON.stringify({ enable_team_sharing: false });
       const body = await getFlags();
-      assert.equal(body.flags.enable_team_sharing, false);
+      assert.equal(body.legacy_flags.enable_team_sharing, false);
     } finally {
       if (previous === undefined) delete process.env.BIOMNI_FEATURE_FLAGS;
       else process.env.BIOMNI_FEATURE_FLAGS = previous;

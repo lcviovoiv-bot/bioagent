@@ -9,9 +9,20 @@
 
 ## 清单
 
-| # | 页面（en） | 页面（zh） | 当前提示原文的关键句 | 删除条件 |
+**无（0 项待修）。**
+
+`/api/v1` 的契约缺口在 2026-11-30 清零：`plan_mode` 停在 `awaiting_approval`
+（`src/lib/api-keys/public-view.ts#planAwaitingApproval`，
+`tests/flags-models/v1-plan-mode.test.ts`）、`model_profile` 与 `llm` 互斥回
+`422 model_profile_llm_conflict`（`src/lib/api-keys/task-input.ts`）、
+`auto_mode` / `disable_fallbacks` 均已由 `task-turn.ts` 真实消费。
+`start-task` 页面剩下的那条提示**不是缺口**，见下一节。
+
+## 保留：刻意差异（不是待修项）
+
+| # | 页面（en） | 页面（zh） | 提示原文的关键句 | 为什么保留 |
 |---|---|---|---|---|
-| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `Divergence from the kernel` / `与内核的差异` | 内核（`upstream/biomni/biomni/agent/a1.py` 的「make a plan first … checklist」）是「先写计划、再在同一次自主运行里逐步勾选执行」；本平台把计划**停下等批准**，这是刻意的产品差异，不是待修项。**当前状态（2026-11-28 `wave/planmodel-20261128`）**：草案已由模型在一次只写计划、不调工具的轮次里撰写（`src/lib/agent/plan-turn.ts`），步骤格式与内核提示一致（编号 `[ ]` 复选清单）；无模型时降级为目录派生草案并标注，`disable_fallbacks` 下拒答。提示保留的原因是**批准停顿**这一差异仍在，不再是「草案不是模型写的」 |
+| 5 | `docs/biomni-rebuild/phylo-lab-docs/api-reference/pages/start-task.md` | `docs/biomni-rebuild/phylo-lab-docs-zh/api-reference/pages/start-task.md` | `Divergence from the kernel` / `与内核的差异` | 内核（`upstream/biomni/biomni/agent/a1.py` 的「make a plan first … checklist」）是「先写计划、再在同一次自主运行里逐步勾选执行」；本平台把计划**停下等批准**。这是刻意的产品差异（`plan_mode` 的产品定义就是审批闸门），不是待修项，因此提示不删——删掉反而会让文档谎称与内核一致。**2026-11-30 现状**：草案由模型在一次只写计划、不调工具的轮次里撰写（`src/lib/agent/plan-turn.ts`）；无模型时降级为目录派生草案并在消息与闸门里标注 `deterministic_fallback`，`disable_fallbacks` 下拒答；闸门待批期间任务状态如实报 `awaiting_approval` |
 
 ## 已删除（2026-11-27）
 
@@ -37,5 +48,6 @@ grep -rn "Not yet available on BioAgent\|Partially available on BioAgent\|BioAge
   docs/biomni-rebuild/phylo-lab-docs docs/biomni-rebuild/phylo-lab-docs-zh
 ```
 
-上表 1 行 × 2 语言 = 2 条命中（英文两种措辞：`Not yet available` 用于完全不可用的参数，
-`Partially available` 用于字段缺失）；数量应始终等于「本文件未删除行数 × 2」。
+上表 0 行 × 2 语言 = 0 条命中属于**待修**；另有 2 条命中来自「保留：刻意差异」
+第 5 行（`Divergence from the kernel` / `与内核的差异`，en + zh），它们描述的是
+有意的产品差异，不该被删。计数口径因此是：命中数 = 待修行数 × 2 + 刻意差异行数 × 2。

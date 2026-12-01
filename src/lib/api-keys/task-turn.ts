@@ -58,6 +58,11 @@ export type PublicTaskTurnInput = {
   /** Catalog skill slugs (`SendMessageRequest.skill`), already resolved. */
   skills?: string[];
   /**
+   * `agent_swarm` of the create request (INV-02 E1-2). Only `=== true` starts a
+   * swarm; the engine reads it as "this turn may dispatch child sessions".
+   */
+  agentSwarm?: boolean;
+  /**
    * Task policy for this turn. Omitted on follow-ups: the policy is read back
    * from the conversation context the create route recorded.
    */
@@ -475,6 +480,7 @@ export const runPublicTaskTurn: PublicTaskTurnRunner = async (input) => {
     ...(tier ? { modelTier: tier } : {}),
     ...(input.attachmentIds?.length ? { attachmentIds: input.attachmentIds } : {}),
     ...(input.skills?.length ? { skills: input.skills } : {}),
+    ...(input.agentSwarm === true ? { agentSwarm: true } : {}),
     ...(input.policy?.disableFallbacks ? { disableFallbacks: true } : {}),
     persistedUserMessageId: input.userMessageId,
   });

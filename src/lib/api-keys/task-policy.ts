@@ -116,6 +116,87 @@ export function contextWithPlanGate(context: string | null | undefined, gate: Pl
 }
 
 /**
+ * 会话级字段（INV-02 E1-2 / E1-10 / E1-13）。全部落 `Conversation.context` 的
+ * `apiSession` 里，不新增表列：这些是"这一轮要用什么"，不是新的领域实体。
+ *
+ * 之所以要写下来而不是当场消费完就丢：`GET /tasks/{id}` 与后续消息都要按
+ * 创建时的选择继续跑（同一个任务不能第一条消息是 A3 第二条变 A2）。
+ */
+export type ApiSessionFields = {
+  sessionMode: string;
+  agentRuntime: string | null;
+  toolMode: string | null;
+  creationContext: string;
+  submitInitialMessage: boolean;
+  agentSwarm: boolean;
+  attachedFiles: string[];
+  attachedSkills: string[];
+  attachedResources: string[];
+  referencedTasks: string[];
+};
+
+/** 创建请求定死的模型选择（`llm` / `model_profile` / 旧 `model` 至多一个）。 */
+export type ApiModelSelection = {
+  llm: string | null;
+  modelProfile: string | null;
+  /** 历史 `model` 档位，仅兼容旧调用方。 */
+  tier: string | null;
+};
+
+/**
+ * 把创建请求的三块元数据一次写进 context：`apiPolicy` / `apiSession` / `apiModel`。
+ * 其余键原样保留（`model`、`apiTurn` 等由别的路径写）。
+ */
+export function contextWithApiCreate(
+  context: string | null | undefined,
+  input: { policy: PublicTaskPolicy; session: ApiSessionFields; model: ApiModelSelection },
+): string {
+  const base = contextRecord(context) ?? {};
+  return JSON.stringify({
+    ...base,
+    apiPolicy: {
+      planMode: input.policy.planMode,
+      autoMode: input.policy.autoMode,
+      disableFallbacks: input.policy.disableFallbacks,
+    },
+    apiSession: { ...input.session },
+    apiModel: { ...input.model },
+  });
+}
+
+/** 读回创建时定死的模型选择（后续消息据此保持同一个直连模型 / 档位）。 */
+export function apiModelFromContext(context: string | null | undefined): ApiModelSelection {
+  const raw = contextRecord(context)?.apiModel;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { llm: null, modelProfile: null, tier: null };
+  const row = raw as Record<string, unknown>;
+  return {
+    llm: typeof row.llm === "string" ? row.llm : null,
+    modelProfile: typeof row.modelProfile === "string" ? row.modelProfile : null,
+    tier: typeof row.tier === "string" ? row.tier : null,
+  };
+}
+
+/** 读回会话级字段；缺省时按创建默认值（`agent` / `conversation`）补齐。 */
+export function apiSessionFromContext(context: string | null | undefined): ApiSessionFields {
+  const raw = contextRecord(context)?.apiSession;
+  const row = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const list = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+  return {
+    sessionMode: typeof row.sessionMode === "string" ? row.sessionMode : "agent",
+    agentRuntime: typeof row.agentRuntime === "string" ? row.agentRuntime : null,
+    toolMode: typeof row.toolMode === "string" ? row.toolMode : null,
+    creationContext: typeof row.creationContext === "string" ? row.creationContext : "conversation",
+    submitInitialMessage: row.submitInitialMessage === true,
+    agentSwarm: row.agentSwarm === true,
+    attachedFiles: list(row.attachedFiles),
+    attachedSkills: list(row.attachedSkills),
+    attachedResources: list(row.attachedResources),
+    referencedTasks: list(row.referencedTasks),
+  };
+}
+
+/**
  * Stable code the failed task reports when a fallback was refused.
  *
  * Defined next to the engine because the engine's tool loop throws the same
