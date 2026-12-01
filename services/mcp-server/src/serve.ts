@@ -88,6 +88,7 @@ export async function startServer(handler: FetchHandler, options: { port: number
     close: () =>
       new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
+        server.closeIdleConnections?.();
       }),
   };
 }

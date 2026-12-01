@@ -266,6 +266,7 @@ with scope <code>${escapeHtml(scope || "openid profile email")}</code>.</p>
           "content-type": "text/event-stream; charset=utf-8",
           "cache-control": "no-store",
           connection: "keep-alive",
+          "x-accel-buffering": "no",
           ...CORS,
         },
       });
