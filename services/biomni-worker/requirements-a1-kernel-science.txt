@@ -1,0 +1,117 @@
+# services/biomni-worker/requirements-a1-kernel-science.txt
+#
+# A1 kernel venv（/opt/biomni/a1-kernel-prototype/venv，Python 3.11.18）的**增量**科学栈清单。
+#
+# 怎么用：不要直接 `pip install -r` 这个文件。
+#   1) 正常路径：`sudo deploy/gcp-a1/install-python-science.sh`
+#      它先 `import <module>` 探测，已装就 SKIP，只补缺口，并自动生成约束文件。
+#   2) 需要手工复核时，把下面的"约束"段落成 /var/tmp/constraints-a1-kernel.txt，再
+#      `venv/bin/pip install -c /var/tmp/constraints-a1-kernel.txt --upgrade-strategy only-if-needed -r <本文件>`
+#
+# 基线：2026-11-30 实机 `pip freeze` 快照，314 个包。以下包**已装好，不要重装**：
+#   pandas 2.3.3 / numpy 2.1.0 / scipy 1.17.1 / scikit-learn 1.9.1 / matplotlib 3.11.2
+#   seaborn 0.13.2 / biopython 1.88（import 名是 **Bio**，不是 biopython）/ rdkit 2026.9.2
+#   scanpy 1.11.5 / anndata 0.12.19 / umap-learn 0.6.0 / gseapy 1.3.2 / pymed 0.8.9
+#   arxiv 4.0.2 / PyPDF2 3.0.1 / opencv-python 5.0.0.93 / harmonypy 2.1.0 / scvi-tools
+#   langchain-aws / nest-asyncio2 1.7.4（模块名 nest_asyncio，见下方说明）
+#
+# ⚠ 装到哪里：kernel venv 是 --system-site-packages 叠在 conda env `biomni_e1` 上，
+#   包分散在三处 —— venv site-packages 29 MB（**新包落这里**）、
+#   ~/.local/lib/python3.11/site-packages 1.2 GB、conda env 1.6 GB。
+#   ⇒ 探测用 venv 的 python（能看到合并视图），安装也必须用同一个：
+#     一律 `<venv>/bin/python -m pip install …`，**不要**用裸 `pip` / `pip3`
+#     （PATH 上很可能解析到 conda 或系统 pip，会写进 ~/.local 或 conda env）。
+#
+# ============================================================================
+# 一、约束（PIN）—— 不是要装的东西，是"装新包时禁止 pip 顺手改版本"的护栏
+# ============================================================================
+# 语义：这些行的版本来自实机 freeze，必须与现网一致；改动任何一行都等于重编译整棵树。
+# 由 install-python-science.sh 自动写到 /var/tmp/bioagent-a1/constraints-a1-kernel.txt。
+#
+#   numpy==2.1.0
+#   pandas==2.3.3
+#   scipy==1.17.1
+#   scikit-learn==1.9.1
+#   matplotlib==3.11.2
+#   seaborn==0.13.2
+#   langgraph==0.3.18          # 注意：不是 1.2.x —— 以实机 freeze 为准
+#   langchain-core==0.3.86     # 注意：不是 1.3.x —— 以实机 freeze 为准
+#   langchain==0.3.30
+#   opencv-python==5.0.0.93    # 钉住它，避免任何依赖把我们引到 headless 变体
+#   scanpy==1.11.5
+#   anndata==0.12.19
+#   harmonypy==2.1.0
+#   umap-learn==0.6.0
+#   gseapy==1.3.2
+#   rdkit==2026.9.2
+#   biopython==1.88
+#   pydantic==2.14.2
+#   nest-asyncio2==1.7.4
+#
+# ============================================================================
+# 二、运行时（要装的真缺口）—— 26 项，上游代码里真实 import 不到的
+# ============================================================================
+# 左边注释是上游的 import 名，右边是 PyPI 分发名（两者不同的都标出来了）。
+#
+scikit-image>=0.22          # import skimage
+lifelines>=0.27             # import lifelines
+python-libsbml>=5.20        # import libsbml
+cobra>=0.29                 # import cobra
+pybiomart>=0.2              # import pybiomart
+gget>=0.28                  # import gget
+pybedtools>=0.10            # import pybedtools（运行期还需 bedtools 可执行文件）
+pysam>=0.22                 # import pysam
+pyfaidx>=0.8                # import pyfaidx
+pyliftover>=0.4             # import pyliftover
+reportlab>=4.0              # import reportlab
+weasyprint>=62              # import weasyprint（运行期需 cairo/pango/gdk-pixbuf 共享库）
+Markdown>=3.5               # import markdown（注意 PyPI 名首字母大写）
+python-louvain>=0.16        # import community
+cooler>=0.10                # import cooler
+msprime>=1.3                # import msprime
+pykalman>=0.9               # import pykalman
+PyTDC>=0.4                  # import tdc
+trackpy>=0.6                # import trackpy
+flowkit>=1.1                # import flowkit
+flowcytometrytools>=0.5     # import FlowCytometryTools（PyPI 名全小写）
+SimpleITK>=2.3              # import SimpleITK（PyPI 名同 import 名，大小写敏感）
+nibabel>=5.2                # import nibabel
+nilearn>=0.10               # import nilearn
+langchain-aws>=0.1          # import langchain_aws（会带 boto3，venv 里目前只有 aiobotocore）
+scvi-tools>=1.1             # import scvi ← 唯一会拖 torch 的项，见下方"重型"说明
+#
+# ⚠ scvi-tools 是这份清单里唯一的"隐形重型"依赖：它依赖 torch。
+#   CPU 轮子约 0.9 GB；默认 PyPI index 在某些平台还会带 nvidia-* 依赖，合计数 GB。
+#   GCP biomni-a1 只剩 ~17 GB，装它之前先确认磁盘账。只想 CPU 版：
+#     pip install -c <constraints> --upgrade-strategy only-if-needed \
+#       --extra-index-url https://download.pytorch.org/whl/cpu scvi-tools
+#   空间紧就先不装（单细胞深度生成模型目前不在 A1 主干路径上）。
+#
+# ============================================================================
+# 三、可选重型（默认**不装**，按需单点装）
+# ============================================================================
+# 这些不是"缺失"，是"要新能力时才装"。每个都会拖进来几百 MB 或一长串编译：
+#
+#   # import cellxgene_census —— 已由 cellxgene-census 1.18.0 提供，勿重复
+#   # import tiledbsoma        —— 已装 tiledbsoma 2.3.0
+#   # import tensorflow        —— 2.x 会拉 CUDA 依赖，A1 无 GPU 时毫无收益
+#   # import torch             —— 同上；需要浅层推理时用 onnxruntime（已装 1.31.1）
+#   # import torch_geometric   —— 依赖 torch，先证明真需要
+#   # import deeptools         —— 上游目前只用 CLI 形态（见 install-cli-tools.sh）
+#   # import pyscenic          —— 编译重、依赖 arboreto/dask，按项目单独立项
+#
+# ============================================================================
+# 两个"为什么故意不装"
+# ============================================================================
+# * opencv-python-headless 不装：venv 里已经有 opencv-python 5.0.0.93，两者提供**同一个**
+#   `cv2` 顶层包，装 headless 会把 cv2 的 .so 覆盖成无 GUI 版本，导致现有依赖
+#   cv2.imshow / highgui 的代码在服务器外的地方直接崩。约束里钉住 opencv-python 亦为此。
+#
+# * pandas / numpy / scipy / scikit-learn 不重装：它们已被 314 个包里的几十个上限约束住
+#   （scanpy→anndata→pandas、numba→numpy<2.2 等）。`pip install -U` 会触发 numpy/numba/
+#   pyarrow 一起重装，等于在产线 venv 上做一次全树重编译；收益为零，风险极大。
+#   需要新版本时另起 venv，不要动这个。
+#
+# * nest_asyncio 不装：实机是 nest-asyncio2 1.7.4，它**同样**提供 `nest_asyncio` 模块名。
+#   再装一份官方 nest-asyncio 会让两个分发同时写同一个包目录，import 到哪份看安装顺序。
+#   探测一律用 `import nest_asyncio`，不按分发名判断。

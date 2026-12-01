@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
@@ -27,6 +27,31 @@ import {
   validateAirwayCounts,
   validateAirwayMetadata,
 } from "../src/lib/agent/airway-freeze";
+
+// ---- 临时目录登记表（修 /tmp 泄漏）-------------------------------------------
+// 背景（真实事故）：本文件原先有 11 处 `mkdtempSync(join(tmpdir(), ...))`，全程不删。
+// CI runner 的 /tmp 因此堆了 7700 项 / 2.2 GB 的 airway-* 假数据，并被产线模型当成
+// "可用数据"读到。这里把所有临时目录集中登记，文件跑完统一清理。
+//
+// 关键点：目录在**创建的那一刻**就进登记表，所以即使某个用例随后 `t.skip()` 提前
+// return（symlink/hardlink 在部分平台/文件系统不可用），该目录依然会被清理 ——
+// 不需要在每个用例体外面再套一层 try/finally。
+const TEMP_DIRS: string[] = [];
+
+/** 建一个 airway 专用临时目录，并登记以便测试结束后删除。 */
+function tempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  TEMP_DIRS.push(dir);
+  return dir;
+}
+
+after(() => {
+  for (const dir of TEMP_DIRS) {
+    // recursive: "airway-nonreg-" 里塞了一个同名目录；force: 已不存在的直接跳过。
+    rmSync(dir, { recursive: true, force: true });
+  }
+  TEMP_DIRS.length = 0;
+});
 
 // 结构合法的小样例 —— 非真实 airway 数据，仅用于校验结构/冻结逻辑。
 const VALID_METADATA = [
@@ -111,7 +136,7 @@ describe("airway input availability", () => {
   });
 
   it("reports missing_counts / missing_metadata distinctly", () => {
-    const dir = mkdtempSync(join(tmpdir(), "airway-input-"));
+    const dir = tempDir("airway-input-");
     const prev = process.env.AIRWAY_INPUT_DIR;
     process.env.AIRWAY_INPUT_DIR = dir;
     try {
@@ -129,7 +154,7 @@ describe("airway input availability", () => {
   });
 
   it("never reports available just because files exist (structure must be verified)", () => {
-    const dir = mkdtempSync(join(tmpdir(), "airway-present-"));
+    const dir = tempDir("airway-present-");
     const prev = process.env.AIRWAY_INPUT_DIR;
     process.env.AIRWAY_INPUT_DIR = dir;
     try {
@@ -150,7 +175,7 @@ describe("airway input availability", () => {
   });
 
   it("returns available only after real byte structure verification, with honest flags", () => {
-    const dir = mkdtempSync(join(tmpdir(), "airway-avail-"));
+    const dir = tempDir("airway-avail-");
     const prev = process.env.AIRWAY_INPUT_DIR;
     process.env.AIRWAY_INPUT_DIR = dir;
     try {
@@ -351,8 +376,8 @@ describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
   }
 
   it("refuses a symlinked input before reading it (boundary, not structure)", (t) => {
-    const dir = mkdtempSync(join(tmpdir(), "airway-link-"));
-    const real = mkdtempSync(join(tmpdir(), "airway-link-real-"));
+    const dir = tempDir("airway-link-");
+    const real = tempDir("airway-link-real-");
     if (!supportsSymlink(dir)) {
       t.skip("symlinks unsupported on this platform/account");
       return;
@@ -376,10 +401,10 @@ describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
   });
 
   it("refuses when the configured input dir is a symlink/junction", (t) => {
-    const real = mkdtempSync(join(tmpdir(), "airway-realdir-"));
+    const real = tempDir("airway-realdir-");
     writeFileSync(join(real, "airway_rawcounts.csv"), FULL_COUNTS);
     writeFileSync(join(real, "airway_metadata.csv"), VALID_METADATA);
-    const parent = mkdtempSync(join(tmpdir(), "airway-dirparent-"));
+    const parent = tempDir("airway-dirparent-");
     if (!supportsDirSymlink(parent)) {
       t.skip("directory symlinks unsupported on this platform/account");
       return;
@@ -397,8 +422,8 @@ describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
   });
 
   it("refuses a hardlinked input before reading it", (t) => {
-    const dir = mkdtempSync(join(tmpdir(), "airway-hard-"));
-    const real = mkdtempSync(join(tmpdir(), "airway-hard-real-"));
+    const dir = tempDir("airway-hard-");
+    const real = tempDir("airway-hard-real-");
     const src = join(real, "source.csv");
     writeFileSync(src, FULL_COUNTS);
     let linked = false;
@@ -426,7 +451,7 @@ describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
   });
 
   it("refuses counts and metadata that alias the same inode via hardlink", (t) => {
-    const dir = mkdtempSync(join(tmpdir(), "airway-alias-"));
+    const dir = tempDir("airway-alias-");
     writeFileSync(join(dir, "airway_rawcounts.csv"), FULL_COUNTS);
     let linked = false;
     try {
@@ -450,7 +475,7 @@ describe("airway input trusted-boundary reads (CTRL-226-loader-links)", () => {
   });
 
   it("refuses a non-regular input (directory) before reading", () => {
-    const dir = mkdtempSync(join(tmpdir(), "airway-nonreg-"));
+    const dir = tempDir("airway-nonreg-");
     mkdirSync(join(dir, "airway_rawcounts.csv")); // directory masquerading as counts
     writeFileSync(join(dir, "airway_metadata.csv"), VALID_METADATA);
     const restore = setDir(dir);

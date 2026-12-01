@@ -19,6 +19,7 @@ from pathlib import Path, PurePosixPath
 import queue
 import re
 import shutil
+import stat
 import subprocess
 import threading
 import time
@@ -58,6 +59,26 @@ class SessionConfig:
     # Conda R embeds its installation prefix. Mirror only the approved private
     # runtime tree, never its parent or a broader host filesystem.
     preserve_r_prefix: bool = False
+
+    # ---- 可选 workdir 模式（A02 A1 kernel）--------------------------------
+    # 全部字段默认关闭。`workdir` 为 None 时 `_mount_command` 的产出与旧实现
+    # **逐字节等价**（a1_chat 18792 走的就是这条路径），因此本次改动对既有
+    # 会话零影响。workdir 非空时才启用"真实工作目录 + 原始绝对路径运行时"模式：
+    # 可写工作目录绑定到 /work 与它自己的绝对路径，运行时树按原始绝对路径只读
+    # 挂载（不做 /runtime 重映射 —— venv 的 pyvenv.cfg 里 home= 是绝对路径，
+    # 重映射会让解释器找不到 stdlib 与 site-packages）。
+    workdir: Path | None = None
+    cli_tools_root: Path | None = None
+    egress_socket: Path | None = None
+    proxy_port: int = 3128
+    # 额外只读运行时树（宿主 venv 之外的 user-site / conda env），按原始路径挂载。
+    extra_ro_roots: tuple[Path, ...] = ()
+    # 以 `--extra-path` 形式交给 payload 的 sys.path 注入点。`python -I` 隐含
+    # `-s`（禁用 user site），所以 /home/<user>/.local/... 里的包即使挂了路径
+    # 也不会自动进入 sys.path；父进程显式传，生成代码无法影响。
+    extra_python_paths: tuple[str, ...] = ()
+    # 共享数据湖根（只读挂载到同名绝对路径，并设置 BIOMNI_DATA_LAKE_ROOT）。
+    data_lake_root: Path | None = None
 
 
 def _r_original_prefix_args(root: Path) -> list[str]:
@@ -215,16 +236,110 @@ def _execution_result(result: dict[str, Any], calls: int) -> dict[str, Any]:
             "stderr": stderr if isinstance(stderr, str) else ""}
 
 
+# 沙箱内允许出现的环境变量白名单（`--clearenv` 之后仅这些可以被 `--setenv`
+# 写回）。任何不在表里的键都在启动前拒绝，凭据与控制面配置因此没有入口。
+SANDBOX_ENV_ALLOWLIST: frozenset[str] = frozenset({
+    "PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "PYTHONNOUSERSITE", "PYTHONIOENCODING",
+    "PYTHONPATH", "BIOMNI_RSCRIPT", "BIOMNI_DATA_LAKE_ROOT", "A1_SANDBOX_EGRESS_SOCKET",
+    "http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "no_proxy", "NO_PROXY",
+})
+# 双保险：即使白名单被误改，命中这些标记的键也会让会话拒绝启动而不是泄漏。
+_FORBIDDEN_ENV_SUBSTRINGS: tuple[str, ...] = (
+    "DEEPSEEK", "TOKEN", "SECRET", "PASSWORD", "DATABASE_URL", "API_KEY")
+_FORBIDDEN_ENV_PREFIXES: tuple[str, ...] = (
+    "OPENAI_", "ANTHROPIC_", "AWS_", "AZURE_", "GOOGLE_", "LANGSMITH", "SENTRY", "BIOMNI_A1_")
+
+
+def _checked_env_pairs(pairs: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """校验 `--setenv` 白名单；越界即 fail-closed（不静默丢弃，便于定位误配）。"""
+    checked: list[tuple[str, str]] = []
+    for key, value in pairs:
+        if key not in SANDBOX_ENV_ALLOWLIST:
+            raise SessionError("a1_sandbox_env_not_allowed")
+        upper = key.upper()
+        if any(marker in upper for marker in _FORBIDDEN_ENV_SUBSTRINGS) or upper.startswith(_FORBIDDEN_ENV_PREFIXES):
+            raise SessionError("a1_sandbox_env_forbidden")
+        if not isinstance(value, str) or not value or "\x00" in value:
+            raise SessionError("a1_sandbox_env_invalid")
+        checked.append((key, value))
+    return checked
+
+
+def _safe_interpreter_path(raw: object, allowed_roots: tuple[Path, ...]) -> Path:
+    """workdir 模式的解释器校验：允许 ``bin/python`` 是指向基础解释器的符号链接。
+
+    为什么需要单独一条：venv 的 ``bin/python`` 在真实部署里是指向基础解释器的
+    符号链接（GCP 产机实测 ``/opt/biomni/a1-kernel-prototype/venv/bin/python ->
+    ~/miniconda3/envs/biomni_e1/bin/python3.11``）。两条路都不能走：
+
+      * 用 realpath 去执行 → argv[0] 变了，解释器不再认 venv 的 ``pyvenv.cfg``，
+        venv 的 site-packages 直接消失；
+      * 保留原路径但不做校验 → 等于允许任意符号链接把执行重定向到沙箱里的
+        其它文件（弱化了 ``_safe_path`` 的不变量）。
+
+    所以：argv 保留原路径（保住 venv 语义），但"跟随这条链接"必须被证明安全 ——
+    目录链无符号链接、目标是普通可执行文件、group/other 不可写、属主是 root 或
+    当前 uid、且目标落在**本次会话将以只读方式挂载**的树里（否则沙箱里根本没有
+    这个文件，等于配错）。
+    """
+    candidate = Path(os.path.abspath(str(raw)))
+    # 目录链仍然按原规则校验：父目录里任何一层是符号链接都直接拒绝。
+    _backend._safe_path(candidate.parent)
+    if not candidate.is_symlink():
+        return _backend._safe_path(candidate)
+    real = Path(os.path.realpath(candidate))
+    try:
+        info = real.stat()
+    except OSError:
+        raise SessionError("sandbox_runtime_layout_invalid") from None
+    if not stat.S_ISREG(info.st_mode) or not os.access(real, os.X_OK):
+        raise SessionError("sandbox_runtime_layout_invalid")
+    # 属主必须是 root 或本进程 uid；禁 world-writable；组可写只在"这个组就是我自己
+    # 的组"时放行 —— conda 环境用 umask 002 安装出来就是 0775，那不是提权面。
+    if info.st_uid not in {0, os.getuid()} or info.st_mode & 0o002:
+        raise SessionError("sandbox_runtime_layout_invalid")
+    if info.st_mode & 0o020:
+        getgroups = getattr(os, "getgroups", None)
+        own_groups = set(getgroups()) if callable(getgroups) else set()
+        own_groups.add(os.getgid()) if hasattr(os, "getgid") else None
+        if info.st_gid not in own_groups:
+            raise SessionError("sandbox_runtime_layout_invalid")
+    for root in allowed_roots:
+        try:
+            real.relative_to(Path(os.path.realpath(root)))
+            return candidate
+        except (OSError, ValueError):
+            continue
+    raise SessionError("sandbox_runtime_layout_invalid")
+
+
 def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = None) -> list[str]:
     base = config.sandbox
     runtime = _backend._runtime_path(base.runtime_root)  # type: ignore[arg-type]
-    python = _backend._safe_path(base.python_executable)
-    try:
-        python_relative = python.relative_to(runtime)
-    except ValueError:
-        raise SessionError("sandbox_runtime_layout_invalid") from None
-    if python.parent != runtime / "bin" or not python.name.startswith("python"):
-        raise SessionError("sandbox_runtime_layout_invalid")
+    workdir = config.workdir
+    if workdir is None:
+        python = _backend._safe_path(base.python_executable)
+    else:
+        # workdir 模式额外允许"解释器是安全符号链接"（venv 的标准形态）。
+        python = _safe_interpreter_path(base.python_executable, (runtime, *config.extra_ro_roots))
+    if workdir is not None:
+        # 原始绝对路径模式：venv 的 pyvenv.cfg 里 home= 是编译期/配置期绝对
+        # 路径，把运行时重映射到 /runtime 会让解释器找不到 stdlib 与
+        # site-packages（与 conda R 的 preserve_r_prefix 同型问题）。这里只
+        # 校验"python 必须在 <runtime>/bin 下"，不做任何重映射。
+        workdir = Path(os.path.abspath(workdir))
+        if workdir.is_symlink() or not workdir.is_dir():
+            raise SessionError("a1_sandbox_workdir_invalid")
+        if python.parent != runtime / "bin" or not python.name.startswith("python"):
+            raise SessionError("sandbox_runtime_layout_invalid")
+        python_relative = None
+    else:
+        try:
+            python_relative = python.relative_to(runtime)
+        except ValueError:
+            raise SessionError("sandbox_runtime_layout_invalid") from None
+        if python.parent != runtime / "bin" or not python.name.startswith("python"):
+            raise SessionError("sandbox_runtime_layout_invalid")
     source = _backend._safe_path(base.source_root)
     if config.source_lock.is_symlink() or not config.source_lock.is_file():
         raise SessionError("a1_source_lock_unavailable")
@@ -265,9 +380,57 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
     for host in ("/usr", "/bin", "/lib", "/lib64"):
         if os.path.exists(host):
             args += ["--ro-bind", host, host]
-    args += ["--tmpfs", "/work", "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev",
-             "--dir", "/upstream", "--ro-bind", str(source / "biomni"), "/upstream/biomni",
-             "--ro-bind", str(runtime), "/runtime"]
+    # `/etc` 只在确有必要时建（R 的 which 链接 / workdir 模式的 CA 证书），
+    # 用这个标记避免同一个 `--dir /etc` 被写两遍。
+    etc_ready = False
+    # `/work`：旧行为是每会话 tmpfs；workdir 模式下换成真实可写目录绑定。
+    # `/tmp` 在两种模式下都是每会话独立 tmpfs：宿主 /tmp 一律不挂，跨会话不可见。
+    args += ["--bind", str(workdir), "/work"] if workdir is not None else ["--tmpfs", "/work"]
+    args += ["--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev",
+             "--dir", "/upstream", "--ro-bind", str(source / "biomni"), "/upstream/biomni"]
+    if workdir is None:
+        args += ["--ro-bind", str(runtime), "/runtime"]
+    else:
+        # 同一个目录再挂到它自己的绝对路径：模型与 skill 脚本里常写死
+        # $BASE=/var/lib/biomni-kernel/conversations/<cid> 这类绝对路径。
+        args += ["--bind", str(workdir), str(workdir)]
+        # 运行时树：venv + 额外只读树 + cli-tools + 共享数据湖，全部原始绝对路径。
+        args += ["--ro-bind", str(runtime), str(runtime)]
+        for extra in config.extra_ro_roots:
+            extra_path = Path(os.path.abspath(extra))
+            if extra_path.is_symlink() or not extra_path.is_dir():
+                raise SessionError("a1_sandbox_extra_root_unavailable")
+            args += ["--ro-bind", str(extra_path), str(extra_path)]
+        if config.cli_tools_root is not None:
+            tools = Path(os.path.abspath(config.cli_tools_root))
+            if tools.is_symlink() or not tools.is_dir():
+                raise SessionError("a1_sandbox_cli_tools_unavailable")
+            args += ["--ro-bind", str(tools), "/opt/biomni/cli-tools"]
+        if config.data_lake_root is not None:
+            lake = Path(os.path.abspath(config.data_lake_root))
+            if lake.is_symlink() or not lake.is_dir():
+                raise SessionError("a1_sandbox_data_lake_unavailable")
+            args += ["--ro-bind", str(lake), str(lake)]
+        if config.egress_socket is not None:
+            # 出口只有这一条 UDS：--unshare-net 让"无路由"成为内核级保证，
+            # 代理是唯一通路（169.254.169.254 与私网端口在内核层就不可达）。
+            sock = Path(os.path.abspath(config.egress_socket))
+            if not sock.exists():
+                raise SessionError("a1_sandbox_egress_unavailable")
+            args += ["--bind", str(sock), "/run/a1-egress.sock"]
+        # TLS 根证书 + 最小名字服务文件。HTTPS 经 CONNECT 隧道后仍然是**客户端**
+        # 做证书校验，没有 CA bundle 所有 https 目标（KEGG / NCBI / UniProt / EBI）
+        # 都会 CERT_VERIFY 失败 —— 白名单出口就成了摆设。这里只暴露公共只读文件，
+        # 宿主的 shadow / sudoers / ssh / 服务 .env 一律不挂。
+        _etc_shared = [item for item in (
+            "/etc/ssl", "/etc/hosts", "/etc/nsswitch.conf", "/etc/resolv.conf",
+            "/etc/services", "/etc/protocols", "/etc/localtime",
+        ) if os.path.exists(item)]
+        if _etc_shared:
+            args += ["--dir", "/etc"]
+            etc_ready = True
+            for item in _etc_shared:
+                args += ["--ro-bind", item, item]
     if mounts:
         args += ["--dir", "/inputs"]
         for alias, fd in sorted(mounts.items()):
@@ -276,7 +439,12 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
             args += ["--ro-bind-data", str(fd), f"/inputs/{alias}"]
     if rroot is not None and rscript_path is not None:
         args += ["--ro-bind", str(rroot), "/r-runtime"]
-        if config.preserve_r_prefix:
+        if workdir is not None:
+            # workdir 模式不做任何重映射：conda R 的 R_HOME 是编译期绝对路径，
+            # 因此运行时按**原始路径**再挂一份（与 venv 同一处理方式）。
+            # 这条同时实现了 preserve_r_prefix 的目的，且不要求 /opt|/srv 前缀。
+            args += ["--ro-bind", str(rroot), str(rroot)]
+        elif config.preserve_r_prefix:
             args += _r_original_prefix_args(rroot)
         # Debian's /usr/bin/which is an /etc/alternatives link. Expose only its
         # verified canonical file rather than the host's configuration tree.
@@ -295,10 +463,19 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
             # R's Sys.which embeds /usr/bin/which, so PATH alone cannot repair
             # this link. These are new empty dirs plus one RO public OS file;
             # the host /etc tree is never mounted.
-            args += ['--dir', '/etc', '--dir', '/etc/alternatives',
+            args += ([] if etc_ready else ['--dir', '/etc']) + ['--dir', '/etc/alternatives',
                      '--ro-bind', str(tool), '/etc/alternatives/which']
-    args += ["--chdir", "/work", "--", "/runtime/" + python_relative.as_posix(), "-I", "-B",
-             "/a1_sandbox_payload.py"]
+    if workdir is None:
+        args += ["--chdir", "/work", "--", "/runtime/" + python_relative.as_posix(), "-I", "-B",
+                 "/a1_sandbox_payload.py"]
+    else:
+        # 直接执行原始绝对路径的 venv python：PATH 的第一位也必须是它的 bin，
+        # 否则 `#!BASH` 块里的 `python3` 会落到 /usr/bin/python3（无 pandas、
+        # 每个脚本都先报 ImportError 再重试），这是探索税的根因。
+        payload_argv = ["--", str(python), "-I", "-B", "/a1_sandbox_payload.py"]
+        for extra in config.extra_python_paths:
+            payload_argv += ["--extra-path", str(extra)]
+        args += ["--chdir", str(workdir)] + payload_argv
     # Payload is part of the service code. Mount its exact file; do not expose
     # the service checkout, configuration, credentials, or parent home.
     separator = args.index("--")
@@ -308,10 +485,46 @@ def _mount_command(config: SessionConfig, input_fds: dict[str, int] | None = Non
     offline_tools = Path(__file__).resolve().with_name("offline_tools.py")
     if offline_tools.is_file():
         args[separator:separator] = ["--ro-bind", str(offline_tools), "/upstream/offline_tools.py"]
-    clean = ["--clearenv", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8",
-             "--setenv", "LC_ALL", "C.UTF-8", "--setenv", "PYTHONNOUSERSITE", "1", "--setenv", "PYTHONPATH", "/upstream"]
-    if rscript_path is not None:
-        clean += ["--setenv", "BIOMNI_RSCRIPT", "/r-runtime/" + rscript_path.relative_to(rroot).as_posix()]
+    if workdir is None:
+        env_pairs: list[tuple[str, str]] = [
+            ("PATH", "/usr/bin:/bin"), ("LANG", "C.UTF-8"), ("LC_ALL", "C.UTF-8"),
+            ("PYTHONNOUSERSITE", "1"), ("PYTHONPATH", "/upstream"),
+        ]
+        if rscript_path is not None:
+            env_pairs.append(("BIOMNI_RSCRIPT", "/r-runtime/" + rscript_path.relative_to(rroot).as_posix()))
+    else:
+        path_entries = [str(runtime / "bin")]
+        if rroot is not None:
+            path_entries.append("/r-runtime/bin")
+        if config.cli_tools_root is not None:
+            path_entries.append("/opt/biomni/cli-tools/bin")
+        path_entries += ["/usr/local/bin", "/usr/bin", "/bin"]
+        env_pairs = [
+            ("PATH", ":".join(path_entries)),
+            ("HOME", "/work"),
+            ("TMPDIR", "/work/.tmp"),
+            ("LANG", "C.UTF-8"), ("LC_ALL", "C.UTF-8"),
+            ("PYTHONNOUSERSITE", "1"), ("PYTHONPATH", "/upstream"),
+            ("PYTHONIOENCODING", "utf-8"),
+        ]
+        if rscript_path is not None:
+            env_pairs.append(("BIOMNI_RSCRIPT", "/r-runtime/" + rscript_path.relative_to(rroot).as_posix()))
+        if config.data_lake_root is not None:
+            env_pairs.append(("BIOMNI_DATA_LAKE_ROOT", str(Path(os.path.abspath(config.data_lake_root)))))
+        if config.egress_socket is not None:
+            if not isinstance(config.proxy_port, int) or isinstance(config.proxy_port, bool) \
+                    or not 1 <= config.proxy_port <= 65535:
+                raise SessionError("a1_sandbox_proxy_port_invalid")
+            proxy = f"http://127.0.0.1:{config.proxy_port}"
+            env_pairs += [
+                ("A1_SANDBOX_EGRESS_SOCKET", "/run/a1-egress.sock"),
+                ("http_proxy", proxy), ("https_proxy", proxy),
+                ("HTTP_PROXY", proxy), ("HTTPS_PROXY", proxy),
+                ("no_proxy", "127.0.0.1,localhost"), ("NO_PROXY", "127.0.0.1,localhost"),
+            ]
+    clean = ["--clearenv"]
+    for key, value in _checked_env_pairs(env_pairs):
+        clean += ["--setenv", key, value]
     args[1:1] = clean
     return args
 
