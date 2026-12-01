@@ -59,7 +59,12 @@ export function CreateProjectView() {
       <div className="flex-1 overflow-auto">
         <div className="mx-auto max-w-3xl px-8 pb-16 pt-32">
           <div className="mb-8">
-            <h1 className="mb-2 text-3xl font-bold"><T>{"新建项目"}</T></h1>
+            <h1 className="mb-2 font-display text-3xl font-bold tracking-tight">
+              <T>{"创建"}</T>{" "}
+              <span className="text-primary">
+                <T>{"新项目"}</T>
+              </span>
+            </h1>
           </div>
 
           <div className="rounded-2xl border border-border bg-background p-8 shadow-lg">
