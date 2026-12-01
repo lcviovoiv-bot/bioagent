@@ -118,6 +118,33 @@ export const REVIEWED_TESTS = [
   { file: "tests/connector-foundation.test.ts", packages: ["connector-foundation"], status: "merged" },
   // 20261128 plan_mode：草案由模型撰写，降级必须带 provenance 标注。
   { file: "tests/api-v1-plan-draft-model.test.ts", packages: ["plan-draft-model"], status: "merged" },
+  // 20261201 A07 MCP 双向协议
+  { file: "tests/mcp/mcp-client-endpoints.test.ts", packages: ["A07-mcp"], status: "merged" },
+  { file: "tests/mcp/mcp-client-state.test.ts", packages: ["A07-mcp"], status: "merged" },
+  { file: "tests/mcp/mcp-contract.test.ts", packages: ["A07-mcp"], status: "merged" },
+  { file: "tests/mcp/mcp-oauth-cookie.test.ts", packages: ["A07-mcp"], status: "merged" },
+  { file: "tests/mcp/mcp-server-oauth.test.ts", packages: ["A07-mcp"], status: "merged" },
+  { file: "tests/mcp/mcp-server-tools.test.ts", packages: ["A07-mcp"], status: "merged" },
+  // 20261201 A10 HPC/GPU 调度与目录
+  { file: "tests/hpc/hpc-tool-catalog.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-quota.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-status.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-results-path.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-jobs-api.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-pipelines-api.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-queue-cancel.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-route-surface.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-capabilities.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-pipeline-catalog.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-scheduler.test.ts", packages: ["A10-hpc"], status: "merged" },
+  { file: "tests/hpc/hpc-prisma-mapping.test.ts", packages: ["A10-hpc"], status: "merged" },
+  // 20261201 A12 计费额度、项目会话与品牌卫生
+  { file: "tests/billing-projects/quota.test.ts", packages: ["A12-billing-projects"], status: "merged" },
+  { file: "tests/billing-projects/price.test.ts", packages: ["A12-billing-projects"], status: "merged" },
+  { file: "tests/billing-projects/endpoints.test.ts", packages: ["A12-billing-projects"], status: "merged" },
+  { file: "tests/billing-projects/nps.test.ts", packages: ["A12-billing-projects"], status: "merged" },
+  { file: "tests/billing-projects/brand.test.ts", packages: ["A12-billing-projects"], status: "merged" },
+  { file: "tests/billing-projects/upgrade.test.ts", packages: ["A12-billing-projects"], status: "merged" },
 ];
 
 function isDisabled(condition) {

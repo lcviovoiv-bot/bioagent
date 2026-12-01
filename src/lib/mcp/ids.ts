@@ -31,7 +31,7 @@ export function registryKeyFromServerId(serverId: string): string | null {
   } catch {
     return null;
   }
-  if (!decoded || decoded.length > KEY_LIMIT) return null;
+  if (!decoded || decoded.length > KEY_LIMIT || !/^[A-Za-z0-9][A-Za-z0-9:._-]*$/.test(decoded)) return null;
   // Round-trip so a hand-made id (e.g. `srv_AAAA`) cannot smuggle a different key.
   if (Buffer.from(decoded, "utf8").toString("base64url") !== encoded) return null;
   return decoded;

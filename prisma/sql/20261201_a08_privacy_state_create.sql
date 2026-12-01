@@ -72,4 +72,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS "DictationPreference_userId_key" ON "Dictation
 -- UserPreference 的偏好键：只加一列（ADDITIVE，有默认值，老行读出来即默认值）。
 -- `notifications_enabled` 不建列：它是 notificationsJson 三渠道的主开关（映射见
 -- src/app/api/users/_lib/preference-extensions.ts），重复存列会出现两个真相来源。
-ALTER TABLE "UserPreference" ADD COLUMN "swarmModeTried" BOOLEAN NOT NULL DEFAULT false;
+-- UserPreference.swarmModeTried moved to prisma/sql/20261201_a08_user_preference_swarm_additive.sql (ensure-sqlite-additive.sh apply_create_sql only accepts CREATE ... IF NOT EXISTS).
