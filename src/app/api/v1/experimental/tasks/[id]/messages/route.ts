@@ -13,6 +13,7 @@ import {
   willParkPlanGate,
 } from "@/lib/api-keys/task-turn";
 import { planGateFromContext, taskPolicyFromContext, apiSessionFromContext } from "@/lib/api-keys/task-policy";
+import { deriveMessageColumns, nextMessageIndexBase } from "@/lib/agent/message-columns";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -52,17 +53,43 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (cursorId) {
     const cursor = await prisma.message.findFirst({
       where: { id: cursorId, conversationId: id },
-      select: { createdAt: true, id: true },
+      select: { createdAt: true, id: true, messageIndex: true },
     });
     if (!cursor) return apiError("cursor_not_found", 404);
+    // 游标按 (messageIndex, createdAt, id) 三元组推进：messageIndex=0 的旧行
+    // 仍落在最前并按 createdAt 比较，与新行的序号排序互不干扰。
     cursorWhere = beforeId
-      ? { OR: [{ createdAt: { lt: cursor.createdAt } }, { AND: [{ createdAt: cursor.createdAt }, { id: { lt: cursor.id } }] }] }
-      : { OR: [{ createdAt: { gt: cursor.createdAt } }, { AND: [{ createdAt: cursor.createdAt }, { id: { gt: cursor.id } }] }] };
+      ? {
+          OR: [
+            { messageIndex: { lt: cursor.messageIndex } },
+            { AND: [{ messageIndex: cursor.messageIndex }, { createdAt: { lt: cursor.createdAt } }] },
+            {
+              AND: [
+                { messageIndex: cursor.messageIndex },
+                { createdAt: cursor.createdAt },
+                { id: { lt: cursor.id } },
+              ],
+            },
+          ],
+        }
+      : {
+          OR: [
+            { messageIndex: { gt: cursor.messageIndex } },
+            { AND: [{ messageIndex: cursor.messageIndex }, { createdAt: { gt: cursor.createdAt } }] },
+            {
+              AND: [
+                { messageIndex: cursor.messageIndex },
+                { createdAt: cursor.createdAt },
+                { id: { gt: cursor.id } },
+              ],
+            },
+          ],
+        };
   }
 
   const rows = await prisma.message.findMany({
     where: { conversationId: id, ...cursorWhere },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    orderBy: [{ messageIndex: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     take: limit + 1,
   });
   const hasMore = rows.length > limit;
@@ -139,8 +166,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (ordered.length) attachmentIds = ordered;
   }
 
+  const nextIndex = (await nextMessageIndexBase(id)) + 1;
   const message = await prisma.message.create({
-    data: { conversationId: id, role: "user", content: parsed.content },
+    data: {
+      conversationId: id,
+      role: "user",
+      content: parsed.content,
+      ...deriveMessageColumns(undefined, { index: nextIndex }),
+    },
   });
   // A message sent while a plan gate is pending is the approval of that plan.
   const planApproved = planGateFromContext(task.context)?.status === "pending"
