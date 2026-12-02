@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { DragEvent, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -24,6 +24,7 @@ import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { attachUploadedFilesToConversation, setConversationUploadPending } from "@/lib/uploads/composer-events";
 import { UploadProgressPanel } from "@/components/workbench/UploadProgressPanel";
 import {
+  DRIVE_FILE_MIME,
   DriveFileRow,
   HResizer,
   IconButton,
@@ -101,6 +102,12 @@ export type SidebarPublication = { id: string; name: string; relPath: string; ve
 
 /** 待处理的结果提案（`/api/projects/{p}/results/proposals`），id = ProjectFile.id。 */
 export type SidebarProposal = { id: string; name: string; relPath: string; previouslyPublished?: boolean };
+
+/**
+ * 侧栏分组拖拽排序的私有载荷。用私有 MIME：分组 id 掉进编辑器或终端只是噪声，
+ * 而且默认的 `text/plain` 会让浏览器按文本拖拽处理，落点判定更乱。
+ */
+const GROUP_DRAG_MIME = "application/x-bioagent-task-group";
 
 export type ListedFile = {
   id?: string;
@@ -211,6 +218,9 @@ export function BioAgentShell({
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
   /** 侧栏任务分组：空数组＝这个项目还没建过分组，任务全在「等待输入」区。 */
   const [groups, setGroups] = useState<SidebarGroup[]>([]);
+  /** 侧栏分组拖拽排序：正在拖的组 / 当前悬停的落点（只用来画插入线）。 */
+  const [draggingGroupId, setDraggingGroupId] = useState<string | null>(null);
+  const [groupDropTargetId, setGroupDropTargetId] = useState<string | null>(null);
   /** 云盘 Project results：已发布结果 + 待处理提案，进 tab 时才拉。 */
   const [publications, setPublications] = useState<SidebarPublication[]>([]);
   const [proposals, setProposals] = useState<SidebarProposal[]>([]);
@@ -470,18 +480,30 @@ export function BioAgentShell({
       const pid = project?.id;
       if (!pid || pid === "captured") return;
       setResultsBusy(true);
+      setResultsError("");
       try {
-        await fetch(`/api/projects/${encodeURIComponent(pid)}/results/proposals/${encodeURIComponent(proposalId)}`, {
+        const res = await fetch(`/api/projects/${encodeURIComponent(pid)}/results/proposals/${encodeURIComponent(proposalId)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders() },
           body: JSON.stringify({ action }),
         });
+        if (!res.ok) {
+          // 拖拽/点错的常见落点：拖上来的是用户上传（`in/`），发布接口按 400
+          // `not_a_result` 拒绝。静默失败会让人以为"拖了但没反应"。
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          setResultsError(
+            body?.error === "not_a_result"
+              ? locale === "en" ? "Only task results can be published." : "只有任务产物可以发布。"
+              : locale === "en" ? "That result could not be published." : "这条结果发布失败。",
+          );
+          return;
+        }
         await loadResults();
       } finally {
         setResultsBusy(false);
       }
     },
-    [loadResults, project?.id],
+    [loadResults, locale, project?.id],
   );
 
   const unpublishResult = useCallback(
@@ -512,6 +534,39 @@ export function BioAgentShell({
       latestLoad.current++;
     };
   }, [load, selectedProjectId]);
+
+  /**
+   * 拖拽发布：云盘里的文件行拖到「Project results」页签或结果区即发布。
+   * 上游空态原话就是 "Drag results here to publish them"，只给按钮的话这句
+   * 提示就是在教用户做一件做不到的事。
+   *
+   * 只接受自家的 `DRIVE_FILE_MIME`：从桌面拖进来的文件是 `<input type=file>`
+   * 那条上传路径，混在这里会被当成"发布一个还不存在的产物"。
+   */
+  const [resultDropActive, setResultDropActive] = useState(false);
+  const publishDroppedFile = useCallback(
+    (event: DragEvent) => {
+      const fileId = event.dataTransfer.getData(DRIVE_FILE_MIME);
+      if (!fileId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setResultDropActive(false);
+      setDriveTab("results");
+      void actOnProposal(fileId, "publish");
+    },
+    [actOnProposal],
+  );
+  const resultDropProps = {
+    onDragOver: (event: DragEvent) => {
+      if (!event.dataTransfer.types.includes(DRIVE_FILE_MIME)) return;
+      // preventDefault 是 drop 生效的前提；只在自家载荷上拦，别抢文件上传。
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      setResultDropActive(true);
+    },
+    onDragLeave: () => setResultDropActive(false),
+    onDrop: publishDroppedFile,
+  };
 
   const canManageProject = project?.role === "owner" || project?.role === "admin" || project?.id === "captured";
   const canUsePersonalActions = project?.role === "owner" || (!selectedProjectId && !project?.role);
@@ -761,6 +816,51 @@ export function BioAgentShell({
       await Promise.all([load(), loadGroups()]);
     },
     [load, loadGroups, locale],
+  );
+
+  /**
+   * 分组拖拽排序（对齐上游 `POST /groups/reorder`）。
+   *
+   * 先把本地顺序挪好再发请求：拖完立刻看到结果，网络慢的时候也不会"回弹一下
+   * 再跳回去"。请求成功后以后端返回的顺序为准（别的标签页可能同时在改）。
+   */
+  const reorderGroups = useCallback(
+    async (draggedId: string, targetId: string) => {
+      if (!draggedId || draggedId === targetId) return;
+      const pid = project?.id;
+      if (!pid || pid === "captured") return;
+      const current = groups.map((group) => group.id);
+      const from = current.indexOf(draggedId);
+      const to = current.indexOf(targetId);
+      if (from < 0 || to < 0) return;
+      const next = [...current];
+      next.splice(from, 1);
+      next.splice(to, 0, draggedId);
+      setGroups((prev) =>
+        next
+          .map((id, index) => {
+            const row = prev.find((group) => group.id === id);
+            return row ? { ...row, position: index } : null;
+          })
+          .filter((row): row is SidebarGroup => row !== null),
+      );
+      try {
+        const response = await fetch(`/api/projects/${encodeURIComponent(pid)}/groups/reorder`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ order: next }),
+        });
+        if (!response.ok) {
+          setTaskActionError(locale === "en" ? "Group order was not saved." : "分组顺序未保存。");
+          return;
+        }
+        const body = (await response.json().catch(() => null)) as { groups?: unknown } | null;
+        if (Array.isArray(body?.groups)) setGroups(body!.groups as SidebarGroup[]);
+      } finally {
+        await loadGroups();
+      }
+    },
+    [groups, loadGroups, locale, project?.id],
   );
 
   /** 项目重命名 —— 标题直接跟后端名字走，改完立刻刷新 */
@@ -1063,8 +1163,47 @@ export function BioAgentShell({
                   </div>
                 )}
                 {groupSections.map(({ group, tasks: groupTasks }) => (
-                  <div key={group.id} className="mb-1" data-testid="project-sidebar-group-section" data-group-id={group.id}>
-                    <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
+                  <div
+                    key={group.id}
+                    className={cn(
+                      "mb-1 rounded-md",
+                      // 拖到哪一组就画一条插入线，松手即插到它前面。
+                      groupDropTargetId === group.id && draggingGroupId && draggingGroupId !== group.id && "ring-1 ring-primary",
+                      draggingGroupId === group.id && "opacity-60",
+                    )}
+                    data-testid="project-sidebar-group-section"
+                    data-group-id={group.id}
+                    onDragOver={(event) => {
+                      if (!draggingGroupId || draggingGroupId === group.id) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                      setGroupDropTargetId(group.id);
+                    }}
+                    onDragLeave={() => setGroupDropTargetId((current) => (current === group.id ? null : current))}
+                    onDrop={(event) => {
+                      const dragged = draggingGroupId || event.dataTransfer.getData(GROUP_DRAG_MIME);
+                      setGroupDropTargetId(null);
+                      setDraggingGroupId(null);
+                      if (!dragged) return;
+                      event.preventDefault();
+                      void reorderGroups(dragged, group.id);
+                    }}
+                  >
+                    <div
+                      className="group/header flex w-full cursor-grab items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground"
+                      // 只有分组标题能拖：任务行本身要留给「拖到别的分组 / 项目」。
+                      draggable
+                      onDragStart={(event) => {
+                        setDraggingGroupId(group.id);
+                        event.dataTransfer.setData(GROUP_DRAG_MIME, group.id);
+                        event.dataTransfer.setData("text/plain", group.name);
+                        event.dataTransfer.effectAllowed = "move";
+                      }}
+                      onDragEnd={() => {
+                        setDraggingGroupId(null);
+                        setGroupDropTargetId(null);
+                      }}
+                    >
                       <ChevronDown className="h-3.5 w-3.5" />
                       <span className="flex-1 cursor-pointer truncate font-semibold">{group.name}</span>
                       <span className="text-xs font-normal text-muted-foreground/70">{groupTasks.length}</span>
@@ -1194,14 +1333,17 @@ export function BioAgentShell({
                     )}
                   >
                     {t("sidebar.uploads")}
-                  </button>                  <button
+                  </button>
+                  <button
                     type="button"
                     onClick={() => { setDriveTab("results"); router.push(driveHref + (selectedProjectId ? "&" : "?") + "view=published"); }}
+                    {...resultDropProps}
                     className={cn(
                       "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors",
                       driveTab === "results"
                         ? "bg-input font-medium text-foreground shadow-sm"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      resultDropActive && "ring-1 ring-primary",
                     )}
                   >
                     {t("sidebar.publishedResults")}
@@ -1215,7 +1357,15 @@ export function BioAgentShell({
                 </div>
               )}
 
-              <div ref={driveListRef} className="min-h-0 flex-1 overflow-y-auto pb-1">
+              <div
+                ref={driveListRef}
+                className={cn(
+                  "min-h-0 flex-1 overflow-y-auto pb-1",
+                  // 结果页签下整块列表都是落点：拖到任意空白处 = 发布，不用瞄准。
+                  resultDropActive && driveTab === "results" && "bg-accent/40 ring-1 ring-inset ring-primary",
+                )}
+                {...(driveTab === "results" ? resultDropProps : {})}
+              >
                 <div className="pointer-events-none sticky top-0 z-20 h-3 shrink-0 bg-gradient-to-b from-sidebar to-transparent" />
                 {uploadError && (
                   <div className="mx-2 mb-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-600">
@@ -1308,6 +1458,7 @@ export function BioAgentShell({
                         key={f.id ?? f.name}
                         name={f.name}
                         fileId={f.id}
+                        dragPayload={f.relPath?.includes("/out/") ? f.id : undefined}
                         highlighted={Boolean(f.id && f.id === highlightFileId)}
                         time={f.ageLabel || formatRelative(f.createdAt)}
                         active={activePreviewFile === f.name}

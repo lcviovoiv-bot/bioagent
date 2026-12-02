@@ -171,7 +171,7 @@ export async function listProjectResults(projectId: string, take = 200) {
 
 export type PublishOutcome =
   | { ok: true; publication: ProjectPublicationDTO }
-  | { ok: false; error: "file_not_found" };
+  | { ok: false; error: "file_not_found" | "not_a_result" };
 
 /**
  * 发布一个产物。重复发布同一路径 = 升版本：`revisionsJson` 追加一条，
@@ -186,6 +186,9 @@ export async function publishProjectResult(input: {
     where: { id: input.fileId, projectId: input.projectId },
   });
   if (!file) return { ok: false, error: "file_not_found" };
+  // 只有任务产物（`out/`）能当结果发布。用户上传（`in/`）走的是共享云盘那条
+  // 路径；把它们混进结果列表会让"结果"变成"文件"的同义词。
+  if (!file.relPath.includes(OUT_SEGMENT)) return { ok: false, error: "not_a_result" };
 
   const existing = await prisma.projectPublication.findUnique({
     where: { projectId_relPath: { projectId: input.projectId, relPath: file.relPath } },

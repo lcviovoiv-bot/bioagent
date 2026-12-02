@@ -4,7 +4,7 @@ Flag-gated production SSE turn server for the upstream A1 kernel. It is a separa
 from the existing a1_chat_server.py and is never imported by it.
 
 Routes (bearer token required except /healthz and /health):
-    POST   /v1/chat/a1/kernel/turn          body {conversationId, query, history?, turnId?, timeoutSeconds?}
+    POST   /v1/chat/a1/kernel/turn          body {conversationId, query, history?, turnId?, timeoutSeconds?, inputFiles?, projectContext?, projectSkills?}
     GET    /v1/chat/a1/kernel/turn/{id}     persisted turn record
     DELETE /v1/chat/a1/kernel/turn/{id}     cooperative cancel
     GET    /healthz
@@ -44,7 +44,7 @@ from dataclasses import asdict, dataclass, field
 from multiprocessing.connection import Connection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Callable, Mapping, Protocol
+from typing import Any, Callable, Mapping, Protocol, Sequence
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import a1_kernel_adapter as kernel
@@ -331,6 +331,7 @@ class TurnRunner(Protocol):
         conversation_id: str,
         input_files: list[str],
         work_dir: str,
+        project_context: str = "",
     ) -> kernel.KernelTurnResult | IsolatedTurnReply:
         ...
 
@@ -367,6 +368,7 @@ class ProviderKernelRunner:
         conversation_id: str,
         input_files: list[str],
         work_dir: str,
+        project_context: str = "",
     ) -> kernel.KernelTurnResult:
         executor = self.executor_factory()
         try:
@@ -383,6 +385,7 @@ class ProviderKernelRunner:
                 cancel_event=cancel_event,
                 options=self.options,
                 input_files=input_files,
+                project_context=project_context,
             )
         finally:
             # 任何带 close() 的执行器都要显式关：bwrap 会话不关会一直占着
@@ -513,6 +516,7 @@ def _provider_turn_child(channel: Connection, raw_request: bytes) -> None:
                 work_dir=request["workDir"], enabled=True, timeout_seconds=request["timeoutSeconds"],
                 history=request["history"], options=kernel.KernelAgentOptions(**request["options"]),
                 input_files=request["inputFiles"], on_event=lambda event: _send_turn_frame(channel, "event", event),
+                project_context=request.get("projectContext") or "",
             )
         finally:
             # 同上：有 close() 就一定调，bwrap 会话不显式关会泄漏到子进程退出。
@@ -673,6 +677,7 @@ class IsolatedProviderKernelRunner:
         self, query: str, *, history: list[dict[str, str]],
         on_event: Callable[[dict[str, Any]], None], cancel_event: threading.Event,
         timeout_seconds: int, conversation_id: str, input_files: list[str], work_dir: str,
+        project_context: str = "",
     ) -> IsolatedTurnReply:
         executor = self.executor_factory() if isinstance(self.executor_factory, HttpExecutorFactory) else None
         try:
@@ -682,6 +687,7 @@ class IsolatedProviderKernelRunner:
                     "query": query, "history": history, "timeoutSeconds": timeout_seconds,
                     "inputFiles": input_files, "workDir": work_dir, "upstreamRoot": self.upstream_root,
                     "options": asdict(self.options), "workerSession": executor.session_id if executor else None,
+                    "projectContext": project_context,
                 },
                 on_event, cancel_event, timeout_seconds,
             )
@@ -828,6 +834,7 @@ class ScriptedKernelRunner:
         conversation_id: str,
         input_files: list[str],
         work_dir: str,
+        project_context: str = "",
     ) -> kernel.KernelTurnResult:
         return kernel.run_turn(
             query,
@@ -842,6 +849,7 @@ class ScriptedKernelRunner:
             cancel_event=cancel_event,
             options=self.options,
             input_files=input_files,
+            project_context=project_context,
         )
 
 
@@ -970,8 +978,13 @@ def prepare_conversation_workdir(conversation_id: str, input_files: Sequence[str
     }
 
 
-def stage_skill_files(work_dir: str) -> None:
+def stage_skill_files(work_dir: str, extra_skills: Sequence[str] = ()) -> None:
     """Stage the enabled skill packages into the conversation work dir.
+
+    ``extra_skills`` are the project's Auto attached Skills for this turn
+    (Settings → Projects). They are staged alongside the deployment-wide list:
+    the project block names them, and a name the model cannot open is worse than
+    no name at all. Order is deployment first, then the project's, de-duplicated.
 
     The model's ``source('./skills/<skillId>/...')`` only works when the
     package files exist on disk; the prompt alone cannot carry them. Staging
@@ -981,7 +994,8 @@ def stage_skill_files(work_dir: str) -> None:
     (never file contents) and never abort the turn.
     """
     try:
-        state = kernel_skills.materialize(work_dir)
+        selected = list(dict.fromkeys([*kernel_skills.enabled_skills(), *extra_skills]))
+        state = kernel_skills.materialize(work_dir, skills=selected)
     except Exception as cause:  # materialize is fail-closed; belt and braces
         print(f"[a1-kernel] skill_staging_failed kind={type(cause).__name__}", file=sys.stderr)
         return
@@ -1351,7 +1365,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     self._send(error.status, {"code": error.code})
                     return
                 prepared = prepare_conversation_workdir(request["conversationId"], request["inputFiles"])
-                stage_skill_files(prepared["workDir"])
+                stage_skill_files(prepared["workDir"], request["projectSkills"])
                 streaming = True
                 if isinstance(runner, IsolatedProviderKernelRunner):
                     self.connection.settimeout(min(5, request["timeoutSeconds"]))
@@ -1365,6 +1379,7 @@ def make_handler(config: KernelServerConfig, store: TurnStore, runtime: TurnRunt
                     conversation_id=request["conversationId"],
                     input_files=list(prepared["inputs"]),
                     work_dir=str(prepared["workDir"]),
+                    project_context=request["projectContext"],
                 )
             except contract.KernelRequestError as error:
                 detail = {"code": error.code, "message": "The turn request was invalid.", "retryable": False}

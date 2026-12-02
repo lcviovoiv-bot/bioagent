@@ -804,7 +804,7 @@ class KernelContractTest(unittest.TestCase):
 @unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")
 class KernelServerTurnTest(unittest.TestCase):
     def _real_runner(self, worker: FakeWorker):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir, project_context=""):
             return adapter.run_turn(
                 query,
                 [
@@ -878,7 +878,7 @@ class KernelServerTurnTest(unittest.TestCase):
     def test_cancel_endpoint_stops_the_stream_and_marks_cancelled(self):
         started = threading.Event()
 
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir, project_context=""):
             on_event({"type": "think", "round": 0, "text": "waiting"})
             on_event({"type": "execute", "round": 0, "code": "sleep(30)"})
             started.set()
@@ -915,7 +915,7 @@ class KernelServerTurnTest(unittest.TestCase):
             self.assertEqual(record["error"]["code"], "turn_cancelled")
 
     def test_timeout_marks_turn_timeout(self):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir, project_context=""):
             on_event({"type": "think", "round": 0, "text": "slow"})
             cancel_event.wait(5)
             raise adapter.KernelCancelledError("cancelled")

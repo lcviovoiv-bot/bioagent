@@ -37,6 +37,16 @@ export type KernelA1TurnInput = {
    * turn's upload can never be seen by this one.
    */
   inputFiles?: string[];
+  /**
+   * 项目设置（Settings → Projects）渲染成的一块文本，追加在系统提示末尾。
+   * 空串 / 缺省表示这个项目没有设置。内核侧只做总长护栏，措辞归 web 端。
+   */
+  projectContext?: string;
+  /**
+   * 项目自动附加的技能 slug：内核把它们连同部署级技能一起落到
+   * `./skills/<slug>/`，提示词里点名但文件不存在时模型只会空转。
+   */
+  projectSkills?: string[];
   onEvent?: (event: A1Event) => void;
   signal?: AbortSignal;
   /** Client-side deadline; defaults to the transport config (15 minutes). */
@@ -722,6 +732,10 @@ export async function runKernelA1Turn(input: KernelA1TurnInput): Promise<KernelA
         turnId,
         timeoutSeconds,
         inputFiles: input.inputFiles ?? [],
+        // 只在真有内容时出现：空串/空数组会把请求体撑成一个谁也没用的形状，
+        // 也让内核那侧的「没设置」与「设置成空」分不开。
+        ...(input.projectContext?.trim() ? { projectContext: input.projectContext } : {}),
+        ...(input.projectSkills?.length ? { projectSkills: input.projectSkills } : {}),
       }),
       signal: controller.signal,
     });

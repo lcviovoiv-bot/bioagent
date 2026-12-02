@@ -12,6 +12,7 @@ import {
 } from "@/lib/agent/chat-trace";
 import { a1MissingPathMessage } from "@/lib/agent/biomni/a1-config-diagnostics";
 import { runStrictA1Turn, strictA1Transport, strictA1WorkerConfig } from "@/lib/agent/biomni/a1-turn";
+import { projectTurnContext } from "@/lib/projects/turn-settings";
 import {
   A1_NATIVE_TOOL_CALL_CODE,
   A1_NATIVE_TOOL_CALL_MESSAGE,
@@ -782,6 +783,10 @@ export async function runZhisheng(input: {
             .filter(Boolean)
             .join("\n\n");
         }
+        // Settings → Projects 三块：建任务时写进会话 options 的快照，这里读出来
+        // 注入本轮系统提示。**不拼进 query** —— 拼进 query 会让项目上下文以
+        // 「用户刚说的话」身份出现在对话里，比不注入更糟。
+        const projectTurn = await projectTurnContext(conv.id, project.id);
         const strictTurn = await runStrictA1Turn({
           query: kernelQuery,
           conversationId: conv.id,
@@ -800,6 +805,8 @@ export async function runZhisheng(input: {
           signal: input.signal,
           userMemoryBlock,
           kernelInputFiles: stagedInputs,
+          projectContext: projectTurn.promptBlock || undefined,
+          projectSkills: projectTurn.skillSlugs.length ? projectTurn.skillSlugs : undefined,
           onEvent: (event) => {
             a1Events.push(event);
             input.onA1Event?.(event);

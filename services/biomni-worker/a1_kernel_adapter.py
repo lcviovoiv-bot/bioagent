@@ -206,6 +206,7 @@ class KernelTurnResult:
     mcp: dict[str, Any] | None = None
     extensions: dict[str, Any] | None = None
     turn_inputs: dict[str, Any] | None = None
+    project_settings: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -223,6 +224,7 @@ class KernelTurnResult:
             "mcp": self.mcp,
             "extensions": self.extensions,
             "turnInputs": self.turn_inputs,
+            "projectSettings": self.project_settings,
         }
 
 
@@ -1071,6 +1073,53 @@ def _kernel_contract_block(rscript: str) -> str:
     return A1_KERNEL_CONTRACT_OPEN + "\n" + body + A1_KERNEL_CONTRACT_CLOSE
 
 
+A1_PROJECT_CONTEXT_OPEN = "[PROJECT_SETTINGS]"
+A1_PROJECT_CONTEXT_CLOSE = "[/PROJECT_SETTINGS]"
+
+
+def _project_context_block(text: str) -> str:
+    """The project-settings block, with the closing marker neutralised.
+
+    The block body is workspace-owner text; a literal ``[/PROJECT_SETTINGS]``
+    inside it could otherwise close the fence early and promote the rest of the
+    text to top-level instructions.
+    """
+    body = text.replace(A1_PROJECT_CONTEXT_CLOSE, "").strip("\n")
+    return A1_PROJECT_CONTEXT_OPEN + "\n" + body + "\n" + A1_PROJECT_CONTEXT_CLOSE
+
+
+def _apply_project_context(agent: Any, text: str) -> dict[str, Any]:
+    """Append the project-settings block to the agent's system prompt.
+
+    Same slot as ``_apply_kernel_contract``: called after
+    ``_register_turn_inputs`` and before the graph streams, because
+    ``A1.__init__`` -> ``_generate_system_prompt()`` is the only other writer of
+    ``system_prompt``. Runs *after* the contract so the scientific ground rules
+    stay the last word on method; the project block speaks about the workspace
+    (what the cohort is, how the lab wants answers), not about statistics.
+
+    Idempotent and fail-open: project settings are configuration, never turn
+    control, so a missing prompt must not fail an analysis.
+    """
+    state: dict[str, Any] = {"appended": False, "chars": 0}
+    if not text or not text.strip():
+        return state
+    try:
+        prompt = getattr(agent, "system_prompt", None)
+        if not isinstance(prompt, str):
+            state["error"] = "system_prompt_unavailable"
+            return state
+        if A1_PROJECT_CONTEXT_OPEN in prompt:
+            return state
+        block = _project_context_block(text)
+        agent.system_prompt = prompt.rstrip() + "\n\n" + block
+        state["appended"] = True
+        state["chars"] = len(block)
+    except Exception as error:  # noqa: BLE001 - project context must not fail a turn
+        state["error"] = f"project_context_apply_failed:{type(error).__name__}"
+    return state
+
+
 def _apply_kernel_contract(agent: Any, rscript: str | None = None) -> dict[str, Any]:
     """Append the A1 scientific contract to the agent's system prompt.
 
@@ -1203,6 +1252,7 @@ def run_turn(
     cancel_event: threading.Event | None = None,
     options: KernelAgentOptions | None = None,
     input_files: Sequence[str] | None = None,
+    project_context: str = "",
 ) -> KernelTurnResult:
     """Run one real upstream A1 turn with a scripted model.
 
@@ -1258,6 +1308,7 @@ def run_turn(
     mcp_state: dict[str, Any] | None = None
     extensions_state: dict[str, Any] | None = None
     turn_inputs_state: dict[str, Any] | None = None
+    project_settings_state: dict[str, Any] | None = None
     model_guard = contextlib.ExitStack()
     try:
         agent = _build_agent(a1_module, llm, work, timeout_seconds, options)
@@ -1271,6 +1322,9 @@ def run_turn(
         # Last prompt mutation of the turn: the contract names the R path, the
         # staged skill scripts and the DESeq2/GO rules the model must follow.
         _apply_kernel_contract(agent)
+        # 项目设置（Settings → Projects 三块）随建任务时的快照进来，追加在
+        # 契约之后：它描述工作区（队列、物种、回答偏好），不改统计方法。
+        project_settings_state = _apply_project_context(agent, project_context)
         # Operator-only MCP stdio servers (WP7-c). Validation happens before any
         # process can be spawned; a rejected document only disables MCP here.
         mcp_state = _apply_mcp_to_agent(agent, mcp_config.load_plan())
@@ -1494,6 +1548,7 @@ def run_turn(
         mcp=mcp_state,
         extensions=extensions_state,
         turn_inputs=turn_inputs_state,
+        project_settings=project_settings_state,
     )
 
 
