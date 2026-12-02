@@ -502,6 +502,62 @@ model Project {
   jobs      Job[]
   uploads   UploadSession[]
   members   ProjectMember[]
+  groups    ProjectTaskGroup[]
+  publications ProjectPublication[]
+}
+
+/// 任务分组（对齐上游 `POST|GET /v2/projects/{p}/groups` 与 `groups/reorder`）。
+/// 一个项目内的自定义分区，`position` 决定侧栏里分区的先后；会话通过
+/// `Conversation.groupId` 归属，空串＝未分组（还在「等待输入」区）。
+/// 增量建表，见 prisma/sql/20261202_project_groups_create.sql。
+model ProjectTaskGroup {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  /// 0-based；同项目内允许并列，排序时以 (position, createdAt) 稳定。
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([projectId, name])
+  @@index([projectId])
+}
+
+/// 项目结果发布（对齐上游 `project-files/proposals` → `publish` → `publications`）。
+///
+/// 「提案」不是一张表：任何 `out/<conversationId>/` 下的产物、且在本表里既没有
+/// 发布记录也没有忽略记录，就是一个待处理的提案。用户发布后落成一行
+/// publication（可再次发布 → `version` 递增，旧版本进 `revisionsJson`），
+/// 忽略则写 `dismissedAt`，取消发布写 `unpublishedAt`（历史与修订保留）。
+/// 增量建表，见 prisma/sql/20261202_project_publication_create.sql。
+model ProjectPublication {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// 发布时刻指向的 ProjectFile 行；文件被删后保留为快照（空串＝无来源行）。
+  fileId    String   @default("")
+  /// 项目内相对路径，同项目唯一：再次发布同一路径 = 新版本。
+  relPath   String
+  name      String
+  mime      String   @default("application/octet-stream")
+  size      BigInt   @default(0)
+  sha256    String   @default("")
+  /// 1-based 版本号，等于 `revisionsJson` 的长度。
+  version   Int      @default(1)
+  /// JSON 数组 [{version,fileId,sha256,size,relPath,publishedAt,publishedByUserId}]，按版本升序。
+  revisionsJson String @default("[]")
+  /// 产物来自哪个任务（`out/<conversationId>/`）。
+  sourceConversationId String @default("")
+  publishedByUserId String @default("")
+  /// 发布时刻；NULL 表示这行只是「忽略」记录，从未发布过。
+  publishedAt   DateTime?
+  /// 取消发布时间；非空表示已从结果列表撤下，但版本历史仍在。
+  unpublishedAt DateTime?
+  /// 用户忽略这条提案的时间；再次发布同一路径会清空它。
+  dismissedAt   DateTime?
+
+  @@unique([projectId, relPath])
+  @@index([projectId])
 }
 
 /// 项目成员（对齐上游 `projects/{id}/members`）。角色只有 viewer/editor：
@@ -621,6 +677,9 @@ model Conversation {
   userId    String
   user      User      @relation(fields: [userId], references: [id])
   projectId String?
+  /// 侧栏任务分组（`ProjectTaskGroup.id`）；空串＝未分组，仍在「等待输入」区。
+  /// 增量列，见 prisma/sql/20261202_conversation_group_additive.sql。
+  groupId   String    @default("")
   /// When set, chat token fen accrue only on this job's running bill.
   jobId     String?
   /// Task label shown in the workbench sidebar — derived from the first user

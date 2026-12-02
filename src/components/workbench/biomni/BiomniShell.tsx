@@ -5,14 +5,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
+  Check,
   ChevronDown,
   Ellipsis,
+  FileText,
   LayoutGrid,
   PanelLeft,
   Plus,
   Search,
   Settings,
   Upload,
+  X,
 } from "lucide-react";
 import { authHeaders } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
@@ -69,6 +72,8 @@ export type SidebarTask = {
   status: string;
   pipelineId: string;
   projectId?: string;
+  /** 侧栏任务分组（`ProjectTaskGroup.id`）；空/缺省＝未分组。 */
+  groupId?: string;
   createdAt: string;
   /** 本轮已答完且没有仍在执行的任务：归到「已完成」，不再占「等待输入」。 */
   done?: boolean;
@@ -87,6 +92,15 @@ export type SidebarTask = {
   active_descendant_count?: number | null;
   active_child_count?: number | null;
 };
+
+/** 侧栏任务分组（对齐上游 `projects/{p}/groups`）。 */
+export type SidebarGroup = { id: string; name: string; position: number };
+
+/** 云盘「Project results」里的一条已发布结果（`/api/projects/{p}/results/publications`）。 */
+export type SidebarPublication = { id: string; name: string; relPath: string; version: number };
+
+/** 待处理的结果提案（`/api/projects/{p}/results/proposals`），id = ProjectFile.id。 */
+export type SidebarProposal = { id: string; name: string; relPath: string; previouslyPublished?: boolean };
 
 export type ListedFile = {
   id?: string;
@@ -195,6 +209,13 @@ export function BioAgentShell({
   const [doneCollapsed, setDoneCollapsed] = useState(capturedDoneCollapsed ?? true);
   const [driveCollapsed, setDriveCollapsed] = useState(false);
   const [driveTab, setDriveTab] = useState<"uploads" | "results">("uploads");
+  /** 侧栏任务分组：空数组＝这个项目还没建过分组，任务全在「等待输入」区。 */
+  const [groups, setGroups] = useState<SidebarGroup[]>([]);
+  /** 云盘 Project results：已发布结果 + 待处理提案，进 tab 时才拉。 */
+  const [publications, setPublications] = useState<SidebarPublication[]>([]);
+  const [proposals, setProposals] = useState<SidebarProposal[]>([]);
+  const [resultsBusy, setResultsBusy] = useState(false);
+  const [resultsError, setResultsError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   /** 上一次上传的内容云盘里已有：解释为什么列表没有新增条目，并高亮被顶到前面的那一行。 */
@@ -383,6 +404,104 @@ export function BioAgentShell({
     void load();
   }, [pathname, load]);
 
+  /** 任务分组列表：与任务 feed 分开拉，分组变动不需要重跑整个侧栏。 */
+  const loadGroups = useCallback(async () => {
+    const pid = project?.id;
+    if (!pid || pid === "captured") {
+      setGroups([]);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/projects/${encodeURIComponent(pid)}/groups`, {
+        headers: authHeaders(),
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const body = (await res.json().catch(() => null)) as { groups?: unknown } | null;
+      if (!Array.isArray(body?.groups)) return;
+      setGroups(
+        (body!.groups as SidebarGroup[]).filter(
+          (row) => !!row && typeof row.id === "string" && typeof row.name === "string",
+        ),
+      );
+    } catch {
+      /* 分组缺失时任务仍按「等待输入」显示，不阻塞侧栏 */
+    }
+  }, [project?.id]);
+
+  useEffect(() => {
+    void loadGroups();
+  }, [loadGroups, pathname]);
+
+  /** Project results：已发布结果 + 待处理提案（进 tab 才拉，云盘默认是 uploads）。 */
+  const loadResults = useCallback(async () => {
+    const pid = project?.id;
+    if (!pid || pid === "captured") return;
+    try {
+      const [pubRes, propRes] = await Promise.all([
+        fetch(`/api/projects/${encodeURIComponent(pid)}/results/publications`, {
+          headers: authHeaders(),
+          cache: "no-store",
+        }),
+        fetch(`/api/projects/${encodeURIComponent(pid)}/results/proposals`, {
+          headers: authHeaders(),
+          cache: "no-store",
+        }),
+      ]);
+      const pubBody = pubRes.ok ? ((await pubRes.json().catch(() => null)) as { publications?: SidebarPublication[] } | null) : null;
+      const propBody = propRes.ok ? ((await propRes.json().catch(() => null)) as { proposals?: SidebarProposal[] } | null) : null;
+      setPublications(Array.isArray(pubBody?.publications) ? pubBody!.publications : []);
+      setProposals(Array.isArray(propBody?.proposals) ? propBody!.proposals : []);
+      setResultsError(pubRes.ok && propRes.ok ? "" : locale === "en" ? "Could not load results." : "结果加载失败。");
+    } catch {
+      setResultsError(locale === "en" ? "Could not load results." : "结果加载失败。");
+    }
+  }, [locale, project?.id]);
+
+  useEffect(() => {
+    if (driveTab !== "results") return;
+    setResultsBusy(true);
+    void loadResults().finally(() => setResultsBusy(false));
+  }, [driveTab, loadResults]);
+
+  /** 发布 / 忽略提案、取消发布：全部走真接口，成功后重拉两个列表。 */
+  const actOnProposal = useCallback(
+    async (proposalId: string, action: "publish" | "dismiss") => {
+      const pid = project?.id;
+      if (!pid || pid === "captured") return;
+      setResultsBusy(true);
+      try {
+        await fetch(`/api/projects/${encodeURIComponent(pid)}/results/proposals/${encodeURIComponent(proposalId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({ action }),
+        });
+        await loadResults();
+      } finally {
+        setResultsBusy(false);
+      }
+    },
+    [loadResults, project?.id],
+  );
+
+  const unpublishResult = useCallback(
+    async (publicationId: string) => {
+      const pid = project?.id;
+      if (!pid || pid === "captured") return;
+      setResultsBusy(true);
+      try {
+        await fetch(`/api/projects/${encodeURIComponent(pid)}/results/publications/${encodeURIComponent(publicationId)}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        await loadResults();
+      } finally {
+        setResultsBusy(false);
+      }
+    },
+    [loadResults, project?.id],
+  );
+
   useEffect(() => {
     const refresh = () => void load();
     window.addEventListener("bioagent:files-changed", refresh);
@@ -410,7 +529,18 @@ export function BioAgentShell({
   // flatTasks 曾把全部任务塞进 awaiting，丢掉分隔条并造成 active 行 ~25px 上移——像素门禁止。
   const awaitingTasks = tasks.filter((task) => !task.done);
   const doneTasks = tasks.filter((task) => task.done);
-  const awaitingCount = awaitingTasks.length;
+  /**
+   * 任务分组分区（对齐上游 projects/{p}/groups）：分组在前、「等待输入」只留
+   * 未分组的任务。空分组照常渲染 —— 刚建完分组必须能立刻看到入口，否则用户
+   * 会以为没建成。
+   */
+  const groupSections = groups.map((group) => ({
+    group,
+    tasks: awaitingTasks.filter((task) => task.groupId === group.id),
+  }));
+  const ungroupedAwaiting = awaitingTasks.filter(
+    (task) => !task.groupId || !groups.some((group) => group.id === task.groupId),
+  );
 
   const renderTask = (task: SidebarTask) => {
     const active = task.conversationId === activeConversationId;
@@ -606,6 +736,31 @@ export function BioAgentShell({
       router.refresh();
     },
     [load, router],
+  );
+
+  /** 任务移进分组（`groupId = ""` 即移出分组），只动归属不碰运行状态。 */
+  const moveTaskToGroup = useCallback(
+    async (task: SidebarTask, groupId: string) => {
+      setMenu(null);
+      if (!task.conversationId || task.shared) return;
+      const response = await fetch(`/api/conversations/${encodeURIComponent(task.conversationId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ groupId }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        setTaskActionError(
+          body?.error === "group_not_found"
+            ? locale === "en" ? "That group no longer exists." : "该分组已不存在。"
+            : locale === "en" ? "Could not move the task." : "任务未移动。",
+        );
+        return;
+      }
+      setTaskActionError("");
+      await Promise.all([load(), loadGroups()]);
+    },
+    [load, loadGroups, locale],
   );
 
   /** 项目重命名 —— 标题直接跟后端名字走，改完立刻刷新 */
@@ -907,6 +1062,19 @@ export function BioAgentShell({
                     {taskActionError}
                   </div>
                 )}
+                {groupSections.map(({ group, tasks: groupTasks }) => (
+                  <div key={group.id} className="mb-1" data-testid="project-sidebar-group-section" data-group-id={group.id}>
+                    <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
+                      <ChevronDown className="h-3.5 w-3.5" />
+                      <span className="flex-1 cursor-pointer truncate font-semibold">{group.name}</span>
+                      <span className="text-xs font-normal text-muted-foreground/70">{groupTasks.length}</span>
+                    </div>
+                    {groupTasks.length > 0 && (
+                      <div className="space-y-0.5">{groupTasks.map((task) => renderTask(task))}</div>
+                    )}
+                  </div>
+                ))}
+
                 <div className="mb-1" data-testid="project-sidebar-awaiting-section">
                   <div className="group/header flex w-full items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground">
                     <button type="button" className="flex items-center">
@@ -916,7 +1084,7 @@ export function BioAgentShell({
                       {t("sidebar.awaitingInput")}
                     </span>
                     <span className="text-xs font-normal text-muted-foreground/70">
-                      {awaitingCount}
+                      {ungroupedAwaiting.length}
                     </span>
                   </div>
                 </div>
@@ -926,12 +1094,12 @@ export function BioAgentShell({
                     <p className="px-3 py-2 text-xs text-muted-foreground" aria-busy="true">
                       {locale === "en" ? "Loading\u2026" : "\u52a0\u8f7d\u4e2d\u2026"}
                     </p>
-                  ) : awaitingTasks.length === 0 ? (
+                  ) : ungroupedAwaiting.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
                       {t("sidebar.noTasks")}
                     </p>
                   ) : (
-                    awaitingTasks.map((task) => renderTask(task))
+                    ungroupedAwaiting.map((task) => renderTask(task))
                   )}
                 </div>
 
@@ -1064,9 +1232,72 @@ export function BioAgentShell({
                 )}
                 <div className="mx-2 space-y-0.5">
                   {driveTab === "results" ? (
-                    <p className="px-3 py-2 text-xs text-muted-foreground">
-                      {t("sidebar.noPublishedResults")}
-                    </p>
+                    publications.length === 0 && proposals.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-muted-foreground">
+                        {resultsBusy
+                          ? locale === "en" ? "Loading…" : "加载中…"
+                          : resultsError || t("sidebar.noPublishedResults")}
+                      </p>
+                    ) : (
+                      <div className="space-y-0.5" data-testid="drive-project-results">
+                        {publications.map((publication) => (
+                          <div
+                            key={publication.id}
+                            data-testid="drive-publication"
+                            className="group/row flex items-center gap-2 rounded px-3 py-1.5 text-[13px] hover:bg-muted/40"
+                          >
+                            <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 flex-1 truncate">{publication.name}</span>
+                            {publication.version > 1 ? (
+                              <span className="flex-shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">
+                                v{publication.version}
+                              </span>
+                            ) : null}
+                            <button
+                              type="button"
+                              title={t("sidebar.unpublishResult")}
+                              aria-label={t("sidebar.unpublishResult")}
+                              onClick={() => void unpublishResult(publication.id)}
+                              className="flex-shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-destructive group-hover/row:opacity-100"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        {proposals.length > 0 ? (
+                          <div className="px-3 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">
+                            {t("sidebar.resultProposals")}
+                          </div>
+                        ) : null}
+                        {proposals.map((proposal) => (
+                          <div
+                            key={proposal.id}
+                            data-testid="drive-proposal"
+                            className="group/row flex items-center gap-2 rounded px-3 py-1.5 text-[13px] hover:bg-muted/40"
+                          >
+                            <span className="min-w-0 flex-1 truncate text-muted-foreground">{proposal.name}</span>
+                            <button
+                              type="button"
+                              title={t("sidebar.publishResult")}
+                              aria-label={t("sidebar.publishResult")}
+                              onClick={() => void actOnProposal(proposal.id, "publish")}
+                              className="flex-shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title={t("sidebar.dismissResult")}
+                              aria-label={t("sidebar.dismissResult")}
+                              onClick={() => void actOnProposal(proposal.id, "dismiss")}
+                              className="flex-shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )
                   ) : files.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
                       {t("sidebar.noFiles")}
@@ -1318,6 +1549,20 @@ export function BioAgentShell({
           onDelete={() => void deleteTask(menu.task)}
           onDuplicate={() => setMenu(null)}
           onMoveToProject={(projectId) => void moveTaskToProject(menu.task, projectId)}
+          groups={groups}
+          onMoveToGroup={(groupId) => void moveTaskToGroup(menu.task, groupId)}
+          onCreateGroup={async (name) => {
+            const pid = project?.id;
+            if (!pid || pid === "captured") return false;
+            const res = await fetch(`/api/projects/${encodeURIComponent(pid)}/groups`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", ...authHeaders() },
+              body: JSON.stringify({ name }),
+            });
+            if (!res.ok) return false;
+            await loadGroups();
+            return true;
+          }}
         />
       )}
 

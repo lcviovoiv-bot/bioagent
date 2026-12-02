@@ -23,6 +23,8 @@ export type WorkbenchTask = {
   status: string;
   pipelineId: string;
   projectId: string;
+  /** 侧栏任务分组 id；空串＝未分组（仍在「等待输入」区）。 */
+  groupId: string;
   createdAt: string;
   /**
    * True once the turn finished and nothing is still executing, i.e. the row is
@@ -84,6 +86,7 @@ type ConversationRow = {
   userId: string;
   title: string | null;
   projectId: string | null;
+  groupId: string;
   createdAt: Date;
 };
 
@@ -170,6 +173,7 @@ function toWorkbenchTask(
     // An unsealed run has no pipeline yet; fall back to a neutral label.
     pipelineId: run ? runs.pipelineByRun.get(run.id) || "" : "",
     projectId: conversation.projectId ?? "",
+    groupId: conversation.groupId ?? "",
     createdAt: at.toISOString(),
     done: answered && !stillRunning,
   };
@@ -185,7 +189,7 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
     // Only the scalars the sidebar renders. Conversation also carries the
     // task's Markdown note (up to 100k chars); a full-row read would drag every
     // note body through the sidebar query for nothing.
-    select: { id: true, userId: true, title: true, projectId: true, createdAt: true },
+    select: { id: true, userId: true, title: true, projectId: true, groupId: true, createdAt: true },
     take,
   });
   const activity = await loadActivity(conversations);
@@ -222,7 +226,7 @@ export async function listWorkbenchTasksForViewer(userId: string, take = 50, pro
     },
     orderBy: { createdAt: "desc" },
     take: Math.max(take * 4, take),
-    select: { id: true, userId: true, title: true, projectId: true, createdAt: true },
+    select: { id: true, userId: true, title: true, projectId: true, groupId: true, createdAt: true },
   });
 
   const visible: Array<{ conversation: ConversationRow; role: WorkbenchTaskVisibility["role"] }> = [];

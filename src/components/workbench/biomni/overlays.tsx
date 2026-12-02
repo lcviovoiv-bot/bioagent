@@ -503,6 +503,9 @@ export function TaskMenu({
   onDelete,
   onDuplicate,
   onMoveToProject,
+  groups,
+  onMoveToGroup,
+  onCreateGroup,
 }: {
   anchor: AnchorRect;
   task: SidebarTask;
@@ -511,11 +514,20 @@ export function TaskMenu({
   onDelete: () => void;
   onDuplicate: () => void;
   onMoveToProject?: (projectId: string) => void;
+  /** 当前项目的任务分组（`/api/projects/{p}/groups`）；缺省＝还没有分组入口。 */
+  groups?: { id: string; name: string }[];
+  /** `groupId = ""` 表示移出分组。 */
+  onMoveToGroup?: (groupId: string) => void;
+  /** 新建分组并返回是否成功；成功后菜单自行刷新分组列表。 */
+  onCreateGroup?: (name: string) => Promise<boolean> | boolean;
 }) {
   const { t } = useI18n();
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [projectOpen, setProjectOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
+  const [groupDraft, setGroupDraft] = useState("");
+  const [groupBusy, setGroupBusy] = useState(false);
+  const [groupError, setGroupError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
@@ -582,7 +594,76 @@ export function TaskMenu({
         ))}
         {groupOpen ? (
           <div role="menu" aria-label={t("common.moveToGroup")} className="mb-1 ml-3 border-l border-border pl-2">
-            <div className="px-2 py-1 text-xs text-muted-foreground">{t("common.noGroups")}</div>
+            {groups && groups.length > 0 ? (
+              groups.map((group) => (
+                <button
+                  key={group.id}
+                  type="button"
+                  role="menuitem"
+                  disabled={task.groupId === group.id}
+                  onClick={() => {
+                    onMoveToGroup?.(group.id);
+                    onClose();
+                  }}
+                  className="flex w-full items-center rounded-sm px-2 py-1 text-left text-sm hover:bg-accent disabled:opacity-50"
+                >
+                  {group.name}
+                </button>
+              ))
+            ) : (
+              <div className="px-2 py-1 text-xs text-muted-foreground">{t("common.noGroups")}</div>
+            )}
+            {onMoveToGroup && task.groupId ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onMoveToGroup("");
+                  onClose();
+                }}
+                className="flex w-full items-center rounded-sm px-2 py-1 text-left text-sm hover:bg-accent"
+              >
+                {t("common.removeFromGroup")}
+              </button>
+            ) : null}
+            {onCreateGroup ? (
+              <form
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const name = groupDraft.trim();
+                  if (!name || groupBusy) return;
+                  setGroupBusy(true);
+                  setGroupError("");
+                  try {
+                    const ok = await onCreateGroup(name);
+                    if (!ok) {
+                      setGroupError(t("common.noGroups"));
+                      return;
+                    }
+                    setGroupDraft("");
+                  } finally {
+                    setGroupBusy(false);
+                  }
+                }}
+                className="mt-1 flex items-center gap-1 px-2 py-1"
+              >
+                <input
+                  value={groupDraft}
+                  onChange={(event) => setGroupDraft(event.target.value)}
+                  placeholder={t("common.newGroup")}
+                  className="min-w-0 flex-1 rounded border border-input bg-background px-1.5 py-0.5 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+                <button
+                  type="submit"
+                  disabled={!groupDraft.trim() || groupBusy}
+                  aria-label={t("common.newGroup")}
+                  className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            ) : null}
+            {groupError ? <div className="px-2 py-0.5 text-[10px] text-destructive">{groupError}</div> : null}
           </div>
         ) : null}
         {projectOpen ? (

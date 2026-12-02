@@ -6,6 +6,7 @@ import { loadConversationView, loadSharedConversationView } from "@/lib/agent/ch
 import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
 import { deleteMemberSessions } from "@/lib/agent/swarm/member-session";
 import { canWriteProject, resolveProjectAccess } from "@/lib/projects/access";
+import { moveConversationToGroup } from "@/lib/projects/groups";
 import { checkConversationMove } from "@/lib/projects/task-move";
 import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
 
@@ -360,11 +361,26 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const conv = await prisma.conversation.findFirst({ where: { id, userId }, select: { id: true } });
   if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
 
-  let body: { title?: unknown; projectId?: unknown };
+  let body: { title?: unknown; projectId?: unknown; groupId?: unknown };
   try {
-    body = (await req.json()) as { title?: unknown; projectId?: unknown };
+    body = (await req.json()) as { title?: unknown; projectId?: unknown; groupId?: unknown };
   } catch {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
+  }
+
+  // 移进/移出分组：只动归属，不改项目、不碰运行状态。分组必须属于该会话所在项目。
+  if (typeof body.groupId === "string") {
+    const row = await prisma.conversation.findFirst({ where: { id, userId }, select: { projectId: true } });
+    if (!row?.projectId) return NextResponse.json({ error: "task_without_project" }, { status: 409 });
+    const moved = await moveConversationToGroup({
+      conversationId: id,
+      projectId: row.projectId,
+      groupId: body.groupId,
+    });
+    if (!moved.ok) {
+      return NextResponse.json({ error: moved.error }, { status: moved.error === "group_not_found" ? 404 : 409 });
+    }
+    return NextResponse.json({ ok: true, groupId: body.groupId });
   }
 
   if (typeof body.projectId === "string" && body.projectId) {
