@@ -4,6 +4,7 @@ import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { groupPublicSkus, loadStage1RealSkus } from "@/lib/geo/public-skus";
+import { publicScale } from "@/lib/geo/scale";
 import { localizeSku } from "@/lib/capabilities/sku-en";
 import { T } from "@/lib/i18n";
 import { readLocale } from "@/lib/i18n/server";
@@ -21,6 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CapabilitiesPage() {
   const en = (await readLocale()) === "en";
+  const scale = publicScale();
   const groups = groupPublicSkus(loadStage1RealSkus()).map((group) => ({
     ...group,
     items: group.items.map((sku) => localizeSku(sku, en)),
@@ -31,6 +33,11 @@ export default async function CapabilitiesPage() {
       <h1 className="text-3xl font-semibold tracking-tight"><T>{"能力目录"}</T></h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
         <T>{"这些分析挂在同一条一键式全流程上：你用对话说清目标，A1 自主规划并在沙箱执行，任务提交时按预算冻结积分，作业调度到国家超算长沙（天河）运行，结束后按核时或用量结算，用来省时、省力、省经费。本页只列出已经接通、能出真实结果的能力。具体哪些通路当前可提交，以本页和工作台目录为准，平台仍在持续接通真实算力与参考基因组。"}</T></p>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground" data-testid="public-scale">
+        {en
+          ? `This page lists ${scale.skus} analysis pathways that are wired up and return real results; ${scale.capped} of them reject oversized input instead of degrading silently. Upstream source projection (catalog entries only, not a claim that every path runs here): ${scale.officialTools} tool descriptions across ${scale.officialModules} discipline modules, ${scale.dataLakeFiles} data-lake reference datasets, ${scale.bioskills} experimental-protocol index entries (${scale.bioskillsShipped} in the public index).`
+          : `本页列出 ${scale.skus} 条已接通、能出真实结果的分析通路，其中 ${scale.capped} 条对输入规模设上限、超限直接拒绝。上游官方源码投影（只读目录条目，不代表本平台已跑通）：${scale.officialTools} 条工具描述、${scale.officialModules} 个学科模块、${scale.dataLakeFiles} 条数据湖数据集；实验方案索引 ${scale.bioskills} 条，其中 ${scale.bioskillsShipped} 条随公开索引发布。`}
+      </p>
       <div className="mt-10 space-y-12">
         {groups.map((group) => (
           <section key={group.place}>
