@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireLinkedUser } from "@/lib/control/session-user";
+import { deriveMessageColumns } from "@/lib/agent/message-columns";
 
 /** Copy a conversation (messages up to the clicked one) into a new task. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -39,11 +40,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   });
   if (copied.length) {
     await prisma.message.createMany({
-      data: copied.map((message) => ({
+      data: copied.map((message, index) => ({
         conversationId: created.id,
         role: message.role,
         content: message.content,
         payload: message.payload,
+        ...deriveMessageColumns(message.payload, { index: index + 1 }),
       })),
     });
   }

@@ -47,6 +47,18 @@ export type ShapedMessage = {
   clarificationState?: ClarificationState;
   /** WP7-h: marker on assistant turns ("" / absent for legacy rows). */
   aiDisclosure?: string;
+  /**
+   * 消息的列化视图。`index` 为 0 的是迁移前旧行，读路径仍按 createdAt 排序。
+   * 其余字段是 payload 里同名键的投影，缺键时给默认值（"" / 0 / null / true），
+   * 不从正文猜。
+   */
+  index: number;
+  kind: string;
+  tool_call_id: string | null;
+  tool_name: string | null;
+  system_event_type: string;
+  tokens_used: number;
+  is_visible: boolean;
 };
 
 function payloadObject(payload: string | null): Record<string, unknown> {
@@ -124,7 +136,21 @@ export function messageTraceEvents(payload: string | null): TraceEvent[] {
 
 /** Shape one persisted Message row into the conversation read model. */
 export function shapeMessage(
-  message: { id: string; role: string; content: string; payload: string; createdAt: Date; aiDisclosure?: string | null },
+  message: {
+    id: string;
+    role: string;
+    content: string;
+    payload: string;
+    createdAt: Date;
+    aiDisclosure?: string | null;
+    messageIndex?: number | null;
+    kind?: string | null;
+    toolCallId?: string | null;
+    toolName?: string | null;
+    systemEventType?: string | null;
+    tokensUsed?: number | null;
+    isVisible?: boolean | null;
+  },
   state?: ClarificationState,
   options?: { userId?: string },
 ): ShapedMessage {
@@ -139,6 +165,13 @@ export function shapeMessage(
     artifacts: messageArtifacts(message.payload),
     attachments: messageAttachments(message.payload, options?.userId),
     createdAt: message.createdAt.toISOString(),
+    index: message.messageIndex ?? 0,
+    kind: message.kind ?? "",
+    tool_call_id: message.toolCallId ?? null,
+    tool_name: message.toolName ?? null,
+    system_event_type: message.systemEventType ?? "",
+    tokens_used: message.tokensUsed ?? 0,
+    is_visible: message.isVisible !== false,
     ...(state ? { clarificationState: state } : {}),
     ...(normalizeAiDisclosure(message.aiDisclosure) ? { aiDisclosure: normalizeAiDisclosure(message.aiDisclosure) } : {}),
   };
@@ -210,9 +243,19 @@ async function loadViewAs(conversationId: string, ownerUserId: string): Promise<
     identityColumns && !isEmptyIdentityColumns(identityColumns)
       ? identityFromColumns(identityColumns)
       : identityFromRequestOnly(await readSessionOptions(conversation.id));
+  const messageWhere = { conversationId: conversation.id, conversation: { userId: ownerUserId } };
+  // 全会话没有非 0 序号（迁移前旧库）时沿用原排序；一旦有新行，序号优先，
+  // index=0 的旧行自然排在最前并按 createdAt 稳定。
+  const indexAggregate = await prisma.message.aggregate({
+    where: messageWhere,
+    _max: { messageIndex: true },
+  });
+  const hasIndexedRows = (indexAggregate._max.messageIndex ?? 0) > 0;
   const rows = await prisma.message.findMany({
-    where: { conversationId: conversation.id, conversation: { userId: ownerUserId } },
-    orderBy: { createdAt: "asc" },
+    where: messageWhere,
+    orderBy: hasIndexedRows
+      ? [{ messageIndex: "asc" }, { createdAt: "asc" }, { id: "asc" }]
+      : { createdAt: "asc" },
   });
   // Card life cycle is derived from persisted rows, never from the client. A
   // reload therefore sees submitted/superseded cards as read-only, and a stale

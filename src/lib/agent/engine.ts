@@ -79,6 +79,7 @@ import {
 } from "@/lib/pipelines/catalog";
 import { hubHierarchyParams } from "@/lib/pipelines/hub-hierarchy";
 import { classifyZhishengQuery } from "@/lib/agent/classify";
+import { deriveMessageColumns, nextMessageIndexBase } from "@/lib/agent/message-columns";
 import { loadConversationHistory, type HistoryTurn } from "@/lib/agent/history";
 import {
   buildClarificationCard,
@@ -336,6 +337,9 @@ export async function runZhisheng(input: {
       },
     });
 
+  // 序号基准只取一次：本轮的用户消息与回答共用它做偏移，避免逐条 SELECT。
+  const messageIndexBase = await nextMessageIndexBase(conv.id);
+
   // Bind historical projectless threads once; never borrow a different
   // project's uploads for a thread that already owns its project context.
   if (!conv.projectId) {
@@ -476,6 +480,24 @@ export async function runZhisheng(input: {
   // id in the same response that starts the background turn. Reuse it rather
   // than appending a duplicate; the engine still owns the payload enrichment
   // below (model snapshot, attachment metadata).
+  const userPayload = input.clarification
+    ? JSON.stringify({
+        clarificationSubmission: {
+          cardId: input.clarification.cardId,
+          submissionId: input.clarification.submissionId,
+          claimId: input.clarification.claimId,
+          schemaVersion: 2,
+          answers: input.clarification.answers,
+          canonicalHash: input.clarification.canonicalHash,
+          at: new Date().toISOString(),
+        },
+      })
+    : turnAttachments.length
+      ? JSON.stringify({
+          attachmentIds: turnAttachments.map((file) => file.id),
+          attachments: turnAttachments,
+        })
+      : undefined;
   const userMessage = input.persistedUserMessageId
     ? await prisma.message
         .findFirst({
@@ -491,28 +513,8 @@ export async function runZhisheng(input: {
           conversationId: conv.id,
           role: "user",
           content: input.clarification?.summary?.trim() || input.query,
-          ...(input.clarification
-            ? {
-                payload: JSON.stringify({
-                  clarificationSubmission: {
-                    cardId: input.clarification.cardId,
-                    submissionId: input.clarification.submissionId,
-                    claimId: input.clarification.claimId,
-                    schemaVersion: 2,
-                    answers: input.clarification.answers,
-                    canonicalHash: input.clarification.canonicalHash,
-                    at: new Date().toISOString(),
-                  },
-                }),
-              }
-            : turnAttachments.length
-              ? {
-                  payload: JSON.stringify({
-                    attachmentIds: turnAttachments.map((file) => file.id),
-                    attachments: turnAttachments,
-                  }),
-                }
-              : {}),
+          ...(userPayload ? { payload: userPayload } : {}),
+          ...deriveMessageColumns(userPayload, { index: messageIndexBase + 1 }),
         },
       });
 
@@ -1201,14 +1203,7 @@ export async function runZhisheng(input: {
     if (notice) reply = `${reply}\n\n${notice}`;
   }
 
-  const assistantMessage = await prisma.message.create({
-    data: {
-      conversationId: conv.id,
-      role: "assistant",
-      content: reply,
-      // WP7-h: every model-written turn carries the disclosure marker.
-      aiDisclosure: AI_DISCLOSURE_AI_GENERATED,
-      payload: JSON.stringify({
+  const assistantPayload = JSON.stringify({
         cards,
         traceVersion: TRACE_VERSION,
         traceEvents,
@@ -1259,6 +1254,18 @@ export async function runZhisheng(input: {
               },
             }
           : {}),
+      });
+  const assistantMessage = await prisma.message.create({
+    data: {
+      conversationId: conv.id,
+      role: "assistant",
+      content: reply,
+      // WP7-h: every model-written turn carries the disclosure marker.
+      aiDisclosure: AI_DISCLOSURE_AI_GENERATED,
+      payload: assistantPayload,
+      // 用户消息由本轮创建时占 base+1；被复用时它已含在 base 里，回答顺延一位。
+      ...deriveMessageColumns(assistantPayload, {
+        index: messageIndexBase + (input.persistedUserMessageId ? 1 : 2),
       }),
     },
   });

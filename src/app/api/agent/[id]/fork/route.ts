@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireOwnedConversation } from "../../sessions/_lib/guard";
 import { getSessionSummary } from "../../sessions/_lib/session-store";
 import { prismaSessionStateStore, type SessionVisibility } from "../../sessions/_lib/session-state";
+import { deriveMessageColumns } from "@/lib/agent/message-columns";
 
 /**
  * `POST /api/agent/[id]/fork` —— 从某个会话（可指定到某条消息）复制出一个新任务。
@@ -54,11 +55,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   if (copied.length) {
     await prisma.message.createMany({
-      data: copied.map((message) => ({
+      data: copied.map((message, index) => ({
         conversationId: created.id,
         role: message.role,
         content: message.content,
         payload: message.payload,
+        // 复制出的会话重新从 1 编号；其余列从 payload 重新归一，旧行也能补上
+        // kind / tool 等可推导值。
+        ...deriveMessageColumns(message.payload, { index: index + 1 }),
       })),
     });
   }

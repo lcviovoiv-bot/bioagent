@@ -27,6 +27,7 @@ import { randomUUID } from "node:crypto";
 import type { SwarmMemberRecord, SwarmPumpRun, SwarmStore, ClaimOutcome, DispatchSpec } from "./pump";
 import type { NoteDraft } from "./blackboard";
 import { parseWorkflowMeta } from "@/lib/workflow/stages";
+import { deriveMessageColumns, nextMessageIndexBase } from "@/lib/agent/message-columns";
 import { readOrganizationAllowance, recordOrganizationConsumedFenInTx } from "@/lib/organizations/usage";
 import { recordSubscriptionUsage } from "@/lib/billing/pro-subscription";
 import {
@@ -461,6 +462,19 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
           select: { conversationId: true, nodeName: true, ordinal: true, round: true },
         });
         if (!row?.conversationId) return;
+        const memberPayload = memberMessagePayload({
+          memberId,
+          swarmRunId: swarmId,
+          nodeName: row.nodeName,
+          ordinal: row.ordinal,
+          round: row.round,
+          status,
+          errorCode,
+          traceJson,
+        });
+        // 序号在同一事务里取：成员消息和租约 CAS 一起提交，不会与另一成员的
+        // 写入错序；基准只取一次，单条消息偏移 +1。
+        const memberIndexBase = await nextMessageIndexBase(row.conversationId, tx);
         await tx.message.create({
           data: {
             conversationId: row.conversationId,
@@ -469,16 +483,8 @@ export function createPrismaSwarmStore(client?: PrismaClient): SwarmStore {
             // sentence here would put words in the model's mouth in the transcript.
             // The trace (with the error entry) still travels in the payload.
             content: resultText,
-            payload: memberMessagePayload({
-              memberId,
-              swarmRunId: swarmId,
-              nodeName: row.nodeName,
-              ordinal: row.ordinal,
-              round: row.round,
-              status,
-              errorCode,
-              traceJson,
-            }),
+            payload: memberPayload,
+            ...deriveMessageColumns(memberPayload, { index: memberIndexBase + 1 }),
           },
         });
         // A + C 合流：成员这一跑的真实花费在这里落账。
