@@ -12,6 +12,9 @@
  * 冗余可以接受，真要精确分页得先把列并进 `Conversation`（已写在迁移草案里）。
  */
 import { prisma } from "@/lib/db";
+import { resolveModelIdentity } from "@/lib/agent/model-identity";
+import { writeModelIdentity } from "@/lib/agent/model-identity-store";
+import { resolveProfileRoute } from "@/lib/models/router";
 import {
   deriveSessionStatus,
   isSessionStatus,
@@ -146,6 +149,12 @@ export async function getSessionSummary(
  * （`creation_context: "onboarding"` 就是这一类）。透传参数落在
  * `AgentSessionState.optionsJson`，因此 `model_profile` / `auto_mode` /
  * `agent_swarm` 这类还没有列的字段不会丢。
+ *
+ * 模型身份同时**列化**（`autoMode` / `requestedLlm` / `modelProfile` /
+ * `registryModelId` …）：透传只能保住"发过什么"，查不出"按什么参数跑的"。
+ * 判别与归一在 `src/lib/agent/model-identity.ts` 一处；档位 → 模型的解析用
+ * `resolveProfileRoute`（部署期 env 决定，与引擎实际调用同一套变量）。
+ * 列还没迁移时 `writeModelIdentity` 静默返回 false，行为与改动前一致。
  */
 export async function createEmptySession(input: {
   userId: string;
@@ -170,6 +179,10 @@ export async function createEmptySession(input: {
     visibility: (input.visibility ?? "") as SessionState["visibility"],
     options: input.options ?? {},
   });
+  const identity = resolveModelIdentity(input.options ?? {}, {
+    profileModelId: (profile) => resolveProfileRoute(profile).model,
+  });
+  await writeModelIdentity(row.id, identity);
   return summary(row, state, []);
 }
 

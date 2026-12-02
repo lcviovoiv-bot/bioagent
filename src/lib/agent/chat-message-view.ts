@@ -7,6 +7,13 @@ import { projectConversationRunEvents } from "@/lib/agent/run-event-projection";
 import { mergeRunEvents } from "@/lib/agent/run-event-format";
 import type { ProjectedRunEvent } from "@/lib/agent/run-event-format";
 import { apiFilesHref } from "@/lib/workbench/run-results";
+import {
+  identityFromColumns,
+  identityFromRequestOnly,
+  isEmptyIdentityColumns,
+  type ModelIdentity,
+} from "@/lib/agent/model-identity";
+import { readModelIdentityColumns, readSessionOptions } from "@/lib/agent/model-identity-store";
 
 /**
  * One read model for a conversation transcript.
@@ -152,6 +159,14 @@ export type ConversationView = {
     skill: string | null;
   };
   messages: Array<ShapedMessage | ProjectedRunEvent>;
+  /**
+   * 「这条会话按什么模型参数跑的」——请求原值 + 服务端解析结果。
+   *
+   * 列化后直接读 `Conversation` 的 additive 列；迁移前的旧行回退到
+   * `AgentSessionState.optionsJson` 的对应键，`resolved` 一律空串（不拿今天的
+   * 部署映射冒充当时的解析结果）。
+   */
+  model_identity: ModelIdentity;
 };
 
 /**
@@ -188,6 +203,13 @@ async function loadViewAs(conversationId: string, ownerUserId: string): Promise<
     select: { id: true, title: true, projectId: true, createdAt: true, skill: true },
   });
   if (!conversation) return null;
+  // 模型身份：列是事实，旧行（迁移前）回退到 optionsJson 的请求键。
+  // 解析结果不补——那段历史当时没落库，补出来就是编造。
+  const identityColumns = await readModelIdentityColumns(conversation.id);
+  const modelIdentity: ModelIdentity =
+    identityColumns && !isEmptyIdentityColumns(identityColumns)
+      ? identityFromColumns(identityColumns)
+      : identityFromRequestOnly(await readSessionOptions(conversation.id));
   const rows = await prisma.message.findMany({
     where: { conversationId: conversation.id, conversation: { userId: ownerUserId } },
     orderBy: { createdAt: "asc" },
@@ -222,5 +244,6 @@ async function loadViewAs(conversationId: string, ownerUserId: string): Promise<
       skill: conversation.skill ?? null,
     },
     messages: mergeRunEvents(shaped, runEvents),
+    model_identity: modelIdentity,
   };
 }
