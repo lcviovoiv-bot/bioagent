@@ -111,6 +111,61 @@ function memoryStore(): SessionStateStore {
  */
 export const inMemorySessionStateStore: SessionStateStore = memoryStore();
 
+/**
+ * 读最后一次心跳（epoch 毫秒）。没 ping 过、表未建、值损坏都返回 null。
+ *
+ * 为什么单独一条 `CAST(... AS TEXT)` 查询，而不是走 `get()` 的 `pingedAtMs`：
+ * Prisma 5.22 的 SQLite raw 读取会把 `INTEGER` 列塞进 32 位解码，epoch 毫秒
+ * （> 2^31）会直接报 `Raw query failed. Code: N/A`——`get()` 会掉进内存兜底，
+ * 心跳读出来永远是 null，取消分支就判错了。转成 TEXT 再 `Number()` 绕开这一层，
+ * 不改变存储格式，也不动既有的归档/可见性读取路径。
+ */
+export async function readPingedAtMs(conversationId: string, db: StateDb = prisma): Promise<number | null> {
+  try {
+    const rows = await db.$queryRaw<Array<{ v: string | number | null }>>`
+      SELECT CAST("pingedAtMs" AS TEXT) AS v FROM "AgentSessionState" WHERE "conversationId" = ${conversationId} LIMIT 1
+    `;
+    const raw = rows[0]?.v;
+    if (raw === null || raw === undefined || raw === "") return null;
+    const ms = Number(raw);
+    return Number.isFinite(ms) ? ms : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 无活心跳的 cancel 分支写下的中断截止时间（上游 `cancel_cutoff_at`）。
+ *
+ * 单独一条语句而不是并进 `patch`：`cancelCutoffAt` 是迁移后才有的列，
+ * 并进 `selectRows` 的 SELECT 列表会让**迁移前**的库连归档/可见性都读不出来
+ * （整条 query 抛错 → 掉进内存兜底）。这里只动这一列，失败就没写。
+ *
+ * 列是可空 DATETIME：NULL = 这个分支没发生过。写入用 epoch 毫秒，与既有
+ * `*Ms` 列一致（SQLite 没有真正的日期类型，Prisma 的 DateTime 也是整数编码）。
+ */
+export async function markCancelCutoff(
+  conversationId: string,
+  at: Date,
+  db: StateDb = prisma,
+): Promise<string | null> {
+  const ms = Math.floor(at.getTime());
+  try {
+    await db.$executeRaw`
+      INSERT INTO "AgentSessionState"
+        ("conversationId", "archivedAtMs", "visibility", "forkedFromId", "pingedAtMs", "optionsJson", "updatedAtMs", "cancelCutoffAt")
+      VALUES (${conversationId}, NULL, '', NULL, NULL, '{}', ${ms}, ${ms})
+      ON CONFLICT ("conversationId") DO UPDATE SET
+        "cancelCutoffAt" = excluded."cancelCutoffAt",
+        "updatedAtMs" = excluded."updatedAtMs"
+    `;
+    return new Date(ms).toISOString();
+  } catch {
+    // 列未迁移 / 表未建：不写也不报错，取消本身仍已完成。
+    return null;
+  }
+}
+
 export function prismaSessionStateStore(db: StateDb = prisma): SessionStateStore {
   const selectRows = async (where: Prisma.Sql) => {
     const rows = await db.$queryRaw<StateRow[]>(Prisma.sql`
