@@ -139,3 +139,53 @@ export function encodeProjectSettings(patch: ProjectSettingsPatch): {
   if (patch.autoSkillSlugs !== undefined) data.autoSkillSlugs = JSON.stringify(patch.autoSkillSlugs);
   return data;
 }
+
+/**
+ * 项目设置进入提示词的整块上限。三块各自的存储上限（8000 + 20×2000）加起来会
+ * 超过任何合理的提示词预算，所以这里按**整块**再设一道闸；超过就截断并标明，
+ * 而不是拒绝这一轮 —— 长上下文不该让用户的分析跑不起来。
+ * 内核 `a1_kernel_contract.py` 的 `MAX_PROJECT_CONTEXT_CHARS` 必须与此一致。
+ */
+export const PROJECT_PROMPT_MAX = 16_000;
+
+const PROJECT_PROMPT_OPEN = "[PROJECT_SETTINGS]";
+const PROJECT_PROMPT_CLOSE = "[/PROJECT_SETTINGS]";
+
+/** 正文里出现闭合标记会提前结束围栏，把后面的文字抬成顶层指令 —— 一律中和。 */
+function fenceSafe(text: string): string {
+  return text.split(PROJECT_PROMPT_CLOSE).join("");
+}
+
+/**
+ * 把三块渲染成注入系统提示的文本块。三块全空时返回空串（不产生空围栏）。
+ *
+ * 措辞是英文，与内核提示词同语言；用户写的内容逐字保留，不翻译、不改写。
+ * 顺序固定：context → instructions（有序）→ auto skills，与设置页一致。
+ */
+export function projectSettingsPromptBlock(settings: ProjectSettings): string {
+  const context = fenceSafe(settings.context.trim());
+  const instructions = settings.customInstructions.map((item) => fenceSafe(item.trim())).filter(Boolean);
+  const slugs = settings.autoSkillSlugs.map((slug) => slug.trim()).filter(Boolean);
+  if (!context && instructions.length === 0 && slugs.length === 0) return "";
+
+  const lines = [
+    PROJECT_PROMPT_OPEN,
+    "The workspace owner configured this project in Settings → Projects. It was captured when this task was created, so it describes the project rather than a one-off request. Apply it to how you work in this workspace; the runtime and method rules above still decide correctness.",
+  ];
+  if (context) lines.push("", "Project context:", context);
+  if (instructions.length > 0) {
+    lines.push("", "Custom instructions (apply in order):");
+    instructions.forEach((item, index) => lines.push(`${index + 1}. ${item}`));
+  }
+  if (slugs.length > 0) {
+    lines.push("", "Auto attached skills (staged under ./skills/<slug>/ — read each SKILL.md before using it):");
+    slugs.forEach((slug) => lines.push(`- ${slug}`));
+  }
+  lines.push(PROJECT_PROMPT_CLOSE);
+
+  const block = lines.join("\n");
+  if (block.length <= PROJECT_PROMPT_MAX) return block;
+  const marker = `\n[truncated: project settings exceeded ${PROJECT_PROMPT_MAX} characters]`;
+  const head = block.slice(0, PROJECT_PROMPT_MAX - marker.length - PROJECT_PROMPT_CLOSE.length - 1);
+  return `${head}${marker}\n${PROJECT_PROMPT_CLOSE}`;
+}
