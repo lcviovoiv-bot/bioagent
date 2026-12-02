@@ -57,6 +57,10 @@ export async function profileForProjectFile(file: {
 }): Promise<CachedProfile> {
   const cached = parseProfileJson(file.profileJson);
   if (cached) return { profile: cached, source: "cache" };
+  // Non-empty but unparsable is a corrupt cache, not a cache miss. Recomputing
+  // and backfilling here would race a writer that owns this value, so report it
+  // as unavailable and let the caller fall back to its own bounded preview.
+  if (isCorruptJson(file.profileJson)) return { profile: null, source: "unavailable" };
   if (!file.relPath) return { profile: null, source: "unavailable" };
   const computed = await computeProjectFileProfile(file);
   if (!computed) return { profile: null, source: "unavailable" };
@@ -82,5 +86,16 @@ export function parseProfileJson(json: string | null | undefined): DirectUploadP
     return parsed;
   } catch {
     return null;
+  }
+}
+
+/** True when `profileJson` holds text that is not JSON at all (a corrupt row). */
+function isCorruptJson(json: string | null | undefined): boolean {
+  if (!json || !json.trim()) return false;
+  try {
+    JSON.parse(json);
+    return false;
+  } catch {
+    return true;
   }
 }
