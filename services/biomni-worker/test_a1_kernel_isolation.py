@@ -64,6 +64,7 @@ class RecordingRunner:
         conversation_id,
         input_files,
         work_dir,
+        project_context="",
     ):
         data_lake = Path(work_dir) / "biomni_data" / "data_lake"
         self.turns.append(
@@ -71,6 +72,7 @@ class RecordingRunner:
                 "conversationId": conversation_id,
                 "inputFiles": list(input_files),
                 "workDir": work_dir,
+                "projectContext": project_context,
                 "dataLake": sorted(item.name for item in data_lake.iterdir()) if data_lake.is_dir() else [],
             }
         )
@@ -218,6 +220,32 @@ class InputIsolationTest(unittest.TestCase):
             self.assertEqual(runner.turns[1]["dataLake"], ["second.csv"])
             remaining = sorted(item.name for item in data_lake_for(fixture.work_root, CONV_A).iterdir())
             self.assertEqual(remaining, ["second.csv"])
+
+    def test_project_settings_reach_the_runner(self):
+        """项目设置块必须整段送到 runner（adapter 才把它追加进系统提示）。
+
+        这一条防的是"契约收下、handler 忘传"：那条路径上模型完全看不出异常，
+        只是项目设置永远不生效。
+        """
+        runner = RecordingRunner()
+        block = "[PROJECT_SETTINGS]\ncohort: GSE1234\n[/PROJECT_SETTINGS]"
+        with ServerFixture(runner) as fixture:
+            connection, response = fixture.open_turn(
+                {
+                    "conversationId": CONV_A,
+                    "query": "fixture",
+                    "turnId": "project-settings",
+                    "inputFiles": [],
+                    "projectContext": block,
+                    "projectSkills": ["bulk-rnaseq"],
+                }
+            )
+            try:
+                frames = read_sse(response)
+            finally:
+                connection.close()
+            self.assertEqual([name for name, _ in frames][-1], "done")
+            self.assertEqual(runner.turns[0]["projectContext"], block)
 
     def test_conversation_b_never_sees_conversation_a_inputs(self):
         runner = RecordingRunner()
