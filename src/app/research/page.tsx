@@ -4,6 +4,7 @@ import { PublicSite } from "@/components/layout/public-site";
 import { PRODUCT_NAME_EN, SUPPORT_MAILTO } from "@/lib/brand";
 import { publicPageMetadata } from "@/lib/geo/facts";
 import { readLocale } from "@/lib/i18n/server";
+import { USE_CASE_SOURCE } from "@/lib/use-cases";
 
 export async function generateMetadata(): Promise<Metadata> {
   const en = (await readLocale()) === "en";
@@ -156,6 +157,24 @@ export default async function ResearchPage() {
           ? `We treat "can it produce a real result" as the research question. Every capability has to run on real compute, every run has to leave an inspectable trace, and every limit has to be written down. This page keeps citations and our own work separate: the references below belong to the upstream open-source project and its academic team, while the engineering and validation work described here is ours.`
           : "我们把“能不能出真实结果”当作研究问题：每个能力都要在真实算力上跑通，每次执行都要留下可复核的轨迹，每条限制都要写下来。本页把引用与自己的工作分开写：下列参考文献属于上游开源项目及其学术团队，本页描述的工程与验证工作属于我们。"}
       </p>
+
+      <section className="mt-12 rounded-xl border border-border bg-card p-6">
+        <p className="text-xs font-medium uppercase tracking-wider text-primary">
+          {en ? "Use-case library" : "用例库"}
+        </p>
+        <h2 className="mt-2 text-lg font-semibold">{en ? "Twenty real research runs" : "20 个真实科研会话"}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {en
+            ? `Browse ${USE_CASE_SOURCE.cases} completed sessions with their domain, tools, method and delivered-file counts. Transcripts and files are not published; the catalogue keeps only what can be checked at a glance.`
+            : `浏览 ${USE_CASE_SOURCE.cases} 个已完成会话的领域、工具、方法与交付文件数量。会话记录和文件不公开，用例库只保留一眼能核对的信息。`}
+        </p>
+        <Link
+          href="/research/cases"
+          className="mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          {en ? "Open the use-case library →" : "打开用例库 →"}
+        </Link>
+      </section>
 
       <section className="mt-12">
         <h2 className="text-xl font-semibold">{en ? "How we judge a capability" : "我们如何判断一个能力"}</h2>
