@@ -21,7 +21,17 @@ export type ProjectRole = "owner" | "admin" | "editor" | "viewer" | "none";
 
 export type ProjectAccess = {
   role: ProjectRole;
-  project: { id: string; userId: string; name: string; workspaceAccess: string };
+  /** 详情面要用的列：设置页三块（context / customInstructions / autoSkillSlugs）+ 描述。 */
+  project: {
+    id: string;
+    userId: string;
+    name: string;
+    description: string;
+    workspaceAccess: string;
+    context: string;
+    customInstructions: string;
+    autoSkillSlugs: string;
+  };
 };
 
 const EDITOR_ROLES = new Set<ProjectRole>(["owner", "admin", "editor"]);
@@ -41,14 +51,14 @@ export function canWriteProject(role: ProjectRole): boolean {
 /** Picker metadata only. Use one statement so grants, membership and workspace visibility
  * are evaluated at the same instant. Match resolveProjectAccess's explicit-role precedence. */
 export function listAccessibleProjects(userId: string) {
-  return prisma.$queryRaw<Array<{ id: string; name: string; role: Exclude<ProjectRole, "none"> }>>`
+  return prisma.$queryRaw<Array<{ id: string; name: string; description: string; role: Exclude<ProjectRole, "none"> }>>`
     WITH active_peers AS (
       SELECT peer.userId FROM OrganizationMember mine
       JOIN Organization org ON org.id = mine.organizationId AND org.status = 'active'
       JOIN OrganizationMember peer ON peer.organizationId = org.id AND peer.status = 'active'
       WHERE mine.userId = ${userId} AND mine.status = 'active'
     )
-    SELECT p.id, p.name,
+    SELECT p.id, p.name, p.description,
       CASE WHEN p.userId = ${userId} THEN 'owner'
            WHEN m.role IS NOT NULL THEN m.role ELSE p.workspaceAccess END AS role
     FROM Project p
@@ -101,7 +111,16 @@ export async function requireWritableProject(userId: string, projectId: string, 
 export async function resolveProjectAccess(userId: string, projectId: string, db: Prisma.TransactionClient = prisma): Promise<ProjectAccess | null> {
   const project = await db.project.findUnique({
     where: { id: projectId },
-    select: { id: true, userId: true, name: true, workspaceAccess: true },
+    select: {
+      id: true,
+      userId: true,
+      name: true,
+      description: true,
+      workspaceAccess: true,
+      context: true,
+      customInstructions: true,
+      autoSkillSlugs: true,
+    },
   });
   if (!project) return null;
   if (project.userId === userId) return { role: "owner", project };
