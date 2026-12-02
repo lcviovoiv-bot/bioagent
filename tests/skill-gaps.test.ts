@@ -36,7 +36,7 @@ test("catalog carries all 101 captured skills including med-chem-filters", () =>
   assert.equal(medChem.name, "med-chem-filters");
   assert.equal(medChem.category, "Drug Discovery");
   assert.equal(medChem.enabled, true);
-  assert.equal(medChem.updated, "Last updated 2026年11月7日");
+  assert.equal(medChem.updated, "Last updated 2026年12月1日");
   assert.match(medChem.description, /PAINS/);
   assert.match(medChem.description, /Lilly MedChem/);
   assert.match(medChem.description, /molecular-property-admet/);
@@ -60,11 +60,15 @@ test("spatial and multimodal markdown keep evidence tiers, resource identity and
     assert.match(markdown, /^## Related Skills$/m, label);
   }
 
-  assert.ok(
-    spatial.includes("[https://github.com/scverse/squidpy](https://github.com/scverse/squidpy)"),
-  );
-  assert.ok(spatial.includes("[https://github.com/scverse/scanpy]"));
-  assert.ok(spatial.includes("[https://github.com/scverse/anndata]"));
+  // 12-01 上游把 spatial 的 Related Skills 改写成了裸 URL（另一条仍用 [url](url)）。
+  // 详情视图已启用 remark-gfm 自动链接，所以这里守「资源链接还在」，不守某一种写法。
+  for (const url of [
+    "https://github.com/scverse/squidpy",
+    "https://github.com/scverse/scanpy",
+    "https://github.com/scverse/anndata",
+  ]) {
+    assert.ok(spatial.includes(url), url);
+  }
   assert.ok(spatial.includes("structurally_valid"));
 
   assert.ok(multimodal.includes("[https://github.com/satijalab/seurat]"));
@@ -73,8 +77,10 @@ test("spatial and multimodal markdown keep evidence tiers, resource identity and
   assert.ok(multimodal.includes("[https://github.com/MarioniLab/miloR]"));
   assert.ok(multimodal.includes("assay.identity_violations = 0"));
 
-  assert.ok(spatial.split("](https://").length - 1 >= 10);
-  assert.ok(multimodal.split("](https://").length - 1 >= 8);
+  const linkCount = (markdown: string) =>
+    (markdown.match(/\]\(https:\/\//g)?.length ?? 0) + (markdown.match(/(?<![([<])https?:\/\//g)?.length ?? 0);
+  assert.ok(linkCount(spatial) >= 10);
+  assert.ok(linkCount(multimodal) >= 8);
 });
 
 test("disabled skill preferences parse defensively", () => {
