@@ -44,7 +44,7 @@ large-scale-virtual-screening,b1cf4aefacef741d340cf8a7d522ab0b,captured-html,150
 library-design-enumeration,8a4e17d4cd9d5e28bda846b64d4ca902,captured-html,19383,yes
 ligand-binding-mode-analysis,56f6a5b3514ba76baf5bca5c0c83d704,captured-html,17041,yes
 literature-deep-review,bed70a7f98864bd48324eb9295c4fdd0,captured-html,1081,yes
-literature-preclinical,,empty,0,no
+literature-preclinical,d5688be208bd2040b21c1ee661cfb8b9,rich-markdown,0,yes
 literature-review,9b0361e33e5541bbb2b43f671dc0d5a5,captured-html,12679,yes
 long-read-assembly,766a6b49ed5b3c59f192151a23a46400,captured-html,1081,yes
 long-read-structural-variants,3c74126c13f23c21c90c86e80818ba16,captured-html,12032,yes
@@ -53,7 +53,7 @@ med-chem-filters,9a8b4beff5684acd83e423d019d4ead1,captured-html,23552,yes
 mendelian-randomization-twosamplemr,6655c68c5e9249eba44e6519b7c0b11e,captured-html,10858,yes
 methods-landscape-review,685b09d4f2d509ab9198bf01121d7c7d,captured-html,12578,yes
 microbiome-analysis,fd517e4fafbb82ec7030a849e0ea0c23,captured-html,19020,yes
-microplate-layout-design,717f11d1af7c4ae2b8c2a7771c0a19d0,captured-html,0,yes
+microplate-layout-design,ea62d879a7384219a92cf683a8b63013,captured-html,36714,yes
 molecular-property-admet,c30c5d550c6b897400e363e8d1664a3c,captured-html,17629,yes
 molecule-clustering,07ba09ea0abd44ffb709ee4b6af33668,captured-html,12853,yes
 multi-omics-integration,b022f7a4010244ac8956c13d9dd60967,captured-html,11152,yes

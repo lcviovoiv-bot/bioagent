@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   ArrowLeft,
   Check,
@@ -597,7 +598,7 @@ export function SkillDetailView({
                   <div className="px-5 py-5">
                     {markdown ? (
                       <div className="max-w-full break-words [overflow-wrap:anywhere]">
-                        <ReactMarkdown components={mdComponents}>{markdown}</ReactMarkdown>
+                        <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">
@@ -638,7 +639,7 @@ export function SkillDetailView({
                       <div className="max-h-[62vh] overflow-auto rounded-2xl border border-black/10 bg-background px-6 py-5">
                         {picked?.name === "SKILL.md" && markdown ? (
                           <div className="max-w-full break-words [overflow-wrap:anywhere]">
-                            <ReactMarkdown components={mdComponents}>{markdown}</ReactMarkdown>
+                            <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
                           </div>
                         ) : bodyText ? (
                           <>
@@ -650,7 +651,7 @@ export function SkillDetailView({
                             )}
                             {picked?.name.endsWith(".md") ? (
                               <div className="max-w-full break-words [overflow-wrap:anywhere]">
-                                <ReactMarkdown components={mdComponents}>{bodyText}</ReactMarkdown>
+                                <ReactMarkdown components={mdComponents} remarkPlugins={[remarkGfm]}>{bodyText}</ReactMarkdown>
                               </div>
                             ) : (
                               <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
