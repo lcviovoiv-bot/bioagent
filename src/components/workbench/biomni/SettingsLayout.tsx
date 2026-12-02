@@ -36,7 +36,7 @@ const GROUPS: { titleKey: MessageKey; items: NavItem[] }[] = [
         icon: Palette,
         section: "personalization",
       },
-      { href: "/workbench/projects", labelKey: "settings.projects", icon: FolderKanban },
+      { href: "/settings?section=projects", labelKey: "settings.projects", icon: FolderKanban, section: "projects" },
       { href: "/settings?section=team", labelKey: "settings.team", icon: Users, section: "team" },
       { href: "/settings?section=billing", labelKey: "settings.usage", icon: CreditCard, section: "billing" },
       {

@@ -1065,7 +1065,7 @@ export function BioAgentShell({
                 <div className="mx-2 space-y-0.5">
                   {driveTab === "results" ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
-                      No published results yet. Drag results here to publish them.
+                      {t("sidebar.noPublishedResults")}
                     </p>
                   ) : files.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-muted-foreground">

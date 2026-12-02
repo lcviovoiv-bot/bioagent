@@ -4,6 +4,11 @@ import { requireLinkedUser } from "@/lib/control/session-user";
 import { finalizeTerminalJob } from "@/lib/hpc/jobs";
 import { RUN_TERMINAL } from "@/lib/agent/runtime/store";
 import { canManageProject, resolveProjectAccess } from "@/lib/projects/access";
+import {
+  decodeProjectSettings,
+  encodeProjectSettings,
+  parseProjectSettingsPatch,
+} from "@/lib/projects/settings";
 import { assertSameOrigin, settingsError } from "@/lib/settings/http";
 
 /** Jobs that still have live or billable work; deleting them would orphan HPC/ledger state. */
@@ -24,12 +29,17 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   const access = await resolveProjectAccess(userId, id);
   if (!access || access.role === "none") return NextResponse.json({ error: "not found" }, { status: 404 });
+  // 设置页三块（context / custom instructions / auto attached skills）跟着详情一起返回：
+  // 上游 Settings → Projects 点进项目就是一个整页表单，没有必要再拆一个 GET。
+  const settings = decodeProjectSettings(access.project);
   return NextResponse.json(
     {
       project: {
         id: access.project.id,
         name: access.project.name,
+        description: access.project.description,
         workspaceAccess: access.project.workspaceAccess,
+        ...settings,
       },
       role: access.role,
       ownerUserId: access.project.userId,
@@ -38,7 +48,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   );
 }
 
-/** Rename checks the current owner or explicit project Admin inside the write transaction. */
+/**
+ * 改名 + 项目设置三块。
+ *
+ * 只更新 body 里出现的字段：设置页三块各自自动保存，改名对话框只发 name，
+ * 任何一次保存都不能把别的块覆盖成空值。
+ */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const userId = await requireLinkedUser(req);
   if (userId instanceof NextResponse) return userId;
@@ -46,14 +61,39 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
   try { assertSameOrigin(req); } catch (error) { return settingsError(error); }
   const body = await req.json().catch(() => null);
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
+
+  const data: {
+    name?: string;
+    context?: string;
+    customInstructions?: string;
+    autoSkillSlugs?: string;
+  } = {};
+
+  if (body && typeof body === "object" && "name" in body) {
+    const name = typeof (body as { name?: unknown }).name === "string" ? (body as { name: string }).name.trim() : "";
+    if (!name) return NextResponse.json({ error: "name required" }, { status: 400 });
+    if (name.length > 120) return NextResponse.json({ error: "name too long" }, { status: 400 });
+    data.name = name;
+  }
+
+  const parsed = parseProjectSettingsPatch(body);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const settingsData = encodeProjectSettings(parsed.value);
+  if (settingsData.context !== undefined) data.context = settingsData.context;
+  if (settingsData.customInstructions !== undefined) data.customInstructions = settingsData.customInstructions;
+  if (settingsData.autoSkillSlugs !== undefined) data.autoSkillSlugs = settingsData.autoSkillSlugs;
+
+  if (Object.keys(data).length === 0) return NextResponse.json({ error: "nothing to update" }, { status: 400 });
+
   return prisma.$transaction(async db => {
     const access = await resolveProjectAccess(userId, id, db);
     if (!access || !canManageProject(access.role)) return NextResponse.json({ error: "not found" }, { status: 404 });
-    if (!name) return NextResponse.json({ error: "name required" }, { status: 400 });
-    if (name.length > 120) return NextResponse.json({ error: "name too long" }, { status: 400 });
-    const project = await db.project.update({ where: { id }, data: { name }, select: { id: true, name: true } });
-    return NextResponse.json({ project });
+    const project = await db.project.update({
+      where: { id },
+      data,
+      select: { id: true, name: true, description: true, context: true, customInstructions: true, autoSkillSlugs: true },
+    });
+    return NextResponse.json({ project: { ...project, ...decodeProjectSettings(project) } });
   });
 }
 

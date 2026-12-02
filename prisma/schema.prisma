@@ -486,6 +486,16 @@ model Project {
   /// 工作区可见性（对齐上游 `workspace-access`）：
   /// `""` = Only people invited · `viewer` = Everyone Viewer · `editor` = Everyone Editor。
   workspaceAccess String @default("")
+  /// 项目上下文（对齐上游 Project settings → Project context）：每个新任务都要知道
+  /// 的长效事实。空串 = 没写过（列表副标题显示 `No project context configured`）。
+  /// 增量列，见 prisma/sql/20261202_project_settings_additive.sql。
+  context            String @default("")
+  /// 自定义指令（对齐 Custom instructions），保序 JSON 字符串数组。
+  /// 上游是**有序**列表，所以用数组而不是单个文本块。
+  customInstructions String @default("[]")
+  /// 自动附加技能（对齐 Auto attached Skills），保序 JSON 字符串数组，元素是
+  /// `Skill.slug`（与 `Conversation.skill` 同一套标识，避免 skill 行重建后失效）。
+  autoSkillSlugs     String @default("[]")
   createdAt DateTime @default(now())
   files     ProjectFile[]
   datasets  Dataset[]

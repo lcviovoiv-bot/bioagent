@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireLinkedUser } from "@/lib/control/session-user";
 import { listWorkbenchTasksForViewer } from "@/lib/workbench/tasks";
 import { canWriteProject, resolveProjectAccess } from "@/lib/projects/access";
+import { decodeProjectSettings, type ProjectSettings } from "@/lib/projects/settings";
 import { createEmptySession } from "../agent/sessions/_lib/session-store";
 import { isSessionVisibility } from "../agent/sessions/_lib/session-state";
 
@@ -40,11 +41,14 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
 
   const projectId = typeof body.projectId === "string" && body.projectId.trim() ? body.projectId.trim() : null;
+  /** 建任务时快照的项目设置（上游：「Project settings are captured when a task is created」）。 */
+  let projectSettingsSnapshot: (ProjectSettings & { capturedAt: string }) | null = null;
   if (projectId) {
     const access = await resolveProjectAccess(userId, projectId);
     if (!access || !canWriteProject(access.role)) {
       return NextResponse.json({ error: "project_not_found" }, { status: 404 });
     }
+    projectSettingsSnapshot = { ...decodeProjectSettings(access.project), capturedAt: new Date().toISOString() };
   }
 
   const visibility = body.visibility;
@@ -60,6 +64,11 @@ export async function POST(req: Request) {
     if (body[key] !== undefined) options[key] = body[key];
   }
   if (options.session_mode === undefined) options.session_mode = "agent";
+  // 快照落在会话 options 里（`AgentSessionState.optionsJson`）：设置页三块是
+  // 可变配置，任务启动那一刻的值必须留住，否则「改动只影响新任务」这条语义
+  // 没有落点。注入到模型提示词的那一步还没接（kernel 的 turn 只有 query /
+  // history 两个入参，没有 system 通道），所以这里只存不读。
+  if (projectSettingsSnapshot) options.project_settings = projectSettingsSnapshot;
 
   try {
     const session = await createEmptySession({
