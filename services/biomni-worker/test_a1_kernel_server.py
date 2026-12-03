@@ -207,7 +207,23 @@ class IsolatedTurnProcessTest(unittest.TestCase):
                 for index, directory in enumerate(dirs)
             ]
             self.assertEqual([future.result().answer for future in futures], ["1", "11"])
-            pids = [stream[0]["text"] for stream in events]
+            # The supervisor emits `_kernel_heartbeat` keep-alives on this same
+            # callback while it waits for the child's first frame (the SSE route
+            # turns them into `: kernel turn active` comments, see
+            # `_kernel_heartbeat` in a1_kernel_server). A spawn slower than the
+            # one-second keep-alive therefore puts a payload-free frame at index
+            # 0, so read the first *transcript* frame instead of assuming the
+            # stream opens with one.
+            for stream in events:
+                for event in stream:
+                    if event.get("type") == "_kernel_heartbeat":
+                        self.assertEqual(set(event), {"type"})
+            transcripts = [
+                [event for event in stream if event.get("type") != "_kernel_heartbeat"]
+                for stream in events
+            ]
+            self.assertEqual([stream[0]["type"] for stream in transcripts], ["think", "think"])
+            pids = [stream[0]["text"] for stream in transcripts]
             self.assertNotEqual(pids[0], pids[1])
             self.assertNotIn(str(os.getpid()), pids)
             self.assertEqual([directory.joinpath("value.txt").read_text() for directory in dirs], ["0", "10"])
