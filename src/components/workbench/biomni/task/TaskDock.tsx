@@ -1574,8 +1574,8 @@ export function DockPanel({
                 <>
                   <button
                     type="button"
-                    title={t("common.refresh")}
-                    aria-label={t("common.refresh")}
+                    title="Refresh results from storage"
+                    aria-label="Refresh results from storage"
                     aria-busy={refreshing}
                     disabled={refreshing}
                     onClick={() => void refresh()}

@@ -1203,6 +1203,7 @@ export function MessageRow({
           message.a1Events?.length && onToggleExecutor ? (
             <button
               type="button"
+              title="Expand traces"
               onClick={() => onToggleExecutor(message.id)}
               className="mt-1 inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/40"
             >
