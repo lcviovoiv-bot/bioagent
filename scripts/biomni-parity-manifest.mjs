@@ -596,11 +596,11 @@ addNew({
   id: "trace.subagent-nested",
   domain: "trace",
   reference: "docs/biomni-rebuild/biomni-deep-audit-20261108/data/flags-35.csv#NEXT_PUBLIC_SHOW_SUBAGENT_TRACE",
-  bioagentFile: "",
-  status: "missing",
-  test: "",
-  confidence: "source-insufficient",
-  notes: "WP7-d nested subagent trace: only the build-flag name was captured (bundle), no subagent runtime and no UI capture (U1 paid account not decided).",
+  bioagentFile: "src/components/workbench/biomni/trace-timeline.tsx",
+  status: "partial",
+  test: "tests/subagent-trace.test.tsx",
+  confidence: "inferred",
+  notes: "B6-1: with SHOW_SUBAGENT_TRACE on, SubagentTraceCard (trace-timeline.tsx:235) folds the subagent row open into the child's stored steps — one row per stored step (data-subagent-step, trace-timeline.tsx:356) plus prompt/result — and lazily reads /api/subagents/[id] when the event only carries the child id (trace-timeline.tsx:280-302); with the flag off the row stays one compact record (trace-timeline.tsx:257-278). The prop is threaded from readCapabilities().subagentTrace through TaskShell.tsx:174 into TraceDisplayProvider. tests/subagent-trace.test.tsx renders TraceTimeline via renderToStaticMarkup and asserts 5 nested step rows plus the hidden-when-off case (lines 56-79). Upstream evidence is still the build-flag name only: no upstream nested-trace capture, hence partial + inferred, not captured.",
 });
 
 // 2.2 followups — generated follow-up questions + captured action rows.
@@ -1010,7 +1010,7 @@ const FLAG_META = {
   },
   NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: {
     evidence: "none", decision: "replicate",
-    rationale: "No nested subagent trace (RunTimeline has no subagent level); subagent rows exist in the trace domain only as a missing B6-1 item.",
+    rationale: "readCapabilities() reads SHOW_SUBAGENT_TRACE / NEXT_PUBLIC_SHOW_SUBAGENT_TRACE into subagentTrace (default off) and TraceTimeline expands the child's stored steps when it is on (B6-1, trace-timeline.tsx:235); no upstream capture of the nested trace exists, so the row is inferred rather than captured.",
   },
   NEXT_PUBLIC_USE_HPC_PIPELINES: {
     evidence: "_ui_capture/pages/pipelines__tab_pipelines.html", decision: "replicate",
@@ -1195,6 +1195,11 @@ const FLAG_IMPL = {
     files: ["src/components/workbench/biomni/overlays.tsx", "src/lib/agent/biomni/model-profile.ts"],
     tests: ["tests/model-profile.test.ts"],
     rationale: "overlays.tsx renders the three-tier model menu and model-profile.ts resolves the selected profile (tested); the captured picker is not pixel-compared yet.",
+  },
+  NEXT_PUBLIC_SHOW_SUBAGENT_TRACE: {
+    files: ["src/components/workbench/biomni/trace-timeline.tsx", "src/lib/runtime/capabilities.ts"],
+    tests: ["tests/subagent-trace.test.tsx"],
+    rationale: "subagentTrace comes from readCapabilities() and TraceTimeline folds a subagent row open into the child's stored steps (SubagentTraceCard); tested through renderToStaticMarkup, with no upstream capture of the nested trace yet.",
   },
   NEXT_PUBLIC_USE_HPC_PIPELINES: {
     files: ["src/lib/runtime/capabilities.ts", "src/lib/references/nextflow/hpc-gate.ts"],
