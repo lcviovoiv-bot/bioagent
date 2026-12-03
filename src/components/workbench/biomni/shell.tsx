@@ -545,6 +545,13 @@ export function fileIconFor(name: string) {
   return <FileText className="h-3.5 w-3.5" />;
 }
 
+/**
+ * 云盘文件行的拖拽载荷。云盘里的行可以拖到「Project results」页签/结果区去发布
+ * （上游空态写的就是 "Drag results here to publish them"）。用私有 MIME 而不是
+ * `text/plain`：拖进编辑器/终端时不会掉出一串我们的内部 id。
+ */
+export const DRIVE_FILE_MIME = "application/x-bioagent-file";
+
 export function DriveFileRow({
   name,
   time,
@@ -552,6 +559,7 @@ export function DriveFileRow({
   active = false,
   fileId,
   highlighted = false,
+  dragPayload,
 }: {
   name: string;
   time: string;
@@ -562,6 +570,11 @@ export function DriveFileRow({
   fileId?: string;
   /** 刚被顶到云盘最前的那一行：短暂描边，说明「东西在这儿，不是没上传」。 */
   highlighted?: boolean;
+  /**
+   * 拖拽发布时放进 `DRIVE_FILE_MIME` 的值（发布接口的文件 id）。
+   * 只有任务产物（`out/`）才有：用户上传和被拖进来当"结果"发布是两件事。
+   */
+  dragPayload?: string;
 }) {
   const { t } = useI18n();
   return (
@@ -573,6 +586,15 @@ export function DriveFileRow({
       )}
       data-active={active ? "true" : undefined}
       data-file-id={fileId}
+      // 只有拿得到发布 id 的行才能拖：发布接口按 id 定位文件，靠文件名猜路径
+      // 在重名产物上会发错东西。
+      draggable={Boolean(dragPayload)}
+      onDragStart={(event) => {
+        if (!dragPayload) return;
+        event.dataTransfer.setData(DRIVE_FILE_MIME, dragPayload);
+        event.dataTransfer.setData("text/plain", name);
+        event.dataTransfer.effectAllowed = "copy";
+      }}
     >
       {fileIconFor(name)}
       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>

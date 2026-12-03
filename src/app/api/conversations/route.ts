@@ -66,8 +66,8 @@ export async function POST(req: Request) {
   if (options.session_mode === undefined) options.session_mode = "agent";
   // 快照落在会话 options 里（`AgentSessionState.optionsJson`）：设置页三块是
   // 可变配置，任务启动那一刻的值必须留住，否则「改动只影响新任务」这条语义
-  // 没有落点。注入到模型提示词的那一步还没接（kernel 的 turn 只有 query /
-  // history 两个入参，没有 system 通道），所以这里只存不读。
+  // 没有落点。读取方是 `src/lib/projects/turn-settings.ts`（引擎每轮注入系统
+  // 提示，见 `agent/engine.ts`）；这里只负责写。
   if (projectSettingsSnapshot) options.project_settings = projectSettingsSnapshot;
 
   try {

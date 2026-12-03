@@ -76,8 +76,8 @@ export function kernelArtifactsEnabled(): boolean {
 }
 
 /** Work-dir inventory `{path: {size, mtimeMs}}`; null when the kernel is unreachable. */
-export async function snapshotKernelWorkdir(conversationId?: string): Promise<KernelArtifactSnapshot | null> {
-  const query = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
+export async function snapshotKernelWorkdir(conversationId: string): Promise<KernelArtifactSnapshot | null> {
+  const query = `?conversationId=${encodeURIComponent(conversationId)}`;
   const response = await kernelFetch("/v1/chat/a1/kernel/files" + query);
   if (!response || !response.ok) return null;
   let payload: unknown;
@@ -103,10 +103,8 @@ export async function snapshotKernelWorkdir(conversationId?: string): Promise<Ke
   return snapshot;
 }
 
-async function downloadKernelFile(path: string, conversationId?: string): Promise<Buffer | null> {
-  const query =
-    `?path=${encodeURIComponent(path)}` +
-    (conversationId ? `&conversationId=${encodeURIComponent(conversationId)}` : "");
+async function downloadKernelFile(path: string, conversationId: string): Promise<Buffer | null> {
+  const query = `?path=${encodeURIComponent(path)}&conversationId=${encodeURIComponent(conversationId)}`;
   const response = await kernelFetch(`/v1/chat/a1/kernel/file${query}`);
   if (!response || !response.ok) return null;
   const declared = Number(response.headers.get("content-length") || 0);

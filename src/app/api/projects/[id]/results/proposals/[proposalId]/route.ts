@@ -37,7 +37,10 @@ export async function POST(
 
   if (action === "publish") {
     const result = await publishProjectResult({ projectId: id, fileId: proposalId, userId });
-    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 });
+    if (!result.ok) {
+      // `not_a_result` 是"这条文件不是任务产物"，是请求问题而不是"找不到"。
+      return NextResponse.json({ error: result.error }, { status: result.error === "not_a_result" ? 400 : 404 });
+    }
     return NextResponse.json({ publication: result.publication });
   }
 

@@ -38,6 +38,13 @@ export type StrictA1TurnInput = {
    */
   kernelInputFiles?: string[];
   /**
+   * 项目设置（Settings → Projects 三块）渲染成的一块文本 + 自动附加的技能 slug。
+   * kernel 传输原样交给内核；loop 传输追加到自己的系统提示末尾（它是本进程
+   * 拼的提示，能直接改）。
+   */
+  projectContext?: string;
+  projectSkills?: string[];
+  /**
    * 用户级记忆格式化后的一段文本。kernel 传输把它交给上游进程，本进程无法
    * 改写其系统提示，因此只有 loop 传输会注入（见 W10 报告的边界说明）。
    */
@@ -114,6 +121,8 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       config,
       turnId: input.kernelTurnId,
       inputFiles: input.kernelInputFiles,
+      projectContext: input.projectContext,
+      projectSkills: input.projectSkills,
     });
     // The upstream kernel does not expose provider token usage yet. Do not
     // invent a number; the caller's billing path must see zero.
@@ -153,6 +162,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       history: input.history,
       context: { conversationId: input.conversationId, ...input.context },
       userMemoryBlock: input.userMemoryBlock,
+      projectContext: input.projectContext,
       complete,
       executor,
       signal: input.signal,

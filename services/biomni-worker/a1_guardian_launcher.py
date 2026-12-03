@@ -77,6 +77,11 @@ class AuthorizedGuardianDispatcher:
         self._execution_thread=None
         self._state='reconcile' if not self._fence._fresh else 'ready'
         self._locator=None; self._deadline=0;self._wall_deadline=0;self._container_id=None
+        # Holder rotation: a committed close means every effect has a recorded
+        # outcome, so the next process start may archive this journal and begin
+        # with fresh storage. The marker is only written for committed closes;
+        # a crash or an uncertain close keeps the journal for reconciliation.
+        self._rotation_requested=threading.Event()
         with closing(sqlite3.connect(self._path,timeout=.2)) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS authorized_intent(singleton INTEGER PRIMARY KEY CHECK(singleton=1), envelope TEXT NOT NULL, request TEXT NOT NULL)')
             row=db.execute('SELECT envelope,request FROM authorized_intent').fetchone()
@@ -190,7 +195,29 @@ class AuthorizedGuardianDispatcher:
                        and not self._creating and not self._launches)
             self._state='deny_committed' if committed else 'cancel_requested'
             self._stop_evidence.append({'epoch':epoch,'sender':sender,'fence':result,'launchUnresolved':bool(unresolved)})
-            return {'status':self._state,'cleanup':'unknown','drained':'unknown'}
+            answer={'status':self._state,'cleanup':'unknown','drained':'unknown'}
+            # Nothing to reconcile when no holder was ever accepted, even if
+            # this close is not "committed": stopping a fresh guardian must not
+            # poison its journal with denied=1 for the next start.
+            clean=committed or self._envelope is None
+        if clean:self._mark_clean_close()
+        return answer
+
+    def _mark_clean_close(self):
+        """Leave a marker so the next start may archive this holder's journal.
+
+        Only a committed close reaches here: every admitted effect has a recorded
+        outcome and no launch is unresolved. A crash or uncertain close leaves no
+        marker, so the next start reconciles the existing journal instead of
+        starting fresh.
+        """
+        try:
+            fd=os.open(self._path+'.clean',os.O_CREAT|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+            try:os.write(fd,b'clean\n')
+            finally:os.close(fd)
+            self._rotation_requested.set()
+        except BaseException:
+            pass
 
     def control(self,method,params):
         if type(params) is not dict or params!=self._locator:raise PermissionError('guardian_locator_invalid')
@@ -607,6 +634,11 @@ def main(argv=None):
             old_handlers[name]=signal.getsignal(name)
             signal.signal(name,lambda *_:shutdown.set())
         print(json.dumps({'event':'guardian_ready','pid':os.getpid(),'productionAcceptance':False}),flush=True)
+        def _wait_for_holder_rotation():
+            rotation=getattr(dispatcher,'_rotation_requested',None)
+            if rotation is None:return
+            rotation.wait();shutdown.set()
+        threading.Thread(target=_wait_for_holder_rotation,daemon=True).start()
         host.serve(shutdown)
         return 0
     except Exception:

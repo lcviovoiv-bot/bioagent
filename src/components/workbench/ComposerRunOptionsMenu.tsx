@@ -6,8 +6,8 @@ import { Lock, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import { readLocal, writeLocal } from "@/lib/safe-storage";
-import { readSwarmModeTried, recordSwarmModeTried } from "@/lib/agent/swarm/pref";
-import { SWARM_TRACK_EVENT, SWARM_UPGRADE_ENTRY_POINT, swarmCopy } from "@/lib/agent/swarm/swarm-copy";
+import { useSwarmGate } from "@/lib/agent/swarm/gate-client";
+import { SWARM_TRACK_EVENT, swarmCopy } from "@/lib/agent/swarm/swarm-copy";
 import type { UpgradeEntryPoint } from "@/components/billing/upgrade-entry";
 
 export const AUTO_MODE_STORAGE_KEY = "bioagent:auto-mode";
@@ -50,6 +50,9 @@ export type ComposerRunOptionsMenuProps = {
 /**
  * Composer left-cluster run options button (`SlidersHorizontal`) and floating popover
  * containing the Auto switch and Swarm Beta / Unlock / Toggle row.
+ *
+ * Swarm 的闸门语义（锁死、免费档不翻转、首次曝光）全部来自 `useSwarmGate`，
+ * 本组件只负责菜单行的布局与文案。这样 `SwarmToggle` 与这里不会再各跑一套状态机。
  */
 export function ComposerRunOptionsMenu({
   enableAutoMode = true,
@@ -74,25 +77,29 @@ export function ComposerRunOptionsMenu({
   const english = locale === "en";
   const [open, setOpen] = useState(defaultOpen);
   const [internalAuto, setInternalAuto] = useState<boolean>(() => readStoredAutoMode());
-  const [internalSwarm, setInternalSwarm] = useState<boolean>(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const triedRef = useRef(false);
 
   const resolvedAuto = autoMode !== undefined ? autoMode : internalAuto;
-  const resolvedSwarm = swarmEnabled !== undefined ? swarmEnabled : internalSwarm;
-  const gatedByPlan = pricingTier === "free" && !enterpriseDeployment;
-  const canUseSwarm = Boolean(agentSwarmEnabled) && !gatedByPlan;
-  const swarmLockedByEntitlement = !canUseSwarm && !swarmTask;
-  const hasActiveOption = (enableAutoMode && resolvedAuto) || swarmTask || (canUseSwarm && resolvedSwarm);
+
+  const gate = useSwarmGate({
+    swarm: swarmEnabled,
+    onSwarmChange,
+    swarmTask,
+    pricingTier,
+    enterpriseDeployment,
+    agentSwarmEnabled,
+    disabled,
+    onTrack,
+    onRequestUpgrade: onRequestUpgrade
+      ? (input) => onRequestUpgrade(input.entryPoint)
+      : undefined,
+    onNavigate: onNavigate ?? ((href: string) => router.push(href)),
+  });
+  const { enabled: swarmOn, locked: swarmLocked, canUse: canUseSwarm, needsUnlock: swarmLockedByEntitlement } = gate;
+  const hasActiveOption = (enableAutoMode && resolvedAuto) || swarmTask || (canUseSwarm && gate.swarm);
 
   useEffect(() => {
     if (!open) return;
-    if (!triedRef.current) {
-      triedRef.current = true;
-      if (!readSwarmModeTried()) {
-        void recordSwarmModeTried();
-      }
-    }
     const onPointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
@@ -120,26 +127,12 @@ export function ComposerRunOptionsMenu({
   };
 
   const handleToggleSwarm = () => {
-    if (disabled || swarmTask) return;
-    const next = !resolvedSwarm;
-    if (swarmEnabled === undefined) setInternalSwarm(next);
-    onSwarmChange?.(next);
-    void recordSwarmModeTried();
+    gate.activate();
   };
 
   const handleUnlockSwarm = () => {
-    onTrack?.(SWARM_TRACK_EVENT);
-    void recordSwarmModeTried();
+    gate.activate();
     setOpen(false);
-    if (onRequestUpgrade) {
-      onRequestUpgrade(SWARM_UPGRADE_ENTRY_POINT);
-      return;
-    }
-    if (onNavigate) {
-      onNavigate("/pricing");
-      return;
-    }
-    router.push("/pricing");
   };
 
   return (
@@ -152,7 +145,7 @@ export function ComposerRunOptionsMenu({
         aria-expanded={open && !disabled}
         data-open={open && !disabled ? "true" : "false"}
         data-auto-active={enableAutoMode && resolvedAuto ? "true" : "false"}
-        data-swarm-active={swarmTask || (canUseSwarm && resolvedSwarm) ? "true" : "false"}
+        data-swarm-active={swarmTask || (canUseSwarm && gate.swarm) ? "true" : "false"}
         disabled={disabled}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
@@ -257,25 +250,25 @@ export function ComposerRunOptionsMenu({
                 type="button"
                 role="switch"
                 data-testid="run-options-swarm"
-                data-enabled={String(swarmTask || resolvedSwarm)}
-                data-locked={String(Boolean(disabled || swarmTask))}
+                data-enabled={String(swarmOn)}
+                data-locked={String(swarmLocked)}
                 data-gated="false"
-                aria-checked={swarmTask || resolvedSwarm}
-                aria-disabled={disabled || swarmTask}
+                aria-checked={swarmOn}
+                aria-disabled={swarmLocked}
                 aria-label={english ? "Swarm" : "集群"}
                 title={swarmTask ? swarmCopy("swarmModeActiveTooltip", locale) : undefined}
-                disabled={disabled || swarmTask}
+                disabled={swarmLocked}
                 onClick={handleToggleSwarm}
                 className={cn(
                   "relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-                  swarmTask || resolvedSwarm ? "bg-primary" : "bg-muted-foreground/25 dark:bg-muted",
+                  swarmOn ? "bg-primary" : "bg-muted-foreground/25 dark:bg-muted",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
                     "pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm transition-transform",
-                    swarmTask || resolvedSwarm ? "translate-x-5" : "translate-x-0.5",
+                    swarmOn ? "translate-x-5" : "translate-x-0.5",
                   )}
                 />
               </button>

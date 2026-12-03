@@ -2,6 +2,7 @@ import { readFile } from "fs/promises";
 import { resolve, sep } from "path";
 import { decodeTable } from "@/lib/data/table-decode";
 import { detectTableKind } from "@/lib/data/profile";
+import { profileForProjectFile } from "@/lib/data/profile-cache";
 import { formatFileIdentity } from "@/lib/uploads/file-identity";
 import { findProjectFilesByName, loadProjectFilesForChat } from "@/lib/uploads/project-files";
 import { isFastqFilename } from "@/lib/files";
@@ -58,11 +59,14 @@ const PDF_MAX_READ_BYTES = 64 * 1024 * 1024;
 export type DataToolContext = { projectId: string };
 
 export type UploadedFileRow = {
+  id: string;
   name: string;
   kind: string;
   relPath: string;
   size: bigint;
   createdAt: Date;
+  /** Cache of the upload-time profile; see `profileForProjectFile`. */
+  profileJson?: string | null;
 };
 
 type ToolSchema = {
@@ -259,6 +263,16 @@ async function readUploadedTable(ctx: DataToolContext, args: Record<string, unkn
     return "错误：文件路径越界，已拒绝读取。";
   }
 
+  // Shape comes from the row's cached profile whenever there is one: the
+  // upload card, the drive listing and this tool must quote the same counts.
+  // Only a miss is computed, and only a miss is backfilled (see profile-cache).
+  const profiled = await profileForProjectFile({
+    id: file.id,
+    name: file.name,
+    relPath: file.relPath,
+    profileJson: file.profileJson,
+  });
+
   let text: string;
   try {
     text = await readFile(abs, "utf8");
@@ -279,13 +293,17 @@ async function readUploadedTable(ctx: DataToolContext, args: Record<string, unkn
     PREVIEW_MAX_ROWS,
   );
   const header = table.headers.join("\t");
-  const cols = table.headers.length;
+  // The preview above is a bounded prefix, so its own line count is *not* the
+  // file's row count. Prefer the cached profile; fall back to the prefix only
+  // when no profile can be had (non-tabular, unreadable blob, corrupt cache).
+  const rowCount = profiled.profile?.rows ?? table.rows.length;
+  const cols = profiled.profile?.cols ?? table.headers.length;
 
   return [
     // "行数据（不含表头）" is deliberate: the model quotes these counts back as
     // `n = …`, so counting the header here is what produced narratives that
     // disagreed with the result table (P0-4).
-    `文件：${file.name}（kind=${file.kind}，识别为 ${kind}，共 ${table.rows.length} 行数据（不含表头），约 ${cols} 列，分隔符 ${JSON.stringify(table.delimiter)}${table.bom ? "，含 BOM" : ""}${table.rowWidthMismatch.length ? `，${table.rowWidthMismatch.length} 行列数不齐已补空` : ""}）`,
+    `文件：${file.name}（kind=${file.kind}，识别为 ${kind}，共 ${rowCount} 行数据（不含表头），约 ${cols} 列，分隔符 ${JSON.stringify(table.delimiter)}${table.bom ? "，含 BOM" : ""}${table.rowWidthMismatch.length ? `，${table.rowWidthMismatch.length} 行列数不齐已补空` : ""}）`,
     `以下为前 ${Math.min(rows, table.rows.length)} 行（制表符分列，空字段保留为空）：`,
     [header, ...table.rows.slice(0, rows).map((r) => r.join("\t"))].join("\n"),
   ].join("\n");

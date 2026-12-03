@@ -8,6 +8,7 @@ import { taskView } from "@/lib/api-keys/public-view";
 import { schedulePublicTaskTurn } from "@/lib/api-keys/task-turn";
 import { createTaskErrorStatus, validateCreateTaskInput } from "@/lib/api-keys/task-input";
 import { contextWithApiCreate } from "@/lib/api-keys/task-policy";
+import { deriveMessageColumns, nextMessageIndexBase } from "@/lib/agent/message-columns";
 
 export const dynamic = "force-dynamic";
 
@@ -188,9 +189,16 @@ export async function POST(req: Request) {
   // entry `/api/chat` uses; the engine reuses that row instead of appending a
   // duplicate and reads the earlier ones as history.
   let lastMessageId: string | null = null;
-  for (const content of input.initialMessages) {
+  // 同一批初始消息共用一个序号基准，逐条 +1；空任务基准为 0。
+  const messageIndexBase = await nextMessageIndexBase(conversation.id);
+  for (const [offset, content] of input.initialMessages.entries()) {
     const message = await prisma.message.create({
-      data: { conversationId: conversation.id, role: "user", content },
+      data: {
+        conversationId: conversation.id,
+        role: "user",
+        content,
+        ...deriveMessageColumns(undefined, { index: messageIndexBase + offset + 1 }),
+      },
       select: { id: true },
     });
     lastMessageId = message.id;

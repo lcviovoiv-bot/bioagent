@@ -94,6 +94,19 @@ async function mount(t: import("node:test").TestContext) {
       return Response.json({});
     }
     if (url.pathname === "/api/projects") return Response.json({ files: [] });
+    // The workbench shell mounts OrgChangelogBell, whose mount effect requests
+    // both of these before the conversation's own GET. Shapes mirror
+    // src/app/api/changelogs/latest/route.ts (a single entry or `null`, never a
+    // list) and src/app/api/changelogs/read/route.ts (`readReceipt`).
+    if (url.pathname === "/api/changelogs/latest") {
+      return new Response("null", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (url.pathname === "/api/changelogs/read") {
+      return Response.json({ last_read_at: null, dismissed_ids: [], synced_at: new Date(0).toISOString() });
+    }
     throw new Error(`Unexpected fetch: ${url}`);
   }) as typeof fetch;
   const container = document.createElement("div");

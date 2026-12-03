@@ -42,7 +42,7 @@ test("project results publish chain and task groups behave like the upstream con
       }),
     ];
     // 非 out/ 的文件不参与结果发布（那是用户上传，不是任务产物）。
-    await prisma.projectFile.create({
+    const rawUpload = await prisma.projectFile.create({
       data: { projectId: "p1", name: "raw.csv", kind: "input", size: 5n, relPath: "u1/p1/in/raw.csv" },
     });
 
@@ -51,6 +51,11 @@ test("project results publish chain and task groups behave like the upstream con
     assert.deepEqual(view.proposals.map((p) => p.name).sort(), ["de.csv", "go.csv"]);
     assert.equal(view.publications.length, 0);
     assert.equal(view.proposals[0].conversationId, "conv1");
+
+    // 用户上传（in/）不是任务产物：按 id 直接发布会把"结果"变成"文件"的同义词。
+    const notResult = await results.publishProjectResult({ projectId: "p1", fileId: rawUpload.id, userId: "u1" });
+    assert.equal(notResult.ok, false);
+    assert.equal(!notResult.ok && notResult.error, "not_a_result");
 
     // ---- publish：升版本，revisions 与 version 同步 ----
     const first = await results.publishProjectResult({ projectId: "p1", fileId: r1.id, userId: "u1" });

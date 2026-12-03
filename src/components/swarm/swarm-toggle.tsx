@@ -18,14 +18,14 @@
  *    `PATCH /api/users/me/preferences {swarm_mode_tried: true}`；该路由本轮不存在，
  *    失败静默（`pref.ts` 里写了为什么不能弹错误）。
  *
- * 这个组件**不做权限判定**：真正的闸在服务端（`gate.ts` 的 403 `swarm_disabled`）。
- * 这里锁死/弹窗只是让用户别白点。
+ * **闸门判断不在这里**：四条行为的判定全部来自 `gate-client.ts` 的
+ * `useSwarmGate`（唯一权威实现），本组件只负责画。
+ * 这个组件也**不做权限判定**：真正的闸在服务端（`gate.ts` 的 403 `swarm_disabled`）。
  */
-import { useEffect, useRef, useState } from "react";
 import { Network } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
-import { recordSwarmModeTried, readSwarmModeTried } from "@/lib/agent/swarm/pref";
+import { useSwarmGate } from "@/lib/agent/swarm/gate-client";
 import { SWARM_TRACK_EVENT, SWARM_UPGRADE_ENTRY_POINT, swarmCopy } from "@/lib/agent/swarm/swarm-copy";
 
 export interface SwarmToggleProps {
@@ -59,39 +59,19 @@ export function SwarmToggle({
   className,
 }: SwarmToggleProps = {}) {
   const { locale } = useI18n();
-  const [internalSwarm, setInternalSwarm] = useState(false);
-  const isControlled = swarm !== undefined;
-  const enabled = isControlled ? swarm : internalSwarm;
-  const locked = swarmTask === true || disabled;
-  const gated = pricingTier === "free" && !enterpriseDeployment;
-
-  /**
-   * 首次曝光只记一次。用 ref 而不是 state：它不参与渲染，用 state 会多一次
-   * 无意义的重渲染；`readSwarmModeTried` 在挂载时同步读，SSR 时为 false。
-   */
-  const triedRef = useRef(false);
-  useEffect(() => {
-    if (triedRef.current) return;
-    triedRef.current = true;
-    if (readSwarmModeTried()) return;
-    // 失败只影响"下次换设备再提示一次"，不打扰用户（见 pref.ts）。
-    void recordSwarmModeTried();
-  }, []);
-
-  const handleClick = () => {
-    if (locked) return;
-    // 免费档闸门只在"想打开"时生效：一个已经开着的开关（老会话/企业转个人）
-    // 必须还能关掉，否则用户被永久困在一个会花钱的模式里。
-    if (gated && !enabled) {
-      onTrack?.(SWARM_TRACK_EVENT);
-      onRequestUpgrade?.({ entryPoint: SWARM_UPGRADE_ENTRY_POINT });
-      void recordSwarmModeTried();
-      return;
-    }
-    const next = !enabled;
-    if (!isControlled) setInternalSwarm(next);
-    onSwarmChange?.(next);
-  };
+  const gate = useSwarmGate({
+    swarm,
+    onSwarmChange,
+    swarmTask,
+    pricingTier,
+    enterpriseDeployment,
+    disabled,
+    onTrack,
+    onRequestUpgrade,
+  });
+  const { enabled, locked, gatedByPlan } = gate;
+  // 只有"免费档且当前是关"才显示"升级后可用"；已开的开关要能直接关掉。
+  const showUnlock = gatedByPlan && !enabled;
 
   const tooltip = locked && swarmTask ? swarmCopy("swarmModeActiveTooltip", locale) : swarmCopy("swarmModeDescription", locale);
 
@@ -106,10 +86,10 @@ export function SwarmToggle({
       data-testid="run-options-swarm"
       data-enabled={enabled}
       data-locked={locked}
-      data-gated={gated && !enabled}
+      data-gated={showUnlock}
       data-pricing-tier={pricingTier ?? ""}
       disabled={locked}
-      onClick={handleClick}
+      onClick={() => gate.activate()}
       className={cn(
         "inline-flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] transition-colors",
         locked ? "cursor-not-allowed opacity-60" : "hover:bg-accent",
@@ -123,7 +103,7 @@ export function SwarmToggle({
         {swarmCopy("swarmModeBeta", locale)}
       </span>
       <span className="ml-auto flex items-center gap-1.5">
-        {gated && !enabled ? (
+        {showUnlock ? (
           <span className="text-[10px] text-muted-foreground">{swarmCopy("swarmModeUnlock", locale)}</span>
         ) : null}
         <span
