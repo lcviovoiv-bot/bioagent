@@ -88,6 +88,19 @@ class NotificationMigrationTest(unittest.TestCase):
                 "refused migration must leave no new tables behind",
             )
 
+    def test_non_create_statement_appended_to_migration_is_refused(self):
+        # The allowlist gates on statement *kind*. Reading "not a CREATE" as
+        # "allowed" was the WB3A regression, so cover a non-DROP shape too.
+        def tamper(text: str) -> str:
+            return text + "\nPRAGMA user_version = 7;"
+
+        migration = load_applier(make_tree(self.base, tamper))
+        with self.assertRaisesRegex(ValueError, "non-allowlisted"):
+            migration.migrate(self.path, True)
+        with closing(sqlite3.connect(self.path)) as c:
+            self.assertEqual(0, c.execute("PRAGMA user_version").fetchone()[0])
+            self.assertEqual(1, c.execute("SELECT COUNT(*) FROM User").fetchone()[0])
+
     def test_foreign_create_table_in_notification_file_is_refused(self):
         def tamper(text: str) -> str:
             return text + '\nCREATE TABLE IF NOT EXISTS "Coupon" ("id" TEXT NOT NULL PRIMARY KEY);'
