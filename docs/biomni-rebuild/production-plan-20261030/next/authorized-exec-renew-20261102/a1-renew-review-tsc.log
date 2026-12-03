@@ -1,2 +1,0 @@
-tsc --noEmit --incremental false
-Verified rerun exit 0, exec session 81385.

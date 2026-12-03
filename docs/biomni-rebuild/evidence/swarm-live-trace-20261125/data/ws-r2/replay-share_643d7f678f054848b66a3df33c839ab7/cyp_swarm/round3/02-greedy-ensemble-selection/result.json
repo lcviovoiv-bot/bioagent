@@ -1,0 +1,206 @@
+{
+  "idea_name": "02-greedy-ensemble-selection",
+  "round": "round3",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.723686177729703,
+  "macro_mae": 0.5296318213342962,
+  "macro_r2": 0.39279528032336086,
+  "macro_spearman": 0.6248778938456478,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8073582476094618,
+      "mae": 0.5955873068724905,
+      "r2": 0.3455455698434762,
+      "spearman": 0.5873547714808293,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5800933452793879,
+      "mae": 0.4310273938575544,
+      "r2": 0.39828171865089557,
+      "spearman": 0.6485572832056935,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.838229163685606,
+      "mae": 0.5870280772963608,
+      "r2": 0.225823809409054,
+      "spearman": 0.494772044557664,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6690639543443564,
+      "mae": 0.5048845073107789,
+      "r2": 0.6015300233900176,
+      "spearman": 0.7688274761384046,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Caruana greedy ensemble selection with replacement (up to 30 steps, per enzyme) over 6 OOF prediction pools: chemprop D-MPNN, fingerprint stack, 2D+3D LightGBM, D-MPNN scaffold-CV (all OOF reused from round-2 artifacts), plus two fresh cheap members generated this round (2D LightGBM; SVR on RDKit descriptors; 5-fold OOF, seed 42). Greedy forward selection on OOF rows per enzyme, starting from the best single model, keeping the step count at the OOF RMSE minimum; weights = selection counts. Selection-overfitting guard: half-A/half-B split of OOF rows (greedy selected on A, evaluated on B, vs ridge fusion fit on A). Final weights applied to full-fit val predictions of each member.",
+  "greedy_selection": {
+    "pool": [
+      "chemprop",
+      "fpstack",
+      "gbm3d",
+      "dmpnn_scaffold",
+      "lgbm2d",
+      "svr_desc"
+    ],
+    "per_enzyme": {
+      "CYP1A2_pIC50_direct_inhibition": {
+        "selected_counts": {
+          "chemprop": 12,
+          "fpstack": 3,
+          "gbm3d": 14,
+          "lgbm2d": 1
+        },
+        "weights": {
+          "chemprop": 0.4,
+          "fpstack": 0.1,
+          "gbm3d": 0.4667,
+          "lgbm2d": 0.0333
+        },
+        "n_steps_kept": 30,
+        "oof_rmse_full_greedy": 0.88421380851116,
+        "oof_rmse_curve_last5": [
+          0.8843,
+          0.8842,
+          0.8842,
+          0.8842,
+          0.8842
+        ],
+        "guard_halfB_rmse_greedy": 0.896737168933273,
+        "guard_halfB_rmse_ridge": 0.8981372114214217,
+        "guard_halfB_ridge_alpha": 10,
+        "guard_halfB_best_single": 0.9196946933620169,
+        "guard_halfB_best_single_name": "gbm3d",
+        "n_oof": 1114
+      },
+      "CYP2C9_pIC50_direct_inhibition": {
+        "selected_counts": {
+          "chemprop": 16,
+          "fpstack": 4,
+          "gbm3d": 7
+        },
+        "weights": {
+          "chemprop": 0.5926,
+          "fpstack": 0.1481,
+          "gbm3d": 0.2593
+        },
+        "n_steps_kept": 27,
+        "oof_rmse_full_greedy": 0.5830403665451013,
+        "oof_rmse_curve_last5": [
+          0.5831,
+          0.583,
+          0.5831,
+          0.5831,
+          0.5831
+        ],
+        "guard_halfB_rmse_greedy": 0.5955072554573806,
+        "guard_halfB_rmse_ridge": 0.6046368576514223,
+        "guard_halfB_ridge_alpha": 0.1,
+        "guard_halfB_best_single": 0.6082506548837308,
+        "guard_halfB_best_single_name": "chemprop",
+        "n_oof": 1006
+      },
+      "CYP2D6_pIC50_direct_inhibition": {
+        "selected_counts": {
+          "chemprop": 16,
+          "fpstack": 1,
+          "lgbm2d": 13
+        },
+        "weights": {
+          "chemprop": 0.5333,
+          "fpstack": 0.0333,
+          "lgbm2d": 0.4333
+        },
+        "n_steps_kept": 30,
+        "oof_rmse_full_greedy": 0.8223189307884494,
+        "oof_rmse_curve_last5": [
+          0.8223,
+          0.8223,
+          0.8223,
+          0.8223,
+          0.8223
+        ],
+        "guard_halfB_rmse_greedy": 0.8300700190037225,
+        "guard_halfB_rmse_ridge": 0.8292938261291417,
+        "guard_halfB_ridge_alpha": 100,
+        "guard_halfB_best_single": 0.847257208003192,
+        "guard_halfB_best_single_name": "chemprop",
+        "n_oof": 1187
+      },
+      "CYP3A4_pIC50_direct_inhibition": {
+        "selected_counts": {
+          "chemprop": 11,
+          "fpstack": 5,
+          "gbm3d": 3,
+          "lgbm2d": 4
+        },
+        "weights": {
+          "chemprop": 0.4783,
+          "fpstack": 0.2174,
+          "gbm3d": 0.1304,
+          "lgbm2d": 0.1739
+        },
+        "n_steps_kept": 23,
+        "oof_rmse_full_greedy": 0.6751913419822282,
+        "oof_rmse_curve_last5": [
+          0.6752,
+          0.6752,
+          0.6752,
+          0.6752,
+          0.6752
+        ],
+        "guard_halfB_rmse_greedy": 0.6868667895819317,
+        "guard_halfB_rmse_ridge": 0.6843532171338522,
+        "guard_halfB_ridge_alpha": 10,
+        "guard_halfB_best_single": 0.7281623290705093,
+        "guard_halfB_best_single_name": "chemprop",
+        "n_oof": 1890
+      }
+    }
+  },
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "dmpnn_scaffold": 0.74985882824746,
+    "lgbm2d": 0.7644822256483841,
+    "svr_desc": 0.8610410405549305
+  },
+  "mean_of_6_metrics": {
+    "macro_rmse": 0.7318402133575967,
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8069095405767253,
+        "mae": 0.5844276411163758,
+        "r2": 0.34627282246712365,
+        "spearman": 0.5843383669470626,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5888711452116455,
+        "mae": 0.43991748723297547,
+        "r2": 0.3799339001025267,
+        "spearman": 0.6244245156869895,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8501898032262859,
+        "mae": 0.5940660335587313,
+        "r2": 0.20357284179865998,
+        "spearman": 0.4741014598822923,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6813903644157305,
+        "mae": 0.5201107218997552,
+        "r2": 0.5867124581518747,
+        "spearman": 0.7596671292141639,
+        "n": 445
+      }
+    }
+  }
+}

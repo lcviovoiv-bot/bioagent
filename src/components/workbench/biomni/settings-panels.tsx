@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +20,9 @@ import { useI18n, T } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/messages";
 import { ProUpgradeDialog } from "@/components/workbench/biomni/pro-upgrade-dialog";
 import { SettingsCard, SettingsSwitch, Segmented } from "@/components/workbench/biomni/SettingsLayout";
+import { ConnectorsMcpPanel } from "@/components/settings/ConnectorsMcpPanel";
+import { OrgPreferencesPanel } from "@/components/settings/OrgPreferencesPanel";
+import { OrgPrivacyPanel } from "@/components/settings/OrgPrivacyPanel";
 import { DEFAULT_RESEARCH_AREA, RESEARCH_AREAS, RESEARCH_AREA_LABELS } from "@/lib/settings/research-areas";
 import {
   Dialog,
@@ -50,7 +53,7 @@ const SETTINGS_ERROR_TEXT: Record<string, string> = {
   unauthenticated: "请先登录后再修改设置。",
   settings_unavailable: "设置服务暂不可用，请稍后重试。",
   settings_secret_unavailable:
-    "服务器未配置集成密钥托管（BIOMNI_SETTINGS_SECRET），暂时无法保存或测试 API 密钥。",
+    "服务器未配置集成密钥托管，暂时无法保存或测试 API 密钥。",
   user_not_found: "当前账户不存在，请重新登录。",
   invalid_profile: "资料格式无效，请检查网址、ORCID 与研究领域。",
   invalid_privacy: "隐私设置格式无效。",
@@ -59,6 +62,11 @@ const SETTINGS_ERROR_TEXT: Record<string, string> = {
   connector_exists: "已有同名连接器。",
   connector_not_found: "连接器不存在或已被删除。",
   builtin_connector: "内置连接器不能删除。",
+  connector_oauth_required: "这个连接器还没有凭据，请先授权或保存令牌。",
+  connector_probe_unsupported: "云存储连接器暂不支持服务端连通性探测。",
+  connector_probe_failed: "服务端没有确认这个连接可用。",
+  connector_auth_mode: "只有「令牌授权」的自定义连接器可以直接保存令牌。",
+  invalid_credential: "令牌格式无效（需 8–4096 个字符）。",
   invalid_integration: "API 密钥格式无效（需 8–512 个字符）。",
   unknown_integration: "未知的集成。",
   integration_not_configured: "请先保存 API 密钥。",
@@ -68,6 +76,27 @@ const SETTINGS_ERROR_TEXT: Record<string, string> = {
 
 function settingsErrorText(code: string): string {
   return SETTINGS_ERROR_TEXT[code] ?? `请求失败（${code}）。`;
+}
+
+/**
+ * Reasons the connector probe reports (`POST .../probe`). Kept next to the
+ * settings error table because both end up in the same alert line; the
+ * distinction that matters to a user is "fix your credential" vs "their server
+ * is down" vs "we could not even try".
+ */
+const PROBE_REASON_TEXT: Record<string, string> = {
+  connector_oauth_required: "这个连接器还没有凭据，请先授权或保存令牌。",
+  connector_probe_unsupported: "云存储连接器暂不支持服务端连通性探测。",
+  mcp_unauthorized: "对方拒绝了凭据（HTTP 401/403），请重新授权。",
+  mcp_unreachable: "连不上对方服务器，请检查地址与网络。",
+  mcp_timeout: "连接对方服务器超时（8 秒）。",
+  mcp_url_rejected: "服务器地址没有通过安全策略。",
+  mcp_bad_response: "对方返回了无法解析的响应。",
+  mcp_rpc_error: "对方在 JSON-RPC 层返回了错误。",
+};
+
+function probeReasonText(reason: string): string {
+  return PROBE_REASON_TEXT[reason] ?? `服务端未能确认这个连接（${reason}）。`;
 }
 
 async function responseError(response: Response): Promise<string> {
@@ -358,9 +387,95 @@ export function PersonalizationPanel() {
   const [reuseLast, setReuseLast] = useState(false);
   const [autoReview, setAutoReview] = useState(true);
   const [subAgents, setSubAgents] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  // 读回：刷新后必须还是用户改过的值（原先控件只有本地 state，一刷新全复位）。
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/settings/personalization", { headers: authHeaders(), cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as Partial<{
+          codeLang: "python" | "r" | "any";
+          imageFormat: "png" | "svg" | "any";
+          theme: "classic" | "modern";
+          instructions: string[];
+          reuseLast: boolean;
+          autoReview: boolean;
+          subAgents: boolean;
+        }>;
+        if (!alive) return;
+        if (data.codeLang) setLang(data.codeLang);
+        if (data.imageFormat) setImgFormat(data.imageFormat);
+        if (data.theme) setTheme(data.theme);
+        if (Array.isArray(data.instructions)) setInstructions(data.instructions);
+        if (typeof data.reuseLast === "boolean") setReuseLast(data.reuseLast);
+        if (typeof data.autoReview === "boolean") setAutoReview(data.autoReview);
+        if (typeof data.subAgents === "boolean") setSubAgents(data.subAgents);
+      } catch {
+        if (alive) setSaveError("读取个性化设置失败，当前显示的是默认值。");
+      } finally {
+        if (alive) setLoaded(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const payload = useMemo(
+    () => ({ codeLang: lang, imageFormat: imgFormat, theme, instructions, reuseLast, autoReview, subAgents }),
+    [lang, imgFormat, theme, instructions, reuseLast, autoReview, subAgents],
+  );
+
+  // 防抖保存：整对象一次 PUT，多改几项不会互相覆盖，也不会每敲一个字打一次库。
+  // `loaded` 之前不保存，否则默认值会在读回完成前把服务端已有设置冲掉。
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        setSaving(true);
+        try {
+          const res = await fetch("/api/settings/personalization", {
+            method: "PUT",
+            headers: { ...authHeaders(), "content-type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          setSaveError("");
+        } catch {
+          setSaveError("保存失败：改动只在本次页面有效，刷新后会丢失。");
+        } finally {
+          setSaving(false);
+        }
+      })();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [loaded, payload]);
 
   return (
-    <SettingsCard title={t("settings.personalizationTitle")}>
+    <div className="space-y-6">
+      <SettingsCard title={t("settings.personalizationTitle")}>
+      <p className="mb-3 text-xs text-muted-foreground">
+        {locale === "en"
+          ? "These preferences apply only to newly created tasks; running and finished conversations keep their own settings."
+          : "这些偏好只对新建任务生效；正在运行或已完成的对话保持原有设置。"}
+      </p>
+      {saveError ? (
+        <p
+          role="alert"
+          className="mb-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+        >
+          {saveError}
+        </p>
+      ) : saving ? (
+        <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
+          {locale === "en" ? "Saving…" : "保存中…"}
+        </p>
+      ) : null}
       <div className="space-y-5">
         <div className="space-y-2">
           <label className={labelSmCls}>{t("settings.preferredLanguage")}</label>
@@ -518,6 +633,14 @@ export function PersonalizationPanel() {
         />
       </div>
     </SettingsCard>
+
+    <SettingsCard
+      title="偏好与通知"
+      description="头像、外观主题、通知渠道与账户邮箱管理。"
+    >
+      <OrgPreferencesPanel />
+    </SettingsCard>
+    </div>
   );
 }
 
@@ -587,12 +710,34 @@ export function ConnectorsPanel({
         headers: mutationHeaders(),
         body: JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(await responseError(response));
+      if (!response.ok) {
+        const message = await responseError(response);
+        // A refused connect only says "probe failed"; ask once more for the
+        // named reason so the panel can say *why* instead of "unknown error".
+        if (body.connected === true) throw new Error(await probeErrorText(key, message));
+        throw new Error(message);
+      }
       await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "连接器更新失败。");
     } finally {
       setBusy("");
+    }
+  }
+
+  /** Last resort only: the PATCH already recorded the failure. */
+  async function probeErrorText(key: string, fallback: string): Promise<string> {
+    try {
+      const response = await fetch(`/api/settings/connectors/${encodeURIComponent(key)}/probe`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      if (!response.ok) return fallback;
+      const body = (await response.json()) as { ok?: boolean; reason?: string };
+      if (body.ok || typeof body.reason !== "string") return fallback;
+      return probeReasonText(body.reason);
+    } catch {
+      return fallback;
     }
   }
 
@@ -735,6 +880,8 @@ export function ConnectorsPanel({
           </div>
         )}
       </SettingsCard>
+
+      <ConnectorsMcpPanel enabled />
 
       {enterpriseExternalIntegrations && (
         <SettingsCard
@@ -1125,20 +1272,33 @@ export function PrivacyPanel() {
   }
 
   return (
-    <SettingsCard title="隐私">
-      <div className="space-y-3">
-        <SwitchRow
-          title="帮助改善智生云算"
-          desc="允许使用您的任务会话来训练和改进智生云算（BioAgent）AI 模型。"
-          checked={optIn}
-          onChange={(value) => void update(value)}
-          bordered={false}
-        />
-        {loading && <p role="status" className="text-xs text-muted-foreground"><T>{"加载隐私设置…"}</T></p>}
-        {saving && <p role="status" className="text-xs text-muted-foreground"><T>{"保存中…"}</T></p>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      </div>
-    </SettingsCard>
+    <div className="space-y-6">
+      <SettingsCard title="隐私">
+        <div className="space-y-3">
+          <SwitchRow
+            title="帮助改善智生云算"
+            desc="允许使用您的任务会话来训练和改进智生云算（BioAgent）AI 模型。"
+            checked={optIn}
+            onChange={(value) => void update(value)}
+            bordered={false}
+          />
+          {loading && <p role="status" className="text-xs text-muted-foreground"><T>{"加载隐私设置…"}</T></p>}
+          {saving && <p role="status" className="text-xs text-muted-foreground"><T>{"保存中…"}</T></p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {/* 说清作用范围：用户会合理地以为这个开关会影响团队/组织里的其他成员。 */}
+          <p className="text-xs text-muted-foreground">
+            <T>{"该设置仅适用于此个人工作区中新建的任务；已共享到团队或组织的内容不受影响。"}</T>
+          </p>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard
+        title="数据导出与账户隐私"
+        description="导出您的 BioAgent（智生云算）个人数据副本，或按 7 天冷静期自助申请账户注销。"
+      >
+        <OrgPrivacyPanel />
+      </SettingsCard>
+    </div>
   );
 }
 
@@ -1336,6 +1496,7 @@ export function BillingPanel({ walletFen }: { walletFen?: number }) {
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
         activeUntil={pro?.subscription?.endsAt ?? null}
+        entryPoint="settings"
       />
     </>
   );
@@ -1350,7 +1511,7 @@ const inputCls =
 const labelCls = "text-sm font-medium leading-none";
 const labelSmCls = "text-sm font-medium";
 const primaryBtnCls =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[var(--accent-hover)]";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#3565D1]";
 const outlineBtnCls =
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground";
 const iconBtnCls =

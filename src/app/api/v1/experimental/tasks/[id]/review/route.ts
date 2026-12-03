@@ -5,6 +5,8 @@ import { runningTaskCapacity, RUNNING_TASK_STATUSES } from "@/lib/api-keys/concu
 import { publicApiCreditsState } from "@/lib/api-keys/credits";
 import { hasScope } from "@/lib/api-keys/key";
 import { publicApiLimiter } from "@/lib/api-keys/limit";
+import { appendReviewContext, runningReviewFromContext, settleReviewContext } from "@/lib/api-keys/public-view";
+import { newId } from "@/lib/ids";
 import { runScienceReview, scienceReviewModelAvailable } from "@/lib/science-review/task-review";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +19,12 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
  * (`src/lib/science-review/task-review.ts`) against the task's latest message and
  * answers immediately with `{type:"task_review", id, status:"running"}`; the
  * review itself runs after the response via Next's `after()`.
+ *
+ * The review is also a task-level record (`Conversation.context.apiReviews`,
+ * see `public-view.ts`): the ack writes it as `running`, the background task
+ * settles it to `done` (with the reviewed `message_id`) or `failed` (with the
+ * stable error code), and `GET /tasks/{id}` reads it back. Calling this while a
+ * review is running returns the running state instead of starting a second one.
  *
  * Preconditions are checked synchronously so the ack never hides an immediate
  * refusal: task must exist, have material, the model must be configured, the
@@ -42,9 +50,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
   const task = await prisma.conversation.findFirst({
     where: { id, userId: identity.userId },
-    select: { id: true, _count: { select: { messages: true } } },
+    select: { id: true, context: true, _count: { select: { messages: true } } },
   });
   if (!task) return apiError("task_not_found", 404);
+
+  // "Calling this while a review is running returns the running state."
+  if (runningReviewFromContext(task.context)) {
+    return apiJson({ type: "task_review", id, status: "running" });
+  }
+
   if (task._count.messages === 0) return apiError("review_material_missing", 422);
   if (!scienceReviewModelAvailable()) return apiError("review_model_unavailable", 503);
 
@@ -55,10 +69,37 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return apiError(capacity.code, 429, { headers: { "retry-after": "60" } });
   }
 
+  const reviewId = newId("rev");
+  await prisma.conversation.update({
+    where: { id },
+    data: {
+      context: appendReviewContext(task.context, {
+        id: reviewId,
+        type: "scientific_review",
+        status: "running",
+        created_at: new Date().toISOString(),
+        message_id: null,
+        error_message: null,
+      }),
+    },
+  });
+
   after(async () => {
-    // A failed background review stays unreported on the task (the captured ack
-    // is fire-and-forget); it never fabricates findings.
-    await runScienceReview({ userId: identity.userId, conversationId: id }).catch(() => undefined);
+    // A failed background review is recorded on the task with its stable code
+    // (never a fabricated finding), so the caller can see why nothing appeared.
+    const result = await runScienceReview({ userId: identity.userId, conversationId: id }).catch(() => ({
+      ok: false as const,
+      status: 503,
+      code: "review_model_failed" as const,
+    }));
+    const current = await prisma.conversation
+      .findFirst({ where: { id, userId: identity.userId }, select: { context: true } })
+      .catch(() => null);
+    if (!current) return;
+    const context = result.ok
+      ? settleReviewContext(current.context, { id: reviewId, status: "done", messageId: result.messageId })
+      : settleReviewContext(current.context, { id: reviewId, status: "failed", errorMessage: result.code });
+    await prisma.conversation.update({ where: { id }, data: { context } }).catch(() => undefined);
   });
   return apiJson({ type: "task_review", id, status: "running" });
 }

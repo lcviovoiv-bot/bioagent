@@ -1,47 +1,57 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { DocMarkdown } from "@/components/docs/doc-markdown";
+import { notFound, permanentRedirect } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CopyPageButton } from "@/components/docs/copy-page-button";
+import { DocMarkdown } from "@/components/docs/doc-markdown";
 import { DocsShell } from "@/components/docs/docs-shell";
 import { PRODUCT_NAME_EN, PRODUCT_NAME_ZH } from "@/lib/brand";
-import { getDocPage } from "@/lib/docs/content";
-import { DOC_ORDER, DOC_SECTIONS, docNeighbours, findDoc } from "@/lib/docs/manifest";
+import {
+  extractHeadings,
+  getDocPage,
+  splitDocHeader,
+} from "@/lib/docs/content";
+import {
+  DOC_SLUG_ALIASES,
+  canonicalDocSlug,
+  docNeighbours,
+  findDoc,
+  type DocHttpMethod,
+} from "@/lib/docs/manifest";
 import { readLocale } from "@/lib/i18n/server";
 import { readCapabilities } from "@/lib/runtime/capabilities";
+import { cn } from "@/lib/utils";
 
 type PageProps = { params: Promise<{ slug?: string[] }> };
 
-const COPY = {
-  zh: {
-    indexTitle: "文档中心",
-    indexLead: `按功能、API 与支持分类整理的${PRODUCT_NAME_ZH}使用说明。左侧选择条目，或从下面的分组进入。`,
-    pages: "篇文档",
-    prev: "上一篇",
-    next: "下一篇",
-    start: "从产品介绍开始",
-  },
-  en: {
-    indexTitle: "Docs",
-    indexLead: "Guides for features, API and support. Pick a section below, or use the sidebar.",
-    pages: "pages",
-    prev: "Previous",
-    next: "Next",
-    start: "Start with the introduction",
-  },
-} as const;
+/** Anchors preserved on the Help Center welcome landing view (`/docs`). */
+export const WELCOME_SECTION_ANCHORS = [
+  "choose-a-path",
+  "what-you-can-do",
+  "browse-by-topic",
+  "deployment-options",
+  "related-guides",
+] as const;
 
-function resolveSlug(slug?: string[]): string | null {
-  if (!slug || slug.length === 0) return null;
+const METHOD_BADGE: Record<DocHttpMethod, string> = {
+  GET: "bg-[#EDF3FE] text-[#2E4780] border-[#C7D7FF]",
+  POST: "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]",
+  PUT: "bg-[#F8FBFF] text-[#466CC1] border-[#B5C7FE]",
+  PATCH: "bg-[#F8FBFF] text-[#466CC1] border-[#B5C7FE]",
+  DELETE: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]",
+};
+
+function resolveSlug(slug?: string[]): string {
+  if (!slug || slug.length === 0) return "introduction";
   return slug.join("/");
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const lang = await readLocale();
-  const key = resolveSlug(slug);
-  const item = key ? findDoc(key) : undefined;
-  const docsLabel = lang === "en" ? "Docs" : "文档";
+  const key = canonicalDocSlug(resolveSlug(slug));
+  const item = findDoc(key);
+  const docsLabel = lang === "en" ? "Help Center" : "帮助中心";
   const brandName = lang === "en" ? PRODUCT_NAME_EN : PRODUCT_NAME_ZH;
   if (!item) return { title: { absolute: `${docsLabel} · ${brandName}` } };
   return {
@@ -50,82 +60,81 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-function tocFor(markdown: string): { id: string; text: string }[] {
-  return [...markdown.matchAll(/^##\s+(.+)$/gm)]
-    .map((match) => {
-      const text = match[1].replace(/[*_`]/g, "").trim();
-      const id = text.toLowerCase().replace(/[^\p{Letter}\p{Number}\s-]/gu, "").trim().replace(/\s+/g, "-");
-      return { id, text };
-    })
-    .filter((item) => item.text && item.id);
-}
-
 export default async function DocsPage({ params }: PageProps) {
   const { slug } = await params;
-  const lang = await readLocale();
-  const copy = COPY[lang];
-  const key = resolveSlug(slug);
+  const rawKey = resolveSlug(slug);
 
-  if (!key) {
-    return (
-      <DocsShell lang={lang} docsBase={readCapabilities().docsUrl}>
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.indexTitle}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.indexLead}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {DOC_ORDER.length} {copy.pages}
-          </p>
-        </div>
-
-        <div className="space-y-8">
-          {DOC_SECTIONS.map((section) => (
-            <section key={section.id}>
-              <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {section.title[lang]}
-              </h2>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {section.items.map((item) => (
-                  <Link
-                    key={item.slug}
-                    href={`/docs/${item.slug}`}
-                    className="group rounded-lg border border-border bg-card px-3.5 py-3 transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/5"
-                  >
-                    <span className="block text-sm font-medium text-foreground group-hover:text-emerald-800 dark:group-hover:text-emerald-300">
-                      {item.title[lang]}
-                    </span>
-                    {item.summary?.[lang] ? (
-                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                        {item.summary[lang]}
-                      </span>
-                    ) : null}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </DocsShell>
-    );
+  // Redirect legacy aliases cleanly (e.g. /docs/features/deployment-options -> /docs/deployment-options)
+  if (rawKey in DOC_SLUG_ALIASES) {
+    permanentRedirect(`/docs/${DOC_SLUG_ALIASES[rawKey]}`);
   }
 
+  const lang = await readLocale();
+  const key = canonicalDocSlug(rawKey);
   const page = getDocPage(key, lang);
   if (!page) notFound();
 
+  const { item, markdown, fallback } = page;
+  const { title: mdTitle, subtitle: mdSubtitle, body } = splitDocHeader(markdown);
+  const displayTitle = mdTitle || item.title[lang];
+  const displaySubtitle = mdSubtitle || item.summary?.[lang];
+  const toc = extractHeadings(body);
   const { prev, next } = docNeighbours(key);
-  const section = DOC_SECTIONS.find((entry) => entry.items.some((item) => item.slug === key));
+  const breadcrumb = item.breadcrumb[lang];
 
   return (
-    <DocsShell lang={lang} docsBase={readCapabilities().docsUrl} activeSlug={key} toc={tocFor(page.markdown)}>
-      {section ? (
-        <p className="mb-2 text-[13px] font-medium text-[#4868B2]">
-          {section.title[lang]}
-        </p>
-      ) : null}
+    <DocsShell
+      lang={lang}
+      docsBase={readCapabilities().docsUrl}
+      activeSlug={key}
+      activeTab={item.tab}
+      toc={toc}
+    >
+      {/* Mono uppercase breadcrumb + serif H1 + right-aligned Copy page button */}
+      <header className="mb-8">
+        {breadcrumb.length > 0 ? (
+          <p className="docs-mono-label mb-2.5 flex flex-wrap items-center gap-1.5">
+            {breadcrumb.map((part, idx) => (
+              <span key={`${part}-${idx}`} className="inline-flex items-center gap-1.5">
+                {idx > 0 ? <span aria-hidden="true">/</span> : null}
+                <span>{part}</span>
+              </span>
+            ))}
+          </p>
+        ) : null}
 
-      {page.fallback ? (
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="docs-serif min-w-0 flex-1 text-[2.4rem] leading-[1.1] tracking-[-0.01em] text-[var(--docs-ink)] sm:text-[2.6rem]">
+            {displayTitle}
+          </h1>
+          <CopyPageButton markdown={markdown} lang={lang} />
+        </div>
+
+        {displaySubtitle ? (
+          <p className="mt-3 text-[16.5px] leading-[1.55] text-[var(--docs-ink-muted)]">
+            {displaySubtitle}
+          </p>
+        ) : null}
+
+        {item.method && item.endpoint ? (
+          <div className="mt-4 inline-flex max-w-full items-center gap-2.5 rounded-lg border border-[var(--docs-border)] bg-[var(--docs-card)] px-3 py-1.5 font-mono text-xs">
+            <span
+              className={cn(
+                "rounded border px-1.5 py-0.5 text-[10.5px] font-semibold leading-none",
+                METHOD_BADGE[item.method],
+              )}
+            >
+              {item.method}
+            </span>
+            <span className="truncate text-[var(--docs-ink)]">{item.endpoint}</span>
+          </div>
+        ) : null}
+      </header>
+
+      {fallback ? (
         <p
           data-testid="docs-translation-notice"
-          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800"
+          className="mb-6 rounded-xl border border-[var(--docs-accent-border)] bg-[var(--docs-accent-soft)] px-4 py-2.5 text-[13.5px] text-[var(--docs-accent-ink)]"
         >
           {lang === "zh"
             ? "本页暂无中文译文，以下为英文原文。"
@@ -133,35 +142,45 @@ export default async function DocsPage({ params }: PageProps) {
         </p>
       ) : null}
 
-      <CopyPageButton markdown={page.markdown} lang={lang} />
-      <DocMarkdown markdown={page.markdown} />
+      <DocMarkdown markdown={body} />
 
-      <nav className="mt-12 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:justify-between">
-        {prev ? (
-          <Link
-            href={`/docs/${prev.slug}`}
-            className="group rounded-lg border border-border px-3 py-2 transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/5"
-          >
-            <span className="block text-[11px] text-muted-foreground">{copy.prev}</span>
-            <span className="text-sm font-medium text-foreground group-hover:text-emerald-800 dark:group-hover:text-emerald-300">
-              {prev.title[lang]}
-            </span>
-          </Link>
-        ) : (
-          <span />
-        )}
-        {next ? (
-          <Link
-            href={`/docs/${next.slug}`}
-            className="group rounded-lg border border-border px-3 py-2 text-right transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 sm:ml-auto dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/5"
-          >
-            <span className="block text-[11px] text-muted-foreground">{copy.next}</span>
-            <span className="text-sm font-medium text-foreground group-hover:text-emerald-800 dark:group-hover:text-emerald-300">
-              {next.title[lang]}
-            </span>
-          </Link>
-        ) : null}
-      </nav>
+      {/* Minimalist Prev / Next pagination matching the live Help Center */}
+      {prev || next ? (
+        <nav
+          aria-label={lang === "zh" ? "文档分页导航" : "Page navigation"}
+          className="mt-14 flex items-center justify-between gap-4 border-t border-[var(--docs-border)] pt-6 text-sm"
+        >
+          {prev ? (
+            <Link
+              href={`/docs/${prev.slug}`}
+              className="group inline-flex items-center gap-1.5 font-medium text-[var(--docs-ink-muted)] transition-colors hover:text-[var(--docs-accent)]"
+            >
+              <ChevronLeft
+                className="h-4 w-4 text-[var(--docs-ink-subtle)] transition-transform group-hover:-translate-x-0.5 group-hover:text-[var(--docs-accent)]"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+              <span>{prev.navLabel?.[lang] ?? prev.title[lang]}</span>
+            </Link>
+          ) : (
+            <span />
+          )}
+
+          {next ? (
+            <Link
+              href={`/docs/${next.slug}`}
+              className="group ml-auto inline-flex items-center gap-1.5 text-right font-medium text-[var(--docs-ink-muted)] transition-colors hover:text-[var(--docs-accent)]"
+            >
+              <span>{next.navLabel?.[lang] ?? next.title[lang]}</span>
+              <ChevronRight
+                className="h-4 w-4 text-[var(--docs-ink-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--docs-accent)]"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </DocsShell>
   );
 }

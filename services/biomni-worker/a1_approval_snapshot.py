@@ -22,7 +22,16 @@ _RESOURCES={'total_memory_mib','controller_memory_mib','payload_memory_mib','tot
 _LIMITS={'maxFiles':16,'maxFileBytes':16777216,'maxTotalBytes':33554432,'maxNameLength':128}
 _HEX=re.compile(r'[a-f0-9]{64}\Z');_IDENT=re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z')
 _IMAGE=re.compile(r'[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,240}@sha256:[a-f0-9]{64}\Z')
-_NAME=re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z');_DEVICE=re.compile(r'^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)',re.I)
+# 128 UTF-8 bytes, ASCII + Han/kana/Hangul: mirrors a1_sandbox_payload/session
+# and a1_docker_frames. The frozen outputLimits.maxNameLength stays 128, which this
+# byte cap always satisfies (1 byte per code point minimum).
+_NAME=re.compile(r'[0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af][0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af._-]*\Z');_DEVICE=re.compile(r'^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)',re.I)
+_MAX_NAME_BYTES=128
+def _name_ok(name):
+    if not isinstance(name,str) or '..' in name:return False
+    try:size=len(name.encode('utf-8'))
+    except UnicodeEncodeError:return False  # lone surrogate
+    return size<=_MAX_NAME_BYTES and bool(_NAME.fullmatch(name))
 _SAFE=9007199254740991
 
 @dataclass(frozen=True)
@@ -94,7 +103,7 @@ def _policy(raw,plan,budget):
     if not isinstance(outputs,list) or len(outputs)>16:raise SnapshotError('invalid_outputs')
     seen=set()
     for name in outputs:
-        if (not isinstance(name,str) or not _NAME.fullmatch(name) or '..' in name or not re.search(r'\.(csv|tsv|json|txt|png|pdf)\Z',name)
+        if (not _name_ok(name) or not re.search(r'\.(csv|tsv|json|txt|png|pdf)\Z',name)
             or _DEVICE.match(name) or name.lower() in seen):raise SnapshotError('invalid_outputs')
         seen.add(name.lower())
     return envelope,tuple(outputs)

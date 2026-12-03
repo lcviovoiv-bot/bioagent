@@ -1,0 +1,44 @@
+[
+  {
+    "label": "plan-schema(zod)",
+    "file": "chunks/__next_static_chunks_3191-80639f8f2ff7567b.js",
+    "bytes": 69009,
+    "sha256": "13fa1419e5999cf0"
+  },
+  {
+    "label": "plan-graph-card",
+    "file": "chunks_lazy/static_chunks_8395.816eb972e2f84eae.js",
+    "bytes": 6431,
+    "sha256": "5bc0e7a09e15efc3"
+  },
+  {
+    "label": "session-api",
+    "file": "chunks/__next_static_chunks_9052-601e91fe9bd691e0.js",
+    "bytes": 49844,
+    "sha256": "f38b29c4a2c78ec1"
+  },
+  {
+    "label": "run-options+composer-sentinel",
+    "file": "chunks/__next_static_chunks_7008-39c99630abeedd29.js",
+    "bytes": 151612,
+    "sha256": "905a95a008c4789e"
+  },
+  {
+    "label": "exec-graph-nodes",
+    "file": "chunks/__next_static_chunks_6741-fd5f76b60f497f0b.js",
+    "bytes": 23071,
+    "sha256": "6057854bce590662"
+  },
+  {
+    "label": "child-tree+channel-hooks",
+    "file": "chunks/__next_static_chunks_6091-be3d7ceb01e46ff3.js",
+    "bytes": 45925,
+    "sha256": "18582e00d4cb4fef"
+  },
+  {
+    "label": "session-normalize",
+    "file": "chunks/__next_static_chunks_7597-735d142a3433f799.js",
+    "bytes": 34936,
+    "sha256": "9d37edc820d9175f"
+  }
+]

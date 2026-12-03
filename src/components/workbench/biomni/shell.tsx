@@ -1,7 +1,9 @@
 "use client";
 
+import { useWorkbenchProjectId } from "@/components/workbench/project-context";
+
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   ArrowUpDown,
@@ -35,6 +37,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { readLocal, writeLocal } from "@/lib/safe-storage";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useI18n } from "@/lib/i18n";
@@ -42,13 +45,19 @@ import type { UploadedFile } from "@/lib/uploads/client";
 import { describeDuplicates, uploadFiles } from "@/lib/uploads/client";
 import { extractClipboardImageFiles, isImageAttachmentName } from "@/lib/uploads/paste-image";
 import { ComposerAddMenu } from "@/components/workbench/ComposerAddMenu";
+import { ComposerRunOptionsMenu } from "@/components/workbench/ComposerRunOptionsMenu";
+import { OrgChangelogBell } from "@/components/settings/OrgChangelogBell";
+import {
+  shouldPromptSwarmUpgrade,
+  upgradeIntent,
+  type UpgradeEntryPoint,
+} from "@/components/billing/upgrade-entry";
 import {
   ComposerTypeahead,
   getComposerFieldCaret,
   setComposerFieldCaret,
   useComposerTypeahead,
 } from "@/components/workbench/ComposerTypeahead";
-import { MAX_SMILES_LENGTH, moleculePromptBlock, sanitizeSmiles } from "@/lib/runtime/molecule-input";
 import { BIOMNI_LAYOUT } from "./layout-spec";
 import { toast } from "sonner";
 import { Image as ImageIcon } from "lucide-react";
@@ -328,7 +337,7 @@ export function useDragHeight(
   // 恢复上次的手工高度（同一浏览器里保持用户习惯）
   useEffect(() => {
     if (!storageKey) return;
-    const raw = window.localStorage.getItem(storageKey);
+    const raw = readLocal(storageKey);
     const n = raw ? Number.parseInt(raw, 10) : Number.NaN;
     if (Number.isFinite(n)) setHeight(Math.min(max, Math.max(min, n)));
   }, [storageKey, min, max]);
@@ -356,7 +365,7 @@ export function useDragHeight(
       dragging.current = false;
       setActive(false);
       setHeight((h) => {
-        if (storageKey) window.localStorage.setItem(storageKey, String(Math.round(h)));
+        if (storageKey) writeLocal(storageKey, String(Math.round(h)));
         return h;
       });
     }
@@ -377,13 +386,13 @@ export function useDragHeight(
         const delta = e.key === "ArrowUp" ? step : -step;
         setHeight((h) => {
           const next = Math.min(max, Math.max(min, h + delta));
-          if (storageKey) window.localStorage.setItem(storageKey, String(next));
+          if (storageKey) writeLocal(storageKey, String(next));
           return next;
         });
       } else if (e.key === "Home") {
         e.preventDefault();
         setHeight(initial);
-        if (storageKey) window.localStorage.setItem(storageKey, String(initial));
+        if (storageKey) writeLocal(storageKey, String(initial));
       }
     },
     [initial, max, min, storageKey],
@@ -411,7 +420,7 @@ export function useDragSplitPercent(
 
   useEffect(() => {
     if (!storageKey) return;
-    const raw = window.localStorage.getItem(storageKey);
+    const raw = readLocal(storageKey);
     const n = raw ? Number.parseFloat(raw) : Number.NaN;
     if (Number.isFinite(n)) setPercent(Math.min(maxPercent, Math.max(minPercent, n)));
   }, [storageKey, minPercent, maxPercent]);
@@ -442,7 +451,7 @@ export function useDragSplitPercent(
       setActive(false);
       setPercent((p) => {
         const next = Math.round(p * 10) / 10;
-        if (storageKey) window.localStorage.setItem(storageKey, String(next));
+        if (storageKey) writeLocal(storageKey, String(next));
         return next;
       });
     }
@@ -462,13 +471,13 @@ export function useDragSplitPercent(
         const delta = e.key === "ArrowUp" ? step : -step;
         setPercent((p) => {
           const next = Math.min(maxPercent, Math.max(minPercent, p + delta));
-          if (storageKey) window.localStorage.setItem(storageKey, String(next));
+          if (storageKey) writeLocal(storageKey, String(next));
           return next;
         });
       } else if (e.key === "Home") {
         e.preventDefault();
         setPercent(initialPercent);
-        if (storageKey) window.localStorage.setItem(storageKey, String(initialPercent));
+        if (storageKey) writeLocal(storageKey, String(initialPercent));
       }
     },
     [initialPercent, maxPercent, minPercent, storageKey],
@@ -536,6 +545,13 @@ export function fileIconFor(name: string) {
   return <FileText className="h-3.5 w-3.5" />;
 }
 
+/**
+ * 云盘文件行的拖拽载荷。云盘里的行可以拖到「Project results」页签/结果区去发布
+ * （上游空态写的就是 "Drag results here to publish them"）。用私有 MIME 而不是
+ * `text/plain`：拖进编辑器/终端时不会掉出一串我们的内部 id。
+ */
+export const DRIVE_FILE_MIME = "application/x-bioagent-file";
+
 export function DriveFileRow({
   name,
   time,
@@ -543,6 +559,7 @@ export function DriveFileRow({
   active = false,
   fileId,
   highlighted = false,
+  dragPayload,
 }: {
   name: string;
   time: string;
@@ -553,6 +570,11 @@ export function DriveFileRow({
   fileId?: string;
   /** 刚被顶到云盘最前的那一行：短暂描边，说明「东西在这儿，不是没上传」。 */
   highlighted?: boolean;
+  /**
+   * 拖拽发布时放进 `DRIVE_FILE_MIME` 的值（发布接口的文件 id）。
+   * 只有任务产物（`out/`）才有：用户上传和被拖进来当"结果"发布是两件事。
+   */
+  dragPayload?: string;
 }) {
   const { t } = useI18n();
   return (
@@ -564,6 +586,15 @@ export function DriveFileRow({
       )}
       data-active={active ? "true" : undefined}
       data-file-id={fileId}
+      // 只有拿得到发布 id 的行才能拖：发布接口按 id 定位文件，靠文件名猜路径
+      // 在重名产物上会发错东西。
+      draggable={Boolean(dragPayload)}
+      onDragStart={(event) => {
+        if (!dragPayload) return;
+        event.dataTransfer.setData(DRIVE_FILE_MIME, dragPayload);
+        event.dataTransfer.setData("text/plain", name);
+        event.dataTransfer.effectAllowed = "copy";
+      }}
     >
       {fileIconFor(name)}
       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
@@ -594,12 +625,15 @@ export function DriveFileRow({
 /** 旧调用点兼容用；界面文案请走 t("topbar.forkBlocked") */
 export const TRANSFER_DISABLED_HINT = "只有共享项目中的会话可以移交。";
 
+export const ProjectNameContext = createContext<string | undefined>(undefined);
+
 export function ChatTopbar({
   projectName,
   taskTitle,
   skill,
   runtimeLabel,
   onShare,
+  isShared = false,
   onLayout,
   transferDisabled = true,
 }: {
@@ -608,6 +642,7 @@ export function ChatTopbar({
   skill?: string;
   runtimeLabel?: string;
   onShare?: () => void;
+  isShared?: boolean;
   onLayout?: (anchor: AnchorBox) => void;
   /**
    * 上游规则：只有共享项目里的会话才能移交。本站会话都挂在私人项目下，
@@ -616,6 +651,7 @@ export function ChatTopbar({
   transferDisabled?: boolean;
 }) {
   const { t } = useI18n();
+  const activeProjectName = useContext(ProjectNameContext);
   return (
     <div className="flex h-14 flex-shrink-0 items-center border-b border-border bg-background px-4">
       <div className="flex min-w-0 max-w-full items-center gap-1.5 text-sm">
@@ -623,7 +659,7 @@ export function ChatTopbar({
           type="button"
           className="font-medium hover:text-foreground text-muted-foreground transition-colors truncate min-w-0 max-w-[clamp(5rem,28vw,24rem)] shrink"
         >
-          {projectName}
+          {activeProjectName ?? projectName}
         </button>
         <span className="flex-shrink-0 text-muted-foreground">/</span>
         <span className="min-w-0 max-w-[clamp(8rem,40vw,36rem)] shrink truncate font-medium">
@@ -639,12 +675,16 @@ export function ChatTopbar({
         <div className="ml-1 flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            aria-label="分享此会话"
+            aria-label={t(isShared ? "topbar.shared" : "topbar.share")}
+            disabled={!onShare}
             onClick={onShare}
             className="inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors hover:bg-accent"
           >
-            <Share2 className="h-4 w-4" />
-            <span className="hidden text-xs sm:inline">{t("topbar.share")}</span>
+            <span className="relative inline-flex">
+              <Share2 className="h-4 w-4" />
+              {isShared && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-1 ring-background" />}
+            </span>
+            <span className="hidden text-xs sm:inline">{t(isShared ? "topbar.shared" : "topbar.share")}</span>
           </button>
           <button
             type="button"
@@ -694,7 +734,8 @@ export function ChatTopbar({
         </div>
       </div>
 
-      <div className="ml-auto flex flex-shrink-0 items-center pl-3">
+      <div className="ml-auto flex flex-shrink-0 items-center gap-2 pl-3">
+        <OrgChangelogBell />
         <span
           data-testid="task-runtime-readout"
           data-state="idle"
@@ -722,8 +763,6 @@ export function Composer({
   onStop,
   sending = false,
   disabled,
-  autoMode,
-  onAutoModeChange,
   model,
   onModelChange,
   tip,
@@ -738,7 +777,21 @@ export function Composer({
   selectedSkill,
   onRemoveSkill,
   drawMolecule = false,
+  dictationSlot,
+  modelSelectorSlot,
+  hideLegacyModelButton = false,
+  onCaretChange,
+  pendingCaret,
+  onPendingCaretApplied,
+  pricingTier = null,
+  swarmTask = false,
+  agentSwarmEnabled = false,
+  swarmEnabled,
+  onSwarmChange,
+  autoMode,
+  onAutoModeChange,
   autoModeAvailable = true,
+  onRequestUpgrade,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -746,8 +799,6 @@ export function Composer({
   onStop?: () => void;
   sending?: boolean;
   disabled?: boolean;
-  autoMode: boolean;
-  onAutoModeChange: (v: boolean) => void;
   model: string;
   onModelChange: (anchor: AnchorBox) => void;
   tip: string;
@@ -768,15 +819,29 @@ export function Composer({
   onRemoveSkill?: () => void;
   /** WP7-g: 分子绘制入口（SMILES），由服务端 capabilities 传入。 */
   drawMolecule?: boolean;
-  /** WP7-e: hide the Auto Mode switch when the capability is off. */
+  /** Mounted inside the relative composer container so DictationOverlay covers the card. */
+  dictationSlot?: ReactNode;
+  /** Mounted in the right toolbar when ModelSelector is enabled by feature flag. */
+  modelSelectorSlot?: ReactNode;
+  /** Hides legacy static model button when the flag-gated ModelSelector is active. */
+  hideLegacyModelButton?: boolean;
+  onCaretChange?: (caret: number) => void;
+  pendingCaret?: number | null;
+  onPendingCaretApplied?: () => void;
+  pricingTier?: string | null;
+  swarmTask?: boolean;
+  agentSwarmEnabled?: boolean;
+  swarmEnabled?: boolean;
+  onSwarmChange?: (next: boolean) => void;
+  autoMode?: boolean;
+  onAutoModeChange?: (next: boolean) => void;
   autoModeAvailable?: boolean;
+  onRequestUpgrade?: (entryPoint: UpgradeEntryPoint) => void;
 }) {
+  const projectId = useWorkbenchProjectId();
   const ref = useRef<HTMLDivElement | null>(null);
   const pasteBusy = useRef(false);
   const { t, locale } = useI18n();
-  const [moleculeOpen, setMoleculeOpen] = useState(false);
-  const [moleculeValue, setMoleculeValue] = useState("");
-  const [moleculeError, setMoleculeError] = useState("");
   // `disabled` from TaskShell means "send is unavailable" (empty draft), not
   // "input is locked". Archive keeps contenteditable="true" on an empty composer.
   const { typeaheadProps, onTextareaKeyDown, syncCaret, focusComposerTrigger } = useComposerTypeahead({
@@ -798,13 +863,27 @@ export function Composer({
     if (current !== value) {
       // Empty→value (mount / clear→restore) puts the caret at the end so
       // typeahead can see the active token; otherwise preserve the live caret.
-      const caret = current.length === 0 && value.length > 0 ? value.length : getComposerFieldCaret(el);
+      const fallback = current.length === 0 && value.length > 0 ? value.length : getComposerFieldCaret(el);
+      const caret = typeof pendingCaret === "number" ? pendingCaret : fallback;
       el.textContent = value;
-      setComposerFieldCaret(el, Math.min(caret, value.length));
+      const clamped = Math.min(Math.max(0, caret), value.length);
+      setComposerFieldCaret(el, clamped);
+      onCaretChange?.(clamped);
+      if (typeof pendingCaret === "number") onPendingCaretApplied?.();
+    } else if (typeof pendingCaret === "number") {
+      const clamped = Math.min(Math.max(0, pendingCaret), value.length);
+      setComposerFieldCaret(el, clamped);
+      onCaretChange?.(clamped);
+      onPendingCaretApplied?.();
     }
     el.style.height = "auto";
     el.style.height = `${Math.min(240, Math.max(44, el.scrollHeight))}px`;
-  }, [value]);
+  }, [value, pendingCaret, onCaretChange, onPendingCaretApplied]);
+
+  const reportCaret = useCallback(() => {
+    syncCaret();
+    if (ref.current) onCaretChange?.(getComposerFieldCaret(ref.current));
+  }, [onCaretChange, syncCaret]);
 
   const pasteImages = useCallback(
     async (clipboardData: DataTransfer | null) => {
@@ -816,7 +895,7 @@ export function Composer({
       // Local thumbnails for chips while the upload finishes (Biomni shows the image).
       const previews = new Map(images.map((image) => [image.name, URL.createObjectURL(image)]));
       try {
-        const result = await uploadFiles(images);
+        const result = await uploadFiles(images, { projectId });
         if (result.uploaded.length) {
           onFilesUploaded?.(
             result.uploaded.map((file) => ({
@@ -851,7 +930,7 @@ export function Composer({
       }
       return true;
     },
-    [locale, onFilesChanged, onFilesUploaded, onUploadingChange, sending],
+    [projectId, locale, onFilesChanged, onFilesUploaded, onUploadingChange, sending],
   );
   return (
     <div className="px-8" data-testid="composer-stack-region">
@@ -879,56 +958,6 @@ export function Composer({
           <div className="rounded-lg bg-card text-card-foreground shadow-lg border">
             <div className="p-2">
               <div className="flex flex-col gap-0">
-                {moleculeOpen ? (
-                  <div className="mb-2 rounded-md border border-border bg-muted/40 p-2" data-molecule-input="true">
-                    <div className="mb-1 text-[11px] font-medium text-foreground/80">分子 SMILES</div>
-                    <textarea
-                      value={moleculeValue}
-                      onChange={(event) => {
-                        setMoleculeValue(event.target.value);
-                        setMoleculeError("");
-                      }}
-                      rows={2}
-                      maxLength={MAX_SMILES_LENGTH}
-                      aria-label="SMILES"
-                      placeholder="例如 CCO 或 c1ccccc1"
-                      className="w-full resize-none rounded border border-border bg-background px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-ring"
-                    />
-                    {moleculeError ? <p className="mt-1 text-[11px] text-destructive">{moleculeError}</p> : null}
-                    <div className="mt-1 flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoleculeOpen(false);
-                          setMoleculeError("");
-                        }}
-                        className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-                      >
-                        取消
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const parsed = sanitizeSmiles(moleculeValue);
-                          if (!parsed.ok) {
-                            setMoleculeError(
-                              parsed.error === "empty" ? "请输入 SMILES" : parsed.error === "too_long" ? "SMILES 过长" : "SMILES 含非法字符",
-                            );
-                            return;
-                          }
-                          const block = moleculePromptBlock(parsed.smiles);
-                          onChange(value.trim() ? `${value.replace(/\s+$/, "")}\n\n${block}` : block);
-                          setMoleculeOpen(false);
-                          setMoleculeValue("");
-                          setMoleculeError("");
-                        }}
-                        className="rounded bg-primary px-2 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-                      >
-                        插入
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
                 {(attachments.length > 0 || selectedSkill) && <div className="flex flex-wrap gap-1.5 px-4 pt-2" aria-label={locale === "en" ? "Attached to this message" : "本轮附件与技能"} data-testid="composer-attachments">
                   {attachments.map((file, index) => {
                     const isImage = isImageAttachmentName(file.name);
@@ -982,7 +1011,7 @@ export function Composer({
                     onInput={(e) => {
                       const text = (e.currentTarget.innerText ?? "").replace(/\n$/, "");
                       onChange(text);
-                      syncCaret();
+                      reportCaret();
                     }}
                     onPaste={(e) => {
                       const images = extractClipboardImageFiles(e.clipboardData);
@@ -997,8 +1026,8 @@ export function Composer({
                       if (!plain) return;
                       document.execCommand("insertText", false, plain);
                     }}
-                    onClick={() => syncCaret()}
-                    onKeyUp={() => syncCaret()}
+                    onClick={() => reportCaret()}
+                    onKeyUp={() => reportCaret()}
                     onKeyDown={(e) => {
                       if (onTextareaKeyDown(e)) return;
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
@@ -1014,73 +1043,70 @@ export function Composer({
                   />
                 </div>
 
-                {/* 单行工具栏：左「+ / 自动 / ?」，右「模型 / 发送」 */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                {/* 单行工具栏：左「+ / 🎚️ 运行选项」，右「模型 / 🎤 / 发送」 */}
+                <div className="flex items-center justify-between gap-2 px-1 pt-1">
+                  <div className="flex min-w-0 items-center gap-1.5" data-testid="composer-left-cluster">
                     <ComposerAddMenu
                       side="up"
+                      size="sm"
                       disabled={sending}
                       onAttachFileRecords={onFilesUploaded}
                       onFilesChanged={onFilesChanged}
                       onUploadingChange={onUploadingChange}
                       onAttachSkill={onAttachSkill}
                       onComposerTrigger={focusComposerTrigger}
-                      onDrawMolecule={() => {
-                        setMoleculeOpen(true);
-                        setMoleculeError("");
-                      }}
                       onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
                     />
-                    {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
-                    {autoModeAvailable ? (
-                      <div className="flex items-center gap-2 px-3 py-1.5">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autoMode}
-                      aria-label={t("composer.auto")}
-                      onClick={() => onAutoModeChange(!autoMode)}
-                      className={cn(
-                        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-                        autoMode ? "bg-primary" : "bg-input",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "pointer-events-none block h-4 w-4 rounded-full bg-background shadow-sm ring-0 transition-transform",
-                          autoMode ? "translate-x-4" : "translate-x-0",
-                        )}
-                      />
-                    </button>
-                    <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">{t("composer.auto")}</span>
-                    <button
-                      type="button"
-                      aria-label="自动回答澄清问题并批准计划审核。"
-                      title={t("composer.autoHint")}
-                      className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground/70 hover:text-muted-foreground"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" strokeLinecap="round" />
-                        <path d="M12 17h.01" strokeLinecap="round" />
-                      </svg>
-                    </button>
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      data-testid="model-profile-selector"
-                      onClick={(e) => {
-                        const r = e.currentTarget.getBoundingClientRect();
-                        onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
+                    <ComposerRunOptionsMenu
+                      side="up"
+                      enableAutoMode={autoModeAvailable}
+                      autoMode={autoMode}
+                      onAutoModeChange={onAutoModeChange}
+                      agentSwarmEnabled={agentSwarmEnabled}
+                      swarmEnabled={swarmEnabled}
+                      onSwarmChange={onSwarmChange}
+                      swarmTask={swarmTask}
+                      pricingTier={pricingTier}
+                      disabled={sending}
+                      onNavigate={onNavigate ?? ((href) => window.location.assign(href))}
+                      onRequestUpgrade={(entryPoint) => {
+                        const plan: "free" | "pro" | "team" =
+                          pricingTier === "pro" || pricingTier === "team" ? pricingTier : "free";
+                        const intent = upgradeIntent(entryPoint);
+                        if (shouldPromptSwarmUpgrade({ plan, enterpriseDeployment: false, swarmTask }) || !agentSwarmEnabled) {
+                          if (onRequestUpgrade) {
+                            onRequestUpgrade(intent.entryPoint);
+                          } else if (onNavigate) {
+                            onNavigate("/pricing");
+                          } else if (typeof window !== "undefined") {
+                            window.dispatchEvent(
+                              new CustomEvent("bioagent:open-upgrade", {
+                                detail: { entryPoint: intent.entryPoint },
+                              }),
+                            );
+                          }
+                        }
                       }}
-                      className="flex h-7 min-w-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted sm:px-2.5"
-                    >
-                      <span className="truncate whitespace-nowrap">{model}</span>
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0" />
-                    </button>
+                    />
+                    {uploading && <span role="status" className="text-xs text-muted-foreground">{locale === "en" ? "Uploading…" : "上传中…"}</span>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" data-testid="composer-right-cluster">
+                    {modelSelectorSlot}
+                    {!hideLegacyModelButton && (
+                      <button
+                        type="button"
+                        data-testid="model-profile-selector"
+                        onClick={(e) => {
+                          const r = e.currentTarget.getBoundingClientRect();
+                          onModelChange({ top: r.top, left: r.left, width: r.width, height: r.height });
+                        }}
+                        className="flex h-8 min-w-0 items-center gap-1 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        <span className="truncate whitespace-nowrap">{model}</span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                      </button>
+                    )}
+                    {dictationSlot}
                     <button
                       type="button"
                       aria-label={sending ? "Stop" : t("composer.send")}
@@ -1095,11 +1121,11 @@ export function Composer({
                             }
                       }
                       className={cn(
-                        "inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-foreground p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                        sending ? "bg-[#DBE7FE] text-[#2F4C8F] hover:bg-[#C7D7FF]" : "bg-primary text-primary-foreground hover:bg-primary/90",
+                        "inline-flex h-9 w-9 items-center justify-center rounded-full p-0 shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                        sending ? "bg-muted text-foreground hover:bg-muted/80" : "bg-primary text-primary-foreground hover:bg-primary/90",
                       )}
                     >
-                      {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[3]" />}
+                      {sending ? <Pause className="h-4 w-4 fill-current" /> : <Send className="h-4 w-4 stroke-[2]" />}
                     </button>
                   </div>
                 </div>

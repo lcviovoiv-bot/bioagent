@@ -88,7 +88,12 @@ it("projects result metadata only from the owned project and exact task output",
   const downloadParams = { params: Promise.resolve({ id: task.id, resultId: `${message.id}:0` }) };
   const url = await resultDownload(request(key.plaintext), downloadParams);
   assert.equal(url.status, 200);
-  assert.equal((await url.json()).download_url, href(goodPath));
+  // 已知 ProjectFile 行的结果走公开内容路由（同一把 bearer key 可下载）。断言对
+  // `publicContentHref()` 复算，而不是写死某个 URL 形状 —— 13d0e521 把这里从
+  // `/api/files/...` 改成 `/api/v1/experimental/files/{id}/content` 时，写死的期望
+  // 就悄悄变成了红灯。
+  const { publicContentHref } = await import("../src/lib/api-keys/results");
+  assert.equal((await url.json()).download_url, publicContentHref(good.id));
   assert.equal((await resultDownload(request(otherKey.plaintext), downloadParams)).status, 404);
   assert.equal((await resultDownload(request(projectOnlyKey.plaintext), downloadParams)).status, 403);
 
@@ -394,5 +399,70 @@ describe("registered file download boundary", () => {
     catch (error) { if (unavailableSymlink(error)) return t.skip("directory symlinks unavailable"); throw error; }
     await register(user.projectId, parts, Buffer.from("owned metadata"));
     assert.equal((await download(parts, user.token)).status, 404);
+  });
+});
+
+/**
+ * 共享项目下的字节读面。
+ *
+ * 项目成员拿到的 relPath 以**归属人** id 开头，而前端 `apiFilesHref` 会先补自己的 id，
+ * 所以下载路由不能再用「第一段必须是调用者」当权限判据 —— 判据是 `resolveProjectAccess`
+ * 算出的角色。这里钉住三条：成员能读、工作区可见（同组织）能读、两者都不满足的人读不到。
+ */
+describe("shared project downloads", () => {
+  it("serves a member and a same-org workspace viewer, and refuses everyone else", async () => {
+    const host = await owner();
+    const mate = await owner();
+    const colleague = await owner();
+    const stranger = await owner();
+    const orgId = `org-shared-${++sequence}`;
+    await prisma.organization.create({ data: { id: orgId, name: "lab", slug: orgId, ownerUserId: host.id } });
+    await prisma.organizationMember.createMany({
+      data: [
+        { organizationId: orgId, userId: host.id, role: "owner" },
+        { organizationId: orgId, userId: colleague.id, role: "member" },
+      ],
+    });
+
+    const parts = [host.id, host.projectId, "out", "shared.txt"];
+    const bytes = Buffer.from("shared bytes");
+    const file = join(temp, "blobs", ...parts);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, bytes);
+    await register(host.projectId, parts, bytes);
+
+    // 显式成员（viewer）能读，且拿到的是归属人的字节。
+    await prisma.projectMember.create({ data: { projectId: host.projectId, userId: mate.id, role: "viewer" } });
+    const asMate = await download(parts, mate.token);
+    assert.equal(asMate.status, 200);
+    assert.equal(Buffer.from(await asMate.arrayBuffer()).toString(), bytes.toString());
+
+    const task = await prisma.conversation.create({ data: { userId: host.id, projectId: host.projectId } });
+    const taskParts = [host.id, host.projectId, "out", task.id, "private.txt"];
+    const taskFile = join(temp, "blobs", ...taskParts);
+    await mkdir(dirname(taskFile), { recursive: true });
+    await writeFile(taskFile, bytes);
+    await register(host.projectId, taskParts, bytes);
+    const { buildFilesArchive } = await import("../src/lib/files/archive");
+    const archive = () => buildFilesArchive(mate.id, [taskParts.join("/")]);
+    assert.equal((await download(taskParts, mate.token)).status, 403);
+    await assert.rejects(archive);
+    await prisma.conversation.update({ where: { id: task.id }, data: { sharedWithProjectId: host.projectId } });
+    assert.equal((await download(taskParts, mate.token)).status, 200);
+    assert.ok(await archive());
+    await prisma.conversation.update({ where: { id: task.id }, data: { sharedWithProjectId: null } });
+    assert.equal((await download(taskParts, mate.token)).status, 403);
+    await assert.rejects(archive);
+
+    // 工作区可见是显式开关：没开之前同组织也读不到。
+    assert.equal((await download(parts, colleague.token)).status, 403);
+    await prisma.project.update({ where: { id: host.projectId }, data: { workspaceAccess: "viewer" } });
+    assert.equal((await download(parts, colleague.token)).status, 200);
+    // 不同组织的人即使项目对工作区开放也读不到。
+    assert.equal((await download(parts, stranger.token)).status, 403);
+
+    // 撤销可见性后立刻回到 403（不靠缓存、不靠前端隐藏）。
+    await prisma.project.update({ where: { id: host.projectId }, data: { workspaceAccess: "" } });
+    assert.equal((await download(parts, colleague.token)).status, 403);
   });
 });

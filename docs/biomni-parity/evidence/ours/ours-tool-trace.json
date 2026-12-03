@@ -1,0 +1,55 @@
+{
+ "answer": "1 到 10 的和为 **55**。\n\n计算过程：1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 55（也可用公式 n(n+1)/2 = 10×11/2 = 55 验证）。",
+ "events": [
+  {
+   "type": "execute",
+   "round": 0,
+   "text": ""
+  },
+  {
+   "type": "observation",
+   "round": 0,
+   "text": "1 到 10 的和为: 55\n"
+  },
+  {
+   "type": "parse_error",
+   "round": 1,
+   "text": "no_tags"
+  },
+  {
+   "type": "execute",
+   "round": 2,
+   "text": ""
+  },
+  {
+   "type": "observation",
+   "round": 2,
+   "text": "[exec] \nIndentationError: unexpected indent (<string>, line 1)"
+  },
+  {
+   "type": "execute",
+   "round": 3,
+   "text": ""
+  },
+  {
+   "type": "observation",
+   "round": 3,
+   "text": "1 到 10 的和为: 55\n"
+  },
+  {
+   "type": "parse_error",
+   "round": 4,
+   "text": "no_tags"
+  },
+  {
+   "type": "solution",
+   "round": 5,
+   "text": "1 到 10 的和为 **55**。\n\n计算过程：1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 55（也可用公式 n(n+1)/2 = 10×11/2 = 55 验证）。"
+  },
+  {
+   "type": "answer",
+   "round": 5,
+   "text": "1 到 10 的和为 **55**。\n\n计算过程：1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 55（也可用公式 n(n+1)/2 = 10×11/2 = 55 验证）。"
+  }
+ ]
+}

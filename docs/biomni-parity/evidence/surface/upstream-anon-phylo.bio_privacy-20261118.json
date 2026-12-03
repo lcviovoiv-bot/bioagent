@@ -1,0 +1,386 @@
+{
+ "requested": "https://phylo.bio/privacy",
+ "ts": "2026-11-18T08:34:48.292Z",
+ "docStatus": [
+  200
+ ],
+ "url": "https://phylo.bio/privacy",
+ "title": "Phylo - AI Agents for Biomedical Research",
+ "ready": "complete",
+ "htmlLen": 112741,
+ "bodyKids": 23,
+ "scripts": 41,
+ "chars": 46226,
+ "head": "Use Cases\nEnterprise\nResearch\nBlog\nCompany\nAbout\nCareers\nPricing\nBiomni Lab\n← Back to home\nPrivacyNotice\n\nLastUpdated:November6,2026\n\nThis Privacy Notice explains how \"Phylo, Inc.\", and \"Biomni\" (\"Phylo\") collects, uses, discloses, and otherwise processes personal data in connection with any specific product, service, or application that references or links to this Privacy Notice.\n\nThis Privacy Notice does not address our privacy practices relating to Phylo job applicants, employees and other employment-related individuals, nor data that is not subject to applicable data protection laws (such as deidentified or publicly available information in certain jurisdictions). This Privacy Notice is also not a contract and does not create any legal rights or obligations not otherwise provided by la",
+ "ctrls": [
+  {
+   "tag": "button",
+   "role": "",
+   "text": "",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Company",
+   "href": "",
+   "type": "button",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "About",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Pricing",
+   "href": "/pricing",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Biomni Lab",
+   "href": "/biomni",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "← Back to home",
+   "href": "/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "“EEA AND UK PRIVACY RIGHTS”",
+   "href": "#eea-uk-privacy-rights",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "privacy@phylo.bio",
+   "href": "mailto:privacy@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "“Lawful Bases for Processing”",
+   "href": "#lawful-bases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "click here",
+   "href": "https://stripe.com/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "clicking here",
+   "href": "https://withpersona.com/legal/privacy-policy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Your Privacy Choices",
+   "href": "#privacy-choices",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "www.google.com/policies/privacy/partners/",
+   "href": "https://www.google.com/policies/privacy/partners/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "https://tools.google.com/dlpage/gaoptout/",
+   "href": "https://tools.google.com/dlpage/gaoptout/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "privacy@phylo.bio",
+   "href": "mailto:privacy@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "privacy@phylo.bio",
+   "href": "mailto:privacy@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "https://ico.org.uk/make-a-complaint/data-protection-complain",
+   "href": "https://ico.org.uk/make-a-complaint/data-protection-complaints/",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "privacy@phylo.bio",
+   "href": "mailto:privacy@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "contact@gdprlocal.com",
+   "href": "mailto:contact@gdprlocal.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "+35315549700",
+   "href": "tel:+35315549700",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "contact@gdprlocal.com",
+   "href": "mailto:contact@gdprlocal.com",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "+44 1772 217800",
+   "href": "tel:+441772217800",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "privacy@phylo.bio",
+   "href": "mailto:privacy@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "privacy@phylo.bio",
+   "href": "mailto:privacy@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Use Cases",
+   "href": "/use-cases",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Enterprise",
+   "href": "/enterprise",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Research",
+   "href": "/research",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Blog",
+   "href": "/blog",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Team",
+   "href": "/about",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Careers",
+   "href": "/careers",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "FAQ",
+   "href": "/faq",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Terms of Service",
+   "href": "/terms",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Privacy Policy",
+   "href": "/privacy",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Trust Center",
+   "href": "https://trust.phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Cookie Settings",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "X",
+   "href": "https://x.com/phylo_bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "LinkedIn",
+   "href": "https://linkedin.com/company/phylo-bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Email",
+   "href": "mailto:contact@phylo.bio",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "Slack",
+   "href": "https://join.slack.com/t/biomnigroup/shared_invite/zt-478z7aarm-~JC0jFpGZZorug6FhcuZFA",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Decline",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "Accept All",
+   "href": "",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 46
+}

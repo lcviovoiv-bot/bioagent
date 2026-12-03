@@ -97,6 +97,25 @@ function parseFrames(text: string): SseFrame[] {
 
 const eventTypes = (events: A1Event[]) => events.map((event) => event.type);
 
+/**
+ * Live frames carry token-level thinking deltas, and the DSML stream filter
+ * holds back a fixed tail of the chunk to spot a marker split across chunks, so
+ * one round can arrive as more than one `thinking` frame. Merge consecutive
+ * deltas of the same round exactly like the UI and the stored trace do.
+ */
+function mergeThinking<T extends { type: string; round?: number; text?: string }>(events: T[]): T[] {
+  const merged: T[] = [];
+  for (const event of events) {
+    const last = merged[merged.length - 1];
+    if (event.type === "thinking" && last?.type === "thinking" && last.round === event.round) {
+      merged[merged.length - 1] = { ...last, text: `${last.text ?? ""}${event.text ?? ""}` };
+      continue;
+    }
+    merged.push(event);
+  }
+  return merged;
+}
+
 before(async () => {
   originalEnv = { ...process.env };
   originalFetch = globalThis.fetch;
@@ -243,14 +262,18 @@ describe("strict A1 SSE route contract", () => {
     assert.ok(!frames.some((frame) => frame.event === "error"), captured.slice(-500));
 
     const a1 = frames.filter((frame) => frame.event === "a1").map((frame) => frame.data as unknown as A1Event);
-    assert.deepEqual(a1.map((event) => event.type), ["thinking", "execute", "observation", "thinking", "solution"]);
+    const merged = mergeThinking(a1);
+    assert.deepEqual(merged.map((event) => event.type), ["thinking", "execute", "observation", "thinking", "solution"]);
     assert.equal(llmRequests.length, 2);
-    const execute = a1[1];
+    const execute = merged[1];
     assert.equal(execute.type, "execute");
     if (execute.type === "execute") assert.equal(execute.code, "print(40 + 2)");
-    const solution = a1[4];
+    const solution = merged[4];
     assert.equal(solution.type, "solution");
     if (solution.type === "solution") assert.equal(solution.text, "The sum is 42.");
+    // The round's thinking survives the split: nothing was dropped or duplicated.
+    if (merged[0].type === "thinking") assert.match(merged[0].text, /I will compute the sum\./);
+    if (merged[3].type === "thinking") assert.match(merged[3].text, /The observation shows 42\./);
 
     const reply = frames.find((frame) => frame.event === "reply");
     assert.equal((reply?.data as { reply?: string } | undefined)?.reply, "The sum is 42.");
@@ -263,13 +286,13 @@ describe("strict A1 SSE route contract", () => {
     // The client switch (`case "a1"` in stream-client) sees exactly the frames
     // the real route produced: replay the captured bytes through the transport.
     replayBody = captured;
-    const seen: string[] = [];
+    const seen: A1Event[] = [];
     let clientReply = "";
     let doneCount = 0;
     const settled = await new Promise<{ conversationId?: string }>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("stream transport never settled")), 10_000);
       streamZhisheng({ query: "replay" }, {
-        onA1Event: (event) => seen.push(event.type),
+        onA1Event: (event) => seen.push(event as unknown as A1Event),
         onReply: (text) => { clientReply = text; },
         onDone: (payload) => { doneCount += 1; clearTimeout(timer); resolve(payload); },
         onError: (error) => { clearTimeout(timer); reject(new Error(error.message)); },
@@ -277,7 +300,7 @@ describe("strict A1 SSE route contract", () => {
     });
     replayBody = null;
 
-    assert.deepEqual(seen, ["thinking", "execute", "observation", "thinking", "solution"]);
+    assert.deepEqual(mergeThinking(seen).map((event) => event.type), ["thinking", "execute", "observation", "thinking", "solution"]);
     assert.equal(clientReply, "The sum is 42.");
     assert.equal(doneCount, 1);
     assert.equal(typeof settled.conversationId, "string");

@@ -1,0 +1,54 @@
+{
+ "items": [
+  {
+   "p": "crc",
+   "status": 200,
+   "bytes": 6323298,
+   "rows": 116,
+   "ann": 0,
+   "assets": 64,
+   "pages": 2163,
+   "ms": 6006
+  },
+  {
+   "p": "rcc",
+   "status": 200,
+   "bytes": 8521503,
+   "rows": 166,
+   "ann": 0,
+   "assets": 76,
+   "pages": 2163,
+   "ms": 5745
+  },
+  {
+   "p": "pdac",
+   "status": 200,
+   "bytes": 7081752,
+   "rows": 131,
+   "ann": 0,
+   "assets": 95,
+   "pages": 2163,
+   "ms": 4407
+  },
+  {
+   "p": "gastric",
+   "status": 200,
+   "bytes": 7034565,
+   "rows": 130,
+   "ann": 0,
+   "assets": 56,
+   "pages": 2163,
+   "ms": 13919
+  },
+  {
+   "p": "nsclc",
+   "status": 200,
+   "bytes": 15508734,
+   "rows": 324,
+   "ann": 0,
+   "assets": 88,
+   "pages": 2163,
+   "ms": 6001
+  }
+ ]
+}

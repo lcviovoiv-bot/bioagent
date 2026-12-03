@@ -1,0 +1,35 @@
+# A01 (align/a01-upstream-p0-p1) — ci.yml 新增测试登记草案
+#
+# 用途：本分支新增/依赖的 Python 门禁尚未登记到 .github/workflows/ci.yml。
+# .github/workflows/ci.yml 归 INT 独占，A01 不直接改动；请 INT 按下述片段合并。
+#
+# 前置：目前 CI 已有两条同类步骤（test_database_backports.py、test_upstream_source_sync.py），
+# 均使用 `python -m unittest discover -s services/biomni-worker -p "<file>" -v`。
+# 下面四条同构，纯标准库（AST 取函数 + stub 注入），无 DB、无网络、无第三方依赖。
+# 建议插在 "Upstream source sync (FDA outcome flags, OpenFDA direct params)" 之后。
+
+      # 上游 Layer-A P0 九项回填（#378/#329/#333/#357/#386/#384/#377/#376/#276）：
+      # a1 递归上限降级与 thread_id 状态、重复失败执行熔断、MCP 会话保活、
+      # OpenFDA 结局过滤/召回分类、genomics 惰性导入。
+      - name: Layer-A P0 backports (a1 guards, MCP sessions, FDA filters, lazy imports)
+        run: python -m unittest discover -s services/biomni-worker -p "test_layera_p0_*.py" -v
+
+      # 上游 Layer-A P1 十四项回填（#383/#382/#375/#370/#365/#363/#347/#346/#328/#325/#322/#320/#319/#286）：
+      # 一条响应含多个顶层动作块时不得静默 end；clinicaltrials v2 参数；Cellpose 4 适配；
+      # Golden Gate overhang 长度；PubMed 放宽上报；schema 重试与可选参数等。
+      - name: Layer-A P1 backports (protocol conflict, clinicaltrials v2, Cellpose 4, Golden Gate, schema retry)
+        run: python -m unittest discover -s services/biomni-worker -p "test_layera_p1_backports.py" -v
+
+      # worker 离线工具链（stdlib only）——此前只在本地跑。
+      - name: Worker offline toolchain
+        run: python -m unittest discover -s services/biomni-worker -p "test_offline_tools.py" -v
+
+      # worker-tools 镜像钉版（Dockerfile base image digest + 工具版本）——此前只在本地跑。
+      - name: Worker image pins
+        run: python -m unittest discover -s services/biomni-worker -p "test_worker_image_pins.py" -v
+
+# 说明：
+# 1. 若 INT 只想加一条，可用 `-p "test_layera_*.py"` 合并 P0/P1 两条（当前 134 个用例）。
+# 2. 这四条都不需要额外 pip 依赖：不含 numpy/pandas/matplotlib/cellpose/requests。
+#    P1 里 Cellpose 相关用例通过 stub 注入 cellpose/matplotlib 后运行真实函数体。
+# 3. 本分支不改 ci.yml；若 INT 合并后需要 runner 标签，请沿用现有 self-hosted [gcp-build] 组。

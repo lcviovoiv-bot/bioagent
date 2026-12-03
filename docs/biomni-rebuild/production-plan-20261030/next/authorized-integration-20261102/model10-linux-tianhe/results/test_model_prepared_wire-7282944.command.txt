@@ -1,2 +1,0 @@
-COMMAND=python -B test_model_prepared_wire.py -v
-EXIT=0

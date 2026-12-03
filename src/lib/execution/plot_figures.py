@@ -371,9 +371,9 @@ def write_report(genes, figure, y_cap, padj_cap, source):
             text = text.rstrip() + "\n\n" + section
         if not text.endswith("\n"):
             text += "\n"
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
     else:
-        path.write_text("# 交付\n\n" + section, encoding="utf-8")
+        path.write_text("# 交付\n\n" + section, encoding="utf-8", newline="\n")
 
 
 def write_outputs(files):
@@ -382,7 +382,7 @@ def write_outputs(files):
         if isinstance(body, bytes):
             path.write_bytes(body)
         else:
-            path.write_text(body, encoding="utf-8")
+            path.write_text(body, encoding="utf-8", newline="\n")
 
 
 def polish_svg(path, counts):
@@ -410,7 +410,7 @@ def polish_svg(path, counts):
     )
     if "n_plotted=" not in root:
         root = re.sub(r"(<svg\b[^>]*>)", rf"\1{comment}", root, count=1)
-    path.write_text(root, encoding="utf-8")
+    path.write_text(root, encoding="utf-8", newline="\n")
 
 
 def _boxes_overlap(a, b, pad=3):
@@ -1130,7 +1130,7 @@ def emit_ma_plot(path, rows, figure):
         plt.close(fig)
     except Exception as exc:  # noqa: BLE001 - matplotlib may be missing
         print(f"matplotlib MA plot failed ({exc}); using SVG fallback")
-        svg_path.write_text(simple_ma_plot(prepared, title=title), encoding="utf-8")
+        svg_path.write_text(simple_ma_plot(prepared, title=title), encoding="utf-8", newline="\n")
         write_outputs([(png_path, b""), (pdf_path, b"")])
     table_lines = ["gene\tbaseMean\tlog2FC\tpadj"] + [
         "\t".join(
@@ -1204,7 +1204,7 @@ def emit_heatmap(path, rows, figure):
         plt.close(fig)
     except Exception as exc:  # noqa: BLE001
         print(f"matplotlib heatmap failed ({exc}); using SVG fallback")
-        svg_path.write_text(simple_heatmap(row_labels, col_labels, z, title=title), encoding="utf-8")
+        svg_path.write_text(simple_heatmap(row_labels, col_labels, z, title=title), encoding="utf-8", newline="\n")
         write_outputs([(png_path, b""), (pdf_path, b"")])
     table_lines = ["row\t" + "\t".join(col_labels)] + [
         "\t".join([label] + [format_num(v) for v in row])
@@ -1261,7 +1261,7 @@ def emit_groups_plot(kind, path, rows, figure):
         plt.close(fig)
     except Exception as exc:  # noqa: BLE001
         print(f"matplotlib {kind} failed ({exc}); using SVG fallback")
-        svg_path.write_text(simple_groups(kind, groups, title=title), encoding="utf-8")
+        svg_path.write_text(simple_groups(kind, groups, title=title), encoding="utf-8", newline="\n")
         write_outputs([(png_path, b""), (pdf_path, b"")])
     total = sum(len(g["values"]) for g in groups)
     table_lines = ["group\tvalue"] + [f'{g["name"]}\t{v}' for g in groups for v in g["values"]]

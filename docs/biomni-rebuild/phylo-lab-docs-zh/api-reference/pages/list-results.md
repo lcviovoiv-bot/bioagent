@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 列出任务结果
 
 > 列出智能体在任务下生成的文件，每个都带下载链接。
@@ -15,14 +11,14 @@
 ````yaml api-reference/openapi.json GET /experimental/tasks/{task_id}/results
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks/{task_id}/results:
@@ -196,7 +192,7 @@ components:
         generator:
           type: string
           title: Generator
-          default: biomni
+          default: bioagent
         model_ids:
           anyOf:
             - items:
@@ -227,5 +223,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

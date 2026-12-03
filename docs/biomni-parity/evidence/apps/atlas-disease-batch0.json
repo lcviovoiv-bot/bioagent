@@ -1,0 +1,84 @@
+{
+ "items": [
+  {
+   "p": "uc",
+   "status": 200,
+   "bytes": 10593509,
+   "rows": 220,
+   "ann": 0,
+   "assets": 91,
+   "pages": 2163,
+   "ms": 4903
+  },
+  {
+   "p": "cd",
+   "status": 200,
+   "bytes": 10173940,
+   "rows": 209,
+   "ann": 0,
+   "assets": 59,
+   "pages": 2163,
+   "ms": 4945
+  },
+  {
+   "p": "sle",
+   "status": 200,
+   "bytes": 10154951,
+   "rows": 210,
+   "ann": 0,
+   "assets": 68,
+   "pages": 2163,
+   "ms": 6432
+  },
+  {
+   "p": "ra",
+   "status": 200,
+   "bytes": 10320831,
+   "rows": 216,
+   "ann": 0,
+   "assets": 85,
+   "pages": 2163,
+   "ms": 4658
+  },
+  {
+   "p": "sjo",
+   "status": 200,
+   "bytes": 6804677,
+   "rows": 140,
+   "ann": 0,
+   "assets": 53,
+   "pages": 2163,
+   "ms": 3971
+  },
+  {
+   "p": "ms",
+   "status": 200,
+   "bytes": 5528692,
+   "rows": 105,
+   "ann": 0,
+   "assets": 44,
+   "pages": 2163,
+   "ms": 3405
+  },
+  {
+   "p": "hf",
+   "status": 200,
+   "bytes": 10432024,
+   "rows": 207,
+   "ann": 0,
+   "assets": 72,
+   "pages": 2163,
+   "ms": 6874
+  },
+  {
+   "p": "dcm",
+   "status": 200,
+   "bytes": 10915491,
+   "rows": 230,
+   "ann": 0,
+   "assets": 36,
+   "pages": 2163,
+   "ms": 5965
+  }
+ ]
+}

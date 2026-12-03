@@ -1,0 +1,97 @@
+// A08 — 隐私/合规状态与听写偏好的目标 schema（**草案，交由 INT 合并**）
+//
+// 现状：A08 的实现把用户级小状态写在本机受控目录（`src/app/api/account/_lib/server-store.ts`），
+// 因为本卡的写入边界禁止改 `prisma/schema.prisma`。接口契约与下面的表一一对应，
+// 合并时只需把 server-store 的读写换成 prisma，路由与前端不用动。
+//
+// 合并顺序建议：先 `prisma/sql/20261201_a08_privacy_state_create.sql`（含 IF NOT EXISTS
+// 与内联 FK），再 `prisma generate`；产线按"先发版再跑迁移"的顺序执行。
+//
+// 注意：
+//  - `dismissedIdsJson` 用 JSON 字符串而不是关联表——它只是"最近 50 个 id"的环形集合，
+//    没有按 id 查询/关联的需求，单列更省。
+//  - 导出包字节**不入库**（PII 不该进业务库），只存 `storageKey` + `sha256`，
+//    过期由 `expiresAt` 判定，删除由作业负责。
+//  - `UserPreference` 的两列是 ADDITIVE（不删旧列、不改类型），可用 ALTER TABLE 直接加。
+
+model ChangelogReceipt {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 最近一次标记已读的时间（跨设备一致 + 合规留痕；**不是**通知未读计数）。
+  lastReadAt    DateTime?
+  /// JSON 数组，最近 50 个 changelog_id（与 localStorage 集合同语义）。
+  dismissedIdsJson String @default("[]")
+  syncedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId])
+}
+
+model PrivacyDeletionJob {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// queued | processing | completed | failed | canceled
+  status        String    @default("queued")
+  reason        String    @default("")
+  /// 冷静期到期时间；到期前可取消。
+  scheduledFor  DateTime
+  attempts      Int       @default(0)
+  /// 软删后的匿名化计数 `{sessions,memberships,preferences}`，作为执行证据。
+  anonymizedJson String?
+  error         String?
+  completedAt   DateTime?
+  canceledAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, scheduledFor])
+  @@index([userId])
+}
+
+model PrivacyExportJob {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// queued | processing | completed | failed | canceled
+  status        String    @default("queued")
+  attempts      Int       @default(0)
+  /// 一次性下载 token 的 sha256（token 本身只在创建时返回一次，永不落库）。
+  tokenHash     String?
+  byteSize      Int?
+  sha256        String?
+  /// 对象存储键；字节不进业务库。
+  storageKey    String?
+  expiresAt     DateTime?
+  error         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId, status])
+  @@index([expiresAt])
+}
+
+model DictationPreference {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// JSON 数组，最多 3 个语言代码；single_only 语言必须独占。
+  languagesJson String   @default("[\"zh-CN\",\"en-US\"]")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId])
+}
+
+/// ADDITIVE：只加列，不改既有列类型/默认值。
+///
+/// 只剩一列：`notifications_enabled` **不落列**——它是 PR #669 的
+/// `UserPreference.notificationsJson`（`{inApp,email,product}`）三渠道的主开关，
+/// 由 `channelsForMasterSwitch` / `masterSwitchFromChannels` 双向映射。
+/// 再存一列就会变成第二个真相来源，总开关和渠道开关迟早对不上。
+model UserPreferenceA08Delta {
+  /// 是否试过 swarm 模式（行为标记，只增不减，用于新手引导只提示一次）。
+  swarmModeTried Boolean @default(false)
+}

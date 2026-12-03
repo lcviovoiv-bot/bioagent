@@ -13,7 +13,7 @@ offline instead of gesturing at "some molecular biology tools".
 
 Parity scope (honest boundary)
 ------------------------------
-* 36 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
+* 37 upstream functions are mirrored (see OFFLINE_TOOLS); each was checked
   against the pinned upstream source upstream/biomni (runtime 0.0.8) and,
   where Biopython was available, against the upstream code path itself.
   Batch 3 adds seven stdlib-only tools (protocol/resource text, a CRISPR-Cas9
@@ -24,16 +24,23 @@ Parity scope (honest boundary)
   biofilm biomass, GC fatty-acid composition, arsenic speciation) and were
   checked against a live oracle run on the pinned conda runtime; batch 6 adds
   the persistent Python REPL and the two local protocol readers, which need
-  only os / io / sys.
-* Fifty-nine upstream functions are present only as exact fail-closed
+  only os / io / sys; batch 7 (`calculate_physicochemical_properties`) is a
+  verbatim copy of the upstream body and imports `rdkit` inside the function,
+  exactly as upstream does (see the import note below).
+* Fifty-eight upstream functions are present only as exact fail-closed
   entries (see FAIL_CLOSED_TOOLS): they raise or return precisely what the
   pinned upstream code produces when its dependency is absent (ViennaRNA, the
-  sgRNA data lake, the pLannotate binary, cv2, the Prokka binary, rdkit and
+  sgRNA data lake, the pLannotate binary, cv2, the Prokka binary and
   the protocols.io token) or when the whole module cannot be imported
   (bioimaging/nibabel, genetics/torch, genomics/esm, literature/PyPDF2).
   No entry returns a fabricated annotation, count, guide or network result.
-* The module imports only standard-library modules, and only inside function
-  bodies; nothing is imported at module scope except __future__ and typing.
+* Nothing is imported at module scope except __future__ and typing. Function
+  bodies use the standard library, plus one deliberate third-party import:
+  `rdkit` in `calculate_physicochemical_properties`. Upstream imports it inside
+  that same function, and the deployed A1 runtime is the conda env built from
+  `fixed_env.yml` L608 `rdkit==2025.3.5`, so both sides compute a real result
+  there and both raise the identical `ModuleNotFoundError` when it is absent.
+  Importing this module never requires rdkit.
 * Return shapes are mirrored. ORF records are plain dicts instead of the
   upstream namedtuple; that is the only intentional shape change.
 * Restriction enzymes are a curated subset of the Biopython 1.88 catalogue
@@ -44,7 +51,9 @@ Parity scope (honest boundary)
   match_start + fst5 + 1 (wrapped modulo the template length when
   circular). That off-by-one is upstream behaviour; digest fragments match the
   upstream tool because of it.
-* No GPU, data lake, network, external binary or third-party package is used.
+* No GPU, data lake, network or external binary is used. The only third-party
+  runtime package reachable from this module is rdkit, and only when the caller
+  asks for `calculate_physicochemical_properties` on a runtime that ships it.
 * This is a capability surface, not a parity claim: the module says nothing
   about tools that need heavy dependencies or remote data.
 """
@@ -346,6 +355,14 @@ OFFLINE_TOOLS: tuple[dict[str, Any], ...] = (
         "matrix_sku": "",
         "note": "Reads the same vendored protocol text; same root-resolution caveat and the upstream FileNotFoundError strings.",
     },
+    {
+        "name": "calculate_physicochemical_properties",
+        "upstream_module": "biomni.tool.pharmacology",
+        "parity": "mirrored",
+        "matrix_coverage": "full",
+        "matrix_sku": "",
+        "note": "Verbatim upstream body; imports rdkit at function scope like upstream. Real result when the runtime ships rdkit==2025.3.5, identical ModuleNotFoundError when it does not.",
+    },
 )
 
 #: Upstream functions whose dependency is absent from the offline runtime. They
@@ -552,13 +569,6 @@ _EXTRA_FAIL_CLOSED: tuple[dict[str, Any], ...] = (
         "upstream_module": "biomni.tool.protocols",
         "dependency": "protocols.io access token + network",
         "upstream_behaviour": "raises ValueError with the token-required message when no token is configured; the offline build refuses before any HTTP request",
-        "matrix_coverage": "fail-closed",
-    },
-    {
-        "name": "calculate_physicochemical_properties",
-        "upstream_module": "biomni.tool.pharmacology",
-        "dependency": "rdkit",
-        "upstream_behaviour": "function-level import raises ModuleNotFoundError: No module named 'rdkit'",
         "matrix_coverage": "fail-closed",
     },
     {
@@ -914,9 +924,107 @@ def get_protocol_details(protocol_id: int, timeout: int = 30) -> dict[str, Any]:
     )
 
 
-def calculate_physicochemical_properties(smiles_string: str) -> str:
-    """Fail-closed: the pinned RDKit import is unavailable offline."""
-    raise ModuleNotFoundError("No module named 'rdkit'")
+def calculate_physicochemical_properties(smiles_string):
+    """Calculate key physicochemical properties of a drug candidate molecule.
+
+    Verbatim copy of the pinned upstream body
+    (`upstream/biomni/biomni/tool/pharmacology.py:1523-1613`), including the
+    function-scope rdkit imports. Behaviour therefore matches the runtime it
+    runs on: a real computation where rdkit==2025.3.5 is installed (the A1
+    conda env from fixed_env.yml L608, and the `STACK=chem` oracle image), and
+    the exact same `ModuleNotFoundError: No module named 'rdkit'` where it is
+    not. Do not replace this with a stdlib approximation: the returned values
+    are compared byte-for-byte against upstream by the oracle.
+
+    Parameters
+    ----------
+    smiles_string : str
+        The molecular structure in SMILES format
+
+    Returns
+    -------
+    str
+        A research log summarizing the calculated physicochemical properties and
+        indicating where the detailed results are saved
+
+    """
+    import csv
+    import os
+
+    from rdkit import Chem
+    from rdkit.Chem import Crippen, Descriptors, Lipinski
+    from rdkit.Chem.MolStandardize import rdMolStandardize
+
+    # Create RDKit molecule from SMILES
+    try:
+        mol = Chem.MolFromSmiles(smiles_string)
+        if mol is None:
+            return "ERROR: Invalid SMILES string provided."
+    except Exception as e:
+        return f"ERROR: Failed to process SMILES string: {str(e)}"
+
+    # Calculate basic properties
+    properties = {
+        "SMILES": smiles_string,
+        "Molecular Weight": round(Descriptors.MolWt(mol), 2),
+        "cLogP": round(Descriptors.MolLogP(mol), 2),
+        "TPSA": round(Descriptors.TPSA(mol), 2),
+        "H-Bond Donors": Lipinski.NumHDonors(mol),
+        "H-Bond Acceptors": Lipinski.NumHAcceptors(mol),
+        "Rotatable Bonds": Descriptors.NumRotatableBonds(mol),
+        "Heavy Atoms": mol.GetNumHeavyAtoms(),
+        "Ring Count": Descriptors.RingCount(mol),
+    }
+
+    # Estimate pKa (simplified approach - in practice would use specialized tools)
+    # This is a simplification as accurate pKa prediction requires specialized tools
+    uncharger = rdMolStandardize.Uncharger()
+    uncharger.uncharge(mol)
+
+    acidic_groups = sum(
+        1
+        for atom in mol.GetAtoms()
+        if atom.GetSymbol() == "O"
+        and any(neigh.GetSymbol() == "C" and neigh.GetDegree() == 3 for neigh in atom.GetNeighbors())
+    )
+    basic_groups = sum(1 for atom in mol.GetAtoms() if atom.GetSymbol() == "N" and atom.GetDegree() < 4)
+    properties["Estimated Acidic Groups"] = acidic_groups
+    properties["Estimated Basic Groups"] = basic_groups
+
+    # Calculate drug-likeness score (using Crippen approach)
+    properties["Drug-likeness Score"] = round(Crippen.MolMR(mol), 2)
+
+    # Calculate logD (simplified as logP - pKa adjustment would need specialized tools)
+    properties["Estimated logD7.4"] = properties["cLogP"]
+
+    # Save results to CSV
+    csv_filename = "physicochemical_properties.csv"
+    with open(csv_filename, "w", newline="") as csvfile:
+        writer = csv.writer(csvfile)
+        writer.writerow(["Property", "Value"])
+        for prop, value in properties.items():
+            writer.writerow([prop, value])
+
+    # Generate research log
+    log = f"""Physicochemical Property Calculation Research Log:
+
+Analyzed compound with SMILES: {smiles_string}
+
+Key properties:
+- Molecular Weight: {properties["Molecular Weight"]} g/mol
+- cLogP: {properties["cLogP"]}
+- Topological Polar Surface Area: {properties["TPSA"]} Å²
+- H-Bond Donors: {properties["H-Bond Donors"]}
+- H-Bond Acceptors: {properties["H-Bond Acceptors"]}
+- Rotatable Bonds: {properties["Rotatable Bonds"]}
+- Estimated logD (at pH 7.4): {properties["Estimated logD7.4"]}
+- Estimated Acidic Groups: {properties["Estimated Acidic Groups"]}
+- Estimated Basic Groups: {properties["Estimated Basic Groups"]}
+
+Complete results saved to: {os.path.abspath(csv_filename)}
+"""
+
+    return log
 
 
 def predict_admet_properties(smiles_list, ADMET_model_type="MPNN"):
@@ -6513,5 +6621,272 @@ def bind_upstream(mode: str | None = None) -> dict[str, str]:
     if mode == "upstream" and UPSTREAM_BIND_FAILURES:
         raise RuntimeError(f"biomni_offline_tools_upstream_incomplete:{sorted(UPSTREAM_BIND_FAILURES)}")
     return dict(UPSTREAM_BINDINGS)
+
+
+# --------------------------------------------------------------------------- #
+# Backward-compatible 17-tool parameter alignment adapters (A11)
+# --------------------------------------------------------------------------- #
+# Aligns BioAgent's simplified TypeScript/routed parameter contracts with the
+# full upstream Biomni Python signatures without breaking existing callers:
+# callers may pass BioAgent's simplified names, upstream Python names, or any
+# mix of both (optional upstream knobs pass through verbatim).
+PARAM_ALIGNMENT_SCHEMA = "bioagent.param-alignment/v1"
+
+PARAM_ALIGNMENT_ADAPTERS: dict[str, dict[str, Any]] = {
+    "database.query_alphafold": {
+        "ts_to_python": {"protein_id": "uniprot_id"},
+        "python_passthrough": (
+            "uniprot_id",
+            "endpoint",
+            "residue_range",
+            "download",
+            "output_dir",
+            "file_format",
+            "model_version",
+            "model_number",
+        ),
+        "defaults": {"endpoint": "prediction"},
+    },
+    "database.query_clinvar": {
+        "ts_to_python": {"gene_symbol": "search_term", "limit": "max_results"},
+        "python_passthrough": ("prompt", "search_term", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_dbsnp": {
+        "ts_to_python": {"rsid": "search_term"},
+        "python_passthrough": ("prompt", "search_term", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_geo": {
+        "ts_to_python": {"gse_id": "search_term"},
+        "python_passthrough": ("prompt", "search_term", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_interpro": {
+        "ts_to_python": {"protein_id": "endpoint"},
+        "python_passthrough": ("prompt", "endpoint", "max_results"),
+        "defaults": {"max_results": 10},
+        "endpoint_template": "/protein/uniprot/{value}",
+    },
+    "database.query_kegg": {
+        "ts_to_python": {"query": "prompt"},
+        "python_passthrough": ("prompt", "endpoint", "verbose"),
+        "ts_auxiliary": ("database",),
+        "defaults": {"verbose": False},
+    },
+    "database.query_pdb": {
+        "ts_to_python": {"pdb_id": "query"},
+        "python_passthrough": ("prompt", "query", "max_results"),
+        "defaults": {"max_results": 10},
+    },
+    "database.query_stringdb": {
+        "ts_to_python": {"protein_id": "prompt"},
+        "python_passthrough": ("prompt", "endpoint", "download_image", "output_dir", "verbose"),
+        "ts_auxiliary": ("species", "limit"),
+        "defaults": {"download_image": False, "verbose": False},
+    },
+    "database.query_uniprot": {
+        "ts_to_python": {"protein_id": "endpoint"},
+        "python_passthrough": ("prompt", "endpoint", "max_results"),
+        "defaults": {"max_results": 10},
+        "endpoint_template": "https://rest.uniprot.org/uniprotkb/{value}",
+    },
+    "genomics.analyze_chromatin_interactions": {
+        "ts_to_python": {},
+        "python_passthrough": ("hic_file_path", "regulatory_elements_bed", "output_dir"),
+        "defaults": {"output_dir": "./output"},
+    },
+    "genomics.annotate_celltype_scRNA": {
+        "ts_to_python": {"cluster_key": "cluster"},
+        "python_passthrough": (
+            "adata_filename",
+            "data_dir",
+            "data_info",
+            "data_lake_path",
+            "cluster",
+            "llm",
+            "composition",
+        ),
+        "defaults": {"composition": None},
+    },
+    "genomics.create_scvi_embeddings_scRNA": {
+        "ts_to_python": {},
+        "python_passthrough": ("adata_filename", "batch_key", "label_key", "data_dir"),
+        "defaults": {"data_dir": "./data"},
+    },
+    "genomics.generate_gene_embeddings_with_ESM_models": {
+        "ts_to_python": {"sequence": "ensembl_gene_ids"},
+        "python_passthrough": (
+            "ensembl_gene_ids",
+            "model_name",
+            "layer",
+            "save_path",
+            "batch_size",
+            "max_sequence_length",
+        ),
+        "defaults": {"batch_size": 8, "max_sequence_length": 1024},
+    },
+    "genomics.perform_chipseq_peak_calling_with_macs2": {
+        "ts_to_python": {
+            "sample_files": "chip_seq_file",
+            "control_files": "control_file",
+            "output_dir": "output_name",
+        },
+        "python_passthrough": (
+            "chip_seq_file",
+            "control_file",
+            "output_name",
+            "genome_size",
+            "q_value",
+        ),
+        "defaults": {"genome_size": "hs", "q_value": 0.05},
+    },
+    "literature.extract_pdf_content": {
+        "ts_to_python": {},
+        "python_passthrough": ("url",),
+        "ts_auxiliary": ("max_chars",),
+        "defaults": {},
+    },
+    "literature.query_pubmed": {
+        "ts_to_python": {},
+        "python_passthrough": ("query", "max_papers", "max_retries"),
+        "defaults": {"max_retries": 3},
+    },
+    "molecular_biology.design_knockout_sgrna": {
+        "ts_to_python": {},
+        "python_passthrough": ("gene_name", "data_lake_path", "species", "num_guides"),
+        "defaults": {"species": "human", "num_guides": 1},
+        "env_defaults": {"data_lake_path": "BIOMNI_DATA_LAKE_PATH"},
+    },
+}
+
+
+def normalize_tool_params(
+    tool_key: str,
+    params: dict[str, Any],
+    *,
+    defaults: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Translate BioAgent simplified params to upstream Python kwargs.
+
+    Backward-compatible: upstream parameter names always take precedence if
+    explicitly supplied, while BioAgent simplified aliases are mapped onto
+    their upstream equivalents and optional upstream knobs pass through.
+    """
+    import os
+
+    if not isinstance(params, dict):
+        raise TypeError("params must be a dict")
+
+    adapter = PARAM_ALIGNMENT_ADAPTERS.get(tool_key)
+    if adapter is None:
+        merged = dict(defaults or {})
+        merged.update(params)
+        return merged
+
+    out: dict[str, Any] = {}
+    for key, value in (adapter.get("defaults") or {}).items():
+        out[key] = value
+    for key, env_var in (adapter.get("env_defaults") or {}).items():
+        env_val = os.environ.get(env_var)
+        if env_val:
+            out[key] = env_val
+    if defaults:
+        for key, value in defaults.items():
+            if value is not None:
+                out[key] = value
+
+    ts_to_python: dict[str, str] = adapter.get("ts_to_python") or {}
+    endpoint_template: str | None = adapter.get("endpoint_template")
+    ts_auxiliary: tuple[str, ...] = adapter.get("ts_auxiliary") or ()
+
+    # First apply TS-simplified aliases when the canonical upstream key is absent.
+    for ts_key, py_key in ts_to_python.items():
+        if ts_key in params and params[ts_key] is not None and py_key not in params:
+            val = params[ts_key]
+            if endpoint_template and py_key == "endpoint" and isinstance(val, str) and "/" not in val:
+                out[py_key] = endpoint_template.format(value=val)
+            else:
+                out[py_key] = val
+
+    # Special handling for KEGG database+query -> endpoint when endpoint not explicitly set.
+    if tool_key == "database.query_kegg" and "endpoint" not in params:
+        db = params.get("database")
+        q = params.get("query")
+        if isinstance(db, str) and db.strip() and isinstance(q, str) and q.strip():
+            out["endpoint"] = f"/find/{db.strip()}/{q.strip()}"
+
+    # Pass through explicit upstream keys and any extra optional kwargs.
+    mapped_ts_keys = set(ts_to_python.keys())
+    for key, value in params.items():
+        if key in mapped_ts_keys:
+            continue
+        if key in ts_auxiliary:
+            out[f"_bioagent_{key}"] = value
+            continue
+        out[key] = value
+
+    return out
+
+
+def list_param_alignment_adapters() -> list[dict[str, Any]]:
+    """Return deterministic metadata for all 17 parameter-alignment adapters."""
+    rows: list[dict[str, Any]] = []
+    for tool_key in sorted(PARAM_ALIGNMENT_ADAPTERS):
+        spec = PARAM_ALIGNMENT_ADAPTERS[tool_key]
+        module_name, func_name = tool_key.split(".", 1)
+        rows.append(
+            {
+                "tool": tool_key,
+                "module": module_name,
+                "name": func_name,
+                "tsToPython": dict(spec.get("ts_to_python") or {}),
+                "pythonPassthrough": list(spec.get("python_passthrough") or ()),
+                "defaults": dict(spec.get("defaults") or {}),
+            }
+        )
+    return rows
+
+
+# --------------------------------------------------------------------------- #
+# Registered upstream function-only public tools (A11)
+# --------------------------------------------------------------------------- #
+# Three public upstream functions defined in `upstream/biomni/biomni/tool/` that
+# lacked static `tool_description/*.py` schemas (found in `inventory.json` under
+# `functionOnly`), all three mirrored in this module.
+REGISTERED_UPSTREAM_FUNCTION_ONLY: tuple[dict[str, Any], ...] = (
+    {
+        "tool": "database.get_hpo_names",
+        "module": "database",
+        "name": "get_hpo_names",
+        "upstream_module": "biomni.tool.database",
+        "required_parameters": [
+            {"name": "hpo_ids", "type": "list[str]", "hasDefault": False},
+        ],
+        "optional_parameters": [
+            {"name": "data_lake_path", "type": "str", "hasDefault": True},
+        ],
+        "description": "Resolve Human Phenotype Ontology (HPO) identifiers to phenotype names using hp.obo.",
+    },
+    {
+        "tool": "support_tools.get_captured_plots",
+        "module": "support_tools",
+        "name": "get_captured_plots",
+        "upstream_module": "biomni.tool.support_tools",
+        "required_parameters": [],
+        "optional_parameters": [],
+        "description": "Return a copy of the list of plots captured by the Python REPL matplotlib hook.",
+    },
+    {
+        "tool": "support_tools.clear_captured_plots",
+        "module": "support_tools",
+        "name": "clear_captured_plots",
+        "upstream_module": "biomni.tool.support_tools",
+        "required_parameters": [],
+        "optional_parameters": [],
+        "description": "Clear the list of plots captured by the Python REPL matplotlib hook.",
+    },
+)
+
 
 

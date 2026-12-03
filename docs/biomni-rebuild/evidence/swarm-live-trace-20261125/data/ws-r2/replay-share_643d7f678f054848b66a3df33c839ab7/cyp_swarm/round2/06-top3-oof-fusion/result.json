@@ -1,0 +1,165 @@
+{
+  "idea_name": "06-top3-oof-fusion",
+  "round": "round2",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7242799509407407,
+  "macro_mae": 0.5310990521447453,
+  "macro_r2": 0.392261481342601,
+  "macro_spearman": 0.6212723485768867,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8056053954197878,
+      "mae": 0.5917973185026953,
+      "r2": 0.3483842516432858,
+      "spearman": 0.5866759444232452,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5823650351880345,
+      "mae": 0.43236535379561575,
+      "r2": 0.3935597412823385,
+      "spearman": 0.6459624926786682,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8351949652545961,
+      "mae": 0.5913895770014287,
+      "r2": 0.23141834812149298,
+      "spearman": 0.48661814701851275,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6739544079005442,
+      "mae": 0.5088439592792415,
+      "r2": 0.5956835843232868,
+      "spearman": 0.7658328101871207,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Heterogeneous OOF fusion of the round-1 top-3: (a) chemprop D-MPNN multitask (macro 0.7425), (b) fingerprint stack ensemble (0.7595), (c) 2D+3D conformer LightGBM (0.7635). Base-model val predictions reused from round-1 artifacts (each fit on the full train split). OOF predictions on train generated with 5-fold CV (seed 42), replicating each base model's procedure: chemprop refit per fold (same hyperparams, 60 epochs); fingerprint stack refit per fold with nested inner 5-fold OOF ridge (alpha=10, positive); 2D+3D LightGBM refit per fold with internal 15% holdout early stopping. Per-enzyme non-negative ridge meta-learner on the 3 OOF columns (features standardized with OOF mean/sd; alpha in {0.1,1,10,100} chosen by 5-fold CV on OOF rows only). Simple mean of the three val prediction frames reported as sanity check (macro_rmse=0.7315).",
+  "mean_ensemble_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8098616364973469,
+        "mae": 0.5925486608989616,
+        "r2": 0.3414807225756238,
+        "spearman": 0.5853622757620421,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.590633607359786,
+        "mae": 0.43995534323256846,
+        "r2": 0.3762166915015491,
+        "spearman": 0.6243731282255301,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8497630373230732,
+        "mae": 0.5968715774119876,
+        "r2": 0.20437219894977832,
+        "spearman": 0.4704070980664387,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6758860999284123,
+        "mae": 0.5130633076982375,
+        "r2": 0.5933625547037823,
+        "spearman": 0.764042628813123,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7315360952771547,
+    "macro_mae": 0.5356097223104388,
+    "macro_r2": 0.37885804193268335,
+    "macro_spearman": 0.6110462827167835
+  },
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8854735161809032,
+      "coefs_standardized": {
+        "chemprop": 0.2313,
+        "fpstack": 0.1101,
+        "gbm3d": 0.2334
+      },
+      "oof_mu": [
+        4.9281,
+        4.9395,
+        4.935
+      ],
+      "oof_sd": [
+        0.6089,
+        0.5007,
+        0.5316
+      ],
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.585195321468427,
+      "coefs_standardized": {
+        "chemprop": 0.344,
+        "fpstack": 0.099,
+        "gbm3d": 0.1301
+      },
+      "oof_mu": [
+        4.5786,
+        4.5737,
+        4.5793
+      ],
+      "oof_sd": [
+        0.5953,
+        0.4566,
+        0.4577
+      ],
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.8280259979645337,
+      "coefs_standardized": {
+        "chemprop": 0.2489,
+        "fpstack": 0.0942,
+        "gbm3d": 0.0639
+      },
+      "oof_mu": [
+        4.8266,
+        4.8019,
+        4.8049
+      ],
+      "oof_sd": [
+        0.4371,
+        0.3272,
+        0.255
+      ],
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.6780302679496908,
+      "coefs_standardized": {
+        "chemprop": 0.4112,
+        "fpstack": 0.2432,
+        "gbm3d": 0.2337
+      },
+      "oof_mu": [
+        4.093,
+        4.0776,
+        4.0769
+      ],
+      "oof_sd": [
+        0.8989,
+        0.836,
+        0.7918
+      ],
+      "n_oof": 1890
+    }
+  }
+}

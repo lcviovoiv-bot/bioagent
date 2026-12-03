@@ -1,7 +1,14 @@
+// Must stay first: `src/lib/db` reads DATABASE_URL once at module evaluation, so a
+// database URL assigned below the imports leaves the routes on `.env`'s dev.db
+// while the fixtures write here — every request then sees an empty database.
+import { ownedDbDir, ownedDbUrl } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   createAdminSession,
   createUserSession,
@@ -12,8 +19,10 @@ import {
 import { GET as listConversations } from "../src/app/api/ops/conversations/route";
 import { GET as getConversationDetail } from "../src/app/api/ops/conversations/[id]/route";
 
-const dbUrl = "file:./ops-conversations.db";
-process.env.DATABASE_URL = dbUrl;
+// A fresh database outside the checkout: a leftover file from an earlier run
+// silently doubles the seeded rows, because deleting a still-open SQLite file on
+// Windows fails. `owned-db-env` already pinned DATABASE_URL before the imports.
+const dbUrl = ownedDbUrl;
 
 type Seed = {
   prisma: PrismaClient;
@@ -90,9 +99,6 @@ async function seed(): Promise<Seed> {
 let S: Seed;
 
 before(async () => {
-  const { rm } = await import("fs/promises");
-  await rm("prisma/ops-conversations.db", { force: true }).catch(() => undefined);
-  await rm("prisma/ops-conversations.db-journal", { force: true }).catch(() => undefined);
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -101,9 +107,11 @@ before(async () => {
 });
 
 after(async () => {
-  await S.prisma.$disconnect();
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/ops-conversations.db").catch(() => undefined);
+  // `before` may have thrown before the seed landed; a blind dereference here
+  // replaces the real setup error with "cannot read properties of undefined".
+  await S?.prisma?.$disconnect();
+  const { rm } = await import("fs/promises");
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 function reqAsAdmin(token: string, url: string) {

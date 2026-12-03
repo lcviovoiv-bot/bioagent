@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/funding"
 	"strings"
 	"time"
 

@@ -1,0 +1,2399 @@
+{
+ "url": "blob:https://biomni.phylo.bio/7d284f2f-5129-45fd-a383-0b727b61d265",
+ "title": "APP | Target Atlas",
+ "chars": 4145,
+ "text": "Target Atlas\nDashboard\n2×2 View\nTarget profile\nAPP\namyloid beta precursor protein\nGeneCards: APP| Open Targets: ENSG00000142192| Ensembl: ENSG00000142192\nAlso known as: A4, AAA, ABETA, ABPP, AD1, AICD-50, AICD-57, AICD-59 (+23 more)\nIncluded because:\nclinical programs in this disease\ncommon-variant genetics (GWAS)\nrare coding / Mendelian genetics\nliterature nomination (curated full-text review)\nOn this page\nDS\nExecutive Summary\nGEN\nGenetics\nEX\nBaseline Expression\nRP\nReactome Pathways\nCX\nCELLxGENE\nPA\nAD Atlases\nCL\nCompetitive Landscape\nLR\nLiterature\nSF\nSafety Profile\nGO\nGaps & Opportunities\n\nα cleavage interrupts the Aβ sequence. In the β/γ route, BACE1 leaves membrane-bound C99; γ processing releases Aβ to the extracellular/lumenal side and AICD into the cytosol. The membrane schematic does not restrict processing to the cell surface. Aβ assembly is shown qualitatively: protofibrils were observed during fibril formation in vitro.\n\nReferences\n\nKuhn et al., 2010 — ADAM10 α cleavage.\nVassar et al., 1999 — BACE β cleavage.\nDe Strooper et al., 1998; Sastre et al., 2001 — γ processing and AICD.\nWalsh et al., 1997 — protofibrils during Aβ fibrillogenesis.\n\nAPP A673T links human protection to reduced amyloid production: carriers had lower Alzheimer risk, while separate lab experiments showed less β-cleavage and fewer amyloidogenic peptides. Together, these findings support reducing amyloidogenic APP processing as a treatment hypothesis. They do not establish that broadly blocking APP is safe or effective.\n\nReferences\n\nJonsson et al., 2012 — A673T association and separate APP-processing experiments.\n\nLecanemab is an anti-Aβ antibody acting downstream of APP processing; it targets aggregated Aβ rather than APP itself. In an 18-month trial in early amyloid-positive Alzheimer disease, it produced less cognitive and functional decline and lower amyloid PET burden than placebo. This was not a cure. The labeled initiation population is amyloid-confirmed MCI or mild dementia; ARIA can be serious or fatal.\n\nReferences\n\nvan Dyck et al., 2022 — clinical trial.\nLEQEMBI label, July 2026 — aggregated Aβ target, population and ARIA.\nJaneway et al., 2001 — IgG anatomy and Fab binding.\n\nAPP · Alzheimer's disease Enlarge\nExecutive Summary\n▸\n\nAPP\nin Alzheimer's Disease\namyloid beta precursor protein\n\nGenetics →\nDirect inherited evidence links APP to AD, most strongly in particular alleles and familial dosage changes.\n\nProtective A673T and APP duplication provide directionally informative but distinct genetic evidence.\n\nTherapeutic direction →\nEvidence favors reducing target activity\n\nLiterature: Favor reducing excess or amyloidogenic APP activity in defined settings—not indiscriminate APP shutdown.\n\nDifferential expression →\nNo quantified disease–control contrast available\n\nNo measured disease–control RNA comparison is available.\n\nSingle-cell expression →\nRNA detected in 83.8% of vein endothelial cells (800 cells)\n\nHighest measured fraction in AD (dorsolateral prefrontal cortex) among populations of at least 10 cells. No disease–control change passes multiple-testing correction across 2 tested cell types.\n\nLiterature →\nThe retained experiments test APP fragments, phosphorylation, knockdown and antisense reduction in distinct systems. NGF altered APP processing, but APP was a downstream readout rather than an isolated mediator of the intervention.\n\nCell studies; these experiments do not establish benefit in patients.\n\nGenetics\nSources: Open Targets · Genebass (UK Biobank) · ClinGen · published studies.\n▸\nBaseline Tissue Expression\nSource: GTEx median TPM (balanced organ panel) via Open Targets baseline expression.\n▸\nReactome Pathways\nSource: Reactome via Open Targets target.pathways.\n▸\nExpression in DLPFC (CZI CELLxGENE scRNAseq)\nSource: CELLxGENE Census\n▸\nPublished AD Atlas DEG Evidence\nSources: \nMathys/Boix/Akay 2024 AD multiregion\n, \nROSMAP AD/Aging Brain Atlas PFC\n▸\nCompetitive Landscape\nSources: Open Targets (ChEMBL); ClinicalTrials.gov\n▸\nSafety Profile\nSource: Open Targets Platform\n▸\nLiterature\nSources: broad literature search; full-text review where available\n▸\nGaps & Opportunities\n▸\n▲ Top",
+ "els": [
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Target Atlas",
+   "cls": "brand"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Dashboard",
+   "cls": "profile-nav-btn"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "2×2 View",
+   "cls": "profile-nav-btn"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "APP",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "ENSG00000142192",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "ENSG00000142192",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "(+23 more)",
+   "cls": "hero-alias-toggle"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "DS Executive Summary",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GEN Genetics",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "EX Baseline Expression",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RP Reactome Pathways",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "CX CELLxGENE",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PA AD Atlases",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "CL Competitive Landscape",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "LR Literature",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SF Safety Profile",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GO Gaps & Opportunities",
+   "cls": "nav-card"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Kuhn et al., 2010",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Vassar et al., 1999",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "De Strooper et al., 1998",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Sastre et al., 2001",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Walsh et al., 1997",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Jonsson et al., 2012",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "van Dyck et al., 2022",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "LEQEMBI label, July 2026",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Janeway et al., 2001",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Enlarge",
+   "cls": "infographic-fullres"
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Executive Summary ▸",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Executive Summary",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Genetics →",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Therapeutic direction →",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Differential expression →",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Single-cell expression →",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Literature →",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Genetics Sources: Open Targets · Genebass (UK Biobank) · Cli",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Genetics",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Genebass",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "ClinGen",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90704646",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 42237039",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26101558_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSiE-inf credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90704647",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 42237039",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26101558_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSiE-inf credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90704648",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 42237039",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26101558_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSiE-inf credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "FINNGEN_R12_G6_ALZHEIMER",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 36653562",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_25897620_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSie credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "FINNGEN_R12_G6_AD_WIDE",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 36653562",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_25897620_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSie credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST012182",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 34099642",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26101558_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PICS credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90301303",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 37198259",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26101558_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PICS credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90044699",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 34493870",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26148613_G_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PICS credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90399479",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 37985413",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26101558_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PICS credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90027158",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 35379992",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_26101558_C_T",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSiE-inf credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "FINNGEN_R12_AD_LO_EXMORE",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 36653562",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_25892808_T_C",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSie credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "FINNGEN_R12_F5_ALZHDEMENT",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 36653562",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_25892808_T_C",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSie credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90704647",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 42237039",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_25875419_C_G",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSiE-inf credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90704646",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 42237039",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_25875419_C_G",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSiE-inf credible set",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "GCST90027158",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "PMID 35379992",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "21_25837199_G_C",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "SuSiE-inf credible set",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "(Jonsson, 2012)",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "(Jonsson, 2012)",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "ClinVar",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750847",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV005168170",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV005168170",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000019734",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000019734",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs193922916",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV001947096",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV001947096",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs2146237965",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000034924",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000034924",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs281865161",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000687111",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000687111",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63749810",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000547582",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000826088",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000547582",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750066",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000826088",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000020308",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000020308",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750264",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000815476",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV000815476",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750264",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV005101409",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV005101409",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750399",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV001386879",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV001386879",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750579",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV006461186",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV006461186",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750579",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV002513124",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV002513124",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750643",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV003509483",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV003509483",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750734",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV003509495",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV003509495",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750851",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV005089281",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "RCV005089281",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets variant",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "rs63750973",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Baseline Tissue Expression Source: GTEx median TPM (balanced",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Baseline Tissue Expression",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets baseline expression",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Reactome Pathways Source: Reactome via Open Targets target.p",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Reactome Pathways",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Reactome",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Deregulated CDK5 triggers multiple neurodegenerative pathway",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Aggregated β-amyloid interacts with fibrinogen",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Aggregated β-amyloid induces FXII autocatalysis",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Purinergic signaling in leishmaniasis infection",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "ECM proteoglycans",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Platelet degranulation",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Regulation of clotting cascade",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Advanced glycosylation endproduct receptor signaling",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "TRAF6 mediated NF-kB activation",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "TAK1-dependent IKK and NF-kappa-B activation",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "The NLRP3 inflammasome",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mitochondrial protein degradation",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Regulation of Insulin-like Growth Factor (IGF) transport and",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Post-translational protein phosphorylation",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Amyloid fiber formation",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Insertion of tail-anchored proteins into the endoplasmic ret",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Formyl peptide receptors bind formyl peptides and many other",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "G alpha (i) signalling events",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "G alpha (q) signalling events",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Lysosome Vesicle Biogenesis",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Expression in DLPFC (CZI CELLxGENE scRNAseq) Source: CELLxGE",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Expression in DLPFC (CZI CELLxGENE scRNAseq)",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "CELLxGENE Census",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Published AD Atlas DEG Evidence Sources: Mathys/Boix/Akay 20",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Published AD Atlas DEG Evidence",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "ROSMAP AD/Aging Brain Atlas PFC",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys lab ROSMAP 2023 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys lab ROSMAP 2023 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "All 26",
+   "cls": "ad-atlas-theme-chip active"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Clinical AD 7",
+   "cls": "ad-atlas-theme-chip"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Amyloid / plaque 11",
+   "cls": "ad-atlas-theme-chip"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Tau / NFT 3",
+   "cls": "ad-atlas-theme-chip"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Global pathology 5",
+   "cls": "ad-atlas-theme-chip"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 AD multiregion",
+   "cls": "ad-atlas-ref-label"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 dataset",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 results",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Mathys/Boix/Akay 2024 source file",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Competitive Landscape Sources: Open Targets (ChEMBL); Clinic",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Competitive Landscape",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT03114657",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT02670083",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "5 linked trials · search registry ↗",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "View evidence for CRENEZUMAB",
+   "cls": "cl-evidence-toggle"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT01760005",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT05256134",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "13 linked trials · search registry ↗",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "View evidence for GANTENERUMAB",
+   "cls": "cl-evidence-toggle"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT01760005",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT04623242",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "7 linked trials · search registry ↗",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "View evidence for SOLANEZUMAB",
+   "cls": "cl-evidence-toggle"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT00676143",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT00667810",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "7 linked trials · search registry ↗",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "View evidence for BAPINEUZUMAB",
+   "cls": "cl-evidence-toggle"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "NCT00459550",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets Platform · 2026-09",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "AACT / ClinicalTrials.gov · 2026-08-23",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "View evidence for GSK933776",
+   "cls": "cl-evidence-toggle"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Institut de Recerca Sant Pau / CERCA Flintbox",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "View evidence for APP1B",
+   "cls": "cl-evidence-toggle"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Brain : a journal of neurology · 2024-07-05",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "View evidence for APP ASOs (APP-duplication neuron study)",
+   "cls": "cl-evidence-toggle"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Safety Profile Source: Open Targets Platform ▸",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Safety Profile",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Open Targets Platform",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "ⓘ",
+   "cls": "profile-info-button"
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "‹ Prev",
+   "cls": ""
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "t": "Next ›",
+   "cls": ""
+  },
+  {
+   "tag": "div",
+   "role": "button",
+   "t": "Literature Sources: broad literature search; full-text revie",
+   "cls": "section-header"
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "Literature",
+   "cls": ""
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "t": "View the therapeutic direction conclusion",
+   "cls": ""
+  }
+ ],
+ "qlog": 0,
+ "inn": 0,
+ "errs": []
+}

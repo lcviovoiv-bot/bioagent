@@ -3,7 +3,7 @@ import { appendFile, mkdir } from "fs/promises";
 import { dirname, join } from "path";
 
 /**
- * Biomni outbound HPC-agent channel: protocol constants and the append-only
+ * BioAgent outbound HPC-agent channel: protocol constants and the append-only
  * structured event trail for the pull agent (deploy/hpc-agent/biomni_hpc_agent.py).
  *
  * Deliberately schema-free: agent metadata that the rest of the app must read

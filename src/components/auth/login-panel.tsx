@@ -20,7 +20,14 @@ const FIELD =
   "w-full rounded-md border border-[#e1e5ee] bg-white px-3.5 py-3 text-sm text-[#0f1115] outline-none transition-colors placeholder:text-[#81858C] focus-visible:ring-2 focus-visible:ring-[#4176E6]";
 
 const PRIMARY =
-  "pressable w-full rounded-md bg-[#4176E6] px-4 py-3 text-sm font-semibold text-[#0F1115] transition-colors hover:bg-[#4176E6] disabled:cursor-not-allowed disabled:opacity-60";
+  "pressable w-full rounded-md bg-[#4176E6] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3565D1] disabled:cursor-not-allowed disabled:opacity-60";
+
+function safeNextPath(): string | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("next")?.trim() || "";
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
+  return raw;
+}
 
 type ApiResponse = {
   error?: string;
@@ -165,8 +172,13 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
         return;
       }
       saveSession(data.user.id, data.token);
-      onSignedIn?.();
-      if (!embedded) router.replace("/new");
+      if (onSignedIn) {
+        onSignedIn();
+      } else if (!embedded) {
+        const next = safeNextPath();
+        if (next) router.replace(next);
+        else router.replace("/new");
+      }
     } catch {
       setError("网络异常，登录失败");
     } finally {
@@ -266,5 +278,14 @@ export function NativeLoginForm({ embedded = false, onSignedIn }: { embedded?: b
 /** Standalone/homepage panel. */
 export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
-  return <NativeLoginForm embedded={embedded} onSignedIn={() => router.replace("/new")} />;
+  return (
+    <NativeLoginForm
+      embedded={embedded}
+      onSignedIn={() => {
+        const next = safeNextPath();
+        if (next) router.replace(next);
+        else router.replace("/new");
+      }}
+    />
+  );
 }

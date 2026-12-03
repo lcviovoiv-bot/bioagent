@@ -6,8 +6,9 @@ import { mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { SAMPLE_A, SAMPLE_B, SAMPLE_C } from "./fixtures/upload-fidelity";
 
-const root = mkdtempSync(join(tmpdir(), "upload-preserve-bytes-"));
+const root = mkdtempSync(join(tmpdir(), "upload-fidelity-"));
 const dbFile = join(root, "test.db");
 const dbUrl = `file:${dbFile.replaceAll("\\", "/")}`;
 const previous = {
@@ -18,16 +19,16 @@ const previous = {
 };
 process.env.DATABASE_URL = dbUrl;
 process.env.BIOMNI_CONTROL_PROXY = "0";
-process.env.SESSION_SECRET = "synthetic-upload-preserve-bytes-test-session";
+process.env.SESSION_SECRET = "synthetic-upload-fidelity-test-session";
 
 let prisma: typeof import("../src/lib/db").prisma;
 let disconnect: (() => Promise<void>) | undefined;
 let postFiles: typeof import("../src/app/api/files/route").POST;
+let getFile: typeof import("../src/app/api/files/[...path]/route").GET;
 let createUserSession: typeof import("../src/lib/auth").createUserSession;
 let readBlob: typeof import("../src/lib/files").readBlob;
-let userId = `upload-preserve-${process.pid}`;
+const userId = `upload-fidelity-${process.pid}`;
 let token = "";
-const rawBytes = Buffer.from("\uFEFFgene_id\tSRR1\tSRR2\r\nENSG000001\t1\t2\r\n\r\n", "utf8");
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
 before(async () => {
@@ -39,13 +40,14 @@ before(async () => {
   });
   ({ prisma } = await import("../src/lib/db"));
   ({ POST: postFiles } = await import("../src/app/api/files/route"));
+  ({ GET: getFile } = await import("../src/app/api/files/[...path]/route"));
   ({ createUserSession } = await import("../src/lib/auth"));
   ({ readBlob } = await import("../src/lib/files"));
   disconnect = () => prisma.$disconnect();
   await prisma.user.create({
     data: {
       id: userId,
-      nickname: "upload preservation test",
+      nickname: "upload fidelity test",
       orgName: "test",
       phone: `139${String(process.pid).padStart(8, "0").slice(-8)}31`,
       wallet: { create: { availableFen: 100_000, frozenFen: 0 } },
@@ -69,9 +71,9 @@ function restoreEnv(key: string, value: string | undefined) {
   else process.env[key] = value;
 }
 
-async function upload(preserveBytes?: string | string[]) {
+async function upload(bytes: Buffer, name: string, type = "text/csv", preserveBytes?: string | string[]) {
   const form = new FormData();
-  form.append("file", new File([rawBytes], "canonical-counts.tsv", { type: "text/tab-separated-values" }));
+  form.append("file", new File([new Uint8Array(bytes)], name, { type }));
   for (const flag of preserveBytes === undefined ? [] : Array.isArray(preserveBytes) ? preserveBytes : [preserveBytes]) {
     form.append("preserveBytes", flag);
   }
@@ -82,49 +84,100 @@ async function upload(preserveBytes?: string | string[]) {
   }));
 }
 
-test("direct upload preserves original TSV bytes only with explicit opt-in", async () => {
-  const defaultResponse = await upload();
-  assert.equal(defaultResponse.status, 200);
-  const defaultBody = await defaultResponse.json() as {
-    file: { id: string; relPath: string; sha256: string; size: number };
-    profile: { cleaned: boolean };
-  };
-  assert.equal(defaultBody.profile.cleaned, true);
-  assert.notEqual(defaultBody.file.sha256, sha256(rawBytes));
-  const defaultStored = await readBlob([defaultBody.file.relPath]);
-  assert.equal(defaultBody.file.sha256, sha256(defaultStored));
-  assert.notEqual(sha256(defaultStored), sha256(rawBytes));
-  assert.equal(defaultBody.file.size, defaultStored.length);
+type UploadBody = {
+  file: { id: string; name: string; relPath: string; sha256: string; size: number };
+  profile: { cleaned: boolean; rows: number; cols: number; headers: string[] } | null;
+  duplicate: boolean;
+};
 
-  const explicitDefaultResponse = await upload("0");
-  assert.equal(explicitDefaultResponse.status, 200);
-  const explicitDefaultBody = await explicitDefaultResponse.json() as {
-    file: { sha256: string };
-    profile: { cleaned: boolean };
-  };
-  assert.equal(explicitDefaultBody.profile.cleaned, true);
-  assert.equal(explicitDefaultBody.file.sha256, defaultBody.file.sha256);
+test("a direct upload stores the bytes the user sent (no opt-in needed)", async () => {
+  const response = await upload(SAMPLE_A.bytes, SAMPLE_A.name);
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as UploadBody;
 
-  const preservedResponse = await upload("1");
-  assert.equal(preservedResponse.status, 200);
-  const preservedBody = await preservedResponse.json() as {
-    file: { id: string; relPath: string; sha256: string; size: number };
-    profile: { cleaned: boolean; detectedKind: string };
-  };
-  assert.equal(preservedBody.profile.cleaned, false);
-  assert.equal(preservedBody.profile.detectedKind, "counts");
-  assert.equal(preservedBody.file.sha256, sha256(rawBytes));
-  assert.equal(preservedBody.file.size, rawBytes.length);
-  const preservedStored = await readBlob([preservedBody.file.relPath]);
-  assert.equal(sha256(preservedStored), sha256(rawBytes));
-  assert.equal(preservedStored.length, rawBytes.length);
+  // P0-1: the archive anchor must survive the upload. Before this fix the row
+  // carried the hash of a cleaned copy, so the download could never match.
+  assert.equal(body.file.sha256, SAMPLE_A.sha256);
+  assert.equal(body.file.size, SAMPLE_A.bytes.length);
+  assert.equal(body.profile?.cleaned, false);
+  assert.equal(body.profile?.rows, 6);
+  assert.equal(body.profile?.cols, 3);
+  assert.deepEqual(body.profile?.headers, ["sample", "group", "value"]);
+
+  const stored = await readBlob(body.file.relPath.split("/"));
+  assert.equal(sha256(stored), SAMPLE_A.sha256);
+  assert.equal(stored.length, SAMPLE_A.bytes.length);
+});
+
+test("no header rewrite: id stays id and CRLF stays CRLF", async () => {
+  const response = await upload(SAMPLE_B.bytes, SAMPLE_B.name);
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as UploadBody;
+  assert.equal(body.file.sha256, SAMPLE_B.sha256);
+  assert.deepEqual(body.profile?.headers, ["id", "label", "value"]);
+  assert.equal(body.profile?.rows, 2);
+  const stored = await readBlob(body.file.relPath.split("/"));
+  assert.ok(stored.includes(Buffer.from("\r\n")), "CRLF must not be normalised to LF");
+  assert.equal(stored.toString("utf8").split("\r\n")[0], "id,label,value");
+});
+
+test("semicolon + BOM + quoted newline survives and is readable", async () => {
+  const response = await upload(SAMPLE_C.bytes, SAMPLE_C.name);
+  assert.equal(response.status, 200);
+  const body = (await response.json()) as UploadBody;
+  assert.equal(body.file.sha256, SAMPLE_C.sha256);
+  const stored = await readBlob(body.file.relPath.split("/"));
+  assert.deepEqual(stored, SAMPLE_C.bytes, "byte-for-byte identical to the upload");
+  assert.ok(stored.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])), "BOM preserved");
+});
+
+test("preserveBytes is a validated no-op: 0 and 1 both keep the original bytes", async () => {
+  for (const flag of ["0", "1"]) {
+    const response = await upload(SAMPLE_A.bytes, `flag-${flag}-${SAMPLE_A.name}`, "text/csv", flag);
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as UploadBody;
+    assert.equal(body.file.sha256, SAMPLE_A.sha256, `flag=${flag}`);
+    assert.equal(body.profile?.cleaned, false);
+  }
+});
+
+test("download returns the same bytes under the original name", async () => {
+  const uploaded = (await (await upload(SAMPLE_B.bytes, SAMPLE_B.name)).json()) as UploadBody;
+  const response = await getFile(
+    new Request(`http://localhost/api/files/${uploaded.file.relPath}`, { headers: { "x-auth-token": token } }),
+    { params: Promise.resolve({ path: uploaded.file.relPath.split("/") }) },
+  );
+  assert.equal(response.status, 200);
+  const served = Buffer.from(await response.arrayBuffer());
+  assert.equal(sha256(served), SAMPLE_B.sha256);
+  assert.deepEqual(served, SAMPLE_B.bytes);
+  const disposition = response.headers.get("content-disposition") ?? "";
+  // The stored basename is a hash; the header must carry the uploaded name.
+  assert.match(disposition, /filename="audit_quoted_1120\.csv"/);
+  assert.match(disposition, /filename\*=UTF-8''audit_quoted_1120\.csv/);
+  assert.doesNotMatch(disposition, /[0-9a-f]{12}\.csv/);
 });
 
 test("invalid or repeated preserveBytes flags return 400 without creating files", async () => {
   const beforeCount = await prisma.projectFile.count();
   for (const flags of ["true", "yes", "", ["1", "0"]]) {
-    const response = await upload(flags);
+    const response = await upload(SAMPLE_A.bytes, `invalid-${Math.random()}.csv`, "text/csv", flags);
     assert.equal(response.status, 400);
   }
   assert.equal(await prisma.projectFile.count(), beforeCount);
+});
+
+test("same name replaces the row, a renamed copy stays findable", async () => {
+  const original = (await (await upload(SAMPLE_A.bytes, "qa_duplicate_b81217.txt", "text/plain")).json()) as UploadBody;
+  const second = Buffer.from("second version\r\n");
+  const replaced = (await (await upload(second, "qa_duplicate_b81217.txt", "text/plain")).json()) as UploadBody;
+  assert.equal(replaced.file.id, original.file.id, "one row per visible name");
+  assert.equal(replaced.file.sha256, sha256(second));
+  const projectId = original.file.relPath.split("/")[1];
+  const rows = await prisma.projectFile.findMany({ where: { projectId, name: "qa_duplicate_b81217.txt" } });
+  assert.equal(rows.length, 1);
+
+  const renamed = (await (await upload(SAMPLE_A.bytes, "qa_same_bytes_new_name.csv")).json()) as UploadBody;
+  assert.notEqual(renamed.file.id, original.file.id, "a different name is a different row");
+  assert.equal(renamed.file.sha256, SAMPLE_A.sha256);
 });

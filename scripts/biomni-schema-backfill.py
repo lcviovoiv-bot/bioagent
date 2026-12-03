@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-SCHEMA = Path(__file__).resolve().parents[1] / "prisma/sql/20261110_biomni_entities.sql"
+SCHEMA = Path(__file__).resolve().parents[1] / "prisma/sql/20261110_biomni_entities_create.sql"
 
 # Each query returns exactly the columns allowed in the offline snapshot.
 # In particular, message payloads and storage locations are not copied.

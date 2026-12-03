@@ -13,6 +13,7 @@ import { AppPanelChrome } from "./AppPanelChrome";
 
 import { attachAppBridge } from "./app-bridge";
 import { applyFrameLocalization } from "./localize-frame";
+import { disposeAtlasCapture, installAtlasCaptureLabels } from "./capture-labels";
 import { useI18n } from "@/lib/i18n";
 
 export function AppFrame({
@@ -36,7 +37,9 @@ export function AppFrame({
   // 语言切换后重新套用一次复刻页的本地化（切换不重载 iframe）。
   useEffect(() => {
     applyFrameLocalization(iframeRef.current, locale);
-  }, [locale]);
+    // 采集状态标记的文案跟着语言变；索引已缓存，这次调用只重写已有标记。
+    if (appId === "target-atlas") installAtlasCaptureLabels(iframeRef.current, locale);
+  }, [locale, appId]);
 
   useEffect(() => {
     setBreadcrumb(initialBreadcrumb);
@@ -51,17 +54,22 @@ export function AppFrame({
   }, [appId, initialBreadcrumb]);
 
   useEffect(() => {
+    const frame = iframeRef.current;
     const cleanup = attachAppBridge(
       appId,
       {
         onReady: () => setLoading(false),
         onPageTitle: (title) => setBreadcrumb(title),
       },
-      iframeRef.current,
+      frame,
     );
     // Attach the bridge before the bundle boots so its first app.query is answered.
     setFrameSrc(`/bioagent-apps/${appId === "mjff" ? "mjff" : "atlas"}/index.html`);
-    return cleanup;
+    return () => {
+      cleanup();
+      // 标注层的观察器与点击守卫只服务当前 document，面板卸载时一并拆掉。
+      disposeAtlasCapture(frame?.contentDocument ?? null);
+    };
   }, [appId]);
 
   return (
@@ -79,6 +87,8 @@ export function AppFrame({
             const bundleTitle = iframeRef.current?.contentDocument?.title?.trim();
             if (bundleTitle) setBreadcrumb((current) => (current === initialBreadcrumb ? bundleTitle : current));
             applyFrameLocalization(iframeRef.current, locale);
+            // 表格行由 bundle 渲染：等它的文档就绪后再按索引标注「未采集」。
+            if (appId === "target-atlas") installAtlasCaptureLabels(iframeRef.current, locale);
           }}
         />
         {loading ? (

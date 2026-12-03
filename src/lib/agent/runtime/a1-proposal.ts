@@ -1,6 +1,8 @@
 /** Chat plans use the existing review UI, but execute only via official A1. */
 import { randomUUID } from "node:crypto";
 import { bindA1Inputs } from "./a1-input-binding";
+import { ARTIFACT_NAME_MAX_BYTES, isValidArtifactName } from "./artifact-name";
+import { a1GateMode } from "@/lib/agent/a1/gate-mode";
 import type { ResolvedPlanSpec } from "@/lib/hpc/jobs";
 import type { RunBudget } from "./submit-run";
 
@@ -106,7 +108,6 @@ export function a1ProposalParams(params: Record<string, unknown> = {}, fallbackG
   };
 }
 
-const A1_OUTPUT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const A1_OUTPUT_EXT = /\.(csv|tsv|json|txt|png|pdf)$/;
 const A1_OUTPUT_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 export const A1_OUTPUT_FILE_LIMIT = 16;
@@ -124,7 +125,7 @@ export function normalizeA1OutputFiles(raw: unknown): string[] {
   for (const value of raw) {
     if (typeof value !== "string") continue;
     const name = value.trim();
-    if (!A1_OUTPUT_NAME.test(name) || !A1_OUTPUT_EXT.test(name) || A1_OUTPUT_RESERVED.test(name)) continue;
+    if (!isValidArtifactName(name, ARTIFACT_NAME_MAX_BYTES) || !A1_OUTPUT_EXT.test(name) || A1_OUTPUT_RESERVED.test(name)) continue;
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -169,21 +170,48 @@ async function prepareA1Params(input: PlanDraftInput): Promise<Record<string, un
 
 export type ProposedRun = {
   runId: string;
+  /** Already dispatched when this resolves: `queued`, or further along. */
+  status: string;
   spec: ResolvedPlanSpec;
   inputHash: string;
   budget: RunBudget;
 };
 
 /**
- * Draft an A1 plan straight onto a run — the chat path's draft exit.
+ * A session for a server-owned dispatch, used for nothing but that call.
  *
- * No plan row is written: the run and its sealed revision 1 *are* the proposal
- * the user reviews. `autoApprovable` lets the same turn start it (BioMNI parity:
- * the request that drafts the plan is the request that runs it), because the
- * chat turn itself is the approval. Billing still comes from the request.
+ * The dispatch transaction reads its caller from a session so the freeze and the
+ * evidence row name a real user. A scheduled task or a reproduction has no
+ * request of its own, so one is minted here — short lived, single use, and never
+ * handed back to the caller.
  */
-export async function createA1RunProposal(input: PlanDraftInput & { conversationId?: string }): Promise<ProposedRun> {
+async function ownerRequest(userId: string): Promise<Request> {
+  const { createUserSession, SESSION_TOKEN_HEADER, SESSION_USER_HEADER } = await import("@/lib/auth");
+  const token = await createUserSession(userId);
+  return new Request("http://runtime.internal/api/agent-runs", {
+    method: "POST",
+    headers: { [SESSION_USER_HEADER]: userId, [SESSION_TOKEN_HEADER]: token },
+  });
+}
+
+/**
+ * Submit an A1 goal straight onto a run and dispatch it — the server-owned
+ * submit path.
+ *
+ * There is no draft exit and no approval exit any more: a goal becomes a funded,
+ * queued run in this call. Callers that already hold the request (an HTTP
+ * handler) pass it in; callers that do not get one minted, because the dispatch
+ * transaction binds the freeze to a user session.
+ */
+export async function createA1RunProposal(
+  input: PlanDraftInput & { conversationId?: string; request?: Request },
+): Promise<ProposedRun> {
   await assertProposalScope(input);
+  // Refuse before the first write. Dispatching an unconfigured A1 would leave a
+  // sealed run that no request can ever dispatch — the same orphan the removed
+  // approve card used to hide.
+  const configurationError = a1WorkerConfigurationError();
+  if (configurationError) throw new Error(configurationError);
   const { resolvePlanSpec } = await import("@/lib/hpc/jobs");
   const { submitRunSpec } = await import("./submit-run");
   const spec = await resolvePlanSpec({ ...input, params: await prepareA1Params(input) });
@@ -192,8 +220,30 @@ export async function createA1RunProposal(input: PlanDraftInput & { conversation
     projectId: input.projectId,
     conversationId: input.conversationId ?? null,
     spec,
-    idempotencyKey: `chat-a1:${randomUUID()}`,
-    autoApprovable: true,
+    idempotencyKey: `a1-run:${randomUUID()}`,
+    // The request that asks for the work is the request that runs it: under the
+    // biomni gate the run is funded as metered usage and owns no funding epoch,
+    // so requiring one here refused every run before the sandbox ever started.
+    // The frozen gate keeps the epoch binding unchanged.
+    fundingScope: a1GateMode() === "biomni" ? "usage" : "epoch",
   });
-  return { runId: submitted.run.id, spec, inputHash: submitted.inputHash, budget: submitted.budget };
+  const { dispatchSealedRun } = await import("./approve-and-dispatch");
+  const dispatched = await dispatchSealedRun({
+    runId: submitted.run.id,
+    inputHash: submitted.inputHash,
+    budget: submitted.budget,
+    request: input.request ?? (await ownerRequest(input.userId)),
+  });
+  if (dispatched.status !== 200) {
+    const body = (await dispatched.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || "a1_dispatch_failed");
+  }
+  const { run: liveRun } = (await dispatched.json()) as { run: { status: string } };
+  return {
+    runId: submitted.run.id,
+    status: liveRun.status,
+    spec,
+    inputHash: submitted.inputHash,
+    budget: submitted.budget,
+  };
 }

@@ -67,7 +67,7 @@ async function ensureRoot(): Promise<string> {
   try {
     const stat = await lstat(root);
     const canonical = await realpath(root);
-    if (!stat.isDirectory() || stat.isSymbolicLink() || canonical !== root) throw new ArtifactStorageError("storage_unavailable");
+    if (!stat.isDirectory() || stat.isSymbolicLink() || !samePath(canonical, root)) throw new ArtifactStorageError("storage_unavailable");
     return canonical;
   } catch (error) {
     if (error instanceof ArtifactStorageError) throw error;
@@ -75,8 +75,22 @@ async function ensureRoot(): Promise<string> {
   }
 }
 
+/**
+ * Windows: `realpath` returns the directory name as it is stored on disk, while a
+ * caller that built the path from `process.cwd()` may hold a different case for
+ * the same directory (`E:\workbuddy` vs `E:\WorkBuddy`). The filesystem treats
+ * them as one directory, so the symlink/escape guards must too — otherwise every
+ * write fails with `storage_unavailable` on a machine whose drive letter or
+ * folder name differs only by case.
+ */
+const foldCase = (p: string) => (process.platform === "win32" ? p.toLowerCase() : p);
+
+function samePath(a: string, b: string): boolean {
+  return foldCase(a) === foldCase(b);
+}
+
 function insideRoot(root: string, candidate: string): boolean {
-  const rel = relative(root, candidate);
+  const rel = relative(foldCase(root), foldCase(candidate));
   return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
@@ -92,7 +106,7 @@ async function ensureRunDirectory(root: string, runId: string): Promise<string> 
   try {
     const stat = await lstat(dir);
     const canonical = await realpath(dir);
-    if (!stat.isDirectory() || stat.isSymbolicLink() || !insideRoot(root, canonical) || canonical !== dir) {
+    if (!stat.isDirectory() || stat.isSymbolicLink() || !insideRoot(root, canonical) || !samePath(canonical, dir)) {
       throw new ArtifactStorageError("storage_unavailable");
     }
     return dir;

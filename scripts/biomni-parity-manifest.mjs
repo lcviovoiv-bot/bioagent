@@ -34,10 +34,11 @@
  *   inferred            code and tests exist but no dedicated capture;
  *   source-insufficient only a flag name or a spec exists; behaviour unverified.
  *
- * The committed MANIFEST-20261105.json is read-only here: it is the baseline of
- * the comparison and is never rewritten. Output is deterministic: rows are
- * sorted by id with code-unit comparison, no timestamps are embedded, and a
- * single `npm run parity:manifest` regenerates all three files byte-identically.
+ * MANIFEST-20261105.json (1616 rows) and MANIFEST-20261109.json (1710 rows) are
+ * read-only history: 1616 is a strict subset of the 1758-row output, and this
+ * script never writes either file. Output is deterministic: rows are sorted by id
+ * with code-unit comparison, no timestamps are embedded, and a single
+ * `npm run parity:manifest` regenerates all three files byte-identically.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -46,14 +47,30 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110.json");
-const OUT_COMPARE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261110-COMPARISON.md");
-const OUT_FLAGS = join(ROOT, "docs", "biomni-parity", "FLAGS-35-MAP.md");
-const BASELINE = join(ROOT, "docs", "biomni-parity", "MANIFEST-20261109.json");
+const PARITY_DIR = join(ROOT, "docs", "biomni-parity");
+// 口径日期只在这一处定义。默认 2026-11-10 与已提交产物逐字节一致；
+// 下一轮重生成用 PARITY_AS_OF=YYYY-MM-DD 覆盖，文件名由它派生（不再手抄日期）。
+const TODAY = process.env.PARITY_AS_OF || "2026-11-10";
+const stamp = (d) => d.replace(/-/g, "");
+const OUT = join(PARITY_DIR, "MANIFEST-" + stamp(TODAY) + ".json");
+const OUT_COMPARE = join(PARITY_DIR, "MANIFEST-" + stamp(TODAY) + "-COMPARISON.md");
+const OUT_FLAGS = join(PARITY_DIR, "FLAGS-35-MAP.md");
+// 基线不再写死 2026-11-09：取 < TODAY 的最新一份 MANIFEST-YYYYMMDD.json（只读、不重写）。
+const BASELINE = (() => {
+  const prior = readdirSync(PARITY_DIR)
+    .map((name) => [name, /^MANIFEST-(\d{8})\.json$/.exec(name)])
+    .filter(([, m]) => m && m[1] < stamp(TODAY))
+    .map(([name]) => join(PARITY_DIR, name))
+    .sort();
+  if (prior.length === 0) throw new Error("no MANIFEST-*.json older than " + TODAY + " to diff against");
+  const picked = prior[prior.length - 1];
+  if (picked === OUT) throw new Error("baseline resolves to the output file: " + relative(ROOT, picked));
+  return picked;
+})();
 const CAPTURE = join(ROOT, "_ui_capture", "pages");
+// 六态是正确口径（CANONICAL §二）：unverified = 未测量，不得降级为 missing。
 const STATUSES = ["full", "partial", "unverified", "missing", "fail-closed", "n/a"];
 const BASE_STATUSES = ["full", "partial", "missing", "fail-closed"];
-const TODAY = "2026-11-10";
 // New 2026-11-09 domains: they record "implemented in code / captured evidence"
 // only. Even when code + tests exist they stay `partial` (A4 keeps the rule).
 // api.public is the one exception: it can be `full`, but only through the
@@ -495,10 +512,20 @@ for (const [key, ref, status, file, test, note, divergence] of a1) {
 const rrows = [
   ["marker", "#!R first-line marker selects the R runtime", "partial", "src/lib/agent/exec-observation.ts", "tests/a1-loop.test.ts", "marker parsed; execution lands on the Tianhe bridge"],
   ["rscript-env", "BIOMNI_RSCRIPT points the session at the R runtime", "partial", "services/biomni-worker/a1_sandbox_session.py", "tests/test_a1_r_runtime_config.py", "sandbox injects /r-runtime/<rscript> when configured"],
-  ["tianhe-job-submit", "yhbatch job submission + job log polling", "partial", "services/biomni-worker", "", "Tianhe R 4.5.3 validated on yhbatch 7287133; production session pending"],
+  // CANONICAL §3.1：撤回"yhbatch 7287133 已验证 R 4.5.3"的声明（版本号与作业号均与
+  // docs/tianhe-r-chat-bridge.md 的 R 4.2.2 / 7287076-7287079 不符，且上游 run_r_code
+  // 是 tempfile+subprocess、没有作业号概念）。声明撤回但 status 保持 partial。
+  ["tianhe-job-submit", "yhbatch job submission + job log polling", "partial", "services/biomni-worker", "", "declaration withdrawn: the bridge pins R 4.2.2 (A1_TIANHE_R_RSCRIPT) and docs/tianhe-r-chat-bridge.md records smoke jobs 7287076-7287079; production session still pending", {
+    field: "notes",
+    withdrawn: "Tianhe R 4.5.3 validated on yhbatch 7287133",
+    conflicts_with: [
+      "docs/tianhe-r-chat-bridge.md",
+      "upstream/biomni/biomni/utils.py run_r_code (tempfile + subprocess.run, no job id)",
+    ],
+  }],
   ["persistent-r-session", "persistent per-session R REPL", "partial", "src/lib/agent/biomni/a1-turn.ts", "", "prototype only"],
 ];
-for (const [key, ref, status, file, test, note] of rrows) {
+for (const [key, ref, status, file, test, note, conflict] of rrows) {
   rows.push({
     id: "kernel.r." + key,
     domain: "kernel.r",
@@ -507,6 +534,7 @@ for (const [key, ref, status, file, test, note] of rrows) {
     status,
     test: test && existsSync(join(ROOT, test)) ? test : "",
     notes: note,
+    ...(conflict ? { evidence_conflict: conflict } : {}),
   });
 }
 
@@ -1298,16 +1326,43 @@ const byDomain = {};
 for (const r of rows) byDomain[r.domain] = (byDomain[r.domain] || 0) + 1;
 
 const baseline = JSON.parse(readFileSync(BASELINE, "utf8").replace(/^\uFEFF/, ""));
-if (baseline.generatedFor !== "2026-11-09") throw new Error("unexpected baseline manifest: " + baseline.generatedFor);
+if (!(baseline.generatedFor < TODAY)) throw new Error("baseline " + baseline.generatedFor + " is not older than " + TODAY);
 const baseStatusIds = new Map(baseline.rows.map((r) => [r.id, r.status]));
 const curStatusIds = new Map(rows.map((r) => [r.id, r.status]));
-const addedIds = [...curStatusIds.keys()].filter((id) => !baseStatusIds.has(id)).sort(codeUnit);
+// 新清单必须是旧清单的超集：删 id 等于靠缩小分母抬分（LEDGER-VERDICT §8.5.2）。
+//
+// 唯一例外是「产品决策主动删除的能力」：它必须在这里具名登记（id + 日期 + 原因），
+// 登记项原样渲染进 MANIFEST-<date>-COMPARISON.md §5，分母缩水因此可见、可审计。
+// 未登记的删除仍然直接失败；登记了但实际仍在清单里也失败（名单过期）。
+const RETIRED = [
+  {
+    date: "2026-11-17",
+    reason:
+      "AnalysisPlan 契约清除（用户裁决）：/api/plans* 与 POST /api/agent-runs 随计划层一并删除。2026-11-23 起 /api/runs 与其审批路由也已删除——提交与派发合并为一次 POST /api/agent-runs（提交即派发）。",
+    ids: [
+      "api.route.GET.api-plans",
+      "api.route.GET.api-plans-id",
+      "api.route.POST.api-agent-runs",
+      "api.route.POST.api-plans",
+      "api.route.POST.api-plans-id-attach-conversation",
+      "api.route.POST.api-plans-id-confirm",
+      "api.route.POST.api-plans-id-lock",
+    ],
+  },
+];
+const RETIRED_BY_ID = new Map(RETIRED.flatMap((g) => g.ids.map((id) => [id, g])));
 const removedIds = [...baseStatusIds.keys()].filter((id) => !curStatusIds.has(id)).sort(codeUnit);
+const retiredIds = removedIds.filter((id) => RETIRED_BY_ID.has(id));
+const unregisteredRemovals = removedIds.filter((id) => !RETIRED_BY_ID.has(id));
+if (unregisteredRemovals.length) throw new Error("manifest drops " + unregisteredRemovals.length + " unregistered id(s) present in baseline " + baseline.generatedFor + ": " + unregisteredRemovals.slice(0, 10).join(", "));
+const staleRetired = [...RETIRED_BY_ID.keys()].filter((id) => curStatusIds.has(id)).sort(codeUnit);
+if (staleRetired.length) throw new Error("RETIRED lists " + staleRetired.length + " id(s) that still exist in this manifest: " + staleRetired.slice(0, 10).join(", "));
+const addedIds = [...curStatusIds.keys()].filter((id) => !baseStatusIds.has(id)).sort(codeUnit);
 const statusChanged = [...curStatusIds.keys()]
   .filter((id) => baseStatusIds.has(id) && baseStatusIds.get(id) !== curStatusIds.get(id))
   .sort(codeUnit)
   .map((id) => ({ id, from: baseStatusIds.get(id), to: curStatusIds.get(id) }));
-const allStatuses = [...new Set([...BASE_STATUSES, ...Object.keys(byStatus)])];
+const allStatuses = [...new Set([...STATUSES, ...Object.keys(byStatus), ...baseline.rows.map((r) => r.status)])];
 const baseByStatus = Object.fromEntries(allStatuses.map((s) => [s, baseline.rows.filter((r) => r.status === s).length]));
 const curByStatus = Object.fromEntries(allStatuses.map((s) => [s, rows.filter((r) => r.status === s).length]));
 const byStatusDelta = Object.fromEntries(allStatuses.map((s) => [s, curByStatus[s] - baseByStatus[s]]));
@@ -1320,11 +1375,12 @@ const newDomainCounts = Object.fromEntries(
 
 const summary = { total: rows.length, byStatus, byDomain };
 const comparison = {
-  baseline: { file: "docs/biomni-parity/MANIFEST-20261109.json", generatedFor: baseline.generatedFor, total: baseline.rows.length, byStatus: baseByStatus, byDomain: baseByDomain },
-  current: { file: "docs/biomni-parity/MANIFEST-20261110.json", generatedFor: TODAY, total: rows.length, byStatus: curByStatus, byDomain },
+  baseline: { file: rel(BASELINE), generatedFor: baseline.generatedFor, total: baseline.rows.length, byStatus: baseByStatus, byDomain: baseByDomain },
+  current: { file: rel(OUT), generatedFor: TODAY, total: rows.length, byStatus: curByStatus, byDomain },
   byStatusDelta,
   addedIds,
   removedIds,
+  retiredIds,
   statusChanged,
   newDomains: newDomainCounts,
 };
@@ -1391,7 +1447,7 @@ if ((flagsMd.match(/^\| \d+ \|/gm) || []).length !== 35) throw new Error("FLAGS-
 writeFileSync(OUT_FLAGS, flagsMd);
 
 /* ------------------------------------------------------------------ *
- * 5. MANIFEST-20261110-COMPARISON.md
+ * 5. MANIFEST-<AS_OF>-COMPARISON.md
  * ------------------------------------------------------------------ */
 const statusCount = (list, status) => list.filter((r) => r.status === status).length;
 const domainRows = (list, domain) => list.filter((r) => r.domain === domain);
@@ -1409,8 +1465,8 @@ const extraMethodsNote = unmatchedApiMethods.length
 const md = [];
 md.push("# MANIFEST 重算对比：" + baseline.generatedFor + " → " + TODAY, "");
 md.push("生成: `npm run parity:manifest`（`scripts/biomni-parity-manifest.mjs`）。输出稳定，无时间戳。", "");
-md.push("- 基线（只读，不改）: `docs/biomni-parity/MANIFEST-20261109.json`（" + baseline.rows.length + " 行，generatedFor " + baseline.generatedFor + "）");
-md.push("- 新文件: `docs/biomni-parity/MANIFEST-20261110.json`（" + rows.length + " 行，generatedFor " + TODAY + "）");
+md.push("- 基线（只读，不改）: `" + rel(BASELINE) + "`（" + baseline.rows.length + " 行，generatedFor " + baseline.generatedFor + "）");
+md.push("- 新文件: `" + rel(OUT) + "`（" + rows.length + " 行，generatedFor " + TODAY + "）");
 md.push("- 开关映射: `docs/biomni-parity/FLAGS-35-MAP.md`（35 行，含 A4 实现/测试映射）", "");
 md.push("## 0. A4 目标域前后对比（本 PR 的核心数字）", "");
 md.push("| domain | " + baseline.generatedFor + " | " + TODAY + " |");
@@ -1447,7 +1503,17 @@ for (const id of addedIds) md.push(id);
 md.push("```", "");
 md.push("## 5. 消失 id（" + removedIds.length + "）", "");
 if (removedIds.length === 0) md.push("无。");
-else { md.push("```text"); for (const id of removedIds) md.push(id); md.push("```"); }
+else {
+  md.push("全部为脚本 `RETIRED` 表登记的主动退休项，分母因此缩小 " + removedIds.length + " 行；未登记的删除会让生成直接失败。", "");
+  for (const g of RETIRED) {
+    const inGroup = g.ids.filter((id) => removedIds.includes(id)).sort(codeUnit);
+    if (!inGroup.length) continue;
+    md.push("**" + g.date + "**　" + g.reason, "");
+    md.push("```text");
+    for (const id of inGroup) md.push(id);
+    md.push("```", "");
+  }
+}
 md.push("");
 md.push("## 6. 状态变化 id（" + statusChanged.length + "）", "");
 if (statusChanged.length === 0) md.push("无。");

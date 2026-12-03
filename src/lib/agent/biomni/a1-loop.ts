@@ -1,5 +1,6 @@
 import {
   A1_PARSE_CORRECTION,
+  A1_PROTOCOL_CONFLICT_CORRECTION,
   formatObservation,
   parseA1Response,
   type A1Action,
@@ -30,6 +31,14 @@ export type A1Message = { role: "system" | "user" | "assistant"; content: string
 // stops at its 500-step recursion ceiling. Two rounds was a product cap that
 // truncated legitimate long reasoning; keep the upstream ceiling instead.
 const MAX_THINK_ONLY_ROUNDS = 500;
+
+/**
+ * How many "your response had several action blocks" corrections one turn may
+ * send before it stops. A conflicting response executes nothing, so a model
+ * stuck on this pattern would burn a paid round per correction forever; two
+ * corrections is upstream's budget (`_MAX_PROTOCOL_CONFLICT_CORRECTIONS`).
+ */
+const MAX_PROTOCOL_CONFLICT_CORRECTIONS = 2;
 
 export type A1ExecOutcome = {
   ok: boolean;
@@ -77,6 +86,17 @@ export type A1LoopInput = {
   history?: { role: "user" | "assistant"; content: string }[];
   context?: Record<string, unknown>;
   systemPrompt?: string;
+  /**
+   * 用户级记忆格式化后的一段文本（含标题与冲突说明），空串表示不注入。
+   * 追加在 A1 系统提示末尾，不改写既有规则段落。
+   */
+  userMemoryBlock?: string;
+  /**
+   * 项目设置（Settings → Projects）渲染成的一块文本，空串表示不注入。
+   * 与 kernel 传输同一份文本（`projectSettingsPromptBlock`），只是这里由本进程
+   * 拼进系统提示，不需要走 RPC。
+   */
+  projectContext?: string;
   complete: A1Completer;
   executor: A1Executor;
   signal?: AbortSignal;
@@ -93,7 +113,12 @@ export type A1LoopInput = {
 };
 
 /** The instruction that makes the model speak BioAgent's protocol. */
-export function buildA1SystemPrompt(input: { context?: Record<string, unknown>; extra?: string } = {}): string {
+export function buildA1SystemPrompt(input: {
+  context?: Record<string, unknown>;
+  extra?: string;
+  userMemoryBlock?: string;
+  projectContext?: string;
+} = {}): string {
   // Project names/metadata are user-controlled. Keep them in one fenced JSON
   // block and escape "<" so a crafted file name cannot close the fence and issue
   // instructions; the rules above stay authoritative.
@@ -126,7 +151,7 @@ Rules:
 - Treat the capability boundary below as authoritative. If a request is not explicitly offline-usable, it is fail-closed: say what is missing and continue with an offline alternative. Never claim GPU, data-lake, external-network or external-binary access, and never claim full BioAgent parity.
 ${capabilityBoundary}
 ${toolCatalog}
-- When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}`;
+- When you are ready to answer, return the final answer inside <solution>...</solution> and do not call <execute> again.${context}${input.extra ?? ""}${input.userMemoryBlock ?? ""}${input.projectContext ? "\n\n" + input.projectContext : ""}`;
 }
 
 function emit(events: A1Event[], onEvent: A1LoopInput["onEvent"], event: A1Event) {
@@ -139,7 +164,7 @@ function emit(events: A1Event[], onEvent: A1LoopInput["onEvent"], event: A1Event
 export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
   const events: A1Event[] = [];
   const messages: A1Message[] = [
-    { role: "system", content: input.systemPrompt ?? buildA1SystemPrompt({ context: input.context }) },
+    { role: "system", content: input.systemPrompt ?? buildA1SystemPrompt({ context: input.context, userMemoryBlock: input.userMemoryBlock, projectContext: input.projectContext }) },
     ...(input.history ?? []),
     { role: "user", content: input.query },
   ];
@@ -148,6 +173,8 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
   let parseErrors = 0;
   /** Consecutive rounds that produced only a thinking block and no action. */
   let thinkOnlyRounds = 0;
+  /** Correction prompts already sent for multi-action responses this turn. */
+  let conflictCorrections = 0;
   let totalTokens = 0;
 
   for (let round = 0; ; round++) {
@@ -184,6 +211,31 @@ export async function runBiomniA1(input: A1LoopInput): Promise<A1LoopResult> {
     }
 
     parseErrors = 0;
+
+    if (action.kind === "conflict") {
+      // Several action blocks in one response: run none of them and accept
+      // none of the prose as an answer, because a <solution> in the same
+      // response may claim work the unexecuted <execute> never did.
+      messages.push({ role: "assistant", content: raw });
+      emit(events, input.onEvent, { type: "parse_error", round, text: "protocol_conflict" });
+      if (conflictCorrections >= MAX_PROTOCOL_CONFLICT_CORRECTIONS) {
+        // Same terminal condition as upstream's
+        // `ValueError("Repeated conflicting action blocks after two correction
+        // requests")`; this loop reports it through the result's `error` field
+        // instead of throwing.
+        return {
+          answer:
+            "Execution terminated: repeated conflicting action blocks after two correction requests. " +
+            "No code from those responses was executed.",
+          events, totalTokens, rounds: round + 1,
+          error: "a1_protocol_conflict:multiple_actions",
+        };
+      }
+      conflictCorrections += 1;
+      thinkOnlyRounds = 0;
+      messages.push({ role: "user", content: A1_PROTOCOL_CONFLICT_CORRECTION });
+      continue;
+    }
 
     if (action.kind === "think_only") {
       // Upstream regenerates without executing anything. Keep the assistant

@@ -9,10 +9,12 @@
 # Notes that block promoting this file to a built image:
 #   * matplotlib is declared as conda `matplotlib-base=3.10.5` (fixed_env L144);
 #     the pip wheel name is `matplotlib`.
-#   * rdkit / nibabel / SimpleITK / harmonypy / popv / python-louvain / flowkit
+#   * nibabel / SimpleITK / harmonypy / popv / python-louvain / flowkit
 #     have no version recorded in fixed_env.yml; they must be pinned from the
 #     built conda environment before this layer can be reproducible
-#     (WORKER-ENV-20261109.md §7 item ③).
+#     (WORKER-ENV-20261109.md §7 item ③). rdkit is NOT one of them: fixed_env.yml
+#     pins rdkit==2025.3.5 at L608 (and the legacy rdkit-pypi==2022.9.5 at L609),
+#     which is the pin used by requirements-oracle-chem.txt.
 #   * pybedtools/cooler need system HDF5/bedtools; torch must come from the
 #     CPU-only wheel index, not PyPI (see docs/biomni-rebuild/tool-runtime/
 #     Dockerfile.tools.cpu for the documented pattern).

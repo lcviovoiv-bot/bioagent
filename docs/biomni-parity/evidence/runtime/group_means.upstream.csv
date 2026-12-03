@@ -1,0 +1,9 @@
+gene,group,mean_expression
+ACTB,control,102.0
+ACTB,treated,100.0
+EGFR,control,6.0
+EGFR,treated,13.0
+MYC,control,8.0
+MYC,treated,18.0
+TP53,control,12.0
+TP53,treated,22.0

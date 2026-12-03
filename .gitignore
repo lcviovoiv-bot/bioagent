@@ -59,6 +59,10 @@ prisma/auth-session.db
 prisma/auth-session.db-journal
 prisma/jobs-flow.db
 prisma/jobs-flow.db-journal
+# Any other throwaway fixture DB a test file creates (billing-test, …). No .db
+# is ever tracked, so a blanket rule cannot hide source.
+prisma/*.db
+prisma/*.db-journal
 prisma/sms-test.db
 prisma/sms-test.db-journal
 prisma/persist-test.db

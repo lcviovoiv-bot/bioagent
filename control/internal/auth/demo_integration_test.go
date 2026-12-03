@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/db"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/db"
 )
 
 // Every test owns a fresh schema in the explicitly supplied throwaway database.

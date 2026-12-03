@@ -1,7 +1,10 @@
 import json
 import os
 import pickle
+import random
 import time
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import requests
@@ -63,7 +66,11 @@ def _query_llm_for_api(prompt, schema, system_template):
         # Format the system prompt with schema if provided
         if schema is not None:
             schema_json = json.dumps(schema, indent=2)
-            system_prompt = system_template.format(schema=schema_json)
+            escaped_left_brace = "\0BIOMNI_ESCAPED_LEFT_BRACE\0"
+            escaped_right_brace = "\0BIOMNI_ESCAPED_RIGHT_BRACE\0"
+            system_prompt = system_template.replace("{{", escaped_left_brace).replace("}}", escaped_right_brace)
+            system_prompt = system_prompt.replace("{schema}", schema_json)
+            system_prompt = system_prompt.replace(escaped_left_brace, "{").replace(escaped_right_brace, "}")
         else:
             system_prompt = system_template
 
@@ -108,6 +115,52 @@ def _query_llm_for_api(prompt, schema, system_template):
         return {"success": False, "error": f"Error querying LLM: {str(e)}"}
 
 
+_HTTP_TIMEOUT = (5, 30)  # (connect, read) seconds without data; not a total wall-clock limit
+_GET_ATTEMPTS = 3
+_RETRY_STATUS = {429, 500, 502, 503, 504}
+_MAX_RETRY_DELAY = 10.0
+
+
+def _retry_after_seconds(response):
+    """Return the Retry-After delay in seconds, or None if absent or invalid."""
+    value = response.headers.get("Retry-After", "").strip()
+    if value.isascii() and value.isdigit():
+        return float(value)
+    try:
+        date = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=UTC)
+    return max(0.0, (date - datetime.now(UTC)).total_seconds())
+
+
+def _get_with_retry(endpoint, **kwargs):
+    """GET with a timeout, retrying connection errors, timeouts and HTTP 429/5xx up to three attempts.
+
+    Retry-After is honored; if it asks for more than ten seconds the failed response is returned
+    instead. Other retries wait 0.5-1 s, then 1-2 s.
+    """
+    for attempt in range(_GET_ATTEMPTS):
+        last = attempt == _GET_ATTEMPTS - 1
+        try:
+            response = requests.get(endpoint, timeout=_HTTP_TIMEOUT, **kwargs)
+        except (requests.exceptions.SSLError, requests.exceptions.ProxyError):
+            raise
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            if last:
+                raise
+            delay = None
+        else:
+            if response.status_code not in _RETRY_STATUS or last:
+                return response
+            delay = _retry_after_seconds(response)
+            if delay is not None and delay > _MAX_RETRY_DELAY:
+                return response
+            response.close()
+        time.sleep(delay if delay is not None else random.uniform(0.5, 1.0) * 2**attempt)
+
+
 def _query_rest_api(endpoint, method="GET", params=None, headers=None, json_data=None, description=None):
     """General helper function to query REST APIs with consistent error handling.
 
@@ -138,9 +191,9 @@ def _query_rest_api(endpoint, method="GET", params=None, headers=None, json_data
     try:
         # Make the API request
         if method.upper() == "GET":
-            response = requests.get(endpoint, params=params, headers=headers)
+            response = _get_with_retry(endpoint, params=params, headers=headers)
         elif method.upper() == "POST":
-            response = requests.post(endpoint, params=params, headers=headers, json=json_data)
+            response = requests.post(endpoint, params=params, headers=headers, json=json_data, timeout=_HTTP_TIMEOUT)
         else:
             return {"error": f"Unsupported HTTP method: {method}"}
 
@@ -1410,7 +1463,7 @@ def query_paleobiology(
     Examples
     --------
     - Natural language: query_paleobiology("Find fossil records of Tyrannosaurus rex")
-    - Direct endpoint: query_paleobiology(endpoint="data1.2/taxa/list.json?name=Tyrannosaurus")
+    - Direct endpoint: query_paleobiology(endpoint="taxa/list.json?name=Tyrannosaurus")
 
     """
     # Base URL for PBDB API
@@ -1423,7 +1476,7 @@ def query_paleobiology(
     # If using prompt, parse with Claude
     if prompt:
         # Load PBDB schema
-        schema_path = os.path.join(os.path.dirname(__file__), "schema_db", "pbdb.pkl")
+        schema_path = os.path.join(os.path.dirname(__file__), "schema_db", "paleobiology.pkl")
         with open(schema_path, "rb") as f:
             pbdb_schema = pickle.load(f)
 
@@ -2496,6 +2549,7 @@ def query_monarch(
             return llm_result
         query_info = llm_result["data"]
         endpoint = query_info.get("url", "")  # Changed from "full_url" to "url"
+        params = query_info.get("params") or {}
         description = f"Monarch API query: {query_info.get('endpoint', 'unknown endpoint')}"
         if not endpoint:
             return {
@@ -2509,16 +2563,18 @@ def query_monarch(
                 endpoint = f"{base_url}{endpoint}"
             elif not endpoint.startswith("http"):
                 endpoint = f"{base_url}/{endpoint.lstrip('/')}"
+        params = {}
         description = "Direct query to Monarch API"
 
     # Add max_results as a query parameter if not already present
-    if "?" in endpoint:
-        if "rows=" not in endpoint and "limit=" not in endpoint:
-            endpoint += f"&limit={max_results}"
-    else:
-        endpoint += f"?limit={max_results}"
+    if "limit" not in params:
+        if "?" in endpoint:
+            if "rows=" not in endpoint and "limit=" not in endpoint:
+                endpoint += f"&limit={max_results}"
+        else:
+            endpoint += f"?limit={max_results}"
 
-    api_result = _query_rest_api(endpoint=endpoint, method="GET", description=description)
+    api_result = _query_rest_api(endpoint=endpoint, method="GET", params=params, description=description)
 
     if not verbose and "success" in api_result and api_result["success"] and "result" in api_result:
         return _format_query_results(api_result["result"])
@@ -2640,7 +2696,25 @@ def query_openfda(
     if prompt:
         description = f"OpenFDA API query for: {prompt}"
 
-    api_result = _query_rest_api(endpoint=endpoint, method="GET", description=description)
+    # Pass direct query options to requests so values are URL encoded consistently.
+    params = {}
+    if search_params:
+        search_terms = []
+        for field, terms in search_params.items():
+            if isinstance(terms, list):
+                alternatives = " OR ".join(json.dumps(term) for term in terms)
+                search_terms.append(f"{field}:({alternatives})")
+            else:
+                search_terms.append(f"{field}:{json.dumps(terms)}")
+        params["search"] = " AND ".join(search_terms)
+    if sort_params:
+        params["sort"] = ",".join(f"{field}:{direction}" for field, direction in sort_params.items())
+    if count_params:
+        params["count"] = count_params
+    if skip_results:
+        params["skip"] = skip_results
+
+    api_result = _query_rest_api(endpoint=endpoint, method="GET", params=params, description=description)
 
     # Format results based on verbose setting
     if not verbose and "success" in api_result and api_result["success"] and "result" in api_result:
@@ -2780,13 +2854,13 @@ def query_gnomad(
     if prompt is None and gene_symbol is None:
         return {"error": "Either a prompt or a gene_symbol must be provided"}
 
+    # Load the gnomAD query template; both paths below use it
+    schema_path = os.path.join(os.path.dirname(__file__), "schema_db", "gnomad.pkl")
+    with open(schema_path, "rb") as f:
+        gnomad_schema = pickle.load(f)
+
     # If using prompt, parse with Claude
     if prompt and not gene_symbol:
-        # Load gnomAD schema
-        schema_path = os.path.join(os.path.dirname(__file__), "schema_db", "gnomad.pkl")
-        with open(schema_path, "rb") as f:
-            gnomad_schema = pickle.load(f)
-
         # Create system prompt template
         system_template = """
         You are a genomics expert specialized in using the gnomAD GraphQL API.
@@ -2830,6 +2904,7 @@ def query_gnomad(
                 "error": "Failed to extract a valid query from the prompt",
                 "llm_response": llm_result.get("raw_response", "No response"),
             }
+        description = f"Query gnomAD: {prompt}"
     else:
         description = f"Query gnomAD for variants in {gene_symbol}"
         # replace BRCA1 with gene_symbol
@@ -4503,6 +4578,8 @@ def query_clinicaltrials(
     --------
     - Natural language: query_clinicaltrials("Find recruiting cancer trials")
     - Direct endpoint: query_clinicaltrials(endpoint="/studies?query.cond=cancer&filter.overallStatus=RECRUITING")
+    - By intervention: query_clinicaltrials(endpoint="/studies?query.intr=aspirin")
+    - By phase: query_clinicaltrials(endpoint="/studies?query.cond=cancer&filter.advanced=AREA[Phase]PHASE3")
     """
     # Base URL for ClinicalTrials.gov API
     base_url = "https://clinicaltrials.gov/api/v2"
@@ -4530,17 +4607,20 @@ def query_clinicaltrials(
         SPECIAL NOTES:
         - Base URL is "https://clinicaltrials.gov/api/v2"
         - Main endpoint is /studies for searching clinical trials
-        - Use query.cond for conditions/diseases, query.intr for interventions
+        - Use query.cond for conditions/diseases, query.intr for interventions (NOT filter.intervention, which does not exist in API v2)
         - Use filter.overallStatus for study status (RECRUITING, COMPLETED, etc.)
-        - Use filter.phase for study phases (PHASE1, PHASE2, PHASE3, PHASE4)
+        - Use filter.advanced for phase filtering with the syntax: filter.advanced=AREA[Phase]PHASE3
+        - Valid phase values: NA, EARLY_PHASE1, PHASE1, PHASE2, PHASE3, PHASE4
+        - Combine multiple advanced filters with AND: filter.advanced=AREA[Phase]PHASE3 AND AREA[OverallStatus]RECRUITING
         - Use filter.studyType for study types (INTERVENTIONAL, OBSERVATIONAL)
         - Use pageSize parameter to limit results (max 1000)
         - For specific studies, use /studies/{{nctId}}
 
         CORRECT PHASE FILTERING:
-        - Use filter.phase=PHASE1, PHASE2, PHASE3, PHASE4 (comma-separated for multiple phases)
-        - Do NOT use filter.phase=PHASE3 (single value with equals)
-        - Example: filter.phase=PHASE1,PHASE2 for early phase trials
+        - Use filter.advanced=AREA[Phase]PHASE3 (single phase)
+        - For multiple phases, combine with OR inside the expression: filter.advanced=AREA[Phase]PHASE1 OR AREA[Phase]PHASE2
+        - Do NOT use filter.phase=PHASE3 (filter.phase does not exist in API v2)
+        - Example: filter.advanced=AREA[Phase]PHASE3 AND AREA[OverallStatus]RECRUITING for recruiting Phase 3 trials
         Return ONLY the JSON object with no additional text.
         """
 
@@ -4583,15 +4663,36 @@ def query_clinicaltrials(
 
     # Handle API parameter errors with fallback for ClinicalTrials.gov
     if not api_result.get("success", False) and "400" in str(api_result.get("error", "")):
-        # Try simplified query without problematic filters
+        # Try simplified query without problematic filters.
+        # API v2 does not support filter.phase; convert it to the correct
+        # filter.advanced=AREA[Phase]... expression and retry.
         if "filter.phase" in endpoint:
-            simplified_endpoint = endpoint.replace("&filter.phase=PHASE3", "").replace("filter.phase=PHASE3&", "")
-            if simplified_endpoint != endpoint:
-                api_result = _query_rest_api(
-                    endpoint=simplified_endpoint, method="GET", description=f"{description} (simplified)"
-                )
-                if api_result.get("success", False):
-                    api_result["note"] = "Query simplified due to API parameter restrictions"
+            # Extract phase value(s) from the old-style parameter, e.g.
+            # filter.phase=PHASE3 or filter.phase=PHASE1,PHASE2
+            import re as _re
+            from urllib.parse import quote
+
+            phase_match = _re.search(r"filter\.phase=([^&]+)", endpoint)
+            if phase_match:
+                phases = [p.strip() for p in phase_match.group(1).split(",") if p.strip()]
+                phase_expr = " OR ".join(f"AREA[Phase]{p}" for p in phases)
+                # URL-encode the advanced expression (spaces, brackets, etc.)
+                # while keeping existing query parameters intact.
+                encoded_expr = quote(phase_expr, safe="")
+                simplified_endpoint = _re.sub(r"&?filter\.phase=[^&]+", "", endpoint)
+                if "?" in simplified_endpoint:
+                    separator = "&" if simplified_endpoint.endswith(("?", "&")) else "&"
+                    simplified_endpoint = f"{simplified_endpoint}{separator}filter.advanced={encoded_expr}"
+                else:
+                    simplified_endpoint = f"{simplified_endpoint}?filter.advanced={encoded_expr}"
+                if simplified_endpoint != endpoint:
+                    api_result = _query_rest_api(
+                        endpoint=simplified_endpoint,
+                        method="GET",
+                        description=f"{description} (converted filter.phase to filter.advanced)",
+                    )
+                    if api_result.get("success", False):
+                        api_result["note"] = "Converted unsupported filter.phase to filter.advanced"
 
     if not verbose and "success" in api_result and api_result["success"] and "result" in api_result:
         api_result["result"] = _format_query_results(api_result["result"])

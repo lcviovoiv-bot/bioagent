@@ -12,10 +12,12 @@ import { replayTurnFrames, sendTurnFrames } from "@/lib/agent/chat-turn-frames";
 import { sseResponse } from "@/lib/agent/sse-response";
 import { CLARIFICATION_DISABLED_CODE, CLARIFICATION_DISABLED_MESSAGE, clarificationDisabled } from "@/lib/agent/a1/clarification-mode";
 import { maintenanceBlocked } from "@/lib/runtime/maintenance-http";
-import { envAutoStartDefault, resolveAutoStart } from "@/lib/runtime/auto-mode";
-import { readCapabilities } from "@/lib/runtime/capabilities";
 import { validateModelTier } from "@/lib/agent/biomni/model-tier";
 import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
+import { canWriteConversation, resolveConversationAccess } from "@/lib/workbench/conversation-access";
+import { ensureProject, ProjectScopeError } from "@/lib/hpc/jobs";
+import { readRequestProjectId } from "@/lib/projects/request-scope";
+import { parseAgentSwarm } from "@/lib/conversations/swarm";
 
 /**
  * SSE progress stream (BioMaster "thinking process" parity).
@@ -25,7 +27,7 @@ import { parseAttachmentIds } from "@/lib/agent/chat-attachments";
  * user saw nothing until the whole turn finished. This endpoint emits the same
  * work as an ordered event stream so the chat can render the thinking process:
  *
- *   stage    → coarse phase transition (e.g. 解析意图 → 起草计划 → 完成)
+ *   stage    → coarse phase transition (e.g. 解析意图 → 交给 A1 执行 → 完成)
  *   thinking → one visible reasoning step from a tool-calling round
  *   a1       → strict A1 event (thinking / execute / observation / solution)
  *   reply    → the final assistant text (may arrive before cards)
@@ -56,11 +58,20 @@ export async function POST(req: Request) {
     runId?: string;
     skills?: unknown;
     clarification?: unknown;
-    autoStart?: unknown;
     /** WP7-a: optional standard/fast/max tier; absent means `standard`. */
     modelTier?: unknown;
     /** Q1: project-file IDs of the uploads attached to this message. */
     attachmentIds?: unknown;
+    /** 新会话的显式项目；已有会话仍以自身 projectId 为准。 */
+    projectId?: unknown;
+    project_id?: unknown;
+    /** Biomni Swarm: upstream wire name. Only `true` turns swarm on. */
+    agent_swarm?: unknown;
+    /** Same switch, repo-style camelCase spelling. */
+    agentSwarm?: unknown;
+    /** Optional Auto mode flag from composer run options (backward-compatible). */
+    autoMode?: unknown;
+    auto_mode?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -68,13 +79,19 @@ export async function POST(req: Request) {
     return jsonError("invalid json", 400);
   }
   // Validate shape before property reads: JSON `null`/`[]`/primitives must be
-  // 400s, never TypeError from `body.autoStart` (or later field access).
+  // 400s, never TypeError from a later field access.
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonError("invalid body", 400);
   }
-  const autoStart = resolveAutoStart(body.autoStart, readCapabilities().autoMode, envAutoStartDefault());
   // Validate before `.trim()` / Prisma: wrong types answer 400 JSON, never an
   // unhandled TypeError. The SSE stream is still opened only for a valid body.
+  if (body.projectId !== undefined) {
+    if (typeof body.projectId !== "string" || !body.projectId || body.conversationId) {
+      return NextResponse.json({ error: "invalid projectId" }, { status: 400 });
+    }
+    const owned = await prisma.project.findFirst({ where: { id: body.projectId, userId }, select: { id: true } });
+    if (!owned) return NextResponse.json({ error: "project_not_found" }, { status: 404 });
+  }
   if (body.query !== undefined && typeof body.query !== "string") {
     return jsonError("query required", 400);
   }
@@ -102,12 +119,33 @@ export async function POST(req: Request) {
   if (attachmentIds === null) {
     return jsonError("invalid attachmentIds", 400);
   }
+  const projectId = readRequestProjectId(body.projectId, body.project_id);
+  if (projectId === "invalid") {
+    return jsonError("invalid projectId", 400);
+  }
+  // 上游只在为 true 时带 `agent_swarm`；非布尔一律 400，且在打开 SSE 之前就拒绝，
+  // 免得客户端先收到 200 再收到 error 事件。
+  const agentSwarm = parseAgentSwarm(body.agent_swarm, body.agentSwarm);
+  if (!agentSwarm.ok) return jsonError(agentSwarm.error, 400);
 
   const skills = Array.isArray(body.skills)
     ? body.skills.filter((skill): skill is string => typeof skill === "string" && skill.trim().length > 0).slice(0, 3)
     : undefined;
   const mode = parseWorkbenchMode(body.mode) ?? undefined;
   const isClarification = body.clarification !== undefined;
+
+  // 写入面：共享任务只读。与 JSON 路由同一口径，且在打开 SSE 之前就拒绝，
+  // 免得客户端收到 200 + error 事件后误以为这一轮已经跑过。
+  if (body.conversationId) {
+    const resolved = await resolveConversationAccess(userId, body.conversationId);
+    if (resolved.kind === "forbidden") return jsonError("conversation_not_found", 404);
+    if (resolved.kind === "ok" && !canWriteConversation(resolved.access.role)) {
+      return NextResponse.json(
+        { code: "shared_task_read_only", error: "共享任务只读，不能发消息" },
+        { status: 403 },
+      );
+    }
+  }
 
   if (isClarification) {
     if (!body.conversationId) return jsonError("conversationId required for clarification", 400);
@@ -171,7 +209,19 @@ export async function POST(req: Request) {
   }
 
   const conversationId = body.conversationId;
-  const query = (body.query ?? "").trim() || (attachmentIds.length ? "请查看附件中的图片。" : "");
+  // A new thread's explicit project is validated before the stream opens: the
+  // caller gets a real 404/403 instead of a 200 with a redacted error frame.
+  if (!conversationId && projectId) {
+    try {
+      await ensureProject(userId, { projectId });
+    } catch (e) {
+      if (e instanceof ProjectScopeError) return jsonError(e.code, e.status);
+      throw e;
+    }
+  }
+  const query =
+    (body.query ?? "").trim() ||
+    (attachmentIds.length ? await attachmentOnlyQuery(userId, attachmentIds) : "");
 
   // A retried turn (the client lost the stream after the server finished) must
   // replay the stored answer instead of drafting a second plan, run and freeze.
@@ -197,7 +247,6 @@ export async function POST(req: Request) {
             submission: body.clarification,
             mode,
             billingRequest: req,
-            autoStart,
             modelTier: modelTier.tier,
             signal,
             onProgress: (event) => send("stage", event),
@@ -209,14 +258,15 @@ export async function POST(req: Request) {
             query,
             userId,
             conversationId,
+            projectId: projectId ?? undefined,
             mode,
             runId: body.runId,
             skills,
             attachmentIds,
             billingRequest: req,
-            autoStart,
             modelTier: modelTier.tier,
             signal,
+            ...(agentSwarm.value ? { agentSwarm: true } : {}),
             onProgress: (event) => send("stage", event),
             onThinking: (step) => send("thinking", step),
             onA1Event: (event) => send("a1", event),
@@ -272,11 +322,45 @@ export async function POST(req: Request) {
       if (e instanceof ClarificationHttpError) {
         send("error", { code: e.code, message: e.message, retryable: e.retryable });
       } else {
-        console.error("chat_stream_turn_failed", e instanceof Error ? e.name : typeof e);
+        // The name alone left the operator unable to tell "wallet refused a
+        // write" from "the model provider timed out": both arrive as one word.
+        // A machine-shaped code (letters, digits, `_ . : -`, no spaces) is kept,
+        // anything else is dropped so prose and provider detail never land in
+        // the log. Operation names are camelCase (`settleBill`), so letters are
+        // allowed both cases; the browser still only sees the redacted contract.
+        const named = e instanceof Error ? e.name : typeof e;
+        const raw = e instanceof Error ? e.message : "";
+        const code = /^[A-Za-z0-9_.:-]{1,80}$/.test(raw) ? raw : "detail_redacted";
+        console.error("chat_stream_turn_failed", named, code);
         send("error", redactChatError(e));
       }
     }
   }, { signal: req.signal });
+}
+
+const ATTACHMENT_IMAGE_NAME = /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i;
+const ATTACHMENT_TABLE_NAME = /\.(csv|tsv|xlsx?|txt)$/i;
+
+/**
+ * The replayed user turn for a send that carried files but no text.
+ *
+ * It used to be「请查看附件中的图片。」verbatim for every attachment list, so a
+ * CSV arrived as an image request. The wording is a request for the work and
+ * nothing more: it never claims the files are mounted, staged, uploaded or
+ * otherwise readable by the execution environment.
+ */
+async function attachmentOnlyQuery(userId: string, attachmentIds: string[]): Promise<string> {
+  const names = await prisma.projectFile
+    .findMany({ where: { id: { in: attachmentIds }, project: { userId } }, select: { name: true } })
+    .then((rows) => rows.map((row) => row.name))
+    .catch(() => [] as string[]);
+  const images = names.filter((name) => ATTACHMENT_IMAGE_NAME.test(name)).length;
+  const tables = names.filter((name) => ATTACHMENT_TABLE_NAME.test(name)).length;
+  if (images && !tables) return "请查看附件中的图片。";
+  if (tables && !images) return "请分析我上传的表格。";
+  if (images && tables) return "请分析我上传的图片和表格。";
+  if (names.length) return "请分析我上传的文件。";
+  return "请分析我上传的附件。";
 }
 
 function jsonError(error: string, status: number) {

@@ -21,6 +21,11 @@ const PACKAGES = join(process.cwd(), "deploy/tianhe/plot-pro-r-packages.txt");
 const INSTALL = join(process.cwd(), "deploy/tianhe/install-plot-pro-r.sh");
 const DEMO = join(process.cwd(), "data/demo/skus/plot-pro-v1");
 
+// The gate probes a fake prefix whose `bin/Rscript` and `bin/python` are POSIX
+// shell shims. Windows CreateProcess cannot start those (WinError 193), so the
+// probe cases only run where the prefix shape is real — Linux CI covers them.
+const PROBE_SKIP = process.platform === "win32" ? "R/python probe shims are POSIX-only; covered by Linux CI" : false;
+
 type Manifest = {
   kinds: Record<string, string[]>;
   voomExtra: string[];
@@ -97,7 +102,7 @@ describe("plot-pro R package gate", () => {
     assert.ok(LIST.kinds.survival.includes("survminer"));
   });
 
-  it("refuses a stub that claims ZS_R_STATUS ok and writes no files", async () => {
+  it("refuses a stub that claims ZS_R_STATUS ok and writes no files", { skip: PROBE_SKIP }, async () => {
     const prefix = await mkdtemp(join(tmpdir(), "plot-lie-"));
     try {
       await writeBin(
@@ -122,7 +127,7 @@ describe("plot-pro R package gate", () => {
     }
   });
 
-  it("names the missing packages when Rscript reports them", async () => {
+  it("names the missing packages when Rscript reports them", { skip: PROBE_SKIP }, async () => {
     const prefix = await mkdtemp(join(tmpdir(), "plot-miss-"));
     try {
       await writeBin(prefix, "Rscript", "#!/bin/sh\nprintf '%s\\n' 'ZS_R_STATUS missing ggplot2 ggrepel'\nexit 3\n");
@@ -140,7 +145,7 @@ describe("plot-pro R package gate", () => {
     }
   });
 
-  it("refuses heatmap --norm voom when edgeR and limma are absent", async () => {
+  it("refuses heatmap --norm voom when edgeR and limma are absent", { skip: PROBE_SKIP }, async () => {
     const prefix = await mkdtemp(join(tmpdir(), "plot-voom-"));
     try {
       await writeBin(
@@ -163,7 +168,7 @@ describe("plot-pro R package gate", () => {
     }
   });
 
-  it("the installer probes and does not install, and does not treat a stub as success", async () => {
+  it("the installer probes and does not install, and does not treat a stub as success", { skip: PROBE_SKIP }, async () => {
     const prefix = await mkdtemp(join(tmpdir(), "plot-inst-"));
     try {
       await writeBin(prefix, "Rscript", "#!/bin/sh\nprintf '%s\\n' 'R version 4.2.2 -- module probe'\nexit 0\n");

@@ -1,0 +1,105 @@
+{
+  "idea_name": "07-imputation-model",
+  "round": "round1",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7846746859259864,
+  "macro_mae": 0.5875652387629734,
+  "macro_r2": 0.28948398823962423,
+  "macro_spearman": 0.5284784959779903,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8606808730380862,
+      "mae": 0.6545424977230171,
+      "r2": 0.2562428685475936,
+      "spearman": 0.5048122127200038,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6369930300893022,
+      "mae": 0.4900721666147924,
+      "r2": 0.27445091225017104,
+      "spearman": 0.5232227121528584,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8866373727482495,
+      "mae": 0.6190756982951373,
+      "r2": 0.13382360561154605,
+      "spearman": 0.37130894904902634,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7543874678283079,
+      "mae": 0.5865705924189467,
+      "r2": 0.49341856654918625,
+      "spearman": 0.7145701099900726,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Imputation model (Walter/Permadi style). (1) Per-enzyme single-task LightGBM (1024-bit Morgan r=2 FP + 28 RDKit descriptors, LGBM 600x0.03 lr, seed 42) trained on non-NaN labels only = baseline. (2) Missing entries of the TRAIN 3924x4 label matrix imputed with these models' predictions (brief said 4905x4 but val rows were excluded to honor 'train on train split ONLY'; imputed values derive from train labels only, no val leakage). (3) Multitask 3-hidden-layer descriptor NN (512-512-256, masked weighted MSE, observed weight 1.0, imputed weight 0.3, standardized targets, 10% internal ES split, AdamW lr 1e-3, early stop patience 30) trained on the completed matrix. Controls: single-task LGBM baseline and multitask NN on observed-only matrix (imputed weight 0) to isolate the imputation effect. Primary submission = imputed multitask NN.",
+  "baseline_single_task_lgbm_macro_rmse": 0.762312922868699,
+  "control_multitask_observed_only_macro_rmse": 0.8911564858631027,
+  "imputed_weight": 0.3,
+  "n_train_entries_imputed": 10499,
+  "per_enzyme_baseline": {
+    "CYP1A2": {
+      "rmse": 0.8192759080662555,
+      "mae": 0.6097954611182927,
+      "r2": 0.3260817653031274,
+      "spearman": 0.5428460266511039,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6243766846091581,
+      "mae": 0.4737234943413426,
+      "r2": 0.30290688341655214,
+      "spearman": 0.5587391837681928,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8890442546446418,
+      "mae": 0.643032560811449,
+      "r2": 0.12911454631962416,
+      "spearman": 0.37183707406178707,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7165548441547406,
+      "mae": 0.5512057423330707,
+      "r2": 0.542954738189756,
+      "spearman": 0.7279441783699354,
+      "n": 445
+    }
+  },
+  "per_enzyme_control_observed_only": {
+    "CYP1A2": {
+      "rmse": 1.0359832557988475,
+      "mae": 0.8480050134469763,
+      "r2": -0.07758692146760304,
+      "spearman": 0.3938904204442576,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.7752146625744473,
+      "mae": 0.6012911006105519,
+      "r2": -0.07458654048243774,
+      "spearman": 0.44470598636298336,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.9357188166994691,
+      "mae": 0.6906580303052018,
+      "r2": 0.035271734482264616,
+      "spearman": 0.32152950196994795,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.8177092083796471,
+      "mae": 0.6515484282793008,
+      "r2": 0.40480658838631045,
+      "spearman": 0.6696694578389544,
+      "n": 445
+    }
+  }
+}

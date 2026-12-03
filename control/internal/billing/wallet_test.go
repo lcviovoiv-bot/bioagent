@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/funding"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/funding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {

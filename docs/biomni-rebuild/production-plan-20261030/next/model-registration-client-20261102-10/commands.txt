@@ -1,7 +1,0 @@
-E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe -B tests/test_a1_model_registration_client.py -v
-E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe -B tests/test_a1_authorized_client_boundary.py -v
-E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe -B tests/test_a1_guardian_exec_client.py -v
-E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe -B tests/test_model_guardian_storage.py -v
-E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe -B tests/test_model_prepared_wire.py -v
-E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe -B tests/test_ledgered_model_broker.py -v
-unchanged-source bounded rerun after local HTTP first-call 1s timeout: E:\workbuddy\biomni\_runner-work\_tool\Python\3.12.10\x64\python.exe -B tests/test_a1_model_registration_client.py -v

@@ -1,0 +1,994 @@
+{
+ "reviewer": "reviewer_a",
+ "assigned": [
+  "H01",
+  "H02",
+  "H03",
+  "H04",
+  "H05",
+  "H06",
+  "H07",
+  "H08",
+  "H09",
+  "H10",
+  "H11",
+  "H12"
+ ],
+ "reviews": [
+  {
+   "label": "H01",
+   "novelty": 0.5,
+   "correctness": 0.55,
+   "testability": 0.8,
+   "feasibility": 0.55,
+   "verdict": "other_more_likely",
+   "assumptions": [
+    {
+     "assumption": "Clonal replacement by novel/trafficable clonotypes is the dominant route of ICB response in humans",
+     "plausibility": "uncertain",
+     "rationale": "Directly contested: preexisting tumor-resident CD8 clones drive major pathologic responses in HNSCC dual ICI ('contrary to the clonal replacement hypothesis', Ge 2026 CCR) and neoadjuvant anti-PD-1 responses in HNSCC are mediated by preexisting tumor-resident cytotoxic T cells (Oliveira 2023 Sci Immunol). Replacement is one route, not the dominant rule."
+    },
+    {
+     "assumption": "TRM-retained private clonotypes cannot be reactivated in situ by checkpoint blockade",
+     "plausibility": "uncertain",
+     "rationale": "TRM cells are repeatedly described as the ICB-targetable, tumor-reactive compartment (Boddupalli 2016; Duhen 2018 CD39/CD103 tumor-reactive T cells; Damei 2025 Nat Commun TRM subsets regulate anti-PD-1 vs anti-CTLA-4 response), so 'private TRM = non-rescuable' is not supported."
+    },
+    {
+     "assumption": "Downsampling-corrected Morisita overlap is a robust lesion-level metric across tissues",
+     "plausibility": "uncertain",
+     "rationale": "The generator's own cited rapid-autopsy RCC study (JITC 2021) shows overlap estimates are confounded by library size, tissue compartment and batch; an EBV-specific clone illustrated bystander sharing."
+    },
+    {
+     "assumption": "Shared clonotypes are tumor-specific rather than bystander or cross-reactive",
+     "plausibility": "uncertain",
+     "rationale": "Sharing proves traffic, not tumor specificity; without antigen assignment (multimers/GLIPH) the predictor may track generic recirculation."
+    }
+   ],
+   "strongest_counter_evidence": "Preexisting, tissue-resident clonotypes can mediate lesion regression (Oliveira 2023; Ge 2026), the opposite of the hypothesis's requirement that only shared, trafficable clones rescue a lesion; blood-tumor overlap is already an established patient-level response association (Aoki 2021 Cancer Science), so the mechanism is partially pre-empted.",
+   "discriminator_assessment": "The 2x2 (repertoire sharing x organ) design genuinely discriminates against the organ-niche and tumor-phylogeny competitors, and the ctDNA arm addresses measurement artifact. However, 'regresses if and only if shared' is too strong: bystander sharing and in-situ reinvigoration of private clones both break the biconditional, and baseline overlap alone cannot separate 'supply failure' from 'antigen loss'.",
+   "sharper_discriminator": "Add on-treatment clonal dynamics: require that the shared clonotype expands in blood and seeds the regressing lesion while being absent from the progressing lesion, and assign antigen specificity of shared clones (neoantigen multimer or GLIPH/immuneCODE-style matching). Expansion kinetics, not baseline overlap, separate supply failure from bystander traffic.",
+   "citation_issues": "Spot-checks passed: Yost 2019, Boddupalli 2016 and Reuben 2017 all say what the key_findings claim. Minor: Pai 2023 (Cancer Cell) is cited for clonal replacement, but its finding is long-term persistence of pre-existing tumor-specific clones, which supports the trafficable-pool model only partially; Kitanovski 2026 is an unreviewed eLife preprint.",
+   "summary": "The core insight - that lesion response depends on whether a lesion's dominant clonotypes participate in the circulating pool - is plausible and the proposed 2x2 biopsy design is genuinely discriminating. But the strong form of the hypothesis is contradicted by human data showing preexisting tissue-resident clones drive responses, and blood-tumor TCR overlap is already an established response association at patient level. The lesion-level 'sharing graph' framing is a real but incremental advance. Feasibility is the main concern: multi-lesion serial biopsy with WES and TCR in 40-60 patients in 2-3 years is ambitious, and overlap metrics carry documented technical confounds.",
+   "evidence": [
+    {
+     "claim": "Higher blood-tumor TCR overlap is associated with favorable clinical response to PD-1 blockade",
+     "title": "Greater extent of blood-tumor TCR repertoire overlap is associated with favorable clinical responses to PD-1 blockade",
+     "doi": "10.1111/cas.14975",
+     "pmid": null,
+     "url": "https://onlinelibrary.wiley.com/doi/10.1111/cas.14975",
+     "year": 2021,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Post-treatment CD8 pools dominated by preexisting clones, contrary to the clonal replacement hypothesis",
+     "title": "Preexisting TCR Clones Drive Major Pathologic Responses in Patients with HNSCC Treated with Dual Immune Checkpoint Inhibitors",
+     "doi": null,
+     "pmid": null,
+     "url": "https://aacrjournals.org/clincancerres/article/32/11/2183/785351/Preexisting-TCR-Clones-Drive-Major-Pathologic",
+     "year": 2026,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Preexisting tumor-resident cytotoxic T cells mediate neoadjuvant anti-PD-1 response",
+     "title": "Preexisting tumor-resident T cells with cytotoxic potential associate with response to neoadjuvant anti-PD-1 in head and neck cancer",
+     "doi": "10.1126/sciimmunol.adf4968",
+     "pmid": null,
+     "url": "https://www.science.org/doi/10.1126/sciimmunol.adf4968",
+     "year": 2023,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Responders show increased spatial TCR sharing across tumor, non-tumor liver and blood compartments",
+     "title": "Spatiotemporal dynamics of T cells in peripheral blood and tumor underlying differential responses to neoadjuvant PD-1 blockade in hepatocellular carcinoma",
+     "doi": "10.1136/jitc-2025-013516",
+     "pmid": null,
+     "url": "https://jitc.bmj.com/lookup/doi/10.1136/jitc-2025-013516",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Texp cells accumulate by local expansion and peripheral replenishment with both new and pre-existing clonotypes",
+     "title": "Temporal single-cell tracing reveals clonal revival and expansion of precursor exhausted T cells during anti-PD-1 therapy in lung cancer",
+     "doi": "10.1038/s43018-021-00292-8",
+     "pmid": null,
+     "url": "https://www.nature.com/articles/s43018-021-00292-8",
+     "year": 2021,
+     "supports_or_contradicts": "qualifies"
+    },
+    {
+     "claim": "Less than 8% of T cell clones shared between synchronous melanoma metastases on average",
+     "title": "Genomic and immune heterogeneity are associated with differential responses to therapy in melanoma",
+     "doi": "10.1038/s41525-017-0013-8",
+     "pmid": null,
+     "url": "https://www.nature.com/articles/s41525-017-0013-8",
+     "year": 2017,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H02",
+   "novelty": 0.6,
+   "correctness": 0.5,
+   "testability": 0.75,
+   "feasibility": 0.45,
+   "verdict": "neutral",
+   "assumptions": [
+    {
+     "assumption": "Chromatin state of tumor-specific T cells differs between lesions within the same patient",
+     "plausibility": "uncertain",
+     "rationale": "No lesion-level human scATAC data exist (the generator concedes this); the within-patient chromatin dichotomy is extrapolated from mouse and chronic-infection studies."
+    },
+    {
+     "assumption": "A chromatin 'scar score' outperforms transcriptomic exhaustion scores for lesion-level prediction",
+     "plausibility": "uncertain",
+     "rationale": "Pauken 2016 shows transcriptional rewiring without epigenetic remodeling, which motivates the score, but no human tumor data test whether fixity varies across lesions or predicts anything."
+    },
+    {
+     "assumption": "Prior cytotoxic therapy deepens epigenetic scarring of lesion-resident T cells",
+     "plausibility": "uncertain",
+     "rationale": "The grounding citation (Daniel 2018) measures accelerated epigenetic aging in childhood cancer survivors, not adult solid-tumor patients before ICI; the treatment-history interaction is speculative."
+    },
+    {
+     "assumption": "Lesion-directed epigenetic drugs can selectively reopen effector loci in vivo",
+     "plausibility": "uncertain",
+     "rationale": "Epigenetic-ICI combinations show signals in PD-1-refractory disease (NIBIT-ML1; Qin 2025 JCI 5-aza rechallenge in HNSCC), but selectivity for a 'scarred' lesion and the TOX-lock mechanism are unproven; TOX loss does not rescue exhausted cells - it eliminates them."
+    }
+   ],
+   "strongest_counter_evidence": "TOX ablation does not rescue exhausted cells but eliminates them (Hogan 2025 Front Immunol review; SITC 2023 abstract), so the 'lock' cannot simply be removed; and Pauken 2016 itself shows PD-1 blockade achieves transcriptional rewiring and transient effector engagement, meaning scarring is not absolute. The lesion-level dichotomy has no human precedent data.",
+   "discriminator_assessment": "The proposed cross-lesion comparison (scarred-but-shared repertoire progresses vs plastic-but-private repertoire responds) is a genuine discriminator against H01-type topology models, and the histology-scoring arm addresses measurement artifact. Weakness: without a within-patient negative control for the scar score's technical noise, a null result is uninterpretable; the score must be validated against the Pauken/Philip chromatin signatures first.",
+   "sharper_discriminator": "Include an orthogonal perturbation readout: ex vivo expansion or TOX/NR4A motif-targeted perturbation (ATAC-see/CRISPRi) of paired lesion T cells to show fixity is causal, not correlative; and pre-register that the scar score must beat a matched transcriptomic exhaustion score in the same clones.",
+   "citation_issues": "Citations largely verified (Pauken 2016, Khan 2019, Huang 2025 ado3032, Philip 2017, Ford 2022 all match their key_findings). One over-extension: Daniel 2018 (childhood cancer survivor epigenetic aging) is used to ground an adult treatment-history interaction it does not directly support.",
+   "summary": "The mechanistic premise (epigenetic fixity of exhaustion) is textbook, but the lesion-level application - that fixed-vs-plastic chromatin states differ between lesions within a patient and predict discordance - is genuinely untested and conceptually sharp. The design is the right one, but paired-lesion Multiome with TCR capture at two timepoints in 25-40 patients is at the edge of feasibility, and tumor-specific clone chromatin from small biopsies is technically fragile. The TOX-lock framing overstates rescue potential since TOX loss kills rather than reprograms cells. A credible, mid-novelty hypothesis whose decisive test is expensive.",
+   "evidence": [
+    {
+     "claim": "Exhausted T cell epigenetic landscape minimally remodeled by PD-L1 blockade despite transcriptional rewiring",
+     "title": "Epigenetic stability of exhausted T cells limits durability of reinvigoration by PD-1 blockade",
+     "doi": "10.1126/science.aaf2807",
+     "pmid": null,
+     "url": "https://www.science.org/doi/10.1126/science.aaf2807",
+     "year": 2016,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Complete TOX loss causes failure to maintain the responding T cell population; loss is not a rescue strategy",
+     "title": "TOX, through a glass, darkly",
+     "doi": "10.3389/fimmu.2025.1576468",
+     "pmid": null,
+     "url": "https://www.frontiersin.org/articles/10.3389/fimmu.2025.1576468/full",
+     "year": 2025,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Epigenetic therapy with 5-azacytidine re-sensitizes anti-PD-1 refractory head and neck cancers",
+     "title": "Epigenetic therapy sensitizes anti-PD-1 refractory head and neck cancers to immunotherapy rechallenge",
+     "doi": null,
+     "pmid": null,
+     "url": "https://www.jci.org/articles/view/181671",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Tumor microenvironmental signals close chromatin at effector loci in terminally exhausted cells",
+     "title": "Tumor microenvironmental signals reshape chromatin landscapes to limit the functional potential of exhausted T cells",
+     "doi": "10.1126/sciimmunol.abj9123",
+     "pmid": null,
+     "url": "https://doi.org/10.1126/sciimmunol.abj9123",
+     "year": 2022,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H03",
+   "novelty": 0.65,
+   "correctness": 0.45,
+   "testability": 0.7,
+   "feasibility": 0.6,
+   "verdict": "neutral",
+   "assumptions": [
+    {
+     "assumption": "CHIP-mutant myeloid cells infiltrate lesions non-uniformly within a patient",
+     "plausibility": "uncertain",
+     "rationale": "Selective infiltration evidence is limited to one murine anaplastic thyroid cancer model (58% enrichment, conference abstract); no human multi-lesion myeloid-genotype data exist."
+    },
+    {
+     "assumption": "TET2-mutant myeloid infiltration sensitizes lesions while DNMT3A-mutant infiltration confers resistance",
+     "plausibility": "uncertain",
+     "rationale": "Directionality is actively contested: TET2-CH is associated with WORSE overall survival in ICI-treated melanoma (Alford-Holloway 2026 JCO), while DNMT3A-mutated tumor-infiltrating CH predicts ICI response in NSCLC (Park 2026 AACR) - the opposite sign to the hypothesis's assignment."
+    },
+    {
+     "assumption": "Lesion CHIP-myeloid allele fraction is measurable above blood-contamination noise",
+     "plausibility": "plausible",
+     "rationale": "Targeted amplicon sequencing of sorted CD45+CD11b+ cells with matched WBC controls is routine; small sorts are noisy but the proposed cfDNA pre-screening mitigates."
+    },
+    {
+     "assumption": "CHIP carriers are frequent enough to recruit prospectively",
+     "plausibility": "plausible",
+     "rationale": "CHIP prevalence of ~10-20% above age 65 makes a 2-3 lesion biopsy cohort feasible within 2-3 years."
+    }
+   ],
+   "strongest_counter_evidence": "The gene-specific directionality premise is contradicted by concurrent human data: TET2-CH worsened OS in ICI-treated melanoma (Alford-Holloway 2026) even as TET2-mutant macrophages improved ICB response in solid tumors (Herbrich 2025 Cancer Cell), and DNMT3A-mutated TI-CH predicted ICB response in NSCLC (Park 2026), opposite to the hypothesis's resistant-direction assignment. Context dependence could swamp any lesion-level signal.",
+   "discriminator_assessment": "The unique prediction - that CHIP-mutant allele fraction in lesion CD45+ myeloid cells, not in blood or tumor, predicts lesion response - is a genuine discriminator no competitor offers, and the within-patient organ-swapped comparison is well designed. But if directionality is context- and cancer-type-dependent, the pre-registered TET2+/DNMT3A- direction may be wrong in the very cohorts studied; the design should be direction-agnostic.",
+   "sharper_discriminator": "Pre-register a two-sided, gene-stratified test (lesion response ~ lesion myeloid CHIP fraction, gene and cancer type as modifiers) rather than the fixed TET2-positive/DNMT3A-negative direction; add spatial genotyping (SPP1/VSIG4 macrophenotype by mutant genotype in situ) to link genotype to phenotype within the lesion.",
+   "citation_issues": "Pich 2025 NEJM and Herbrich 2025 Cancer Cell verified as described. The Sanchez Vela selective-infiltration evidence is a conference abstract (Cancer Research 2025), not peer-reviewed data, and is presented as 'direct evidence that mutant myeloid infiltration is lesion-selective' - overstated. Fujita 2026 Cancer is real-world time-on-treatment, weaker than implied.",
+   "summary": "This is one of the more original proposals in the set: lesion-level myeloid genotype as an invisible-to-WES driver of discordance is a genuinely new framing, and the readout (CHIP allele fraction in sorted lesion myeloid cells) is concrete. The critical weakness is that the gene-specific directionality it depends on is contradicted by concurrent human cohorts showing TET2-CH is harmful in ICI-treated melanoma and DNMT3A TI-CH is beneficial in NSCLC. The hypothesis is testable and feasible, but should be framed direction-agnostically. Evidence that mutant myeloid infiltration varies across lesions rests on a single murine conference abstract.",
+   "evidence": [
+    {
+     "claim": "Tumor-infiltrating clonal hematopoiesis reshapes the tumor immune microenvironment and worsens outcomes",
+     "title": "Tumor-Infiltrating Clonal Hematopoiesis",
+     "doi": "10.1056/NEJMoa2413361",
+     "pmid": null,
+     "url": "https://doi.org/10.1056/nejmoa2413361",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "TET2-CH associated with worse overall survival in ICI-treated melanoma",
+     "title": "The clinical significance of TET2-driven clonal hematopoiesis (TET2-CH) in ICI-treated melanoma patients",
+     "doi": "10.1200/jco.2026.44.16_suppl.9549",
+     "pmid": null,
+     "url": "https://doi.org/10.1200/jco.2026.44.16_suppl.9549",
+     "year": 2026,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "TET2-mutant macrophages show enhanced antigen presentation and improve ICB response in solid tumors",
+     "title": "TET2-mutant clonal hematopoiesis enhances macrophage antigen presentation and improves immune checkpoint therapy in solid tumors",
+     "doi": null,
+     "pmid": null,
+     "url": "https://linkinghub.elsevier.com/retrieve/pii/S1535610825004039",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "DNMT3A-mutated tumor-infiltrating CH predicts ICI response in advanced NSCLC (opposite to hypothesis direction)",
+     "title": "DNMT3A-mutated tumor-infiltrating clonal hematopoiesis predicts immune checkpoint inhibitor response in advanced non-small cell lung cancer",
+     "doi": null,
+     "pmid": null,
+     "url": "https://aacrjournals.org/cancerres/article/86/7_Supplement/5260/780135/Abstract-5260-DNMT3A-mutated-tumor-infiltrating",
+     "year": 2026,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "CHIP has higher mutational frequencies in bone marrow than peripheral blood, with spatial and lineage-specific involvement",
+     "title": "Compartment-specific mutational landscape of clonal hematopoiesis",
+     "doi": "10.1038/s41375-022-01700-3",
+     "pmid": null,
+     "url": "https://doi.org/10.1038/s41375-022-01700-3",
+     "year": 2022,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H04",
+   "novelty": 0.6,
+   "correctness": 0.5,
+   "testability": 0.75,
+   "feasibility": 0.5,
+   "verdict": "neutral",
+   "assumptions": [
+    {
+     "assumption": "Each lesion has one identifiable, dominant draining lymph node",
+     "plausibility": "implausible",
+     "rationale": "For visceral metastases (liver, lung, peritoneum) lymphatic drainage is multiple, variable and not mappable by lymphoscintigraphy with useful precision; the drainage-graph premise holds mainly for skin/subcutaneous/breast sites."
+    },
+    {
+     "assumption": "Metastatically replaced or irradiated nodes permanently lose progenitor-reservoir function",
+     "plausibility": "uncertain",
+     "rationale": "Menzel 2026 (Immunity) shows distant nodes compensate for resected dLNs during ICB in mice; the generator's 'partial compensation' synthesis is asserted, not demonstrated."
+    },
+    {
+     "assumption": "Prior nodal radiotherapy or lymphadenectomy produces lesion-level response patterns detectable within patients",
+     "plausibility": "uncertain",
+     "rationale": "DeCOG found preceding radiotherapy had no significant impact on ICI outcomes in metastatic melanoma (patient-level), and PRADO showed nodal metastases themselves frequently achieve major pathologic response to neoadjuvant IPI+NIVO, questioning whether node-replaced lesions are doomed."
+    },
+    {
+     "assumption": "Node-lesion TCR overlap is measurable and outperforms blood-lesion overlap",
+     "plausibility": "plausible",
+     "rationale": "Paired node-lesion single-cell TCR-seq is technically routine in neoadjuvant cohorts (Rahim 2023 framework); the comparative-predictor claim is testable where nodes are resected."
+    }
+   ],
+   "strongest_counter_evidence": "Menzel 2026 shows distant lymph nodes compensate for resected tumor-draining lymph nodes during ICB, directly weakening the ablated-supply-line prediction; clinically, preceding radiotherapy did not affect ICI outcomes in the DeCOG melanoma cohort, and metastatically involved nodes respond well to neoadjuvant dual ICI in PRADO/OpACIN, both contrary to the replaced-node prediction.",
+   "discriminator_assessment": "The drainage-graph prediction (lesion response follows the serving node, not organ or clone) is genuinely discriminating and the co-fluctuation idea (lesions sharing a dLN show correlated kinetics) is a clever, cheap observational test. However, the hypothesis's own counter-evidence concedes the decisive confound: drainage mapping is only feasible for accessible sites, which are also the sites where organ-niche effects are weakest, biasing any test toward the null or toward the hypothesis.",
+   "sharper_discriminator": "Test the co-fluctuation signature first in existing imaging datasets (correlated volume kinetics of lesions sharing a nodal basin vs lesions draining to different basins) before any biopsy cohort; this is a zero-cost discriminator that existing serial-CT cohorts can answer.",
+   "citation_issues": "Citations verified: Connolly 2021, Rahim 2023 (Cell), Menzel 2026 (Immunity) and Saito 2024 all match their key_findings. No misattributions found; note Rahim 2023 is cited without DOI but the Cell paper is real and says what is claimed.",
+   "summary": "The supply-line model assembles solid, mostly mouse-derived mechanistic work (dLN stem-like reservoir, cDC1 dysfunction in dLNs) into a genuinely new lesion-level graph prediction. The human evidence is weaker: metastatically involved nodes can still mount ICB-induced responses (Rahim 2023 shows disruption, not abolition), nodal disease responds well in neoadjuvant cohorts, and patient-level radiotherapy data show no ICI penalty. The fatal practical problem is anatomical: the hypothesis is only testable where drainage is mappable, which is a minority of discordant-lesion scenarios. A good graph-framing contribution with limited clinical reach.",
+   "evidence": [
+    {
+     "claim": "Tumor-specific CD8 T cells in tumor-draining lymph nodes retain a stable stem-like state",
+     "title": "A reservoir of stem-like CD8+ T cells in the tumor-draining lymph node preserves the ongoing antitumor immune response",
+     "doi": "10.1126/sciimmunol.abg7836",
+     "pmid": null,
+     "url": "https://www.science.org/doi/10.1126/sciimmunol.abg7836",
+     "year": 2021,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Distant lymph nodes compensate for resected tumor-draining lymph nodes during ICB",
+     "title": "Distant lymph nodes compensate for resected tumor-draining lymph nodes during cancer immunotherapy",
+     "doi": "10.1016/j.immuni.2026.09.009",
+     "pmid": null,
+     "url": "https://doi.org/10.1016/j.immuni.2026.09.009",
+     "year": 2026,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Preceding radiotherapy shows no significant impact on ICI outcomes in metastatic melanoma",
+     "title": "Impact of a preceding radiotherapy on the outcome of immune checkpoint inhibition in metastatic melanoma: a multicenter retrospective cohort study of the DeCOG",
+     "doi": "10.1136/jitc-2019-000395",
+     "pmid": null,
+     "url": "https://jitc.bmj.com/lookup/doi/10.1136/jitc-2019-000395",
+     "year": 2020,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Metastatically involved nodes achieve frequent major pathologic response to neoadjuvant dual ICI",
+     "title": "Personalized response-directed surgery and adjuvant therapy after neoadjuvant ipilimumab and nivolumab in high-risk stage III melanoma: the PRADO trial",
+     "doi": "10.1038/s41591-022-01851-x",
+     "pmid": null,
+     "url": "https://www.nature.com/articles/s41591-022-01851-x",
+     "year": 2022,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "ICB-induced CD8 T cell responses in human regional lymph nodes are disrupted by nodal metastasis",
+     "title": "Dynamic CD8+ T cell responses to cancer immunotherapy in human regional lymph nodes are disrupted in metastatic lymph nodes",
+     "doi": null,
+     "pmid": null,
+     "url": "https://linkinghub.elsevier.com/retrieve/pii/S0092867423001642",
+     "year": 2023,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H05",
+   "novelty": 0.6,
+   "correctness": 0.55,
+   "testability": 0.75,
+   "feasibility": 0.7,
+   "verdict": "missing_piece",
+   "assumptions": [
+    {
+     "assumption": "The cost of lesion-level HLA-LOH scales inversely with germline HLA-I heterozygosity/evolutionary divergence",
+     "plausibility": "uncertain",
+     "rationale": "Both main effects are documented (Chowell 2017/2019; Montesion 2020), but the interaction has never been tested and germline HLA effects are inconsistently replicated (Negrao 2019 found no HLA genotype association in NSCLC; Iafolla 2020 found an opposite-sign HLA-C effect)."
+    },
+    {
+     "assumption": "Lesion-level allele-specific HLA-LOH is callable reliably from low-purity metastatic biopsies",
+     "plausibility": "uncertain",
+     "rationale": "LOHHLA/DASH exist and are validated, but purity and subclonality estimation in small biopsies remains error-prone, as the generator concedes."
+    },
+    {
+     "assumption": "Dominant neoantigens of a lesion are restricted to the lost allele",
+     "plausibility": "uncertain",
+     "rationale": "Neoantigen-to-allele assignment is prediction-dependent (binding affinity tools); misassignment would dilute the interaction."
+    },
+    {
+     "assumption": "Multi-region WES cohorts with lesion-level ICB response annotation exist and are large enough",
+     "plausibility": "plausible",
+     "rationale": "PEACE, MSK-IMPACT and the Yang 2021 pembrolizumab cohort provide the substrate; lesion-level response annotation is the real bottleneck but is partially available."
+    }
+   ],
+   "strongest_counter_evidence": "Germline HLA-I genotype was not correlated with survival in advanced NSCLC treated with ICB (Negrao 2019 JTO), and HLA-C heterozygosity predicted decreased response in the opposite direction (Iafolla 2020), so the germline-buffering premise has failed replication in major cohorts; additionally, B2M/HLA-A expression frequently increases on immunotherapy and MHC-I loss is often not the dominant resistance mechanism (Reis 2024; Torrejon 2023), bounding effect sizes.",
+   "discriminator_assessment": "The statistical interaction (lesion HLA-LOH x germline HED) is a genuine discriminator that no competitor predicts, and the retrospective design makes it cheap and decisive. Weakness: the interaction is uninterpretable if germline HED main effects do not replicate in the same cohort, so the model must include and report main effects; and the measurement-artifact competitor (spurious LOH from purity) must be handled with purity-adjusted sensitivity analyses, which the design mentions but does not power.",
+   "sharper_discriminator": "Add a molecular-resolution arm: in HLA-LOH lesions that progress, use allele-specific ctDNA methylation/expression or spatial transcriptomics to show loss of presentation is real (depleted peptide load on the lost allele) rather than a genotyping artifact; this converts a statistical interaction into mechanism.",
+   "citation_issues": "Citations verified: McGranahan 2017 (~40% NSCLC HLA LOH), Chowell 2017/2019, Pyke 2022 (DASH ~18%), Sade-Feldman 2017, Yang 2021 all match. One pre-emption the generator misses: Aptsiauri & Garrido (CCR 2022) explicitly describe same-patient metastases with different HLA phenotypes producing mixed ICB response - the lesion-level HLA-loss story is already in the clinical literature, not just the Yu 2020 case report.",
+   "summary": "Crossing lesion-level HLA-LOH with germline HLA diversity is a genuinely untested interaction and the retrospective test is cheap, well-powered if cohorts cooperate, and cleanly discriminating. The main vulnerabilities are upstream: germline HLA main effects have failed replication in NSCLC, lesion-level LOH calling is error-prone, and the basic lesion-level HLA-loss-drives-mixed-response idea is already described by the Garrido group. As a refinement that converts a descriptive HLA-loss story into a patient-stratified rule, it fills a real gap.",
+   "evidence": [
+    {
+     "claim": "Allele-specific HLA LOH occurs in ~40% of NSCLC and mediates immune escape",
+     "title": "Allele-Specific HLA Loss and Immune Escape in Lung Cancer Evolution",
+     "doi": "10.1016/j.cell.2017.10.001",
+     "pmid": null,
+     "url": "https://linkinghub.elsevier.com/retrieve/pii/S0092867417311856",
+     "year": 2017,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "HLA-I genotype not correlated with survival in advanced NSCLC on ICB; PD-L1/TMB stronger",
+     "title": "PD-L1 Expression, Tumor Mutational Burden, and Cancer Gene Mutations Are Stronger Predictors of Benefit from Immune Checkpoint Blockade than HLA Class I Genotype in Non-Small Cell Lung Cancer",
+     "doi": "10.1016/j.jtho.2019.02.008",
+     "pmid": null,
+     "url": "https://doi.org/10.1016/j.jtho.2019.02.008",
+     "year": 2019,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "HLA-C heterozygosity associated with decreased pembrolizumab response (opposite sign)",
+     "title": "Predicting Toxicity and Response to Pembrolizumab Through Germline Genomic HLA Class 1 Analysis",
+     "doi": "10.1093/jncics/pkaa115",
+     "pmid": null,
+     "url": "https://academic.oup.com/jncics/article/doi/10.1093/jncics/pkaa115/6054802",
+     "year": 2020,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Somatic HLA-I LOH is a common pan-cancer event and negative predictor of ICB overall survival",
+     "title": "Somatic HLA Class I Loss Is a Widespread Mechanism of Immune Evasion Which Refines the Use of Tumor Mutational Burden as a Biomarker of Checkpoint Inhibitor Response",
+     "doi": null,
+     "pmid": null,
+     "url": "https://aacrjournals.org/cancerdiscovery/article/11/2/282/2772/Somatic-HLA-Class-I-Loss-Is-a-Widespread-Mechanism",
+     "year": 2020,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Same-patient metastases with different HLA phenotypes produce mixed ICB response - pre-empting description",
+     "title": "The Challenges of HLA Class I Loss in Cancer Immunotherapy: Facts and Hopes",
+     "doi": null,
+     "pmid": null,
+     "url": "https://aacrjournals.org/clincancerres/article/28/23/5021/711064/The-Challenges-of-HLA-Class-I-Loss-in-Cancer",
+     "year": 2022,
+     "supports_or_contradicts": "qualifies"
+    }
+   ]
+  },
+  {
+   "label": "H06",
+   "novelty": 0.4,
+   "correctness": 0.6,
+   "testability": 0.7,
+   "feasibility": 0.6,
+   "verdict": "other_more_likely",
+   "assumptions": [
+    {
+     "assumption": "The hepatic sink deletes specific shared Tpex clonotypes rather than depleting T cells broadly",
+     "plausibility": "uncertain",
+     "rationale": "Yu 2021 showed reduced tumoral T cell diversity and broad siphoning, not clone-specific deletion; the clonotype-selectivity claim is the hypothesis's central novelty and is pure extrapolation."
+    },
+    {
+     "assumption": "Clonotype-selective deletion explains extrahepatic lesion failure better than local intrahepatic suppression plus systemic inflammation",
+     "plausibility": "uncertain",
+     "rationale": "Competing intrahepatic mechanisms are well documented (SPP1+ macrophages exhausting tumor-specific T cells within liver mets, Trehan 2025 Nat Commun; IL-18/gamma-delta axis), and a simpler broad-depletion model produces the same organ-level pattern."
+    },
+    {
+     "assumption": "Liver burden acts as a dose variable for the sink",
+     "plausibility": "plausible",
+     "rationale": "Consistent with meta-analytic liver-metastasis effects on ICI survival and with the Yu 2021 mechanism; quantifiable from imaging."
+    },
+    {
+     "assumption": "Liver-directed radiotherapy reverses the sink in patients",
+     "plausibility": "uncertain",
+     "rationale": "Retrospective ablation+ICI series are mixed, and a 2026 retrospective analysis found single-lesion hypofractionated RT insufficient to reverse systemic immunosuppression."
+    }
+   ],
+   "strongest_counter_evidence": "The clonotype-selectivity premise has no direct human or mouse evidence: Yu 2021 documented broad diversity loss, and SPP1+ macrophage-mediated exhaustion of tumor-specific T cells inside liver metastases (Trehan 2025) offers a simpler, better-supported route to the same organ-level pattern without requiring clone-specific systemic deletion.",
+   "discriminator_assessment": "The three-way comparison (lesion phylogeny vs organ map vs paired TCR trajectories) is well constructed and the longitudinal blood-TCR readout would genuinely separate clone-specific deletion from broad depletion - if the signature exists. The design's weakness is the bone-sink confound (patients with both liver and bone disease), which the joint model handles only if burden metrics are comparable across organs.",
+   "sharper_discriminator": "Add a specificity control the design lacks: track EBV/virus-specific and non-tumor bystander clonotypes in the same blood samples. If the liver deletes shared tumor-reactive clonotypes selectively, bystander clonotypes of similar frequency should be spared; this single control converts the central claim from unfalsifiable to decisive.",
+   "citation_issues": "Citations verified: Yu 2021 Nat Med, the S100A9 splenic granulopoiesis bioRxiv (Lee 2025) and the VSIG4-CD5 Nat Immunology 2026 paper all exist and match their key_findings. Note two are preprints (bioRxiv) and the VSIG4 paper is very recent; the HCC organ-concordant counter-evidence citation (Cam4 2025) is appropriately used.",
+   "summary": "The organ-level phenomenon (liver metastases predict poor ICB outcomes) is textbook, established by Tumeh 2017 and multiple meta-analyses, and the siphoning mechanism is Yu 2021's. The only new content is the clonotype-resolved 'sink' framing, which is plausible but entirely unsupported - no cited or retrieved study shows clone-selective hepatic deletion. The molecular handles (S100A9, VSIG4-CD5) are real and recent, which slightly refreshes an old idea. As an explanation of mixed lesion responses it is dominated by simpler, better-evidenced local and systemic hepatic mechanisms.",
+   "evidence": [
+    {
+     "claim": "Liver metastases siphon activated CD8 T cells into FasL+ hepatic macrophage-mediated apoptosis, creating a systemic immune desert",
+     "title": "Liver metastasis restrains immunotherapy efficacy via macrophage-mediated T cell elimination",
+     "doi": "10.1038/s41591-020-1131-x",
+     "pmid": null,
+     "url": "https://doi.org/10.1038/s41591-020-1131-x",
+     "year": 2021,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Liver metastasis is a negative predictive/prognostic factor for ICI outcomes across cancer types",
+     "title": "Effect of liver metastasis on the efficacy of immune checkpoint inhibitors in cancer patients: a systemic review and meta-analysis",
+     "doi": "10.1007/s10585-023-10217-7",
+     "pmid": null,
+     "url": "https://doi.org/10.1007/s10585-023-10217-7",
+     "year": 2023,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "SPP1+ macrophages cause exhaustion of tumor-specific T cells within liver metastases - local alternative mechanism",
+     "title": "SPP1+ macrophages cause exhaustion of tumor-specific T cells in liver metastases",
+     "doi": "10.1038/s41467-025-59529-0",
+     "pmid": null,
+     "url": "https://www.nature.com/articles/s41467-025-59529-0",
+     "year": 2025,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Single-lesion liver-directed hypofractionated RT insufficient to reverse systemic immunosuppression",
+     "title": "Efficacy and Safety of Low-Dose Hypofractionated Radiotherapy Combined with Immunotherapy for Liver Metastases",
+     "doi": "10.2147/ott.s627124",
+     "pmid": null,
+     "url": "https://doi.org/10.2147/ott.s627124",
+     "year": 2026,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Splenic granulopoiesis and S100A9 mediate liver-metastasis-conferred checkpoint resistance; S100A9 targeting restores efficacy",
+     "title": "Splenic granulopoiesis and S100A9 drive resistance to checkpoint inhibitors conferred by liver metastases",
+     "doi": "10.1101/2025.09.30.679035",
+     "pmid": null,
+     "url": "https://doi.org/10.1101/2025.09.30.679035",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H07",
+   "novelty": 0.65,
+   "correctness": 0.4,
+   "testability": 0.7,
+   "feasibility": 0.6,
+   "verdict": "neutral",
+   "assumptions": [
+    {
+     "assumption": "Anti-PD-1 (uniquely among ICIs) permeabilizes the human BBB via DKK1 in a clinically meaningful way",
+     "plausibility": "uncertain",
+     "rationale": "The Deo 2026 Cancer Discovery mechanism is mouse-heavy; the human component was 5 prospectively imaged patients plus a 22-patient retrospective series, and the authors themselves report intrinsic cancer-cell sensitivity dominated their dual-site model."
+    },
+    {
+     "assumption": "Changing contrast enhancement from BBB opening is systematically misclassified as intracranial progression",
+     "plausibility": "uncertain",
+     "rationale": "Lesion-level pseudoprogression in brain metastases occurs (~9.4% in a 2025 retrospective series) but is a recognized, bounded phenomenon; dissociated intra/extracranial response is 13-22% and intracranial ORR is often comparable to extracranial, so barrier timing cannot be 'largely' the explanation."
+    },
+    {
+     "assumption": "Plasma DKK1 kinetics precede intracranial regression by 2-4 weeks",
+     "plausibility": "uncertain",
+     "rationale": "No longitudinal human DKK1-response kinetics data exist yet; the lag estimate is invented."
+    },
+    {
+     "assumption": "Steroids and prior SRS effects can be adjusted for in a 60-80 patient cohort",
+     "plausibility": "plausible",
+     "rationale": "Both confounders are quantifiable and stratification by prior SRS is feasible, though residual confounding of permeability imaging is unavoidable."
+    }
+   ],
+   "strongest_counter_evidence": "The human DKK1 evidence is thin and partly self-refuting: in the source paper's own dual-site model, intrinsic tumor sensitivity rather than barrier state dominated intracranial outcome, and anti-PD-1 did not promote brain metastasis. Population data showing intracranial response rates similar to extracranial rates bound how much discordance barrier gating can explain.",
+   "discriminator_assessment": "The DCE-MRI Ktrans + plasma DKK1 cohort is a genuinely discriminating design: the lag correlation, the reversal-without-local-therapy rate, and the anti-PD-1 vs anti-PD-L1 comparison are all separable predictions. Weakness: the 'RANO progression that reverses' endpoint requires withholding local therapy in progressing brain lesions, which is ethically constrained; and the anti-PD-L1 comparator arm is implied but not designed.",
+   "sharper_discriminator": "Sharpen with a within-patient, within-MRI control: measure Ktrans change in brain lesions AND in matched extracranial lesions' feeding vasculature; barrier-gating predicts brain-specific permeability dynamics with no extracranial analogue, and the anti-PD-L1 comparison should be run as a formal stratum, not an afterthought.",
+   "citation_issues": "The pivotal citation (Deo 2026 Cancer Discovery, DKK1/CD8 BBB permeabilization) is real and its key_finding is accurate, including the non-responder DKK1/brain-met association. The generator's counter_evidence field honestly discloses the 5-patient human imaging series. No misattributions found.",
+   "summary": "This is the most mechanistically current hypothesis in the set, built on a 2026 Cancer Discovery DKK1/BBB mechanism that no one has yet connected to mixed responses. The kinetic-gating framing and the DKK1-as-leading-edge-biomarker proposal are genuinely new and the imaging cohort is feasible. But the causal weight placed on barrier kinetics is not yet earned: human evidence is five prospectively imaged patients, the source paper's own model favored intrinsic sensitivity, and population data bound the misclassification component to a minority of intracranial discordance. A strong hypothesis-generation contribution awaiting its first real test.",
+   "evidence": [
+    {
+     "claim": "Anti-PD-1 induces DKK1-mediated BBB permeabilization; plasma DKK1 correlated with brain metastasis incidence in non-responders",
+     "title": "PD-1 Blockade-Induced DKK1 Expression by CD8+ T Cells Promotes Blood-Brain Barrier Permeabilization",
+     "doi": "10.1158/2159-8290.cd-25-1222",
+     "pmid": "41525686",
+     "url": "https://doi.org/10.1158/2159-8290.cd-25-1222",
+     "year": 2026,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Lesion-level pseudoprogression after ICI in brain metastases has 9.4% incidence - bounded, recognized phenomenon",
+     "title": "Incidence and Clinical Features of Pseudoprogression in Brain Metastases After Immune-Checkpoint Inhibitor Therapy: A Retrospective Study",
+     "doi": "10.3390/cancers17152425",
+     "pmid": null,
+     "url": "https://doi.org/10.3390/cancers17152425",
+     "year": 2025,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Dissociated intra/extracranial responses range 13-22%, not majority",
+     "title": "Is there any opportunity for immune checkpoint inhibitor therapy in non-small cell lung cancer patients with brain metastases?",
+     "doi": null,
+     "pmid": null,
+     "url": "https://tlcr.amegroups.com/article/view/39878/html",
+     "year": 2021,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "CSF CD4+PDCD1+CXCR6+ T cells predict intracranial ICI response, supporting immune-cargo-limited response",
+     "title": "Cellular dynamics in cerebrospinal fluid unveils the key regulators of intracranial response to immune checkpoint inhibitors in NSCLC brain metastases",
+     "doi": "10.1136/jitc-2025-012071",
+     "pmid": null,
+     "url": "https://jitc.bmj.com/lookup/doi/10.1136/jitc-2025-012071",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H08",
+   "novelty": 0.35,
+   "correctness": 0.6,
+   "testability": 0.7,
+   "feasibility": 0.5,
+   "verdict": "already_explained",
+   "assumptions": [
+    {
+     "assumption": "The organ niche licenses or blocks the E-TLS-to-mTLS transition",
+     "plausibility": "uncertain",
+     "rationale": "Organ-specific immune contexture is well documented (liver cold, lung hot), but no study shows the liver actively arrests TLS maturation while the lung permits it; the causal layer is asserted."
+    },
+    {
+     "assumption": "TLS maturity of a lesion outperforms TMB and PD-L1 for lesion-level prediction",
+     "plausibility": "plausible",
+     "rationale": "Consistent with Vanhersecke 2021 and the 2024 meta-analysis (OR ~3 for TLS density), though those are patient-level; lesion-level head-to-head is untested."
+    },
+    {
+     "assumption": "Lung and nodal niches are permissive while liver and omentum are blocking",
+     "plausibility": "uncertain",
+     "rationale": "Lung metastases also harbor neutrophil-driven suppression, and some liver metastases organize therapy-responsive CD4 niches; permissiveness is graded, not binary."
+    },
+    {
+     "assumption": "On-treatment paired multi-organ biopsies can capture TLS maturation kinetics",
+     "plausibility": "uncertain",
+     "rationale": "Spatial TLS staging in liver (fat, necrosis) is technically hard and sampling-biased, as the generator concedes."
+    }
+   ],
+   "strongest_counter_evidence": "The dominant claim - organ identity shapes the immune contexture and lesion-level ICI response - is already established: liver/brain melanoma metastases have reduced infiltrate vs lung/subcutis/node (Conway 2022 JITC), lung metastases share inflammatory features regardless of origin (Garcia-Mulero 2020), lung vs liver TME differences are mapped in pancreatic cancer (Ho 2021), and lung recurrences harbor more TLS/lymphoid aggregates (Link 2025 Nat Cancer). TLS maturity as an ICB biomarker is likewise established (Vanhersecke 2021; 2024 meta-analysis OR 2.99).",
+   "discriminator_assessment": "The discriminating prediction (organ explains more inter-lesion variance than clonality, with TLS maturation kinetics tracking the divergence) is well posed and the hepatic-sink separation is thoughtful. But because organ-level immune differences are already established, the design mostly confirms known biology unless the E-TLS-to-mTLS kinetic readout adds predictive value beyond static organ labels - which the design does not formally test against an organ-only null model.",
+   "sharper_discriminator": "Add the missing null model: compare 'organ label alone' vs 'organ label + baseline TLS maturity + on-treatment maturation delta' in a nested mixed model. The hypothesis survives only if the TLS terms add significant lesion-level discrimination beyond the organ label; otherwise it reduces to established organ-niche biology.",
+   "citation_issues": "Citations verified: Vanhersecke 2021, the Garcia-Mulero lung-metastasis immune profiling series, and the TLS meta-analysis all match. The Mayoux 2025 bioRxiv CRLM cohort is a preprint. No misattributions, but the novelty_argument understates how much of this is already known.",
+   "summary": "The hypothesis is a competent synthesis of two established literatures - organ-specific immune contexture and TLS maturity as an ICB biomarker - with the new claim being that the organ licenses TLS maturation. That increment is plausible but unproven, and the dominant, testable content (liver lesions fail, lung lesions respond, TLS maturity marks response) is already in the literature from Conway, Ho, Link, Vanhersecke and others. The paired-biopsy design is sound but heavy, and the key comparison against an organ-only null model is missing. This is confirmation and refinement of known biology rather than a new explanation.",
+   "evidence": [
+    {
+     "claim": "Mature TLS predict ICI efficacy independently of PD-L1 and CD8 density",
+     "title": "Mature tertiary lymphoid structures predict immune checkpoint inhibitor efficacy in solid tumors independently of PD-L1 expression",
+     "doi": "10.1038/s43018-021-00232-6",
+     "pmid": null,
+     "url": "https://doi.org/10.1038/s43018-021-00232-6",
+     "year": 2021,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Liver and brain melanoma metastases have reduced immune infiltrate vs lung, subcutaneous and nodal sites",
+     "title": "Unveiling the tumor immune microenvironment of organ-specific melanoma metastatic sites",
+     "doi": "10.1136/jitc-2022-004884",
+     "pmid": null,
+     "url": "https://doi.org/10.1136/jitc-2022-004884",
+     "year": 2022,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "More lung-cohort metastases had tertiary lymphoid structures/lymphoid aggregates than liver",
+     "title": "Ongoing replication stress tolerance and clonal T cell responses distinguish liver and lung recurrence and outcomes in pancreatic cancer",
+     "doi": "10.1038/s43018-024-00881-3",
+     "pmid": null,
+     "url": "https://www.nature.com/articles/s43018-024-00881-3",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "High TLS density associates with OR 2.99 for ICI response (19 trials, 1,752 patients)",
+     "title": "Associations between tertiary lymphoid structure density and immune checkpoint inhibitor efficacy in solid tumors: systematic review and meta-analysis",
+     "doi": null,
+     "pmid": null,
+     "url": "https://www.frontiersin.org/articles/10.3389/fimmu.2024.1414884/full",
+     "year": 2024,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Lung TME shows higher infiltration and activation; liver TME immune-suppressive pathways in matched metastatic PDAC",
+     "title": "Multi-omic profiling of lung and liver tumor microenvironments of metastatic pancreatic cancer reveals site-specific immune regulatory pathways",
+     "doi": "10.1186/s13059-021-02363-6",
+     "pmid": null,
+     "url": "https://genomebiology.biomedcentral.com/articles/10.1186/s13059-021-02363-6",
+     "year": 2021,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H09",
+   "novelty": 0.45,
+   "correctness": 0.6,
+   "testability": 0.75,
+   "feasibility": 0.65,
+   "verdict": "missing_piece",
+   "assumptions": [
+    {
+     "assumption": "Osteoclast-derived OPN systemically suppresses extraosseous ICB response in humans as in mice",
+     "plausibility": "uncertain",
+     "rationale": "Cheng 2025 Cancer Cell is primarily mouse with translational correlates; human bone-metastasis single-cell atlases highlight endothelial and osteoblast players without confirming OPN as the dominant systemic factor."
+    },
+    {
+     "assumption": "Plasma OPN and CTX/NTX kinetics track the bone-sink strength at lesion level",
+     "plausibility": "plausible",
+     "rationale": "Both are routine assays, osteoclast-associated, and plausibly dose-dependent on skeletal burden; their lesion-level predictive value is untested but measurable."
+    },
+    {
+     "assumption": "Denosumab add-on improves extraosseous response",
+     "plausibility": "uncertain",
+     "rationale": "Retrospective signals are mixed: positive in NSCLC bone-mets series (Asano 2024; Li 2022) but non-significant in a 268-patient cohort (Mabrut 2024); no completed randomized ICI-combination trial."
+    },
+    {
+     "assumption": "Bone lesions can be assessed well enough to model lesion-level discordance",
+     "plausibility": "uncertain",
+     "rationale": "RECIST handles bone poorly; the design needs bone-specific response criteria (MD Anderson/PERC) or ctDNA-based lesion attribution, which it does not specify."
+    }
+   ],
+   "strongest_counter_evidence": "The interventional premise is bounded by existing clinical data: denosumab-ICI retrospective cohorts show at best modest, inconsistent benefit (Mabrut 2024, 268 patients, non-significant), and the OPN mechanism lacks human causal validation; bone-metastasis adverse prognosis on ICI is also heavily confounded by stage and burden in the very cohorts that would test the hierarchy.",
+   "discriminator_assessment": "The joint bone-vs-liver sink model is the sharpest element - no prior study has competed the two systemic-sink explanations head-to-head with lesion-level outcomes - and the OPN/CTX pharmacodynamic readout makes the denosumab add-on trial interpretable even if the primary endpoint is negative. Weakness: lesion-level attribution within bone requires non-RECIST response criteria the protocol omits.",
+   "sharper_discriminator": "Specify bone-specific lesion assessment (PERC/MDA criteria plus ctDNA variant attribution per lesion) and pre-stratify by baseline CTX/NTX; add a bisphosphonate-exposed stratum, since the treatment-history interaction predicts attenuated sink effects in these patients and existing cohorts already contain them.",
+   "citation_issues": "Citations verified: Cheng 2025 Cancer Cell (OPN-producing osteoclasts), Jiao 2019 Cell (Th2/Treg polarization, TGF-beta blockade rescue) both match their key_findings. The Wang 2026 Cell Reports Medicine bone-met atlas and the Massy 2025 Neoplasia cohort were not independently retrievable in my searches but are plausible; no misattributions among the checked ones.",
+   "summary": "The bone-first hierarchy is a real reframing: Cheng 2025 established the OPN/osteoclast mechanism and Jiao 2019 the Th2/Treg polarization, but nobody has modeled bone vs liver sinks jointly or powered a denosumab add-on for extraosseous response. The clinical association (bone mets = worse ICI outcomes) is well replicated, so the novelty sits in the hierarchy, the biomarkers and the trial, not the phenomenon. Feasible within 2-3 years using routine assays and an add-on design. The main risks are the mouse-to-human gap for OPN and mixed retrospective denosumab signals.",
+   "evidence": [
+    {
+     "claim": "Bone metastases suppress extraosseous ICB response via OPN-producing osteoclasts",
+     "title": "Bone metastases diminish extraosseous response to checkpoint blockade immunotherapy through osteopontin-producing osteoclasts",
+     "doi": "10.1016/j.ccell.2025.03.036",
+     "pmid": null,
+     "url": "https://doi.org/10.1016/j.ccell.2025.03.036",
+     "year": 2025,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Bone metastases polarize Th2/Treg responses and fail checkpoint therapy that works at subcutaneous sites; TGF-beta blockade rescues",
+     "title": "Differences in Tumor Microenvironment Dictate T Helper Lineage Polarization and Response to Immune Checkpoint Therapy",
+     "doi": "10.1016/j.cell.2019.10.029",
+     "pmid": null,
+     "url": "https://doi.org/10.1016/j.cell.2019.10.029",
+     "year": 2019,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Bone metastasis significantly worsens OS and PFS in NSCLC patients on ICI (meta-analysis)",
+     "title": "Impact of bone metastasis on prognosis in non-small cell lung cancer patients treated with immune checkpoint inhibitors: a systematic review and meta-analysis",
+     "doi": "10.3389/fimmu.2024.1493773",
+     "pmid": null,
+     "url": "https://doi.org/10.3389/fimmu.2024.1493773",
+     "year": 2024,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Sequential denosumab-ICI benefit not statistically significant in 268 patients",
+     "title": "Synergistic effect between denosumab and immune checkpoint inhibitors (ICI)? A retrospective study of 268 patients with ICI and bone metastases",
+     "doi": null,
+     "pmid": null,
+     "url": "https://doi.org/10.1016/j.jbo.2024.100634",
+     "year": 2024,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Denosumab combined with ICI improved bone-met response and prognosis in NSCLC",
+     "title": "Combination therapy with immune checkpoint inhibitors and denosumab improves clinical outcomes in non-small cell lung cancer with bone metastases",
+     "doi": "10.1016/j.lungcan.2024.107858",
+     "pmid": null,
+     "url": "https://doi.org/10.1016/j.lungcan.2024.107858",
+     "year": 2024,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H10",
+   "novelty": 0.5,
+   "correctness": 0.5,
+   "testability": 0.7,
+   "feasibility": 0.55,
+   "verdict": "neutral",
+   "assumptions": [
+    {
+     "assumption": "FABP4-driven lipid-peroxidation senescence of CD8 T cells operates in human peritoneal metastases beyond ovarian cancer",
+     "plausibility": "uncertain",
+     "rationale": "The mechanism is from one 2026 ovarian cancer study (Yu, Oncogenesis); generalization to gastric and colorectal peritoneal disease is unproven, and gastric peritoneal resistance is attributed to CAF-macrophage crosstalk (Gut 2024)."
+    },
+    {
+     "assumption": "Peritoneal ICI resistance is niche-driven rather than ascites/stage-driven",
+     "plausibility": "uncertain",
+     "rationale": "Fuc\u00e0 2022 attributes the dMMR/MSI-H signal largely to ascites, and Mosalem 2023 found ICIs promising in MSI-H/dMMR peritoneal metastases with ascites as the poor prognosticator - the niche effect may be an ascites/burden confound."
+    },
+    {
+     "assumption": "A lipid-senescence signature is measurable in routine peritoneal biopsies",
+     "plausibility": "plausible",
+     "rationale": "4-HNE/MDA staining, CD36/FABP4 expression and CD57/KLRG1 flow are all routine; the composite signature needs validation but is technically accessible."
+    },
+    {
+     "assumption": "CD36/FABP4 blockade can re-sensitize lesions locally without systemic toxicity",
+     "plausibility": "uncertain",
+     "rationale": "CD36 is expressed on multiple immune and endothelial compartments; systemic blockade toxicity and the lack of clinical-grade FABP4 inhibitors make the interventional claim distant."
+    }
+   ],
+   "strongest_counter_evidence": "Mosalem 2023 (JCO) reports promising ICI outcomes in MSI-H/dMMR peritoneal metastases, with ascites rather than peritoneal site as the predictor of no benefit, directly weakening the claim that the peritoneal niche imposes primary resistance; and the FABP4 senescence mechanism rests on a single ovarian model study.",
+   "discriminator_assessment": "The paired-lesion design with clonal relatedness and TMB as covariates is the right test, and the organoid-adipocyte-T-cell co-culture rescue arm is a genuine discriminator against the CAF-macrophage competitor. Weakness: the hypothesis does not separate 'adipocyte lipid exposure' from 'ascites-mediated immunosuppression' - ascites should be a stratification variable and, ideally, a matched sampling arm (ascites vs omentum vs non-peritoneal).",
+   "sharper_discriminator": "Add ascites as an explicit third compartment: profile T cell lipid loading and senescence in paired ascites, omental and non-peritoneal lesions from the same patient. If the lipid-senescence signature tracks adipocyte proximity rather than ascites exposure, the niche mechanism is supported; if it tracks ascites, the hypothesis collapses into the Fuc\u00e0 confound.",
+   "citation_issues": "Citations verified: Yu 2026 Oncogenesis (FABP4/CD8 senescence), Liu 2022 Cancer Immunology Research (omental Tregs), Li 2024 Gut (CAF-macrophage crosstalk) all match their key_findings. The Suarez-Carmona 2026 STTT paper is real (retrieved in my searches). No misattributions found.",
+   "summary": "The hypothesis elevates a brand-new mechanistic observation (FABP4-driven CD8 senescence in omental ovarian cancer, 2026) into a lesion-level explanation for peritoneal ICI resistance. The framing is attractive and the paired-biopsy design is correct, but the mechanism's generality is unproven, the peritoneal-resistance phenomenon is confounded by ascites and stage in the key dMMR cohorts, and a credible competing mechanism (CAF-macrophage crosstalk) already occupies the gastric space. Testable and reasonably feasible in gastric/ovarian cohorts; the decisive refinement is separating adipocyte exposure from ascites.",
+   "evidence": [
+    {
+     "claim": "FABP4-mediated fatty acid uptake drives lipid-peroxidation senescence of CD8 T cells in omental ovarian cancer",
+     "title": "Fatty acid uptake mediated by FABP4 promotes the formation of CD8+T cell senescence through lipid peroxidation in the adipocyte-rich microenvironment of Ovarian Cancer",
+     "doi": "10.1038/s41389-026-00600-w",
+     "pmid": null,
+     "url": "https://www.nature.com/articles/s41389-026-00600-w",
+     "year": 2026,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "ICIs show promising results in MSI-H/dMMR peritoneal metastases; ascites, not peritoneal site, predicts lack of benefit",
+     "title": "Outcomes of peritoneal metastases in mismatch repair deficient (dMMR) cancers treated with immune checkpoint inhibitors and variables associated with response",
+     "doi": null,
+     "pmid": null,
+     "url": "https://ascopubs.org/doi/10.1200/JCO.2023.41.16_suppl.e14576",
+     "year": 2023,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "dMMR/MSI-H GI cancers with peritoneal metastases and ascites have highly unfavorable ICI outcomes",
+     "title": "Ascites and resistance to immune checkpoint inhibition in dMMR/MSI-H metastatic colorectal and gastric cancers",
+     "doi": "10.1136/jitc-2021-004001",
+     "pmid": null,
+     "url": "https://doi.org/10.1136/jitc-2021-004001",
+     "year": 2022,
+     "supports_or_contradicts": "qualifies"
+    },
+    {
+     "claim": "Stroma-myeloid crosstalk governs ICB resistance in gastric peritoneal metastases - competing mechanism",
+     "title": "CAF-macrophage crosstalk in tumour microenvironments governs the response to immune checkpoint blockade in gastric cancer peritoneal metastases",
+     "doi": "10.1136/gutjnl-2024-333617",
+     "pmid": null,
+     "url": "https://doi.org/10.1136/gutjnl-2024-333617",
+     "year": 2024,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Tregs rapidly accumulate in omentum after tumor implantation and acquire adipose-resident features",
+     "title": "Circulating Tregs Accumulate in Omental Tumors and Acquire Adipose-Resident Features",
+     "doi": null,
+     "pmid": null,
+     "url": "https://aacrjournals.org/cancerimmunolres/article/10/5/641/694724/Circulating-Tregs-Accumulate-in-Omental-Tumors-and",
+     "year": 2022,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H11",
+   "novelty": 0.45,
+   "correctness": 0.65,
+   "testability": 0.85,
+   "feasibility": 0.8,
+   "verdict": "missing_piece",
+   "assumptions": [
+    {
+     "assumption": "Pre-treatment per-lesion growth rates vary several-fold within patients",
+     "plausibility": "plausible",
+     "rationale": "Consistent with lesion-level kinetic variability documented during ICI (Kerioui 2023; Kumar 2023) and with site-specific growth patterns; directly verifiable from serial imaging."
+    },
+    {
+     "assumption": "Immune-mediated fractional kill is approximately uniform across a patient's lesions",
+     "plausibility": "uncertain",
+     "rationale": "This is the hypothesis's weakest joint: organ-specific immune infiltration differences (liver, bone) imply kill is NOT uniform; the null model and the biology are entangled by construction."
+    },
+    {
+     "assumption": "Regression to the mean from target-lesion selection materially biases apparent discordance",
+     "plausibility": "plausible",
+     "rationale": "Simulation work shows largest-lesion selection biases RECIST burden and response estimates (Bucho 2023), and selection-bias theory is classical (Efron 2012)."
+    },
+    {
+     "assumption": "Cohorts with >=2 pre-treatment scans and lesion-level response exist and are annotatable",
+     "plausibility": "plausible",
+     "rationale": "DART S1609, TRACERx and melanoma IPI+PD1 cohorts (Pires da Silva 2019 measured all lesions >=5mm) provide the substrate; annotation effort is the main cost."
+    }
+   ],
+   "strongest_counter_evidence": "Organ-specific effects persist in large cohorts after burden adjustment - liver, bone and intra-abdominal metastases are independent poor prognostic factors for ICI response and survival (Abbott 2024; Landi 2019) - and some mixed responses show documented clonal resistance, so kinetic momentum cannot be the dominant explanation; hyperprogression/kinetics are also not ICI-specific (Champiat 2018), weakening the ICI-specific framing.",
+   "discriminator_assessment": "The retrospective design is cheap, decisive and correctly competitive: baseline-TGR rank vs organ vs genomics in a mixed-effects model is exactly the right head-to-head, and the delta-TGR concordance prediction is a clean separator from all biological hypotheses. The main gap is that the hypothesis does not pre-specify how much discordance kinetics must explain to 'win' - a shared fractional-kill assumption should be tested, not assumed, by allowing kill to vary by organ in a sensitivity model.",
+   "sharper_discriminator": "Formalize the nested model comparison: (1) baseline TGR rank alone, (2) organ alone, (3) both, (4) both + lesion genomics, with a random patient effect; and report the variance partition. If kinetics add >20% lesion-level discrimination beyond organ, the null model earns a place in every downstream biological study; if not, it is refuted cheaply.",
+   "citation_issues": "Citations verified: the TGR-based HPD definition (Sonia et al. JAMA Oncol 2020), the eLife 2021 and Sci Adv 2020 tumor-dynamic models, and Pires da Silva 2019 all match. The generator under-cites the closest prior work: Kerioui 2023 (JCO PO) and Kumar 2023 (Front Immunol) already model lesion-to-lesion kinetic variability during ICI, which weakens the 'no study has tested' novelty claim.",
+   "summary": "This is the most feasible hypothesis in the set - a purely retrospective imaging analysis on existing cohorts - and it names a genuine gap: no one has formally competed per-lesion baseline growth-rate variance against organ and genomics for lesion-level progression. Lesion-level kinetic variability during ICI is already documented and modeled (Kerioui 2023, Kumar 2023, Osorio 2019), so the framework is established; what is missing is exactly the competitive test proposed. As a partial explanation it is almost certainly true; as the dominant explanation it is bounded by replicated organ effects and documented clonal resistance. Every biological hypothesis in this tournament should be required to beat this null model first.",
+   "evidence": [
+    {
+     "claim": "Within-patient variability in individual lesion kinetics during immunotherapy is significant and matters for efficacy assessment",
+     "title": "Assessing the Increased Variability in Individual Lesion Kinetics During Immunotherapy: Does It Exist, and Does It Matter?",
+     "doi": "10.1200/po.22.00368",
+     "pmid": null,
+     "url": "https://doi.org/10.1200/po.22.00368",
+     "year": 2023,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Most pembrolizumab patients display a mixture of growing, stable and shrinking lesions - lesion-to-lesion heterogeneity modeling",
+     "title": "Incorporating lesion-to-lesion heterogeneity into early oncology decision making",
+     "doi": "10.3389/fimmu.2023.1173546",
+     "pmid": null,
+     "url": "https://www.frontiersin.org/articles/10.3389/fimmu.2023.1173546/full",
+     "year": 2023,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Lesion-level response dynamics to PD-1 blockade are heterogeneous and measurable",
+     "title": "Lesion-Level Response Dynamics to Programmed Cell Death Protein (PD-1) Blockade",
+     "doi": "10.1200/JCO.19.00709",
+     "pmid": null,
+     "url": "https://ascopubs.org/doi/10.1200/JCO.19.00709",
+     "year": 2019,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Bone, liver and intra-abdominal metastases are independent poor prognostic factors for ICI outcomes, adjusting for burden",
+     "title": "Effectiveness of immune checkpoint inhibitor therapy on bone metastases in non-small-cell lung cancer",
+     "doi": "10.3389/fimmu.2024.1379056",
+     "pmid": null,
+     "url": "https://doi.org/10.3389/fimmu.2024.1379056",
+     "year": 2024,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "Selecting the largest lesions as RECIST targets biases burden and response estimates",
+     "title": "How Does Target Lesion Selection Affect RECIST? A Computer Simulation Study",
+     "doi": "10.1097/rli.0000000000001045",
+     "pmid": null,
+     "url": "https://doi.org/10.1097/rli.0000000000001045",
+     "year": 2023,
+     "supports_or_contradicts": "supports"
+    }
+   ]
+  },
+  {
+   "label": "H12",
+   "novelty": 0.5,
+   "correctness": 0.6,
+   "testability": 0.85,
+   "feasibility": 0.8,
+   "verdict": "missing_piece",
+   "assumptions": [
+    {
+     "assumption": "A definable 20-40% of mixed responses are measurement artifacts",
+     "plausibility": "uncertain",
+     "rationale": "The fraction is a guess anchored on reclassification rates from measurement-variability studies; no mixed-response-specific decomposition exists, and DART data suggest the biology-type component carries a real survival signal."
+    },
+    {
+     "assumption": "Artifact-type mixed response carries survival similar to concordant stable disease",
+     "plausibility": "plausible",
+     "rationale": "Follows if the artifact is threshold noise; testable within the proposed design, and consistent with DART's finding that the worst-responding lesion drives prognosis (i.e., the residual biology component should carry the HR)."
+    },
+    {
+     "assumption": "Blinded AI volumetric re-measurement reduces rather than adds noise",
+     "plausibility": "uncertain",
+     "rationale": "Multicenter data show AI-assisted RECIST slightly increases lesion-level measurement variability even while improving patient-level agreement (de Grauw 2026); the re-measurement readout could be biased toward reclassification by noise."
+    },
+    {
+     "assumption": "Lesion-resolved ctDNA can attribute clone-frequency shifts to specific lesions",
+     "plausibility": "uncertain",
+     "rationale": "Personalized ctDNA tracks clone frequencies but cannot localize them to lesions without lesion-specific mutations; multi-region genotyping is needed and not budgeted in the design."
+    }
+   ],
+   "strongest_counter_evidence": "Mixed response predicts worse OS/PFS even among patients with RECIST stable disease overall (DART S1609, Chae 2026 JITC), and even a single lesion growing >5 mm worsens survival, arguing the phenomenon is not mostly artifact; pooled pseudoprogression incidence is only ~6%, bounding the infiltration-driven component.",
+   "discriminator_assessment": "The artifact-vs-biology mixture decomposition with blinded re-measurement plus ctDNA cross-validation is a genuinely discriminating, cheap design, and the lesion-count scaling prediction (multiple-comparisons signature) is unique to this hypothesis. Two fixes needed: (1) require that reclassification be validated against a second independent re-read, since AI measurement itself adds lesion-level variability; (2) budget multi-region genotyping so ctDNA clone shifts can be attributed to lesions rather than to systemic dynamics.",
+   "sharper_discriminator": "Add the lesion-count scaling test as the primary analysis: the artifact fraction should increase monotonically with the number of lesions measured and with proximity of lesion-level percent change to the -30%/+20% thresholds. This is a signature no biological competitor can mimic and requires no new data collection beyond annotation.",
+   "citation_issues": "Citations verified: the DART mixed-response paper (Chae 2026 JITC), the RECIST target-selection simulation (Bucho 2023), the pseudoprogression meta-analysis (~6%, Radiology 2020) and Lee 2018 JAMA Oncol ctDNA pseudoprogression all match their key_findings. One citation is grey literature: the 2026 'Automated Tumor Measurement Error' paper is a Zenodo DOI (10.5281/zenodo.21867069), not peer-reviewed, and should not carry evidentiary weight.",
+   "summary": "The hypothesis does something the rest of the tournament needs: it makes the measurement-artifact explanation quantifiable instead of hand-waved. Measurement variability and target-selection bias are each well documented, and ctDNA is established for separating pseudoprogression from true progression, but no study has decomposed mixed response into an estimable artifact-vs-biology mixture. The design is cheap, feasible in existing cohorts, and its lesion-count scaling prediction is genuinely unique. The main risk is circularity in the re-measurement readout (AI adds its own variability) and the possibility that the artifact fraction is too small to matter, given DART's survival signal. A valuable methodological contribution rather than a biological mechanism.",
+   "evidence": [
+    {
+     "claim": "Mixed response predicts worse OS/PFS even among RECIST stable-disease patients on dual ICI",
+     "title": "Evaluation of mixed response in tumor size and survival in patients with rare cancers treated with dual checkpoint inhibitor therapy (DART SWOG S1609)",
+     "doi": "10.1136/jitc-2025-013260",
+     "pmid": null,
+     "url": "https://jitc.bmj.com/lookup/doi/10.1136/jitc-2025-013260",
+     "year": 2026,
+     "supports_or_contradicts": "contradicts"
+    },
+    {
+     "claim": "ctDNA profiles accurately differentiate pseudoprogression from true progression on anti-PD-1",
+     "title": "Association Between Circulating Tumor DNA and Pseudoprogression in Patients With Metastatic Melanoma Treated With Anti-Programmed Cell Death 1 Antibodies",
+     "doi": "10.1001/jamaoncol.2017.5332",
+     "pmid": null,
+     "url": "http://oncology.jamanetwork.com/article.aspx?doi=10.1001/jamaoncol.2017.5332",
+     "year": 2018,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "Reader-to-reader percent-change differences can reach ~30%, changing response classification",
+     "title": "Development of an algorithm for evaluating the impact of measurement variability on response categorization in oncology trials",
+     "doi": "10.1186/s12874-019-0727-7",
+     "pmid": null,
+     "url": "https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/s12874-019-0727-7",
+     "year": 2019,
+     "supports_or_contradicts": "supports"
+    },
+    {
+     "claim": "AI-assisted RECIST improves patient-level agreement but slightly increases lesion-level measurement variability",
+     "title": "Multicenter AI- versus expert-assisted RECIST target lesion measurements in follow-up body CT of patients with cancer",
+     "doi": null,
+     "pmid": null,
+     "url": "https://doi.org/10.1093/radadv/umag028",
+     "year": 2026,
+     "supports_or_contradicts": "qualifies"
+    },
+    {
+     "claim": "Pooled pseudoprogression incidence ~6%, bounding the infiltration-driven component",
+     "title": "Incidence of Pseudoprogression during Immune Checkpoint Inhibitor Therapy for Solid Tumors: A Systematic Review and Meta-Analysis",
+     "doi": "10.1148/radiol.2020200443",
+     "pmid": null,
+     "url": "http://pubs.rsna.org/doi/10.1148/radiol.2020200443",
+     "year": 2020,
+     "supports_or_contradicts": "qualifies"
+    }
+   ]
+  }
+ ]
+}

@@ -215,6 +215,8 @@ describe("runStrictA1Turn kernel path", () => {
           ],
           context: { projectId: "p1" },
           kernelInputFiles: ["airway_metadata.csv"],
+          projectContext: "[PROJECT_SETTINGS]\ncohort: GSE1234\n[/PROJECT_SETTINGS]",
+          projectSkills: ["bulk-rnaseq"],
           executor: worker.executor,
           complete: async () => {
             throw new Error("the TypeScript loop model must not run in kernel mode");
@@ -240,9 +242,13 @@ describe("runStrictA1Turn kernel path", () => {
       assert.equal(post.headers.authorization, "Bearer " + "k".repeat(32));
       assert.equal(post.body.conversationId, "conv_kernel");
       assert.deepEqual(post.body.inputFiles, ["airway_metadata.csv"]);
+      // 项目设置块与自动附加技能：原样过桥，内核负责落到 ./skills/ 与系统提示。
+      assert.equal(post.body.projectContext, "[PROJECT_SETTINGS]\ncohort: GSE1234\n[/PROJECT_SETTINGS]");
+      assert.deepEqual(post.body.projectSkills, ["bulk-rnaseq"]);
       assert.equal(post.body.query, "What is 6 * 7?");
       assert.equal(post.body.history.length, 2);
-      assert.equal(post.body.timeoutSeconds, 900);
+      // 上游 BiomniConfig.timeout_seconds 默认 600，内核转发给沙箱的预算与之同口径。
+      assert.equal(post.body.timeoutSeconds, 600);
     } finally {
       await fake.close();
     }

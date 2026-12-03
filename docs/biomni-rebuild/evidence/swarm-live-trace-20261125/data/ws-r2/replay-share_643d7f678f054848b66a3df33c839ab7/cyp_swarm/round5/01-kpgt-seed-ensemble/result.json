@@ -1,0 +1,163 @@
+{
+  "idea_name": "01-kpgt-seed-ensemble",
+  "round": "round5",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7037386522666969,
+  "macro_mae": 0.5184574464918688,
+  "macro_r2": 0.42429482919972195,
+  "macro_spearman": 0.641152684388904,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7653418762411182,
+      "mae": 0.5653509517130292,
+      "r2": 0.4118910441927468,
+      "spearman": 0.6174952369875042,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5676149173505384,
+      "mae": 0.42577703671883943,
+      "r2": 0.42389049474367047,
+      "spearman": 0.661074274221176,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8317132326529374,
+      "mae": 0.5854568294997747,
+      "r2": 0.23781306577418448,
+      "spearman": 0.4984722697751073,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6502845828221934,
+      "mae": 0.4972449680358318,
+      "r2": 0.6235847120882859,
+      "spearman": 0.7875689565718286,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "KPGT (LiGhT-base, 111.8M params; guided pretrained graph transformer, official DeepGraphLearning/KPGT figshare 'base.pth' encoder) fine-tuned with the exact round-4 winning recipe (fresh predictor Linear 2304->256 - GELU - Linear 256->256 - GELU - Linear 256->4 on [fp-vn, md-vn, mean-pool readout]; masked-label multitask regression, per-enzyme z-scored labels, NaN-masked MSE, AdamW lr 3e-5, wd 0, dropout 0, batch 32, 50 epochs, polynomial decay 10% warmup, grad clip 5; KPGT's exact featurization: LiGhT triplet graphs path_length 5 / 2 virtual nodes, RDKit topological fingerprint paths 1-7 512 bits, 200 RDKit2DNormalized descriptors; pure-torch index-op GPU shim for DGL ops, validated in round 4) independently with 3 seeds (42/43/44) on the full train split; val prediction = per-enzyme mean of the 3 seeds. OOF for the ensemble = mean of the 3 seeds' 5-fold OOF frames (identical KFold(5, seed-42) folds; seed-42 OOF reused unchanged from round4/04-kpgt-graph-pretrain). Fusion reuses the round-2 winner's OOF files + round-1 base-model val predictions and the round-3 ChemBERTa OOF + val predictions unchanged; per-enzyme non-negative ridge meta-learner on the 5 OOF columns with the identical protocol (OOF mu/sd standardization, alpha in {0.1,1,10,100} by 5-fold CV on OOF rows only, positive coefficients).",
+  "base_model_val_macro_rmse": {
+    "chemprop": 0.74246450955379,
+    "fpstack": 0.7594595253047532,
+    "gbm3d": 0.7635401837137459,
+    "chemberta": 0.8523846376093622,
+    "kpgt": 0.7220326102378392
+  },
+  "per_seed_standalone_macro_rmse": {
+    "42": 0.7300141384786607,
+    "43": 0.7277160327756188,
+    "44": 0.7379059863265504
+  },
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_rmse": 0.8675621028539187,
+      "coefs_standardized": {
+        "chemprop": 0.107,
+        "fpstack": 0.0,
+        "gbm3d": 0.2287,
+        "chemberta": 0.0095,
+        "kpgt": 0.2891
+      },
+      "oof_mu": [
+        4.9281,
+        4.9395,
+        4.935,
+        5.0407,
+        4.9386
+      ],
+      "oof_sd": [
+        0.6089,
+        0.5007,
+        0.5316,
+        0.8689,
+        0.6636
+      ],
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.5715937926065247,
+      "coefs_standardized": {
+        "chemprop": 0.2153,
+        "fpstack": 0.0,
+        "gbm3d": 0.1189,
+        "chemberta": 0.0708,
+        "kpgt": 0.1974
+      },
+      "oof_mu": [
+        4.5786,
+        4.5737,
+        4.5793,
+        4.6468,
+        4.5808
+      ],
+      "oof_sd": [
+        0.5953,
+        0.4566,
+        0.4577,
+        0.6851,
+        0.5708
+      ],
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8236804505095081,
+      "coefs_standardized": {
+        "chemprop": 0.1742,
+        "fpstack": 0.0265,
+        "gbm3d": 0.0598,
+        "chemberta": 0.0462,
+        "kpgt": 0.1243
+      },
+      "oof_mu": [
+        4.8266,
+        4.8019,
+        4.8049,
+        4.84,
+        4.7927
+      ],
+      "oof_sd": [
+        0.4371,
+        0.3272,
+        0.255,
+        0.7424,
+        0.5363
+      ],
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.6467882072430001,
+      "coefs_standardized": {
+        "chemprop": 0.2071,
+        "fpstack": 0.0,
+        "gbm3d": 0.1711,
+        "chemberta": 0.1004,
+        "kpgt": 0.4529
+      },
+      "oof_mu": [
+        4.093,
+        4.0776,
+        4.0769,
+        4.1774,
+        4.0792
+      ],
+      "oof_sd": [
+        0.8989,
+        0.836,
+        0.7918,
+        0.9973,
+        0.8993
+      ],
+      "n_oof": 1890
+    }
+  },
+  "fusion5_seed42_repro_macro_rmse": 0.705986121599048,
+  "mean5_macro_rmse": 0.7172524276778045,
+  "fusion6_union_macro_rmse": 0.7037386522666969,
+  "predictions_file": "predictions_val_fused5.csv"
+}

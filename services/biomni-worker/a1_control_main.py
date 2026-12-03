@@ -204,9 +204,22 @@ def decide_authorized_dispatch(request: dict) -> dict:
     except AuthorizedDataPlaneError as error:
         raise A1ControlError(error.code) from None
     mounted = result.get("inputsMounted") if isinstance(result, dict) else None
-    if (result.get("status") != "completed" or "/inputs/" not in str(result.get("text", ""))
-            or not isinstance(mounted, list) or not mounted
-            or any(not isinstance(item, str) or not item.startswith("/inputs/") for item in mounted)):
+    text = str(result.get("text", "")) if isinstance(result, dict) else ""
+    mounted_ok = (isinstance(mounted, list) and bool(mounted)
+                  and all(isinstance(item, str) and item.startswith("/inputs/") for item in mounted))
+    if (result.get("status") != "completed" or "/inputs/" not in text or not mounted_ok):
+        # Shape-only refusal notice: the caller only ever sees the generic
+        # "unavailable" code, which cannot tell a sandbox that never mounted the
+        # inputs from a run whose answer simply omitted the mount path. Never the
+        # model's text — lengths and booleans only.
+        print("a1_authorized_dispatch_refused", json.dumps({
+            "status": result.get("status") if isinstance(result, dict) else type(result).__name__,
+            "textBytes": len(text.encode("utf-8")),
+            "mentionsInputs": "/inputs/" in text,
+            "mountedCount": len(mounted) if isinstance(mounted, list) else None,
+            "mountedOk": mounted_ok,
+            "resultKeys": sorted(result)[:12] if isinstance(result, dict) else [],
+        }, ensure_ascii=False), file=sys.stderr, flush=True)
         raise A1ControlError("authorized_dispatch_unavailable")
     return result
 

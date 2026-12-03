@@ -13,6 +13,7 @@
  */
 import { prisma } from "@/lib/db";
 import { chatCompletion, resolveLlmConfig } from "@/lib/agent/llm-client";
+import { modelFailureLog } from "@/lib/agent/model-diagnostics";
 
 export type ScienceReview = {
   approach: string[];
@@ -124,7 +125,16 @@ export async function runScienceReview(input: {
     .join("\n\n")
     .slice(0, 48_000);
 
-  const config = resolveLlmConfig();
+  // A missing/malformed model configuration is a 503 refusal, not a 500 crash:
+  // the product route calls this directly, so an unguarded resolveLlmConfig()
+  // used to surface as an unhandled error instead of the documented code.
+  let config: ReturnType<typeof resolveLlmConfig>;
+  try {
+    config = resolveLlmConfig();
+  } catch (error) {
+    console.error("science_review_config_invalid", modelFailureLog(error));
+    return { ok: false, status: 503, code: "review_model_unavailable" };
+  }
   if (!config.apiKey) return { ok: false, status: 503, code: "review_model_unavailable" };
   try {
     const completion = await chatCompletion({
@@ -145,7 +155,13 @@ export async function runScienceReview(input: {
     payload.scienceReview = review;
     await prisma.message.update({ where: { id: message.id }, data: { payload: JSON.stringify(payload) } });
     return { ok: true, messageId: message.id, review };
-  } catch {
+  } catch (error) {
+    // Keep the reason: without it every provider failure looks identical and
+    // 「科研模型暂时不可用」 can never be diagnosed from the logs.
+    console.error("science_review_failed", {
+      code: "review_model_failed",
+      ...modelFailureLog(error, { model: config.model, provider: config.provider }),
+    });
     return { ok: false, status: 503, code: "review_model_failed" };
   }
 }

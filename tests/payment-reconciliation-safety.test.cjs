@@ -3,9 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {stripTypeScriptTypes}=require('node:module');
 function load(file,imports,names){
+ // 被测模块还会 import 与用例无关的只读依赖（目前是 walletAuthority()）。
+ // 这些依赖缺一条就让整个模块解构失败，而每个用例只关心自己注入的那几个，
+ // 所以给一份默认 stub；显式传入的 imports 优先。
+ const scope={'@/lib/control/wallet-authority':{walletAuthority:()=> 'local'},...imports};
  let source=stripTypeScriptTypes(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),{mode:'transform'});
  source=source.replace(/import\s+([\s\S]*?)\s+from\s+["']([^"']+)["'];/g,(_,binding,name)=>`const ${binding}=imports[${JSON.stringify(name)}];`).replace(/export\s+(?=(?:async\s+)?function|class|const)/g,'');
- return vm.runInNewContext(source+';({'+names.join(',')+'})',{imports,URL,Number,Error,Buffer,TextDecoder});
+ return vm.runInNewContext(source+';({'+names.join(',')+'})',{imports:scope,URL,Number,Error,Buffer,TextDecoder});
 }
 test('legacy or missing evidence never becomes proof of local, failed, pending or credited',()=>{
  const api=load('src/lib/payments/reconcile.ts',{'@/lib/db':{prisma:{}},'@/lib/control/config':{}},['classifyPaymentCredit']);

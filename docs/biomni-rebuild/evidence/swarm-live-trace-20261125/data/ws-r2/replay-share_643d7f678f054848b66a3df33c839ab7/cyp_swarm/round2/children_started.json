@@ -1,0 +1,52 @@
+{
+  "01-dmpnn-deep-ensemble": {
+    "task_id": "sess_e63847d8a694",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_e63847d8a694",
+    "existing": false
+  },
+  "02-dmpnn-chembl-pretrain": {
+    "task_id": "sess_7d95f5030b89",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_7d95f5030b89",
+    "existing": false
+  },
+  "03-dmpnn-singleconc-pretrain": {
+    "task_id": "sess_f2bbaa118521",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_f2bbaa118521",
+    "existing": false
+  },
+  "04-graphormer-finetune": {
+    "task_id": "sess_c1f2fbd925c4",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_c1f2fbd925c4",
+    "existing": false
+  },
+  "05-unimol-finetune": {
+    "task_id": "sess_1e2c109739db",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_1e2c109739db",
+    "existing": false
+  },
+  "06-top3-oof-fusion": {
+    "task_id": "sess_5b23c3558f12",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_5b23c3558f12",
+    "existing": false
+  },
+  "07-dmpnn-evidential": {
+    "task_id": "sess_d70e6cb43370",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_d70e6cb43370",
+    "existing": false
+  },
+  "08-dmpnn-scaffold-cv": {
+    "task_id": "sess_eced235bb336",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_eced235bb336",
+    "existing": false
+  },
+  "09-dmpnn-aux-assay-tasks": {
+    "task_id": "sess_7f0636cb5bb5",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_7f0636cb5bb5",
+    "existing": false
+  },
+  "10-dmpnn-cls-reg": {
+    "task_id": "sess_b4d72e4bcf4c",
+    "url": "https://biomni.phylo.bio/projects/proj_d1c5868a18/tasks/sess_b4d72e4bcf4c",
+    "existing": false
+  }
+}

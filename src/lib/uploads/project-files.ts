@@ -50,6 +50,12 @@ export type ProjectFileRecord = {
   sha256: string;
   createdAt: Date;
   mime?: string;
+  /**
+   * Cached table profile written by the upload path. Queries below use no
+   * `select`, so the column already comes back; the type names it so the
+   * agent's read tool can use the cache instead of re-deriving row counts.
+   */
+  profileJson?: string | null;
 };
 
 function tableSuffixOr(): Prisma.ProjectFileWhereInput[] {

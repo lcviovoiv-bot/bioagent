@@ -67,7 +67,7 @@ export function isReviseIntent(query: string): boolean {
 }
 
 /** Kept as its own constant so the HPC classifier can detect "no domain rule hit". */
-const GENERIC_REASON = "已阅读任务日志，建议按修订参数重新确认后再跑。";
+const GENERIC_REASON = "已阅读任务日志，建议按修订参数重新提交后再跑。";
 
 /** Deterministic rule-based diagnosis — always available, LLM-free fallback. */
 export function diagnoseFailure(failedJob: FailedJobSnapshot): RevisionProposal {
@@ -75,18 +75,18 @@ export function diagnoseFailure(failedJob: FailedJobSnapshot): RevisionProposal 
   const params = { ...failedJob.params };
   let sampleCount = failedJob.sampleCount ?? 6;
   let reason = GENERIC_REASON;
-  const stepsHint: string[] = ["核对修订参数", "确认计划（才会预冻结）", "重新提交"];
+  const stepsHint: string[] = ["核对修订参数", "重新提交"];
 
   if (/每个分组至少 2 个样本/.test(blob)) {
     sampleCount = Math.max(6, sampleCount, 4);
     params.treatGroup = params.treatGroup || "treat";
     params.ctrlGroup = params.ctrlGroup || "ctrl";
     reason =
-      "日志提示每个分组不足 2 个重复。已把样本数与 treat/ctrl 调回演示默认，请确认 metadata 分组后再次提交。";
+      "日志提示每个分组不足 2 个重复。已把样本数与 treat/ctrl 调回演示默认，请核对 metadata 分组后重新提交。";
   } else if (/metadata 需要 sample,group/.test(blob)) {
-    reason = "metadata 缺少 sample,group 列。请上传标准 metadata 后再确认同一流程。";
+    reason = "metadata 缺少 sample,group 列。请上传标准 metadata 后重新提交同一流程。";
   } else if (/counts 至少需要/.test(blob)) {
-    reason = "counts 矩阵列不足。请上传 gene + 至少两列样本的 counts.tsv 后再确认。";
+    reason = "counts 矩阵列不足。请上传 gene + 至少两列样本的 counts.tsv 后重新提交。";
   } else if (/差异表需要 gene 与 log2FC/.test(blob)) {
     params.kind = "bar";
     reason = "火山图需要含 gene 与 log2FC 的差异表。已改为柱状图参数；若要做差异分析，请改走 Bulk RNA-Seq。";

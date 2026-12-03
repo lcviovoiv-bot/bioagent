@@ -50,10 +50,11 @@ async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
     dom.window.close();
   });
 
-  const [{ createRoot }, { NewTaskView }, { AppChatColumn }] = await Promise.all([
+  const [{ createRoot }, { NewTaskView }, { AppChatColumn }, { DRAFT_CONVERSATION_ID: draftId }] = await Promise.all([
     import("react-dom/client"),
     import("../src/components/workbench/biomni/NewTaskView"),
     import("../src/components/workbench/biomni/atlas/AppChatColumn"),
+    import("../src/components/workbench/biomni/task/draft"),
   ]);
   const navigations: string[] = [];
   const router = {
@@ -96,25 +97,41 @@ async function verifyComposer(surface: "quick task" | "Atlas", t: TestContext) {
     await act(async () => uploadInput.dispatchEvent(new dom.window.Event("change", { bubbles: true })));
     assert.match(document.body.textContent ?? "", /上传中…/);
     const field = document.querySelector("textarea")!;
-    field.value = "  用表格总结结果  ";
+    /** Controlled textarea: the value only survives a re-render once React owns it. */
+    const type = (text: string) => {
+      field.value = text;
+      field.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    };
     const enter = (isComposing: boolean) => field.dispatchEvent(new dom.window.KeyboardEvent("keydown", {
       key: "Enter", bubbles: true, cancelable: true, isComposing,
     }));
-    await act(async () => { enter(false); });
+    await act(async () => { type("  用表格总结结果  "); enter(false); });
     assert.deepEqual(requests, [], "Enter must wait for pending upload IDs");
+    assert.deepEqual(navigations, [], "and must not leave the page either");
     await act(async () => {
       upload.resolve(Response.json({ file: { id: "file-delayed", name: "delayed.csv" } }));
     });
-    field.value = "  用表格总结结果  ";
-    await act(async () => { enter(true); });
-    assert.deepEqual(requests, []);
+    await act(async () => { type("  用表格总结结果  "); enter(true); });
+    assert.deepEqual(navigations, [], "a composing Enter must not send");
     await act(async () => { enter(false); });
-    assert.equal(requests.length, 1);
-    assert.match(requests[0].query, /用表格总结结果$/);
-    assert.deepEqual(requests[0].attachmentIds, ["file-selected", "file-delayed"]);
-    // AppChatColumn mirrors TaskShell: Auto defaults on when available → autoStart true.
-    if (surface === "Atlas") assert.equal(requests[0].autoStart, true);
-    assert.deepEqual(navigations, ["/workbench/t/created"]);
+    if (surface === "quick task") {
+      // The new-task page no longer waits for a synchronous turn: it stashes the
+      // turn and navigates, and the task page runs it over SSE.
+      assert.deepEqual(requests, [], "the new-task page hands the turn to the task page");
+      assert.deepEqual(navigations, [`/workbench/t/${draftId}`]);
+      const stashed = JSON.parse(dom.window.sessionStorage.getItem(`bioagent:draft:${draftId}`) ?? "null") as
+        { query: string; attachments: { id: string }[] } | null;
+      assert.ok(stashed, "the turn must be stashed for the task page");
+      assert.match(stashed.query, /用表格总结结果$/);
+      assert.deepEqual(stashed.attachments.map((file) => file.id), ["file-selected", "file-delayed"]);
+    } else {
+      assert.equal(requests.length, 1);
+      assert.match(requests[0].query, /用表格总结结果$/);
+      assert.deepEqual(requests[0].attachmentIds, ["file-selected", "file-delayed"]);
+      // The Auto switch was retired with the plan layer: no request carries autoStart.
+      assert.equal("autoStart" in requests[0], false);
+      assert.deepEqual(navigations, ["/workbench/t/created"]);
+    }
   } finally {
     await act(async () => root.unmount());
   }
@@ -125,8 +142,7 @@ test("quick task sends the live textarea text and selected file ID after composi
 
 test("Atlas sends the selected file ID and opens the new task", (t) =>
   verifyComposer("Atlas", t));
-
-test("Atlas AppChatColumn wires Auto toggle to autoStart and respects autoModeAvailable", async (t) => {
+test("Atlas AppChatColumn offers no confirmation switch and sends no autoStart", async (t) => {
   const dom = new JSDOM("<div id='root'></div>", {
     url: "http://localhost/workbench/apps/target-atlas",
     pretendToBeVisual: true,
@@ -148,7 +164,7 @@ test("Atlas AppChatColumn wires Auto toggle to autoStart and respects autoModeAv
   setGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   setGlobal("requestAnimationFrame", dom.window.requestAnimationFrame.bind(dom.window));
   setGlobal("cancelAnimationFrame", dom.window.cancelAnimationFrame.bind(dom.window));
-  const requests: { query: string; autoStart?: boolean }[] = [];
+  const requests: Record<string, unknown>[] = [];
   setGlobal("fetch", async (_url: string, init?: RequestInit) => {
     if (init?.body) requests.push(JSON.parse(String(init.body)));
     return Response.json({ conversationId: "created" });
@@ -170,44 +186,27 @@ test("Atlas AppChatColumn wires Auto toggle to autoStart and respects autoModeAv
     prefetch() {},
   } as NonNullable<React.ContextType<typeof AppRouterContext>>;
   const root = createRoot(document.querySelector("#root")!);
-  const mount = (autoModeAvailable: boolean) => root.render(
-    <AppRouterContext.Provider value={router}>
-      <SearchParamsContext.Provider value={new URLSearchParams()}>
-        {/* key forces a fresh composer so a prior successful submit cannot leave submitting stuck. */}
-        <AppChatColumn key={String(autoModeAvailable)} welcome="Welcome" bullets={[]} hint="Hint" autoModeAvailable={autoModeAvailable} />
-      </SearchParamsContext.Provider>
-    </AppRouterContext.Provider>,
-  );
-  const send = async (text: string) => {
+  try {
+    await act(async () => root.render(
+      <AppRouterContext.Provider value={router}>
+        <SearchParamsContext.Provider value={new URLSearchParams()}>
+          <AppChatColumn welcome="Welcome" bullets={[]} hint="Hint" />
+        </SearchParamsContext.Provider>
+      </AppRouterContext.Provider>,
+    ));
+    // Every turn already runs end to end, so the composer has nothing to switch:
+    // the Auto toggle and the autoStart request field are both retired.
+    assert.equal(document.querySelector('button[role="switch"]'), null, "the Auto switch is retired");
     const field = document.querySelector("textarea")!;
-    // Mirror the sibling composer test: submit() reads the live textarea DOM value.
-    field.value = text;
+    field.value = "no switch";
     await act(async () => {
       field.dispatchEvent(new dom.window.KeyboardEvent("keydown", {
         key: "Enter", bubbles: true, cancelable: true,
       }));
     });
-  };
-
-  try {
-    await act(async () => mount(true));
-    const autoSwitch = document.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="自动"]');
-    assert.ok(autoSwitch);
-    assert.equal(autoSwitch.getAttribute("aria-checked"), "true");
-    await act(async () => { autoSwitch.click(); });
-    assert.equal(autoSwitch.getAttribute("aria-checked"), "false");
-    await send("with auto off");
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].autoStart, false);
-
-    requests.length = 0;
-    await act(async () => mount(false));
-    assert.equal(document.querySelector('button[role="switch"][aria-label="自动"]'), null);
-    await send("capability off");
-    assert.equal(requests.length, 1);
-    assert.equal(requests[0].autoStart, false);
+    assert.equal("autoStart" in requests[0], false, "the chat request no longer carries autoStart");
   } finally {
     await act(async () => root.unmount());
   }
 });
-

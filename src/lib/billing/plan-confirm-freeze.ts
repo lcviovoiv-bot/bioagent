@@ -356,6 +356,21 @@ export async function closeJobBill(input: {
     await closeAllowance(bill.actualFen);
     return;
   }
+  // Biomni gate: a usage bill never froze a wallet, so the wallet settlement
+  // below (which refuses to run at all under the control authority) can never
+  // be the right way to close it. Any caller that reaches here — watchdog,
+  // terminal close, ops — settles the measured amount on the bill itself and
+  // releases the admission window. Charging the wallet here would invent a
+  // debit that no freeze backs.
+  if (bill.billingAuthority === "usage" || parseWorkflowMeta(input.workflowMetaJson).billingAuthority === "usage") {
+    const measured = Number.isSafeInteger(input.actualFen) && input.actualFen > 0 ? input.actualFen : 0;
+    await prisma.taskBill.update({
+      where: { id: bill.id },
+      data: { actualFen: measured, status: mode === "forfeit" ? "forfeit" : "settled" },
+    });
+    await closeAllowance(measured);
+    return;
+  }
   if (ownsControlFreeze({ billingAuthority: bill.billingAuthority, controlBillId: bill.controlBillId, workflowMetaJson: input.workflowMetaJson })) {
     await releaseControlFreeze(input.request, input.jobId, input.actualFen, mode);
     await prisma.taskBill.update({
@@ -368,6 +383,10 @@ export async function closeJobBill(input: {
     await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));
     return;
   }
+  // No control mirror here (`ownsControlFreeze` above would have released it),
+  // so the wallet settlement is the only close left — and under the control
+  // authority it keeps refusing on purpose: marking the bill settled would
+  // invent a close for money the Go ledger may still hold. Fail closed.
   if (mode === "forfeit") {
     await forfeitBill({ billId: input.billId, actualFen: input.actualFen, note: input.note });
     await closeAllowance(Math.min(Math.max(0, Math.round(input.actualFen)), bill.frozenFen));

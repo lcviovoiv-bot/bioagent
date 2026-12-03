@@ -30,7 +30,7 @@ export default async function AtlasPage({ params }: { params: Promise<{ appId: s
           taskTitle={locale === "en" ? "Untitled Session" : "未命名会话"}
         />
         <div className="min-h-0 flex-1 overflow-hidden">
-          <AtlasView appId={appId} autoModeAvailable={readCapabilities().autoMode} />
+          <AtlasView appId={appId} />
         </div>
       </div>
     </BioAgentShell>

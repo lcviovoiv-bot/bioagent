@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/db"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/db"
 )
 
 func TestAuthorizedResetRevokesSessions(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testfunding"
 )
 
 func TestPaymentV2CrossRecipientRaceAndAtomicFailure(t *testing.T) {

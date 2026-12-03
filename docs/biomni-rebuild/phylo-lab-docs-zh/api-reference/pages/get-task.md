@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 获取任务
 
 > 获取任务、其状态以及它的科学复核。
@@ -18,21 +14,21 @@
 
 当任务因工作区预付额度耗尽而停止时，`status` 为 `failed`，`error` 说明原因，`code` 为 `payment_required`。充值后发送新消息即可继续任务。
 
-`reviews` 保存该任务的[科学复核](https://bioagent.cloud/docs/api-reference/pages/review-task.md)，每项包含 `status`、保存发现的 `message_id`，失败时的 `error_message`。复核在写出发现后出现。
+`reviews` 保存该任务的[科学复核](https://bioagent.cloud/docs/api-reference/pages/review-task)，每项包含 `status`、保存发现的 `message_id`，失败时的 `error_message`。复核在写出发现后出现。
 
 ## OpenAPI
 
 ````yaml api-reference/openapi.json GET /experimental/tasks/{task_id}
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks/{task_id}:
@@ -224,5 +220,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

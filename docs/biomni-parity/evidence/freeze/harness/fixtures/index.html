@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>r4a-booting</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  iframe { display: block; width: 100%; height: 860px; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="app" src="child.html"></iframe>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var locale = params.get("locale") || "zh";
+  var bundle = params.get("bundle") || "new";
+  var kick = params.get("kick") !== "0";
+  var iframe = document.getElementById("app");
+
+  window.__report = {
+    locale: locale,
+    bundle: bundle,
+    phase: "boot",
+    callMs: null,
+    ticks: 0,
+    titleUpdates: 0
+  };
+  document.title = "r4a-booting";
+
+  var iframeReady = false;
+  var scriptReady = false;
+
+  iframe.addEventListener("load", function () {
+    iframeReady = true;
+    maybeStart();
+  });
+
+  var script = document.createElement("script");
+  script.src = bundle === "old" ? "r4a-bundle-old.js" : "r4a-bundle-new.js";
+  script.onload = function () {
+    scriptReady = true;
+    maybeStart();
+  };
+  script.onerror = function () {
+    console.log("BUNDLE_ERROR " + script.src);
+  };
+  document.head.appendChild(script);
+
+  function maybeStart() {
+    if (!iframeReady || !scriptReady) return;
+    var win = iframe.contentWindow;
+    var fixture = win.__fixture || {};
+    console.log("CASE_START " + JSON.stringify({ locale: locale, bundle: bundle, fixture: fixture }));
+
+    var t0 = performance.now();
+    window.__report.phase = "apply";
+    try {
+      LF.applyFrameLocalization(iframe, locale);
+    } catch (err) {
+      console.log("APPLY_ERROR " + (err && err.message));
+    }
+    var ms = performance.now() - t0;
+    window.__report.callMs = Math.round(ms * 100) / 100;
+    window.__report.phase = "applied";
+    console.log("CALL_DONE " + JSON.stringify({ callMs: window.__report.callMs }));
+
+    scheduleKick(60);
+    scheduleKick(320);
+    startHeartbeat();
+  }
+
+  // 真实 Atlas 在首屏之后仍会继续渲染（分页、tooltip、状态栏刷新）。
+  // 这里补两次等价的应用侧 DOM 变更，唤醒 observer；旧版实现会在这里自激冻结。
+  function scheduleKick(delay) {
+    if (!kick) return;
+    setTimeout(function () {
+      var doc = iframe.contentDocument;
+      if (!doc || !doc.body) return;
+      var node = doc.createElement("div");
+      node.className = "app-status";
+      node.textContent = "Column Weights";
+      doc.body.appendChild(node);
+      window.__report.kicks = (window.__report.kicks || 0) + 1;
+    }, delay);
+  }
+
+  function startHeartbeat() {
+    setInterval(function () {
+      window.__report.ticks += 1;
+      var win = iframe.contentWindow;
+      document.title = "r4a#" + window.__report.ticks + "#" + (win.__mutations ?? -1) + "#" + (win.__mutationBatches ?? -1);
+      window.__report.titleUpdates += 1;
+    }, 250);
+  }
+
+  // 供 CDP Runtime.evaluate 读取；冻结时本函数无法执行，正是证据之一。
+  window.__probe = function () {
+    var win = iframe.contentWindow;
+    var doc = win.document;
+    var cjkNodes = 0;
+    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      if (/[\u4e00-\u9fff]/.test(walker.currentNode.nodeValue || "")) cjkNodes += 1;
+    }
+    return {
+      report: window.__report,
+      title: document.title,
+      frame: {
+        elements: doc.querySelectorAll("*").length,
+        rows: doc.querySelectorAll("tbody tr").length,
+        options: doc.querySelectorAll("option").length,
+        mutations: win.__mutations,
+        mutationBatches: win.__mutationBatches,
+        cjkNodes: cjkNodes,
+        brandOccurrences: (doc.body.textContent.match(/Target Atlas/g) || []).length,
+        themeInjected: !!doc.getElementById("bioagent-atlas-theme"),
+        titleText: doc.title
+      }
+    };
+  };
+})();
+</script>
+</body>
+</html>

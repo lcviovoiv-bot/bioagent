@@ -1,7 +1,3 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # List task results
 
 > List the files the agent produced under a task, each with a download link.
@@ -10,20 +6,19 @@ Lists every file the agent has written so far, including files written while the
 
 An unknown `task_id` returns `404`, so an empty `data` array means the task produced no files.
 
-
 ## OpenAPI
 
-````yaml api-reference/openapi.json GET /experimental/tasks/{task_id}/results
+````yaml
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/results:
@@ -197,7 +192,7 @@ components:
         generator:
           type: string
           title: Generator
-          default: biomni
+          default: bioagent
         model_ids:
           anyOf:
             - items:
@@ -228,5 +223,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

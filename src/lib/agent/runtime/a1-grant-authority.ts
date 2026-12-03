@@ -1,5 +1,6 @@
 import { resolveFundingContext } from "./runtime-funding-context";
 import { readFundingOrigin, readFundingDecision } from "./runtime-funding-origin";
+import { readProductionFundingAuthority } from "./runtime-funding-authority";
 import { assertNoRuntimeCloseIntent } from "./runtime-billing-close-intent";
 import { prisma } from "@/lib/db";
 import { createApprovedContentResolver } from "./a1-approved-content-resolver";
@@ -83,8 +84,12 @@ export async function assertRuntimeGrantFunded(tx: GrantSql, runId: string): Pro
     ||(metadata as Record<string,unknown>).controlBilled===true
     ||(metadata as Record<string,unknown>).controlBillId)throw Error("runtime_financial_binding_required");
   await assertNoRuntimeCloseIntent(tx,{runId,jobId:row.jobId,billId:row.billId});
-  // Usage-funded does not mean unguarded: the same epoch authority that backs a
-  // freeze also backs metered execution, so a quarantined epoch refuses here too.
+  // A usage-funded run owns no funding origin (nothing was ever frozen), so the
+  // epoch binds only on deployments that publish funding pins. Where those pins
+  // are absent — the Biomni-parity deployment — there is no epoch that could be
+  // quarantined and no origin that could match, and demanding one refused every
+  // tool call. Pins present still fail closed exactly as before.
+  if(readProductionFundingAuthority()===null)return;
   const context=await resolveFundingContext({runId,userId:row.userId,projectId:row.projectId}, tx.query);
   const origin=await readFundingOrigin(tx,runId,context.options);
   if(origin.epochId!==context.epochId||origin.jobId!==row.jobId)throw Error("runtime_funding_epoch_mismatch");

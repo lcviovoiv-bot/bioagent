@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { prisma } from "@/lib/db";
 import { blobPath } from "@/lib/files";
 import type { A1Event } from "./a1-loop";
+import { upstreamExecTimeoutMs } from "./upstream-config";
 
 /**
  * Client for the flag-gated upstream A1 kernel SSE turn route.
@@ -36,6 +37,16 @@ export type KernelA1TurnInput = {
    * turn's upload can never be seen by this one.
    */
   inputFiles?: string[];
+  /**
+   * 项目设置（Settings → Projects）渲染成的一块文本，追加在系统提示末尾。
+   * 空串 / 缺省表示这个项目没有设置。内核侧只做总长护栏，措辞归 web 端。
+   */
+  projectContext?: string;
+  /**
+   * 项目自动附加的技能 slug：内核把它们连同部署级技能一起落到
+   * `./skills/<slug>/`，提示词里点名但文件不存在时模型只会空转。
+   */
+  projectSkills?: string[];
   onEvent?: (event: A1Event) => void;
   signal?: AbortSignal;
   /** Client-side deadline; defaults to the transport config (15 minutes). */
@@ -110,8 +121,11 @@ export function kernelA1Config(env: NodeJS.ProcessEnv = process.env): KernelA1Tr
     return undefined;
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
-  const configured = Number(env.BIOMNI_A1_KERNEL_TIMEOUT_MS || env.BIOMNI_A1_CHAT_TIMEOUT_MS || 900_000);
-  const timeoutMs = Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 900_000;
+  // 超时口径按上游 `BiomniConfig.timeout_seconds`（单次代码执行，默认 600s）。
+  // 本平台原有的两个毫秒级 env 作为显式覆盖保留：设了就赢，不设就走上游口径。
+  const upstreamTimeoutMs = upstreamExecTimeoutMs(env);
+  const configured = Number(env.BIOMNI_A1_KERNEL_TIMEOUT_MS || env.BIOMNI_A1_CHAT_TIMEOUT_MS || upstreamTimeoutMs);
+  const timeoutMs = Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : upstreamTimeoutMs;
   return {
     baseUrl: parsed.toString().replace(/\/+$/, ""),
     token,
@@ -165,6 +179,7 @@ export type KernelSkippedInput = {
 export type KernelStagedInputs = {
   /** Sanitized file names actually copied into the kernel data_lake. */
   staged: string[];
+  sources: { id: string; name: string; mountedAs: string }[];
   /** Selected inputs that were not loaded; never silently discarded. */
   skipped: KernelSkippedInput[];
   /** Ceiling used for this turn (bytes). */
@@ -216,9 +231,15 @@ export async function stageKernelProjectFiles(
   options?: { query?: string; attachmentIds?: string[]; conversationId?: string; fetchImpl?: typeof fetch },
 ): Promise<KernelStagedInputs> {
   const maxBytes = kernelInputMaxBytes();
-  const empty: KernelStagedInputs = { staged: [], skipped: [], maxBytes };
+  const empty: KernelStagedInputs = { staged: [], sources: [], skipped: [], maxBytes };
   const config = kernelA1Config();
-  if (!config) return empty;
+  if (!config) {
+    // Observability only: an unconfigured transport used to return an empty
+    // staging with no trace at all, which is indistinguishable from "this turn
+    // had no attachments".
+    console.error("a1_kernel_transport_unconfigured", { projectId });
+    return empty;
+  }
   const conversationId = options?.conversationId;
   if (!conversationId) throw new Error("a1_kernel_input_conversation_missing");
   const select = { id: true, name: true, relPath: true, sha256: true, size: true, kind: true, createdAt: true } as const;
@@ -257,6 +278,11 @@ export async function stageKernelProjectFiles(
   }
 
   const staged: string[] = [];
+  const sources: KernelStagedInputs["sources"] = [];
+  // The worker accepts flat ASCII names. Keep unique compatible names and give
+  // other inputs an opaque per-record alias, including colliding file names.
+  const occupied = new Set(selected.map(file => file.name.toLowerCase()));
+  const seen = new Set<string>();
   const skipped: KernelSkippedInput[] = [];
   for (const file of selected) {
     const size = Number(file.size);
@@ -267,17 +293,42 @@ export async function stageKernelProjectFiles(
     // One bad file must not erase the others: a failed chunk upload used to
     // throw out of this loop and the caller's catch turned the whole turn into
     // `staged: []`, so every other input vanished with no notice.
+    let mountedAs = file.name;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(mountedAs) || seen.has(mountedAs.toLowerCase())) {
+      const extension = file.name.match(/\.[A-Za-z0-9]{1,12}$/)?.[0] ?? "";
+      const key = createHash("sha256").update(file.id).digest("hex").slice(0, 16);
+      let suffix = 0;
+      do {
+        mountedAs = "input-" + key + (suffix ? "-" + suffix : "") + extension;
+        suffix++;
+      } while (occupied.has(mountedAs.toLowerCase()));
+      occupied.add(mountedAs.toLowerCase());
+    }
+    seen.add(mountedAs.toLowerCase());
     const result = await stageOneKernelInput(
       config,
       conversationId,
-      { name: file.name, size, sha256: file.sha256 },
+      { name: mountedAs, size, sha256: file.sha256 },
       () => readFile(blobPath(file.relPath.split("/"))),
       { fetchImpl: options?.fetchImpl },
     );
-    if (result.status === "staged") staged.push(result.name);
-    else skipped.push({ name: file.name, size, reason: result.reason });
+    if (result.status === "staged") {
+      staged.push(result.name);
+      sources.push({ id: file.id, name: file.name, mountedAs: result.name });
+    } else skipped.push({ name: file.name, size, reason: result.reason });
   }
-  return { staged, skipped, maxBytes };
+  if (!staged.length) {
+    // Observability only: zero staged is legitimate, but it used to leave no
+    // trace. requested>0 with selected=0 means the project/ID filter matched
+    // nothing; selected>0 means every selected file failed to stage.
+    console.error("a1_kernel_staged_zero", {
+      projectId,
+      requested: attachmentIds.length,
+      selected: selected.length,
+      skipped: skipped.length,
+    });
+  }
+  return { staged, sources, skipped, maxBytes };
 }
 
 /**
@@ -438,7 +489,7 @@ export const KERNEL_FACTS_LINE_MAX_CHARS = 200;
 export const KERNEL_FACTS_NO_VALUES_SENTENCE = "执行代码读取之前，不得描述文件中的数值";
 
 /** Extensions whose bytes are readable text; anything else gets no facts block. */
-const KERNEL_FACTS_TEXT_EXTENSIONS = /\.(csv|tsv|txt|json|md)$/i;
+const KERNEL_FACTS_TEXT_EXTENSIONS = /\.(csv|tsv|txt|json|md|smi)$/i;
 const KERNEL_FACTS_IMAGE_EXTENSIONS = /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i;
 
 /** Truncate one source line for the facts block (code points counted, ellipsis added). */
@@ -458,12 +509,12 @@ export function truncateFactLine(line: string, maxChars = KERNEL_FACTS_LINE_MAX_
  * first lines plus an explicit "do not describe values before executing code"
  * rule instead of letting it infer one.
  */
-export async function describeKernelInputs(projectId: string, names: string[]): Promise<string> {
+export async function describeKernelInputs(projectId: string, names: string[], sources?: KernelStagedInputs["sources"]): Promise<string> {
   if (!names.length) return "";
   const rows = await prisma.projectFile.findMany({
-    where: { projectId, name: { in: names } },
+    where: { projectId, ...(sources ? { id: { in: sources.map(file => file.id) } } : { name: { in: names } }) },
     orderBy: { createdAt: "desc" },
-    select: { name: true, relPath: true, size: true },
+    select: { id: true, name: true, relPath: true, size: true },
   });
   // Q4 inlines the head of the file into the prompt, so it uses Biomni's 1 MiB
   // inline ceiling rather than the staging ceiling: a larger file is still
@@ -473,8 +524,9 @@ export async function describeKernelInputs(projectId: string, names: string[]): 
   const lines: string[] = [];
   const imageLines: string[] = [];
   for (const row of rows) {
-    if (seen.has(row.name)) continue;
-    seen.add(row.name);
+    const key = sources ? row.id : row.name;
+    if (seen.has(key)) continue;
+    seen.add(key);
     const size = Number(row.size);
     if (KERNEL_FACTS_IMAGE_EXTENSIONS.test(row.name) && size > 0) {
       imageLines.push(
@@ -511,6 +563,11 @@ export async function describeKernelInputs(projectId: string, names: string[]): 
     );
   }
   const sections: string[] = [];
+  if (sources?.length) {
+    sections.push(["【本轮实际挂载的文件（原名 → data_lake 中的文件名）】",
+      ...sources.map(file => JSON.stringify(file.name) + " → " + JSON.stringify(file.mountedAs)),
+    ].join("\n"));
+  }
   if (lines.length) {
     sections.push(
       [
@@ -675,6 +732,10 @@ export async function runKernelA1Turn(input: KernelA1TurnInput): Promise<KernelA
         turnId,
         timeoutSeconds,
         inputFiles: input.inputFiles ?? [],
+        // 只在真有内容时出现：空串/空数组会把请求体撑成一个谁也没用的形状，
+        // 也让内核那侧的「没设置」与「设置成空」分不开。
+        ...(input.projectContext?.trim() ? { projectContext: input.projectContext } : {}),
+        ...(input.projectSkills?.length ? { projectSkills: input.projectSkills } : {}),
       }),
       signal: controller.signal,
     });

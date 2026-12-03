@@ -23,17 +23,19 @@ test("official source tools outside the curated TS registry are discoverable wit
   assert.equal(response.total, 1); assert.equal(response.license, "Apache-2.0");
 });
 
-test("proposal-ready schema includes routed A1 entries; read-only defaults exclude them", () => {
+test("routed A1 entries are only exposed on the routed surface; read-only defaults exclude them", () => {
   const readOnly = new Set(biomniToolSchemas().map(t => t.function.name));
-  const proposal = new Set(biomniToolSchemas({ includeRouted: true }).map(t => t.function.name));
+  const routed = new Set(biomniToolSchemas({ includeRouted: true }).map(t => t.function.name));
   for (const meta of BIOAGENT_TOOLS.filter(t => t.kind === "routed")) {
-    assert.equal(readOnly.has(meta.name), false); assert.equal(proposal.has(meta.name), true);
+    assert.equal(readOnly.has(meta.name), false); assert.equal(routed.has(meta.name), true);
   }
-  assert.equal(proposal.has("propose_official_biomni_research"), true);
-  assert.ok(proposal.size < 128, "source catalog is not dumped into hundreds of model function schemas");
+  // The retired single-entry proposal tool is not part of either surface: a
+  // routed call now delegates to the A1 turn instead of drafting a plan.
+  assert.equal(routed.has("propose_official_biomni_research"), false);
+  assert.ok(routed.size < 128, "source catalog is not dumped into hundreds of model function schemas");
 });
 
-test("unregistered official tool names are rejected before drafting or loading a database", async () => {
+test("the retired proposal tool is unknown, so it cannot draft or load a database", async () => {
   const result = await runBiomniTool("propose_official_biomni_research", JSON.stringify({ goal: "analyze", tool_names: ["fabricated_tool"] }), { userId: "synthetic", projectId: "synthetic" });
-  assert.match(result, /未在锁定官方源码目录/);
+  assert.match(result, /未知 BioAgent 工具/);
 });

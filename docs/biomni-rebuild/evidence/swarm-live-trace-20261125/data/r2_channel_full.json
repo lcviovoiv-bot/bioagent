@@ -1,0 +1,1516 @@
+{
+ "count": 151,
+ "pages": 2,
+ "messages": [
+  {
+   "message_id": "chm_01d9addfd9874155",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 01-chemprop-multitask",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_7b6008acfa868d55",
+   "to_task_name": "R1 Idea: 01-chemprop-multitask",
+   "created_at": "2026-11-05T20:23:33.879000"
+  },
+  {
+   "message_id": "chm_00f17772deae4341",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 02-chemprop-desc-hybrid",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_debe0da9e1bccc84",
+   "to_task_name": "R1 Idea: 02-chemprop-desc-hybrid",
+   "created_at": "2026-11-05T20:23:34.862000"
+  },
+  {
+   "message_id": "chm_dd7c588dbf6f4ee5",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 03-molformer-finetune",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_e1d1ef2315cfc1e5",
+   "to_task_name": "R1 Idea: 03-molformer-finetune",
+   "created_at": "2026-11-05T20:23:36.114000"
+  },
+  {
+   "message_id": "chm_c06f5501d4e54974",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 04-ssl-graph-pretrain",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_dec9cbf94f7e3186",
+   "to_task_name": "R1 Idea: 04-ssl-graph-pretrain",
+   "created_at": "2026-11-05T20:23:37.149000"
+  },
+  {
+   "message_id": "chm_9924aae2137847af",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 05-public-data-mixing",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_05cec860622c0e4c",
+   "to_task_name": "R1 Idea: 05-public-data-mixing",
+   "created_at": "2026-11-05T20:23:38.183000"
+  },
+  {
+   "message_id": "chm_e9381ddb8b39404e",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 06-multifidelity-singleconc",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_5caeaed6d76d201c",
+   "to_task_name": "R1 Idea: 06-multifidelity-singleconc",
+   "created_at": "2026-11-05T20:23:39.093000"
+  },
+  {
+   "message_id": "chm_e7d3a2906c754fbe",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 07-imputation-model",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_2a5472e560db62c8",
+   "to_task_name": "R1 Idea: 07-imputation-model",
+   "created_at": "2026-11-05T20:23:40.161000"
+  },
+  {
+   "message_id": "chm_8b9223502799474a",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 08-fingerprint-stack-ensemble",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_64908155c595bbf3",
+   "to_task_name": "R1 Idea: 08-fingerprint-stack-ensemble",
+   "created_at": "2026-11-05T20:23:41.470000"
+  },
+  {
+   "message_id": "chm_788fda2eb0ff40c0",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 09-heteroscedastic-noise-aware",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_6aa4eb8740746364",
+   "to_task_name": "R1 Idea: 09-heteroscedastic-noise-aware",
+   "created_at": "2026-11-05T20:23:42.389000"
+  },
+  {
+   "message_id": "chm_7d6593be79f44eef",
+   "kind": "started",
+   "body": "Started child task: R1 Idea: 10-3d-conformer-features",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_1a21f880a7d117f6",
+   "to_task_name": "R1 Idea: 10-3d-conformer-features",
+   "created_at": "2026-11-05T20:23:43.642000"
+  },
+  {
+   "message_id": "chm_621151b05c83441c",
+   "kind": "finished",
+   "body": "R1 Idea: 01-chemprop-multitask finished (completed)",
+   "from_task_id": "agent_7b6008acfa868d55",
+   "from_task_name": "R1 Idea: 01-chemprop-multitask",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:25:13.301000"
+  },
+  {
+   "message_id": "chm_89278d2cb0054385",
+   "kind": "finished",
+   "body": "R1 Idea: 01-chemprop-multitask finished (completed)",
+   "from_task_id": "agent_7b6008acfa868d55",
+   "from_task_name": "R1 Idea: 01-chemprop-multitask",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:26:38.991000"
+  },
+  {
+   "message_id": "chm_e5b94f852c1d4fa5",
+   "kind": "finished",
+   "body": "R1 Idea: 07-imputation-model finished (completed)",
+   "from_task_id": "agent_2a5472e560db62c8",
+   "from_task_name": "R1 Idea: 07-imputation-model",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:26:52.988000"
+  },
+  {
+   "message_id": "chm_c5d7681d737f4605",
+   "kind": "finished",
+   "body": "R1 Idea: 01-chemprop-multitask finished (completed)",
+   "from_task_id": "agent_7b6008acfa868d55",
+   "from_task_name": "R1 Idea: 01-chemprop-multitask",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:31:05.562000"
+  },
+  {
+   "message_id": "chm_4c4c8544a2db4060",
+   "kind": "finished",
+   "body": "R1 Idea: 08-fingerprint-stack-ensemble finished (completed)",
+   "from_task_id": "agent_64908155c595bbf3",
+   "from_task_name": "R1 Idea: 08-fingerprint-stack-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:33:27.618000"
+  },
+  {
+   "message_id": "chm_a86ca1bab9a44859",
+   "kind": "finished",
+   "body": "R1 Idea: 02-chemprop-desc-hybrid finished (completed)",
+   "from_task_id": "agent_debe0da9e1bccc84",
+   "from_task_name": "R1 Idea: 02-chemprop-desc-hybrid",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:33:31.236000"
+  },
+  {
+   "message_id": "chm_5b2c16412fa342b0",
+   "kind": "finished",
+   "body": "R1 Idea: 03-molformer-finetune finished (completed)",
+   "from_task_id": "agent_e1d1ef2315cfc1e5",
+   "from_task_name": "R1 Idea: 03-molformer-finetune",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:45:50.955000"
+  },
+  {
+   "message_id": "chm_cd480b0eaa144aba",
+   "kind": "finished",
+   "body": "R1 Idea: 05-public-data-mixing finished (completed)",
+   "from_task_id": "agent_05cec860622c0e4c",
+   "from_task_name": "R1 Idea: 05-public-data-mixing",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T20:53:56.135000"
+  },
+  {
+   "message_id": "chm_31fc023ddf1345be",
+   "kind": "finished",
+   "body": "R1 Idea: 10-3d-conformer-features finished (completed)",
+   "from_task_id": "agent_1a21f880a7d117f6",
+   "from_task_name": "R1 Idea: 10-3d-conformer-features",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T21:16:55.142000"
+  },
+  {
+   "message_id": "chm_a6c5b41406bb49e7",
+   "kind": "finished",
+   "body": "R1 Idea: 04-ssl-graph-pretrain finished (completed)",
+   "from_task_id": "agent_dec9cbf94f7e3186",
+   "from_task_name": "R1 Idea: 04-ssl-graph-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T21:56:14.425000"
+  },
+  {
+   "message_id": "chm_905871f03eb7442f",
+   "kind": "finished",
+   "body": "R1 Idea: 06-multifidelity-singleconc finished (completed)",
+   "from_task_id": "agent_5caeaed6d76d201c",
+   "from_task_name": "R1 Idea: 06-multifidelity-singleconc",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T22:37:18.527000"
+  },
+  {
+   "message_id": "chm_51df7575c87148c1",
+   "kind": "finished",
+   "body": "R1 Idea: 09-heteroscedastic-noise-aware finished (completed)",
+   "from_task_id": "agent_6aa4eb8740746364",
+   "from_task_name": "R1 Idea: 09-heteroscedastic-noise-aware",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T22:42:31.605000"
+  },
+  {
+   "message_id": "chm_24ae5fb772bc4f22",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 01-dmpnn-deep-ensemble",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_8794bcae0c5739b8",
+   "to_task_name": "R2 Idea: 01-dmpnn-deep-ensemble",
+   "created_at": "2026-11-05T22:44:26.165000"
+  },
+  {
+   "message_id": "chm_e77a10dbe09f49f5",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 02-dmpnn-chembl-pretrain",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_70aebae5232e19e4",
+   "to_task_name": "R2 Idea: 02-dmpnn-chembl-pretrain",
+   "created_at": "2026-11-05T22:44:27.154000"
+  },
+  {
+   "message_id": "chm_7ed1d437539f42b6",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 03-dmpnn-singleconc-pretrain",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_17ba22b589287f74",
+   "to_task_name": "R2 Idea: 03-dmpnn-singleconc-pretrain",
+   "created_at": "2026-11-05T22:44:28.052000"
+  },
+  {
+   "message_id": "chm_091f1d52f6cf4e67",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 04-graphormer-finetune",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_904563438b132461",
+   "to_task_name": "R2 Idea: 04-graphormer-finetune",
+   "created_at": "2026-11-05T22:44:29.032000"
+  },
+  {
+   "message_id": "chm_033c7b0676164022",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 05-unimol-finetune",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_1b891acf253d3b18",
+   "to_task_name": "R2 Idea: 05-unimol-finetune",
+   "created_at": "2026-11-05T22:44:29.940000"
+  },
+  {
+   "message_id": "chm_4f2173122cfe40bb",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 06-top3-oof-fusion",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_a3ab3c23ae07a7f7",
+   "to_task_name": "R2 Idea: 06-top3-oof-fusion",
+   "created_at": "2026-11-05T22:44:30.913000"
+  },
+  {
+   "message_id": "chm_42d5b8298a4e4708",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 07-dmpnn-evidential",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_c2832fd7c0beb1f2",
+   "to_task_name": "R2 Idea: 07-dmpnn-evidential",
+   "created_at": "2026-11-05T22:44:32.019000"
+  },
+  {
+   "message_id": "chm_31d80a0d04514355",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 08-dmpnn-scaffold-cv",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_b65065f83f32b800",
+   "to_task_name": "R2 Idea: 08-dmpnn-scaffold-cv",
+   "created_at": "2026-11-05T22:44:33.126000"
+  },
+  {
+   "message_id": "chm_62d0da95c5514162",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 09-dmpnn-aux-assay-tasks",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_5fdd4c2b1c456314",
+   "to_task_name": "R2 Idea: 09-dmpnn-aux-assay-tasks",
+   "created_at": "2026-11-05T22:44:34.047000"
+  },
+  {
+   "message_id": "chm_b1816203681d41e0",
+   "kind": "started",
+   "body": "Started child task: R2 Idea: 10-dmpnn-cls-reg",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_0cc626fb5f719f8e",
+   "to_task_name": "R2 Idea: 10-dmpnn-cls-reg",
+   "created_at": "2026-11-05T22:44:35.070000"
+  },
+  {
+   "message_id": "chm_cb90441cbd4a4153",
+   "kind": "finished",
+   "body": "R2 Idea: 01-dmpnn-deep-ensemble finished (completed)",
+   "from_task_id": "agent_8794bcae0c5739b8",
+   "from_task_name": "R2 Idea: 01-dmpnn-deep-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T22:46:34.173000"
+  },
+  {
+   "message_id": "chm_221132836edc402e",
+   "kind": "finished",
+   "body": "R2 Idea: 02-dmpnn-chembl-pretrain finished (completed)",
+   "from_task_id": "agent_70aebae5232e19e4",
+   "from_task_name": "R2 Idea: 02-dmpnn-chembl-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T22:51:20.031000"
+  },
+  {
+   "message_id": "chm_807ffbcf43e8462c",
+   "kind": "finished",
+   "body": "R2 Idea: 09-dmpnn-aux-assay-tasks finished (completed)",
+   "from_task_id": "agent_5fdd4c2b1c456314",
+   "from_task_name": "R2 Idea: 09-dmpnn-aux-assay-tasks",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T23:06:40.796000"
+  },
+  {
+   "message_id": "chm_504d241f34d345ca",
+   "kind": "finished",
+   "body": "R2 Idea: 05-unimol-finetune finished (completed)",
+   "from_task_id": "agent_1b891acf253d3b18",
+   "from_task_name": "R2 Idea: 05-unimol-finetune",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T23:17:08.511000"
+  },
+  {
+   "message_id": "chm_5a758985960b42ec",
+   "kind": "finished",
+   "body": "R2 Idea: 08-dmpnn-scaffold-cv finished (completed)",
+   "from_task_id": "agent_b65065f83f32b800",
+   "from_task_name": "R2 Idea: 08-dmpnn-scaffold-cv",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T23:17:27.849000"
+  },
+  {
+   "message_id": "chm_939020c901aa4d0a",
+   "kind": "finished",
+   "body": "R2 Idea: 10-dmpnn-cls-reg finished (completed)",
+   "from_task_id": "agent_0cc626fb5f719f8e",
+   "from_task_name": "R2 Idea: 10-dmpnn-cls-reg",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T23:18:40.691000"
+  },
+  {
+   "message_id": "chm_9fca33e7417d4e41",
+   "kind": "finished",
+   "body": "R2 Idea: 03-dmpnn-singleconc-pretrain finished (completed)",
+   "from_task_id": "agent_17ba22b589287f74",
+   "from_task_name": "R2 Idea: 03-dmpnn-singleconc-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T23:27:42.870000"
+  },
+  {
+   "message_id": "chm_3e6e7d8629de46a7",
+   "kind": "finished",
+   "body": "R2 Idea: 04-graphormer-finetune finished (completed)",
+   "from_task_id": "agent_904563438b132461",
+   "from_task_name": "R2 Idea: 04-graphormer-finetune",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T23:36:42.417000"
+  },
+  {
+   "message_id": "chm_66353d9969574eec",
+   "kind": "finished",
+   "body": "R1 Idea: 09-heteroscedastic-noise-aware finished (completed)",
+   "from_task_id": "agent_6aa4eb8740746364",
+   "from_task_name": "R1 Idea: 09-heteroscedastic-noise-aware",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-05T23:53:45.074000"
+  },
+  {
+   "message_id": "chm_9b0d274f6e8a415e",
+   "kind": "question",
+   "body": "Your task shows completed but round2/01-dmpnn-deep-ensemble/result.json is missing. Resume your background training if it died, finish the 5-seed ensemble, and write result.json + predictions_val.csv + methods.md to your output dir. If training is still running, wait for it and deliver.",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_8794bcae0c5739b8",
+   "to_task_name": "R2 Idea: 01-dmpnn-deep-ensemble",
+   "created_at": "2026-11-06T00:44:51.182000"
+  },
+  {
+   "message_id": "chm_bbbb4f37b6ca4192",
+   "kind": "question",
+   "body": "Your task shows completed but round2/02-dmpnn-chembl-pretrain/result.json is missing. Resume/finish the two-stage ChEMBL pretrain + fine-tune run and write result.json + predictions_val.csv + methods.md to your output dir.",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_70aebae5232e19e4",
+   "to_task_name": "R2 Idea: 02-dmpnn-chembl-pretrain",
+   "created_at": "2026-11-06T00:44:51.240000"
+  },
+  {
+   "message_id": "chm_e826b738d6944154",
+   "kind": "question",
+   "body": "Your task shows completed but round2/03-dmpnn-singleconc-pretrain/result.json is missing. Resume/finish stage-1 training and the stage-2 fine-tune, then write result.json + predictions_val.csv + methods.md to your output dir.",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_17ba22b589287f74",
+   "to_task_name": "R2 Idea: 03-dmpnn-singleconc-pretrain",
+   "created_at": "2026-11-06T00:44:51.302000"
+  },
+  {
+   "message_id": "chm_3c34e558682a405a",
+   "kind": "note",
+   "body": "03-dmpnn-singleconc-pretrain: still in progress, not done. Stage-1 log2fc pretrain at epoch 40/60, from-scratch LR-matched control at epoch 46/60 (parallel, ~2 min/epoch on CPU). Next: stage-2 fine-tune from stage-1 checkpoint (~60-90 min), then val eval + result.json/predictions_val.csv/methods.md. ETA ~2-2.5h total.",
+   "from_task_id": "agent_17ba22b589287f74",
+   "from_task_name": "R2 Idea: 03-dmpnn-singleconc-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T00:45:03.465000"
+  },
+  {
+   "message_id": "chm_092e2265ec49419d",
+   "kind": "note",
+   "body": "Status 01-dmpnn-deep-ensemble: training was alive but slow (CPU-only, ~2.5 min/epoch; sequential would have taken ~10 h). I killed the sequential run after seed 42 finished and relaunched seeds 43-46 as 4 parallel processes (4 threads each) at no per-process speed loss. All 5 models ETA ~2.5-3 h; then ensemble averaging + eval + result.json/predictions_val.csv/methods.md land in round2/01-dmpnn-deep-ensemble/. Seed 42 val macro_rmse so far: see per-model logs; final spread reported in methods.md.",
+   "from_task_id": "agent_8794bcae0c5739b8",
+   "from_task_name": "R2 Idea: 01-dmpnn-deep-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T00:50:13.391000"
+  },
+  {
+   "message_id": "chm_fc45a3530b804928",
+   "kind": "finished",
+   "body": "R2 Idea: 02-dmpnn-chembl-pretrain finished (completed)",
+   "from_task_id": "agent_70aebae5232e19e4",
+   "from_task_name": "R2 Idea: 02-dmpnn-chembl-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T00:50:22.454000"
+  },
+  {
+   "message_id": "chm_80a3c955512c4f27",
+   "kind": "finished",
+   "body": "R2 Idea: 01-dmpnn-deep-ensemble finished (completed)",
+   "from_task_id": "agent_8794bcae0c5739b8",
+   "from_task_name": "R2 Idea: 01-dmpnn-deep-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T00:50:24.013000"
+  },
+  {
+   "message_id": "chm_8c9edd76bf524135",
+   "kind": "finished",
+   "body": "R2 Idea: 06-top3-oof-fusion finished (completed)",
+   "from_task_id": "agent_a3ab3c23ae07a7f7",
+   "from_task_name": "R2 Idea: 06-top3-oof-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T00:57:51.462000"
+  },
+  {
+   "message_id": "chm_7dea553b824d4c68",
+   "kind": "finished",
+   "body": "R2 Idea: 07-dmpnn-evidential finished (completed)",
+   "from_task_id": "agent_c2832fd7c0beb1f2",
+   "from_task_name": "R2 Idea: 07-dmpnn-evidential",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T01:06:45.559000"
+  },
+  {
+   "message_id": "chm_7ffe9ce018e3407b",
+   "kind": "result",
+   "body": "02-dmpnn-chembl-pretrain COMPLETE. Two-stage D-MPNN (ChEMBL pretrain -> fine-tune) macro-RMSE 0.7489 vs round-1 direct-training winner 0.7425 — no gain, slightly worse. Consistent with round-1 LightGBM public-mixing result: curated ChEMBL CYP data adds no transferable signal for the winning architecture. All deliverables written to round2/02-dmpnn-chembl-pretrain/: result.json, predictions_val.csv, methods.md, model_finetune/model_0/best.pt. Note: first run was killed due to host CPU contention; pretrain capped at 20 epochs (early stopping, val loss converged), single seed 42.",
+   "from_task_id": "agent_70aebae5232e19e4",
+   "from_task_name": "R2 Idea: 02-dmpnn-chembl-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T01:12:39.912000"
+  },
+  {
+   "message_id": "chm_e922a5b2f82c4816",
+   "kind": "finished",
+   "body": "R2 Idea: 02-dmpnn-chembl-pretrain finished (completed)",
+   "from_task_id": "agent_70aebae5232e19e4",
+   "from_task_name": "R2 Idea: 02-dmpnn-chembl-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T01:12:46.830000"
+  },
+  {
+   "message_id": "chm_4ca5b3a528b7417a",
+   "kind": "finished",
+   "body": "R2 Idea: 01-dmpnn-deep-ensemble finished (completed)",
+   "from_task_id": "agent_8794bcae0c5739b8",
+   "from_task_name": "R2 Idea: 01-dmpnn-deep-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T01:40:31.651000"
+  },
+  {
+   "message_id": "chm_1295889acbb846c4",
+   "kind": "result",
+   "body": "03-dmpnn-singleconc-pretrain DONE. Negative result: log2fc pretrain -> pIC50 fine-tune on the D-MPNN gives val macro_rmse 0.8621 (full FT) / 0.8051 (freeze-encoder) vs 0.7425 same-recipe from-scratch. Monotone pattern: more pretrained-weight influence = worse. All deliverables written to round2/03-dmpnn-singleconc-pretrain/ (result.json, predictions_val.csv, methods.md, model artifacts, per-variant metrics). Notable chemprop 2.2.4 gotcha documented: --checkpoint warm start restores checkpoint hparams and silently ignores CLI LR overrides.",
+   "from_task_id": "agent_17ba22b589287f74",
+   "from_task_name": "R2 Idea: 03-dmpnn-singleconc-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T02:04:34.075000"
+  },
+  {
+   "message_id": "chm_0f772578f9da48a4",
+   "kind": "finished",
+   "body": "R2 Idea: 03-dmpnn-singleconc-pretrain finished (completed)",
+   "from_task_id": "agent_17ba22b589287f74",
+   "from_task_name": "R2 Idea: 03-dmpnn-singleconc-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T02:04:42.993000"
+  },
+  {
+   "message_id": "chm_85091dd65b624d58",
+   "kind": "finished",
+   "body": "R2 Idea: 06-top3-oof-fusion finished (completed)",
+   "from_task_id": "agent_a3ab3c23ae07a7f7",
+   "from_task_name": "R2 Idea: 06-top3-oof-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T02:17:54.164000"
+  },
+  {
+   "message_id": "chm_e2f0c06949ae4518",
+   "kind": "finished",
+   "body": "R2 Idea: 06-top3-oof-fusion finished (completed)",
+   "from_task_id": "agent_a3ab3c23ae07a7f7",
+   "from_task_name": "R2 Idea: 06-top3-oof-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T02:24:52.317000"
+  },
+  {
+   "message_id": "chm_ada6d38b11fa4806",
+   "kind": "finished",
+   "body": "R2 Idea: 06-top3-oof-fusion finished (completed)",
+   "from_task_id": "agent_a3ab3c23ae07a7f7",
+   "from_task_name": "R2 Idea: 06-top3-oof-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T02:29:40.259000"
+  },
+  {
+   "message_id": "chm_204929ec9714411d",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 01-expanded-fusion-pool",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_50dc544a1864241a",
+   "to_task_name": "R3 Idea: 01-expanded-fusion-pool",
+   "created_at": "2026-11-06T22:59:39.840000"
+  },
+  {
+   "message_id": "chm_9b141342115347fe",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 02-greedy-ensemble-selection",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_1b5163a1a017c23f",
+   "to_task_name": "R3 Idea: 02-greedy-ensemble-selection",
+   "created_at": "2026-11-06T22:59:40.640000"
+  },
+  {
+   "message_id": "chm_f0eea805093349bc",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 03-dmpnn-embedding-gbm",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_f599c0dfa5e228a3",
+   "to_task_name": "R3 Idea: 03-dmpnn-embedding-gbm",
+   "created_at": "2026-11-06T22:59:41.704000"
+  },
+  {
+   "message_id": "chm_b61d91dcf70d4db5",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 04-chemberta-mtr-fusion-member",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_c7faab96162af514",
+   "to_task_name": "R3 Idea: 04-chemberta-mtr-fusion-member",
+   "created_at": "2026-11-06T22:59:42.687000"
+  },
+  {
+   "message_id": "chm_2aa914b6a15b4aab",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 05-pseudo-label-consensus",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_e68932e3e5112612",
+   "to_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "created_at": "2026-11-06T22:59:43.946000"
+  },
+  {
+   "message_id": "chm_826f4e7cb75c4dae",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 06-swa-snapshot-ensemble",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_a3156aaaf840365c",
+   "to_task_name": "R3 Idea: 06-swa-snapshot-ensemble",
+   "created_at": "2026-11-06T22:59:44.793000"
+  },
+  {
+   "message_id": "chm_11cf5000c5cd40ca",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 07-similarity-gated-fusion",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_535e03a36b7be557",
+   "to_task_name": "R3 Idea: 07-similarity-gated-fusion",
+   "created_at": "2026-11-06T22:59:45.788000"
+  },
+  {
+   "message_id": "chm_97bd50b687d14db7",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 08-huber-dmpnn",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_852d00277c88d6de",
+   "to_task_name": "R3 Idea: 08-huber-dmpnn",
+   "created_at": "2026-11-06T22:59:46.772000"
+  },
+  {
+   "message_id": "chm_3cdc41f6f6ae44e3",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 09-meta-feature-stacking",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_ab33724aed402c64",
+   "to_task_name": "R3 Idea: 09-meta-feature-stacking",
+   "created_at": "2026-11-06T22:59:47.713000"
+  },
+  {
+   "message_id": "chm_6ec854e0a33a4a18",
+   "kind": "started",
+   "body": "Started child task: R3 Idea: 10-bootstrap-bagged-fusion",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_12e1b074ac315c31",
+   "to_task_name": "R3 Idea: 10-bootstrap-bagged-fusion",
+   "created_at": "2026-11-06T22:59:48.999000"
+  },
+  {
+   "message_id": "chm_bc845cdcd2894d85",
+   "kind": "finished",
+   "body": "R3 Idea: 02-greedy-ensemble-selection finished (completed)",
+   "from_task_id": "agent_1b5163a1a017c23f",
+   "from_task_name": "R3 Idea: 02-greedy-ensemble-selection",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T23:01:59.624000"
+  },
+  {
+   "message_id": "chm_8dac4d0fa7284bcf",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T23:06:07.563000"
+  },
+  {
+   "message_id": "chm_bd85ad6d16804cab",
+   "kind": "finished",
+   "body": "R3 Idea: 08-huber-dmpnn finished (completed)",
+   "from_task_id": "agent_852d00277c88d6de",
+   "from_task_name": "R3 Idea: 08-huber-dmpnn",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T23:07:51.501000"
+  },
+  {
+   "message_id": "chm_8d6dbf2b37d3495a",
+   "kind": "finished",
+   "body": "R3 Idea: 04-chemberta-mtr-fusion-member finished (completed)",
+   "from_task_id": "agent_c7faab96162af514",
+   "from_task_name": "R3 Idea: 04-chemberta-mtr-fusion-member",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T23:15:00.806000"
+  },
+  {
+   "message_id": "chm_b7790454d0ff4942",
+   "kind": "finished",
+   "body": "R3 Idea: 08-huber-dmpnn finished (completed)",
+   "from_task_id": "agent_852d00277c88d6de",
+   "from_task_name": "R3 Idea: 08-huber-dmpnn",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T23:38:29.058000"
+  },
+  {
+   "message_id": "chm_8447016914bb4122",
+   "kind": "finished",
+   "body": "R3 Idea: 03-dmpnn-embedding-gbm finished (completed)",
+   "from_task_id": "agent_f599c0dfa5e228a3",
+   "from_task_name": "R3 Idea: 03-dmpnn-embedding-gbm",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T23:43:42.387000"
+  },
+  {
+   "message_id": "chm_c440a7f758c54ae1",
+   "kind": "finished",
+   "body": "R3 Idea: 06-swa-snapshot-ensemble finished (completed)",
+   "from_task_id": "agent_a3156aaaf840365c",
+   "from_task_name": "R3 Idea: 06-swa-snapshot-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-06T23:58:23.906000"
+  },
+  {
+   "message_id": "chm_51ebdca9c8b54757",
+   "kind": "finished",
+   "body": "R3 Idea: 01-expanded-fusion-pool finished (completed)",
+   "from_task_id": "agent_50dc544a1864241a",
+   "from_task_name": "R3 Idea: 01-expanded-fusion-pool",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T00:04:06.814000"
+  },
+  {
+   "message_id": "chm_2f18feb7a2de4bd9",
+   "kind": "finished",
+   "body": "R3 Idea: 01-expanded-fusion-pool finished (completed)",
+   "from_task_id": "agent_50dc544a1864241a",
+   "from_task_name": "R3 Idea: 01-expanded-fusion-pool",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T00:12:59.481000"
+  },
+  {
+   "message_id": "chm_910c4cde82f24349",
+   "kind": "finished",
+   "body": "R3 Idea: 09-meta-feature-stacking finished (completed)",
+   "from_task_id": "agent_ab33724aed402c64",
+   "from_task_name": "R3 Idea: 09-meta-feature-stacking",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T00:14:54.906000"
+  },
+  {
+   "message_id": "chm_9ca70b65587a42c6",
+   "kind": "finished",
+   "body": "R3 Idea: 01-expanded-fusion-pool finished (completed)",
+   "from_task_id": "agent_50dc544a1864241a",
+   "from_task_name": "R3 Idea: 01-expanded-fusion-pool",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T00:33:50.303000"
+  },
+  {
+   "message_id": "chm_d1078a40b63f41a2",
+   "kind": "finished",
+   "body": "R3 Idea: 09-meta-feature-stacking finished (completed)",
+   "from_task_id": "agent_ab33724aed402c64",
+   "from_task_name": "R3 Idea: 09-meta-feature-stacking",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T00:47:09.881000"
+  },
+  {
+   "message_id": "chm_f840a73ba7ef452d",
+   "kind": "finished",
+   "body": "R3 Idea: 07-similarity-gated-fusion finished (completed)",
+   "from_task_id": "agent_535e03a36b7be557",
+   "from_task_name": "R3 Idea: 07-similarity-gated-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T00:52:33.884000"
+  },
+  {
+   "message_id": "chm_e311a17c292547d7",
+   "kind": "finished",
+   "body": "R3 Idea: 10-bootstrap-bagged-fusion finished (completed)",
+   "from_task_id": "agent_12e1b074ac315c31",
+   "from_task_name": "R3 Idea: 10-bootstrap-bagged-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T02:46:16.242000"
+  },
+  {
+   "message_id": "chm_5caf40ab5dec45f8",
+   "kind": "finished",
+   "body": "R3 Idea: 02-greedy-ensemble-selection finished (completed)",
+   "from_task_id": "agent_1b5163a1a017c23f",
+   "from_task_name": "R3 Idea: 02-greedy-ensemble-selection",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T03:15:28.911000"
+  },
+  {
+   "message_id": "chm_00d137dbe78e46dd",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T10:57:50.636000"
+  },
+  {
+   "message_id": "chm_ff7a0cd0b94d4a9a",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T10:58:51.627000"
+  },
+  {
+   "message_id": "chm_7000f43e12464b92",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T11:12:47.871000"
+  },
+  {
+   "message_id": "chm_b408f3be129843dd",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T11:25:21.448000"
+  },
+  {
+   "message_id": "chm_6431dc7c9cd84fa1",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T11:57:04.272000"
+  },
+  {
+   "message_id": "chm_c2a1574159d94415",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T11:57:58.543000"
+  },
+  {
+   "message_id": "chm_7198ebc8e54a4cd4",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T11:59:21.700000"
+  },
+  {
+   "message_id": "chm_f14f61fa7d6c4172",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T12:22:09.717000"
+  },
+  {
+   "message_id": "chm_9ae34107ea8948c7",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T12:23:03.329000"
+  },
+  {
+   "message_id": "chm_814bb0f1d7274f03",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T12:24:13.176000"
+  },
+  {
+   "message_id": "chm_231f8d5f03364fc4",
+   "kind": "finished",
+   "body": "R3 Idea: 05-pseudo-label-consensus finished (completed)",
+   "from_task_id": "agent_e68932e3e5112612",
+   "from_task_name": "R3 Idea: 05-pseudo-label-consensus",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-07T12:45:30.937000"
+  },
+  {
+   "message_id": "chm_5eab5273ddb8403f",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 01-union-fusion-5member",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_64c0c4027ca20224",
+   "to_task_name": "R4 Idea: 01-union-fusion-5member",
+   "created_at": "2026-11-11T19:01:06.944000"
+  },
+  {
+   "message_id": "chm_ce11e5ae772e41f2",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 02-chemberta-seed-ensemble",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_63227451fc1c5284",
+   "to_task_name": "R4 Idea: 02-chemberta-seed-ensemble",
+   "created_at": "2026-11-11T19:01:08.168000"
+  },
+  {
+   "message_id": "chm_0991c01d8d2e49ae",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 03-molformer-retry-meanpool",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_55e388fe55e83fff",
+   "to_task_name": "R4 Idea: 03-molformer-retry-meanpool",
+   "created_at": "2026-11-11T19:01:09.127000"
+  },
+  {
+   "message_id": "chm_3dc0a63461804ecd",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 04-kpgt-graph-pretrain",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_4574f9c39a8983de",
+   "to_task_name": "R4 Idea: 04-kpgt-graph-pretrain",
+   "created_at": "2026-11-11T19:01:10.591000"
+  },
+  {
+   "message_id": "chm_b05c558eae144a95",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 05-per-enzyme-subset-fusion",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_1ebe236dbfb238e0",
+   "to_task_name": "R4 Idea: 05-per-enzyme-subset-fusion",
+   "created_at": "2026-11-11T19:01:11.558000"
+  },
+  {
+   "message_id": "chm_dc0946db53964774",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 06-rank-average-fusion",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_313776b081b361ad",
+   "to_task_name": "R4 Idea: 06-rank-average-fusion",
+   "created_at": "2026-11-11T19:01:13.184000"
+  },
+  {
+   "message_id": "chm_06a4daf9dad445ac",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 07-chemprop-arch-variants",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_e55e6686c492c75e",
+   "to_task_name": "R4 Idea: 07-chemprop-arch-variants",
+   "created_at": "2026-11-11T19:01:14.174000"
+  },
+  {
+   "message_id": "chm_f55ecd6d9b01487d",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 08-noise-pruned-retrain",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_62cca385c6d4a0d8",
+   "to_task_name": "R4 Idea: 08-noise-pruned-retrain",
+   "created_at": "2026-11-11T19:01:15.656000"
+  },
+  {
+   "message_id": "chm_84e6cd00a7344864",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 09-potent-weighted-fusion",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_33c9b2e1a07c3ceb",
+   "to_task_name": "R4 Idea: 09-potent-weighted-fusion",
+   "created_at": "2026-11-11T19:01:16.806000"
+  },
+  {
+   "message_id": "chm_fe23cc1d324b48dc",
+   "kind": "started",
+   "body": "Started child task: R4 Idea: 10-diversity-regularized-fusion",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_7734794ac8a4efa7",
+   "to_task_name": "R4 Idea: 10-diversity-regularized-fusion",
+   "created_at": "2026-11-11T19:01:17.726000"
+  },
+  {
+   "message_id": "chm_abdef70dada54e69",
+   "kind": "finished",
+   "body": "R4 Idea: 01-union-fusion-5member finished (completed)",
+   "from_task_id": "agent_64c0c4027ca20224",
+   "from_task_name": "R4 Idea: 01-union-fusion-5member",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:02:26.401000"
+  },
+  {
+   "message_id": "chm_4011596516cb410a",
+   "kind": "finished",
+   "body": "R4 Idea: 06-rank-average-fusion finished (completed)",
+   "from_task_id": "agent_313776b081b361ad",
+   "from_task_name": "R4 Idea: 06-rank-average-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:03:32.350000"
+  },
+  {
+   "message_id": "chm_ac23f04b90534a23",
+   "kind": "finished",
+   "body": "R4 Idea: 10-diversity-regularized-fusion finished (completed)",
+   "from_task_id": "agent_7734794ac8a4efa7",
+   "from_task_name": "R4 Idea: 10-diversity-regularized-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:04:33.292000"
+  },
+  {
+   "message_id": "chm_f9dc491a65d94203",
+   "kind": "finished",
+   "body": "R4 Idea: 09-potent-weighted-fusion finished (completed)",
+   "from_task_id": "agent_33c9b2e1a07c3ceb",
+   "from_task_name": "R4 Idea: 09-potent-weighted-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:04:42.260000"
+  },
+  {
+   "message_id": "chm_d6c7ba543b6549f2",
+   "kind": "finished",
+   "body": "R4 Idea: 05-per-enzyme-subset-fusion finished (completed)",
+   "from_task_id": "agent_1ebe236dbfb238e0",
+   "from_task_name": "R4 Idea: 05-per-enzyme-subset-fusion",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:05:14.339000"
+  },
+  {
+   "message_id": "chm_61d783bbba1c478c",
+   "kind": "finished",
+   "body": "R4 Idea: 08-noise-pruned-retrain finished (completed)",
+   "from_task_id": "agent_62cca385c6d4a0d8",
+   "from_task_name": "R4 Idea: 08-noise-pruned-retrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:05:37.343000"
+  },
+  {
+   "message_id": "chm_d15c91b362624f2b",
+   "kind": "finished",
+   "body": "R4 Idea: 07-chemprop-arch-variants finished (completed)",
+   "from_task_id": "agent_e55e6686c492c75e",
+   "from_task_name": "R4 Idea: 07-chemprop-arch-variants",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:10:42.638000"
+  },
+  {
+   "message_id": "chm_9eb234740ffb49bd",
+   "kind": "finished",
+   "body": "R4 Idea: 08-noise-pruned-retrain finished (completed)",
+   "from_task_id": "agent_62cca385c6d4a0d8",
+   "from_task_name": "R4 Idea: 08-noise-pruned-retrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:13:39.705000"
+  },
+  {
+   "message_id": "chm_8844072e8d6f4d87",
+   "kind": "finished",
+   "body": "R4 Idea: 03-molformer-retry-meanpool finished (completed)",
+   "from_task_id": "agent_55e388fe55e83fff",
+   "from_task_name": "R4 Idea: 03-molformer-retry-meanpool",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:15:33.349000"
+  },
+  {
+   "message_id": "chm_e45d92d94f024cb2",
+   "kind": "finished",
+   "body": "R4 Idea: 08-noise-pruned-retrain finished (completed)",
+   "from_task_id": "agent_62cca385c6d4a0d8",
+   "from_task_name": "R4 Idea: 08-noise-pruned-retrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:16:40.742000"
+  },
+  {
+   "message_id": "chm_246ffc9f395d46f1",
+   "kind": "finished",
+   "body": "R4 Idea: 07-chemprop-arch-variants finished (completed)",
+   "from_task_id": "agent_e55e6686c492c75e",
+   "from_task_name": "R4 Idea: 07-chemprop-arch-variants",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:24:48.668000"
+  },
+  {
+   "message_id": "chm_7a5af24df9994f11",
+   "kind": "finished",
+   "body": "R4 Idea: 08-noise-pruned-retrain finished (completed)",
+   "from_task_id": "agent_62cca385c6d4a0d8",
+   "from_task_name": "R4 Idea: 08-noise-pruned-retrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:38:58.799000"
+  },
+  {
+   "message_id": "chm_5102bd55e5a040c1",
+   "kind": "finished",
+   "body": "R4 Idea: 08-noise-pruned-retrain finished (completed)",
+   "from_task_id": "agent_62cca385c6d4a0d8",
+   "from_task_name": "R4 Idea: 08-noise-pruned-retrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:47:32.376000"
+  },
+  {
+   "message_id": "chm_eae90712141d4b10",
+   "kind": "finished",
+   "body": "R4 Idea: 02-chemberta-seed-ensemble finished (completed)",
+   "from_task_id": "agent_63227451fc1c5284",
+   "from_task_name": "R4 Idea: 02-chemberta-seed-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T19:49:02.829000"
+  },
+  {
+   "message_id": "chm_3f58b02b54044c10",
+   "kind": "finished",
+   "body": "R4 Idea: 04-kpgt-graph-pretrain finished (completed)",
+   "from_task_id": "agent_4574f9c39a8983de",
+   "from_task_name": "R4 Idea: 04-kpgt-graph-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T20:37:52.528000"
+  },
+  {
+   "message_id": "chm_464391242573467a",
+   "kind": "finished",
+   "body": "R4 Idea: 04-kpgt-graph-pretrain finished (completed)",
+   "from_task_id": "agent_4574f9c39a8983de",
+   "from_task_name": "R4 Idea: 04-kpgt-graph-pretrain",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:36:34.944000"
+  },
+  {
+   "message_id": "chm_b81ee7c39d1645bd",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 01-kpgt-seed-ensemble",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_803e50c168f14f4a",
+   "to_task_name": "R5 Idea: 01-kpgt-seed-ensemble",
+   "created_at": "2026-11-11T21:37:37.686000"
+  },
+  {
+   "message_id": "chm_c094390e0ddd4a26",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 02-grand-union-7member",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_da327e983d3acf1f",
+   "to_task_name": "R5 Idea: 02-grand-union-7member",
+   "created_at": "2026-11-11T21:37:38.777000"
+  },
+  {
+   "message_id": "chm_f190cd66ef70436c",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 03-kpgt-large-checkpoint",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_5ad805f76a6fe2e2",
+   "to_task_name": "R5 Idea: 03-kpgt-large-checkpoint",
+   "created_at": "2026-11-11T21:37:39.693000"
+  },
+  {
+   "message_id": "chm_2bf06e9bd6434823",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 04-kpgt-embedding-gbm",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_aff324eee25c3491",
+   "to_task_name": "R5 Idea: 04-kpgt-embedding-gbm",
+   "created_at": "2026-11-11T21:37:41.194000"
+  },
+  {
+   "message_id": "chm_30ebd14a69af4f4f",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 05-fusion-post-calibration",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_c28f84f352d79129",
+   "to_task_name": "R5 Idea: 05-fusion-post-calibration",
+   "created_at": "2026-11-11T21:37:42.229000"
+  },
+  {
+   "message_id": "chm_abd60b5f7b974732",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 06-greedy-full-pool",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_3f3bf10dba5fe69b",
+   "to_task_name": "R5 Idea: 06-greedy-full-pool",
+   "created_at": "2026-11-11T21:37:43.296000"
+  },
+  {
+   "message_id": "chm_c9585b21e28849b0",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 07-distill-fusion-to-dmpnn",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_12301795fd761c74",
+   "to_task_name": "R5 Idea: 07-distill-fusion-to-dmpnn",
+   "created_at": "2026-11-11T21:37:44.160000"
+  },
+  {
+   "message_id": "chm_0f9a97e9c09c446b",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 08-kpgt-tta",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_e4b3882b5a05c4d4",
+   "to_task_name": "R5 Idea: 08-kpgt-tta",
+   "created_at": "2026-11-11T21:37:45.475000"
+  },
+  {
+   "message_id": "chm_3f094098d4f9463f",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 09-fusion-variant-stacking",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_a297889a4ef2fc34",
+   "to_task_name": "R5 Idea: 09-fusion-variant-stacking",
+   "created_at": "2026-11-11T21:37:46.474000"
+  },
+  {
+   "message_id": "chm_edc964302f9d4013",
+   "kind": "started",
+   "body": "Started child task: R5 Idea: 10-kpgt-huber-finetune",
+   "from_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "from_task_name": "Agent Swarm Iterative Model Innovation",
+   "to_task_id": "agent_93c7e633e326df5d",
+   "to_task_name": "R5 Idea: 10-kpgt-huber-finetune",
+   "created_at": "2026-11-11T21:37:47.357000"
+  },
+  {
+   "message_id": "chm_4db5fa1fdef54f4b",
+   "kind": "finished",
+   "body": "R5 Idea: 02-grand-union-7member finished (completed)",
+   "from_task_id": "agent_da327e983d3acf1f",
+   "from_task_name": "R5 Idea: 02-grand-union-7member",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:38:45.106000"
+  },
+  {
+   "message_id": "chm_45948f0e0ffc4dcf",
+   "kind": "finished",
+   "body": "R5 Idea: 05-fusion-post-calibration finished (completed)",
+   "from_task_id": "agent_c28f84f352d79129",
+   "from_task_name": "R5 Idea: 05-fusion-post-calibration",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:39:15.817000"
+  },
+  {
+   "message_id": "chm_b6ebe0f090e344a6",
+   "kind": "finished",
+   "body": "R5 Idea: 07-distill-fusion-to-dmpnn finished (completed)",
+   "from_task_id": "agent_12301795fd761c74",
+   "from_task_name": "R5 Idea: 07-distill-fusion-to-dmpnn",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:40:00.205000"
+  },
+  {
+   "message_id": "chm_94ca783257c24054",
+   "kind": "finished",
+   "body": "R5 Idea: 09-fusion-variant-stacking finished (completed)",
+   "from_task_id": "agent_a297889a4ef2fc34",
+   "from_task_name": "R5 Idea: 09-fusion-variant-stacking",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:40:26.528000"
+  },
+  {
+   "message_id": "chm_c4a741dbb24a4686",
+   "kind": "finished",
+   "body": "R5 Idea: 06-greedy-full-pool finished (completed)",
+   "from_task_id": "agent_3f3bf10dba5fe69b",
+   "from_task_name": "R5 Idea: 06-greedy-full-pool",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:40:38.646000"
+  },
+  {
+   "message_id": "chm_7c4e511bbaaf4ff9",
+   "kind": "finished",
+   "body": "R5 Idea: 01-kpgt-seed-ensemble finished (completed)",
+   "from_task_id": "agent_803e50c168f14f4a",
+   "from_task_name": "R5 Idea: 01-kpgt-seed-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:43:43.492000"
+  },
+  {
+   "message_id": "chm_bb39b7cc827b44a8",
+   "kind": "finished",
+   "body": "R5 Idea: 10-kpgt-huber-finetune finished (completed)",
+   "from_task_id": "agent_93c7e633e326df5d",
+   "from_task_name": "R5 Idea: 10-kpgt-huber-finetune",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:45:10.533000"
+  },
+  {
+   "message_id": "chm_40cf0f672ce9404c",
+   "kind": "finished",
+   "body": "R5 Idea: 08-kpgt-tta finished (completed)",
+   "from_task_id": "agent_e4b3882b5a05c4d4",
+   "from_task_name": "R5 Idea: 08-kpgt-tta",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:46:04.300000"
+  },
+  {
+   "message_id": "chm_5ca6b1dae2f04d6e",
+   "kind": "finished",
+   "body": "R5 Idea: 01-kpgt-seed-ensemble finished (completed)",
+   "from_task_id": "agent_803e50c168f14f4a",
+   "from_task_name": "R5 Idea: 01-kpgt-seed-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T21:58:45.642000"
+  },
+  {
+   "message_id": "chm_daecdfdf64354a07",
+   "kind": "finished",
+   "body": "R5 Idea: 03-kpgt-large-checkpoint finished (completed)",
+   "from_task_id": "agent_5ad805f76a6fe2e2",
+   "from_task_name": "R5 Idea: 03-kpgt-large-checkpoint",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T22:06:42.846000"
+  },
+  {
+   "message_id": "chm_374894b436254507",
+   "kind": "finished",
+   "body": "R5 Idea: 08-kpgt-tta finished (completed)",
+   "from_task_id": "agent_e4b3882b5a05c4d4",
+   "from_task_name": "R5 Idea: 08-kpgt-tta",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T22:18:10.311000"
+  },
+  {
+   "message_id": "chm_12cbb82906ae45a7",
+   "kind": "finished",
+   "body": "R5 Idea: 07-distill-fusion-to-dmpnn finished (completed)",
+   "from_task_id": "agent_12301795fd761c74",
+   "from_task_name": "R5 Idea: 07-distill-fusion-to-dmpnn",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T22:22:29.927000"
+  },
+  {
+   "message_id": "chm_f4cc9e63ada642cd",
+   "kind": "finished",
+   "body": "R5 Idea: 08-kpgt-tta finished (completed)",
+   "from_task_id": "agent_e4b3882b5a05c4d4",
+   "from_task_name": "R5 Idea: 08-kpgt-tta",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T22:46:28.109000"
+  },
+  {
+   "message_id": "chm_4efe5c36384c4b8d",
+   "kind": "finished",
+   "body": "R5 Idea: 10-kpgt-huber-finetune finished (completed)",
+   "from_task_id": "agent_93c7e633e326df5d",
+   "from_task_name": "R5 Idea: 10-kpgt-huber-finetune",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T22:57:53.927000"
+  },
+  {
+   "message_id": "chm_aeaf9128f41346ed",
+   "kind": "finished",
+   "body": "R5 Idea: 04-kpgt-embedding-gbm finished (completed)",
+   "from_task_id": "agent_aff324eee25c3491",
+   "from_task_name": "R5 Idea: 04-kpgt-embedding-gbm",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T23:21:38.568000"
+  },
+  {
+   "message_id": "chm_4af212a074164218",
+   "kind": "finished",
+   "body": "R5 Idea: 03-kpgt-large-checkpoint finished (completed)",
+   "from_task_id": "agent_5ad805f76a6fe2e2",
+   "from_task_name": "R5 Idea: 03-kpgt-large-checkpoint",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-11T23:28:34.310000"
+  },
+  {
+   "message_id": "chm_b659944bb98541fd",
+   "kind": "finished",
+   "body": "R5 Idea: 01-kpgt-seed-ensemble finished (completed)",
+   "from_task_id": "agent_803e50c168f14f4a",
+   "from_task_name": "R5 Idea: 01-kpgt-seed-ensemble",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-12T00:38:12.933000"
+  },
+  {
+   "message_id": "chm_f68976e7136d4278",
+   "kind": "finished",
+   "body": "R5 Idea: 07-distill-fusion-to-dmpnn finished (completed)",
+   "from_task_id": "agent_12301795fd761c74",
+   "from_task_name": "R5 Idea: 07-distill-fusion-to-dmpnn",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-12T02:41:09.733000"
+  },
+  {
+   "message_id": "chm_2fbeaae3fb064a1d",
+   "kind": "finished",
+   "body": "R5 Idea: 04-kpgt-embedding-gbm finished (completed)",
+   "from_task_id": "agent_aff324eee25c3491",
+   "from_task_name": "R5 Idea: 04-kpgt-embedding-gbm",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-12T03:12:19.489000"
+  },
+  {
+   "message_id": "chm_5bcb69b5a7fc4251",
+   "kind": "finished",
+   "body": "R5 Idea: 04-kpgt-embedding-gbm finished (completed)",
+   "from_task_id": "agent_aff324eee25c3491",
+   "from_task_name": "R5 Idea: 04-kpgt-embedding-gbm",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-12T03:12:37.559000"
+  },
+  {
+   "message_id": "chm_30239b21686d4a47",
+   "kind": "finished",
+   "body": "R5 Idea: 04-kpgt-embedding-gbm finished (completed)",
+   "from_task_id": "agent_aff324eee25c3491",
+   "from_task_name": "R5 Idea: 04-kpgt-embedding-gbm",
+   "to_task_id": "replay-share_643d7f678f054848b66a3df33c839ab7",
+   "to_task_name": "Agent Swarm Iterative Model Innovation",
+   "created_at": "2026-11-12T03:17:25.066000"
+  }
+ ]
+}

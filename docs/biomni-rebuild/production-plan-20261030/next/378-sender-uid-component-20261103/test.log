@@ -1,8 +1,0 @@
-test_child_uid_fd_isolation_and_deny_ack (test_sender.SenderTests.test_child_uid_fd_isolation_and_deny_ack) ... ok
-test_expired_permit_no_dns_and_no_second_arm (test_sender.SenderTests.test_expired_permit_no_dns_and_no_second_arm) ... ok
-test_no_retry_after_dns_failure (test_sender.SenderTests.test_no_retry_after_dns_failure) ... ok
-
-----------------------------------------------------------------------
-Ran 3 tests in 0.126s
-
-OK

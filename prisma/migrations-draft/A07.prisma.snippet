@@ -1,0 +1,37 @@
+// A07 — MCP connectors: two columns on ConnectorState.
+//
+// The nine `/api/mcp/*` endpoints need to remember
+//   1. whether the server said this connection must be re-authorized
+//      (`requires_reauthorization` is a *server* fact; the preflight answer is a
+//      separate, client-side fact, and the two are unioned),
+//   2. which tools the user turned on, plus when the list was last refreshed.
+//
+// Only the tool face is JSON: it is an opaque list from a remote server whose
+// shape is not ours to model. Everything else stays a real column.
+//
+// SQLite note: `ALTER TABLE ... ADD COLUMN` with a constant default is O(1) and
+// safe on a live table. Prisma needs a regenerate afterwards; the runtime bridge
+// in `src/lib/mcp/prisma-store.ts` degrades to the legacy columns until then and
+// reports which mode is live via `extendedColumnsAvailable()`.
+
+model ConnectorState {
+  id                      String   @id @default(cuid())
+  userId                  String
+  connectorKey            String
+  enabled                 Boolean  @default(false)
+  connected               Boolean  @default(false)
+  accountLabel            String   @default("")
+  // --- A07 additions -------------------------------------------------------
+  requiresReauthorization Boolean  @default(false)
+  toolsJson               String   @default("[]")
+  // -------------------------------------------------------------------------
+  updatedAt               DateTime @updatedAt
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, connectorKey])
+  @@index([userId])
+}
+
+// --- prisma/sql/20261130_a07_mcp_connector_state.sql -------------------------
+// ALTER TABLE "ConnectorState" ADD COLUMN "requiresReauthorization" BOOLEAN NOT NULL DEFAULT false;
+// ALTER TABLE "ConnectorState" ADD COLUMN "toolsJson" TEXT NOT NULL DEFAULT '[]';

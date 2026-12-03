@@ -1,27 +1,22 @@
-> ## Documentation Index
-> Fetch the complete documentation index at: https://bioagent.cloud/docs/llms.txt
-> Use this file to discover all available pages before exploring further.
-
 # Get a message
 
 > Look up a single message by id.
 
 Works for a message you sent, an agent reply, or the `message_id` returned by a completed scientific review. A reply in progress has `status: "running"`; read it again for the content written since.
 
-
 ## OpenAPI
 
-````yaml api-reference/openapi.json GET /experimental/tasks/{task_id}/messages/{message_id}
+````yaml
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://api.bioagent.cloud/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      Self-serve platform. Enterprise customers should contact the BioAgent team to
+      get their API base URL. Learn more at https://bioagent.cloud/enterprise.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages/{message_id}:
@@ -100,9 +95,7 @@ paths:
                         content: >-
                           # Skill: genetic-variant-annotation
 
-
                           **Category**: genomics_genetics
-
 
                           **Description**: Annotate genomic variants in VCF
                           files with functional effects, clinical significance,
@@ -265,7 +258,7 @@ components:
         generator:
           type: string
           title: Generator
-          default: biomni
+          default: bioagent
         model_ids:
           anyOf:
             - items:
@@ -296,5 +289,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

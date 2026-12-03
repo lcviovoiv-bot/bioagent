@@ -7,7 +7,7 @@ upstream snapshot:
 
 * base Python is the ``fixed_env.yml`` pin (3.11.13), not an unpinned tag;
 * every package pin in the oracle layer appears verbatim in ``fixed_env.yml``;
-* the image labels carry the date + upstream commit ``400c1f36``;
+* the image labels carry the date + upstream commit ``77488682``;
 * no ``latest`` tag is used anywhere;
 * the documentation keeps the honest "full layer not built" statement and the
   landed CI wiring (``ci-linux`` installs the pins and runs the oracle suites).
@@ -27,15 +27,16 @@ REPO = Path(__file__).resolve().parents[2]
 DOCKER_DIR = REPO / "services" / "biomni-worker" / "docker" / "worker-tools"
 DOCKERFILE = DOCKER_DIR / "Dockerfile"
 MIN_PINS = DOCKER_DIR / "requirements-oracle-min.txt"
+CHEM_PINS = DOCKER_DIR / "requirements-oracle-chem.txt"
 FULL_PINS = DOCKER_DIR / "requirements-oracle-a-batch.txt"
 FIXED_ENV = REPO / "upstream" / "biomni" / "biomni_env" / "fixed_env.yml"
 WORKER_ENV_DOC = REPO / "docs" / "biomni-tools" / "WORKER-ENV-20261109.md"
 IMAGE_DOC = REPO / "docs" / "biomni-tools" / "WORKER-IMAGE-20261110.md"
 CI_LINUX = REPO / ".github" / "workflows" / "ci-linux.yml"
 
-UPSTREAM_COMMIT = "400c1f366b96a35ca253e13c9b06c5076af41d65"
+UPSTREAM_COMMIT = "77488682d7f687486742a19f5177a1ea37cfb698"
 PINNED_PYTHON = "3.11.13"
-IMAGE_TAG = "biomni/biomni-tools:20261110-400c1f36-oracle"
+IMAGE_TAG = "biomni/biomni-tools:20261130-77488682-oracle"
 
 
 def read(path: Path) -> str:
@@ -94,6 +95,39 @@ class WorkerImagePinsTests(unittest.TestCase):
                 f"{package}=={version} differs from fixed_env.yml ({fixed[upstream_name]})",
             )
 
+    def test_chem_layer_is_min_plus_the_pinned_rdkit(self):
+        """STACK=chem must differ from min by exactly one pin, taken from fixed_env.
+
+        The A1 runtime is a conda env built from fixed_env.yml, which pins
+        rdkit==2025.3.5 (L608); the chem layer only mirrors that. If the chem
+        file grew extra packages, the oracle would compare against a runtime
+        nobody deploys.
+        """
+        min_pins = requirement_pins(MIN_PINS)
+        chem_pins = requirement_pins(CHEM_PINS)
+        self.assertEqual(
+            set(chem_pins) - set(min_pins),
+            {"rdkit"},
+            f"chem layer must add only rdkit, got {sorted(set(chem_pins) - set(min_pins))}",
+        )
+        self.assertEqual(
+            {name: version for name, version in chem_pins.items() if name != "rdkit"},
+            min_pins,
+            "chem layer must carry the min pins unchanged",
+        )
+        self.assertEqual(chem_pins["rdkit"], "2025.3.5")
+        self.assertEqual(fixed_env_pins().get("rdkit"), "2025.3.5")
+
+    def test_dockerfile_selects_the_chem_stack_and_guards_the_tag(self):
+        text = read(DOCKERFILE)
+        self.assertIn("requirements-oracle-${STACK}.txt", text)
+        self.assertIn("ARG IMAGE_LAYER=oracle", text)
+        # A chem build must not be recordable under the historical oracle tag.
+        self.assertIn('if stack == "chem" and layer != "chem"', text)
+        self.assertIn('BIOMNI_WORKER_STACK="${STACK}"', text)
+        # The rdkit-dependent suite must be run explicitly for the chem stack.
+        self.assertIn("test_chem_rdkit_oracle.py", text)
+
     def test_full_layer_spec_is_pinned_but_declared_unbuilt(self):
         pins = requirement_pins(FULL_PINS)
         self.assertGreaterEqual(len(pins), 25, f"full layer should declare the A-batch pins: {len(pins)}")
@@ -121,15 +155,15 @@ class WorkerImagePinsTests(unittest.TestCase):
         text = read(DOCKERFILE)
         self.assertIn(f"ARG UPSTREAM_COMMIT={UPSTREAM_COMMIT}", text)
         self.assertIn('LABEL biomni.upstream.biomni.commit="${UPSTREAM_COMMIT}"', text)
-        self.assertIn("ARG IMAGE_DATE=20261110", text)
+        self.assertIn("ARG IMAGE_DATE=20261130", text)
         # Tag is assembled from the three pinned build args; check the expansion form
         # and that every component (date, commit, layer) is present.
         self.assertIn(
-            'B2_WORKER_IMAGE="biomni/biomni-tools:${IMAGE_DATE}-${UPSTREAM_COMMIT}-oracle"',
+            'B2_WORKER_IMAGE="biomni/biomni-tools:${IMAGE_DATE}-${UPSTREAM_COMMIT}-${IMAGE_LAYER}"',
             text,
         )
         tag_parts = IMAGE_TAG.split(":", 1)[1].split("-")
-        self.assertEqual(tag_parts, ["20261110", "400c1f36", "oracle"])
+        self.assertEqual(tag_parts, ["20261130", "77488682", "oracle"])
 
     def test_no_floating_latest_tag(self):
         for path in (DOCKERFILE, IMAGE_DOC):

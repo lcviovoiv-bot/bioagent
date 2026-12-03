@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 发送消息
 
 > 向智能体发送消息并获取其回复。
@@ -20,7 +16,7 @@
 
 ### 技能
 
-`skill` 在你的消息上运行一个技能。传入[列出技能](https://bioagent.cloud/docs/api-reference/pages/list-skills.md)中的 id 或 name；你的 `content` 作为输入。未知技能返回 `404`。传入 `task_id` 时忽略。
+`skill` 在你的消息上运行一个技能。传入[列出技能](https://bioagent.cloud/docs/api-reference/pages/list-skills)中的 id 或 name；你的 `content` 作为输入。未知技能返回 `404`。传入 `task_id` 时忽略。
 
 ### 附加文件
 
@@ -31,14 +27,14 @@
 ````yaml api-reference/openapi.json POST /experimental/tasks/{task_id}/messages
 openapi: 3.1.0
 info:
-  title: Phylo API — V1
-  description: Public API for Phylo, the biomedical AI agent platform.
+  title: BioAgent API — V1
+  description: Public API for BioAgent, the biomedical AI agent platform.
   version: 0.1.0
 servers:
-  - url: https://api.phylo.bio/v1
+  - url: https://bioagent.cloud/api/v1
     description: >-
-      Self-serve platform. Enterprise customers should contact the Phylo team to
-      get their API base URL. Learn more at https://phylo.bio/enterprise.
+      BioAgent public API base URL. Every endpoint on this page is served from
+      this host.
 security: []
 paths:
   /experimental/tasks/{task_id}/messages:
@@ -126,9 +122,7 @@ paths:
                       content: >-
                         # Skill: genetic-variant-annotation
 
-
                         **Category**: genomics_genetics
-
 
                         **Description**: Annotate genomic variants in VCF files
                         with functional effects, clinical significance, and
@@ -222,5 +216,3 @@ components:
       description: Requires an API key. See the Authentication guide.
 
 ````
-
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

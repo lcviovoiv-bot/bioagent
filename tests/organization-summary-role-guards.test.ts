@@ -76,10 +76,15 @@ it("summary uses transaction-bound authorization and audit, with private role-sc
   transactionReads.length = 0; capture = true;
   try { assert.equal((await read(owner.id, owner.token)).membership.role, "org-admin"); }
   finally { capture = false; }
-  assert.equal(transactionReads.filter((event) => event.model === "Organization").length, 1);
-  assert.equal(transactionReads.filter((event) => event.model === "OrganizationMember").length, 1);
-  assert.equal(transactionReads.filter((event) => event.model === "OrganizationAuditEvent").length, 1);
-  assert.ok(transactionReads.every((event) => event.inTransaction), "authorization and audit must execute inside a transaction");
+  // A successful request resolves access twice: once outside the transaction,
+  // as an admission precheck that never authorizes anything, and once inside it,
+  // which is the read that must both authorize and commit the audit.
+  const inside = transactionReads.filter((event) => event.inTransaction);
+  assert.equal(inside.filter((event) => event.model === "Organization").length, 1);
+  assert.equal(inside.filter((event) => event.model === "OrganizationMember").length, 1);
+  assert.equal(inside.filter((event) => event.model === "OrganizationAuditEvent").length, 1);
+  assert.equal(transactionReads.filter((event) => event.model === "OrganizationAuditEvent").length, 1, "the success audit never runs outside the transaction");
+  assert.equal(transactionReads.filter((event) => !event.inTransaction).every((event) => event.model !== "OrganizationAuditEvent"), true);
   assert.equal((await read(member.id, member.token)).membership.role, "member");
 });
 it("summary rejects committed revocation and organization deactivation on subsequent requests", async () => {

@@ -36,7 +36,7 @@ const GROUPS: { titleKey: MessageKey; items: NavItem[] }[] = [
         icon: Palette,
         section: "personalization",
       },
-      { href: "/workbench/projects", labelKey: "settings.projects", icon: FolderKanban },
+      { href: "/settings?section=projects", labelKey: "settings.projects", icon: FolderKanban, section: "projects" },
       { href: "/settings?section=team", labelKey: "settings.team", icon: Users, section: "team" },
       { href: "/settings?section=billing", labelKey: "settings.usage", icon: CreditCard, section: "billing" },
       {
@@ -61,7 +61,13 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
   const searchParams = useSearchParams();
   const { t } = useI18n();
-  const querySection = searchParams.get("section") || (pathname === "/settings" ? "billing" : "");
+  const rawSection = searchParams.get("section") || (pathname === "/settings" ? "billing" : "");
+  const querySection =
+    rawSection === "preferences"
+      ? "personalization"
+      : rawSection === "organization"
+        ? "team"
+        : rawSection;
   const isActive = (item: NavItem) => {
     if (item.section) {
       if (pathname === "/settings") return querySection === item.section;

@@ -1,7 +1,0 @@
-source_manifest=f3af7172c9080a46c0216ddc9c1ebf6ff3f04f70b2011fb72918c1af2a4cc658
-go_binary_sha256=110394f41cd6ab0a3da928c16753a1fa7e6d53823684d4240508729c4172c280
-postgres_binary_sha256=299448ccdfb6523a8800469d8e285f027174d7a44f49560aadb6d309d42cbf73
-go version go1.26.10 linux/arm64
-postgres (PostgreSQL) 16.4
-all modules verified
-ok  	example.invalid/cny-refund-candidate/refundcore	0.494s

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { toolCallBudgetCeiling } from "@/lib/agent/loop-budget";
 import { approvedRecordDigest, type ApprovedExecutionSnapshot, type ResolverDependencies } from "./a1-approved-content-resolver";
 import type { GrantSql } from "./a1-execution-grant-store";
+import { ARTIFACT_NAME_MAX_BYTES, isValidArtifactName } from "./artifact-name";
 
 export type ExecutionPolicyBinding = { runId:string;revisionId:string;revision:number;userId:string;projectId:string;inputHash:string };
 export type ReviewedExecutionPolicyInput = ExecutionPolicyBinding & { planJson:string;budgetJson:string };
@@ -55,7 +56,7 @@ export function validateCandidateDockerPolicy(raw:unknown,planJson:string,budget
   const outputs=params.outputFiles??[];
   if(!Array.isArray(outputs)||outputs.length>OUTPUT_LIMITS.maxFiles)fail("outputs_invalid");
   const names=new Set<string>();for(const name of outputs){
-    if(typeof name!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)||name.includes("..")||!/\.(csv|tsv|json|txt|png|pdf)$/.test(name)
+    if(!isValidArtifactName(name, ARTIFACT_NAME_MAX_BYTES)||!/\.(csv|tsv|json|txt|png|pdf)$/.test(name)
       ||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)||names.has(name.toLowerCase()))fail("outputs_invalid");names.add(name.toLowerCase());
   }
   return {schema:1,executorSelector:v.executorSelector,policyVersion:v.policyVersion,outputPolicyVersion:v.outputPolicyVersion,image:v.image,resources};

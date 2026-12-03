@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/testfunding"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/testfunding"
 )
 
 func testPool(t *testing.T) *pgxpool.Pool {

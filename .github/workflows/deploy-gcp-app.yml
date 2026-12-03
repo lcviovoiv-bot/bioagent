@@ -11,6 +11,11 @@ jobs:
     runs-on: [self-hosted, Linux, X64, gcp-build]
     timeout-minutes: 30
     steps:
+      - name: checkout the requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref }}
+          fetch-depth: 1
       - name: probe and sync
         run: |
           set -euo pipefail
@@ -28,28 +33,153 @@ jobs:
           if [ -d /opt/biomni/a1-kernel ]; then
             ls /opt/biomni/a1-kernel | head
           fi
-          # Checkout requested ref into a deploy work dir under runner home, then rsync source (not .next) if app exists.
-          DEPLOY_REF="${{ github.event.inputs.ref }}"
-          WORK="$HOME/biomni-deploy-work"
-          rm -rf "$WORK"
-          git clone --depth 1 --branch "$DEPLOY_REF" "https://github.com/${{ github.repository }}.git" "$WORK" || \
-            git clone --depth 1 "https://github.com/${{ github.repository }}.git" "$WORK" && git -C "$WORK" checkout "$DEPLOY_REF"
+          # `actions/checkout` already materialised the requested ref in the
+          # workspace and configured credentials for it. The previous version
+          # cloned the repository a second time over plain HTTPS, and when the
+          # runner's ambient git credentials stopped working it failed with
+          # "could not read Username for 'https://github.com'" — then the
+          # `rsync ... || true` lines below carried on as though something had
+          # been synced. Sync from the checkout, and let a missing tree be fatal.
+          WORK="$GITHUB_WORKSPACE"
+          if [ ! -d "$WORK/src" ] || [ ! -d "$WORK/services" ]; then
+            echo "::error::checkout is missing src/ or services/ under $WORK"
+            exit 1
+          fi
           echo "cloned=$(git -C "$WORK" rev-parse HEAD)"
           if [ -d /opt/biomni/app ]; then
             # Update tracked source trees used by kernel/worker adapters; leave .next alone on GCP.
             sudo rsync -a --delete \
               --exclude '.git/' --exclude 'node_modules/' --exclude '.next/' --exclude 'dev.db' \
-              "$WORK"/src/ /opt/biomni/app/src/ || true
+              "$WORK"/src/ /opt/biomni/app/src/
             sudo rsync -a --delete \
               --exclude '.git/' --exclude 'node_modules/' \
-              "$WORK"/services/ /opt/biomni/app/services/ || true
+              "$WORK"/services/ /opt/biomni/app/services/
+            # The vendored upstream is verified byte-for-byte against
+            # services/biomni-worker/SOURCE.lock.json at preflight. Sync it with
+            # the same step, otherwise a commit that touches upstream/ upgrades
+            # the lock and leaves the tree behind — which reads as
+            # `biomni_source_lock_mismatch` on every run and nothing else.
+            if [ -d "$WORK/upstream" ]; then
+              sudo rsync -a --delete --exclude '__pycache__/' \
+                "$WORK"/upstream/ /opt/biomni/app/upstream/
+              echo "upstream_files=$(find /opt/biomni/app/upstream/biomni -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | wc -l)"
+            fi
             printf '%s\n' "$(git -C "$WORK" rev-parse HEAD)" | sudo tee /opt/biomni/app/VERSION >/dev/null || true
-            for u in a1-chat a1-kernel a1-kernel-proto biomni biomni-gateway biomni-agent-worker; do
+            # The kernel service loads its own copy of the modules below.
+            KPROTO=/opt/biomni/a1-kernel-prototype
+            if sudo test -d "$KPROTO/app"; then
+              for f in a1_kernel_server.py a1_kernel_adapter.py a1_kernel_contract.py kernel_extensions.py mcp_config.py; do
+                src=/opt/biomni/app/services/biomni-worker/$f
+                if [ -f "$src" ]; then
+                  sudo install -m 644 "$src" "$KPROTO/app/$f"
+                  echo "kernel_file $f synced=$(md5sum "$src" | cut -d' ' -f1) live=$(sudo md5sum "$KPROTO/app/$f" | cut -d' ' -f1)"
+                fi
+              done
+            fi
+            # The GCP Web gateway stays independent of the A1 services.
+            failed=0
+            # `verify_source_lock` reads BIOMNI_SOURCE_ROOT, else "upstream/biomni"
+            # relative to the unit's working directory — which is
+            # services/biomni-worker, i.e. inside the tree this sync replaces. The
+            # host had been keeping a vendored copy there, so the first deploy
+            # that actually synced services/ deleted it and every preflight since
+            # answered `biomni_source_lock_mismatch`.
+            #
+            # The unit's EnvironmentFile defines BIOMNI_SOURCE_ROOT and systemd
+            # applies EnvironmentFile *after* Environment=, so a drop-in loses to
+            # it: the value has to be corrected where the operator put it. Rewrite
+            # that one line (backup first) instead of shadowing it.
+            src_env=/etc/biomni-worker/rpc-a1.env
+            src_want=/opt/biomni/app/upstream/biomni
+            src_dropin=/etc/systemd/system/biomni-rpc-a1.service.d/source-root.conf
+            if sudo test -f "$src_dropin"; then
+              sudo rm -f "$src_dropin"
+              sudo systemctl daemon-reload
+              echo "rpc_source_root_dropin=removed (EnvironmentFile wins over Environment=)"
+            fi
+            if sudo test -f "$src_env" && sudo test -d "$src_want"; then
+              src_have=$(sudo sed -n 's/^BIOMNI_SOURCE_ROOT=//p' "$src_env" | tail -1)
+              if [ "$src_have" = "$src_want" ]; then
+                echo "rpc_source_root=unchanged"
+              else
+                sudo cp -a "$src_env" "$src_env.bak-$(date -u +%Y%m%d%H%M%S)"
+                if sudo grep -q '^BIOMNI_SOURCE_ROOT=' "$src_env"; then
+                  sudo sed -i "s#^BIOMNI_SOURCE_ROOT=.*#BIOMNI_SOURCE_ROOT=$src_want#" "$src_env"
+                else
+                  printf 'BIOMNI_SOURCE_ROOT=%s\n' "$src_want" | sudo tee -a "$src_env" >/dev/null
+                fi
+                echo "rpc_source_root=rewritten was=${src_have:-<unset>} now=$src_want"
+              fi
+            fi
+            for u in a1-chat a1-kernel a1-kernel-proto biomni-agent-worker biomni-rpc-a1; do
               if systemctl list-unit-files | grep -q "^${u}.service"; then
-                sudo systemctl restart "$u" || true
-                systemctl is-active "$u" || true
+                if sudo systemctl restart "$u"; then
+                  echo "restarted $u: $(systemctl is-active "$u" || true)"
+                else
+                  # `... || true` used to hide this: the sync "succeeded", the
+                  # unit stayed dead, and the next person debugged the caller
+                  # instead of the deployment. Report and remember the failure.
+                  echo "::error::restart failed for $u"
+                  failed=1
+                  sudo systemctl status "$u" --no-pager -l | tail -30 || true
+                  sudo journalctl -u "$u" -n 60 --no-pager || true
+                fi
               fi
             done
+            # Prove what the rpc server will read after this restart instead of
+            # trusting the rsync exit code: the header name is the whole contract
+            # between the Node worker and this process.
+            if [ -f /opt/biomni/app/services/biomni-worker/rpc_server.py ]; then
+              echo -n "rpc_input_metadata_header="
+              grep -o 'X-[A-Za-z]*-Input-Metadata' /opt/biomni/app/services/biomni-worker/rpc_server.py | sort -u | tr '\n' ' ' || true
+              echo
+            fi
+            systemctl cat biomni-rpc-a1 2>/dev/null | sed -n '/ExecStart/p' || true
+            # Functional liveness of the upstream behind /v1/approved-runs: an
+            # unauthenticated upload must come back 401 from the rpc server. A
+            # 502 means nothing is listening there, which is the one outcome a
+            # services/ sync must never leave behind silently. Retry first: the
+            # probe used to fire 40 ms after `systemctl restart` and reported a
+            # healthy service as dead.
+            probe=""
+            for _ in $(seq 1 30); do
+              probe=$(curl -skS -m 5 -o /dev/null -w '%{http_code}' -X POST \
+                "https://127.0.0.1:8443/v1/approved-runs/00000000-0000-4000-8000-000000000000/inputs/1/f1" || true)
+              if [ "$probe" = "401" ]; then break; fi
+              sleep 1
+            done
+            echo "data_plane_probe=$probe"
+            if [ "$probe" != "401" ]; then
+              echo "::error::/v1/approved-runs upstream is not answering (probe=$probe)"
+              sudo systemctl status biomni-rpc-a1 --no-pager -l | tail -30 || true
+              sudo journalctl -u biomni-rpc-a1 -n 80 --no-pager || true
+              failed=1
+            fi
+            # The chat path is the kernel unit, which the data-plane probe above
+            # says nothing about. 401/422 both mean the route reached a live
+            # kernel process; 502/000 mean the restart left nothing behind.
+            kprobe=""
+            for _ in $(seq 1 30); do
+              kprobe=$(curl -skS -m 5 -o /dev/null -w '%{http_code}' -X POST \
+                "https://127.0.0.1:8443/v1/chat/a1/kernel/turn" \
+                -H 'content-type: application/json' -d '{}' || true)
+              case "$kprobe" in 401|422) break ;; esac
+              sleep 1
+            done
+            echo "kernel_route_probe=$kprobe"
+            case "$kprobe" in
+              401|422) ;;
+              *)
+                echo "::error::kernel route is not answering (probe=$kprobe)"
+                sudo systemctl status a1-kernel-proto --no-pager -l | tail -20 || true
+                sudo journalctl -u a1-kernel-proto -n 40 --no-pager || true
+                failed=1
+                ;;
+            esac
+            if [ "$failed" != "0" ]; then
+              # Inspect the unit with a1-inspect if a start or health check fails.
+              exit 1
+            fi
           else
             echo "NO_APP_DIR"
           fi

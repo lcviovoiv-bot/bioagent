@@ -28,8 +28,8 @@ process.env.BIOMNI_A1_WORKER_TOKEN = "synthetic-local-test-token-not-a-credentia
 
 let prisma: typeof import("../src/lib/db").prisma;
 let createSession: typeof import("../src/lib/auth").createUserSession;
-let submitRun: typeof import("../src/app/api/runs/route").POST;
-let approve: typeof import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route").POST;
+let submitRun: typeof import("../src/lib/agent/runtime/submit-and-dispatch").submitRunRequest;
+let approve: typeof import("../src/lib/agent/runtime/approve-and-dispatch").approveAndDispatchRun;
 
 before(async () => {
   const { DatabaseSync } = await import("node:sqlite");
@@ -75,8 +75,8 @@ before(async () => {
         cumulative_cpu_millis: 30000, pids: 64, scratch_mib: 64, wall_seconds: 30 } }),
   } });
   ({ createUserSession: createSession } = await import("../src/lib/auth"));
-  ({ POST: submitRun } = await import("../src/app/api/runs/route"));
-  ({ POST: approve } = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"));
+  ({ submitRunRequest: submitRun } = await import("../src/lib/agent/runtime/submit-and-dispatch"));
+  ({ approveAndDispatchRun: approve } = await import("../src/lib/agent/runtime/approve-and-dispatch"));
 });
 
 after(async () => {
@@ -116,7 +116,7 @@ function submit(token: string, body: unknown) {
 
 const A1_PARAMS = { execution: "a1", goal: "synthetic direct-run test", memMb: 256, timeSec: 5 };
 
-test("a run can be submitted, approved and funded with no AnalysisPlan row anywhere", async () => {
+test("a run is submitted, funded and dispatched with no AnalysisPlan row anywhere", async () => {
   const f = await owner();
   await seedFundingEpoch(f.user.id, f.project.id);
 
@@ -124,7 +124,8 @@ test("a run can be submitted, approved and funded with no AnalysisPlan row anywh
   assert.equal(response.status, 201, await response.clone().text());
   const created = await response.json() as { run: { id: string; status: string; inputHash: string }; planRevision: { revision: number; inputHash: string; budget: { maxCostFen: number; cpuSeconds: number; memoryMb: number; maxToolCalls: number } } };
 
-  assert.equal(created.run.status, "waiting_for_approval");
+  // Submission dispatches: the run comes back queued, never parked.
+  assert.equal(created.run.status, "queued");
   assert.equal("planId" in created.run, false, "the run carries no plan binding");
   await assertNoPlanLayer(prisma, "submission writes no plan row");
 
@@ -137,12 +138,16 @@ test("a run can be submitted, approved and funded with no AnalysisPlan row anywh
   assert.equal(snapshot.memMb, 1280);
   assert.equal(snapshot.timeSec, 600);
 
-  const approved = await approve(new Request(`http://localhost/api/agent-runs/${created.run.id}/plans/1/approve`, {
+  // A second dispatch of the same revision is a conflict, not a silent second
+  // execution: replays belong to the submission layer, where the idempotency key
+  // names the same run instead of re-running the ledger transaction.
+  const replayed = await approve(new Request(`http://localhost/api/agent-runs/${created.run.id}/dispatch`, {
     method: "POST",
     headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" },
     body: JSON.stringify({ inputHash: created.planRevision.inputHash, budget: created.planRevision.budget }),
   }), { params: Promise.resolve({ id: created.run.id, revision: "1" }) });
-  assert.equal(approved.status, 200, await approved.clone().text());
+  assert.equal(replayed.status, 409, await replayed.clone().text());
+  assert.equal((await replayed.json() as { error: string }).error, "revision_not_approvable");
 
   const run = await prisma.agentRun.findUniqueOrThrow({ where: { id: created.run.id } });
   assert.equal(run.status, "queued");
@@ -192,25 +197,23 @@ test("an invalid resource envelope or a retired execution mode is refused before
   assert.equal(await prisma.agentRun.count(), runs, "validation failures create no run");
 });
 
-test("the approved input hash is bound to the spec, so a tampered snapshot is refused", async () => {
+test("the dispatched run's seal is exactly the spec that was priced", async () => {
   const f = await owner();
   await seedFundingEpoch(f.user.id, f.project.id);
   const response = await submitRun(submit(f.token, { pipelineId: "biomni-v1", cpus: 1, params: A1_PARAMS }));
   assert.equal(response.status, 201, await response.clone().text());
-  const created = await response.json() as { run: { id: string }; planRevision: { inputHash: string; budget: unknown } };
+  const created = await response.json() as { run: { id: string; status: string; inputHash: string }; planRevision: { revision: number; inputHash: string; status: string; budget: { maxCostFen: number } } };
 
-  // Rewriting the sealed snapshot after review must not be approvable: the
-  // re-hash over the same files no longer matches the recorded inputHash.
+  // There is no longer a gap between sealing a spec and dispatching it, so a
+  // client cannot hand back a hash to compare: the only claim left to check is
+  // that the frozen revision is the submitted one, already approved, and that
+  // the run moved on it.
+  assert.equal(created.planRevision.status, "approved");
+  assert.equal(created.planRevision.inputHash, created.run.inputHash);
+  assert.equal(created.run.status, "queued");
   const revision = await prisma.agentPlanRevision.findFirstOrThrow({ where: { runId: created.run.id } });
-  const snapshot = JSON.parse(revision.planJson) as Record<string, unknown>;
-  await prisma.agentPlanRevision.update({ where: { id: revision.id }, data: { planJson: JSON.stringify({ ...snapshot, memMb: 4096 }) } });
-
-  const approved = await approve(new Request(`http://localhost/api/agent-runs/${created.run.id}/plans/1/approve`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${f.token}`, "content-type": "application/json" },
-    body: JSON.stringify({ inputHash: created.planRevision.inputHash, budget: created.planRevision.budget }),
-  }), { params: Promise.resolve({ id: created.run.id, revision: "1" }) });
-  assert.equal(approved.status, 409, await approved.clone().text());
-  const body = await approved.json() as { error: string };
-  assert.match(body.error, /budget_exceeded|plan_inputs_changed/);
+  assert.equal(revision.inputHash, created.run.inputHash);
+  assert.ok(created.planRevision.budget.maxCostFen >= 0);
+  const job = await prisma.job.findUniqueOrThrow({ where: { id: `ar_${created.run.id}` } });
+  assert.equal(job.externalId, `agent-runtime:${created.run.id}`, "the dispatched run is the funded job");
 });

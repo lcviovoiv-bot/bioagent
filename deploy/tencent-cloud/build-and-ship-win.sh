@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # ============================================================
-# build-and-ship-win.sh —— Windows Git Bash 版「本地构建 + 产物直传」
+# build-and-ship-win.sh —— 【已弃用】Windows 本地构建 + 产物直传
 #
+# 2026-11-27 起构建机改为 GCP（biomni-a1，8 核 / 31G），发版走：
+#     bash deploy/tencent-cloud/release-gcp.sh <FULL_SHA>
+# 本脚本只应在 GCP 不可用的应急场景下使用，且不发源码树、不做 DB additive、
+# 不写 VERSION/BUILD_ID —— 它不是完整发版。
+#
+# 原说明（保留供排查）：
+# ============================================================
 # 为什么需要这个脚本（而不是 build-and-ship.sh）：
 #   1. 云端只有 2GB 内存，`next build` 峰值 1.5–2.5GB → OOM 杀掉，
 #      并留下半截 .next（页面 200 但 CSS chunk 500），甚至把整机拖到僵死 1 小时。

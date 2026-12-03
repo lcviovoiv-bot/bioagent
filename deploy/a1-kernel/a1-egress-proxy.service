@@ -1,0 +1,95 @@
+# A1 沙箱出口白名单代理（UDS）—— systemd 单元
+#
+# 职责
+# ----
+# 本单元启动 services/biomni-worker/a1_sandbox_egress.py，在
+# /run/a1-egress/proxy.sock 上监听一个 AF_UNIX socket。A1 kernel 用
+# bwrap --unshare-net 起的沙箱没有任何路由，唯一出口就是这个 socket：
+# 沙箱内 relay 把 http_proxy 请求（CONNECT / 绝对 URI）转发到它，由它按
+# 域名白名单放行或拒绝。
+#
+# 组权限（重要，改错会直接 502）
+# -----------------------------
+# RuntimeDirectory=a1-egress 由 systemd 创建，属主是 `User:Group`（这里是
+# ubuntu:ubuntu），目录权限 0750 —— 只有同组用户能进去拿 socket。
+# 代理把 socket chmod 0660（同组可读写）。
+# 因此 **a1-kernel.service 必须使用同一个 Group=**（或把 kernel 用户加进该组），
+# 否则 kernel 侧 bind-mount / connect 会因为 EACCES 失败，表现为沙箱 consistently
+# 无法出网。反过来说：不要把 Group 改成 kernel 用户独占，代理进程本身也要能建
+# socket 文件。
+#
+# 安装（未由本分支执行）
+# ----------------------
+#   install -m 644 deploy/a1-kernel/a1-egress-proxy.service /etc/systemd/system/
+#   install -d -m 750 /etc/biomni-worker
+#   install -m 600 services/biomni-worker/a1_sandbox_egress.env.example \
+#                /etc/biomni-worker/a1-egress.env        # 可选，白名单追加
+#   install -m 755 services/biomni-worker/a1_sandbox_egress.py \
+#                /opt/biomni/a1-kernel-prototype/app/
+#   systemctl daemon-reload && systemctl enable --now a1-egress-proxy.service
+#   /opt/biomni/a1-kernel-prototype/venv/bin/python \
+#       /opt/biomni/a1-kernel-prototype/app/a1_sandbox_egress.py \
+#       --socket /run/a1-egress/proxy.sock --health      # 必须退出 0
+#
+# 若文件来自 Windows 检出（core.autocrlf=true），装之前先
+#   sed -i 's/\r$//' /opt/biomni/a1-kernel-prototype/app/a1_sandbox_egress.py
+
+[Unit]
+Description=BioAgent A1 sandbox egress whitelist proxy (AF_UNIX)
+Documentation=https://github.com/lcviovoiv-bot/bioagent
+After=network-online.target
+Wants=network-online.target
+# 与 kernel 单元相互独立：代理先起，kernel 重启不影响代理（沙箱出口不断）。
+# 5 分钟内 5 次启动失败就停住，不进入重启风暴。
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# User/Group 决定 /run/a1-egress 的属主；kernel 单元的 Group= 必须与之一致，
+# 才能读到 0660 的 socket。
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/biomni/a1-kernel-prototype/app
+# 白名单追加（可选）：A1_EGRESS_ALLOWLIST=dom1,dom2
+EnvironmentFile=-/etc/biomni-worker/a1-egress.env
+UnsetEnvironment=PYTHONPATH PYTHONHOME
+Environment=PYTHONIOENCODING=utf-8
+Environment=PYTHONUNBUFFERED=1
+# socket 路径以命令行参数为准；env 里只放白名单，避免两处配置打架。
+ExecStart=/opt/biomni/a1-kernel-prototype/venv/bin/python /opt/biomni/a1-kernel-prototype/app/a1_sandbox_egress.py --socket /run/a1-egress/proxy.sock
+
+# systemd 负责创建 /run/a1-egress（0750，属主 ubuntu:ubuntu），进程退出后删除。
+RuntimeDirectory=a1-egress
+RuntimeDirectoryMode=0750
+
+# 崩溃必须自愈：沙箱出网断掉时，agent 的每一步联网都会失败，不能等人工。
+Restart=always
+RestartSec=2
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# 硬化。代理只需要：AF_UNIX 监听 + AF_INET/AF_INET6 出站 + 自己的 socket 文件。
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+# 每连接一线程，32 并发 → 线程数上限给到 ~128 有余量；内存按 256M 估
+# （纯转发、不缓冲请求体，实际 RSS 通常在 20M 量级）。
+TasksMax=128
+MemoryMax=256M
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=a1-egress
+
+[Install]
+WantedBy=multi-user.target

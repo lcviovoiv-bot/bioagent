@@ -1,0 +1,43 @@
+{
+  "idea_name": "02-chemprop-desc-hybrid",
+  "round": "round1",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7853325143641182,
+  "macro_mae": 0.578760864362788,
+  "macro_r2": 0.28923833828696766,
+  "macro_spearman": 0.5231522584780972,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8796624258189256,
+      "mae": 0.6306567114127517,
+      "r2": 0.2230753102049997,
+      "spearman": 0.4980293836436235,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6277679699325172,
+      "mae": 0.4760590810537635,
+      "r2": 0.29531383316870863,
+      "spearman": 0.5461310214501209,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8837267312249267,
+      "mae": 0.6246531472026143,
+      "r2": 0.1395012160819329,
+      "spearman": 0.3535344270671371,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.7501729304801034,
+      "mae": 0.5836745177820225,
+      "r2": 0.4990629936922295,
+      "spearman": 0.6949142017515071,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Chemprop 2.2.4 D-MPNN (hidden 300, depth 3, ffn 300) trained multitask on all 4 CYP pIC50 labels jointly with masked (NaN-ignored) losses; normalized RDKit 2D descriptors (--molecule-featurizers rdkit_2d, 200 dims) concatenated to the learned MPNN representation before the FFN. Trained on train_smiles.csv only (n=3924; per-enzyme n=1006-1890) with an internal 85/15 random split (data-seed 42) for early stopping (RMSE, 60 epochs max, patience 10, warmup 5, batch 64, AdamW default lr 1e-3). Seed 42 throughout. Challenge val used once for final evaluation, never for tuning. Post-processing: per-task clipping of predictions to the train label range [min,max] (one val molecule, OCNT-2328942, produced a numerical blow-up prediction of -456 for CYP2D6; clipping to the train range is standard pIC50 domain post-processing and changed macro_rmse from 7.13 to 0.785). Tests graph+descriptor hybrid vs graph-only (idea 01) and descriptor-only baseline (macro_rmse 0.784).",
+  "model": "chemprop-2.2.4 D-MPNN + rdkit_2d descriptors, multitask",
+  "post_processing": "per-task clip to train label range"
+}

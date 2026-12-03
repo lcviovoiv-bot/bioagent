@@ -13,7 +13,9 @@ import {
   type A1LoopResult,
 } from "./a1-loop";
 import { createA1WorkerExecutor, type A1WorkerExecutorConfig } from "./a1-worker-executor";
+import { guardA1NativeToolCalls } from "./a1-native-tool-call";
 import { kernelA1Config, kernelA1Enabled, runKernelA1Turn } from "./a1-kernel-transport";
+import { upstreamExecTimeoutMs } from "./upstream-config";
 
 export type StrictA1TurnInput = {
   query: string;
@@ -35,6 +37,18 @@ export type StrictA1TurnInput = {
    * conversation data lake to exactly this set before the prompt is built.
    */
   kernelInputFiles?: string[];
+  /**
+   * 项目设置（Settings → Projects 三块）渲染成的一块文本 + 自动附加的技能 slug。
+   * kernel 传输原样交给内核；loop 传输追加到自己的系统提示末尾（它是本进程
+   * 拼的提示，能直接改）。
+   */
+  projectContext?: string;
+  projectSkills?: string[];
+  /**
+   * 用户级记忆格式化后的一段文本。kernel 传输把它交给上游进程，本进程无法
+   * 改写其系统提示，因此只有 loop 传输会注入（见 W10 报告的边界说明）。
+   */
+  userMemoryBlock?: string;
 };
 
 export type StrictA1TurnResult = {
@@ -107,6 +121,8 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       config,
       turnId: input.kernelTurnId,
       inputFiles: input.kernelInputFiles,
+      projectContext: input.projectContext,
+      projectSkills: input.projectSkills,
     });
     // The upstream kernel does not expose provider token usage yet. Do not
     // invent a number; the caller's billing path must see zero.
@@ -126,7 +142,7 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
   // A test/seam completer does not need provider credentials.
   const config = input.complete ? input.config : (input.config ?? resolveLlmConfig());
 
-  const complete: A1Completer = input.complete ?? (async (messages, onDelta, signal) => {
+  const complete: A1Completer = input.complete ?? guardA1NativeToolCalls(async (messages, onDelta, signal) => {
     if (!config) throw new Error("a1_model_configuration_unavailable");
     const result = await chatCompletionStream({
       messages: toLlm(messages),
@@ -145,6 +161,8 @@ export async function runStrictA1Turn(input: StrictA1TurnInput): Promise<StrictA
       query: input.query,
       history: input.history,
       context: { conversationId: input.conversationId, ...input.context },
+      userMemoryBlock: input.userMemoryBlock,
+      projectContext: input.projectContext,
       complete,
       executor,
       signal: input.signal,
@@ -189,12 +207,14 @@ export function strictA1WorkerConfig(
   const baseUrl = env.BIOMNI_A1_CHAT_URL?.trim();
   const token = env.BIOMNI_A1_CHAT_TOKEN?.trim();
   if (!baseUrl || !token) return undefined;
-  const timeoutMs = Number(env.BIOMNI_A1_CHAT_TIMEOUT_MS || 900_000);
+  // 与内核传输同一口径：显式毫秒级 env > 上游 `BIOMNI_TIMEOUT_SECONDS`（默认 600s）。
+  const upstreamTimeoutMs = upstreamExecTimeoutMs(env);
+  const timeoutMs = Number(env.BIOMNI_A1_CHAT_TIMEOUT_MS || upstreamTimeoutMs);
   const sessionId = (conversationId.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120) || "chat");
   return {
     baseUrl,
     token,
     sessionId,
-    timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 900_000,
+    timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : upstreamTimeoutMs,
   };
 }

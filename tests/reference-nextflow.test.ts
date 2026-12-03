@@ -161,7 +161,11 @@ test("unterminated triple literals with long backslash runs finish within a boun
         { path: 'conf/portable.config', content: '' }
       ] });
     }`;
-  const child = spawnSync(process.execPath, [...process.execArgv, "--input-type=module", "-e", script], {
+  // Spawn a bare Node with its built-in type stripping. Inheriting
+  // `process.execArgv` would forward the tsx loader, which hands `-e` scripts to
+  // the CJS interpreter — the ESM `import` then fails with "does not provide an
+  // export named …". Node 22 (what CI pins) strips types natively.
+  const child = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", script], {
     encoding: "utf8", timeout: 10000,
   });
   assert.equal(child.error, undefined, String(child.error));

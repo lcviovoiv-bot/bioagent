@@ -2,7 +2,7 @@ package auth
 
 import (
 	"encoding/json"
-	"github.com/lcviovoiv-bot/Biomni/control/internal/demopolicy"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/demopolicy"
 	"net/http"
 	"os"
 	"time"

@@ -1,0 +1,48 @@
+{
+ "requested": "https://docs.phylo.bio/",
+ "ts": "2026-11-18T08:57:01.588Z",
+ "docStatus": [],
+ "url": "chrome-error://chromewebdata/",
+ "title": "docs.phylo.bio",
+ "ready": "complete",
+ "htmlLen": 187302,
+ "bodyKids": 3,
+ "scripts": 2,
+ "chars": 108,
+ "head": "无法访问此网站\n\ndocs.phylo.bio 意外终止了连接。\n\n请试试以下办法：\n\n检查网络连接\n检查代理服务器和防火墙\n运行 Windows 网络诊断\nERR_CONNECTION_CLOSED\n重新加载\n详情",
+ "ctrls": [
+  {
+   "tag": "a",
+   "role": "",
+   "text": "检查代理服务器和防火墙",
+   "href": "#buttons",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "a",
+   "role": "",
+   "text": "运行 Windows 网络诊断",
+   "href": "javascript:diagnoseErrors()",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "重新加载",
+   "href": "",
+   "type": "",
+   "disabled": false
+  },
+  {
+   "tag": "button",
+   "role": "",
+   "text": "详情",
+   "href": "",
+   "type": "",
+   "disabled": false
+  }
+ ],
+ "n": 4
+}

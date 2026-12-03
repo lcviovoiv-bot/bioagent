@@ -1,10 +1,16 @@
+// Must stay the first import: the client resolves a relative SQLite URL against
+// the directory of the schema it was generated from, so a suite that assigned
+// DATABASE_URL in its own body raced its own imports. It also keeps the fixture
+// out of the checkout: a database left behind in `prisma/` made the next run
+// reuse rows and fail on a duplicate primary key.
+import { ownedDbDir, ownedDbFile } from "./support/owned-db-env";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "child_process";
 import { PrismaClient } from "@prisma/client";
 
-const dbUrl = "file:./chat-isolation.db";
-process.env.DATABASE_URL = dbUrl;
+const dbPath = ownedDbFile;
+const dbUrl = `file:${dbPath}`;
 process.env.BIOMNI_CHAT_LLM = "0";
 delete process.env.DEEPSEEK_API_KEY;
 delete process.env.LLM_API_KEY;
@@ -36,7 +42,7 @@ let sessionA = "";
 let sessionB = "";
 
 before(async () => {
-  await import("fs/promises").then((m) => m.rm("prisma/chat-isolation.db", { force: true }).catch(() => undefined));
+  await import("fs/promises").then((m) => m.rm(dbPath, { force: true }).catch(() => undefined));
   execSync("npx prisma db push --skip-generate --accept-data-loss", {
     env: { ...process.env, DATABASE_URL: dbUrl },
     stdio: "inherit",
@@ -65,8 +71,8 @@ before(async () => {
 });
 
 after(async () => {
-  const { unlink } = await import("fs/promises");
-  await unlink("prisma/chat-isolation.db").catch(() => undefined);
+  const { rm } = await import("fs/promises");
+  await rm(ownedDbDir, { recursive: true, force: true }).catch(() => undefined);
 });
 
 describe("chat threads are per-user", () => {

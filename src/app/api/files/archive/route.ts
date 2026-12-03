@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     const body = await readJsonObject(req, 64 * 1024);
     const paths = parseArchivePaths(body.paths);
     if (paths.length > ARCHIVE_MAX_FILES) return NextResponse.json({ error: "too_many" }, { status: 400 });
-    const { zipBytes, count } = await buildFilesArchive(userId, paths);
+    const { zipBytes, count, skipped } = await buildFilesArchive(userId, paths);
     return new Response(zipBytes, {
       status: 200,
       headers: {
@@ -48,6 +48,9 @@ export async function POST(req: Request) {
         "Content-Disposition": contentDisposition(),
         "X-Content-Type-Options": "nosniff",
         "X-Archive-File-Count": String(count),
+        // Rows whose blob is gone are dropped rather than failing the download;
+        // the count lets the UI say so instead of silently shipping fewer files.
+        "X-Archive-Skipped-Count": String(skipped.length),
         "Cache-Control": "private, no-store",
       },
     });

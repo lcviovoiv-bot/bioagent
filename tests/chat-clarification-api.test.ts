@@ -349,7 +349,7 @@ describe("POST /api/chat — clarification submission", () => {
     });
     assert.equal(res.status, 200);
     const body = (await res.json()) as { decision: { action: string }; reply: string };
-    assert.notEqual(body.decision.action, "propose");
+    assert.notEqual(body.decision.action, "clarify", "a complete intake must not re-ask what it was just given");
     assert.doesNotMatch(body.reply, /计划已锁定|已进入执行队列/);
     const afterCounts = await counts(prisma);
     assert.equal(afterCounts.jobs, before.jobs);
@@ -359,7 +359,7 @@ describe("POST /api/chat — clarification submission", () => {
   });
 });
 
-describe("POST /api/chat — a complete dataset really proposes", () => {
+describe("POST /api/chat — a complete dataset really executes", () => {
   it("drafts only after the missing group column is answered, and still does not freeze", async () => {
     const prisma = new PrismaClient();
     const dir = join(process.cwd(), "blobs", OWNER, projectId, "in");
@@ -422,17 +422,16 @@ describe("POST /api/chat — a complete dataset really proposes", () => {
         decision: { action: string };
         cards: { kind: string; plan?: { status: string; pipelineId: string } }[];
       };
-      assert.equal(answeredBody.decision.action, "propose");
-      const planCard = answeredBody.cards.find((entry) => entry.kind === "plan");
-      assert.ok(planCard?.plan, "a complete dataset drafts a plan");
-      assert.equal(planCard?.plan?.status, "draft");
-      assert.equal(planCard?.plan?.pipelineId, "bulk-rnaseq-v1");
+      // Upstream biomni has no plan to approve: answering the intake hands the
+      // work to the A1 turn, so the turn creates no plan, no job and no bill.
+      assert.equal(answeredBody.decision.action, "execute", "a complete intake is handed to A1");
+      assert.equal(answeredBody.cards.some((entry) => entry.kind === "plan"), false, JSON.stringify(answeredBody));
 
       const snapshot = await counts(prisma);
-      assert.equal(snapshot.drafts, 1);
-      assert.equal(snapshot.jobs, 0, "draft is not a submitted job");
-      assert.equal(snapshot.bills, 0, "no bill before the task-card approve");
-      assert.equal(snapshot.frozen, 0, "drafting never freezes credits");
+      assert.equal(snapshot.drafts, 0, "a chat turn never drafts a plan");
+      assert.equal(snapshot.jobs, 0);
+      assert.equal(snapshot.bills, 0);
+      assert.equal(snapshot.frozen, 0, "no credits are frozen by a chat turn");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -516,7 +515,7 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
       assert.equal(firstBody.retryable, true);
 
       const afterFirst = await counts(prisma);
-      assert.equal(afterFirst.drafts, before.drafts + 1, "exactly one draft run despite the injected post-draft fault");
+      assert.equal(afterFirst.drafts, before.drafts, "a chat turn drafts nothing, fault or not");
       assert.equal(afterFirst.frozen, before.frozen, "wallet freeze unchanged");
       assert.equal(afterFirst.available, before.available, "wallet available unchanged");
 
@@ -538,7 +537,7 @@ describe("POST /api/chat — retry after a persisted draft is idempotent (CTRL-2
       assert.ok(retryBody.reply.length > 0, "the recovered turn returns the persisted answer");
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not duplicate the draft (1, not 2)");
+      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not create a draft either");
       assert.equal(afterRetry.frozen, before.frozen, "wallet freeze unchanged after recovery");
       assert.equal(afterRetry.available, before.available, "wallet available unchanged after recovery");
 
@@ -623,7 +622,7 @@ describe("POST /api/chat/stream — preflight and events", () => {
   });
 });
 
-describe("tool dispatch must not draft on a non-propose turn (P1-②)", () => {
+describe("tool dispatch must not hand off on a non-execute turn (P1-②)", () => {
   // A routed Biomni tool drafts a plan through the gateway. On an
   // explain/inspect/clarify turn the model may still emit a tool call; the
   // dispatch gate must refuse it upstream so no AnalysisPlan appears.
@@ -645,7 +644,7 @@ describe("tool dispatch must not draft on a non-propose turn (P1-②)", () => {
     await prisma.$disconnect();
   });
 
-  it("still allows a read-only native tool on a non-propose turn", async () => {
+  it("still allows a read-only native tool on a non-execute turn", async () => {
     const { dispatchAgentTool } = await import("../src/lib/agent/engine");
     const out = await dispatchAgentTool("find_restriction_sites", JSON.stringify({ dna_sequence: "GAATTC" }), {
       projectId,
@@ -722,13 +721,11 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(firstBody.retryable, true);
 
       const afterFirst = await counts(prisma);
-      assert.equal(afterFirst.drafts, before.drafts + 1, "exactly one draft run despite the injected fault");
+      assert.equal(afterFirst.drafts, before.drafts, "a chat turn drafts nothing, fault or not");
       assert.equal(afterFirst.frozen, before.frozen, "no freeze");
       assert.equal(afterFirst.available, before.available, "no debit");
-      const draft = await prisma.agentRun.findFirstOrThrow({
-        where: { userId: OWNER, id: { notIn: [...existingRunIds] } },
-      });
-      assert.equal(draft.conversationId, conversationId, "the A1 draft run is bound at creation before finalization fails");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "the retired plan layer must not create a run at finalization");
 
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification },
@@ -743,10 +740,10 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(retryBody.clarificationState.submissionId, clarification.submissionId);
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not draft a second run");
+      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not draft a run either");
       assert.equal(afterRetry.frozen, before.frozen, "no freeze after recovery");
-      const bound = await prisma.agentRun.findUniqueOrThrow({ where: { id: draft.id } });
-      assert.equal(bound.conversationId, conversationId, "recovery preserves the draft run's conversation binding");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "recovery still creates no run");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -784,11 +781,9 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(first.status, 409);
       assert.equal(((await first.json()) as { code: string }).code, "clarification_processing");
       const afterFirst = await counts(prisma);
-      assert.equal(afterFirst.drafts, before.drafts + 1, "exactly one draft run despite the injected fault");
-      const draft = await prisma.agentRun.findFirstOrThrow({
-        where: { userId: OWNER, id: { notIn: [...existingRunIds] } },
-      });
-      assert.equal(draft.conversationId, conversationId, "the A1 draft run is bound at creation before finalization fails");
+      assert.equal(afterFirst.drafts, before.drafts, "a chat turn drafts nothing, fault or not");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "the retired plan layer must not create a run at finalization");
 
       const retry = await call("/api/chat", {
         body: { query: "提交澄清回答", conversationId, clarification },
@@ -799,9 +794,9 @@ describe("POST /api/chat — finalization fault injection (CTRL-230-finalization
       assert.equal(retryBody.clarificationState.status, "submitted");
 
       const afterRetry = await counts(prisma);
-      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not draft a second run");
-      const bound = await prisma.agentRun.findUniqueOrThrow({ where: { id: draft.id } });
-      assert.equal(bound.conversationId, conversationId, "recovery preserves the draft run's conversation binding");
+      assert.equal(afterRetry.drafts, afterFirst.drafts, "recovery must not draft a run either");
+      assert.equal(await prisma.agentRun.count({ where: { userId: OWNER, id: { notIn: [...existingRunIds] } } }), 0,
+        "recovery still creates no run");
     } finally {
       await prisma.projectFile.deleteMany({ where: { projectId } });
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);

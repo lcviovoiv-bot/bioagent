@@ -1,0 +1,76 @@
+{
+  "idea_name": "08-kpgt-tta",
+  "round": "round5",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.705986121599048,
+  "macro_mae": 0.5202603784236851,
+  "macro_r2": 0.42055280711981785,
+  "macro_spearman": 0.6405654466770236,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7725271668556026,
+      "mae": 0.5699403741186305,
+      "r2": 0.40079647271486163,
+      "spearman": 0.614140099112378,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5705555988801895,
+      "mae": 0.4275843039507959,
+      "r2": 0.4179056517078167,
+      "spearman": 0.6587054780139023,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8305317858473114,
+      "mae": 0.5853678336123008,
+      "r2": 0.23997689752802198,
+      "spearman": 0.5019873790280784,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.650329934813089,
+      "mae": 0.49814900201301315,
+      "r2": 0.6235322065285711,
+      "spearman": 0.787428830553736,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Test-time augmentation (TTA) of the frozen round-4 KPGT winner, inference-only. Environment was rebuilt from scratch (torch 2.2.1+cpu, dgl 2.1.0, KPGT repo lihan97/KPGT, pretrained LiGhT-base base.pth) and validated by reproducing the R4 single-view val predictions to max abs diff 3.4e-6 from the frozen fine-tuned checkpoint (artifacts/kpgt_full.pt). Two TTA axes, K=8 views each: (A) atom-order TTA - 7 randomized-SMILES re-featurizations per compound plus the canonical view; the LiGhT model was verified exactly permutation-equivariant (max abs diff 1e-7 under node relabeling with consistently remapped path annotations), so the view variance (mean per-compound sd 0.023 pIC50 units) comes solely from the featurizer's non-canonical shortest-path tie-breaking (networkx BFS order depends on atom numbering); (B) MC-dropout - 8 stochastic forward passes with dropout active at inference (attn/feat/predictor dropout p in {0.02,0.05,0.10}); the checkpoint was trained with dropout 0, so this is test-time noise ensembling, not classic MCD. Standalone val macro_rmse: single view 0.7300; atom-order mean 0.7307; MC-dropout p=0.02/0.05/0.10: 0.7296/0.7278/0.7272; atom+MCD(0.05) pooled 0.7284. TTA-in-fusion: the R4 per-enzyme non-negative ridge meta-learner was refit on the 5 OOF columns exactly per the R4 protocol (validated: reproduces the R4 fused macro_rmse 0.7059861 to 1e-9; the stored meta JSON omits the ridge intercept, so refitting on OOF is the exact path), then the KPGT member's val column was swapped for each TTA variant: atom 0.7063, MCD 0.7069/0.7074/0.7088, atom+MCD 0.7067; 5-member simple mean with TTA 0.7182. Conclusion: TTA is neutral-to-negative - the small standalone MCD gain (0.7300 -> 0.7272) does not transfer through the fusion (0.7060 -> 0.7063-0.7088), and atom-order TTA is a no-op up to featurizer tie-breaking noise. The delivered predictions_val.csv is therefore the best fusion config, the reproduced R4 5-member fusion (macro_rmse 0.7060); no val-label selection changed the model, as the selected config is the R4 baseline itself. No retraining was done; train split used only via the frozen checkpoint and OOF.",
+  "tta_standalone_macro_rmse": {
+    "r4_single_view": 0.7300141274120487,
+    "tta_atom": 0.7306777952605785,
+    "tta_mcd_p0.02": 0.7296344090441268,
+    "tta_mcd_p0.05": 0.7277824049450252,
+    "tta_mcd_p0.10": 0.7271777285673547,
+    "tta_atom_plus_mcd005": 0.7284230997282937
+  },
+  "tta_fusion_macro_rmse": {
+    "fused_r4_single_view": 0.705986121599048,
+    "fused_tta_atom": 0.7063120538590938,
+    "fused_tta_mcd_p0.02": 0.7068624179145568,
+    "fused_tta_mcd_p0.05": 0.7073508301788352,
+    "fused_tta_mcd_p0.10": 0.7087888225652813,
+    "fused_tta_atom_plus_mcd005": 0.70671108998186,
+    "mean5_tta_atom_plus_mcd005": 0.7181560147930846
+  },
+  "tta_diagnostics": {
+    "atom_view_pred_sd_mean": 0.022617090066953453,
+    "atom_view_pred_sd_p95": 0.05340045007623435,
+    "atom_vs_det_max_abs_diff": 0.573063137366745,
+    "mcd_p0.02_view_sd_mean": 0.07368629721210482,
+    "mcd_p0.02_vs_det_mean_abs_diff": 0.02674088124370151,
+    "mcd_p0.05_view_sd_mean": 0.11650728784748182,
+    "mcd_p0.05_vs_det_mean_abs_diff": 0.04945134513348259,
+    "mcd_p0.1_view_sd_mean": 0.16136283090046843,
+    "mcd_p0.1_vs_det_mean_abs_diff": 0.08766809822513917
+  },
+  "meta_refit_repro_macro_rmse": 0.705986121599048,
+  "best_fusion_config": "fused_r4_single_view",
+  "r4_reference": {
+    "kpgt_standalone": 0.73,
+    "fusion5": 0.706
+  },
+  "predictions_file": "predictions_val.csv"
+}

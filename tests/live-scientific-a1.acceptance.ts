@@ -199,8 +199,8 @@ test("LIVE: full Airway input, approved scientific A1, immutable artifacts and o
     import("../src/lib/db"),
     import("../src/lib/auth"),
     import("../src/app/api/files/route"),
-    import("../src/app/api/runs/route"),
-    import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
+    import("../src/lib/agent/runtime/submit-and-dispatch"),
+    import("../src/lib/agent/runtime/approve-and-dispatch"),
     import("../services/biomni-worker/worker"),
     import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route"),
   ]);

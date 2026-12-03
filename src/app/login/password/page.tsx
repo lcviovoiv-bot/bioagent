@@ -10,6 +10,13 @@ import { T, useI18n } from "@/lib/i18n";
 const FIELD =
   "w-full rounded-md border border-[#e1e5ee] bg-white px-3.5 py-3 text-sm text-[#0f1115] outline-none transition-colors placeholder:text-[#81858C] focus-visible:ring-2 focus-visible:ring-[#4176E6]";
 
+function safeNextPath(): string | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("next")?.trim() || "";
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
+  return raw;
+}
+
 export default function PasswordLoginPage() {
   const router = useRouter();
   const { tx } = useI18n();
@@ -42,7 +49,9 @@ export default function PasswordLoginPage() {
         return;
       }
       saveSession(data.user.id, data.token);
-      router.replace("/new");
+      const next = safeNextPath();
+      if (next) router.replace(next);
+      else router.replace("/new");
     } catch {
       setError("网络异常，登录失败");
     } finally {
@@ -87,7 +96,7 @@ export default function PasswordLoginPage() {
           <button
             type="submit"
             disabled={busy}
-            className="pressable w-full rounded-md bg-[#4176E6] px-4 py-3 text-sm font-semibold text-[#0F1115] transition-colors hover:bg-[#4176E6] disabled:cursor-not-allowed disabled:opacity-60"
+            className="pressable w-full rounded-md bg-[#4176E6] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3565D1] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? <T>{"正在登录…"}</T> : <T>{"登录"}</T>}
           </button>

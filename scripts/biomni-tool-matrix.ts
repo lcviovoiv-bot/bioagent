@@ -64,6 +64,27 @@ type MatrixTool = {
   executionStatus: string | null;
   paramParity: ParamParity | null;
   oracleReceipt: OracleReceiptSummary | null;
+  workerRoutable: boolean;
+  workerBlocked: boolean;
+  workerParamAligned: boolean;
+};
+
+type UpstreamFunctionOnlyEntry = {
+  tool: string;
+  module: string;
+  name: string;
+  oracleReceipt: OracleReceiptSummary | null;
+  runnable: boolean;
+  validated: boolean;
+};
+
+type ExtToolEntry = {
+  name: string;
+  module: string;
+  upstreamPr: number;
+  description: string;
+  sourceFile: string;
+  testFile: string;
 };
 
 type OracleReceiptSummary = {
@@ -108,6 +129,7 @@ const INVENTORY_PATH = join(REPO, "data", "biomni-tools", "inventory.json");
 const OUTPUT_PATH = join(REPO, "data", "biomni-tools", "tool-matrix.json");
 const ORACLE_RECEIPTS_PATH = join(REPO, "data", "biomni-tools", "tool-oracle-receipts.json");
 const OFFLINE_TOOLS_PATH = join(REPO, "services", "biomni-worker", "offline_tools.py");
+const EXT_TOOLS_INIT_PATH = join(REPO, "services", "biomni-worker", "ext_tools", "__init__.py");
 const UPSTREAM_TOOL_DIR = join(REPO, "upstream", "biomni", "biomni", "tool");
 const TESTS_DIR = join(REPO, "tests");
 
@@ -136,6 +158,72 @@ function loadPartialOfflineToolKeys(): Set<string> {
     if (match[3] === "partial") keys.add(`${match[2]}.${match[1]}`);
   }
   return keys;
+}
+
+function loadParamAlignmentAdapterKeys(): string[] {
+  const text = readFileSync(OFFLINE_TOOLS_PATH, "utf8");
+  const start = text.indexOf("PARAM_ALIGNMENT_ADAPTERS:");
+  const end = text.indexOf("def normalize_tool_params", start);
+  if (start === -1 || end === -1) return [];
+  const section = text.slice(start, end);
+  const keys: string[] = [];
+  for (const m of section.matchAll(/^ {4}"([a-z0-9_]+\.[a-zA-Z0-9_]+)":\s*\{/gm)) {
+    keys.push(m[1]);
+  }
+  return keys.sort();
+}
+
+function loadRegisteredFunctionOnlyTools(receipts: Map<string, OracleReceipt>): UpstreamFunctionOnlyEntry[] {
+  const text = readFileSync(OFFLINE_TOOLS_PATH, "utf8");
+  const start = text.indexOf("REGISTERED_UPSTREAM_FUNCTION_ONLY:");
+  if (start === -1) return [];
+  const section = text.slice(start);
+  const entries: UpstreamFunctionOnlyEntry[] = [];
+  for (const m of section.matchAll(/"tool":\s*"([a-z0-9_]+)\.([a-zA-Z0-9_]+)"/g)) {
+    const mod = m[1];
+    const name = m[2];
+    const evidence = oracleEvidenceFor(mod, name, receipts);
+    const passing = evidence !== null && evidence.status === "pass" && !evidence.stale;
+    entries.push({
+      tool: `${mod}.${name}`,
+      module: mod,
+      name,
+      oracleReceipt: evidence,
+      runnable: passing,
+      validated: passing && Boolean(evidence?.validated),
+    });
+  }
+  return entries.sort((a, b) => a.tool.localeCompare(b.tool));
+}
+
+function loadExtToolsCatalog(): ExtToolEntry[] {
+  let text: string;
+  try {
+    text = readFileSync(EXT_TOOLS_INIT_PATH, "utf8");
+  } catch {
+    return [];
+  }
+  const entries: ExtToolEntry[] = [];
+  const pattern =
+    /\{\s*"name":\s*"([^"]+)",\s*"module":\s*"([^"]+)",\s*"upstream_pr":\s*(\d+),\s*"needs":\s*\[[^\]]*\],\s*"description":\s*"([^"]+)"/g;
+  for (const m of text.matchAll(pattern)) {
+    const mod = m[2];
+    const srcFile =
+      mod === "literature"
+        ? "services/biomni-worker/ext_tools/literature_ext.py"
+        : mod === "genomics"
+          ? "services/biomni-worker/ext_tools/genomics_ext.py"
+          : "services/biomni-worker/ext_tools/database_ext.py";
+    entries.push({
+      name: m[1],
+      module: mod,
+      upstreamPr: Number(m[3]),
+      description: m[4],
+      sourceFile: srcFile,
+      testFile: "services/biomni-worker/test_oracle_ext_tools.py",
+    });
+  }
+  return entries.sort((a, b) => a.module.localeCompare(b.module) || a.name.localeCompare(b.name));
 }
 
 /**
@@ -246,7 +334,13 @@ function paramParityFor(
     : { category: "needs_review", pythonOnly, tsOnly, requiredMismatch };
 }
 
-function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] } {
+function buildMatrix(): {
+  summary: Record<string, unknown>;
+  tools: MatrixTool[];
+  upstreamFunctionOnlyTools: UpstreamFunctionOnlyEntry[];
+  extTools: ExtToolEntry[];
+  paramAlignmentAdapters: string[];
+} {
   const { tools: inventoryTools, versionHash } = loadInventoryTools();
   const registryTools = ALL_BIOAGENT_TOOLS();
   const testReferences = loadTestReferences();
@@ -287,6 +381,9 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
       executionStatus: tool.executionStatus ?? null,
       paramParity: parity,
       oracleReceipt: null,
+      workerRoutable: reg?.kind === "native",
+      workerBlocked: reg?.kind !== "native",
+      workerParamAligned: parity === null,
     });
   }
 
@@ -315,29 +412,43 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
       executionStatus: null,
       paramParity: null,
       oracleReceipt: null,
+      workerRoutable: reg.kind === "native",
+      workerBlocked: reg.kind !== "native",
+      workerParamAligned: true,
     });
   }
 
-  // 3) A-batch oracle execution evidence (B2-2). A receipt only lifts
-  //    `runnable`/`validated` while its recorded source hashes still match.
-  //    Partial offline mirrors never validate, even with a passing exact receipt.
+  // 3) Oracle execution evidence (B2-2 + A11). A receipt only lifts
+  //    `runnable`/`validated`/`workerRoutable` while its recorded source hashes
+  //    still match. Partial offline mirrors never validate.
   const oracleReceipts = loadOracleReceipts();
   const partialOffline = loadPartialOfflineToolKeys();
+  const paramAlignmentAdapters = loadParamAlignmentAdapterKeys();
+  const paramAdapterSet = new Set(paramAlignmentAdapters);
   for (const row of matrix) {
+    const key = `${row.module}.${row.name}`;
+    if (paramAdapterSet.has(key)) {
+      row.workerParamAligned = true;
+    }
     const evidence = oracleEvidenceFor(row.module, row.name, oracleReceipts);
     if (!evidence) continue;
-    const partial = partialOffline.has(`${row.module}.${row.name}`);
+    const partial = partialOffline.has(key);
     row.oracleReceipt = partial ? { ...evidence, validated: false } : evidence;
     if (evidence.status === "pass" && !evidence.stale) {
       row.runnable = true;
-      // `validated` is decided by the receipt recorder (real executed exact
-      // comparison); the matrix must not re-derive it from loose parity modes.
-      // Partial mirrors stay unvalidated regardless of receipt.validated.
       row.validated = evidence.validated && !partial;
+      row.workerRoutable = true;
+      row.workerBlocked = false;
     }
   }
 
   matrix.sort((a, b) => a.module.localeCompare(b.module) || a.name.localeCompare(b.name));
+
+  const upstreamFunctionOnlyTools = loadRegisteredFunctionOnlyTools(oracleReceipts);
+  const extTools = loadExtToolsCatalog();
+  const oracleModulesCovered = new Set(
+    [...oracleReceipts.values()].filter((r) => r.status === "pass" && !r.stale).map((r) => r.module),
+  ).size;
 
   const registeredCount = matrix.filter((t) => t.registered).length;
   const summary = {
@@ -357,7 +468,15 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
     validated: matrix.filter((t) => t.validated).length,
     oracleReceipts: matrix.filter((t) => t.oracleReceipt !== null).length,
     oracleReceiptsStale: matrix.filter((t) => t.oracleReceipt?.stale === true).length,
+    oracleModulesCovered,
     blocked: matrix.filter((t) => t.blocked).length,
+    workerRoutable: matrix.filter((t) => t.workerRoutable).length,
+    workerBlocked: matrix.filter((t) => t.workerBlocked).length,
+    workerRoutedUnblocked: matrix.filter((t) => t.kind === "routed" && t.workerRoutable).length,
+    workerParamAligned: matrix.filter((t) => t.workerParamAligned).length,
+    paramAlignmentAdapters: paramAlignmentAdapters.length,
+    upstreamFunctionOnlyRegistered: upstreamFunctionOnlyTools.length,
+    extToolsCount: extTools.length,
     paramParityDiffs: matrix.filter((t) => t.paramParity !== null).length,
     paramParityByCategory: matrix.reduce<Record<string, number>>((acc, t) => {
       if (t.paramParity) acc[t.paramParity.category] = (acc[t.paramParity.category] ?? 0) + 1;
@@ -366,11 +485,11 @@ function buildMatrix(): { summary: Record<string, unknown>; tools: MatrixTool[] 
     inventoryVersionHash: versionHash,
   };
 
-  return { summary, tools: matrix };
+  return { summary, tools: matrix, upstreamFunctionOnlyTools, extTools, paramAlignmentAdapters };
 }
 
 function main(): void {
-  const { summary, tools } = buildMatrix();
+  const { summary, tools, upstreamFunctionOnlyTools, extTools, paramAlignmentAdapters } = buildMatrix();
   const artifact = {
     schemaVersion: 3,
     definitions: {
@@ -381,14 +500,21 @@ function main(): void {
       validated:
         "requires recorded execution assertions; test text references alone never validate a tool. Lifted by data/biomni-tools/tool-oracle-receipts.json only while the recorded upstream-module and offline_tools.py SHA-256 values still match the tree. Tools with offline_tools.py matrix_coverage=partial never validate",
       oracleReceipt:
-        "A-batch oracle parity evidence (upstream function vs services/biomni-worker/offline_tools.py) recorded by services/biomni-worker/record_oracle_receipts.py",
+        "Oracle execution evidence recorded by services/biomni-worker/record_oracle_receipts.py (mirror parity, upstream direct execution, or mocked HTTP contract)",
+      workerRoutable:
+        "true when native or when a routed tool has a fresh passing oracle receipt unblocking BioAgent worker execution",
+      workerParamAligned:
+        "true when static TS/Python params match or are bridged by services/biomni-worker/offline_tools.py PARAM_ALIGNMENT_ADAPTERS",
       testReferenced: "literal text match in a test file; may include comments, error tests or mocks",
       paramParity: "static names and requiredness only; types/defaults/behavior still require review",
     },
     generatedBy: "scripts/biomni-tool-matrix.ts",
     method:
-      "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), test coverage, A-batch oracle receipts (data/biomni-tools/tool-oracle-receipts.json), and a static parity diff of TS params vs upstream Python schema. The registry/inventory join itself executes no tool; runnable/validated come only from recorded oracle receipts whose source hashes still match.",
+      "joins the AST inventory (224 upstream schemas), the TypeScript registry (native/routed), test coverage, oracle receipts (data/biomni-tools/tool-oracle-receipts.json), worker parameter-alignment adapters, registered upstream function-only tools, and P2 ext_tools catalog.",
     summary,
+    upstreamFunctionOnlyTools,
+    extTools,
+    paramAlignmentAdapters,
     tools,
   };
   writeFileSync(OUTPUT_PATH, JSON.stringify(artifact, null, 2) + "\n", "utf8");

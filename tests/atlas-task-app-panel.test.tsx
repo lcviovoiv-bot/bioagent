@@ -33,7 +33,10 @@ test("AppFrame renders the captured app tab, index breadcrumb and loading state"
   const html = renderToStaticMarkup(<AppFrame appId="target-atlas" tabTitle="Target Atlas (beta)" onClose={() => {}} />);
   assert.match(html, /Target Atlas \(beta\)/);
   assert.match(html, />index</);
-  assert.match(html, /Loading app\.\.\./);
+  // 加载态文案已随 app 壳本地化（AppFrame 按 useI18n().locale 切换），
+  // 默认 locale 是中文，因此渲染出「正在加载应用…」而不是 "Loading app..."。
+  assert.match(html, /正在加载应用/);
+  assert.doesNotMatch(html, /Loading app/);
   assert.match(html, /<iframe[^>]*title="Target Atlas \(beta\)"/);
   assert.match(html, /<iframe[^>]*data-app-src="\/bioagent-apps\/atlas\/index\.html"/);
   // Collapsible: both close affordances are buttons that collapse the panel, not links away.
@@ -46,7 +49,7 @@ test("AppFrame renders the MJFF bundle for the MJFF task session", () => {
   const html = renderToStaticMarkup(<AppFrame appId="mjff" tabTitle="MJFF T2T Parkinson's Atlas" onClose={() => {}} />);
   assert.match(html, /MJFF T2T Parkinson&#x27;s Atlas/);
   assert.match(html, /<iframe[^>]*data-app-src="\/bioagent-apps\/mjff\/index\.html"/);
-  assert.match(html, /Loading app\..\./);
+  assert.match(html, /正在加载应用/);
 });
 
 test("server-rendered AppFrame never fetches (bridge and query snapshot stay client-side)", () => {

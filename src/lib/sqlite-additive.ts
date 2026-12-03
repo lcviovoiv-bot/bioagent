@@ -54,8 +54,16 @@ ALTER TABLE "ScheduledTask" ADD COLUMN "leaseToken" TEXT;
 ALTER TABLE "ScheduledTask" ADD COLUMN "leaseUntil" DATETIME;
 `;
 
+// Mirrors `apply_sql()` in deploy/tencent-cloud/ensure-sqlite-additive.sh: a
+// constant default may be '' **or** any quoted literal ('{}', 'any', 'team'…).
+// The shell runner has always accepted the literal form ('20261121_alignment_additive.sql'
+// uses `DEFAULT '{}'` / `'classic'`); the parser was the stale side, so it is
+// widened here instead of contorting new migrations into `DEFAULT ''`.
+// BOOLEAN / INTEGER were added for Biomni Swarm's conversation columns
+// (`agentSwarm BOOLEAN NOT NULL DEFAULT 0`, `descendantCount INTEGER NOT NULL
+// DEFAULT 0`); the shell runner gained the same two forms in the same change.
 const ALTER_LINE =
-  /^ALTER TABLE "([A-Za-z_][A-Za-z0-9_]*)" ADD COLUMN "([A-Za-z_][A-Za-z0-9_]*)" (TEXT|DATETIME)(?: NOT NULL DEFAULT '')?;$/;
+  /^ALTER TABLE "([A-Za-z_][A-Za-z0-9_]*)" ADD COLUMN "([A-Za-z_][A-Za-z0-9_]*)" (TEXT|DATETIME|BOOLEAN|INTEGER)(?: NOT NULL DEFAULT (?:'(?:[^']|'')*'|0|1))?;$/;
 
 const MARKER_LINE = /^-- column ([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/;
 

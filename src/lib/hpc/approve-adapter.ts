@@ -33,7 +33,7 @@ function agentPipelines(): Set<string> {
 /**
  * Compute target for an approved plan.
  *
- * Complex tracks stay on the Python Biomni gateway sidecar (`biomni`).
+ * Complex tracks stay on the Python BioAgent gateway sidecar (`biomni`).
  * Tianhe / YH HPC uses only the adapters already in this repo:
  * - `tianhe-yh` — SSH gateway, `yhbatch` via `src/lib/hpc/tianhe.ts`
  * - `hpc-agent` — pull agent that submits `yhbatch` on the login node

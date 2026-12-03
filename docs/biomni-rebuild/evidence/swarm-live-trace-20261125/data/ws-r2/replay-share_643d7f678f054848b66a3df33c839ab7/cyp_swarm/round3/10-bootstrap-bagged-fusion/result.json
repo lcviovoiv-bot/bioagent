@@ -1,0 +1,127 @@
+{
+  "idea_name": "10-bootstrap-bagged-fusion",
+  "round": "round3",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7537010584804473,
+  "macro_mae": 0.5522598570812253,
+  "macro_r2": 0.34005410713343115,
+  "macro_spearman": 0.6103119117342126,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.8159293977826784,
+      "mae": 0.5930673118058296,
+      "r2": 0.33157605166460213,
+      "spearman": 0.5759280760739762,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.6007813205778874,
+      "mae": 0.4507346120427969,
+      "r2": 0.3545980369331634,
+      "spearman": 0.6445009890704948,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8995646508189938,
+      "mae": 0.6303546724453535,
+      "r2": 0.10838156479748229,
+      "spearman": 0.45086982515545876,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6985288647422296,
+      "mae": 0.5348828320309211,
+      "r2": 0.5656607751384768,
+      "spearman": 0.769948756636921,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Bootstrap bagging (B=8) of the round-2 winning top-3 OOF fusion pipeline. For each bootstrap b=0..7 (train rows resampled with replacement, rng seed 42+b): (a) chemprop D-MPNN multitask refit from scratch on the bootstrap sample (chemprop 2.2.4, identical hyperparams to round-1: hidden 300, depth 3, 60 epochs, seed 42+b, internal 80/10/10 split for checkpoint selection); (b) fingerprint stack refit: 12 base learners (RF/XGB/SVR/KNN x ECFP6/RDKit-desc/Avalon) fit on bootstrap labeled rows, combined with the FIXED round-1 OOF-fitted non-negative ridge coefficients (inner OOF ridge refit per bootstrap would cost 5x and coefficients are stable; bootstrap variance comes from the base learners); (c) 2D+3D LightGBM refit per enzyme on bootstrap rows with internal 15% holdout early stopping (identical params to round-2). Per-enzyme non-negative ridge meta-learner (alphas fixed at round-2 CV-chosen values) refit per bootstrap on the round-2 OOF design matrix restricted to the bootstrap-resampled labeled rows, then applied to the bootstrap val predictions. Final prediction = mean over the 8 bootstrap fused frames. Features (2D desc+Morgan2048, 3D WHIM/GETAWAY/USR/shape from 10 ETKDGv3 MMFF conformers, ECFP6/Avalon/desc blocks) are per-molecule and were computed once for train+val; bootstraps subset rows. All base models trained on train split only; val used for evaluation only.",
+  "n_bootstraps": 8,
+  "per_bootstrap_fused_macro_rmse": [
+    0.7736116644665798,
+    0.7720295270816511,
+    0.7714533400293432,
+    0.7812414835138731,
+    0.7847486704807639,
+    0.7607824947533596,
+    0.778989724973119,
+    0.7659222226692359
+  ],
+  "bag_plus_fullfit_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.812714537693205,
+        "mae": 0.590174205823876,
+        "r2": 0.33683301639346286,
+        "spearman": 0.5786919043411602,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.5969193606733012,
+        "mae": 0.44721334948358665,
+        "r2": 0.36286895077544357,
+        "spearman": 0.6450518847594736,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.8886835086488315,
+        "mae": 0.6215855369190453,
+        "r2": 0.1298211583893455,
+        "spearman": 0.4555701791583297,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.6926935273796839,
+        "mae": 0.5296562705069382,
+        "r2": 0.572887189606788,
+        "spearman": 0.7701821638235201,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7477527335987555,
+    "macro_mae": 0.5471573406833615,
+    "macro_r2": 0.35060257879126,
+    "macro_spearman": 0.612374033020621
+  },
+  "fixed_meta_bag_metrics": {
+    "per_enzyme": {
+      "CYP1A2": {
+        "rmse": 0.8168262028067587,
+        "mae": 0.5937064842895726,
+        "r2": 0.3301058867496217,
+        "spearman": 0.577195945448061,
+        "n": 298
+      },
+      "CYP2C9": {
+        "rmse": 0.6003960668932589,
+        "mae": 0.451466798897392,
+        "r2": 0.355425505277987,
+        "spearman": 0.6463343610825626,
+        "n": 279
+      },
+      "CYP2D6": {
+        "rmse": 0.9026266317655638,
+        "mae": 0.6315968982349212,
+        "r2": 0.10230136786758248,
+        "spearman": 0.45182388435696813,
+        "n": 306
+      },
+      "CYP3A4": {
+        "rmse": 0.701964910555851,
+        "mae": 0.5376284465451717,
+        "r2": 0.5613772584134941,
+        "spearman": 0.7697980088215387,
+        "n": 445
+      }
+    },
+    "n_val": 981,
+    "macro_rmse": 0.7554534530053582,
+    "macro_mae": 0.5535996569917644,
+    "macro_r2": 0.3373025045771713,
+    "macro_spearman": 0.6112880499272826
+  },
+  "round2_winner_macro_rmse": 0.7242799509407407
+}

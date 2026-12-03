@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { listAccessibleProjects } from "@/lib/projects/access";
+import { sharedConversationRole } from "@/lib/workbench/conversation-access";
 import { getPipeline } from "@/lib/pipelines/catalog";
 
 /**
@@ -21,6 +23,8 @@ export type WorkbenchTask = {
   status: string;
   pipelineId: string;
   projectId: string;
+  /** 侧栏任务分组 id；空串＝未分组（仍在「等待输入」区）。 */
+  groupId: string;
   createdAt: string;
   /**
    * True once the turn finished and nothing is still executing, i.e. the row is
@@ -60,50 +64,87 @@ function pipelineOf(planJson: string): string {
   }
 }
 
-export async function listWorkbenchTasks(userId: string, take = 50): Promise<WorkbenchTask[]> {
-  const conversations = await prisma.conversation.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    take,
-  });
-  const convIds = conversations.map((c) => c.id);
+/**
+ * 共享可见性：这个会话对当前用户是什么角色、归属人是谁。
+ *
+ * 语义口径（与 `/api/conversations` 的契约一致）：**成员能读对话内容，不能写，
+ * 不能看账本**。`role !== "owner"` 的行因此不带 run / pipeline / 计费明细 ——
+ * 这些属于归属人的执行与账单，只在 owner 自己的列表里出现。
+ */
+export type WorkbenchTaskVisibility = {
+  role: "owner" | "editor" | "viewer";
+  /** 会话归属人，也就是 run、作业与账单的归属人。 */
+  ownerUserId: string;
+  /** 来自项目共享（成员或工作区可见），不是本人创建。 */
+  shared: boolean;
+};
 
-  // First user turn gives a readable label for threads predating the stored
-  // title; last activity time keeps the ordering meaningful across sessions.
+export type ViewerWorkbenchTask = WorkbenchTask & WorkbenchTaskVisibility;
+
+type ConversationRow = {
+  id: string;
+  userId: string;
+  title: string | null;
+  projectId: string | null;
+  groupId: string;
+  createdAt: Date;
+};
+
+/** 首轮用户消息（标题兜底）+ 最后活动时间 + 最后一轮角色。 */
+async function loadActivity(conversations: readonly ConversationRow[]) {
   const firstByConv = new Map<string, string>();
   const lastByConv = new Map<string, Date>();
   const lastRoleByConv = new Map<string, string>();
-  if (convIds.length) {
-    const messages = await prisma.message.findMany({
-      where: { conversationId: { in: convIds } },
-      orderBy: { createdAt: "asc" },
-      select: { conversationId: true, role: true, content: true, createdAt: true },
-      take: 500,
-    });
-    for (const m of messages) {
-      if (m.role === "user" && !firstByConv.has(m.conversationId)) firstByConv.set(m.conversationId, m.content);
-      lastByConv.set(m.conversationId, m.createdAt);
-      lastRoleByConv.set(m.conversationId, m.role);
-    }
+  const convIds = conversations.map((c) => c.id);
+  if (!convIds.length) return { firstByConv, lastByConv, lastRoleByConv };
+
+  // Fetch the latest message per conversation without a global ascending `take`
+  // cap: an ascending cap (e.g. `take: 500`) silently drops the newest messages
+  // once total messages across candidate threads exceed 500, misclassifying
+  // answered conversations as "awaiting input" (`done: false`).
+  const latestMessages = await prisma.message.findMany({
+    where: { conversationId: { in: convIds } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    distinct: ["conversationId"],
+    select: { conversationId: true, role: true, createdAt: true },
+  });
+  for (const m of latestMessages) {
+    lastByConv.set(m.conversationId, m.createdAt);
+    lastRoleByConv.set(m.conversationId, m.role);
   }
 
-  // Newest run per conversation: a thread may draft a run per turn.
+  // Only untitled conversations need the first user turn as a fallback title.
+  const untitledIds = conversations.filter((c) => !c.title).map((c) => c.id);
+  if (untitledIds.length) {
+    const firstUserMessages = await prisma.message.findMany({
+      where: { conversationId: { in: untitledIds }, role: "user" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      distinct: ["conversationId"],
+      select: { conversationId: true, content: true },
+    });
+    for (const m of firstUserMessages) {
+      firstByConv.set(m.conversationId, m.content);
+    }
+  }
+  return { firstByConv, lastByConv, lastRoleByConv };
+}
+
+/** 每个会话最新的一次 run（线程每轮都可能新起草一个 run）与其封印管线。 */
+async function loadRuns(convIds: string[], runUserId: string) {
   const runByConv = new Map<string, { id: string; status: string }>();
-  if (convIds.length) {
-    const runs = await prisma.agentRun.findMany({
-      where: { userId, conversationId: { in: convIds } },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, status: true, conversationId: true },
-      take: 200,
-    });
-    for (const run of runs) {
-      if (!run.conversationId || runByConv.has(run.conversationId)) continue;
-      runByConv.set(run.conversationId, { id: run.id, status: run.status });
-    }
-  }
-
-  // One query for the sealed snapshots of exactly those runs.
   const pipelineByRun = new Map<string, string>();
+  if (!convIds.length) return { runByConv, pipelineByRun };
+  const runs = await prisma.agentRun.findMany({
+    where: { userId: runUserId, conversationId: { in: convIds } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, status: true, conversationId: true },
+    take: 200,
+  });
+  for (const run of runs) {
+    if (!run.conversationId || runByConv.has(run.conversationId)) continue;
+    runByConv.set(run.conversationId, { id: run.id, status: run.status });
+  }
+  // One query for the sealed snapshots of exactly those runs.
   if (runByConv.size) {
     const revisions = await prisma.agentPlanRevision.findMany({
       where: { runId: { in: [...runByConv.values()].map((r) => r.id) }, revision: 1 },
@@ -111,24 +152,112 @@ export async function listWorkbenchTasks(userId: string, take = 50): Promise<Wor
     });
     for (const revision of revisions) pipelineByRun.set(revision.runId, pipelineOf(revision.planJson));
   }
+  return { runByConv, pipelineByRun };
+}
 
+function toWorkbenchTask(
+  conversation: ConversationRow,
+  activity: Awaited<ReturnType<typeof loadActivity>>,
+  runs: Awaited<ReturnType<typeof loadRuns>>,
+): WorkbenchTask {
+  const run = runs.runByConv.get(conversation.id);
+  const at = activity.lastByConv.get(conversation.id) || conversation.createdAt;
+  const answered = activity.lastRoleByConv.get(conversation.id) === "assistant";
+  const stillRunning = Boolean(run && ACTIVE_RUN_STATUSES.has(run.status));
+  return {
+    id: conversation.id,
+    conversationId: conversation.id,
+    runId: run?.id || "",
+    title: conversation.title || taskTitleFromQuery(activity.firstByConv.get(conversation.id) || ""),
+    status: run?.status || "chat",
+    // An unsealed run has no pipeline yet; fall back to a neutral label.
+    pipelineId: run ? runs.pipelineByRun.get(run.id) || "" : "",
+    projectId: conversation.projectId ?? "",
+    groupId: conversation.groupId ?? "",
+    createdAt: at.toISOString(),
+    done: answered && !stillRunning,
+  };
+}
+
+export async function listWorkbenchTasks(userId: string, take = 50): Promise<WorkbenchTask[]> {
+  const conversations = await prisma.conversation.findMany({
+    // `parentSessionId: null` — a swarm member is a real session (S2.1), and a
+    // 60-member run must not push 60 rows into the sidebar. Children are reachable
+    // through their root's tree; the rail lists threads.
+    where: { userId, parentSessionId: null },
+    orderBy: { createdAt: "desc" },
+    // Only the scalars the sidebar renders. Conversation also carries the
+    // task's Markdown note (up to 100k chars); a full-row read would drag every
+    // note body through the sidebar query for nothing.
+    select: { id: true, userId: true, title: true, projectId: true, groupId: true, createdAt: true },
+    take,
+  });
+  const activity = await loadActivity(conversations);
+  const runs = await loadRuns(conversations.map((c) => c.id), userId);
   return conversations
-    .map((c) => {
-      const run = runByConv.get(c.id);
-      const at = lastByConv.get(c.id) || c.createdAt;
-      const answered = lastRoleByConv.get(c.id) === "assistant";
-      const stillRunning = Boolean(run && ACTIVE_RUN_STATUSES.has(run.status));
+    .map((c) => toWorkbenchTask(c, activity, runs))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, take);
+}
+
+/**
+ * 成员可见的任务列表：自己的会话 + 受邀项目里的会话 + 工作区可见项目里的会话。
+ *
+ * 只读语义：非 owner 的行**不带 run / pipeline / 计费明细**，并统一标成
+ * `done: true`（共享来的是归属人的历史，不是「等待你输入」的待办）。
+ */
+export async function listWorkbenchTasksForViewer(userId: string, take = 50, projectId?: string): Promise<ViewerWorkbenchTask[]> {
+  const projectRoles = new Map<string, "editor" | "viewer">();
+  for (const project of await listAccessibleProjects(userId)) {
+    const role = sharedConversationRole(project.role);
+    if (role) projectRoles.set(project.id, role);
+  }
+
+  // 共享会放大候选集：窗口留 4 倍再按「最后活动」精确排序取前 take 条。
+  const conversations = await prisma.conversation.findMany({
+    where: {
+      projectId,
+      // Same reason as the owner list: members are sessions, the rail is threads.
+      parentSessionId: null,
+      OR: [{ userId }, {
+        projectId: { in: [...projectRoles.keys()] },
+        sharedWithProjectId: { equals: prisma.conversation.fields.projectId },
+      }],
+    },
+    orderBy: { createdAt: "desc" },
+    take: Math.max(take * 4, take),
+    select: { id: true, userId: true, title: true, projectId: true, groupId: true, createdAt: true },
+  });
+
+  const visible: Array<{ conversation: ConversationRow; role: WorkbenchTaskVisibility["role"] }> = [];
+  for (const conversation of conversations) {
+    if (conversation.userId === userId) {
+      visible.push({ conversation, role: "owner" });
+      continue;
+    }
+    if (!conversation.projectId) continue;
+    const role = projectRoles.get(conversation.projectId);
+    if (role) visible.push({ conversation, role });
+  }
+
+  const activity = await loadActivity(visible.map((row) => row.conversation));
+  const ownedIds = visible.filter((row) => row.role === "owner").map((row) => row.conversation.id);
+  // 只在 owner 自己的会话上读 run：共享行不能带出归属人的执行/账单细节。
+  const runs = await loadRuns(ownedIds, userId);
+  const noRuns = { runByConv: new Map<string, { id: string; status: string }>(), pipelineByRun: new Map<string, string>() };
+
+  return visible
+    .map(({ conversation, role }) => {
+      const task = toWorkbenchTask(conversation, activity, role === "owner" ? runs : noRuns);
       return {
-        id: c.id,
-        conversationId: c.id,
-        runId: run?.id || "",
-        title: c.title || taskTitleFromQuery(firstByConv.get(c.id) || ""),
-        status: run?.status || "chat",
-        // An unsealed run has no pipeline yet; fall back to a neutral label.
-        pipelineId: run ? pipelineByRun.get(run.id) || "" : "",
-        projectId: c.projectId ?? "",
-        createdAt: at.toISOString(),
-        done: answered && !stillRunning,
+        ...task,
+        runId: role === "owner" ? task.runId : "",
+        status: role === "owner" ? task.status : "chat",
+        pipelineId: role === "owner" ? task.pipelineId : "",
+        done: role === "owner" ? task.done : true,
+        role,
+        ownerUserId: conversation.userId,
+        shared: role !== "owner",
       };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

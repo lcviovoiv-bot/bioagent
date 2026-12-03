@@ -1,5 +1,6 @@
+import os
 import paramiko
-key = paramiko.Ed25519Key.from_private_key_file(r'C:/Users/LC/.ssh/id_ed25519')
+key = paramiko.Ed25519Key.from_private_key_file(os.environ.get("TIANHE_SSH_KEY", os.path.expanduser("~/.ssh/id_ed25519")))
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 c.connect('25.8.100.22', username='hnyy_lc', pkey=key, timeout=20, allow_agent=False, look_for_keys=False)

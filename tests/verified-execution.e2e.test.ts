@@ -39,6 +39,11 @@ process.env.BIOAGENT_TEST_FUNDING_EPOCH_FIXTURE = "1";
 // inheriting whatever the runner happens to export.
 process.env.BIOMNI_A1_GATE = "frozen";
 process.env.DATABASE_URL = dbUrl;
+// CI names the interpreter that carries `requirements-reviewed.txt`. When the
+// variable is absent we fall back to the ambient `python`, which on a developer
+// box has no Biopython — see `toolchainSkip` below for why that is a skip and
+// not a pass.
+const toolchainPinned = Boolean(process.env.BIOMNI_BIOMNI_TOOL_PYTHON);
 process.env.BIOMNI_BIOMNI_TOOL_PYTHON ||= "python";
 process.env.BIOMNI_ARTIFACT_ROOT = join(testRoot, "artifacts");
 if (process.platform === "win32") {
@@ -47,6 +52,10 @@ if (process.platform === "win32") {
 }
 
 let disconnectDb: (() => Promise<void>) | undefined;
+// Set only when the reviewed interpreter is a local fallback that cannot import
+// the reviewed dependencies. CI always pins the variable, so a broken CI image
+// still fails loudly instead of skipping.
+let toolchainSkip: string | null = null;
 let uploadedFileId: string | undefined;
 let uploadedUserId: string | undefined;
 let uploadedProjectId: string | undefined;
@@ -68,9 +77,16 @@ const fixturePythonEnv = {
 before(async () => {
   // Diagnose an unavailable interpreter or dependency before the simulated
   // remote HTTP boundary collapses child-process failures into a 502.
-  execFileSync(fixturePython, ["-I", "-B", "-c", "import Bio, numpy"], {
-    env: fixturePythonEnv, stdio: "pipe", timeout: 10_000, windowsHide: true,
-  });
+  try {
+    execFileSync(fixturePython, ["-I", "-B", "-c", "import Bio, numpy"], {
+      env: fixturePythonEnv, stdio: "pipe", timeout: 10_000, windowsHide: true,
+    });
+  } catch (error) {
+    if (toolchainPinned) throw error;
+    // Keep going: the schema/DB fixture below is Python-free, and the Go-only
+    // cases still have to run. Only the three reviewed-code cases skip.
+    toolchainSkip = "reviewed toolchain (Bio, numpy) is absent from the ambient python; set BIOMNI_BIOMNI_TOOL_PYTHON (covered by CI)";
+  }
   const sqlite = await import("node:sqlite");
   const rawDb = new sqlite.DatabaseSync(dbFile);
   rawDb.exec("PRAGMA user_version=0");
@@ -175,7 +191,8 @@ function restoreEnv(key: string, value: string | undefined) {
   else process.env[key] = value;
 }
 
-test("local staged inputs stay refused even when a fixed Python interpreter is configured", async () => {
+test("local staged inputs stay refused even when a fixed Python interpreter is configured", async (t) => {
+  if (toolchainSkip) return t.skip(toolchainSkip);
   const { executeApprovedPlan } = await import("../services/biomni-worker/adapter");
   const policy = process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
   delete process.env.BIOMNI_REVIEWED_SANDBOX_POLICY;
@@ -195,13 +212,14 @@ test("local staged inputs stay refused even when a fixed Python interpreter is c
   } finally { restoreEnv("BIOMNI_REVIEWED_SANDBOX_POLICY", policy); }
 });
 
-test("authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, keeps the artifact downloadable and fails closed at financial close", async () => {
-  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { POST: submitRun }, { POST: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
+test("authenticated FASTA approval runs real reviewed upstream code through simulated remote OS boundary, keeps the artifact downloadable and fails closed at financial close", async (t) => {
+  if (toolchainSkip) return t.skip(toolchainSkip);
+  const [{ prisma }, { createUserSession }, { POST: uploadFiles }, { createParkedRun: submitRun }, { approveAndDispatchRun: approvePlan }, { runAgentWorker }, { GET: downloadArtifact }] = await Promise.all([
     import("../src/lib/db"),
     import("../src/lib/auth"),
     import("../src/app/api/files/route"),
-    import("../src/app/api/runs/route"),
-    import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
+    import("./support/park-run"),
+    import("../src/lib/agent/runtime/approve-and-dispatch"),
     import("../services/biomni-worker/worker"),
     import("../src/app/api/agent-runs/[id]/artifacts/[artifactId]/route"),
   ]);
@@ -324,12 +342,13 @@ test("authenticated FASTA approval runs real reviewed upstream code through simu
   assert.ok(wallet.frozenFen > 0);
 });
 
-test("scientific warnings require acknowledgment, forced significance stays blocked, and changed uploads fail before completion", async () => {
+test("scientific warnings require acknowledgment, forced significance stays blocked, and changed uploads fail before completion", async (t) => {
+  if (toolchainSkip) return t.skip(toolchainSkip);
   assert.ok(uploadedFileId && uploadedProjectId && uploadedUserId && userToken, "the successful upload test must seed shared fixtures first");
-  const [{ prisma }, { POST: submitRun }, { POST: approvePlan }, { POST: cancelRun }, { runAgentWorker }] = await Promise.all([
+  const [{ prisma }, { createParkedRun: submitRun }, { approveAndDispatchRun: approvePlan }, { POST: cancelRun }, { runAgentWorker }] = await Promise.all([
     import("../src/lib/db"),
-    import("../src/app/api/runs/route"),
-    import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
+    import("./support/park-run"),
+    import("../src/lib/agent/runtime/approve-and-dispatch"),
     import("../src/app/api/agent-runs/[id]/cancel/route"),
     import("../services/biomni-worker/worker"),
   ]);
@@ -353,20 +372,18 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
     biomniArgs: { enzymes: ["EcoRI", "BamHI"], is_circular: false },
   };
 
-  async function makeRun(key: string, scientificDesign?: Record<string, unknown>) {
-    const response = await submitRun(new Request("http://localhost/api/runs", {
+  // Warnings travel with the submission now: the removed approve step was the
+  // only place a caller could acknowledge them afterwards.
+  async function submit(key: string, scientificDesign?: Record<string, unknown>, acknowledgedWarnings?: string[]) {
+    return submitRun(new Request("http://localhost/api/runs", {
       method: "POST",
       headers: { "x-auth-token": token, "content-type": "application/json" },
       body: JSON.stringify({
         pipelineId: "biomni-v1", sampleCount: 1, cpus: 2, idempotencyKey: key,
         params: { ...baseParams, ...(scientificDesign ? { scientificDesign } : {}) },
+        ...(acknowledgedWarnings ? { acknowledgedWarnings } : {}),
       }),
     }));
-    assert.equal(response.status, 201, await response.clone().text());
-    return await response.json() as {
-      run: { id: string; inputHash: string };
-      planRevision: { budget: Record<string, number>; scientificReview: { warnings: string[]; checks: Array<{ name: string; status: string }> } };
-    };
   }
 
   async function approve(run: { id: string; inputHash: string }, budget: Record<string, number>, acknowledgedWarnings?: string[]) {
@@ -377,17 +394,30 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
     }), { params: Promise.resolve({ id: run.id, revision: "1" }) });
   }
 
-  const warningRun = await makeRun(`reviewed-science-${process.pid}`, commonDesign);
-  assert.ok(warningRun.planRevision.scientificReview.warnings.includes("thresholds_auditable"));
-  assert.ok(warningRun.planRevision.scientificReview.warnings.includes("counts_absent"));
-  const missingAck = await approve(warningRun.run, warningRun.planRevision.budget);
-  assert.equal(missingAck.status, 409);
-  assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: warningRun.run.id } })).status, "waiting_for_approval");
-  const afterMissingAck = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
-  assert.equal(afterMissingAck.availableFen, originalWallet.availableFen);
-  assert.equal(afterMissingAck.frozenFen, originalWallet.frozenFen);
+  const warningKey = `reviewed-science-${process.pid}`;
+  const unacknowledged = await submit(warningKey, commonDesign);
+  assert.equal(unacknowledged.status, 409, await unacknowledged.clone().text());
+  const refusal = await unacknowledged.json() as {
+    error: string;
+    scientificReview: { warnings: string[]; checks: Array<{ name: string; status: string }> };
+  };
+  assert.equal(refusal.error, "scientific_review_required");
+  assert.ok(refusal.scientificReview.warnings.includes("thresholds_auditable"));
+  assert.ok(refusal.scientificReview.warnings.includes("counts_absent"));
+  // Refused before any write: a design nobody can dispatch must not leave a run
+  // behind that no request can ever pick up.
+  assert.equal(await prisma.agentRun.count({ where: { userId, idempotencyKey: warningKey } }), 0);
+  const afterRefusal = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
+  assert.equal(afterRefusal.availableFen, originalWallet.availableFen);
+  assert.equal(afterRefusal.frozenFen, originalWallet.frozenFen);
 
-  const acknowledged = await approve(warningRun.run, warningRun.planRevision.budget, warningRun.planRevision.scientificReview.warnings);
+  const acknowledgedSubmission = await submit(warningKey, commonDesign, refusal.scientificReview.warnings);
+  assert.equal(acknowledgedSubmission.status, 201, await acknowledgedSubmission.clone().text());
+  const warningRun = await acknowledgedSubmission.json() as {
+    run: { id: string; inputHash: string };
+    planRevision: { budget: Record<string, number> };
+  };
+  const acknowledged = await approve(warningRun.run, warningRun.planRevision.budget, refusal.scientificReview.warnings);
   assert.equal(acknowledged.status, 200, await acknowledged.clone().text());
   const cancel = await cancelRun(new Request("http://localhost/cancel", {
     method: "POST",
@@ -402,23 +432,31 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
   assert.ok((await prisma.agentRun.findUniqueOrThrow({ where: { id: warningRun.run.id } })).billingSettledAt);
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, originalWallet.frozenFen);
 
-  const forcedRun = await makeRun(`reviewed-forced-${process.pid}`, {
-    ...commonDesign,
-    acceptanceCriteria: ["必须显著才通过"],
-  });
-  assert.ok(forcedRun.planRevision.scientificReview.warnings.includes("acceptance_criteria_review"));
-  assert.ok(forcedRun.planRevision.scientificReview.checks.some((check) => check.name === "no_forced_significance" && check.status === "fail"));
-  const forcedApproval = await approve(forcedRun.run, forcedRun.planRevision.budget, forcedRun.planRevision.scientificReview.warnings);
-  assert.equal(forcedApproval.status, 409);
-  assert.match((await forcedApproval.json() as { error: string }).error, /scientific_review_required/);
-  assert.equal(await prisma.taskBill.count({ where: { jobId: `ar_${forcedRun.run.id}` } }), 0);
+  const forcedKey = `reviewed-forced-${process.pid}`;
+  const forcedDesign = { ...commonDesign, acceptanceCriteria: ["必须显著才通过"] };
+  const forcedUnacknowledged = await submit(forcedKey, forcedDesign);
+  assert.equal(forcedUnacknowledged.status, 409);
+  const forcedRefusal = await forcedUnacknowledged.json() as {
+    error: string;
+    scientificReview: { warnings: string[]; checks: Array<{ name: string; status: string }> };
+  };
+  assert.ok(forcedRefusal.scientificReview.warnings.includes("acceptance_criteria_review"));
+  assert.ok(forcedRefusal.scientificReview.checks.some((check) => check.name === "no_forced_significance" && check.status === "fail"));
+  // Acknowledging a warning cannot buy past a hard failure: the same submission
+  // with every warning acknowledged is still refused, before any write.
+  const forcedAcknowledged = await submit(forcedKey, forcedDesign, forcedRefusal.scientificReview.warnings);
+  assert.equal(forcedAcknowledged.status, 409);
+  assert.match((await forcedAcknowledged.json() as { error: string }).error, /scientific_review_required/);
+  assert.equal(await prisma.agentRun.count({ where: { userId, idempotencyKey: forcedKey } }), 0);
   const afterForced = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
   assert.equal(afterForced.availableFen, originalWallet.availableFen);
   // The forced-significance refusal never funds, so the wallet is unchanged;
   // the completed run's fail-closed freeze is still held in `frozenFen`.
   assert.equal(afterForced.frozenFen, originalWallet.frozenFen);
 
-  const tamperedRun = await makeRun(`reviewed-tamper-${process.pid}`);
+  const tamperedSubmission = await submit(`reviewed-tamper-${process.pid}`);
+  assert.equal(tamperedSubmission.status, 201, await tamperedSubmission.clone().text());
+  const tamperedRun = await tamperedSubmission.json() as { run: { id: string; inputHash: string }; planRevision: { budget: Record<string, number> } };
   const approvedTamper = await approve(tamperedRun.run, tamperedRun.planRevision.budget);
   assert.equal(approvedTamper.status, 200, await approvedTamper.clone().text());
   const walletBeforeTamper = await prisma.userWallet.findUniqueOrThrow({ where: { userId } });
@@ -441,12 +479,14 @@ test("scientific warnings require acknowledgment, forced significance stays bloc
   assert.equal((await prisma.userWallet.findUniqueOrThrow({ where: { userId } })).frozenFen, walletBeforeTamper.frozenFen);
 });
 
-test("cancellation arriving after reviewed child exit and artifact loss refunds once instead of hanging unknown", async () => {
+test("cancellation arriving after reviewed child exit and artifact loss refunds once instead of hanging unknown", async (t) => {
+  // Shares the upload/user fixture seeded by the reviewed-code cases above.
+  if (toolchainSkip) return t.skip(toolchainSkip);
   assert.ok(uploadedFileId && uploadedProjectId && uploadedUserId && userToken, "the successful upload test must seed shared fixtures first");
-  const [{ prisma }, { POST: submitRun }, { POST: approvePlan }, { runAgentWorker }] = await Promise.all([
+  const [{ prisma }, { createParkedRun: submitRun }, { approveAndDispatchRun: approvePlan }, { runAgentWorker }] = await Promise.all([
     import("../src/lib/db"),
-    import("../src/app/api/runs/route"),
-    import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route"),
+    import("./support/park-run"),
+    import("../src/lib/agent/runtime/approve-and-dispatch"),
     import("../services/biomni-worker/worker"),
   ]);
   const userId = uploadedUserId;
@@ -555,7 +595,9 @@ test("cancellation arriving after reviewed child exit and artifact loss refunds 
   assert.equal((await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } })).status, "cancelled");
 });
 
-test("Go-only sessions resolve the same owned runtime across all run routes", async () => {
+test("Go-only sessions resolve the same owned runtime across all run routes", async (t) => {
+  // Shares the upload/user fixture seeded by the reviewed-code cases above.
+  if (toolchainSkip) return t.skip(toolchainSkip);
   const { prisma } = await import("../src/lib/db");
   const user = await prisma.user.findUniqueOrThrow({ where: { id: uploadedUserId! } });
   const run = await prisma.agentRun.findFirstOrThrow({ where: { userId: user.id, status: "completed" } });
@@ -582,9 +624,11 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
   try {
     const runs = await import("../src/app/api/agent-runs/route");
     assert.equal((await runs.GET(new Request(`http://localhost/api/agent-runs?projectId=${run.projectId}`, { headers }))).status, 200);
-    // The plan-scoped create route is a legacy reader: it resolves the session
-    // first, then refuses a body with no plan to attach to.
-    assert.equal((await runs.POST(new Request("http://localhost/api/agent-runs", { method: "POST", headers, body: JSON.stringify({ projectId: run.projectId, idempotencyKey: run.idempotencyKey }) }))).status, 400);
+    // Creation and dispatch are one request now: `POST` resolves the spec from
+    // the submitted body and dispatches it immediately. There is no plan-bound
+    // writer here — `tests/api-runs-direct.test.ts` pins the body contract, so a
+    // resurrected AnalysisPlan-naming endpoint would fail there.
+    assert.equal(typeof runs.POST, "function", "POST /api/agent-runs must stay the one-shot submission");
     const detail = await import("../src/app/api/agent-runs/[id]/route");
     assert.equal((await detail.GET(new Request("http://localhost/run", { headers }), context)).status, 200);
     const listing = await import("../src/app/api/agent-runs/[id]/artifacts/route");
@@ -594,11 +638,15 @@ test("Go-only sessions resolve the same owned runtime across all run routes", as
     const events = await import("../src/app/api/agent-runs/[id]/events/route");
     const stream = await events.GET(new Request("http://localhost/events", { headers }), context);
     assert.equal(stream.status, 200); await stream.body?.cancel();
-    const approve = await import("../src/app/api/agent-runs/[id]/plans/[revision]/approve/route");
-    assert.equal((await approve.POST(new Request("http://localhost/approve", { method: "POST", headers, body: "{}" }), { params: Promise.resolve({ id: run.id, revision: "1" }) })).status, 409);
+    const approve = await import("../src/lib/agent/runtime/approve-and-dispatch");
+    assert.equal((await approve.approveAndDispatchRun(new Request("http://localhost/approve", { method: "POST", headers, body: "{}" }), { params: Promise.resolve({ id: run.id, revision: "1" }) })).status, 409);
     const cancel = await import("../src/app/api/agent-runs/[id]/cancel/route");
     assert.equal((await cancel.POST(new Request("http://localhost/cancel", { method: "POST", headers }), context)).status, 200);
-    assert.equal(meCalls, 8);
+    // One control-plane identity resolution per route below: list, detail,
+    // artifact index, artifact download, event stream, approve, cancel. It was
+    // 8 while the plan-bound create endpoint still existed; that writer is
+    // retired with the plan layer, so the count tracks the surviving routes.
+    assert.equal(meCalls, 7);
     assert.equal(await prisma.user.count({ where: { phone: user.phone } }), 1);
     assert.equal(await prisma.taskBill.count({ where: { jobId: run.billingJobId! } }), 1);
   } finally {

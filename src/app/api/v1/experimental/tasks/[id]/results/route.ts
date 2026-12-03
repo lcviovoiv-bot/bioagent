@@ -28,7 +28,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (identity instanceof Response) return identity;
   if (!hasScope(identity.scopes, "tasks:read")) return apiError("insufficient_scope", 403);
   const quota = publicApiLimiter(identity.keyId, "read");
-  if (!quota.allowed) return apiRateLimited(quota);
+  const limited = apiRateLimited(quota);
+  if (limited) return limited;
 
   const task = await prisma.conversation.findFirst({
     where: { id, userId: identity.userId },

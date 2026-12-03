@@ -1,0 +1,100 @@
+{
+  "idea_name": "10-kpgt-huber-finetune",
+  "round": "round5",
+  "ranking_metric": "macro_rmse",
+  "macro_rmse": 0.7053385448217638,
+  "macro_mae": 0.5194565775034653,
+  "macro_r2": 0.4219332143160119,
+  "macro_spearman": 0.6432457193450491,
+  "per_enzyme": {
+    "CYP1A2": {
+      "rmse": 0.7711036577790172,
+      "mae": 0.5688926878704342,
+      "r2": 0.4030027013776052,
+      "spearman": 0.6192120300670052,
+      "n": 298
+    },
+    "CYP2C9": {
+      "rmse": 0.5685441122959946,
+      "mae": 0.4257157826507071,
+      "r2": 0.4220027494214449,
+      "spearman": 0.6623954292786969,
+      "n": 279
+    },
+    "CYP2D6": {
+      "rmse": 0.8302380614189118,
+      "mae": 0.5847001821130883,
+      "r2": 0.2405143793686465,
+      "spearman": 0.5039352847990267,
+      "n": 306
+    },
+    "CYP3A4": {
+      "rmse": 0.6514683477931319,
+      "mae": 0.4985176573796318,
+      "r2": 0.6222130270963511,
+      "spearman": 0.7874401332354676,
+      "n": 445
+    }
+  },
+  "n_val": 981,
+  "methods": "Round-5 Huber-loss KPGT fine-tune. Identical to the round-4 winning KPGT recipe (LiGhT-base 111.8M guided-pretrained checkpoint, fresh 4-task head, z-scored labels, AdamW lr 3e-5, wd 0, dropout 0, batch 32, 50 epochs, poly decay 10% warmup, grad clip 5, seed 42, KPGT featurization) except the masked multitask loss is Huber (delta=1.0) instead of MSE, for robustness to the noisy assay tail. Standalone val macro_rmse=0.7267 (MSE KPGT: 0.7300). 5-fold OOF (seed 42) on train; fused into the round-4 pool with the identical per-enzyme non-negative ridge meta-learner protocol. Fusion variants: A) Huber KPGT replaces MSE KPGT: 0.7053; B) both KPGT variants join (6 members): 0.7055; C) KPGT predictions averaged then fused: 0.7056. Ablations: 4-member pool without KPGT 0.7214 (reproduces round-3 winner); MSE 5-member pool 0.7060 (reproduces round-4 winner 0.7060). Best variant: replace.",
+  "standalone_huber_macro_rmse": 0.7267251124361731,
+  "standalone_mse_kpgt_macro_rmse": 0.7300141274120487,
+  "fusion_replace_macro_rmse": 0.7053385448217638,
+  "fusion_join6_macro_rmse": 0.7054715360318038,
+  "fusion_kpgtavg_macro_rmse": 0.7055860901759401,
+  "fusion4_no_kpgt_macro_rmse": 0.7214152334050032,
+  "fusion5_mse_macro_rmse": 0.705986121599048,
+  "best_variant": "replace",
+  "meta_learner": {
+    "CYP1A2_pIC50_direct_inhibition": {
+      "alpha": 0.1,
+      "cv_rmse": 0.8691965117197032,
+      "coefs_standardized": {
+        "chemprop": 0.1162,
+        "fpstack": 0.0,
+        "gbm3d": 0.234,
+        "chemberta": 0.0203,
+        "kpgt_huber": 0.2667
+      },
+      "n_oof": 1114
+    },
+    "CYP2C9_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.5716141405829709,
+      "coefs_standardized": {
+        "chemprop": 0.2195,
+        "fpstack": 0.0,
+        "gbm3d": 0.1187,
+        "chemberta": 0.0762,
+        "kpgt_huber": 0.1882
+      },
+      "n_oof": 1006
+    },
+    "CYP2D6_pIC50_direct_inhibition": {
+      "alpha": 100.0,
+      "cv_rmse": 0.8229435084314934,
+      "coefs_standardized": {
+        "chemprop": 0.1719,
+        "fpstack": 0.0229,
+        "gbm3d": 0.0593,
+        "chemberta": 0.0469,
+        "kpgt_huber": 0.1344
+      },
+      "n_oof": 1187
+    },
+    "CYP3A4_pIC50_direct_inhibition": {
+      "alpha": 10.0,
+      "cv_rmse": 0.6485056956252049,
+      "coefs_standardized": {
+        "chemprop": 0.22,
+        "fpstack": 0.0,
+        "gbm3d": 0.1754,
+        "chemberta": 0.1138,
+        "kpgt_huber": 0.4243
+      },
+      "n_oof": 1890
+    }
+  },
+  "predictions_file": "predictions_val_fused.csv"
+}

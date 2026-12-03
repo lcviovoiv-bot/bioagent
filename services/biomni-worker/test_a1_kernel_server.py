@@ -173,6 +173,22 @@ class IsolatedTurnProcessTest(unittest.TestCase):
                     self.assertNotIn(_IPC_PROVIDER_SECRET, frames + json.dumps(record))
         self.assertNotIn(_IPC_PROVIDER_SECRET, logs.getvalue())
 
+    def test_child_failure_line_classifies_without_reproducing_the_message(self):
+        # The journal is the only place a child's death is explained, so it has
+        # to carry enough to tell a missing module from an auth rejection — and
+        # it must not carry the provider's own text, which is what an SDK error
+        # message contains.
+        logs = io.StringIO()
+        with mock.patch.object(sys, "stderr", logs):
+            server._report_child_failure(OSError(13, _IPC_PROVIDER_SECRET))
+            server._report_child_failure(ImportError(_IPC_PROVIDER_SECRET, name="biomni.agent"))
+            server._report_child_failure(RuntimeError(_IPC_PROVIDER_SECRET))
+        text = logs.getvalue()
+        self.assertIn("a1_kernel_child_failed PermissionError errno=13", text)
+        self.assertIn("a1_kernel_child_failed ImportError module=biomni.agent", text)
+        self.assertIn("a1_kernel_child_failed RuntimeError", text)
+        self.assertNotIn(_IPC_PROVIDER_SECRET, text)
+
     def test_concurrent_turns_have_independent_cwd_and_event_streams(self):
         original_cwd = Path.cwd()
         with tempfile.TemporaryDirectory() as root, concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
@@ -236,6 +252,12 @@ class IsolatedTurnProcessTest(unittest.TestCase):
                         if stat.read_text().rsplit(")", 1)[1].strip().startswith("Z"):
                             break
                     except FileNotFoundError:
+                        break
+                    except ProcessLookupError:
+                        # The descendant can exit between writing the pid file and
+                        # this read, and then /proc/<pid> is gone: open(2) returns
+                        # ESRCH (ProcessLookupError), not ENOENT. Treat it the same
+                        # as "already reaped" instead of failing the test.
                         break
                     time.sleep(0.02)
                 else:
@@ -782,7 +804,7 @@ class KernelContractTest(unittest.TestCase):
 @unittest.skipUnless(UPSTREAM_A1_PRESENT, "pinned upstream/biomni source is not present")
 class KernelServerTurnTest(unittest.TestCase):
     def _real_runner(self, worker: FakeWorker):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir, project_context=""):
             return adapter.run_turn(
                 query,
                 [
@@ -856,7 +878,7 @@ class KernelServerTurnTest(unittest.TestCase):
     def test_cancel_endpoint_stops_the_stream_and_marks_cancelled(self):
         started = threading.Event()
 
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir, project_context=""):
             on_event({"type": "think", "round": 0, "text": "waiting"})
             on_event({"type": "execute", "round": 0, "code": "sleep(30)"})
             started.set()
@@ -893,7 +915,7 @@ class KernelServerTurnTest(unittest.TestCase):
             self.assertEqual(record["error"]["code"], "turn_cancelled")
 
     def test_timeout_marks_turn_timeout(self):
-        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir):
+        def runner(query, *, history, on_event, cancel_event, timeout_seconds, conversation_id, input_files, work_dir, project_context=""):
             on_event({"type": "think", "round": 0, "text": "slow"})
             cancel_event.wait(5)
             raise adapter.KernelCancelledError("cancelled")
@@ -935,6 +957,12 @@ class KernelServerBoundaryTest(unittest.TestCase):
         for cause, expected in (
             (ProviderError(402, {"error": {"code": "insufficient_balance_error", "message": sensitive}}), balance),
             (ProviderError(402, {"code": "insufficient_balance_error", "message": sensitive}), balance),
+            # DeepSeek's own envelope: the funding fact sits in `type`, while
+            # `code` says `invalid_request_error`. This is the shape that
+            # reached production and was reported as "model unavailable".
+            (ProviderError(402, {"error": {"type": "insufficient_balance_error",
+                                           "code": "invalid_request_error",
+                                           "message": sensitive}}), balance),
             (ProviderError(402, {"code": "other_error", "message": sensitive}), normal),
             (ProviderError(400, {"type": "invalid_request_error", "message": sensitive}), normal),
             (RuntimeError("insufficient_balance_error " + sensitive), normal),

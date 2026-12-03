@@ -297,8 +297,13 @@ def validate_request(body: Any, idempotency_key: str, config: Config, *, scienti
         raise RpcError(400, "approved_plan_required")
     if "_scientificData" in plan:
         raise RpcError(422, "approved_plan_invalid")
-    if not isinstance(plan.get("planId"), str) or not isinstance(plan.get("pipelineId"), str):
-        raise RpcError(422, "approved_plan_invalid")
+    # Upstream biomni has no plan identity: an A1 run is a goal plus params, and
+    # the executor (`a1_control_runner` line ~126) re-checks `params` and reads
+    # `goal`/`prompt` itself. Requiring `planId` here rejected every plan the
+    # control plane approves after the plan layer was retired, because the
+    # persisted `AgentPlanRevision.planJson` carries `specId`+`pipelineId` but no
+    # `planId`. The structural requirements are therefore: a dict plan, and dict
+    # params when params are present.
     params = plan.get("params")
     if params is not None and not isinstance(params, dict):
         raise RpcError(422, "approved_plan_invalid")
@@ -1419,7 +1424,15 @@ def make_handler(app: RpcApplication) -> type[BaseHTTPRequestHandler]:
                     self._send(413, {"error": "request_too_large"})
                     return
                 encoded = self.headers.get("X-Biomni-Input-Metadata", "")
-                if not encoded or len(encoded) > 12_000:
+                if not encoded:
+                    # An absent header is a contract/deployment mismatch (the
+                    # caller speaks another revision of this protocol), not a
+                    # malformed payload. Reporting both as one code is what made
+                    # a stale rpc process look like a base64 bug; keep them
+                    # distinguishable so the next skew is a one-line diagnosis.
+                    self._send(400, {"error": "scientific_input_metadata_missing"})
+                    return
+                if len(encoded) > 12_000:
                     self._send(400, {"error": "scientific_input_metadata_invalid"})
                     return
                 try:

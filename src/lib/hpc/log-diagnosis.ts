@@ -2,7 +2,7 @@ import { chatCompletion, hasConfiguredLlm, overrideLlmConfig } from "@/lib/agent
 /**
  * Generic HPC failure classification.
  *
- * The existing rule engine in `agent/revise.ts` recognises Biomni' own
+ * The existing rule engine in `agent/revise.ts` recognises BioAgent's own
  * domain messages (sample groups, metadata columns, ...) but nothing about the
  * failure modes an actual cluster emits. This module supplies:
  *

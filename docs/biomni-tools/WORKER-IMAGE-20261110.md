@@ -200,10 +200,13 @@ docker run --rm -e B2_WORKER_IMAGE=biomni/biomni-tools:20261110-400c1f36-oracle 
 - 断言文档里写的依赖在运行时确实缺失（`importlib.util.find_spec` / `shutil.which`）；
 - 断言没有任何 C 批入口返回编造的科学结果（除上述 3 条固定错误文本外只能抛错）。
 
-A 批里"依赖缺失、只能 fail-closed"的 13 个工具由
+A 批里"依赖缺失、只能 fail-closed"的 12 个工具由
 `services/biomni-worker/test_oracle_dependency_fail_closed.py` 覆盖：两侧抛同样的
-`ModuleNotFoundError`（cv2/skimage/matplotlib/nibabel/rdkit）。回执里这类工具
+`ModuleNotFoundError`（cv2/skimage/matplotlib/nibabel）。回执里这类工具
 `executed=false`、`executionEvidence="fail_closed_error"` → **runnable 但绝不 validated**。
+
+> 2026-11-25 起 rdkit 不在这一组：A1 运行时（`biomni_e1`，由 `fixed_env.yml` 构建）本身就有
+> `rdkit==2025.3.5`，所以该工具在 A1 侧是真执行。见 §12。
 
 ## 11. B2：5 个 oracle 套件失败定性（2026-11-10）
 
@@ -254,3 +257,114 @@ pharmacology（5）、physiology（6）。这些用例在 pin 环境下本来就
 `fixed_env.yml` 不一致的改动。
 
 > `PARAM-PARITY-20261110.md` §6 记录同一结论（0 条新增参数/输出差异）。
+
+## 12. chem 层：rdkit 进 oracle 镜像（2026-11-25）
+
+### 12.1 为什么这次允许装 rdkit
+
+§1 与 `requirements-oracle-min.txt` 旧注释的论据是「A1 运行时没有 rdkit，装了会造成
+真结果比错误文本」。这个论据对**当前部署的 A1 运行时**不成立：
+
+- A1 沙箱（bwrap 路径）把 `BIOMNI_SANDBOX_RUNTIME_ROOT` 只读挂到 `/runtime`，
+  部署值是 conda env `biomni_e1`（`docs/biomni-parity/OFFLINE-TOOLS-LINUX-ACCEPTANCE-20261105.md` §1 的实测配置）；
+- 该 env 由上游 `upstream/biomni/biomni_env/fixed_env.yml` 构建，文件
+  **L608 明确钉了 `rdkit==2025.3.5`**（L609 另有历史遗留 `rdkit-pypi==2022.9.5`）；
+- 上游 `biomni/tool/pharmacology.py:1541` 在函数体内 `from rdkit import Chem`，因此
+  在 A1 运行时上 `calculate_physicochemical_properties` 返回真实结果。
+
+也就是说：**是 oracle 镜像缺 rdkit 造成了错配，方向与旧注释相反**。修法是两边装同一个
+pin，而不是两边都不装。
+
+### 12.2 两条安装路径（这是本条的判断依据）
+
+| 路径 | 依赖从哪来 | rdkit 现状 | 结论 |
+|---|---|---|---|
+| A1 沙箱（生产，bwrap） | `/runtime` ← `BIOMNI_SANDBOX_RUNTIME_ROOT`（`biomni_e1`，由 `fixed_env.yml` 构建） | `rdkit==2025.3.5`（L608）**在** | 与 chem 层同 pin，行为一致 |
+| oracle/worker-tools 镜像 | `requirements-oracle-${STACK}.txt` | `min` **无**，`chem` 新增 `rdkit==2025.3.5` | `STACK=chem` 与 A1 沙箱一致 |
+| P4' 租户容器（实验） | `BIOMNI_A1_TENANT_IMAGE` 指定的镜像；仓库内 `docker/{production,authorized,repl}/Dockerfile` 是 digest 钉死的裸 python，不装任何第三方包 | **无 rdkit** | 该路径仍 fail-closed，见 §12.6 |
+
+`a1_container_runtime.py` 只负责渲染 `docker run` 向量（`--network none`、只读根、
+单一只读数据湖挂载），镜像内容由运维侧镜像决定；`a1_docker_executor.py` 是实验性生命周期
+驱动器，不涉及依赖安装。所以「A1 运行时到底从哪装」的答案是：**沙箱路径来自
+`BIOMNI_SANDBOX_RUNTIME_ROOT` 指向的 conda env；oracle 镜像来自 `STACK` 选的 requirements 文件。**
+
+### 12.3 同 pin 怎么保证
+
+- 新文件 `services/biomni-worker/docker/worker-tools/requirements-oracle-chem.txt`
+  = `requirements-oracle-min.txt` 的 7 个 pin + `rdkit==2025.3.5`（逐字取自
+  `fixed_env.yml` L608）。**不新增任何其它包**。
+- `test_worker_image_pins.py::test_chem_layer_is_min_plus_the_pinned_rdkit`
+  断言：chem 相对 min 只多 `rdkit`、其余 pin 完全不变、且 `rdkit` 版本等于
+  `fixed_env.yml` 的 pin。
+- Dockerfile 构建断言（`RUN python - <<'PY'`）在 `BIOMNI_WORKER_STACK=chem` 时额外
+  校验 `importlib.metadata.version("rdkit") == "2025.3.5"` 且
+  `Chem.MolFromSmiles("CCO")` 可用；任何漂移直接让 `docker build` 失败。
+- 镜像 tag 用 `IMAGE_LAYER` 拼接（默认 `oracle`，历史行为不变）。chem 构建必须显式
+  `--build-arg IMAGE_LAYER=chem`，否则构建脚本主动报错，防止 chem 镜像被记成 oracle tag。
+
+### 12.4 构建与回滚
+
+```text
+# 构建（仓库根目录，上下文需含 upstream/）
+docker build -f services/biomni-worker/docker/worker-tools/Dockerfile \
+  --build-arg STACK=chem --build-arg IMAGE_LAYER=chem \
+  -t biomni/biomni-tools:20261125-400c1f36-chem .
+
+# 跑 oracle：chem 层会额外执行 test_chem_rdkit_oracle.py（真实 rdkit 结果比对 + CSV 字节比对）
+docker run --rm -v "$PWD:/repo" biomni/biomni-tools:20261125-400c1f36-chem
+
+# 录回执时必须显式指定 chem tag，避免回执声称来自 oracle 镜像
+docker run --rm -e B2_WORKER_IMAGE=biomni/biomni-tools:20261125-400c1f36-chem \
+  -v "$PWD:/repo" -w /repo --entrypoint python \
+  biomni/biomni-tools:20261125-400c1f36-chem -B services/biomni-worker/record_oracle_receipts.py
+```
+
+回滚：镜像层面 `STACK=min` 的 tag 未变，回退到原来的 `...-oracle` 镜像即可；代码层面把
+`calculate_physicochemical_properties` 恢复成 `raise ModuleNotFoundError` 并将该条移回
+`_EXTRA_FAIL_CLOSED`（同时把两条测试里的 12/122/53 计数改回去）。**不要**只回滚镜像而保留
+真实实现：那会重新变成「镜像抛错 vs A1 真结果」。
+
+### 12.5 本次验证到什么程度
+
+已在本机（Windows，Python 3.13，**无 rdkit**）跑过：
+
+- `python -B -S services/biomni-worker/test_worker_image_pins.py` → 9 tests OK；
+- `python -B services/biomni-worker/test_offline_tools.py` → 111 tests OK；
+- `python -B services/biomni-worker/test_oracle_dependency_fail_closed.py` →
+  12 条用例里 10 条绿；`anaerobic-matplotlib` 与 `cellcycle-skimage` 红，原因是本机
+  **没有 scipy**，上游先抛 `No module named 'scipy'` 而镜像抛 `matplotlib/skimage`
+  （文档 §11 已定性的环境问题，与本次改动无关）。
+
+**未验证**：`docker build --build-arg STACK=chem` 没有真正执行（本机未拉
+`python:3.11.13-slim-bookworm`、未下载 rdkit wheel），所以
+`test_chem_rdkit_oracle.py` 也**没有在 rdkit 环境里跑过**。这条必须在构建机/CI 上补跑后才能
+说 chem 层可用。
+
+### 12.6 未做项（明确）
+
+- **P4' 租户容器路径未同步 rdkit**：`docker/{production,authorized,repl}/Dockerfile` 是
+  digest 钉死、「不下载依赖」的可评审候选，本轮没有改它们，因此容器路径下该函数仍
+  fail-closed。要做成一致，需要在容器路径引入一个装 `rdkit==2025.3.5` 的 runtime 层，并
+  重新做镜像 digest 评审——属于镜像评审事项，不能只改代码。
+- **回执未重录**：`data/biomni-tools/tool-oracle-receipts.json` 与
+  `data/biomni-tools/tool-matrix.json` 仍是 `parityModes=["raises"] / executed=false`。
+  必须在 chem 镜像里跑 §12.4 的录制命令后才会翻转，禁止手工改。
+
+## 13. 2026-11-30 更新：构建参数跟随 vendored 源码
+
+上文 §1–§12 是 **2026-11-10 的历史记录**，其中的 `20261110-400c1f36-oracle`
+标签对应当时实际构建的镜像，不回改。
+
+2026-11-29 的源码对齐（`docs/biomni-parity/INCREMENT-20261129.md`）已把
+`upstream/biomni` 与 `UPSTREAM.lock.json` 推进到 `77488682`，但
+`docker/worker-tools/Dockerfile` 的 `ARG UPSTREAM_COMMIT` 仍停在 `400c1f36`，
+镜像标签会记录错误的源码版本。本次修正：
+
+- `ARG UPSTREAM_COMMIT=77488682d7f687486742a19f5177a1ea37cfb698`；
+- `ARG IMAGE_DATE=20261130`；
+- 新标签 **`biomni/biomni-tools:20261130-77488682-oracle`**（`test_worker_image_pins.py` 同步）；
+- Dockerfile 内保留一行注释记录旧基线 `400c1f36`，便于回溯。
+
+**未做**：没有真正构建 `20261130-77488682-oracle` 镜像（本机不具备构建条件），
+该标签目前只是**定义**；`data/biomni-tools/tool-oracle-receipts.json` 里的
+`20261110-400c1f36-oracle` 回执仍是已发生的真实记录，未改动。

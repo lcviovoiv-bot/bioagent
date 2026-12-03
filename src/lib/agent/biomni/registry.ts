@@ -38,6 +38,7 @@ import {
   searchBiomniDataLake,
   withInjectedDataLakePath,
 } from "@/lib/agent/biomni/data-lake";
+import { logEvent } from "@/lib/billing/watchdog-sweep";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
@@ -379,7 +380,7 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     module: "molecular_biology",
     kind: "routed",
     summary:
-      "设计 CRISPR knockout sgRNA（读取数据湖 sgRNA_KO_SP_*.txt）。在天河 BioAgent 环境执行，对话内只起草计划。",
+      "设计 CRISPR knockout sgRNA（读取数据湖 sgRNA_KO_SP_*.txt）。由 A1 在自己的沙箱内调度执行。",
     needs: ["python", "large-data"],
     pipelineId: "molbio-clone-v1",
     params: [
@@ -396,13 +397,6 @@ export const BIOAGENT_TOOLS: BioAgentToolMeta[] = [
     name: "list_official_biomni_tools", module: "source_catalog", kind: "native",
     summary: "查询锁定官方源码中的工具描述与参数；目录条目不代表运行环境就绪。",
     params: [{name:"query",type:"string",description:"按官方名称、模块或英文描述检索"},{name:"limit",type:"integer",description:"最多20条"}],
-  },
-  {
-    name: "propose_official_biomni_research", module: "a1_proposal", kind: "routed",
-    summary: "生成交给 BioAgent A1 的研究计划；计划生成后由对话立即提交执行并预冻结积分。",
-    needs: ["python"], pipelineId: "biomni-v1",
-    params: [{name:"goal",type:"string",required:true,description:"包含研究目的与预期输出"},{name:"tool_names",type:"string[]",description:"可选，来自 list_official_biomni_tools 的官方名称；A1仍可选择其他合适工具"},
-      {name:"output_files",type:"string[]",description:"可选：本计划要产出的文件名（csv/tsv/json/txt/png/pdf，最多16个）。A1 只导出这里声明的文件，跑完会回到云盘；不填则不回传任何产物。"}],
   },
 ];
 
@@ -473,9 +467,9 @@ function toRoutedParam(p: { name: string; type: string; description: string }, r
 /**
  * Data-driven projection: every upstream tool not already declared explicitly
  * in BIOAGENT_TOOLS becomes a `routed` tool. This is what turns the 198
- * catalog-only tools into "you can route this to a real SKU" — a routed tool
- * drafts a confirm-gated A1 plan (see routeToA1Proposal), it never executes
- * inside the chat turn.
+ * catalog-only tools into tools the official A1 can schedule — a routed tool is
+ * delegated to the A1 sandbox (see routeToA1Proposal), it never executes inside
+ * the chat turn and it never drafts a plan for the user to approve.
  */
 function routedProjection(): BioAgentToolMeta[] {
   const explicit = new Set(BIOAGENT_TOOLS.map((t) => t.name));
@@ -582,8 +576,8 @@ export function biomniCatalogDigest(): string {
   return (
     `可用生信工具（BioAgent 原生，可直接调用）：${native}。` +
     lakeLine +
-    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询；使用 propose_official_biomni_research 创建 A1 计划。重工具（需 python/gpu/数据湖，交给官方 A1：计划生成即提交执行并按预估预冻结积分，` +
-    `不要声称已经跑出结果）：${routed}。`
+    `官方源码包含 ${OFFICIAL_BIOMNI_TOOLS.length} 个工具描述，可用 list_official_biomni_tools 查询。` +
+    `需要 python/gpu/数据湖的工具交给官方 A1 在沙箱内执行——与其它调用一样在本轮就跑，不需要用户批准、锁定或预冻结积分：${routed}。`
   );
 }
 
@@ -592,14 +586,12 @@ export type BioAgentToolSchema = {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
-/** Read-only tools by default; proposal-ready turns also expose A1 proposals. */
+/** Read-only tools by default; A1-facing turns also expose the explicit routed tools. */
 export function biomniToolSchemas(options: { includeRouted?: boolean } = {}): BioAgentToolSchema[] {
-  // Proposal-ready schemas expose only the EXPLICITLY declared routed tools
-  // (the hand-written A1 proposal surface), never the data-driven projection
-  // of the full locked source catalog. Dumping all ~200 projected tools into
-  // the model function schemas would blow past the contract's <128 budget and
-  // defeat the purpose of propose_official_biomni_research (which is the
-  // single routed entry point that resolves catalog names on demand).
+  // Only the EXPLICITLY declared routed tools are exposed, never the data-driven
+  // projection of the full locked source catalog. Dumping all ~200 projected
+  // tools into the model function schemas would blow past the contract's <128
+  // budget; A1 resolves catalog names on demand through its own tool retriever.
   const visible = options.includeRouted
     ? BIOAGENT_TOOLS.filter((t) => t.kind === "native" || t.kind === "routed")
     : ALL_BIOAGENT_TOOLS().filter((t) => t.kind === "native");
@@ -784,7 +776,7 @@ const NATIVE_IMPL: Record<string, Impl> = {
     const head = query
       ? `BioAgent 数据湖检索「${query}」（${entries.length} 条）：`
       : `BioAgent 数据湖目录（前 ${entries.length}/${status.catalogCount} 项）：`;
-    return `${head}\n${formatCatalogLines(entries)}\n${mountedNote}\n需要某文件时用 describe_biomni_data_lake_file；依赖数据湖的计算工具（如 design_knockout_sgrna）会起草天河计划。`;
+    return `${head}\n${formatCatalogLines(entries)}\n${mountedNote}\n需要某文件时用 describe_biomni_data_lake_file；依赖数据湖的计算工具（如 design_knockout_sgrna）交给 A1 在沙箱内执行。`;
   },
 
   search_biomni_data_lake: (args) => {
@@ -1183,6 +1175,75 @@ function validateToolArguments(meta: BioAgentToolMeta, args: Record<string, unkn
   }
 }
 
+/**
+ * A plan draft can fail for reasons the caller can act on, and the thrown value
+ * carries that reason as a short code: `a1_*` from the proposal layer,
+ * `funding_*` from the billing gate, Prisma's `P####`, or one of the preflight
+ * and settlement families below. The chat answer keeps the code so the user can
+ * tell "project gone" from "goal too long".
+ *
+ * The two ways of not knowing stay distinguishable:
+ *   - `unknown`      the throw carried no code at all (a bare Error with prose)
+ *   - `unclassified` a code was carried but its family is not listed here, i.e.
+ *                    a throw site was added without updating this list
+ *
+ * Maintenance: a new throw site whose family is not in A1_FAILURE_CODE_HEADS
+ * degrades to `unclassified` for the user while the log keeps the raw message,
+ * so add the head here and the code to the verbatim table in
+ * tests/agent-biomni-failure-code.test.ts in the same change.
+ *
+ * 维护责任：本表按 head 族匹配（89 个 head 覆盖 443 个 code），因此新增抛错点
+ * 只要 head 已在表内就会自动通过，本表**不再**起“漏了就报错”的作用。
+ * 真正的守门在 tests/agent-biomni-failure-code.test.ts 的 443 条码表——
+ * 新增 code 时必须同步加入该测试，否则等于没有覆盖。
+ * （已知缺口：`chat_execution_failed` / `chat_execution_result_invalid` 的 head
+ * 不在表内，但它们目前只写进返回对象的 errorCode，不经过 a1FailureCode。）
+ *
+ * The heads were collected by scanning every `new Error("<code>")`,
+ * `fail("<code>")`, custom Error subclass and `code`-carrying throw under
+ * src/lib/agent/runtime, src/lib/agent/biomni and src/lib/hpc: 443 distinct
+ * codes over 89 heads. The families are deliberately coarse; the point is to
+ * keep third-party strings out of the user-facing answer, not to fingerprint
+ * every throw site.
+ */
+const A1_FAILURE_CODE_HEADS = new Set([
+  "a1", "aggregate", "already", "approval", "approved", "artifact", "authority", "bad",
+  "binding", "biomni", "budget", "busy", "cancel", "charge", "client", "clock",
+  "close", "closing", "config", "deadline", "delivery", "digest", "dispatch", "effect",
+  "endpoint", "event", "evidence", "exec", "execution", "fields", "financial", "format",
+  "funding", "grant", "guardian", "holder", "http", "identity", "input", "inputs",
+  "integer", "integrity", "invalid", "journal", "json", "key", "kms", "legacy",
+  "manifest", "model", "monitor", "never", "nextflow", "noncanonical", "not", "organization",
+  "other", "outputs", "payload", "plan", "prestart", "pristine", "provenance", "quota",
+  "receipt", "reference", "renew", "resource", "resources", "response", "reviewed", "revision",
+  "run", "runtime", "schema", "scientific", "sequence", "settlement", "signature", "snapshot",
+  "started", "storage", "stored", "sts", "terminal", "timeout", "too", "unsupported",
+  "verification",
+]);
+
+/** Prisma's own `P####` codes are already stable identifiers. */
+const PRISMA_FAILURE_CODE = /^P\d{4}$/;
+
+/** A machine code and nothing else: one token, no prose, bounded length. */
+const FAILURE_CODE_SHAPE = /^[A-Za-z][A-Za-z0-9_]{2,63}$/;
+
+function carriedFailureCode(error: unknown): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && FAILURE_CODE_SHAPE.test(code)) return code;
+  // The proposal, funding and preflight layers throw `new Error(code)`: there the
+  // message *is* the code, so a prose message means no code was carried at all.
+  const message = error instanceof Error ? error.message : "";
+  return FAILURE_CODE_SHAPE.test(message) ? message : null;
+}
+
+export function a1FailureCode(error: unknown): string {
+  const code = carriedFailureCode(error);
+  if (!code) return "unknown";
+  if (PRISMA_FAILURE_CODE.test(code)) return code;
+  const head = code.includes("_") ? code.slice(0, code.indexOf("_")) : code;
+  return A1_FAILURE_CODE_HEADS.has(head) ? code : "unclassified";
+}
+
 async function routeToA1Proposal(
   meta: BioAgentToolMeta,
   args: Record<string, unknown>,
@@ -1190,32 +1251,23 @@ async function routeToA1Proposal(
 ): Promise<string> {
   const needs = (meta.needs ?? []).join(" / ") || "额外运行环境";
   const head = `「${meta.name}」（BioAgent ${meta.module}）需要 ${needs}，不能在对话中直接运行。`;
-
+  // A routed tool is delegated to the A1 sandbox, and the sandbox is scoped to a
+  // project: without one there is nothing for A1 to stage or execute.
   if (!ctx.userId || !ctx.projectId) {
-    return `${head}请在工作台中打开一个项目后再调用它，我会生成官方 A1 执行计划。`;
+    return `${head}请在工作台中打开一个项目后再调用它，A1 需要项目上下文才能执行。`;
   }
   const argumentError = validateToolArguments(meta, args);
   if (argumentError) return argumentError;
-  const officialProposal = meta.name === "propose_official_biomni_research";
-  if (officialProposal && Array.isArray(args.tool_names) && args.tool_names.some(name => !OFFICIAL_BIOMNI_TOOLS.some(tool => tool.name === name))) {
-    return "错误：请求包含未在锁定官方源码目录中登记的工具；未创建计划。";
-  }
-  try {
-    const { createA1RunProposal } = await import("@/lib/agent/runtime/a1-proposal");
-    const proposed = await createA1RunProposal({
-      userId: ctx.userId, projectId: ctx.projectId, conversationId: ctx.conversationId,
-      pipelineId: meta.pipelineId || "biomni-v1",
-      params: officialProposal
-        ? { goal: String(args.goal), a1ResearchContext: { ...ctx.researchContext, requestedOfficialTools: args.tool_names ?? [] }, workbenchMode: "orchestrate",
-          ...(Array.isArray(args.output_files) && args.output_files.length ? { outputFiles: args.output_files } : {}) }
-        : { goal: ctx.query || `使用 BioAgent A1 完成 ${meta.name}`, a1ResearchContext: ctx.researchContext, biomniTool: meta.name, biomniArgs: args, biomniModule: meta.module, workbenchMode: "orchestrate" },
-      sampleCount: 1, routeSource: `biomni-a1:${meta.module}`,
-    });
-    await ctx.onProposal?.(proposed.runId);
-    return `已生成 BioAgent A1 执行计划（运行 ${proposed.runId}）；本轮结束时会自动提交执行并按预估预冻结积分。不要声称任务已经跑完或已有结果。`;
-  } catch {
-    return "错误：暂时无法创建 BioAgent A1 计划；未执行或提交旧网关。";
-  }
+  // Upstream biomni runs these tools inside the A1 sandbox: A1 keeps its own
+  // tool retriever and decides what to call while it iterates, and the platform
+  // never drafts a plan for the user to approve first.
+  //
+  // This used to create an AgentRun through `createA1RunProposal` and hand the
+  // id back as "已生成执行计划... 预冻结积分". That path was the retired plan
+  // layer: it produced a run the turn could not execute (no guardian authority
+  // in the current deployment), so a routed tool call ended in a plan card and
+  // no output at all. A routed call now only says what happens next.
+  return `${head}它由 BioAgent A1 在自己的沙箱内调度执行；本轮已交给 A1，请等内核回传真实输出，不要声称任务已经跑完或已有结果。`;
 }
 
 /**

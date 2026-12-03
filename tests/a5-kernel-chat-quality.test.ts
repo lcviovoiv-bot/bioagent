@@ -58,6 +58,7 @@ type KernelFile = { path: string; size: number; mtimeMs: number };
 type FakeKernel = {
   url: string;
   inputs: string[];
+  inputBytes: Map<string, Buffer>;
   turnQueries: string[];
   files: KernelFile[];
   bytes: Map<string, Buffer>;
@@ -98,6 +99,7 @@ async function startFakeKernel(): Promise<FakeKernel> {
   const state: FakeKernel = {
     url: "",
     inputs: [],
+    inputBytes: new Map(),
     turnQueries: [],
     files: [],
     bytes: new Map(),
@@ -108,8 +110,10 @@ async function startFakeKernel(): Promise<FakeKernel> {
     void (async () => {
       const url = new URL(req.url || "/", "http://127.0.0.1");
       if (req.method === "POST" && url.pathname === "/v1/chat/a1/kernel/input") {
-        const body = JSON.parse(await readBody(req)) as { name?: unknown };
-        state.inputs.push(String(body.name ?? ""));
+        const body = JSON.parse(await readBody(req)) as { name: string; data: string; offset: number };
+        state.inputs.push(body.name);
+        const previous = body.offset ? state.inputBytes.get(body.name) : undefined;
+        state.inputBytes.set(body.name, Buffer.concat([previous ?? Buffer.alloc(0), Buffer.from(body.data, "base64")]));
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ ok: true }));
         return;
@@ -239,6 +243,8 @@ function rawCountsCsv(): string {
 }
 
 before(async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  new DatabaseSync(dbPath).close();
   kernel = await startFakeKernel();
   process.env.BIOMNI_A1_KERNEL = "upstream";
   process.env.BIOMNI_A1_KERNEL_URL = kernel.url;
@@ -342,6 +348,7 @@ after(async () => {
 
 function resetKernel(): void {
   kernel.inputs.length = 0;
+  kernel.inputBytes.clear();
   kernel.turnQueries.length = 0;
   kernel.files = [];
   kernel.bytes.clear();
@@ -466,6 +473,75 @@ describe("Q1 staging selects exactly this message's attachments", () => {
     const notice = transport.formatSkippedKernelInputNotice(staged.skipped, staged.maxBytes);
     assert.match(notice, /文件过大，未载入执行环境/);
     assert.match(notice, /airway_rawcounts\.csv/);
+  });
+});
+
+describe("recorded project and folder inputs", () => {
+  it("keeps the chosen folder, logical paths, and bytes through authenticated upload and kernel staging", async () => {
+    resetKernel();
+    const { POST: upload } = await import("../src/app/api/files/route");
+    const { POST: createFolder } = await import("../src/app/api/files/folder/route");
+    const { GET: listFiles } = await import("../src/app/api/projects/route");
+    const project = await prisma.project.create({ data: { userId: USER, name: "课堂项目" } });
+    const headers = { cookie: SESSION_COOKIE + "=" + sessionToken };
+    const folderResponse = await createFolder(new Request("http://localhost/api/files/folder", {
+      method: "POST", headers, body: JSON.stringify({ projectId: project.id, name: "课堂数据" }),
+    }));
+    assert.equal(folderResponse.status, 201);
+    const { file: folder } = await folderResponse.json();
+    async function send(name: string, text: string, relativePath?: string, folderId?: string) {
+      const form = new FormData();
+      form.append("file", new File([text], name));
+      form.append("projectId", project.id);
+      if (relativePath) form.append("relativePath", relativePath);
+      if (folderId) form.append("folderId", folderId);
+      return upload(new Request("http://localhost/api/files", { method: "POST", headers, body: form }));
+    }
+    const csv = "study,mean_difference,standard_error\nA,2,1\nB,4,1\n";
+    const drive = await send("studies.csv", csv, undefined, folder.id);
+    assert.equal(drive.status, 200);
+    const placed = (await drive.json()).file;
+    const refreshed = await listFiles(new Request("http://localhost/api/projects?projectId=" + project.id, { headers }));
+    const rows = (await refreshed.json()).files;
+    assert.equal(rows.find((row: { id: string }) => row.id === placed.id).relPath.split("/").slice(0,-1).join("/"), folder.relPath);
+    assert.equal((await send("studies.csv", csv, undefined, "missing")).status, 404);
+
+    const inputs = [];
+    for (const [name, data] of [["studies.csv", csv], ["数据说明.txt", "课堂示例"]]) {
+      const response = await send(name, data, "研究汇总/" + name);
+      assert.equal(response.status, 200);
+      inputs.push((await response.json()).file);
+    }
+    const second = await send("studies.csv", "other bytes", "其他目录/studies.csv");
+    assert.notEqual((await second.json()).file.id, inputs[0].id);
+    const staging = await transport.stageKernelProjectFiles(project.id, { conversationId, attachmentIds: inputs.map(f => f.id) });
+    assert.deepEqual(staging.skipped, []);
+    assert.equal(new Set(staging.staged).size, 2);
+    assert.deepEqual(kernel.inputs, staging.staged);
+    const mounted = staging.sources.find(file => file.name === "研究汇总/studies.csv")!;
+    const stagedCsv = kernel.inputBytes.get(mounted.mountedAs)?.toString("utf8");
+    assert.equal(stagedCsv, csv);
+    const effects = stagedCsv.trim().split("\n").slice(1).map(line => {
+      const [, estimate, se] = line.split(",");
+      return { estimate: Number(estimate), weight: 1 / Number(se) ** 2 };
+    });
+    const weights = effects.reduce((total, study) => total + study.weight, 0);
+    const pooled = effects.reduce((total, study) => total + study.weight * study.estimate, 0) / weights;
+    const margin = 1.96 / Math.sqrt(weights);
+    assert.deepEqual([pooled, pooled - margin, pooled + margin].map(n => n.toFixed(3)), ["3.000", "1.614", "4.386"]);
+    const facts = await transport.describeKernelInputs(project.id, staging.staged, staging.sources);
+    assert.match(facts, /研究汇总\/studies\.csv/);
+    assert.match(facts, /A,2,1/);
+    assert.match(facts, /B,4,1/);
+    assert.match(facts, /课堂示例/);
+    assert.doesNotMatch(facts, /other bytes/);
+  });
+
+  it("stops before a kernel turn when an explicit attachment is missing", async () => {
+    resetKernel();
+    const result = await runZhisheng({ userId: USER, conversationId, query: "分析附件", attachmentIds: ["missing-file"] });
+    assert.equal(kernel.turnQueries.length, 0);
+    assert.match(result.reply, /未全部载入|could not be loaded/);
   });
 });
 

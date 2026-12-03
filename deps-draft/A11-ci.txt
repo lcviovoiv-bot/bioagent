@@ -1,0 +1,36 @@
+# A11 CI Registration Draft (for INT to wire into .github/workflows/ci.yml)
+# Branch: align/a11-tool-matrix-oracles
+# All suites below execute offline with network_disabled() and require zero live API keys.
+
+## New Python oracle test suites (services/biomni-worker/)
+# Pure-stdlib / requests / oracle-min-venv compatible (runs in standard Python unittest):
+services/biomni-worker/test_oracle_ext_tools.py
+services/biomni-worker/test_oracle_param_alignment.py
+services/biomni-worker/test_oracle_bioimaging.py
+services/biomni-worker/test_oracle_biophysics.py
+services/biomni-worker/test_oracle_cancer_biology.py
+services/biomni-worker/test_oracle_cell_biology.py
+services/biomni-worker/test_oracle_database.py
+services/biomni-worker/test_oracle_genetics.py
+services/biomni-worker/test_oracle_genomics.py
+services/biomni-worker/test_oracle_lab_automation.py
+services/biomni-worker/test_oracle_literature.py
+services/biomni-worker/test_oracle_systems_biology.py
+
+## Existing expanded A-batch oracle suites (now also exporting UPSTREAM_CASES):
+services/biomni-worker/test_oracle_biochemistry.py
+services/biomni-worker/test_oracle_bioengineering.py
+services/biomni-worker/test_oracle_immunology.py
+services/biomni-worker/test_oracle_microbiology.py
+services/biomni-worker/test_oracle_pathology.py
+services/biomni-worker/test_oracle_pharmacology.py
+services/biomni-worker/test_oracle_physiology.py
+services/biomni-worker/test_oracle_support_tools.py
+services/biomni-worker/test_oracle_synthetic_biology.py
+
+## Recommended CI commands (oracle-min Python environment: biopython, pandas, requests, beautifulsoup4, lxml, numpy, scipy)
+PYTHONUTF8=1 BIOMNI_OFFLINE_TOOLS=local python -B services/biomni-worker/record_oracle_receipts.py --output /tmp/tool-oracle-receipts.ci.json
+PYTHONUTF8=1 python -B -m unittest discover -s services/biomni-worker -p "test_oracle_*.py" -v
+python -B -m unittest services/biomni-worker/test_offline_tools.py services/biomni-worker/test_database_backports.py services/biomni-worker/test_upstream_source_sync.py
+npx tsx --test tests/biomni-tool-matrix.test.ts tests/catalog.test.ts
+npx tsx scripts/check-catalog-drift.ts

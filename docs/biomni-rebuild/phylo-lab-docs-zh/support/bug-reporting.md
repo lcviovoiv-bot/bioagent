@@ -1,7 +1,3 @@
-> ## 文档索引
-> 获取完整文档索引：https://bioagent.cloud/docs/llms.txt
-> 在开始浏览之前，可先用该文件发现所有可用页面。
-
 # 报告问题
 
 > 提交 BioAgent 团队排查产品问题所需的细节
@@ -32,11 +28,10 @@
 
 ## 其他支持渠道
 
-> [card] [客户支持](https://bioagent.cloud/docs/support/customer-support.md)
+> [card] [客户支持](https://bioagent.cloud/docs/support/customer-support)
 >
 > 在线客服、邮件与工作区专属支持。
 
 > [card] [BioAgent 社区](https://bioagent.cloud)
 >
 > 与其他研究者讨论产品使用。
-本文档基于 [Mintlify](https://mintlify.com) 构建并托管，Mintlify 是一个面向开发者的文档平台。

@@ -1,0 +1,40 @@
+# DRAFT — 共享数据湖 / 技能包的 systemd drop-in（示例，未安装、未重启）
+#
+# 装到: /etc/systemd/system/a1-kernel-proto.service.d/20-shared-data-lake.conf
+#       （或正式 unit a1-kernel.service 的同名 drop-in 目录）
+# 然后: systemctl daemon-reload && systemctl restart <unit>
+#
+# 为什么是 drop-in，而不是写进 /etc/biomni-worker/*.env
+# ----------------------------------------------------
+# systemd 的求值顺序是：先按 unit 里的顺序应用全部 EnvironmentFile=，再应用
+# 全部 Environment=。因此 unit 里那句 "Environment=BIOMNI_A1_KERNEL_HOST=127.0.0.1"
+# 能稳定压过 env 文件；同理，把开关放在 drop-in 的 Environment= 里，语义是
+# "本 unit 强制如此"，不会被后续 EnvironmentFile 覆盖，也不需要动 root:root 0600
+# 的 secrets。反过来，只写 env 文件时，任何一次 unit 级 Environment= 改动都可能
+# 在运维不知情的情况下把开关顶掉——2026-12-02 的现状正是如此：开关只活在
+# /etc/systemd/system/a1-kernel-proto.service.d/20-shared-data-lake.conf 这一处，
+# /etc/biomni-worker/*.env 里查不到，换 unit 就丢。
+#
+# 长期做法仍是把键落进规范 env（deploy/a1-kernel/a1-kernel.env.example 已列），
+# drop-in 只作为"本 unit 的显式强制"保留。两处同值时无副作用。
+#
+# 注意：BIOMNI_A1_KERNEL_SHARED_DATA_LAKE 指向的目录必须对 unit 的 User= 可写：
+# kernel 会往 <conversation>/biomni_data/data_lake 里建指向湖文件的符号链接，
+# 链接建在会话目录，但读目标要求湖目录可遍历；写权检查见
+# scripts/a1-canonical-tree-verify.sh --run-as <user> --write。
+# 2026-12-02 实测：a1-worker 在 ubuntu:ubuntu 0755 的会话目录建链接 errno 13，
+# link_shared_data_lake 静默返回 linked:0（数据湖无声归零，无报错）。
+#
+# 缺这两个键的后果（均为静默降级，不会让 turn 失败）:
+#   BIOMNI_A1_KERNEL_SHARED_DATA_LAKE 缺失 -> shared_data_lake_root() 返回 None,
+#       link_shared_data_lake() 直接 {"root": null, "linked": 0}；新会话的
+#       data_lake 目录为空，模型看不到任何数据集（prompt 里也没有数据集段落）。
+#   BIOMNI_KERNEL_SKILL_FILES_ROOT 缺失 -> kernel_skills.skill_files_root() 回落到
+#       模块位置推导的 <repo>/public/skill-files。扁平原型树
+#       (/opt/biomni/a1-kernel-prototype/app/) 下该推导会落到
+#       /opt/biomni/public/skill-files（是否存在：未验证），结果只是每轮
+#       `[a1-kernel] skill_missing id=...`，source('./skills/...') 全 ENOENT。
+
+[Service]
+Environment=BIOMNI_A1_KERNEL_SHARED_DATA_LAKE=/opt/biomni/data-lake
+Environment=BIOMNI_KERNEL_SKILL_FILES_ROOT=/opt/biomni/app/public/skill-files

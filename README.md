@@ -27,7 +27,7 @@ npm run dev
 打开 http://127.0.0.1:43127
 
 - 演示登录：`13800138000` / `demo1234`（中南大学 · 林研，钱包 200 积分）
-- `/` 是登录页。登录后进入 `/new`（工作台壳）。旧的三栏工作台没有页面入口
+- `/` 是登录页。登录后进入 `/new`（BioAgent 工作台）。
 - 钱包 `/wallet`（微信 / 支付宝 / 企微 / 云闪付沙箱）· 开票 `/invoices` · 运维 `/ops`
 - BioAgent 网关：`npm run biomni:gateway`（`:43128`，缺 venv 时会自动创建并装依赖）；对话里 ChIP / 单细胞 / Hi-C 走 Plan Agent
 - **系统依赖**：Debian/Ubuntu 需 `python3-venv`（或 `python3.12-venv`），否则 `python3 -m venv` 失败 → 网关起不来 → `fetch failed`。安装：`sudo apt install python3.12-venv`

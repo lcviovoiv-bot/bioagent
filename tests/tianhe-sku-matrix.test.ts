@@ -93,7 +93,9 @@ function analysisRunners(): Set<string> {
     { encoding: "utf8", cwd: process.cwd() },
   );
   assert.equal(ran.status, 0, ran.stderr);
-  return new Set(ran.stdout.trim().split("\n").filter(Boolean));
+  // Python on Windows writes CRLF; a bare "\n" split would leave a "\r" on every
+  // id and every membership check would miss.
+  return new Set(ran.stdout.trim().split(/\r?\n/).filter(Boolean));
 }
 
 describe("Tianhe SKU matrix", () => {

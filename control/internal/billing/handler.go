@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lcviovoiv-bot/Biomni/control/internal/auth"
+	"github.com/lcviovoiv-bot/bioagent/control/internal/auth"
 )
 
 var phonePattern = regexp.MustCompile(`^[0-9]{8,20}$`)

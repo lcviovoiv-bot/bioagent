@@ -17,7 +17,7 @@
 
 [Unit]
 Description=BioAgent A1 upstream kernel (formal)
-Documentation=https://github.com/lcviovoiv-bot/Biomni
+Documentation=https://github.com/lcviovoiv-bot/bioagent
 After=network-online.target
 Wants=network-online.target
 # 5 failed starts in 5 minutes stops the unit instead of a restart loop.
@@ -54,10 +54,47 @@ RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=30
 
+# --- bwrap 沙箱所需的 cgroup 委派 -------------------------------------------
+# BIOMNI_A1_KERNEL_EXECUTOR=bwrap 时，每个 turn 的代码都在
+# `A1SandboxSession`（bwrap + 委派 cgroup v2）里跑，需要能**创建**子 cgroup。
+# 委派来源有两个，缺一不可：
+#   1. `Delegate=cpu memory pids` 把本 unit 自己的子树交给服务账号；
+#   2. `BIOMNI_SANDBOX_CGROUP_ROOT` 指向**本 unit 自己的** `<unit>/sandbox`
+#      （`sandbox_backend._cgroup_root()` 会校验属主/权限/controller）。
+#
+# 为什么不是全局的 /sys/fs/cgroup/bioagent-a1（A02 在 GCP 实测否决）
+# ---------------------------------------------------------------
+#   * 把进程迁进一个跨 slice 的兄弟子树，需要在该进程与目标的**共同祖先**上对
+#     `cgroup.procs` 有写权限；ssh 会话与 /bioagent-a1 的共同祖先是 `/`（root 所有）
+#     → EACCES，表现为 `sandbox_cgroup_membership_failed`；
+#   * 在仍有进程的 cgroup 上开 `memory` 这种 domain controller 会 EOPNOTSUPP，
+#     所以"先跑再补"也不行。
+# 与进程同源的 `<unit>/sandbox` 没有这两个问题（产线 biomni-rpc-a1.service 就是用
+# 这个形态）。
+#
+# 安装顺序（务必按这个顺序，否则 memory controller 开不上）：
+#   1. systemctl start a1-kernel.service   # 让 systemd 建出 <unit> cgroup
+#   2. systemctl stop a1-kernel.service    # 停下，保证 unit cgroup 里没有进程
+#   3. sudo deploy/gcp-a1/setup-a1-cgroup.sh --unit a1-kernel.service --user __APP_USER__
+#   4. systemctl start a1-kernel.service
+# 或者把它们交给 a1-cgroup-root.service（Before=a1-kernel.service）。
+Delegate=cpu memory pids
+CPUAccounting=yes
+MemoryAccounting=yes
+TasksAccounting=yes
+Environment=BIOMNI_SANDBOX_CGROUP_ROOT=/sys/fs/cgroup/system.slice/a1-kernel.service/sandbox
+
 # Hardening. Keep this block in sync with deploy/tencent-cloud/*.service.
 NoNewPrivileges=yes
-PrivateTmp=yes
-ProtectSystem=strict
+# 注意（A02）：这里**故意不加** ProtectSystem=strict 与 PrivateTmp=yes。
+#   * ProtectSystem=strict 会把整个文件系统（含 /work 挂载点所在路径）变成只读，
+#     bwrap 在新 mount namespace 里 `--tmpfs /work` / `--bind <工作目录> /work`
+#     需要可写的挂载点，加上它会让每个 turn 都在启动阶段失败；
+#   * PrivateTmp=yes 会给本进程换一套 /tmp，而 bwrap 的工作目录
+#     （BIOMNI_A1_KERNEL_WORK_DIR，默认 /var/lib/biomni-kernel）与
+#     per-session tmpfs 的语义都建立在真实路径上，加上它只会让排障更难。
+# 沙箱里的 /tmp 由 bwrap 自己的 per-session tmpfs 提供（宿主 /tmp 从不挂载），
+# 隔离强度来自那里，不来自 PrivateTmp。
 ProtectHome=read-only
 # Only the kernel state directory is writable: biomni_data/ (uploaded inputs and
 # data_lake), the per-turn work tree, and optional conversation exports.

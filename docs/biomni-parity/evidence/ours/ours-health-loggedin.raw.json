@@ -1,0 +1,35 @@
+{
+ "status": 200,
+ "body": {
+  "status": "ok",
+  "maintenance": {
+   "enabled": false,
+   "message": null,
+   "endTime": null
+  },
+  "capabilities": {
+   "apps": true,
+   "cloudStorage": true,
+   "hpcPipelines": true,
+   "sessionDetailSource": "a1",
+   "docsUrl": "/docs",
+   "drawMolecule": true,
+   "autoMode": true,
+   "cronJobs": true,
+   "subagentTrace": false,
+   "enterpriseExternalIntegrations": false
+  },
+  "enterprise": {
+   "enabled": false,
+   "uploadNotice": null,
+   "uploadNoticeMode": "info",
+   "onboardingNotice": null,
+   "signalSource": null
+  },
+  "euAiAct": {
+   "enabled": false,
+   "regionNotice": "auto",
+   "exportDeclaration": false
+  }
+ }
+}

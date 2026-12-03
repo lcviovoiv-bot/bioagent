@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default async function ProjectTasksPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <BioAgentShell activeRail="projects">
+    <BioAgentShell key={id} activeRail="projects" selectedProjectId={id}>
       <ProjectTasksView projectId={id} />
     </BioAgentShell>
   );

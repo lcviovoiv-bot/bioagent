@@ -29,7 +29,7 @@ export type SubmittedRun = {
 
 /**
  * Create a run from a resolved spec — the one path into the runtime, shared by
- * `POST /api/runs` and the chat engine.
+ * `POST /api/agent-runs` and any server-owned caller.
  *
  * The engine used to draft an AnalysisPlan row and let the browser lock and
  * confirm it. Every actor that matters (revision, execution grant, admission,
@@ -38,8 +38,15 @@ export type SubmittedRun = {
  * proposal the user reviews.
  *
  * Throws on everything the caller must map to a status: `funding_*` (503),
- * `plan_input_binding_invalid` / `runtime_preflight_failed` (409), and Prisma
- * `P2002` on the idempotency key (replay).
+ * `plan_input_binding_invalid` (409, raised by run-spec.ts and store.ts when
+ * the bound input files do not match the staged ids), `scientific_*` /
+ * `nextflow_*` from preflight (409), and Prisma `P2002` on the idempotency key
+ * (replay).
+ *
+ * Note: there is no `runtime_preflight_failed` code. An earlier revision of
+ * this comment named one and it has no throw site anywhere in the repo, so do
+ * not cite it as the code for a failed preflight — preflight throws the
+ * `scientific_*` / `nextflow_*` families listed above.
  */
 export async function submitRunSpec(input: {
   userId: string;
@@ -48,15 +55,22 @@ export async function submitRunSpec(input: {
   spec: ResolvedPlanSpec;
   idempotencyKey: string;
   /**
-   * The request that drafted the plan is the request that runs it, so the run
-   * may be driven to `queued` without a second human click.
+   * Which funding record this run owns.
    *
-   * Only the chat path sets this: there the turn itself is the approval
-   * (BioMNI has no plan-approval step, and the chat routes already start a
-   * drafted plan in the same turn). `POST /api/runs` leaves it off, so a direct
-   * submission always needs an explicit approval call.
+   * `epoch` (default) keeps the wallet/frozen invariant: the run must be bound
+   * to a server-owned funding epoch before it exists, which is what
+   * `POST /api/runs` relies on to stay fail-closed in production.
+   *
+   * `usage` is the Biomni-parity path the chat engine uses when
+   * `BIOMNI_A1_GATE=biomni`: upstream has no wallet and no pre-freeze, so the
+   * run is funded as metered usage, owns no epoch/origin/decision, and every
+   * reader that settles or authorizes it takes the usage branch instead. Asking
+   * such a run for an epoch made every chat plan fail at creation with
+   * `funding_epoch_unverified` before a single line of code ran.
    */
-  autoApprovable?: boolean;
+  fundingScope?: "epoch" | "usage";
+  /** Warnings the caller acknowledged in the same request that submitted the work. */
+  acknowledgedWarnings?: string[];
   /** Sealed next to the spec, e.g. the human-readable step contract. */
   extra?: Record<string, unknown>;
 }): Promise<SubmittedRun> {
@@ -88,7 +102,7 @@ export async function submitRunSpec(input: {
   // Preflight runs before any write: a submission that cannot be reviewed must
   // not leave a run behind that no card will ever approve.
   const submissionBundle = freezeRuntimeSubmission(spec.params);
-  const scientificReview = reviewRuntimePlan(spec.params);
+  const scientificReview = reviewRuntimePlan(spec.params, input.acknowledgedWarnings ?? []);
 
   const runId = randomUUID();
   const revisionId = randomUUID();
@@ -103,7 +117,6 @@ export async function submitRunSpec(input: {
     estimateFen: spec.estimateFen,
     submissionBundle,
     scientificReview,
-    ...(input.autoApprovable ? {} : { requiresExplicitApproval: true }),
     ...(input.extra ?? {}),
   };
 
@@ -115,8 +128,12 @@ export async function submitRunSpec(input: {
       idempotencyKey: input.idempotencyKey, inputHash, budgetJson: JSON.stringify(budget),
     } });
     await insertNewRunProvenance(closeGrantSql(tx), run);
-    const funding = await resolveFundingContext({ runId: run.id, userId: run.userId, projectId: run.projectId }, closeGrantSql(tx).query);
-    await insertNewFundingOrigin(closeGrantSql(tx), { runId: run.id, jobId: `ar_${run.id}`, userId: run.userId, projectId: run.projectId, epochId: funding.epochId }, funding.options);
+    // `usage` runs own no funding epoch (see `fundingScope` above). Anything
+    // else keeps the exact fail-closed binding the frozen/wallet path needs.
+    if (input.fundingScope !== "usage") {
+      const funding = await resolveFundingContext({ runId: run.id, userId: run.userId, projectId: run.projectId }, closeGrantSql(tx).query);
+      await insertNewFundingOrigin(closeGrantSql(tx), { runId: run.id, jobId: `ar_${run.id}`, userId: run.userId, projectId: run.projectId, epochId: funding.epochId }, funding.options);
+    }
     await tx.agentPlanRevision.create({ data: {
       id: revisionId, runId, revision: 1, status: "awaiting_approval",
       planJson: JSON.stringify(snapshot),
