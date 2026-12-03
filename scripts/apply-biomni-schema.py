@@ -40,7 +40,13 @@ BIOMNI_ENTITY_TABLES = {'BiomniProject','BiomniTask','BiomniMessage','BiomniTool
 BIOMNI_ENTITIES_SQL = '20261110_biomni_entities_create.sql'
 
 def split_statements(text):
-    """SQLite knows whether a semicolon terminates a trigger body or its CREATE."""
+    """SQLite knows whether a semicolon terminates a trigger body or its CREATE.
+
+    This is a splitter, not a safety boundary. `sqlite3.complete_statement()` is
+    a heuristic over a statement's tail, so the allowlist in statements() must
+    still fail closed for anything that is not exactly one known statement
+    instead of trusting that every value here is a single statement.
+    """
     pending=''
     for char in text:
         pending+=char
@@ -48,6 +54,19 @@ def split_statements(text):
             yield pending.strip().removesuffix(';').strip()
             pending=''
     if pending.strip():raise ValueError('Incomplete additive SQL')
+
+def assert_single_statement(value):
+    """Reject a value that still carries a statement boundary the splitter missed.
+
+    Belt to the allowlist's braces: if split_statements() were ever wrong about a
+    boundary, two statements would arrive glued together and the ^CREATE
+    regexes in statements() would inspect only the leading one. A trigger body
+    is the only legitimate place a ';' survives (BEGIN ... SELECT RAISE(...);
+    END), and every trigger is compared byte-for-byte with a hardcoded
+    expectation, so a second statement smuggled in there still fails the gate.
+    """
+    if ';' in value and not re.match(r'^CREATE TRIGGER\b',value,re.IGNORECASE):
+        raise ValueError('Refusing non-allowlisted additive SQL')
 
 def normalize_sql(value):return re.sub(r'\s+',' ',value).strip().rstrip(';')
 
@@ -117,6 +136,7 @@ def statements():
         text=(root/name).read_text(encoding='utf-8-sig')
         text='\n'.join(line for line in text.splitlines() if not line.strip().startswith('--'))
         for value in split_statements(text):
+            assert_single_statement(value)
             match=re.match(r'^CREATE (?:TABLE IF NOT EXISTS "([^"\n]+)"|(?:UNIQUE )?INDEX IF NOT EXISTS "[^"\n]+" ON "([^"\n]+)")',value)
             trigger=re.fullmatch(r'CREATE TRIGGER IF NOT EXISTS "OrganizationAuditEvent_no_(update|delete)" BEFORE (UPDATE|DELETE) ON "OrganizationAuditEvent"\s+BEGIN\s+SELECT RAISE\(ABORT, \'organization_audit_append_only\'\);\s+END',value)
             trigger_ok=trigger and trigger.group(1).upper()==trigger.group(2)
@@ -140,8 +160,18 @@ BEGIN SELECT RAISE(ABORT, 'organization_audit_key_conflict'); END'''
                 if notification_ok:
                     if normalized in notification_seen:raise ValueError('Duplicate notification DDL statement')
                     notification_seen.add(normalized)
-            allowed_table=not match or (match.group(1) or match.group(2)) in TABLES or (
-                name==BIOMNI_ENTITIES_SQL and (match.group(1) or match.group(2)) in BIOMNI_ENTITY_TABLES)
+            # Fail closed: only a CREATE TABLE / CREATE INDEX whose *name* is on
+            # an allowlist may pass. The previous form
+            # (`allowed_table=not match or ...`) read "this is not a CREATE at
+            # all" as "allowed", so a bare `DROP TABLE User;` appended to a
+            # migration file cleared the gate and executed — it only failed
+            # afterwards on the row-count probe (WB3A, run 47025200268).
+            # Triggers and the reservation ALTER still pass through their own
+            # exact-match branches above.
+            table_name=(match.group(1) or match.group(2)) if match else None
+            allowed_table=table_name is not None and (
+                table_name in TABLES or (
+                    name==BIOMNI_ENTITIES_SQL and table_name in BIOMNI_ENTITY_TABLES))
             if not trigger_ok and not notification_ok and not alter and not allowed_table:
                 raise ValueError('Refusing non-allowlisted additive SQL')
             result.append(value)
